@@ -60,7 +60,7 @@ export function ReportsIndex() {
       </Tabs>
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative w-full max-w-xs">
-          <SearchIcon aria-hidden="true" className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <SearchIcon aria-hidden="true" className="pointer-events-none absolute start-2.5 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input aria-label="Search reports" className="ps-8" onChange={(e) => setQuery(e.target.value)} placeholder="Search for reports" value={query} />
         </div>
         <SampleBadge />

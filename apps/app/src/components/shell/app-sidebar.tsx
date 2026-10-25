@@ -129,12 +129,12 @@ export function AppSidebar() {
               <NavList items={primaryNav} pathname={pathname} />
             </SidebarGroup>
             <SidebarGroup>
-              <SidebarGroupLabel>Accounting</SidebarGroupLabel>
+              <SidebarGroupLabel className="normal-case tracking-normal">Accounting</SidebarGroupLabel>
               <NavList items={accountingNav} pathname={pathname} />
             </SidebarGroup>
             <Collapsible defaultOpen>
               <SidebarGroup>
-                <SidebarGroupLabel render={<CollapsibleTrigger />}>
+                <SidebarGroupLabel className="normal-case tracking-normal" render={<CollapsibleTrigger />}>
                   Starred
                   <ChevronDownIcon aria-hidden="true" className="ms-auto" />
                 </SidebarGroupLabel>

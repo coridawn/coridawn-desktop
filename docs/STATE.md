@@ -1,7 +1,7 @@
 # Indisoftpro session state
 
 ## Current phase
-P0 — Foundation, reference capture, design system (branch p0-design-system) — **complete, gates green** (2026-10-25).
+P1 — App shell and patterns (branch p1-shell) — **complete, gates green** (2026-10-25). P0 complete on p0-design-system.
 
 ## Done
 - Rebuilt P0: the previous session left no git repo, empty apps and hand-generated Radix-style components. Fresh pnpm 12 + Turborepo 2.11 monorepo with git history on `p0-design-system`.
@@ -15,8 +15,16 @@ P0 — Foundation, reference capture, design system (branch p0-design-system) �
 - Fidelity check: `docs/fidelity-p0.md` (deltas listed; input background fixed).
 - Owner round 2026-10-25: Inter confirmed (font stack fixed — `Inter Variable` family was not matching before); CTA accent = amber `#eb9d2a` edge + `#b17816` border (default `Button`), filled orange is `variant="solid"`, secondary `chunky` has a grey edge, `--chart-4` `#ffa100`.
 
+## Done in P1
+- `packages/ui`: shadcn `chart` (Recharts 3.8) added from the shadcn registry (coss has no chart), themed via `--chart-1` blue / `--chart-2` purple. New tokens: onboarding tint, `ai`, `ai-surface`, `highlight`, `avatar`.
+- `apps/app` shell (`src/components/shell`): sidebar with company switcher menu, search + Ctrl/Cmd-K command palette, Apps/Reports/Chat tabs, grouped nav, collapsible Starred, bottom group; scene header with star, Quick start setup-checklist popover and AI toggle; static docked AI panel (drafts-only copy, inputs disabled).
+- Patterns (`src/components/patterns`): info banner, filter bar, KPI tile (decimal-string money via `formatINRCompact`), chart card with Show details table, right rail, empty scene, Sample data badge.
+- Routes: `/` home, `/dashboard`, `/reports` (saved-view tabs, selection bar, toast), `/settings/[[...section]]` (tree nav), module empty states `/sales /purchases /banking /parties /items /activity`. All data is sample data from `src/lib/mock.ts`.
+- `apps/accounts` `/onboarding`: tinted background, centred white card, 4-step stepper, Skip setup / Skip for now / Next.
+- e2e: smoke rewritten for the shell (palette, selection, AI panel, Show details, hi locale, onboarding) + route crawl over all P1 roots. Fidelity: `docs/fidelity-p1.md`.
+
 ## Next
-- P1: Drizzle schema, Supabase RLS + app role without BYPASSRLS, tenancy tests, kernel voucher writes (heavy tests).
+- P2: Drizzle schema, Supabase RLS + app role without BYPASSRLS, tenancy tests, kernel voucher writes (heavy tests).
 
 ## Blockers
 - None. (Repo lives only on the owner's machine at D:\indisoftpro; it is not pushed, by rule.)

@@ -8,3 +8,6 @@ Statuses: AI-verified · engineering-verified · CA/CMA-reviewed · production-a
 
 ## UNRESOLVED
 - None.
+
+## P1
+No tax rates, sections, formats or dates. Onboarding "Tax registration" step is a placeholder; GSTIN validation is deferred to the tax phase. Open CA items: none.

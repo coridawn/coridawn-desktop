@@ -116,7 +116,9 @@ export function DashboardView() {
               <AlertTriangleIcon aria-hidden="true" className="size-4 shrink-0 text-destructive" />Bank statement not reconciled
             </li>
           </ul>
-          <SampleBadge />
+          <div>
+            <SampleBadge />
+          </div>
         </RightRail>
       </div>
     </main>
