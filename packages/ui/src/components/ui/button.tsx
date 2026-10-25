@@ -31,7 +31,11 @@ export const buttonVariants = cva(
       },
       variant: {
         default:
-          "not-disabled:inset-shadow-[0_1px_--theme(--color-white/16%)] border-primary bg-primary text-primary-foreground shadow-primary/24 shadow-xs hover:bg-primary/90 data-pressed:bg-primary/90 *:data-[slot=button-loading-indicator]:text-primary-foreground [:active,[data-pressed]]:inset-shadow-[0_1px_--theme(--color-black/8%)] [:disabled,:active,[data-pressed]]:shadow-none",
+          "border-primary border-b-3 border-b-primary-edge bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 data-pressed:bg-primary/90 *:data-[slot=button-loading-indicator]:text-primary-foreground [:active,[data-pressed]]:translate-y-px [:active,[data-pressed]]:border-b-1 [:disabled]:border-b-1",
+        chunky:
+          "border-input border-b-3 border-b-button-edge bg-card text-foreground shadow-xs/5 hover:border-b-primary data-pressed:border-b-primary *:data-[slot=button-loading-indicator]:text-foreground [:active,[data-pressed]]:translate-y-px [:active,[data-pressed]]:border-b-1 [:disabled]:border-b-1",
+        pill:
+          "rounded-full border-input bg-card text-foreground before:rounded-full hover:bg-accent aria-pressed:border-button-edge aria-pressed:bg-button-edge/8 data-pressed:border-button-edge data-pressed:bg-button-edge/8 *:data-[slot=button-loading-indicator]:text-foreground",
         destructive:
           "not-disabled:inset-shadow-[0_1px_--theme(--color-white/16%)] border-destructive bg-destructive text-white shadow-destructive/24 shadow-xs hover:bg-destructive/90 data-pressed:bg-destructive/90 *:data-[slot=button-loading-indicator]:text-white [:active,[data-pressed]]:inset-shadow-[0_1px_--theme(--color-black/8%)] [:disabled,:active,[data-pressed]]:shadow-none",
         "destructive-outline":
