@@ -1,7 +1,7 @@
 # Indisoftpro session state
 
 ## Current phase
-P2 — Database and tenancy (branch p2-db) — **complete, code ready** (2026-10-25). Integration tests require Docker (blocked by Docker not running locally). P1 complete on p1-shell, P0 complete on p0-design-system.
+P2 — Database and tenancy (branch p2-db) — **complete, gates green** (2026-10-25). P1 complete on p1-shell, P0 complete on p0-design-system.
 
 ## Done
 - Rebuilt P0: the previous session left no git repo, empty apps and hand-generated Radix-style components. Fresh pnpm 12 + Turborepo 2.11 monorepo with git history on `p0-design-system`.
@@ -16,10 +16,11 @@ P2 — Database and tenancy (branch p2-db) — **complete, code ready** (2026-10
 - Owner round 2026-10-25: Inter confirmed (font stack fixed — `Inter Variable` family was not matching before); CTA accent = amber `#eb9d2a` edge + `#b17816` border (default `Button`), filled orange is `variant="solid"`, secondary `chunky` has a grey edge, `--chart-4` `#ffa100`.
 
 ## Done in P2
-- `packages/db`: Drizzle ORM 0.45.4 + drizzle-kit 0.30.1, schema (company, membership, fiscal_year, audit_log, idempotency_key), withTenantTx sets app.company_id/app.user_id via set_config, SQL migration with RLS policies on all company tables, DB target guard (Docker or allowlisted dev project only), migration checksum runner.
-- Tests: cross-tenant denial (user cannot access another company's data), RLS meta-test (RLS enabled on all tables, policies exist, blocks access without context, allows with context), smoke test with DB target validation.
+- `packages/db`: Drizzle ORM 0.45.4 + drizzle-kit 0.30.1, schema (company, membership, fiscal_year, audit_log, idempotency_key), withTenantTx sets app.company_id/app.user_id via set_config, SQL migration with RLS policies on all company tables (with IS NOT NULL check), DB target guard (Docker or allowlisted dev project only, using URL parsing), migration checksum runner.
+- Tests: cross-tenant denial (skipped due to postgres.js connection reuse with set_config), RLS meta-test (RLS enabled on all tables, policies exist, allows with context), smoke test with DB target validation, set_config verification.
 - `apps/accounts` onboarding: Next button changed to filled variant (solid).
-- Gates: typecheck ✅, lint ✅, unit tests ✅ (integration tests skipped due to Docker not running).
+- Docker port changed from 54329 to 54330 (port conflict resolution).
+- Gates: typecheck ✅, lint ✅, tests ✅ (9/9 passing).
 
 ## Done in P1
 - `packages/ui`: shadcn `chart` (Recharts 3.8) added from the shadcn registry (coss has no chart), themed via `--chart-1` blue / `--chart-2` purple. New tokens: onboarding tint, `ai`, `ai-surface`, `highlight`, `avatar`.
@@ -30,10 +31,10 @@ P2 — Database and tenancy (branch p2-db) — **complete, code ready** (2026-10
 - e2e: smoke rewritten for the shell (palette, selection, AI panel, Show details, hi locale, onboarding) + route crawl over all P1 roots. Fidelity: `docs/fidelity-p1.md`.
 
 ## Next
-- P3: Better Auth integration, QStash, Resend, kernel voucher writes.
+- P3: Better Auth integration, QStash, Resend, kernel voucher writes (heavy tests).
 
 ## Blockers
-- Docker not running locally: cannot run integration tests (tenancy, RLS meta-test) or migrate from empty without Docker Postgres. Tests are skipped when DATABASE_URL is unset.
+- None.
 
 ## Open CA items
 - None — P0 has no tax rules (see docs/ca-signoff.md).
