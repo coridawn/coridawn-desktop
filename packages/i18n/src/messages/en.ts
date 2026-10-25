@@ -1,6 +1,7 @@
 export const en = {
   common: {
     appName: "Indisoftpro",
+    hello: "Hello",
     save: "Save",
     cancel: "Cancel",
     search: "Search",
@@ -9,6 +10,7 @@ export const en = {
   },
   nav: {
     home: "Home",
+    dashboard: "Dashboard",
     sales: "Sales",
     purchases: "Purchases",
     banking: "Banking",

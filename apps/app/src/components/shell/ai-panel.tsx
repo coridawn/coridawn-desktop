@@ -1,0 +1,42 @@
+"use client";
+
+import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
+import { SparklesIcon, XIcon } from "lucide-react";
+import { useAiPanel } from "./ai-panel-context";
+
+const suggestions = ["Draft a sales invoice", "Explain this month's P&L", "Find unreconciled bank entries"];
+
+// Static shell: the AiProvider is wired in a later phase. AI may only create drafts.
+export function AiPanel() {
+  const { open, setOpen } = useAiPanel();
+  if (!open) return null;
+  return (
+    <aside aria-label="AI assistant" className="sticky top-0 flex h-dvh w-80 shrink-0 flex-col border-s bg-card">
+      <div className="flex items-center gap-2 border-b px-3 py-2">
+        <SparklesIcon aria-hidden="true" className="size-4 text-ai" />
+        <span className="font-semibold text-sm">AI assistant</span>
+        <Badge variant="outline">Preview</Badge>
+        <Button aria-label="Close AI panel" className="ms-auto" onClick={() => setOpen(false)} size="icon-sm" variant="ghost">
+          <XIcon aria-hidden="true" />
+        </Button>
+      </div>
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 p-4 text-center">
+        <SparklesIcon aria-hidden="true" className="size-8 text-ai" />
+        <p className="font-semibold">How can I help with your books?</p>
+        <p className="text-muted-foreground text-xs">Suggestions are saved as drafts. Nothing is posted until you review it.</p>
+      </div>
+      <div className="flex flex-col gap-2 border-t p-3">
+        <Textarea aria-label="Ask the AI assistant" disabled placeholder="Ask a question or describe a voucher…" />
+        <div className="flex flex-wrap gap-1.5">
+          {suggestions.map((s) => (
+            <Button disabled key={s} size="xs" variant="chunky">
+              {s}
+            </Button>
+          ))}
+        </div>
+      </div>
+    </aside>
+  );
+}

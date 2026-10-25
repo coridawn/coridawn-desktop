@@ -3,6 +3,7 @@ import type { Messages } from "./en";
 export const hi: Messages = {
   common: {
     appName: "Indisoftpro",
+    hello: "नमस्ते",
     save: "सहेजें",
     cancel: "रद्द करें",
     search: "खोजें",
@@ -11,6 +12,7 @@ export const hi: Messages = {
   },
   nav: {
     home: "होम",
+    dashboard: "डैशबोर्ड",
     sales: "बिक्री",
     purchases: "खरीद",
     banking: "बैंकिंग",

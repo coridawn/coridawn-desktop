@@ -7,6 +7,12 @@
 @theme inline {
     --color-button-edge: var(--button-edge);
     --color-button-border: var(--button-border);
+    --color-onboarding-from: var(--onboarding-from);
+    --color-onboarding-to: var(--onboarding-to);
+    --color-ai: var(--ai);
+    --color-ai-surface: var(--ai-surface);
+    --color-highlight: var(--highlight);
+    --color-avatar: var(--avatar);
     --color-primary-edge: var(--primary-edge);
     --spacing-control: var(--control-h);
     --spacing-control-sm: var(--control-h-sm);
@@ -189,6 +195,12 @@
     --sidebar-ring: var(--ring);
     --button-edge: #eb9d2a;
     --button-border: #b17816;
+    --onboarding-from: #d0e0af;
+    --onboarding-to: #9fbc7a;
+    --ai: #a135fc;
+    --ai-surface: #f1effa;
+    --highlight: #fffbed;
+    --avatar: #ffbb3b;
     --primary-edge: color-mix(in srgb, var(--primary) 72%, var(--color-black));
     --control-h: 2rem;
     --control-h-sm: 1.75rem;
@@ -239,6 +251,12 @@
     --sidebar-ring: var(--color-neutral-400);
     --button-edge: #eb9d2a;
     --button-border: #b17816;
+    --onboarding-from: #d0e0af;
+    --onboarding-to: #9fbc7a;
+    --ai: #a135fc;
+    --ai-surface: #f1effa;
+    --highlight: #fffbed;
+    --avatar: #ffbb3b;
     --primary-edge: color-mix(in srgb, var(--primary) 72%, var(--color-black));
 
 }

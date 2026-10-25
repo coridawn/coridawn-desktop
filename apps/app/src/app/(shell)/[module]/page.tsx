@@ -1,0 +1,20 @@
+import { notFound } from "next/navigation";
+import { EmptyScene } from "@/components/patterns/empty-scene";
+import { SceneHeader } from "@/components/shell/scene-header";
+import { moduleNav } from "@/components/shell/nav";
+
+export function generateStaticParams() {
+  return moduleNav.map((n) => ({ module: n.href.slice(1) }));
+}
+
+export default async function ModulePage({ params }: { params: Promise<{ module: string }> }) {
+  const { module } = await params;
+  const item = moduleNav.find((n) => n.href === `/${module}`);
+  if (!item) notFound();
+  return (
+    <main className="flex flex-col gap-6 p-6">
+      <SceneHeader description={item.description} icon={item.icon} title={item.label} />
+      <EmptyScene action={`New ${item.label.toLowerCase()} entry`} description="This module arrives in a later phase." icon={item.icon} title={`No ${item.label.toLowerCase()} yet`} />
+    </main>
+  );
+}
