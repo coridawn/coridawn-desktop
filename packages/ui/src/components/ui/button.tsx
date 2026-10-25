@@ -31,9 +31,11 @@ export const buttonVariants = cva(
       },
       variant: {
         default:
+          "border-button-border border-b-3 border-b-button-edge bg-card text-foreground shadow-xs/5 hover:border-b-button-border data-pressed:border-b-button-border *:data-[slot=button-loading-indicator]:text-foreground [:active,[data-pressed]]:translate-y-px [:active,[data-pressed]]:border-b-1 [:disabled]:border-b-1",
+        solid:
           "border-primary border-b-3 border-b-primary-edge bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 data-pressed:bg-primary/90 *:data-[slot=button-loading-indicator]:text-primary-foreground [:active,[data-pressed]]:translate-y-px [:active,[data-pressed]]:border-b-1 [:disabled]:border-b-1",
         chunky:
-          "border-input border-b-3 border-b-button-edge bg-card text-foreground shadow-xs/5 hover:border-b-primary data-pressed:border-b-primary *:data-[slot=button-loading-indicator]:text-foreground [:active,[data-pressed]]:translate-y-px [:active,[data-pressed]]:border-b-1 [:disabled]:border-b-1",
+          "border-input border-b-3 border-b-input bg-transparent text-foreground hover:bg-accent/50 data-pressed:bg-accent/50 *:data-[slot=button-loading-indicator]:text-foreground [:active,[data-pressed]]:translate-y-px [:active,[data-pressed]]:border-b-1 [:disabled]:border-b-1",
         pill:
           "rounded-full border-input bg-card text-foreground before:rounded-full hover:bg-accent aria-pressed:border-button-edge aria-pressed:bg-button-edge/8 data-pressed:border-button-edge data-pressed:bg-button-edge/8 *:data-[slot=button-loading-indicator]:text-foreground",
         destructive:

@@ -23,7 +23,8 @@ Defined once in `packages/ui/src/styles/globals.css` (`:root`), exposed as Tailw
 | `--foreground` (text) | `#131526` | 1.2 %, darkest UI text | body + headings |
 | `--muted-foreground` | `#666666` | top mid-grey (x16.5k) | secondary text, labels |
 | `--primary` (orange accent) | `#f54e00` | orange bin x7.5k (links, active tab, "Stop") | primary button, active tab, links, switch |
-| `--button-edge` | `#eb9d2a` | orange bin x17.6k (chunky button bottom edge, active segment) | chunky edge, active segment ring |
+| `--button-edge` | `#eb9d2a` | exact x17.6k (primary CTA bottom edge, active segment) | primary CTA bottom edge, active segment ring |
+| `--button-border` | `#b17816` | exact x4.9k (primary CTA 1px border; owner dashboard screenshot 2026-10-25) | primary CTA border |
 | `--primary-edge` | `color-mix(primary 72 %, black)` | derived | bottom edge of filled primary button |
 | `--warning` | `#f7a501` | amber bin | warnings, "Dismissed"/"Passives" bars |
 | `--success` | `#228500` | green bin x15.8k | positive values, promoters |
@@ -31,12 +32,12 @@ Defined once in `packages/ui/src/styles/globals.css` (`:root`), exposed as Tailw
 | `--info` / `--chart-1` (blue) | `#1d4aff` | blue bin (also `#0b3fff`) | chart primary, info |
 | `--chart-2` (purple) | `#a135fc` | violet bin x3.9k | chart secondary |
 | `--chart-3` (purple 2) | `#8a57bd` | violet bin x2.3k | chart tertiary |
-| `--chart-4` / `--chart-5` | `#f7a501` / `#228500` | amber / green bins | chart extras |
+| `--chart-4` / `--chart-5` | `#ffa100` / `#228500` | exact x24k (stacked bar, 136/137) / green | chart amber / green |
 
 `*-foreground` variants for warning/destructive/info are `color-mix` darkenings of the base token for text-on-tint contrast (derived, not sampled).
 
 ## Typography
-- `font-sans`: **Inter Variable** (`@fontsource-variable/inter`, self-hosted, no network) — closest open font to the observed neo-grotesque UI face. Engineering choice; not a pixel-verified identification.
+- `font-sans`: **Inter Variable** (`@fontsource-variable/inter`, self-hosted) — confirmed by owner 2026-10-25. Stack: `"Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol"` (the reference app's stack minus its proprietary brand face and the flag-emoji polyfill; Inter kept first so it stays the primary face). Devanagari falls back to the OS font (Nirmala UI / Noto).
 - `font-mono`: system monospace stack (`ui-monospace, SFMono-Regular, Menlo, Consolas`).
 - Base size `text-sm` (14 px) on desktop; table headers, section labels and meta lines `text-xs` uppercase `tracking-wide font-semibold`.
 - Numbers: `tabular-nums` for money columns.
@@ -54,7 +55,9 @@ Defined once in `packages/ui/src/styles/globals.css` (`:root`), exposed as Tailw
 ## Component patterns → implementation
 | Pattern (reference) | Implementation |
 |---|---|
-| Chunky bottom-edge button ("Create organization", "New action") | `Button variant="chunky"`: card bg, `border-b-3 border-b-button-edge`, presses down 1 px |
+| Primary CTA ("New dashboard", "Create organization", "New action") | `Button` (default): card bg, `border-button-border`, `border-b-3 border-b-button-edge`, presses down 1 px |
+| Secondary ("Quick start", "Pinned", "Tags") | `Button variant="chunky"`: transparent, `border-input` with a 3 px `border-b-input` edge |
+| Filled orange (rare, e.g. 136 "Stop") | `Button variant="solid"`: `bg-primary`, darker bottom edge |
 | Filled primary ("Stop") | `Button` default: orange bg, `border-b-3 border-b-primary-edge` |
 | Pill filter ("Last 90 days", "Filter by response") | `Button variant="pill" size="sm"`; `aria-pressed` → edge-coloured outline |
 | Segmented control (Apps/Files/Chat, All/My actions) | `Tabs`/`SegmentedControl`: `bg-muted` track, active surface `ring-button-edge` |
@@ -70,6 +73,6 @@ Defined once in `packages/ui/src/styles/globals.css` (`:root`), exposed as Tailw
 ## Accounting mapping
 Product analytics → Reports; insights → saved reports; web analytics → Overview; quick start → Setup checklist; welcome → Home; notebooks → Notes.
 
-## Open (owner)
-- Confirm Inter as the product font.
-- Confirm `#f54e00` as the single orange accent (observed range `#f54e00`–`#ffa100`).
+## Owner decisions (2026-10-25)
+- Inter confirmed as the primary font.
+- Accent: the CTA accent is the amber `#eb9d2a` edge with `#b17816` border (the dashboard screenshot), not a filled orange button. `#f54e00` stays for the active tab underline/label, switch, checkbox and focus (sampled exactly from the same screenshot's tab underline).

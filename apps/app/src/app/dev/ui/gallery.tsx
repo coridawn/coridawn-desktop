@@ -213,6 +213,7 @@ export function Gallery() {
               <Section id="buttons" title="Buttons">
                 <div className="flex flex-wrap items-center gap-2">
                   <Button>Primary</Button>
+                  <Button variant="solid">Solid</Button>
                   <Button variant="chunky">Chunky</Button>
                   <Button variant="outline">Outline</Button>
                   <Button variant="secondary">Secondary</Button>
@@ -286,7 +287,7 @@ export function Gallery() {
                   <CardPanel className="flex flex-col gap-3">
                     <div aria-hidden="true" className="flex h-6 overflow-hidden rounded-md font-medium text-white text-xs">
                       <div className="flex items-center justify-center bg-success" style={{ flexGrow: 76 }}>76</div>
-                      <div className="flex items-center justify-center bg-warning" style={{ flexGrow: 488 }}>488</div>
+                      <div className="flex items-center justify-center bg-chart-4" style={{ flexGrow: 488 }}>488</div>
                       <div className="flex items-center justify-center bg-chart-1" style={{ flexGrow: 504 }}>504</div>
                     </div>
                     <div className="flex flex-wrap gap-4 text-muted-foreground text-xs">

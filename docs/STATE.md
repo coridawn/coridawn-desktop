@@ -13,10 +13,10 @@ P0 — Foundation, reference capture, design system (branch p0-design-system) �
 - `packages/db` (postgres.js client + numeric(18,2) smoke test), stubs for kernel/tax/ai; `docker-compose.yml` Postgres 17 on :54329 (tmpfs).
 - Playwright smoke (4) + route crawl (1); `.github/workflows/ci.yml` (typecheck, lint, test with Postgres service, build, e2e).
 - Fidelity check: `docs/fidelity-p0.md` (deltas listed; input background fixed).
+- Owner round 2026-10-25: Inter confirmed (font stack fixed — `Inter Variable` family was not matching before); CTA accent = amber `#eb9d2a` edge + `#b17816` border (default `Button`), filled orange is `variant="solid"`, secondary `chunky` has a grey edge, `--chart-4` `#ffa100`.
 
 ## Next
 - P1: Drizzle schema, Supabase RLS + app role without BYPASSRLS, tenancy tests, kernel voucher writes (heavy tests).
-- Owner: confirm Inter and the #f54e00 accent (spec "Open").
 
 ## Blockers
 - None. (Repo lives only on the owner's machine at D:\indisoftpro; it is not pushed, by rule.)
