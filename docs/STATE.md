@@ -1,7 +1,7 @@
 # Indisoftpro session state
 
 ## Current phase
-P1 — App shell and patterns (branch p1-shell) — **complete, gates green** (2026-10-25). P0 complete on p0-design-system.
+P2 — Database and tenancy (branch p2-db) — **blocked by disk space** (2026-10-25). Started: added drizzle-orm dependency. Cannot install drizzle-kit due to ENOSPC error. P1 complete on p1-shell, P0 complete on p0-design-system.
 
 ## Done
 - Rebuilt P0: the previous session left no git repo, empty apps and hand-generated Radix-style components. Fresh pnpm 12 + Turborepo 2.11 monorepo with git history on `p0-design-system`.
@@ -24,10 +24,10 @@ P1 — App shell and patterns (branch p1-shell) — **complete, gates green** (2
 - e2e: smoke rewritten for the shell (palette, selection, AI panel, Show details, hi locale, onboarding) + route crawl over all P1 roots. Fidelity: `docs/fidelity-p1.md`.
 
 ## Next
-- P2: Drizzle schema, Supabase RLS + app role without BYPASSRLS, tenancy tests, kernel voucher writes (heavy tests).
+- Fix disk space issue, then continue P2: install drizzle-kit, create Drizzle schema (company, membership, fiscal_year, audit_log, idempotency_key), implement withTenantTx, SQL migrations with checksum runner, DB target guard, RLS policies, cross-tenant tests, RLS meta-test, update onboarding Next button to filled variant.
 
 ## Blockers
-- None. (Repo lives only on the owner's machine at D:\indisoftpro; it is not pushed, by rule.)
+- Disk space: ENOSPC error when installing drizzle-kit via npm/pnpm. Cannot proceed with P2 dependencies and schema work until disk space is freed.
 
 ## Open CA items
 - None — P0 has no tax rules (see docs/ca-signoff.md).
