@@ -1,7 +1,7 @@
 # Indisoftpro session state
 
 ## Current phase
-P2 — Database and tenancy (branch p2-db) — **complete, gates green** (2026-10-25). P1 complete on p1-shell, P0 complete on p0-design-system.
+P3 — Auth and onboarding (branch p3-auth) — **blocked by pnpm/esbuild build scripts** (2026-10-25). Started: added better-auth, zod, resend to accounts app. Cannot install dependencies due to esbuild build script errors (ERR_PNPM_IGNORED_BUILDS). P2 complete on p2-db, P1 complete on p1-shell, P0 complete on p0-design-system.
 
 ## Done
 - Rebuilt P0: the previous session left no git repo, empty apps and hand-generated Radix-style components. Fresh pnpm 12 + Turborepo 2.11 monorepo with git history on `p0-design-system`.
@@ -22,6 +22,9 @@ P2 — Database and tenancy (branch p2-db) — **complete, gates green** (2026-1
 - Docker port changed from 54329 to 54330 (port conflict resolution).
 - Gates: typecheck ✅, lint ✅, tests ✅ (9/9 passing).
 
+## Done in P3
+- `apps/accounts`: added better-auth@1.7.12, zod@4.6.7, resend@6.34.1 to dependencies (not yet installed due to build script error).
+
 ## Done in P1
 - `packages/ui`: shadcn `chart` (Recharts 3.8) added from the shadcn registry (coss has no chart), themed via `--chart-1` blue / `--chart-2` purple. New tokens: onboarding tint, `ai`, `ai-surface`, `highlight`, `avatar`.
 - `apps/app` shell (`src/components/shell`): sidebar with company switcher menu, search + Ctrl/Cmd-K command palette, Apps/Reports/Chat tabs, grouped nav, collapsible Starred, bottom group; scene header with star, Quick start setup-checklist popover and AI toggle; static docked AI panel (drafts-only copy, inputs disabled).
@@ -31,10 +34,10 @@ P2 — Database and tenancy (branch p2-db) — **complete, gates green** (2026-1
 - e2e: smoke rewritten for the shell (palette, selection, AI panel, Show details, hi locale, onboarding) + route crawl over all P1 roots. Fidelity: `docs/fidelity-p1.md`.
 
 ## Next
-- P3: Better Auth integration, QStash, Resend, kernel voucher writes (heavy tests).
+- Fix pnpm/esbuild build script issue, then continue P3: set up Better Auth configuration (Google + email OTP via Resend), define actions (session, membership, role, zod, audit), implement onboarding wizard, wire company switcher, write e2e tests.
 
 ## Blockers
-- None.
+- pnpm/esbuild build scripts: ERR_PNPM_IGNORED_BUILDS error when installing dependencies. esbuild@0.18.20 and esbuild@0.19.12 build scripts are ignored. Cannot proceed with P3 dependencies until this is resolved.
 
 ## Open CA items
 - None — P0 has no tax rules (see docs/ca-signoff.md).
