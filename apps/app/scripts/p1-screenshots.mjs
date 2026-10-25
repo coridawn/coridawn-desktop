@@ -26,6 +26,7 @@ await page.goto("http://localhost:3000/dashboard", { waitUntil: "networkidle" })
 await page.waitForTimeout(1500);
 await page.getByRole("button", { name: "Quick start" }).click();
 await page.getByText("Set up your books").waitFor();
+await page.waitForTimeout(600);
 await page.screenshot({ path: `${out}/dashboard-checklist.png` });
 await page.keyboard.press("Escape");
 await page.keyboard.press("Control+k");
