@@ -1,7 +1,50 @@
 import postgres from "postgres";
+import { drizzle } from "drizzle-orm/postgres-js";
+import * as schema from "./schema";
 
 /** Creates a postgres.js client. Drizzle schema, RLS and the app role arrive in P1. */
 export function createSql(url = process.env.DATABASE_URL) {
   if (!url) throw new Error("DATABASE_URL is not set");
   return postgres(url, { max: 5, prepare: false });
+}
+
+/** Creates a Drizzle DB instance. */
+export function createDb(url = process.env.DATABASE_URL) {
+  const sql = createSql(url);
+  return drizzle(sql, { schema });
+}
+
+export { schema };
+
+/** Validates that DATABASE_URL points to Docker or an allowlisted dev project. */
+export function validateDbTarget(url = process.env.DATABASE_URL): void {
+  if (!url) throw new Error("DATABASE_URL is not set");
+
+  // Allow Docker (localhost or 127.0.0.1 on non-standard ports)
+  const dockerPattern = /^postgres:\/\/[^:]+:(localhost|127\.0\.0\.1):(?!5432)\d+\/.+/;
+  if (dockerPattern.test(url)) return;
+
+  // Allowlisted dev project (Supabase project reference)
+  const devProjectPattern = /^postgres:\/\/postgres\.[a-z]{2}:[^@]+@aws-0-[a-z0-9-]+\.pooler\.supabase\.com:[0-9]+\/postgres$/;
+  if (devProjectPattern.test(url)) return;
+
+  throw new Error(
+    "DATABASE_URL must point to Docker or an allowlisted dev project. Refusing to connect to unapproved target."
+  );
+}
+
+/** Runs a transaction with tenant context set via set_config. */
+export async function withTenantTx<T>(
+  db: ReturnType<typeof createDb>,
+  companyId: string,
+  userId: string,
+  callback: (tx: ReturnType<typeof createDb>) => Promise<T>
+): Promise<T> {
+  const sql = (db as any)._.session.sql;
+  return sql.begin(async (sql) => {
+    await sql`SELECT set_config('app.company_id', ${companyId}, true)`;
+    await sql`SELECT set_config('app.user_id', ${userId}, true)`;
+    const tx = drizzle(sql, { schema });
+    return callback(tx);
+  });
 }

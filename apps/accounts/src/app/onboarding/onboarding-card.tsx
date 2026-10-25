@@ -70,7 +70,7 @@ export function OnboardingCard() {
                 <ArrowRightIcon aria-hidden="true" />
               </Button>
             ) : (
-              <Button onClick={() => setStep((s) => s + 1)}>
+              <Button onClick={() => setStep((s) => s + 1)} variant="solid">
                 Next
                 <ArrowRightIcon aria-hidden="true" />
               </Button>
