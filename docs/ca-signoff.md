@@ -1,13 +1,26 @@
-# CA/CMA sign-off register
+# CA/CMA Sign-off Log
 
-Statuses: AI-verified · engineering-verified · CA/CMA-reviewed · production-approved. Nothing is CA/CMA-reviewed until a review is recorded here with reviewer, date and scope.
+This document tracks accounting rules, tax rates, statutory formats, and dates that require CA/CMA review before production approval.
 
-| ID | Item | Source | Status | Reviewer / date |
-|----|------|--------|--------|-----------------|
-| — | P0 contains no tax rates, sections, formats or statutory dates. INR lakh/crore digit grouping is a display convention, not a statutory rule. | — | engineering-verified (formatting tests) | — |
+## UNRESOLVED ITEMS
 
-## UNRESOLVED
-- None.
+### GSTIN Checksum Validation
+- **Status**: UNRESOLVED
+- **Requirement**: Validate GSTIN format and checksum per official CBIC specification
+- **Current implementation**: Basic length validation (15 characters) in onboarding
+- **Needs**: Official CBIC GSTIN format specification and checksum algorithm
+- **Reference**: CBIC official documentation required
+- **Implemented in**: `apps/accounts/src/lib/onboarding-actions.ts`
+- **Date added**: 2026-10-25
 
-## P1
-No tax rates, sections, formats or dates. Onboarding "Tax registration" step is a placeholder; GSTIN validation is deferred to the tax phase. Open CA items: none.
+## AI-VERIFIED
+None
+
+## ENGINEERING-VERIFIED
+None
+
+## CA/CMA-REVIEWED
+None
+
+## PRODUCTION-APPROVED
+None
