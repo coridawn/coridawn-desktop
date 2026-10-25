@@ -50,7 +50,9 @@ describe.skipIf(!url)("RLS meta-test", () => {
 
   it("RLS blocks direct access without tenant context", async () => {
     // Create a company
-    const [company] = await sql`INSERT INTO company (legal_name) VALUES ('Test Company E') RETURNING id`;
+    const result = await sql`INSERT INTO company (legal_name) VALUES ('Test Company E') RETURNING id`;
+    const company = result[0];
+    if (!company) throw new Error("Failed to create test company");
 
     // Try to query without setting app.user_id - should return empty due to RLS
     const rows = await sql`SELECT * FROM company WHERE id = ${company.id}`;
@@ -62,7 +64,10 @@ describe.skipIf(!url)("RLS meta-test", () => {
 
   it("RLS allows access with proper tenant context", async () => {
     // Create a company and membership
-    const [company] = await sql`INSERT INTO company (legal_name) VALUES ('Test Company F') RETURNING id`;
+    const result = await sql`INSERT INTO company (legal_name) VALUES ('Test Company F') RETURNING id`;
+    const company = result[0];
+    if (!company) throw new Error("Failed to create test company");
+
     const userId = "user-5";
     await sql`INSERT INTO membership (company_id, user_id, role) VALUES (${company.id}, ${userId}, 'owner')`;
 

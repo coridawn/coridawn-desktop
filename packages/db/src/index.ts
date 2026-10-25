@@ -33,6 +33,7 @@ export function validateDbTarget(url = process.env.DATABASE_URL): void {
   );
 }
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /** Runs a transaction with tenant context set via set_config. */
 export async function withTenantTx<T>(
   db: ReturnType<typeof createDb>,
@@ -41,10 +42,11 @@ export async function withTenantTx<T>(
   callback: (tx: ReturnType<typeof createDb>) => Promise<T>
 ): Promise<T> {
   const sql = (db as any)._.session.sql;
-  return sql.begin(async (sql) => {
-    await sql`SELECT set_config('app.company_id', ${companyId}, true)`;
-    await sql`SELECT set_config('app.user_id', ${userId}, true)`;
-    const tx = drizzle(sql, { schema });
+  return sql.begin(async (txSql: any) => {
+    await txSql`SELECT set_config('app.company_id', ${companyId}, true)`;
+    await txSql`SELECT set_config('app.user_id', ${userId}, true)`;
+    const tx = drizzle(txSql, { schema });
     return callback(tx);
   });
 }
+/* eslint-enable @typescript-eslint/no-explicit-any */

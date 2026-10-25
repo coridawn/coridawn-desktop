@@ -26,8 +26,11 @@ describe.skipIf(!url)("tenancy and RLS", () => {
 
   it("cross-tenant denial: user cannot access another company's data", async () => {
     // Create two companies
-    const [company1] = await sql`INSERT INTO company (legal_name) VALUES ('Test Company A') RETURNING id`;
-    const [company2] = await sql`INSERT INTO company (legal_name) VALUES ('Test Company B') RETURNING id`;
+    const result1 = await sql`INSERT INTO company (legal_name) VALUES ('Test Company A') RETURNING id`;
+    const result2 = await sql`INSERT INTO company (legal_name) VALUES ('Test Company B') RETURNING id`;
+    const company1 = result1[0];
+    const company2 = result2[0];
+    if (!company1 || !company2) throw new Error("Failed to create test companies");
 
     // Create users
     const user1Id = "user-1";
@@ -49,28 +52,34 @@ describe.skipIf(!url)("tenancy and RLS", () => {
   });
 
   it("user can access their own company's data", async () => {
-    const [company] = await sql`INSERT INTO company (legal_name) VALUES ('Test Company C') RETURNING id`;
+    const result = await sql`INSERT INTO company (legal_name) VALUES ('Test Company C') RETURNING id`;
+    const company = result[0];
+    if (!company) throw new Error("Failed to create test company");
+
     const userId = "user-3";
 
     await sql`INSERT INTO membership (company_id, user_id, role) VALUES (${company.id}, ${userId}, 'owner')`;
     await sql`INSERT INTO fiscal_year (company_id, name, start_date, end_date) VALUES (${company.id}, 'FY 2024-25', '2024-04-01', '2025-03-31')`;
 
-    const result = await withTenantTx(db, company.id, userId, async (tx) => {
+    const fiscalYears = await withTenantTx(db, company.id, userId, async (tx) => {
       return tx.select().from(schema.fiscalYear).where(eq(schema.fiscalYear.companyId, company.id));
     });
 
     // User should see their company's fiscal years
-    expect(result).toHaveLength(1);
-    expect(result[0]?.name).toBe("FY 2024-25");
+    expect(fiscalYears).toHaveLength(1);
+    expect(fiscalYears[0]?.name).toBe("FY 2024-25");
   });
 
   it("withTenantTx sets app.company_id and app.user_id", async () => {
-    const [company] = await sql`INSERT INTO company (legal_name) VALUES ('Test Company D') RETURNING id`;
+    const result = await sql`INSERT INTO company (legal_name) VALUES ('Test Company D') RETURNING id`;
+    const company = result[0];
+    if (!company) throw new Error("Failed to create test company");
+
     const userId = "user-4";
 
     await sql`INSERT INTO membership (company_id, user_id, role) VALUES (${company.id}, ${userId}, 'owner')`;
 
-    await withTenantTx(db, company.id, userId, async (tx) => {
+    await withTenantTx(db, company.id, userId, async (_tx) => {
       const configValue = await sql`SELECT current_setting('app.company_id', true) as company_id, current_setting('app.user_id', true) as user_id`;
       expect(configValue[0]?.company_id).toBe(company.id);
       expect(configValue[0]?.user_id).toBe(userId);
