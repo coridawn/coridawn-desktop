@@ -5,12 +5,14 @@ import { eq } from "drizzle-orm";
 const url = process.env.DATABASE_URL;
 
 describe.skipIf(!url)("tenancy and RLS", () => {
+  let sql: ReturnType<typeof createSql>;
+  let db: ReturnType<typeof createDb>;
+
   beforeAll(() => {
     validateDbTarget(url);
+    sql = createSql(url);
+    db = createDb(url);
   });
-
-  const sql = createSql(url);
-  const db = createDb(url);
 
   beforeAll(async () => {
     // Clean up test data

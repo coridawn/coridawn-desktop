@@ -4,11 +4,12 @@ import { createSql, validateDbTarget } from "../index";
 const url = process.env.DATABASE_URL;
 
 describe.skipIf(!url)("RLS meta-test", () => {
+  let sql: ReturnType<typeof createSql>;
+
   beforeAll(() => {
     validateDbTarget(url);
+    sql = createSql(url);
   });
-
-  const sql = createSql(url);
 
   beforeAll(async () => {
     // Clean up test data

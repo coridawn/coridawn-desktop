@@ -5,17 +5,19 @@ import { createSql, validateDbTarget } from "../index";
 const url = process.env.DATABASE_URL;
 
 describe.skipIf(!url)("db smoke", () => {
+  let sql: ReturnType<typeof createSql>;
+
   beforeAll(() => {
     validateDbTarget(url);
+    sql = createSql(url);
   });
 
-  const sql = url ? createSql(url) : null;
   afterAll(async () => {
-    await sql?.end();
+    await sql.end();
   });
 
   it("connects and round-trips numeric(18,2) as a string", async () => {
-    const [row] = await sql!<{ amount: string }[]>`select '1234567.89'::numeric(18,2) as amount`;
+    const [row] = await sql<{ amount: string }[]>`select '1234567.89'::numeric(18,2) as amount`;
     expect(row?.amount).toBe("1234567.89");
     expect(typeof row?.amount).toBe("string");
   });
