@@ -1,0 +1,7 @@
+{
+  "extends": "@indisoftpro/config/tsconfig/library.json",
+  "compilerOptions": {
+    "paths": { "@indisoftpro/ui/*": ["./src/*"] }
+  },
+  "include": ["src", "*.ts", "*.mjs"]
+}

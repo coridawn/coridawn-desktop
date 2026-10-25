@@ -1,0 +1,23 @@
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "new-york",
+  "rsc": true,
+  "tsx": true,
+  "tailwind": {
+    "config": "",
+    "css": "src/styles/globals.css",
+    "baseColor": "neutral",
+    "cssVariables": true
+  },
+  "iconLibrary": "lucide",
+  "aliases": {
+    "components": "@indisoftpro/ui/components",
+    "utils": "@indisoftpro/ui/lib/utils",
+    "hooks": "@indisoftpro/ui/hooks",
+    "lib": "@indisoftpro/ui/lib",
+    "ui": "@indisoftpro/ui/components/ui"
+  },
+  "registries": {
+    "@coss": "https://coss.com/ui/r/{name}.json"
+  }
+}
