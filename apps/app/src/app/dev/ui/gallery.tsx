@@ -1,0 +1,624 @@
+"use client";
+
+import { formatINR, formatINRCompact } from "@indisoftpro/i18n";
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "@indisoftpro/ui/components/ui/alert";
+import { Autocomplete, AutocompleteEmpty, AutocompleteInput, AutocompleteItem, AutocompleteList, AutocompletePopup } from "@indisoftpro/ui/components/ui/autocomplete";
+import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Card, CardDescription, CardHeader, CardPanel, CardTitle } from "@indisoftpro/ui/components/ui/card";
+import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
+import { Combobox, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList, ComboboxPopup } from "@indisoftpro/ui/components/ui/combobox";
+import { Command, CommandDialog, CommandDialogPopup, CommandDialogTrigger, CommandEmpty, CommandInput, CommandItem, CommandList, CommandPanel, CommandShortcut } from "@indisoftpro/ui/components/ui/command";
+import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle, DialogTrigger } from "@indisoftpro/ui/components/ui/dialog";
+import { Drawer, DrawerClose, DrawerDescription, DrawerFooter, DrawerHeader, DrawerPopup, DrawerTitle, DrawerTrigger } from "@indisoftpro/ui/components/ui/drawer";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@indisoftpro/ui/components/ui/empty";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@indisoftpro/ui/components/ui/field";
+import { Form } from "@indisoftpro/ui/components/ui/form";
+import { Input } from "@indisoftpro/ui/components/ui/input";
+import { Kbd, KbdGroup } from "@indisoftpro/ui/components/ui/kbd";
+import { Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuSeparator, MenuShortcut, MenuTrigger } from "@indisoftpro/ui/components/ui/menu";
+import { Meter, MeterIndicator, MeterLabel, MeterTrack, MeterValue } from "@indisoftpro/ui/components/ui/meter";
+import { NumberField, NumberFieldDecrement, NumberFieldGroup, NumberFieldIncrement, NumberFieldInput } from "@indisoftpro/ui/components/ui/number-field";
+import { Popover, PopoverDescription, PopoverPopup, PopoverTitle, PopoverTrigger } from "@indisoftpro/ui/components/ui/popover";
+import { ScrollArea } from "@indisoftpro/ui/components/ui/scroll-area";
+import { SectionLabel } from "@indisoftpro/ui/components/ui/section-label";
+import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "@indisoftpro/ui/components/ui/select";
+import { Sheet, SheetClose, SheetDescription, SheetFooter, SheetHeader, SheetPanel, SheetPopup, SheetTitle, SheetTrigger } from "@indisoftpro/ui/components/ui/sheet";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+} from "@indisoftpro/ui/components/ui/sidebar";
+import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
+import { Switch } from "@indisoftpro/ui/components/ui/switch";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@indisoftpro/ui/components/ui/table";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@indisoftpro/ui/components/ui/tabs";
+import { ToastProvider, toastManager } from "@indisoftpro/ui/components/ui/toast";
+import { Toolbar, ToolbarButton, ToolbarGroup, ToolbarSeparator } from "@indisoftpro/ui/components/ui/toolbar";
+import { Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from "@indisoftpro/ui/components/ui/tooltip";
+import {
+  BarChart3Icon,
+  BellIcon,
+  BoldIcon,
+  CalendarIcon,
+  ChevronDownIcon,
+  FileTextIcon,
+  FilterIcon,
+  HomeIcon,
+  InfoIcon,
+  ItalicIcon,
+  LandmarkIcon,
+  MoreHorizontalIcon,
+  PlusIcon,
+  ReceiptIcon,
+  SearchIcon,
+  SettingsIcon,
+  ShoppingCartIcon,
+  SparklesIcon,
+  UnderlineIcon,
+  WalletIcon,
+} from "lucide-react";
+import { useState } from "react";
+
+const ledgers = [
+  { label: "Cash in hand", value: "cash" },
+  { label: "HDFC Bank current a/c", value: "hdfc" },
+  { label: "Sundry debtors", value: "debtors" },
+  { label: "Sales account", value: "sales" },
+  { label: "Office rent", value: "rent" },
+];
+const periods = [
+  { label: "Last 7 days", value: "7d" },
+  { label: "Last 30 days", value: "30d" },
+  { label: "Last 90 days", value: "90d" },
+  { label: "This financial year", value: "fy" },
+];
+const commands = [
+  { label: "New sales invoice", shortcut: "S", value: "sales" },
+  { label: "New purchase bill", shortcut: "P", value: "purchase" },
+  { label: "Record receipt", shortcut: "R", value: "receipt" },
+  { label: "Open day book", shortcut: "D", value: "daybook" },
+];
+const vouchers = [
+  { no: "SI-0001", party: "Sharma Traders", type: "Sales", date: "2 days ago", amount: "125000.00", status: "Posted" },
+  { no: "PB-0007", party: "Gupta Steel", type: "Purchase", date: "5 days ago", amount: "48250.50", status: "Draft" },
+  { no: "RC-0012", party: "Mehta & Sons", type: "Receipt", date: "a week ago", amount: "2550000.00", status: "Posted" },
+  { no: "JV-0003", party: "—", type: "Journal", date: "a month ago", amount: "999.99", status: "Needs review" },
+];
+const nav = [
+  { icon: HomeIcon, label: "Home", active: true },
+  { icon: ReceiptIcon, label: "Sales" },
+  { icon: ShoppingCartIcon, label: "Purchases" },
+  { icon: LandmarkIcon, label: "Banking" },
+  { icon: BarChart3Icon, label: "Reports" },
+];
+
+function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-3">
+      <SectionLabel id={id} render={<h2 />}>
+        {title}
+      </SectionLabel>
+      {children}
+    </section>
+  );
+}
+
+function statusBadge(status: string) {
+  if (status === "Posted") return <Badge variant="success">{status}</Badge>;
+  if (status === "Draft") return <Badge variant="outline">{status}</Badge>;
+  return <Badge variant="warning">{status}</Badge>;
+}
+
+export function Gallery() {
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [pressed, setPressed] = useState(true);
+  return (
+    <TooltipProvider>
+      <ToastProvider>
+        <SidebarProvider>
+          <Sidebar>
+            <SidebarHeader>
+              <div className="flex items-center gap-2 px-2 py-1 font-semibold">
+                <WalletIcon aria-hidden="true" className="size-4 text-primary" />
+                Indisoftpro
+                <KbdGroup className="ms-auto">
+                  <Kbd>Ctrl</Kbd>
+                  <Kbd>K</Kbd>
+                </KbdGroup>
+              </div>
+            </SidebarHeader>
+            <SidebarContent>
+              <SidebarGroup>
+                <SidebarGroupLabel>Company</SidebarGroupLabel>
+                <SidebarMenu>
+                  {nav.map(({ icon: Icon, label, active }) => (
+                    <SidebarMenuItem key={label}>
+                      <SidebarMenuButton isActive={active ?? false}>
+                        <Icon aria-hidden="true" />
+                        {label}
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroup>
+              <SidebarGroup>
+                <SidebarGroupLabel>Starred</SidebarGroupLabel>
+                <SidebarMenu>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton>
+                      <FileTextIcon aria-hidden="true" />
+                      GST summary
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                </SidebarMenu>
+              </SidebarGroup>
+            </SidebarContent>
+            <SidebarFooter>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton>
+                    <BellIcon aria-hidden="true" />
+                    Notifications
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton>
+                    <SettingsIcon aria-hidden="true" />
+                    Settings
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarFooter>
+          </Sidebar>
+          <SidebarInset className="bg-background">
+            <main className="flex flex-col gap-8 p-6">
+              <header className="flex flex-wrap items-center gap-3">
+                <BarChart3Icon aria-hidden="true" className="size-5 text-chart-1" />
+                <h1 className="font-semibold text-xl">UI gallery</h1>
+                <Badge variant="outline">dev only</Badge>
+                <div className="ms-auto flex gap-2">
+                  <Button variant="chunky">
+                    <SparklesIcon aria-hidden="true" />
+                    Quick start
+                  </Button>
+                  <Button>
+                    <PlusIcon aria-hidden="true" />
+                    New voucher
+                  </Button>
+                </div>
+              </header>
+
+              <Alert variant="info">
+                <InfoIcon aria-hidden="true" />
+                <AlertTitle>No vouchers yet</AlertTitle>
+                <AlertDescription>
+                  Import your Tally masters or record your first sales invoice to get things moving.
+                </AlertDescription>
+                <AlertAction>
+                  <Button size="sm" variant="chunky">
+                    Go to setup
+                  </Button>
+                </AlertAction>
+              </Alert>
+
+              <Section id="buttons" title="Buttons">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button>Primary</Button>
+                  <Button variant="chunky">Chunky</Button>
+                  <Button variant="outline">Outline</Button>
+                  <Button variant="secondary">Secondary</Button>
+                  <Button variant="ghost">Ghost</Button>
+                  <Button variant="destructive">Delete</Button>
+                  <Button variant="link">Link</Button>
+                  <Button loading>Saving</Button>
+                  <Button disabled variant="chunky">
+                    Disabled
+                  </Button>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button size="sm" variant="pill">
+                    <CalendarIcon aria-hidden="true" />
+                    Last 90 days
+                    <ChevronDownIcon aria-hidden="true" />
+                  </Button>
+                  <Button aria-pressed={pressed} onClick={() => setPressed((p) => !p)} size="sm" variant="pill">
+                    <FilterIcon aria-hidden="true" />
+                    Unpaid only
+                  </Button>
+                  <Button size="sm" variant="pill">
+                    <PlusIcon aria-hidden="true" />
+                    Add filter
+                  </Button>
+                </div>
+              </Section>
+
+              <Section id="tabs" title="Tabs">
+                <Tabs defaultValue="results">
+                  <TabsList variant="underline">
+                    <TabsTab value="results">Results</TabsTab>
+                    <TabsTab value="overview">Overview</TabsTab>
+                    <TabsTab value="history">History</TabsTab>
+                  </TabsList>
+                  <TabsPanel className="text-muted-foreground text-sm" value="results">
+                    Underline tabs use the orange accent for the active label and indicator.
+                  </TabsPanel>
+                  <TabsPanel className="text-muted-foreground text-sm" value="overview">
+                    Overview
+                  </TabsPanel>
+                  <TabsPanel className="text-muted-foreground text-sm" value="history">
+                    History
+                  </TabsPanel>
+                </Tabs>
+                <Tabs defaultValue="all">
+                  <TabsList>
+                    <TabsTab value="all">All vouchers</TabsTab>
+                    <TabsTab value="mine">My vouchers</TabsTab>
+                  </TabsList>
+                </Tabs>
+              </Section>
+
+              <Section id="kpis" title="KPI tiles">
+                <div className="grid gap-3 md:grid-cols-3">
+                  {[
+                    { label: "Receivables", value: formatINR("1234567.50"), sub: "12 open invoices" },
+                    { label: "Payables", value: formatINRCompact("4825050"), sub: "4 bills due this week" },
+                    { label: "Cash + bank", value: formatINRCompact("25000000"), sub: "across 3 accounts" },
+                  ].map((k) => (
+                    <Card key={k.label}>
+                      <CardHeader>
+                        <SectionLabel>{k.label}</SectionLabel>
+                        <CardTitle className="text-2xl tabular-nums">{k.value}</CardTitle>
+                        <CardDescription>{k.sub}</CardDescription>
+                      </CardHeader>
+                    </Card>
+                  ))}
+                </div>
+                <Card>
+                  <CardPanel className="flex flex-col gap-3">
+                    <div aria-hidden="true" className="flex h-6 overflow-hidden rounded-md font-medium text-white text-xs">
+                      <div className="flex items-center justify-center bg-success" style={{ flexGrow: 76 }}>76</div>
+                      <div className="flex items-center justify-center bg-warning" style={{ flexGrow: 488 }}>488</div>
+                      <div className="flex items-center justify-center bg-chart-1" style={{ flexGrow: 504 }}>504</div>
+                    </div>
+                    <div className="flex flex-wrap gap-4 text-muted-foreground text-xs">
+                      {["bg-chart-1", "bg-chart-2", "bg-chart-3", "bg-chart-4", "bg-chart-5"].map((c, i) => (
+                        <span className="flex items-center gap-1.5" key={c}>
+                          <span className={`size-2.5 rounded-full ${c}`} />
+                          Series {i + 1}
+                        </span>
+                      ))}
+                    </div>
+                    <Meter value={62}>
+                      <div className="flex items-center justify-between gap-2">
+                        <MeterLabel>GST returns filed this year</MeterLabel>
+                        <MeterValue />
+                      </div>
+                      <MeterTrack>
+                        <MeterIndicator />
+                      </MeterTrack>
+                    </Meter>
+                  </CardPanel>
+                </Card>
+              </Section>
+
+              <Section id="table" title="Table">
+                <Card className="py-0">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="w-px">
+                          <Checkbox aria-label="Select all" />
+                        </TableHead>
+                        <TableHead>Voucher</TableHead>
+                        <TableHead>Party</TableHead>
+                        <TableHead>Type</TableHead>
+                        <TableHead>Created</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead className="text-right">Amount</TableHead>
+                        <TableHead className="w-px" />
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {vouchers.map((v) => (
+                        <TableRow key={v.no}>
+                          <TableCell>
+                            <Checkbox aria-label={`Select ${v.no}`} />
+                          </TableCell>
+                          <TableCell className="font-semibold">{v.no}</TableCell>
+                          <TableCell>{v.party}</TableCell>
+                          <TableCell>{v.type}</TableCell>
+                          <TableCell className="text-muted-foreground">{v.date}</TableCell>
+                          <TableCell>{statusBadge(v.status)}</TableCell>
+                          <TableCell className="text-right tabular-nums">{formatINR(v.amount)}</TableCell>
+                          <TableCell>
+                            <Menu>
+                              <MenuTrigger render={<Button aria-label="Row actions" size="icon-sm" variant="ghost" />}>
+                                <MoreHorizontalIcon aria-hidden="true" />
+                              </MenuTrigger>
+                              <MenuPopup align="end">
+                                <MenuItem>Open</MenuItem>
+                                <MenuItem>Duplicate</MenuItem>
+                                <MenuSeparator />
+                                <MenuItem variant="destructive">Cancel voucher</MenuItem>
+                              </MenuPopup>
+                            </Menu>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </Card>
+              </Section>
+
+              <Section id="forms" title="Form controls">
+                <Card>
+                  <CardPanel>
+                    <Form className="grid gap-4 md:grid-cols-2" onSubmit={(e) => e.preventDefault()}>
+                      <Field name="party">
+                        <FieldLabel>Party name</FieldLabel>
+                        <Input placeholder="Sharma Traders" required />
+                        <FieldDescription>As printed on the invoice.</FieldDescription>
+                        <FieldError>Party name is required.</FieldError>
+                      </Field>
+                      <Field>
+                        <FieldLabel>Period</FieldLabel>
+                        <Select defaultValue="90d" items={periods}>
+                          <SelectTrigger aria-label="Period">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectPopup>
+                            {periods.map((p) => (
+                              <SelectItem key={p.value} value={p.value}>
+                                {p.label}
+                              </SelectItem>
+                            ))}
+                          </SelectPopup>
+                        </Select>
+                      </Field>
+                      <Field>
+                        <FieldLabel>Ledger (combobox)</FieldLabel>
+                        <Combobox items={ledgers}>
+                          <ComboboxInput aria-label="Ledger" placeholder="Select a ledger…" />
+                          <ComboboxPopup>
+                            <ComboboxEmpty>No ledgers found.</ComboboxEmpty>
+                            <ComboboxList>
+                              {(item: (typeof ledgers)[number]) => (
+                                <ComboboxItem key={item.value} value={item}>
+                                  {item.label}
+                                </ComboboxItem>
+                              )}
+                            </ComboboxList>
+                          </ComboboxPopup>
+                        </Combobox>
+                      </Field>
+                      <Field>
+                        <FieldLabel>Search (autocomplete)</FieldLabel>
+                        <Autocomplete items={ledgers}>
+                          <AutocompleteInput aria-label="Search ledgers" placeholder="Search ledgers…" />
+                          <AutocompletePopup>
+                            <AutocompleteEmpty>No ledgers found.</AutocompleteEmpty>
+                            <AutocompleteList>
+                              {(item: (typeof ledgers)[number]) => (
+                                <AutocompleteItem key={item.value} value={item}>
+                                  {item.label}
+                                </AutocompleteItem>
+                              )}
+                            </AutocompleteList>
+                          </AutocompletePopup>
+                        </Autocomplete>
+                      </Field>
+                      <Field>
+                        <FieldLabel>Quantity</FieldLabel>
+                        <NumberField defaultValue={1} min={0}>
+                          <NumberFieldGroup>
+                            <NumberFieldDecrement />
+                            <NumberFieldInput aria-label="Quantity" />
+                            <NumberFieldIncrement />
+                          </NumberFieldGroup>
+                        </NumberField>
+                      </Field>
+                      <div className="flex flex-col justify-end gap-3">
+                        <label className="flex items-center gap-2 text-sm">
+                          <Switch defaultChecked />
+                          Count each party once
+                        </label>
+                        <label className="flex items-center gap-2 text-sm">
+                          <Checkbox defaultChecked />
+                          Include drafts
+                        </label>
+                      </div>
+                      <div className="flex gap-2 md:col-span-2">
+                        <Button type="submit">Save</Button>
+                        <Button type="reset" variant="ghost">
+                          Reset
+                        </Button>
+                      </div>
+                    </Form>
+                  </CardPanel>
+                </Card>
+              </Section>
+
+              <Section id="overlays" title="Overlays">
+                <div className="flex flex-wrap gap-2">
+                  <Dialog>
+                    <DialogTrigger render={<Button variant="chunky" />}>Dialog</DialogTrigger>
+                    <DialogPopup className="sm:max-w-sm">
+                      <DialogHeader>
+                        <DialogTitle>Rename company</DialogTitle>
+                        <DialogDescription>This changes the name shown on reports.</DialogDescription>
+                      </DialogHeader>
+                      <DialogPanel>
+                        <Field>
+                          <FieldLabel>Company name</FieldLabel>
+                          <Input defaultValue="Sharma Traders" />
+                        </Field>
+                      </DialogPanel>
+                      <DialogFooter>
+                        <DialogClose render={<Button variant="ghost" />}>Cancel</DialogClose>
+                        <DialogClose render={<Button />}>Save</DialogClose>
+                      </DialogFooter>
+                    </DialogPopup>
+                  </Dialog>
+                  <Sheet>
+                    <SheetTrigger render={<Button variant="outline" />}>Sheet</SheetTrigger>
+                    <SheetPopup>
+                      <SheetHeader>
+                        <SheetTitle>Voucher details</SheetTitle>
+                        <SheetDescription>SI-0001 · Sharma Traders</SheetDescription>
+                      </SheetHeader>
+                      <SheetPanel className="text-sm">Amount {formatINR("125000")}</SheetPanel>
+                      <SheetFooter>
+                        <SheetClose render={<Button variant="ghost" />}>Close</SheetClose>
+                      </SheetFooter>
+                    </SheetPopup>
+                  </Sheet>
+                  <Drawer>
+                    <DrawerTrigger render={<Button variant="outline" />}>Drawer</DrawerTrigger>
+                    <DrawerPopup showBar>
+                      <DrawerHeader className="text-center">
+                        <DrawerTitle>Notifications</DrawerTitle>
+                        <DrawerDescription>You are all caught up.</DrawerDescription>
+                      </DrawerHeader>
+                      <DrawerFooter className="justify-center sm:justify-center" variant="bare">
+                        <DrawerClose render={<Button variant="outline" />}>Close</DrawerClose>
+                      </DrawerFooter>
+                    </DrawerPopup>
+                  </Drawer>
+                  <Popover>
+                    <PopoverTrigger render={<Button variant="outline" />}>Popover</PopoverTrigger>
+                    <PopoverPopup className="w-72">
+                      <PopoverTitle className="text-base">Setup checklist</PopoverTitle>
+                      <PopoverDescription>1 of 6 steps complete.</PopoverDescription>
+                    </PopoverPopup>
+                  </Popover>
+                  <Menu>
+                    <MenuTrigger render={<Button variant="outline" />}>
+                      Menu
+                      <ChevronDownIcon aria-hidden="true" />
+                    </MenuTrigger>
+                    <MenuPopup>
+                      <MenuGroup>
+                        <MenuGroupLabel>Create</MenuGroupLabel>
+                        <MenuItem>
+                          Sales invoice
+                          <MenuShortcut>S</MenuShortcut>
+                        </MenuItem>
+                        <MenuItem>
+                          Purchase bill
+                          <MenuShortcut>P</MenuShortcut>
+                        </MenuItem>
+                      </MenuGroup>
+                    </MenuPopup>
+                  </Menu>
+                  <Tooltip>
+                    <TooltipTrigger render={<Button variant="outline" />}>Tooltip</TooltipTrigger>
+                    <TooltipPopup>Amounts are in INR</TooltipPopup>
+                  </Tooltip>
+                  <Button
+                    onClick={() => toastManager.add({ title: "Voucher saved", description: "SI-0001 posted to the day book." })}
+                    variant="outline"
+                  >
+                    Toast
+                  </Button>
+                  <CommandDialog onOpenChange={setCommandOpen} open={commandOpen}>
+                    <CommandDialogTrigger render={<Button variant="outline" />}>
+                      <SearchIcon aria-hidden="true" />
+                      Command
+                      <KbdGroup>
+                        <Kbd>Ctrl</Kbd>
+                        <Kbd>K</Kbd>
+                      </KbdGroup>
+                    </CommandDialogTrigger>
+                    <CommandDialogPopup>
+                      <Command items={commands}>
+                        <CommandInput placeholder="Search actions…" />
+                        <CommandPanel>
+                          <CommandEmpty>No results.</CommandEmpty>
+                          <CommandList>
+                            {(item: (typeof commands)[number]) => (
+                              <CommandItem key={item.value} onClick={() => setCommandOpen(false)} value={item.value}>
+                                {item.label}
+                                <CommandShortcut>{item.shortcut}</CommandShortcut>
+                              </CommandItem>
+                            )}
+                          </CommandList>
+                        </CommandPanel>
+                      </Command>
+                    </CommandDialogPopup>
+                  </CommandDialog>
+                </div>
+              </Section>
+
+              <Section id="misc" title="Toolbar, scroll area, skeleton, empty">
+                <div className="grid gap-3 md:grid-cols-2">
+                  <Card>
+                    <CardPanel className="flex flex-col gap-4">
+                      <Toolbar>
+                        <ToolbarGroup>
+                          <ToolbarButton aria-label="Bold" render={<Button size="icon-sm" variant="ghost" />}>
+                            <BoldIcon aria-hidden="true" />
+                          </ToolbarButton>
+                          <ToolbarButton aria-label="Italic" render={<Button size="icon-sm" variant="ghost" />}>
+                            <ItalicIcon aria-hidden="true" />
+                          </ToolbarButton>
+                          <ToolbarButton aria-label="Underline" render={<Button size="icon-sm" variant="ghost" />}>
+                            <UnderlineIcon aria-hidden="true" />
+                          </ToolbarButton>
+                        </ToolbarGroup>
+                        <ToolbarSeparator />
+                        <ToolbarGroup>
+                          <ToolbarButton render={<Button size="sm" variant="ghost" />}>Narration</ToolbarButton>
+                        </ToolbarGroup>
+                      </Toolbar>
+                      <ScrollArea className="h-32 rounded-lg border">
+                        <ul className="flex flex-col gap-2 p-3 text-sm">
+                          {Array.from({ length: 12 }, (_, i) => (
+                            <li className="flex justify-between" key={i}>
+                              <span>Day book entry {i + 1}</span>
+                              <span className="tabular-nums">{formatINR(`${(i + 1) * 1250}.00`)}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </ScrollArea>
+                      <div className="flex flex-col gap-2">
+                        <Skeleton className="h-4 w-1/2" />
+                        <Skeleton className="h-4 w-3/4" />
+                        <Skeleton className="h-4 w-2/3" />
+                      </div>
+                    </CardPanel>
+                  </Card>
+                  <Card>
+                    <Empty>
+                      <EmptyHeader>
+                        <EmptyMedia variant="icon">
+                          <ReceiptIcon aria-hidden="true" />
+                        </EmptyMedia>
+                        <EmptyTitle>No invoices yet</EmptyTitle>
+                        <EmptyDescription>Create your first sales invoice to see it here.</EmptyDescription>
+                      </EmptyHeader>
+                      <EmptyContent>
+                        <Button size="sm" variant="chunky">
+                          <PlusIcon aria-hidden="true" />
+                          New invoice
+                        </Button>
+                      </EmptyContent>
+                    </Empty>
+                  </Card>
+                </div>
+              </Section>
+            </main>
+          </SidebarInset>
+        </SidebarProvider>
+      </ToastProvider>
+    </TooltipProvider>
+  );
+}
