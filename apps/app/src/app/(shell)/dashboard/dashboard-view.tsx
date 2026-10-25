@@ -17,7 +17,7 @@ import { ageing, kpis, salesTrend, topCustomers } from "@/lib/mock";
 export function DashboardView() {
   return (
     <main className="flex flex-col gap-4 p-6">
-      <SceneHeader description="Sales, purchases, cash and dues at a glance." icon={GaugeIcon} iconClassName="text-primary" title="Business overview" />
+      <SceneHeader description="Sales, purchases, cash and dues at a glance." icon={<GaugeIcon aria-hidden="true" className="size-5 text-primary" />} title="Business overview" />
       <Tabs defaultValue="overview">
         <TabsList variant="underline">
           <TabsTab value="overview">Overview</TabsTab>

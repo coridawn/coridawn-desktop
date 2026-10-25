@@ -13,7 +13,7 @@ export default async function ModulePage({ params }: { params: Promise<{ module:
   if (!item) notFound();
   return (
     <main className="flex flex-col gap-6 p-6">
-      <SceneHeader description={item.description} icon={item.icon} title={item.label} />
+      <SceneHeader description={item.description} icon={<item.icon aria-hidden="true" className="size-5 text-chart-1" />} title={item.label} />
       <EmptyScene action={`New ${item.label.toLowerCase()} entry`} description="This module arrives in a later phase." icon={item.icon} title={`No ${item.label.toLowerCase()} yet`} />
     </main>
   );

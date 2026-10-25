@@ -1,6 +1,14 @@
 import { expect, test } from "@playwright/test";
 
-const roots = ["http://localhost:3000/", "http://localhost:3001/", "http://localhost:3000/dev/ui"];
+const roots = [
+  "http://localhost:3000/",
+  "http://localhost:3000/dashboard",
+  "http://localhost:3000/reports",
+  "http://localhost:3000/settings",
+  "http://localhost:3001/",
+  "http://localhost:3001/onboarding",
+  "http://localhost:3000/dev/ui",
+];
 
 test("route crawl: every same-origin link responds without errors", async ({ page }) => {
   const errors: string[] = [];

@@ -1,5 +1,6 @@
 import { Card, CardDescription, CardHeader, CardPanel, CardTitle } from "@indisoftpro/ui/components/ui/card";
 import { WalletIcon } from "lucide-react";
+import Link from "next/link";
 import { SignInForm } from "./sign-in-form";
 
 export default function SignInPage() {
@@ -13,6 +14,9 @@ export default function SignInPage() {
         </CardHeader>
         <CardPanel>
           <SignInForm />
+          <Link className="mt-4 block text-center text-primary text-sm hover:underline" href="/onboarding">
+            Set up a new company
+          </Link>
         </CardPanel>
       </Card>
     </main>

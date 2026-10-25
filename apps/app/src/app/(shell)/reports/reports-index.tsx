@@ -48,7 +48,7 @@ export function ReportsIndex() {
           </Button>
         }
         description="Statements, registers and insights from your books."
-        icon={BarChart3Icon}
+        icon={<BarChart3Icon aria-hidden="true" className="size-5 text-chart-1" />}
         title="Reports"
       />
       <Tabs onValueChange={(v) => setView(String(v))} value={view}>
