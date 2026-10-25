@@ -1,25 +1,25 @@
 # Indisoftpro session state
 
 ## Current phase
-P0 — Foundation, reference capture, design system (branch p0-design-system)
+P0 — Foundation, reference capture, design system (branch p0-design-system) — **complete, gates green** (2026-10-25).
 
 ## Done
-- Workspace scaffolded: pnpm Turborepo monorepo with apps/accounts, apps/app, packages/ui, kernel, db, tax, ai, config
-- AGENTS.md written (master header rules)
-- docs/reference/posthog/ contains 17 owner-supplied PostHog screenshots
+- Rebuilt P0: the previous session left no git repo, empty apps and hand-generated Radix-style components. Fresh pnpm 12 + Turborepo 2.11 monorepo with git history on `p0-design-system`.
+- `docs/posthog-ui-spec.md` rewritten from exact (non-quantised) sampling (`pnpm sample:colours`, `scripts/sample-exact.mjs`). Canvas #f3f4f0, card #fff, border #dbded4, text #131526, muted #666666, orange #f54e00, button edge #eb9d2a, blue #1d4aff, purple #a135fc/#8a57bd, success #228500, warning #f7a501, danger #f54e4b; Inter; 6px radius; 32/28px controls.
+- `packages/ui`: shadcn CLI with the @coss registry (`@coss/style` + 30 requested components and their deps; Base UI, `render` not `asChild`, no Radix). Restyled via tokens in `src/styles/globals.css` plus small class edits: chunky / filled-primary bottom-edge buttons, `pill` filter variant, orange underline tabs, amber segmented control, uppercase section labels / table headers, `SectionLabel`. Unused coss composer removed; sidebar skeleton made render-pure.
+- `packages/config`: shared tsconfig + ESLint 10 flat config; custom `indisoftpro/no-raw-design-tokens` rule (raw hex, raw button/input/table outside packages/ui; Windows paths handled) with 19 RuleTester tests.
+- `packages/i18n`: typed en/hi dictionaries, `createTranslator`, decimal.js `formatINR` / `formatINRCompact` (lakh/crore, localised labels, rejects JS numbers) — 33 tests.
+- `apps/app` (Next 16, :3000): home (INR + `?lang=hi`), dev-only `/dev/ui` gallery (404 in production unless `ENABLE_DEV_UI=1`). `apps/accounts` (:3001): presentational sign-in.
+- `packages/db` (postgres.js client + numeric(18,2) smoke test), stubs for kernel/tax/ai; `docker-compose.yml` Postgres 17 on :54329 (tmpfs).
+- Playwright smoke (4) + route crawl (1); `.github/workflows/ci.yml` (typecheck, lint, test with Postgres service, build, e2e).
+- Fidelity check: `docs/fidelity-p0.md` (deltas listed; input background fixed).
 
 ## Next
-- Sample screenshot colours (Node+pngjs, python unavailable) → docs/posthog-ui-spec.md
-- Tailwind v4 tokens + shadcn/coss components in packages/ui, restyled to spec
-- lucide icons, en/hi i18n scaffolding, INR lakh/crore helper
-- dev-only /dev/ui gallery in apps/app
-- ESLint rule banning raw hex / raw button/input/table outside packages/ui
-- docker-compose.yml with local Postgres for tests
-- CI workflow: typecheck, lint, tests
-- Gate: both apps build; lint zero violations; gallery fidelity delta list
+- P1: Drizzle schema, Supabase RLS + app role without BYPASSRLS, tenancy tests, kernel voucher writes (heavy tests).
+- Owner: confirm Inter and the #f54e00 accent (spec "Open").
 
 ## Blockers
-- None yet
+- None. (Repo lives only on the owner's machine at D:\indisoftpro; it is not pushed, by rule.)
 
 ## Open CA items
-- None yet (no tax/rates work in P0)
+- None — P0 has no tax rules (see docs/ca-signoff.md).
