@@ -1,0 +1,31 @@
+{
+  "name": "@indisoftpro/config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./eslint": "./eslint/index.js",
+    "./eslint/rule": "./eslint/no-raw-design-tokens.js",
+    "./tsconfig/base.json": "./tsconfig/base.json",
+    "./tsconfig/nextjs.json": "./tsconfig/nextjs.json",
+    "./tsconfig/library.json": "./tsconfig/library.json"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@eslint/js": "10.0.1",
+    "@next/eslint-plugin-next": "16.4.3",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "^16.0.0",
+    "typescript-eslint": "8.72.0"
+  },
+  "devDependencies": {
+    "eslint": "10.13.0",
+    "vitest": "5.0.5"
+  },
+  "peerDependencies": {
+    "eslint": ">=10"
+  }
+}
