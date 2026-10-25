@@ -197,7 +197,7 @@ export function Gallery() {
                 </div>
               </header>
 
-              <Alert variant="info">
+              <Alert>
                 <InfoIcon aria-hidden="true" />
                 <AlertTitle>No vouchers yet</AlertTitle>
                 <AlertDescription>
