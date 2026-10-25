@@ -61,7 +61,8 @@ ALTER TABLE "audit_log" ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "company_isolation" ON "company"
 	FOR ALL
 	USING (
-		id IN (
+		current_setting('app.user_id', true) IS NOT NULL
+		AND id IN (
 			SELECT company_id FROM membership
 			WHERE user_id = current_setting('app.user_id', true)
 				AND is_active = true
@@ -71,13 +72,17 @@ CREATE POLICY "company_isolation" ON "company"
 -- RLS policy for membership: users can only access their own memberships
 CREATE POLICY "membership_isolation" ON "membership"
 	FOR ALL
-	USING (user_id = current_setting('app.user_id', true));
+	USING (
+		current_setting('app.user_id', true) IS NOT NULL
+		AND user_id = current_setting('app.user_id', true)
+	);
 
 -- RLS policy for fiscal_year: users can only access fiscal years of their companies
 CREATE POLICY "fiscal_year_isolation" ON "fiscal_year"
 	FOR ALL
 	USING (
-		company_id IN (
+		current_setting('app.user_id', true) IS NOT NULL
+		AND company_id IN (
 			SELECT company_id FROM membership
 			WHERE user_id = current_setting('app.user_id', true)
 				AND is_active = true
@@ -88,7 +93,8 @@ CREATE POLICY "fiscal_year_isolation" ON "fiscal_year"
 CREATE POLICY "audit_log_isolation" ON "audit_log"
 	FOR ALL
 	USING (
-		company_id IN (
+		current_setting('app.user_id', true) IS NOT NULL
+		AND company_id IN (
 			SELECT company_id FROM membership
 			WHERE user_id = current_setting('app.user_id', true)
 				AND is_active = true

@@ -21,8 +21,12 @@ export function validateDbTarget(url = process.env.DATABASE_URL): void {
   if (!url) throw new Error("DATABASE_URL is not set");
 
   // Allow Docker (localhost or 127.0.0.1 on non-standard ports)
-  const dockerPattern = /^postgres:\/\/[^:]+:(localhost|127\.0\.0\.1):(?!5432)\d+\/.+/;
-  if (dockerPattern.test(url)) return;
+  const urlObj = new URL(url);
+  const isLocalhost = urlObj.hostname === "localhost" || urlObj.hostname === "127.0.0.1";
+  const port = parseInt(urlObj.port, 10);
+  const isNonStandardPort = port > 5432;
+
+  if (isLocalhost && isNonStandardPort) return;
 
   // Allowlisted dev project (Supabase project reference)
   const devProjectPattern = /^postgres:\/\/postgres\.[a-z]{2}:[^@]+@aws-0-[a-z0-9-]+\.pooler\.supabase\.com:[0-9]+\/postgres$/;
@@ -36,15 +40,15 @@ export function validateDbTarget(url = process.env.DATABASE_URL): void {
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /** Runs a transaction with tenant context set via set_config. */
 export async function withTenantTx<T>(
-  db: ReturnType<typeof createDb>,
+  sql: ReturnType<typeof createSql>,
   companyId: string,
   userId: string,
   callback: (tx: ReturnType<typeof createDb>) => Promise<T>
 ): Promise<T> {
-  const sql = (db as any)._.session.sql;
   return sql.begin(async (txSql: any) => {
     await txSql`SELECT set_config('app.company_id', ${companyId}, true)`;
     await txSql`SELECT set_config('app.user_id', ${userId}, true)`;
+    // Use the transaction sql for the drizzle instance
     const tx = drizzle(txSql, { schema });
     return callback(tx);
   });
