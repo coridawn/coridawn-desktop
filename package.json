@@ -1,0 +1,27 @@
+{
+  "name": "indisoftpro",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Indisoftpro — AI-first accounting app for Indian small businesses",
+  "packageManager": "pnpm@12.15.0",
+  "type": "module",
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "test:e2e": "pnpm --filter @indisoftpro/app test:e2e",
+    "db:up": "docker compose up -d --wait postgres",
+    "db:down": "docker compose down"
+  },
+  "devDependencies": {
+    "turbo": "2.11.10",
+    "typescript": "6.0.3",
+    "@indisoftpro/config": "workspace:*",
+    "eslint": "10.13.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
