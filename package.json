@@ -13,13 +13,15 @@
     "test": "turbo run test",
     "test:e2e": "pnpm --filter @indisoftpro/app test:e2e",
     "db:up": "docker compose up -d --wait postgres",
-    "db:down": "docker compose down"
+    "db:down": "docker compose down",
+    "sample:colours": "node scripts/sample-exact.mjs"
   },
   "devDependencies": {
     "turbo": "2.11.10",
     "typescript": "6.0.3",
     "@indisoftpro/config": "workspace:*",
-    "eslint": "10.13.0"
+    "eslint": "10.13.0",
+    "pngjs": "7.0.0"
   },
   "engines": {
     "node": ">=22"
