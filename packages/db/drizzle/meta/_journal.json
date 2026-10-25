@@ -6,6 +6,13 @@
       "when": 1729875600000,
       "tag": "0000_initial",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1730148000000,
+      "tag": "0001_add_user_table",
+      "breakpoints": true
     }
   ],
   "version": "7"

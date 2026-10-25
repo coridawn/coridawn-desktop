@@ -12,6 +12,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@indisoftpro/auth": "workspace:*",
     "@indisoftpro/i18n": "workspace:*",
     "@indisoftpro/ui": "workspace:*",
     "lucide-react": "1.61.0",

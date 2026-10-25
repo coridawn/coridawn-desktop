@@ -6,13 +6,40 @@ import { Field, FieldDescription, FieldLabel } from "@indisoftpro/ui/components/
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { ArrowRightIcon, BuildingIcon } from "lucide-react";
 import { useState } from "react";
+import { completeOnboarding, type OnboardingData } from "@/lib/onboarding-actions";
 
-const steps = ["Company details", "Tax registration", "Opening balances", "Invite your team"];
+const steps = ["Company details", "GSTIN", "Fiscal year", "State", "Chart of accounts"];
 const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
 export function OnboardingCard() {
   const [step, setStep] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [formData, setFormData] = useState<Partial<OnboardingData>>({});
   const last = step === steps.length - 1;
+
+  const handleNext = async () => {
+    if (last) {
+      setLoading(true);
+      try {
+        const result = await completeOnboarding(formData as OnboardingData);
+        if (result.success) {
+          window.location.href = appUrl;
+        }
+      } catch (error) {
+        console.error("Onboarding failed:", error);
+        alert("Onboarding failed. Please try again.");
+      } finally {
+        setLoading(false);
+      }
+    } else {
+      setStep((s) => s + 1);
+    }
+  };
+
+  const handleChange = (field: keyof OnboardingData, value: string) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+  };
+
   return (
     <div className="flex w-full max-w-5xl flex-col gap-6 rounded-2xl bg-card p-10 shadow-lg/5">
       <ol className="flex flex-wrap items-center gap-3 text-sm">
@@ -28,11 +55,6 @@ export function OnboardingCard() {
           </li>
         ))}
       </ol>
-      <div className="flex items-center gap-3 border-b pb-6 text-sm">
-        <span className="text-muted-foreground">Company</span>
-        <code className="rounded-md border bg-muted px-2 py-0.5 font-mono text-xs">Sharma Traders</code>
-        <Badge variant="outline">Sample data</Badge>
-      </div>
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
         <div className="flex items-center justify-between gap-3">
           <h1 className="font-semibold text-3xl">{steps[step]}</h1>
@@ -40,37 +62,102 @@ export function OnboardingCard() {
         </div>
         <div className="flex gap-6">
           <BuildingIcon aria-hidden="true" className="size-16 shrink-0 text-primary" />
-          {step === 0 ? (
+          {step === 0 && (
             <div className="grid flex-1 gap-4">
               <Field>
                 <FieldLabel>Legal name</FieldLabel>
-                <Input defaultValue="Sharma Traders" />
+                <Input
+                  value={formData.legalName || ""}
+                  onChange={(e) => handleChange("legalName", e.target.value)}
+                  placeholder="e.g., Sharma Traders Pvt Ltd"
+                />
               </Field>
               <Field>
                 <FieldLabel>Trade name</FieldLabel>
-                <Input placeholder="Optional" />
+                <Input
+                  value={formData.tradeName || ""}
+                  onChange={(e) => handleChange("tradeName", e.target.value)}
+                  placeholder="Optional"
+                />
                 <FieldDescription>Printed on invoices if different from the legal name.</FieldDescription>
               </Field>
             </div>
-          ) : (
-            <p className="flex-1 text-muted-foreground text-sm">This step is a placeholder; its form arrives with the relevant phase.</p>
+          )}
+          {step === 1 && (
+            <div className="grid flex-1 gap-4">
+              <Field>
+                <FieldLabel>GSTIN</FieldLabel>
+                <Input
+                  value={formData.gstin || ""}
+                  onChange={(e) => handleChange("gstin", e.target.value)}
+                  placeholder="15-character GSTIN"
+                  maxLength={15}
+                />
+                <FieldDescription>GSTIN checksum validation will be added per CBIC official specification.</FieldDescription>
+              </Field>
+            </div>
+          )}
+          {step === 2 && (
+            <div className="grid flex-1 gap-4">
+              <Field>
+                <FieldLabel>Fiscal year start date</FieldLabel>
+                <Input
+                  type="date"
+                  value={formData.fiscalYearStart || ""}
+                  onChange={(e) => handleChange("fiscalYearStart", e.target.value)}
+                />
+                <FieldDescription>Indian fiscal years typically start April 1.</FieldDescription>
+              </Field>
+            </div>
+          )}
+          {step === 3 && (
+            <div className="grid flex-1 gap-4">
+              <Field>
+                <FieldLabel>State</FieldLabel>
+                <Input
+                  value={formData.state || ""}
+                  onChange={(e) => handleChange("state", e.target.value)}
+                  placeholder="e.g., Maharashtra"
+                />
+              </Field>
+            </div>
+          )}
+          {step === 4 && (
+            <div className="grid flex-1 gap-4">
+              <Field>
+                <FieldLabel>Chart of accounts template</FieldLabel>
+                <select
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  value={formData.chartTemplate || ""}
+                  onChange={(e) => handleChange("chartTemplate", e.target.value)}
+                >
+                  <option value="">Select a template</option>
+                  <option value="retail">Retail</option>
+                  <option value="service">Service</option>
+                  <option value="manufacturing">Manufacturing</option>
+                  <option value="trading">Trading</option>
+                </select>
+                <FieldDescription>Choose a chart of accounts template suitable for your business type.</FieldDescription>
+              </Field>
+            </div>
           )}
         </div>
         <div className="flex items-center gap-2 pt-2">
-          <Button render={<a href={appUrl} />} variant="ghost">
-            Skip setup
+          <Button
+            onClick={() => setStep((s) => Math.max(s - 1, 0))}
+            variant="ghost"
+            disabled={step === 0}
+          >
+            Back
           </Button>
           <div className="ms-auto flex gap-2">
-            <Button onClick={() => setStep((s) => Math.min(s + 1, steps.length - 1))} variant="chunky">
-              Skip for now
-            </Button>
             {last ? (
-              <Button render={<a href={appUrl} />}>
-                Finish
+              <Button onClick={handleNext} variant="solid" disabled={loading}>
+                {loading ? "Finishing..." : "Finish"}
                 <ArrowRightIcon aria-hidden="true" />
               </Button>
             ) : (
-              <Button onClick={() => setStep((s) => s + 1)} variant="solid">
+              <Button onClick={handleNext} variant="solid">
                 Next
                 <ArrowRightIcon aria-hidden="true" />
               </Button>
