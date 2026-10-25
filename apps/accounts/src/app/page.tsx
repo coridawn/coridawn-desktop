@@ -1,11 +1,14 @@
+"use client";
+
 import type { Metadata } from "next";
 import { WalletIcon } from "lucide-react";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { auth } from "@indisoftpro/auth";
+import { useRouter } from "next/navigation";
 
 export const metadata: Metadata = { title: "Sign in" };
 
 export default function SignInPage() {
+  const router = useRouter();
   return (
     <main className="flex min-h-dvh flex-col items-center gap-8 bg-linear-to-b from-onboarding-from to-onboarding-to px-4 py-16">
       <div className="flex items-center gap-2 font-semibold text-2xl">
@@ -20,7 +23,7 @@ export default function SignInPage() {
         <div className="flex flex-col gap-3">
           <Button
             onClick={() => {
-              window.location.href = "/api/auth/sign-in/google";
+              router.push("/api/auth/sign-in/google");
             }}
             variant="solid"
           >
@@ -28,7 +31,7 @@ export default function SignInPage() {
           </Button>
           <Button
             onClick={() => {
-              window.location.href = "/api/auth/sign-in/email";
+              router.push("/api/auth/sign-in/email");
             }}
             variant="chunky"
           >

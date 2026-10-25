@@ -41,6 +41,14 @@ interface Company {
   initial: string;
 }
 
+interface Membership {
+  companyId: string;
+  role: string;
+  isActive: boolean;
+  legalName: string;
+  tradeName: string | null;
+}
+
 function NavList({ items, pathname }: { items: NavItem[]; pathname: string }) {
   return (
     <SidebarMenu>
@@ -67,7 +75,7 @@ function CompanySwitcher() {
         const response = await fetch("/api/memberships");
         if (response.ok) {
           const data = await response.json();
-          const formatted = data.memberships.map((m: any) => ({
+          const formatted = data.memberships.map((m: Membership) => ({
             id: m.companyId,
             name: m.tradeName || m.legalName,
             initial: (m.tradeName || m.legalName).charAt(0).toUpperCase(),

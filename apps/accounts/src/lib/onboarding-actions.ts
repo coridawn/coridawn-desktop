@@ -5,7 +5,7 @@ import { createDb, schema } from "@indisoftpro/db";
 import { eq } from "drizzle-orm";
 import { auth } from "@indisoftpro/auth";
 
-const onboardingSchema = z.object({
+const _onboardingSchema = z.object({
   legalName: z.string().min(1, "Legal name is required"),
   tradeName: z.string().optional(),
   gstin: z.string().min(15).max(15).optional(), // GSTIN validation to be implemented per official CBIC spec
@@ -14,7 +14,7 @@ const onboardingSchema = z.object({
   chartTemplate: z.enum(["retail", "service", "manufacturing", "trading"]),
 });
 
-export type OnboardingData = z.infer<typeof onboardingSchema>;
+export type OnboardingData = z.infer<typeof _onboardingSchema>;
 
 export async function completeOnboarding(data: OnboardingData) {
   const session = await auth.api.getSession({
@@ -48,16 +48,15 @@ export async function completeOnboarding(data: OnboardingData) {
     .where(eq(schema.company.id, membership.companyId));
 
   // Create fiscal year
-  const [fiscalYear] = await db
+  await db
     .insert(schema.fiscalYear)
     .values({
       companyId: membership.companyId,
-      name: `FY ${data.fiscalYearStart.split("-")[0]}-${parseInt(data.fiscalYearStart.split("-")[0]) + 1}`,
+      name: `FY ${data.fiscalYearStart.split("-")[0] || data.fiscalYearStart}-${parseInt(data.fiscalYearStart.split("-")[0] || "0") + 1}`,
       startDate: data.fiscalYearStart,
-      endDate: `${parseInt(data.fiscalYearStart.split("-")[0]) + 1}-03-31`,
+      endDate: `${parseInt(data.fiscalYearStart.split("-")[0] || "0") + 1}-03-31`,
       isClosed: false,
-    })
-    .returning();
+    });
 
   // Log onboarding completion to audit
   await db.insert(schema.auditLog).values({

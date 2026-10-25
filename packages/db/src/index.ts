@@ -45,12 +45,13 @@ export async function withTenantTx<T>(
   userId: string,
   callback: (tx: ReturnType<typeof createDb>) => Promise<T>
 ): Promise<T> {
-  return sql.begin(async (txSql: any) => {
+  const result = await sql.begin(async (txSql: any) => {
     await txSql`SELECT set_config('app.company_id', ${companyId}, true)`;
     await txSql`SELECT set_config('app.user_id', ${userId}, true)`;
     // Use the transaction sql for the drizzle instance
-    const tx = drizzle(txSql, { schema });
+    const tx = drizzle(txSql as any, { schema });
     return callback(tx);
   });
+  return result as T;
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */

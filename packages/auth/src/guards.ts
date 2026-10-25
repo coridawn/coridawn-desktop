@@ -6,9 +6,9 @@ import { auth } from "./auth";
 const db = createDb();
 
 // Get current session
-export async function getSession() {
+export async function getSession(headersFn: () => Promise<Headers>) {
   return await auth.api.getSession({
-    headers: await headers(),
+    headers: await headersFn(),
   });
 }
 
@@ -44,8 +44,8 @@ export async function hasRole(userId: string, companyId: string, role: string) {
 }
 
 // Require active session (throw if not authenticated)
-export async function requireSession() {
-  const session = await getSession();
+export async function requireSession(headersFn: () => Promise<Headers>) {
+  const session = await getSession(headersFn);
   if (!session?.user) {
     throw new Error("Not authenticated");
   }
@@ -68,9 +68,4 @@ export async function requireRole(userId: string, companyId: string, role: strin
     throw new Error(`Role '${role}' required`);
   }
   return membership;
-}
-
-async function headers() {
-  const headersList = await import("next/headers");
-  return headersList.headers();
 }

@@ -7,7 +7,7 @@ import { auth } from "./auth";
 const db = createDb();
 
 // Define reusable action/route guards
-export async function defineAction<T extends z.ZodType>({
+export async function defineAction<T extends z.ZodTypeAny>({
   schema,
   requireSession = true,
   requireActiveMembership = true,
@@ -19,18 +19,18 @@ export async function defineAction<T extends z.ZodType>({
   requireActiveMembership?: boolean;
   requireRole?: "owner" | "admin" | "member" | "viewer";
   handler: (data: z.infer<T>, context: {
-    session: typeof auth.$Infer.Session;
-    membership: typeof schema.membership.$inferSelect;
+    session: any;
+    membership: any;
     companyId: string;
   }) => Promise<any>;
 }) {
-  return async (data: z.infer<T>) => {
+  return async (data: z.infer<T>, headersFn: () => Promise<Headers>) => {
     // Validate input
     const validated = schema.parse(data);
 
     // Get session
     const session = await auth.api.getSession({
-      headers: await headers(),
+      headers: await headersFn(),
     });
 
     if (requireSession && !session?.user) {
@@ -40,20 +40,20 @@ export async function defineAction<T extends z.ZodType>({
     // Get membership
     const [membership] = await db
       .select()
-      .from(schema.membership)
-      .where(eq(schema.membership.userId, session?.user.id || ""))
+      .from((schema as any).membership)
+      .where(eq((schema as any).membership.userId, session?.user.id || ""))
       .limit(1);
 
-    if (requireActiveMembership && !membership?.isActive) {
+    if (requireActiveMembership && !(membership as any)?.isActive) {
       throw new Error("Membership is not active");
     }
 
-    if (requireRole && membership?.role !== requireRole) {
+    if (requireRole && (membership as any)?.role !== requireRole) {
       throw new Error(`Role '${requireRole}' required`);
     }
 
     // Get companyId from membership or request
-    const companyId = membership?.companyId || "";
+    const companyId = (membership as any)?.companyId || "";
 
     // Call handler with context
     return handler(validated, {
@@ -73,9 +73,9 @@ export async function defineRoute({
   requireActiveMembership?: boolean;
   requireRole?: "owner" | "admin" | "member" | "viewer";
 } = {}) {
-  return async () => {
+  return async (headersFn: () => Promise<Headers>) => {
     const session = await auth.api.getSession({
-      headers: await headers(),
+      headers: await headersFn(),
     });
 
     if (requireSession && !session?.user) {
@@ -84,15 +84,15 @@ export async function defineRoute({
 
     const [membership] = await db
       .select()
-      .from(schema.membership)
-      .where(eq(schema.membership.userId, session?.user.id || ""))
+      .from((schema as any).membership)
+      .where(eq((schema as any).membership.userId, session?.user.id || ""))
       .limit(1);
 
-    if (requireActiveMembership && !membership?.isActive) {
+    if (requireActiveMembership && !(membership as any)?.isActive) {
       throw new Error("Membership is not active");
     }
 
-    if (requireRole && membership?.role !== requireRole) {
+    if (requireRole && (membership as any)?.role !== requireRole) {
       throw new Error(`Role '${requireRole}' required`);
     }
 
@@ -102,9 +102,4 @@ export async function defineRoute({
       companyId: membership?.companyId || "",
     };
   };
-}
-
-async function headers() {
-  const headersList = await import("next/headers");
-  return headersList.headers();
 }

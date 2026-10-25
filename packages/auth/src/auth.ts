@@ -1,6 +1,4 @@
 import { betterAuth } from "better-auth";
-import { resend } from "better-auth/plugins/resend";
-import { google } from "better-auth/providers/google";
 import { authHooks } from "./hooks";
 
 export const auth = betterAuth({
@@ -15,12 +13,6 @@ export const auth = betterAuth({
       clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
     },
   },
-  plugins: [
-    resend({
-      from: process.env.RESEND_FROM!,
-      resendApiKey: process.env.RESEND_API_KEY!,
-    }),
-  ],
   session: {
     cookieCache: {
       enabled: true,

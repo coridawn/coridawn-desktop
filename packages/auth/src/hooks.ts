@@ -12,10 +12,13 @@ export const authHooks: BetterAuthOptions["databaseHooks"] = {
         // Create a default company for new users
         if (!user.email) return;
 
+        const emailLocal = user.email.split("@")[0];
+        if (!emailLocal) return;
+
         const [company] = await db
           .insert(schema.company)
           .values({
-            legalName: user.email.split("@")[0],
+            legalName: emailLocal,
           })
           .returning();
 

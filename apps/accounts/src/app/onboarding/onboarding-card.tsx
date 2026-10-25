@@ -6,12 +6,13 @@ import { Field, FieldDescription, FieldLabel } from "@indisoftpro/ui/components/
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { ArrowRightIcon, BuildingIcon } from "lucide-react";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { completeOnboarding, type OnboardingData } from "@/lib/onboarding-actions";
 
 const steps = ["Company details", "GSTIN", "Fiscal year", "State", "Chart of accounts"];
-const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
 export function OnboardingCard() {
+  const router = useRouter();
   const [step, setStep] = useState(0);
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState<Partial<OnboardingData>>({});
@@ -23,7 +24,7 @@ export function OnboardingCard() {
       try {
         const result = await completeOnboarding(formData as OnboardingData);
         if (result.success) {
-          window.location.href = appUrl;
+          router.push(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000");
         }
       } catch (error) {
         console.error("Onboarding failed:", error);
@@ -37,7 +38,7 @@ export function OnboardingCard() {
   };
 
   const handleChange = (field: keyof OnboardingData, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
+    setFormData((prev: Partial<OnboardingData>) => ({ ...prev, [field]: value }));
   };
 
   return (
