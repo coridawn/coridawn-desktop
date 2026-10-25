@@ -1,0 +1,18 @@
+{
+  "name": "@indisoftpro/ai",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AiProvider abstraction (Vercel AI SDK + Gemini). AI produces drafts and suggestions only.",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@indisoftpro/config": "workspace:*",
+    "@types/node": "^24.0.0",
+    "eslint": "10.13.0",
+    "typescript": "6.0.3"
+  }
+}

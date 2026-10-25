@@ -1,0 +1,18 @@
+{
+  "name": "@indisoftpro/kernel",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Double-entry voucher kernel. The only module allowed to write vouchers (P1+).",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@indisoftpro/config": "workspace:*",
+    "@types/node": "^24.0.0",
+    "eslint": "10.13.0",
+    "typescript": "6.0.3"
+  }
+}

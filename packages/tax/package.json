@@ -1,0 +1,18 @@
+{
+  "name": "@indisoftpro/tax",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Indian tax rules (GST/TDS). Every rate/section must cite an official source or be UNRESOLVED in docs/ca-signoff.md.",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@indisoftpro/config": "workspace:*",
+    "@types/node": "^24.0.0",
+    "eslint": "10.13.0",
+    "typescript": "6.0.3"
+  }
+}
