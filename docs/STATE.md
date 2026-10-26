@@ -31,12 +31,14 @@ P3 — Auth and onboarding (branch p3-auth) — **fixes applied** (2026-10-26). 
 
 ## Done in P3
 - `packages/auth`: created shared auth package with Better Auth configuration (Google OAuth) using @better-auth/drizzle-adapter, database hooks for user/company creation and session audit logging, defineAction and defineRoute helpers for session/membership/role/Zod/audit, guard functions.
-- `packages/db`: added user table schema for Better Auth, migration 0001_add_user_table.sql, Better Auth auto-generated auth tables migration (0003_auth_tables.sql).
+- `packages/db`: added user table schema for Better Auth with session, authAccount, and verification tables (Better Auth requires these in Drizzle schema), migration 0001_add_user_table.sql, Better Auth auto-generated auth tables migration (0003_auth_tables.sql).
 - `apps/accounts`: added sign-in page (server component) with Google and email OTP options (client component), integrated shared auth package, updated onboarding wizard with full steps (company, GSTIN, fiscal year, state, chart template), added onboarding layout with auth check, Better Auth API catch-all route.
 - `apps/app`: added /api/memberships endpoint to fetch user's companies, wired company switcher to fetch real memberships from API, integrated shared auth package.
-- Fixed Better Auth database adapter: configured drizzleAdapter with pg provider and user schema.
+- Fixed Better Auth database adapter: configured drizzleAdapter with pg provider and full schema (user, session, authAccount, verification).
+- Fixed Better Auth schema mismatch: added session, authAccount, and verification tables to user.ts schema (Better Auth requires these in Drizzle schema, not just database).
 - Fixed auth route 404: separated page into server component (metadata) and client component (sign-in form), buttons navigate to Better Auth catch-all route.
 - Fixed hydration mismatch: removed metadata export from client component.
+- Fixed user.name to be optional (Better Auth expects name to be nullable).
 - Tests: e2e smoke test for onboarding UI (full sign-up requires OAuth credentials), placeholder tests for revoked session and deactivated membership denial.
 - Gates: typecheck ✅, lint ✅. E2e test run NOT REQUIRED (full sign-up needs OAuth secrets), session/membership tests NOT RUN (placeholder tests need Better Auth session management implementation).
 
