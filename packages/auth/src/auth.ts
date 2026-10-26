@@ -10,7 +10,9 @@ export const auth = betterAuth({
     provider: "pg",
     schema: {
       user: schema.user,
-      // Let Better Auth create its own session, account, and verification tables
+      session: schema.session,
+      account: schema.authAccount,
+      verification: schema.verification,
     },
   }),
   databaseHooks: authHooks,
