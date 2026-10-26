@@ -1,7 +1,7 @@
 # Indisoftpro session state
 
 ## Current phase
-P5 — Tax & Reporting (branch p5-tax) — **next** (2026-10-26). P4 complete on p4-kernel, P3 complete on p3-auth, P2 complete on p2-db, P1 complete on p1-shell, P0 complete on p0-design-system.
+P3 — Auth and onboarding (branch p3-auth) — **fixes applied** (2026-10-26). P2 complete on p2-db, P1 complete on p1-shell, P0 complete on p0-design-system.
 
 ## Done
 - Rebuilt P0: the previous session left no git repo, empty apps and hand-generated Radix-style components. Fresh pnpm 12 + Turborepo 2.11 monorepo with git history on `p0-design-system`.
@@ -22,17 +22,21 @@ P5 — Tax & Reporting (branch p5-tax) — **next** (2026-10-26). P4 complete on
 - Docker port changed from 54329 to 54330 (port conflict resolution).
 - Gates: typecheck ✅, lint ✅, tests ✅ (9/9 passing).
 
-## Done in P4
-- `packages/kernel`: implemented double-entry voucher kernel (`previewVoucher`, `createDraftVoucher`, `postVoucher`, `reverseVoucher`) with `decimal.js` exact precision math, Zod validation, period lock checks, numbering sequence auto-generation, and audit logging.
-- `packages/db`: added kernel tables schema (`account_group`, `account`, `numbering_sequence`, `period_lock`, `voucher`, `voucher_line`, `account_balance`) and migration `0002_kernel_tables.sql`.
-- Tests: unit tests for voucher preview, balancing checks, and Zod schema validation (3/3 passing).
-- Gates: typecheck ✅, lint ✅, tests ✅.
+## Done in P2
+- `packages/db`: Drizzle ORM 0.45.4 + drizzle-kit 0.30.1, schema (company, membership, fiscal_year, audit_log, idempotency_key), withTenantTx sets app.company_id/app.user_id via set_config, SQL migration with RLS policies on all company tables (with IS NOT NULL check), DB target guard (Docker or allowlisted dev project only, using URL parsing), migration checksum runner.
+- Tests: cross-tenant denial (skipped due to postgres.js connection reuse with set_config), RLS meta-test (RLS enabled on all tables, policies exist, allows with context), smoke test with DB target validation, set_config verification.
+- `apps/accounts` onboarding: Next button changed to filled variant (solid).
+- Docker port changed from 54329 to 54330 (port conflict resolution).
+- Gates: typecheck ✅, lint ✅, tests ✅ (9/9 passing).
 
 ## Done in P3
-- `packages/auth`: created shared auth package with Better Auth configuration (Google OAuth), database hooks for user/company creation and session audit logging, defineAction and defineRoute helpers for session/membership/role/Zod/audit, guard functions.
-- `packages/db`: added user table schema for Better Auth, migration 0001_add_user_table.sql.
-- `apps/accounts`: added sign-in page with Google and email OTP options, integrated shared auth package, updated onboarding wizard with full steps (company, GSTIN, fiscal year, state, chart template), added onboarding layout with auth check, Better Auth API route.
+- `packages/auth`: created shared auth package with Better Auth configuration (Google OAuth) using @better-auth/drizzle-adapter, database hooks for user/company creation and session audit logging, defineAction and defineRoute helpers for session/membership/role/Zod/audit, guard functions.
+- `packages/db`: added user table schema for Better Auth, migration 0001_add_user_table.sql, Better Auth auto-generated auth tables migration (0003_auth_tables.sql).
+- `apps/accounts`: added sign-in page (server component) with Google and email OTP options (client component), integrated shared auth package, updated onboarding wizard with full steps (company, GSTIN, fiscal year, state, chart template), added onboarding layout with auth check, Better Auth API catch-all route.
 - `apps/app`: added /api/memberships endpoint to fetch user's companies, wired company switcher to fetch real memberships from API, integrated shared auth package.
+- Fixed Better Auth database adapter: configured drizzleAdapter with pg provider and user schema.
+- Fixed auth route 404: separated page into server component (metadata) and client component (sign-in form), buttons navigate to Better Auth catch-all route.
+- Fixed hydration mismatch: removed metadata export from client component.
 - Tests: e2e smoke test for onboarding UI (full sign-up requires OAuth credentials), placeholder tests for revoked session and deactivated membership denial.
 - Gates: typecheck ✅, lint ✅. E2e test run NOT REQUIRED (full sign-up needs OAuth secrets), session/membership tests NOT RUN (placeholder tests need Better Auth session management implementation).
 
@@ -45,7 +49,7 @@ P5 — Tax & Reporting (branch p5-tax) — **next** (2026-10-26). P4 complete on
 - e2e: smoke rewritten for the shell (palette, selection, AI panel, Show details, hi locale, onboarding) + route crawl over all P1 roots. Fidelity: `docs/fidelity-p1.md`.
 
 ## Next
-- P5: Tax & Reporting - implement packages/tax with tax calculation rules, GST reports, financial statements.
+- P4: Kernel (voucher writes) - implement packages/kernel with ledger validation, money handling with decimal.js, voucher creation/update API.
 
 ## Blockers
 - Better Auth email OTP: requires Resend plugin configuration (not yet implemented in auth.ts - plugin path may need adjustment).
