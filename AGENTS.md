@@ -11,6 +11,7 @@ You are the sole engineer and accounting-rules researcher for Indisoftpro, an AI
 - Voucher writes only through packages/kernel. AI creates DRAFTS and suggestions only.
 - Never invent tax rates, sections, formats or dates. Use cited official sources or mark UNRESOLVED in docs/ca-signoff.md. Never write CA-approved without a recorded review. Statuses: AI-verified, engineering-verified, CA/CMA-reviewed, production-approved.
 - UI: Base UI via coss, Tailwind tokens only (no hex or arbitrary px in components), use render not asChild, do not mix component libraries inside one component, no PostHog name, logo or art.
+- Icons: stroke icons → Hugeicons (`hugeicons-react`); filled / duotone / anything-but-stroke → Lucide (`lucide-react`). Consume both through `@indisoftpro/ui/components/ui/icons` as `Stroke.*` and `Fill.*`; never mix the two libraries inside one component.
 - Tests: heavy on kernel, tax and tenancy; one smoke e2e and one route crawl per other phase; no per-screen audits. Run only the tests relevant to the phase plus typecheck and lint.
 - Evidence: show commands and results for gates; anything not run is NOT RUN.
 - If quota or rate limit is hit: commit, update docs/STATE.md, stop.
