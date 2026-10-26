@@ -36,6 +36,7 @@ P3 — Auth and onboarding (branch p3-auth) — **fixes applied** (2026-10-26). 
 - `apps/app`: added /api/memberships endpoint to fetch user's companies, wired company switcher to fetch real memberships from API, integrated shared auth package.
 - Fixed Better Auth database adapter: configured drizzleAdapter with pg provider and full schema (user, session, authAccount, verification).
 - Fixed Better Auth schema mismatch: added session, authAccount, and verification tables to user.ts schema (Better Auth requires these in Drizzle schema, not just database).
+- Fixed Better Auth catch-all route: renamed directory from `[...auth]` to `[...all]` (Better Auth expects `[...all]` for catch-all routes).
 - Fixed auth route 404: separated page into server component (metadata) and client component (sign-in form), buttons navigate to Better Auth catch-all route.
 - Fixed hydration mismatch: removed metadata export from client component.
 - Fixed user.name to be optional (Better Auth expects name to be nullable).

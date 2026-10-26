@@ -7,13 +7,13 @@ export function SignInForm() {
     // Better Auth uses the catch-all route for all auth operations
     // OAuth requires full page redirect to Google's servers
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.href = "/api/auth/sign-in/google";
+    window.location.href = "/api/all/sign-in/google";
   };
 
   const handleEmailSignIn = () => {
     // Better Auth uses the catch-all route for all auth operations
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.href = "/api/auth/sign-in/email";
+    window.location.href = "/api/all/sign-in/email";
   };
 
   return (
