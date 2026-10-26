@@ -13,6 +13,20 @@
       "when": 1730148000000,
       "tag": "0001_add_user_table",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1730200000000,
+      "tag": "0002_kernel_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1730300000000,
+      "tag": "0003_auth_tables",
+      "breakpoints": true
     }
   ],
   "version": "7"

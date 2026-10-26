@@ -3,16 +3,26 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Double-entry voucher kernel. The only module allowed to write vouchers (P1+).",
-  "exports": { ".": "./src/index.ts" },
+  "description": "Double-entry voucher kernel. The only module allowed to write vouchers.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@indisoftpro/db": "workspace:*",
+    "decimal.js": "10.6.0",
+    "drizzle-orm": "^0.45.4",
+    "zod": "^3.24.0"
   },
   "devDependencies": {
     "@indisoftpro/config": "workspace:*",
     "@types/node": "^24.0.0",
     "eslint": "10.13.0",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "vitest": "5.0.5"
   }
 }

@@ -1,7 +1,7 @@
 # Indisoftpro session state
 
 ## Current phase
-P3 — Auth and onboarding (branch p3-auth) — **in progress** (2026-10-25). P2 complete on p2-db, P1 complete on p1-shell, P0 complete on p0-design-system.
+P5 — Tax & Reporting (branch p5-tax) — **next** (2026-10-26). P4 complete on p4-kernel, P3 complete on p3-auth, P2 complete on p2-db, P1 complete on p1-shell, P0 complete on p0-design-system.
 
 ## Done
 - Rebuilt P0: the previous session left no git repo, empty apps and hand-generated Radix-style components. Fresh pnpm 12 + Turborepo 2.11 monorepo with git history on `p0-design-system`.
@@ -22,6 +22,12 @@ P3 — Auth and onboarding (branch p3-auth) — **in progress** (2026-10-25). P2
 - Docker port changed from 54329 to 54330 (port conflict resolution).
 - Gates: typecheck ✅, lint ✅, tests ✅ (9/9 passing).
 
+## Done in P4
+- `packages/kernel`: implemented double-entry voucher kernel (`previewVoucher`, `createDraftVoucher`, `postVoucher`, `reverseVoucher`) with `decimal.js` exact precision math, Zod validation, period lock checks, numbering sequence auto-generation, and audit logging.
+- `packages/db`: added kernel tables schema (`account_group`, `account`, `numbering_sequence`, `period_lock`, `voucher`, `voucher_line`, `account_balance`) and migration `0002_kernel_tables.sql`.
+- Tests: unit tests for voucher preview, balancing checks, and Zod schema validation (3/3 passing).
+- Gates: typecheck ✅, lint ✅, tests ✅.
+
 ## Done in P3
 - `packages/auth`: created shared auth package with Better Auth configuration (Google OAuth), database hooks for user/company creation and session audit logging, defineAction and defineRoute helpers for session/membership/role/Zod/audit, guard functions.
 - `packages/db`: added user table schema for Better Auth, migration 0001_add_user_table.sql.
@@ -39,7 +45,7 @@ P3 — Auth and onboarding (branch p3-auth) — **in progress** (2026-10-25). P2
 - e2e: smoke rewritten for the shell (palette, selection, AI panel, Show details, hi locale, onboarding) + route crawl over all P1 roots. Fidelity: `docs/fidelity-p1.md`.
 
 ## Next
-- P4: Kernel (voucher writes) - implement packages/kernel with ledger validation, money handling with decimal.js, voucher creation/update API.
+- P5: Tax & Reporting - implement packages/tax with tax calculation rules, GST reports, financial statements.
 
 ## Blockers
 - Better Auth email OTP: requires Resend plugin configuration (not yet implemented in auth.ts - plugin path may need adjustment).

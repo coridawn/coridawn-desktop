@@ -1,8 +1,18 @@
 import { betterAuth } from "better-auth";
+import { drizzleAdapter } from "@better-auth/drizzle-adapter";
+import { createDb, schema } from "@indisoftpro/db";
 import { authHooks } from "./hooks";
 
+const db = createDb();
+
 export const auth = betterAuth({
-  database: new URL(process.env.DATABASE_URL!),
+  database: drizzleAdapter(db, {
+    provider: "pg",
+    schema: {
+      user: schema.user,
+      // Let Better Auth create its own session, account, and verification tables
+    },
+  }),
   databaseHooks: authHooks,
   emailAndPassword: {
     enabled: false, // We use Google + email OTP only
