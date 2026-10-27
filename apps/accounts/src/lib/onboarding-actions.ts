@@ -29,14 +29,7 @@ export async function completeOnboarding(data: OnboardingData) {
   const db = createDb();
 
   // Assert plan entitlement for creating a company
-  try {
-    await assertEntitlement(session.user.id);
-  } catch (error) {
-    if (error instanceof Error) {
-      throw new Error(error.message);
-    }
-    throw new Error("Failed to check plan entitlement");
-  }
+  await assertEntitlement(session.user.id);
 
   // Get user's company
   const [membership] = await db

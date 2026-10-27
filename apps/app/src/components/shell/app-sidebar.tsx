@@ -1,6 +1,7 @@
 "use client";
 
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@indisoftpro/ui/components/ui/collapsible";
+import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "@indisoftpro/ui/components/ui/menu";
 import {
   Sidebar,
@@ -78,7 +79,6 @@ function CompanySwitcher() {
   const [current, setCurrent] = useState<Company | null>(null);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
-  const [showSearch, setShowSearch] = useState(false);
 
   useEffect(() => {
     async function fetchData() {
@@ -183,12 +183,11 @@ function CompanySwitcher() {
           <MenuGroupLabel>COMPANIES</MenuGroupLabel>
           {companies.length > 5 && (
             <div className="px-2 py-1">
-              <input
-                type="text"
+              <Input
                 placeholder="Search companies..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-md border bg-background px-2 py-1 text-sm"
+                className="w-full"
               />
             </div>
           )}

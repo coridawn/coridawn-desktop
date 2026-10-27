@@ -2,10 +2,28 @@ import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import * as schema from "./schema";
 
-/** Creates a postgres.js client. Drizzle schema, RLS and the app role arrive in P1. */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/** Creates a postgres.js client with proper date parsing for timestamps (OIDs 1114 and 1184). */
 export function createSql(url = process.env.DATABASE_URL) {
   if (!url) throw new Error("DATABASE_URL is not set");
-  return postgres(url, { max: 5, prepare: false });
+  return postgres(url, {
+    max: 5,
+    prepare: false,
+    types: {
+      timestamp: {
+        to: 1114,
+        from: [1114],
+        serialize: (x: any) => (x instanceof Date ? x.toISOString() : x),
+        parse: (x: any) => (x ? new Date(x) : null),
+      },
+      timestamptz: {
+        to: 1184,
+        from: [1184],
+        serialize: (x: any) => (x instanceof Date ? x.toISOString() : x),
+        parse: (x: any) => (x ? new Date(x) : null),
+      },
+    },
+  });
 }
 
 /** Creates a Drizzle DB instance. */
@@ -29,7 +47,7 @@ export function validateDbTarget(url = process.env.DATABASE_URL): void {
   if (isLocalhost && isNonStandardPort) return;
 
   // Allowlisted dev project (Supabase project reference)
-  const devProjectPattern = /^postgres:\/\/postgres\.[a-z]{2}:[^@]+@aws-0-[a-z0-9-]+\.pooler\.supabase\.com:[0-9]+\/postgres$/;
+  const devProjectPattern = /^postgres:\/\/postgres\.[a-z0-9_.-]+:[^@]+@aws-0-[a-z0-9-]+\.pooler\.supabase\.com:[0-9]+\/postgres(\?.*)?$/;
   if (devProjectPattern.test(url)) return;
 
   throw new Error(
@@ -45,11 +63,11 @@ export async function withTenantTx<T>(
   userId: string,
   callback: (tx: ReturnType<typeof createDb>) => Promise<T>
 ): Promise<T> {
-  const result = await sql.begin(async (txSql: any) => {
-    await txSql`SELECT set_config('app.company_id', ${companyId}, true)`;
-    await txSql`SELECT set_config('app.user_id', ${userId}, true)`;
+  const result = await sql.begin(async (txSql: unknown) => {
+    await (txSql as ReturnType<typeof createSql>)`SELECT set_config('app.company_id', ${companyId}, true)`;
+    await (txSql as ReturnType<typeof createSql>)`SELECT set_config('app.user_id', ${userId}, true)`;
     // Use the transaction sql for the drizzle instance
-    const tx = drizzle(txSql as any, { schema });
+    const tx = drizzle(txSql as ReturnType<typeof createSql>, { schema });
     return callback(tx);
   });
   return result as T;

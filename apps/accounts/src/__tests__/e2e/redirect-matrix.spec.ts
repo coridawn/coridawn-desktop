@@ -12,7 +12,7 @@ test.describe("Redirect matrix", () => {
     expect(url).toContain("next=%2Fdashboard");
   });
 
-  test("signed in, zero companies -> onboarding", async ({ page }) => {
+  test("signed in, zero companies -> onboarding", async () => {
     // TODO: Implement after Better Auth integration is complete
     // 1. Sign in as user with no companies
     // 2. Navigate to app
@@ -20,7 +20,7 @@ test.describe("Redirect matrix", () => {
     test.skip(true, "Requires full Better Auth integration");
   });
 
-  test("signed in, has companies -> app, last active company", async ({ page }) => {
+  test("signed in, has companies -> app, last active company", async () => {
     // TODO: Implement after Better Auth integration is complete
     // 1. Sign in as user with companies
     // 2. Navigate to app
@@ -28,9 +28,7 @@ test.describe("Redirect matrix", () => {
     test.skip(true, "Requires full Better Auth integration");
   });
 
-  test("New company (below limit) -> onboarding?mode=new -> NEW company is active after completion", async ({
-    page,
-  }) => {
+  test("New company (below limit) -> onboarding?mode=new -> NEW company is active after completion", async () => {
     // TODO: Implement after plan enforcement is complete
     // 1. Sign in as user below company limit
     // 2. Click "New company"
@@ -39,9 +37,7 @@ test.describe("Redirect matrix", () => {
     test.skip(true, "Requires plan enforcement and onboarding completion");
   });
 
-  test("New company (at limit) -> app billing page with reason=company_limit", async ({
-    page,
-  }) => {
+  test("New company (at limit) -> app billing page with reason=company_limit", async () => {
     // TODO: Implement after plan enforcement is complete
     // 1. Sign in as user at company limit
     // 2. Click "New company"
@@ -49,7 +45,7 @@ test.describe("Redirect matrix", () => {
     test.skip(true, "Requires plan enforcement");
   });
 
-  test("sign out -> accounts sign-in on every app", async ({ page }) => {
+  test("sign out -> accounts sign-in on every app", async () => {
     // TODO: Implement after Better Auth integration is complete
     // 1. Sign in to app
     // 2. Sign out
