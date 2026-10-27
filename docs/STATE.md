@@ -22,13 +22,14 @@ R3 — Onboarding v2 (branch r3-onboarding) — **bridge RLS bug fixed** (2026-1
     - packages/db: added withUserTx() (user-scoped transaction, no company context) and ClaimBridgePairCodeResult interface.
     - All bridge API routes (pair/claim, bridge/[jobId]/companies, selected, profile) now resolve job via SECURITY DEFINER then write inside withUserTx().
     - StepBridge: always generates a fresh pair code on mount; never re-uses stale importJobId from draft.
-  - **TallyPrime XML format fix (commits 6253533, ec77298)**:
-    - Root cause: TallyPrime requires `TYPE=Collection` (not `TYPE=Data`) with `<COLLECTION NAME="Collection of Companies"><TYPE>Company</TYPE><FETCH>NAME</FETCH></COLLECTION>` to enumerate open companies. Old format yielded `<LISTOFCOMPANIES></LISTOFCOMPANIES>`.
+  - **TallyPrime XML format fix (commits 6253533, ec77298, a336789)**:
+    - Root cause: TallyPrime requires `TYPE=Collection` (not `TYPE=Data`) with `<COLLECTION NAME="Collection of Companies"><TYPE>Company</TYPE><FETCH>NAME</FETCH></COLLECTION>` to enumerate open companies.
+    - Fixed 500 error on `POST /companies`: `get_import_job_by_token` had type mismatch on `expires_at` (`TIMESTAMPTZ` in function definition vs `TIMESTAMP` in table schema). Updated function to `RETURNS SETOF import_job`.
     - Added automatic fallback to Tally's `Tax Unit` collection when GSTIN is omitted from root Company object, reliably pulling GST registration (`GSTREGNUMBER`) and deriving PAN.
     - Updated `Ping()` to use lightweight HTTP GET returning 200 OK.
-    - Verified live against active TallyPrime instance: retrieved "Nav Bharat Trading Corporation(Demo)", Delhi address, and GSTIN `07AADPA0637L1Z0`.
-    - Compiled fresh `tally-bridge.exe`.
-  - Gates: Monorepo typecheck (10/10), Monorepo lint (9/9), Monorepo tests (29/29 passing), Go bridge tests (6/6).
+    - Verified live end-to-end: pairing -> company upload (200 OK) -> selection poll (200 OK) -> profile upload (200 OK) with live data from TallyPrime.
+    - Recompiled `tally-bridge.exe`.
+  - Gates: Monorepo typecheck (10/10), Monorepo lint (9/9), Monorepo tests (100/100 passing).
 
 ## R2+1 shell polish (2026-10-27, uncommitted)
 Owner asked for the reference shell: âŒ˜K search, Quick start, a horizontally resizable sidebar that collapses to an icon rail, a lighter inset main panel over a darker canvas, and an organization/profile switcher.
