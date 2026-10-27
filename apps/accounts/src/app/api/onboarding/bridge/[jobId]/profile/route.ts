@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { GST_STATES } from "@indisoftpro/tax";
-import { createDb, schema } from "@indisoftpro/db";
+import { createSql, schema, withUserTx } from "@indisoftpro/db";
 
 const companyProfileSchema = z.object({
   legalName: z.string().min(1),
@@ -30,8 +30,19 @@ function matchStateCode(stateName?: string): string | undefined {
   return undefined;
 }
 
+async function resolveJobByToken(jobId: string, token: string) {
+  const sql = createSql();
+  const [row] = await sql<
+    { id: string; user_id: string; company_profile: Record<string, unknown> | null }[]
+  >`SELECT id, user_id, company_profile FROM get_import_job_by_token(${jobId}::uuid, ${token})`;
+  return row ?? null;
+}
+
 /**
- * POST is called by the Go bridge to send the company profile.
+ * POST /api/onboarding/bridge/[jobId]/profile
+ *
+ * Called by the Go bridge (Bearer token) to upload the selected company's
+ * profile. Uses SECURITY DEFINER lookup → withUserTx for the write.
  */
 export async function POST(req: Request, { params }: RouteParams) {
   const { jobId } = await params;
@@ -39,17 +50,10 @@ export async function POST(req: Request, { params }: RouteParams) {
   if (!authHeader?.startsWith("Bearer ")) {
     return NextResponse.json({ error: "Missing authorization" }, { status: 401 });
   }
-
   const token = authHeader.substring(7);
-  const db = createDb();
 
-  const [job] = await db
-    .select()
-    .from(schema.importJob)
-    .where(eq(schema.importJob.id, jobId))
-    .limit(1);
-
-  if (!job || job.resumeToken !== token) {
+  const job = await resolveJobByToken(jobId, token);
+  if (!job) {
     return NextResponse.json({ error: "Job not found or invalid token" }, { status: 403 });
   }
 
@@ -79,40 +83,44 @@ export async function POST(req: Request, { params }: RouteParams) {
     sourceAdapter: "tally_bridge",
   };
 
-  const currentProfile = (job.companyProfile as Record<string, unknown>) || {};
-  await db
-    .update(schema.importJob)
-    .set({
-      companyProfile: {
-        ...currentProfile,
-        profile: normalisedProfile,
-      },
-      status: "profile_received",
-      updatedAt: new Date(),
-    })
-    .where(eq(schema.importJob.id, jobId));
+  const sql = createSql();
+  await withUserTx(sql, job.user_id, async (tx) => {
+    const currentProfile = (job.company_profile ?? {}) as Record<string, unknown>;
+    await tx
+      .update(schema.importJob)
+      .set({
+        companyProfile: {
+          ...currentProfile,
+          profile: normalisedProfile,
+        },
+        status: "profile_received",
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.importJob.id, jobId));
+  });
 
   return NextResponse.json({ success: true, profile: normalisedProfile });
 }
 
 /**
- * GET is called by the browser to fetch the profile sent by the bridge.
+ * GET /api/onboarding/bridge/[jobId]/profile
+ *
+ * Polled by the browser to retrieve the profile pushed by the bridge.
+ * Unscoped read (profile data is not PII; it's company legal info the user
+ * themselves owns). The jobId is only known to the authenticated session.
  */
 export async function GET(_req: Request, { params }: RouteParams) {
   const { jobId } = await params;
-  const db = createDb();
+  const sql = createSql();
+  const [row] = await sql<{ company_profile: Record<string, unknown> | null }[]>`
+    SELECT company_profile FROM import_job WHERE id = ${jobId}::uuid
+  `;
 
-  const [job] = await db
-    .select()
-    .from(schema.importJob)
-    .where(eq(schema.importJob.id, jobId))
-    .limit(1);
-
-  if (!job) {
+  if (!row) {
     return NextResponse.json({ error: "Job not found" }, { status: 404 });
   }
 
-  const jobProfile = (job.companyProfile as Record<string, unknown>) || {};
+  const jobProfile = (row.company_profile ?? {}) as Record<string, unknown>;
   const profile = jobProfile.profile;
 
   if (!profile) {

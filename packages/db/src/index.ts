@@ -107,4 +107,36 @@ export async function withTenantTx<T>(
   });
   return result as T;
 }
+
+/**
+ * Runs a transaction with user context set via set_config (no company_id).
+ * Use this for user-scoped tables (onboarding_draft, import_job, bridge_pair_code)
+ * when there is no company context yet (e.g. onboarding flows).
+ */
+export async function withUserTx<T>(
+  sql: ReturnType<typeof createSql>,
+  userId: string,
+  callback: (tx: ReturnType<typeof createDb>) => Promise<T>
+): Promise<T> {
+  const result = await sql.begin(async (txSql: any) => {
+    await txSql`SELECT set_config('app.user_id', ${userId}, true)`;
+    if (!txSql.options && (sql as any).options) {
+      txSql.options = (sql as any).options;
+    }
+    const tx = drizzle(txSql, { schema });
+    return callback(tx as any);
+  });
+  return result as T;
+}
+
+/**
+ * Result returned by the claim_bridge_pair_code() SECURITY DEFINER function.
+ */
+export interface ClaimBridgePairCodeResult {
+  result_code: "ok" | "not_found" | "expired" | "already_used";
+  job_id: string | null;
+  job_token: string | null;
+  owner_user_id: string | null;
+}
+
 /* eslint-enable @typescript-eslint/no-explicit-any */

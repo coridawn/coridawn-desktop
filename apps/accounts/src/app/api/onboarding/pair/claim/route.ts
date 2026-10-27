@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { eq, and } from "drizzle-orm";
-import { createDb, schema } from "@indisoftpro/db";
+import { createSql, type ClaimBridgePairCodeResult } from "@indisoftpro/db";
 
 const claimSchema = z.object({
   code: z.string().length(6),
@@ -10,6 +9,19 @@ const claimSchema = z.object({
   tallyPort: z.number().default(9000),
 });
 
+/**
+ * POST /api/onboarding/pair/claim
+ *
+ * Called by the Go tally-bridge (no browser session).
+ * Executes the SECURITY DEFINER function claim_bridge_pair_code() which:
+ *   1. Finds the code, validates it is unused and non-expired (under full DB owner rights).
+ *   2. Atomically creates an import_job and marks the code used.
+ *   3. Stamps the user's onboarding_draft if one exists.
+ * Returns job token + jobId to the bridge.
+ *
+ * No app.user_id context is set here — the SECURITY DEFINER function handles
+ * all writes internally, so RLS never fires for those statements.
+ */
 export async function POST(req: Request) {
   const body = await req.json();
   const parsed = claimSchema.safeParse(body);
@@ -17,78 +29,45 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid claim payload" }, { status: 400 });
   }
 
-  const db = createDb();
-  const now = new Date();
+  const { code, agentId, agentOs, tallyPort } = parsed.data;
 
-  // Find valid pair code
-  const [pairRecord] = await db
-    .select()
-    .from(schema.bridgePairCode)
-    .where(
-      and(
-        eq(schema.bridgePairCode.code, parsed.data.code),
-        eq(schema.bridgePairCode.isUsed, false)
+  // Use raw sql so we can call the SECURITY DEFINER function directly.
+  // createSql() reuses the global pool — no extra connections.
+  const sql = createSql();
+
+  let row: ClaimBridgePairCodeResult;
+  try {
+    const rows = await sql<ClaimBridgePairCodeResult[]>`
+      SELECT * FROM claim_bridge_pair_code(
+        ${code},
+        ${agentId},
+        ${agentOs},
+        ${tallyPort}
       )
-    )
-    .limit(1);
-
-  if (!pairRecord) {
-    return NextResponse.json({ error: "Invalid or expired pairing code" }, { status: 404 });
+    `;
+    if (!rows[0]) {
+      return NextResponse.json({ error: "No result from claim function" }, { status: 500 });
+    }
+    row = rows[0];
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Database error";
+    return NextResponse.json({ error: msg }, { status: 500 });
   }
 
-  if (new Date(pairRecord.expiresAt) < now) {
-    return NextResponse.json({ error: "Pairing code has expired" }, { status: 410 });
+  switch (row.result_code) {
+    case "not_found":
+      return NextResponse.json({ error: "Invalid pairing code" }, { status: 404 });
+    case "expired":
+      return NextResponse.json({ error: "Pairing code has expired" }, { status: 410 });
+    case "already_used":
+      return NextResponse.json({ error: "Pairing code has already been used" }, { status: 409 });
+    case "ok":
+      return NextResponse.json({
+        jobToken: row.job_token,
+        jobId: row.job_id,
+        expiresIn: 3600,
+      });
+    default:
+      return NextResponse.json({ error: "Unexpected claim result" }, { status: 500 });
   }
-
-  // Create an import_job
-  const jobExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-  const resumeToken = `bridge_${pairRecord.userId}_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-
-  const [job] = await db
-    .insert(schema.importJob)
-    .values({
-      userId: pairRecord.userId,
-      sourceType: "tally_bridge",
-      status: "pending",
-      resumeToken,
-      expiresAt: jobExpiresAt,
-    })
-    .returning();
-
-  if (!job) {
-    return NextResponse.json({ error: "Failed to initialize import job" }, { status: 500 });
-  }
-
-  // Mark pair code used and link to jobId
-  await db
-    .update(schema.bridgePairCode)
-    .set({
-      isUsed: true,
-      jobId: job.id,
-    })
-    .where(eq(schema.bridgePairCode.id, pairRecord.id));
-
-  // Also update user's draft with importJobId if draft exists
-  const [draft] = await db
-    .select()
-    .from(schema.onboardingDraft)
-    .where(eq(schema.onboardingDraft.userId, pairRecord.userId))
-    .limit(1);
-
-  if (draft) {
-    const d = (draft.data as Record<string, unknown>) || {};
-    await db
-      .update(schema.onboardingDraft)
-      .set({
-        data: { ...d, importJobId: job.id, source: "bridge" },
-        updatedAt: new Date(),
-      })
-      .where(eq(schema.onboardingDraft.id, draft.id));
-  }
-
-  return NextResponse.json({
-    jobToken: resumeToken,
-    jobId: job.id,
-    expiresIn: 3600, // 1 hour token validity
-  });
 }

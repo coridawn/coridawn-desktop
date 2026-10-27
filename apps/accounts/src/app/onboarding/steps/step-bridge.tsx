@@ -41,7 +41,10 @@ export function StepBridge({ onBack, onProfileReceived }: StepBridgeProps) {
     return `tally-bridge --code ${code}`;
   }, [cloudOrigin, pairCode]);
 
-  // 1. Generate 6-digit pairing code on mount
+  // 1. Always generate a fresh 6-digit pairing code on mount.
+  //    We never re-use a code from a previous session draft — codes are
+  //    10-minute single-use tokens and the draft's importJobId from a prior
+  //    session would be stale (already claimed or expired).
   React.useEffect(() => {
     let active = true;
     async function initPairCode() {
@@ -51,6 +54,8 @@ export function StepBridge({ onBack, onProfileReceived }: StepBridgeProps) {
         const data = await res.json();
         if (active) {
           setPairCode(data.code);
+          // Reset jobId so we do not poll a stale job from a previous session
+          setJobId(null);
           setStatus("waiting_bridge");
         }
       } catch (err: unknown) {

@@ -10,7 +10,8 @@
     { "idx": 7, "version": "7", "when": 1730340000000, "tag": "0007_add_company_owner_user_id", "breakpoints": true },
     { "idx": 8, "version": "7", "when": 1730350000000, "tag": "0008_add_session_active_company_id", "breakpoints": true },
     { "idx": 9, "version": "7", "when": 1793100500000, "tag": "0009_company_extended", "breakpoints": true },
-    { "idx": 10, "version": "7", "when": 1793100600000, "tag": "0010_import_tables", "breakpoints": true }
+    { "idx": 10, "version": "7", "when": 1793100600000, "tag": "0010_import_tables", "breakpoints": true },
+    { "idx": 11, "version": "7", "when": 1793112900000, "tag": "0011_bridge_pair_rls_fix", "breakpoints": true }
   ],
   "version": "7"
 }
