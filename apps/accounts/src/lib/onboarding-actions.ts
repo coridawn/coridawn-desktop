@@ -4,6 +4,7 @@ import { z } from "zod";
 import { createDb, schema } from "@indisoftpro/db";
 import { eq } from "drizzle-orm";
 import { auth } from "@indisoftpro/auth";
+import { assertEntitlement } from "@indisoftpro/auth/entitlement";
 
 const _onboardingSchema = z.object({
   legalName: z.string().min(1, "Legal name is required"),
@@ -26,6 +27,16 @@ export async function completeOnboarding(data: OnboardingData) {
   }
 
   const db = createDb();
+
+  // Assert plan entitlement for creating a company
+  try {
+    await assertEntitlement(session.user.id);
+  } catch (error) {
+    if (error instanceof Error) {
+      throw new Error(error.message);
+    }
+    throw new Error("Failed to check plan entitlement");
+  }
 
   // Get user's company
   const [membership] = await db

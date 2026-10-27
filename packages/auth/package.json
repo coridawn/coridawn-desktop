@@ -12,6 +12,14 @@
     "./client": {
       "types": "./src/client.ts",
       "default": "./src/client.ts"
+    },
+    "./session": {
+      "types": "./src/session.ts",
+      "default": "./src/session.ts"
+    },
+    "./entitlement": {
+      "types": "./src/entitlement.ts",
+      "default": "./src/entitlement.ts"
     }
   },
   "scripts": {
