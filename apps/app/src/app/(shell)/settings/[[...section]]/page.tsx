@@ -1,7 +1,7 @@
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Card, CardPanel } from "@indisoftpro/ui/components/ui/card";
 import { Input } from "@indisoftpro/ui/components/ui/input";
-import { CopyIcon, LinkIcon, SettingsIcon } from "lucide-react";
+import { CopyIcon, LinkIcon, SettingsIcon } from "@indisoftpro/ui/components/ui/icons";
 import { notFound } from "next/navigation";
 import { EmptyScene } from "@/components/patterns/empty-scene";
 import { SampleBadge } from "@/components/patterns/sample-badge";

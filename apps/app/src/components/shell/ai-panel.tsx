@@ -3,7 +3,7 @@
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
-import { SparklesIcon, XIcon } from "lucide-react";
+import { SparklesIcon, XIcon } from "@indisoftpro/ui/components/ui/icons";
 import { useAiPanel } from "./ai-panel-context";
 
 const suggestions = ["Draft a sales invoice", "Explain this month's P&L", "Find unreconciled bank entries"];

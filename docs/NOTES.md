@@ -16,6 +16,16 @@ Pinned versions and sources (accessed 27 Oct 2026):
   - Email OTP plugin: https://better-auth.com/docs/plugins/email-otp
   - Organization plugin: https://better-auth.com/docs/plugins/organization
 - Drizzle ORM 0.45.4 / drizzle-kit 0.30.1: https://orm.drizzle.team/
+- Hugeicons React 1.1.10 / @hugeicons/core-free-icons:
+  - React integration overview: https://hugeicons.com/docs/integrations/react/overview
+  - Best practices (tree-shaking, named imports): https://hugeicons.com/docs/integrations/react/best-practices
+  - @hugeicons/react package: https://www.npmjs.com/package/@hugeicons/react
+  - @hugeicons/core-free-icons package: https://registry.npmjs.org/%40hugeicons%2Fcore-free-icons
+  - License: MIT
+- Phosphor Icons React 2.1.10 (@phosphor-icons/react):
+  - React package: https://www.npmjs.com/package/@phosphor-icons/react
+  - License: MIT (https://github.com/phosphor-icons/react/blob/master/LICENSE)
+  - Weight options: regular, thin, light, bold, fill, duotone
 
 ## Decisions
 

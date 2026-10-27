@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { WalletIcon } from "lucide-react";
+import { WalletIcon } from "@indisoftpro/ui/components/ui/icons";
 import { SignInForm } from "./sign-in-form";
 
 export const metadata: Metadata = { title: "Sign in" };

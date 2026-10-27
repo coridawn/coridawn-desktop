@@ -28,7 +28,7 @@ import {
   MessageSquareIcon,
   PlusIcon,
   SettingsIcon,
-} from "lucide-react";
+} from "@indisoftpro/ui/components/ui/icons";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";

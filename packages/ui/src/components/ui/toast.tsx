@@ -2,21 +2,20 @@
 
 import { Toast } from "@base-ui/react/toast";
 import {
-  CircleAlertIcon,
-  CircleCheckIcon,
   InfoIcon,
-  LoaderCircleIcon,
+  Loader2Icon,
   TriangleAlertIcon,
-} from "lucide-react";
+  CheckCircle2Icon,
+} from "@indisoftpro/ui/components/ui/icons";
 import type React from "react";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { buttonVariants } from "@indisoftpro/ui/components/ui/button";
 
 const TOAST_ICONS = {
-  error: CircleAlertIcon,
+  error: TriangleAlertIcon,
   info: InfoIcon,
-  loading: LoaderCircleIcon,
-  success: CircleCheckIcon,
+  loading: Loader2Icon,
+  success: CheckCircle2Icon,
   warning: TriangleAlertIcon,
 } as const;
 

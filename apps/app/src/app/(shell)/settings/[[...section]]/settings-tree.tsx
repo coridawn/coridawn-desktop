@@ -1,5 +1,5 @@
 import { Input } from "@indisoftpro/ui/components/ui/input";
-import { ChevronDownIcon } from "lucide-react";
+import { ChevronDownIcon } from "@indisoftpro/ui/components/ui/icons";
 import Link from "next/link";
 
 // Company-level settings only (app.*)

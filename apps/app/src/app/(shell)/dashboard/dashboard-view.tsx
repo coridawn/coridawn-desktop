@@ -5,7 +5,7 @@ import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Card, CardHeader, CardPanel, CardTitle } from "@indisoftpro/ui/components/ui/card";
 import { Table, TableBody, TableCell, TableRow } from "@indisoftpro/ui/components/ui/table";
 import { Tabs, TabsList, TabsTab } from "@indisoftpro/ui/components/ui/tabs";
-import { AlertTriangleIcon, CalendarIcon, ChevronDownIcon, ClockIcon, FilterIcon, GaugeIcon, RefreshCwIcon } from "lucide-react";
+import { AlertTriangleIcon, CalendarIcon, ChevronDownIcon, ClockIcon, FilterIcon, GaugeIcon, RefreshCwIcon } from "@indisoftpro/ui/components/ui/icons";
 import { ChartCard } from "@/components/patterns/chart-card";
 import { FilterBar } from "@/components/patterns/filter-bar";
 import { KpiTile } from "@/components/patterns/kpi-tile";

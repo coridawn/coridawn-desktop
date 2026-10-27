@@ -5,13 +5,12 @@ import {
   GaugeIcon,
   HomeIcon,
   LandmarkIcon,
-  type LucideIcon,
   ReceiptIcon,
   ShoppingCartIcon,
   UsersIcon,
-} from "lucide-react";
+} from "@indisoftpro/ui/components/ui/icons";
 
-export type NavItem = { href: string; label: string; icon: LucideIcon; description?: string };
+export type NavItem = { href: string; label: string; icon: React.FC<{ className?: string }>; description?: string };
 
 export const primaryNav: NavItem[] = [
   { href: "/", label: "Home", icon: HomeIcon },

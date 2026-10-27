@@ -4,10 +4,14 @@ import reactHooks from "eslint-plugin-react-hooks";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 import noRawDesignTokens from "./no-raw-design-tokens.js";
+import noDirectIconImports from "./no-direct-icon-imports.js";
 
 export const indisoftproPlugin = {
   meta: { name: "indisoftpro" },
-  rules: { "no-raw-design-tokens": noRawDesignTokens },
+  rules: {
+    "no-raw-design-tokens": noRawDesignTokens,
+    "no-direct-icon-imports": noDirectIconImports,
+  },
 };
 
 export const ignores = {
@@ -33,6 +37,7 @@ export const base = tseslint.config(
     plugins: { indisoftpro: indisoftproPlugin },
     rules: {
       "indisoftpro/no-raw-design-tokens": "error",
+      "indisoftpro/no-direct-icon-imports": "error",
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
     },
   },

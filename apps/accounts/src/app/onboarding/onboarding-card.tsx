@@ -4,7 +4,7 @@ import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@indisoftpro/ui/components/ui/field";
 import { Input } from "@indisoftpro/ui/components/ui/input";
-import { ArrowRightIcon, BuildingIcon } from "lucide-react";
+import { ArrowRightIcon, BuildingIcon } from "@indisoftpro/ui/components/ui/icons";
 import { useState } from "react";
 import { completeOnboarding, type OnboardingData } from "@/lib/onboarding-actions";
 

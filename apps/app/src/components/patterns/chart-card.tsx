@@ -4,7 +4,7 @@ import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Card, CardHeader, CardPanel, CardTitle } from "@indisoftpro/ui/components/ui/card";
 import { type ChartConfig, ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from "@indisoftpro/ui/components/ui/chart";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@indisoftpro/ui/components/ui/table";
-import { TableIcon } from "lucide-react";
+import { TableIcon } from "@indisoftpro/ui/components/ui/icons";
 import { useState } from "react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { SampleBadge } from "./sample-badge";

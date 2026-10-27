@@ -8,7 +8,7 @@ import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "@indisoft
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@indisoftpro/ui/components/ui/table";
 import { Tabs, TabsList, TabsTab } from "@indisoftpro/ui/components/ui/tabs";
 import { toastManager } from "@indisoftpro/ui/components/ui/toast";
-import { BarChart3Icon, ChevronDownIcon, HeartIcon, LayoutGridIcon, MoreHorizontalIcon, PlusIcon, SearchIcon, TableIcon, TrendingUpIcon } from "lucide-react";
+import { BarChart3Icon, ChevronDownIcon, HeartIcon, LayoutGridIcon, MoreHorizontalIcon, PlusIcon, SearchIcon, TableIcon, TrendingUpIcon } from "@indisoftpro/ui/components/ui/icons";
 import { useMemo, useState } from "react";
 import { SampleBadge } from "@/components/patterns/sample-badge";
 import { SceneHeader } from "@/components/shell/scene-header";

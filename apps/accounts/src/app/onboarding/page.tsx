@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { WalletIcon } from "lucide-react";
+import { WalletIcon } from "@indisoftpro/ui/components/ui/icons";
 import { OnboardingCard } from "./onboarding-card";
 
 export const metadata: Metadata = { title: "Set up your company" };

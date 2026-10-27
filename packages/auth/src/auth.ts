@@ -34,6 +34,12 @@ export const auth = betterAuth({
       enabled: true,
       maxAge: 60 * 60 * 24 * 7, // 7 days
     },
+    additionalFields: {
+      activeCompanyId: {
+        type: "string",
+        required: false,
+      },
+    },
   },
   advanced: {
     cookiePrefix: "indisoftpro",

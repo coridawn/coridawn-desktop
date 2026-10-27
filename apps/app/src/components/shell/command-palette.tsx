@@ -12,7 +12,7 @@ import {
   CommandPanel,
 } from "@indisoftpro/ui/components/ui/command";
 import { Kbd, KbdGroup } from "@indisoftpro/ui/components/ui/kbd";
-import { SearchIcon } from "lucide-react";
+import { SearchIcon } from "@indisoftpro/ui/components/ui/icons";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { accountingNav, primaryNav } from "./nav";

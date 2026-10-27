@@ -65,7 +65,7 @@ import {
   SparklesIcon,
   UnderlineIcon,
   WalletIcon,
-} from "lucide-react";
+} from "@indisoftpro/ui/components/ui/icons";
 import { useState } from "react";
 
 const ledgers = [

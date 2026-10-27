@@ -1,4 +1,4 @@
-﻿import { afterAll, beforeAll, afterEach, describe, expect, it } from "vitest";
+﻿import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { createSql, withTenantTx, validateDbTarget } from "../index";
 import { schema } from "../index";

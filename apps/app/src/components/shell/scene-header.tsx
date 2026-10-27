@@ -2,7 +2,7 @@
 
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "@indisoftpro/ui/components/ui/tooltip";
-import { SparklesIcon, StarIcon } from "lucide-react";
+import { SparklesIcon, StarIcon } from "@indisoftpro/ui/components/ui/icons";
 import { SetupChecklist } from "../patterns/setup-checklist";
 import { useAiPanel } from "./ai-panel-context";
 

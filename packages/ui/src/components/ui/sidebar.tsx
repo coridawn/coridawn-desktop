@@ -3,7 +3,7 @@
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { cva, type VariantProps } from "class-variance-authority";
-import { PanelLeftIcon } from "lucide-react";
+import { PanelLeftIcon } from "@indisoftpro/ui/components/ui/icons";
 import * as React from "react";
 import { useMediaQuery } from "@indisoftpro/ui/hooks/use-media-query";
 import { cn } from "@indisoftpro/ui/lib/utils";

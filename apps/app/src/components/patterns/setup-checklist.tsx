@@ -3,7 +3,7 @@
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Popover, PopoverDescription, PopoverPopup, PopoverTitle, PopoverTrigger } from "@indisoftpro/ui/components/ui/popover";
 import { Progress, ProgressIndicator, ProgressTrack } from "@indisoftpro/ui/components/ui/progress";
-import { CheckCircle2Icon, CircleIcon, RocketIcon } from "lucide-react";
+import { CheckCircle2Icon, CircleIcon, RocketIcon } from "@indisoftpro/ui/components/ui/icons";
 import { checklist } from "@/lib/mock";
 
 export function SetupChecklist() {

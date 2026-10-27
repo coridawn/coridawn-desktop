@@ -8,7 +8,7 @@ import {
   ChevronDownIcon,
   ChevronsUpDownIcon,
   ChevronUpIcon,
-} from "lucide-react";
+} from "@indisoftpro/ui/components/ui/icons";
 import type * as React from "react";
 import { cn } from "@indisoftpro/ui/lib/utils";
 

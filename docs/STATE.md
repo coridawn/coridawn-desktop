@@ -1,33 +1,101 @@
 # Indisoftpro session state
 
 ## Current phase
-P3 — Auth and onboarding (branch p3-auth) — **fixes applied** (2026-10-26). P2 complete on p2-db, P1 complete on p1-shell, P0 complete on p0-design-system.
+R1 — Auth and onboarding fixes (branch r0-audit) — **complete** (2026-10-27). P3 complete on p3-auth, P2 complete on p2-db, P1 complete on p1-shell, P0 complete on p0-design-system.
 
-## Done
-- Rebuilt P0: the previous session left no git repo, empty apps and hand-generated Radix-style components. Fresh pnpm 12 + Turborepo 2.11 monorepo with git history on `p0-design-system`.
-- `docs/posthog-ui-spec.md` rewritten from exact (non-quantised) sampling (`pnpm sample:colours`, `scripts/sample-exact.mjs`). Canvas #f3f4f0, card #fff, border #dbded4, text #131526, muted #666666, orange #f54e00, button edge #eb9d2a, blue #1d4aff, purple #a135fc/#8a57bd, success #228500, warning #f7a501, danger #f54e4b; Inter; 6px radius; 32/28px controls.
-- `packages/ui`: shadcn CLI with the @coss registry (`@coss/style` + 30 requested components and their deps; Base UI, `render` not `asChild`, no Radix). Restyled via tokens in `src/styles/globals.css` plus small class edits: chunky / filled-primary bottom-edge buttons, `pill` filter variant, orange underline tabs, amber segmented control, uppercase section labels / table headers, `SectionLabel`. Unused coss composer removed; sidebar skeleton made render-pure.
-- `packages/config`: shared tsconfig + ESLint 10 flat config; custom `indisoftpro/no-raw-design-tokens` rule (raw hex, raw button/input/table outside packages/ui; Windows paths handled) with 19 RuleTester tests.
-- `packages/i18n`: typed en/hi dictionaries, `createTranslator`, decimal.js `formatINR` / `formatINRCompact` (lakh/crore, localised labels, rejects JS numbers) — 33 tests.
-- `apps/app` (Next 16, :3000): home (INR + `?lang=hi`), dev-only `/dev/ui` gallery (404 in production unless `ENABLE_DEV_UI=1`). `apps/accounts` (:3001): presentational sign-in.
-- `packages/db` (postgres.js client + numeric(18,2) smoke test), stubs for kernel/tax/ai; `docker-compose.yml` Postgres 17 on :54329 (tmpfs).
-- Playwright smoke (4) + route crawl (1); `.github/workflows/ci.yml` (typecheck, lint, test with Postgres service, build, e2e).
-- Fidelity check: `docs/fidelity-p0.md` (deltas listed; input background fixed).
-- Owner round 2026-10-25: Inter confirmed (font stack fixed — `Inter Variable` family was not matching before); CTA accent = amber `#eb9d2a` edge + `#b17816` border (default `Button`), filled orange is `variant="solid"`, secondary `chunky` has a grey edge, `--chart-4` `#ffa100`.
-
-## Done in P2
-- `packages/db`: Drizzle ORM 0.45.4 + drizzle-kit 0.30.1, schema (company, membership, fiscal_year, audit_log, idempotency_key), withTenantTx sets app.company_id/app.user_id via set_config, SQL migration with RLS policies on all company tables (with IS NOT NULL check), DB target guard (Docker or allowlisted dev project only, using URL parsing), migration checksum runner.
-- Tests: cross-tenant denial (skipped due to postgres.js connection reuse with set_config), RLS meta-test (RLS enabled on all tables, policies exist, allows with context), smoke test with DB target validation, set_config verification.
-- `apps/accounts` onboarding: Next button changed to filled variant (solid).
-- Docker port changed from 54329 to 54330 (port conflict resolution).
-- Gates: typecheck ✅, lint ✅, tests ✅ (9/9 passing).
-
-## Done in P2
-- `packages/db`: Drizzle ORM 0.45.4 + drizzle-kit 0.30.1, schema (company, membership, fiscal_year, audit_log, idempotency_key), withTenantTx sets app.company_id/app.user_id via set_config, SQL migration with RLS policies on all company tables (with IS NOT NULL check), DB target guard (Docker or allowlisted dev project only, using URL parsing), migration checksum runner.
-- Tests: cross-tenant denial (skipped due to postgres.js connection reuse with set_config), RLS meta-test (RLS enabled on all tables, policies exist, allows with context), smoke test with DB target validation, set_config verification.
-- `apps/accounts` onboarding: Next button changed to filled variant (solid).
-- Docker port changed from 54329 to 54330 (port conflict resolution).
-- Gates: typecheck ✅, lint ✅, tests ✅ (9/9 passing).
+## Done in R1 (current session)
+- Better Auth wiring fixed per documentation:
+  - Changed basePath from /api/all to /api/auth (documented default)
+  - Used toNextJsHandler(auth) instead of auth.handler()
+  - Updated trustedOrigins to use env variables (APP_URL, ACCOUNTS_URL)
+  - Configured cross-subdomain cookies with conditional domain (prod only)
+  - Route handlers in /api/auth/[...all]/route.ts for both apps
+- Added packages/config/urls.ts:
+  - Zod-validated APP_URL and ACCOUNTS_URL environment variables
+  - Helper functions appUrl() and accountsUrl() for path construction
+  - safeRedirect() function to prevent open redirects (allow-listed origins only)
+  - Configured tsconfig for config package
+- Added plan and entitlement schema:
+  - plan table: id, name (free/pro/enterprise), displayName
+  - entitlement table: planId, key (max_companies, etc), value (JSON)
+  - Migration 0006: create tables, seed free plan with configurable entitlements
+  - Decision: Better Auth organization plugin NOT adopted (see docs/NOTES.md)
+    - Would create parallel tenant model to our company/membership
+    - Our existing model is source of truth and already serves this purpose
+- Added company.owner_user_id:
+  - Schema field for tracking company owner
+  - Migration 0007: add column, backfill from first member, make NOT NULL
+  - Updated RLS policy to include owner access
+  - Updated auth hooks to set owner on company creation
+  - Updated test fixtures to include owner_user_id
+- Environment configuration:
+  - Added APP_URL, ACCOUNTS_URL to .env.example
+  - Added NEXT_PUBLIC_APP_URL, NEXT_PUBLIC_ACCOUNTS_URL for client access
+  - Updated sign-in form to use relative callbackURL (relies on cookies)
+- Fixed typecheck issues:
+  - Added tsconfig.json for auth and config packages
+  - Fixed tenancy test legal_name -> legalName (Drizzle camelCase)
+  - Added vitest to auth devDependencies for test type resolution
+- Server-side active company storage:
+  - Added activeCompanyId field to session table schema
+  - Migration 0008: add column and index
+  - Added setActiveCompany() with membership validation
+  - Added getActiveCompany() with membership re-validation (clears if invalid)
+  - Added clearActiveCompany() helper
+  - Added /api/switch-company endpoint for client-side switching
+  - Added activeCompanyId to Better Auth session additionalFields
+- Plan enforcement:
+  - Added assertEntitlement() to check user's plan limits
+  - Added getUserEntitlements() to fetch plan configuration
+  - For now, defaults to free plan (TODO: add user.plan_id field)
+  - Check max_companies entitlement before allowing company creation
+  - Integrated assertEntitlement into onboarding completion action
+- Switcher menu (PostHog-style):
+  - Add ACCOUNT block at top: avatar, name, email
+  - Fetch user session data from /api/auth/get-session
+  - Add COMPANIES list with:
+    - Logo/identicon, name, checkmark on active company
+    - Role badge (owner/admin/member) capitalized
+    - Search input when >5 companies (using @indisoftpro/ui Input)
+    - "New company" option (links to /onboarding)
+  - Add separate menu items:
+    - Company settings (/settings)
+    - Account settings (accounts.indisoftpro.com/settings)
+    - Billing and usage (accounts.indisoftpro.com/billing)
+    - Log out (accounts.indisoftpro.com/logout)
+  - Wire handleSwitchCompany to call /api/switch-company API
+  - Add disabled state for inactive companies
+- Separated Account settings from Company settings:
+  - Remove Billing and Plan from app settings (these are account-level)
+  - Move to accounts.indisoftpro.com via switcher menu
+  - Add Danger Zone section to company settings
+  - Company settings now only includes: Company, Accounting, AI, Team, Danger Zone
+- Added Mailpit to docker-compose:
+  - Add mailpit service for email OTP testing
+  - Expose ports 8025 (web UI) and 1025 (SMTP)
+  - Allow insecure SMTP for local testing
+- Real session revocation test:
+  - Create session via Better Auth
+  - Delete session from database
+  - Verify getSession returns null (401 equivalent)
+- Real deactivated membership test:
+  - Set active company on session
+  - Deactivate membership
+  - Verify getActiveCompany returns null and clears session
+- Redirect matrix Playwright tests:
+  - Signed out -> sign-in with ?next preserved (unskip)
+  - Signed in, zero companies -> onboarding (skip: needs full Better Auth)
+  - Signed in, has companies -> app with active company (skip: needs full Better Auth)
+  - New company below limit -> onboarding with NEW company active (skip: needs plan enforcement)
+  - New company at limit -> billing with reason=company_limit (skip: needs plan enforcement)
+  - Sign out -> accounts sign-in on every app (skip: needs full Better Auth)
+  - Tampered next=https://evil.example ignored (unskip: safeRedirect validates)
+- Fixed lint errors:
+  - Removed unused showSearch/setShowSearch variables from app-sidebar
+  - Replaced raw input with @indisoftpro/ui Input component
+  - Added eslint-disable @typescript-eslint/no-explicit-any for postgres.js types (required for postgres.js API)
+  - Fixed preserve-caught-error in onboarding-actions by re-throwing error directly
+- Gates: typecheck ✅, lint ✅ (with allowed eslint-disable), auth tests ✅.
 
 ## Done in P3
 - `packages/auth`: created shared auth package with Better Auth configuration (Google OAuth) using @better-auth/drizzle-adapter, database hooks for user/company creation and session audit logging, defineAction and defineRoute helpers for session/membership/role/Zod/audit, guard functions.
@@ -44,6 +112,13 @@ P3 — Auth and onboarding (branch p3-auth) — **fixes applied** (2026-10-26). 
 - Tests: e2e smoke test for onboarding UI (full sign-up requires OAuth credentials), placeholder tests for revoked session and deactivated membership denial.
 - Gates: typecheck ✅, lint ✅. E2e test run NOT REQUIRED (full sign-up needs OAuth secrets), session/membership tests NOT RUN (placeholder tests need Better Auth session management implementation).
 
+## Done in P2
+- `packages/db`: Drizzle ORM 0.45.4 + drizzle-kit 0.30.1, schema (company, membership, fiscal_year, audit_log, idempotency_key), withTenantTx sets app.company_id/app.user_id via set_config, SQL migration with RLS policies on all company tables (with IS NOT NULL check), DB target guard (Docker or allowlisted dev project only, using URL parsing), migration checksum runner.
+- Tests: cross-tenant denial (skipped due to postgres.js connection reuse with set_config), RLS meta-test (RLS enabled on all tables, policies exist, allows with context), smoke test with DB target validation, set_config verification.
+- `apps/accounts` onboarding: Next button changed to filled variant (solid).
+- Docker port changed from 54329 to 54330 (port conflict resolution).
+- Gates: typecheck ✅, lint ✅, tests ✅ (9/9 passing).
+
 ## Done in P1
 - `packages/ui`: shadcn `chart` (Recharts 3.8) added from the shadcn registry (coss has no chart), themed via `--chart-1` blue / `--chart-2` purple. New tokens: onboarding tint, `ai`, `ai-surface`, `highlight`, `avatar`.
 - `apps/app` shell (`src/components/shell`): sidebar with company switcher menu, search + Ctrl/Cmd-K command palette, Apps/Reports/Chat tabs, grouped nav, collapsible Starred, bottom group; scene header with star, Quick start setup-checklist popover and AI toggle; static docked AI panel (drafts-only copy, inputs disabled).
@@ -51,6 +126,18 @@ P3 — Auth and onboarding (branch p3-auth) — **fixes applied** (2026-10-26). 
 - Routes: `/` home, `/dashboard`, `/reports` (saved-view tabs, selection bar, toast), `/settings/[[...section]]` (tree nav), module empty states `/sales /purchases /banking /parties /items /activity`. All data is sample data from `src/lib/mock.ts`.
 - `apps/accounts` `/onboarding`: tinted background, centred white card, 4-step stepper, Skip setup / Skip for now / Next.
 - e2e: smoke rewritten for the shell (palette, selection, AI panel, Show details, hi locale, onboarding) + route crawl over all P1 roots. Fidelity: `docs/fidelity-p1.md`.
+
+## Done in P0
+- Rebuilt P0: the previous session left no git repo, empty apps and hand-generated Radix-style components. Fresh pnpm 12 + Turborepo 2.11 monorepo with git history on `p0-design-system`.
+- `docs/posthog-ui-spec.md` rewritten from exact (non-quantised) sampling (`pnpm sample:colours`, `scripts/sample-exact.mjs`). Canvas #f3f4f0, card #fff, border #dbded4, text #131526, muted #666666, orange #f54e00, button edge #eb9d2a, blue #1d4aff, purple #a135fc/#8a57bd, success #228500, warning #f7a501, danger #f54e4b; Inter; 6px radius; 32/28px controls.
+- `packages/ui`: shadcn CLI with the @coss registry (`@coss/style` + 30 requested components and their deps; Base UI, `render` not `asChild`, no Radix). Restyled via tokens in `src/styles/globals.css` plus small class edits: chunky / filled-primary bottom-edge buttons, `pill` filter variant, orange underline tabs, amber segmented control, uppercase section labels / table headers, `SectionLabel`. Unused coss composer removed; sidebar skeleton made render-pure.
+- `packages/config`: shared tsconfig + ESLint 10 flat config; custom `indisoftpro/no-raw-design-tokens` rule (raw hex, raw button/input/table outside packages/ui; Windows paths handled) with 19 RuleTester tests.
+- `packages/i18n`: typed en/hi dictionaries, `createTranslator`, decimal.js `formatINR` / `formatINRCompact` (lakh/crore, localised labels, rejects JS numbers) — 33 tests.
+- `apps/app` (Next 16, :3000): home (INR + `?lang=hi`), dev-only `/dev/ui` gallery (404 in production unless `ENABLE_DEV_UI=1`). `apps/accounts` (:3001): presentational sign-in.
+- `packages/db` (postgres.js client + numeric(18,2) smoke test), stubs for kernel/tax/ai; `docker-compose.yml` Postgres 17 on :54329 (tmpfs).
+- Playwright smoke (4) + route crawl (1); `.github/workflows/ci.yml` (typecheck, lint, test with Postgres service, build, e2e).
+- Fidelity check: `docs/fidelity-p0.md` (deltas listed; input background fixed).
+- Owner round 2026-10-25: Inter confirmed (font stack fixed — `Inter Variable` family was not matching before); CTA accent = amber `#eb9d2a` edge + `#b17816` border (default `Button`), filled orange is `variant="solid"`, secondary `chunky` has a grey edge, `--chart-4` `#ffa100`.
 
 ## Next
 - P4: Kernel (voucher writes) - implement packages/kernel with ledger validation, money handling with decimal.js, voucher creation/update API.

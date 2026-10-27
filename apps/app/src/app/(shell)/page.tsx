@@ -14,7 +14,7 @@ import {
   ShoppingCartIcon,
   SparklesIcon,
   WalletIcon,
-} from "lucide-react";
+} from "@indisoftpro/ui/components/ui/icons";
 import Link from "next/link";
 import { InfoBanner } from "@/components/patterns/info-banner";
 import { SampleBadge } from "@/components/patterns/sample-badge";
