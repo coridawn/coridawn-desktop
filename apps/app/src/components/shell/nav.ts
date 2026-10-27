@@ -10,7 +10,13 @@ import {
   UsersIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 
-export type NavItem = { href: string; label: string; icon: React.FC<{ className?: string }>; description?: string };
+export type NavItem = {
+  href: string;
+  label: string;
+  icon: React.FC<{ className?: string }>;
+  description?: string;
+  iconClassName?: string;
+};
 
 export const primaryNav: NavItem[] = [
   { href: "/", label: "Home", icon: HomeIcon },
@@ -25,6 +31,11 @@ export const accountingNav: NavItem[] = [
   { href: "/parties", label: "Parties", icon: UsersIcon, description: "Customers and suppliers." },
   { href: "/items", label: "Items", icon: BoxesIcon, description: "Goods and services you buy and sell." },
   { href: "/reports", label: "Reports", icon: BarChart3Icon },
+];
+
+export const starredNav: NavItem[] = [
+  { href: "/dashboard", iconClassName: "text-primary", label: "Business overview", icon: GaugeIcon },
+  { href: "/reports", iconClassName: "text-chart-1", label: "Profit & loss", icon: BarChart3Icon },
 ];
 
 export const moduleNav = [...primaryNav, ...accountingNav].filter((n) => n.description);

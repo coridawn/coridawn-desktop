@@ -1,6 +1,9 @@
 "use client";
 
-import { SidebarInset, SidebarProvider } from "@indisoftpro/ui/components/ui/sidebar";
+import {
+  SidebarInset,
+  SidebarProvider,
+} from "@indisoftpro/ui/components/ui/sidebar";
 import { ToastProvider } from "@indisoftpro/ui/components/ui/toast";
 import { TooltipProvider } from "@indisoftpro/ui/components/ui/tooltip";
 import { useMemo, useState } from "react";
@@ -17,9 +20,11 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
         <AiPanelContext.Provider value={ai}>
           <SidebarProvider>
             <AppSidebar />
-            <SidebarInset className="flex-row bg-muted/30 p-4">
-              <div className="min-w-0 flex-1 rounded-lg border border-border bg-card shadow-sm">{children}</div>
-              <AiPanel />
+            <SidebarInset className="flex-row gap-0 overflow-hidden bg-background p-2 md:h-svh">
+              <div className="flex min-w-0 flex-1 overflow-hidden rounded-xl border border-border bg-surface shadow-xs/5">
+                <div className="min-w-0 flex-1 overflow-y-auto">{children}</div>
+                <AiPanel />
+              </div>
             </SidebarInset>
           </SidebarProvider>
         </AiPanelContext.Provider>

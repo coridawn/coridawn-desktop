@@ -3,6 +3,18 @@
 ## Current phase
 R2 — Icons (branch r2-icons) — **complete** (2026-10-27). R1 complete on r0-audit. P3 complete on p3-auth, P2 complete on p2-db, P1 complete on p1-shell, P0 complete on p0-design-system.
 
+## R2+1 shell polish (2026-10-27, uncommitted)
+Owner asked for the reference shell: ⌘K search, Quick start, a horizontally resizable sidebar that collapses to an icon rail, a lighter inset main panel over a darker canvas, and an organization/profile switcher.
+- `--surface` token (`color-mix(card 74 %, background)`); `SidebarInset` is now a `p-2` canvas around a `rounded-lg border bg-surface shadow-xs/5` panel with its own scroll area.
+- Sidebar: per-side widths (200–480 px, default 256) in a `useSyncExternalStore` store persisted to `localStorage`; pointer drag with a 3 px threshold (a plain click never nudges the width), arrow-key resize (8/32 px), double-click or Enter/Space to collapse; explicit Collapse/Expand footer row with a Ctrl+B hint; aria-labels on every icon-rail control; tooltips when collapsed.
+- Account menu: COMPANY (company switcher submenu with search, role badge, check; invite members; company settings), ACCOUNT (billing & usage, account settings), PROFILE (user, sign in/out). Signed-out is an empty state; `/api/memberships` now returns `{ memberships: [], activeCompanyId: null }` instead of 401 so no console errors on public pages. Billing/account settings are disabled "Soon" rows until the billing phase (no dead links); Sign in opens the accounts sign-in page and Log out goes to the new `apps/accounts/src/app/logout/page.tsx` (auth client sign-out, then back to sign-in).
+- Dashboard KPI grid now goes to five columns at `xl` (was `lg`, which wrapped `₹18.45 L` inside the narrower inset panel); `ChevronsUpDownIcon` is Hugeicons `UnfoldMore` (was a rotated double-chevron that read as `‹ ›`).
+- Quick start: progress popover with done/total, locked "try more" rows and Skip all (skip is per session).
+- Command palette: grouped Starred/Pages/Accounting/Actions with a category column, AI fallback and keyboard footer; fixed a missing `href` that stopped Enter/click navigation.
+- Accounts URL comes from `NEXT_PUBLIC_ACCOUNTS_URL` (removed a hardcoded production domain).
+- Gates: typecheck ✅ 10/10; lint ✅ (only the pre-existing `packages/db/src/index.ts:58` unused-directive warning); Playwright shell smoke ✅; route crawl ✅.
+- Status: AI-verified + engineering-verified (visual review + automated). Owner visual review pending.
+
 ## Done in R2 (current session)
 - Replaced Lucide icon system with Hugeicons/Phosphor:
   - Added @hugeicons/react (1.1.10) to packages/ui for stroke icon wrapper

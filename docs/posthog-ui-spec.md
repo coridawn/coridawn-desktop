@@ -16,6 +16,7 @@ Defined once in `packages/ui/src/styles/globals.css` (`:root`), exposed as Tailw
 | Token (CSS var) | Value | Evidence | Role |
 |---|---|---|---|
 | `--background` (canvas) | `#f3f4f0` | 22.3 % avg share, #2 colour overall | page canvas, sidebar |
+| `--surface` (main panel) | `color-mix(card 74 %, background)` | derived (owner request 2026-10-27) | inset main panel over the darker canvas |
 | `--card`, `--popover` | `#ffffff` | 29.0 % avg share | cards, tables, overlays |
 | `--muted`, `--accent`, `--secondary`, `--sidebar-accent` | `#e5e7df` | 6.7 % | selected nav row, hover, segmented track |
 | `--border` | `#dbded4` | most frequent 1 px line colour | card/table borders |
@@ -49,7 +50,8 @@ Defined once in `packages/ui/src/styles/globals.css` (`:root`), exposed as Tailw
 ## Spacing and control heights
 - Tailwind default 4 px scale.
 - Controls: `--control-h: 2rem` (32 px, coss `sm:h-8` default), `--control-h-sm: 1.75rem` (28 px, `size="sm"`). Matches search/filter/button heights measured in 136/140 after DPI normalisation.
-- Sidebar width 16 rem; nav rows 32 px; page gutter `p-6`; card padding `p-4`–`p-6`.
+- Sidebar width 16 rem (256 px) by default; resizable 200–480 px per docked side, persisted in `localStorage` (`indisoftpro:sidebar-width:<side>`); double-click or Enter/Space on the resize handle collapses to the 3 rem icon rail (also `Ctrl/Cmd+B`); nav 32 px rows; page gutter `p-6`; card padding `p-4`–`p-6`.
+- Main content sits in an inset panel: `p-2` gap from the darker canvas, `rounded-lg`, 1 px border, `bg-surface`, `shadow-xs/5`, and its own scroll area.
 - Cards: 1 px border, at most `shadow-xs`.
 
 ## Component patterns → implementation
@@ -68,7 +70,11 @@ Defined once in `packages/ui/src/styles/globals.css` (`:root`), exposed as Tailw
 | Stacked bar / meter | `Meter`, chart tokens |
 | Info banner with link + action + dismiss | `Alert` |
 | Toast bottom-right | `Toast` |
-| ⌘K search | `Command` + `Kbd` |
+| ⌘K search (grouped results, category column, AI fallback, keyboard footer) | `Command` + `Kbd`; `CommandDialog` with grouped `CommandGroup`s and `CommandFooter` |
+| Resizable / collapsible rail | `Sidebar` `collapsible="icon"`: drag or arrow keys on the `role="separator"` handle, double-click to collapse, explicit Collapse/Expand row in `SidebarFooter` |
+| Inset main panel over a darker canvas | `SidebarInset` + `rounded-lg border bg-surface shadow-xs/5` wrapper (see page frame) |
+| Quick start progress popover | `Popover` + `Progress` + locked follow-up rows + Skip all |
+| Organization & profile switcher (COMPANY / ACCOUNT / PROFILE) | `Menu` + `MenuSub` account menu: company switcher with search, invite/settings, billing, profile and sign-in/log-out |
 
 ## Accounting mapping
 Product analytics → Reports; insights → saved reports; web analytics → Overview; quick start → Setup checklist; welcome → Home; notebooks → Notes.

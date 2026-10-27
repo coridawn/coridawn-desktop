@@ -54,7 +54,7 @@ export function DashboardView() {
           </>
         }
       />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         {kpis.map((k) => (
           <KpiTile key={k.label} label={k.label} prior={k.prior} value={k.value} />
         ))}

@@ -29,13 +29,13 @@ import {
   BookOpen,
   Bold,
   Boxes,
-  Building,
+  Building06Icon as Building,
   Calendar,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
-  ChevronsDown,
+  ChevronDoubleCloseIcon as ChevronsUpDown,
   Circle,
   Clock,
   Copy,
@@ -49,6 +49,7 @@ import {
   Landmark,
   LayoutGrid,
   Link,
+  Lock,
   LogOut,
   MessageSquare,
   Minus,
@@ -67,6 +68,7 @@ import {
   Sparkles,
   Star,
   Table,
+  Tick02Icon as Tick,
   TrendingUp,
   TriangleAlertIcon as TriangleAlertData,
   Underline,
@@ -143,7 +145,11 @@ export const ChevronUpIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={ChevronUp} {...props} />
 );
 export const ChevronsUpDownIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={ChevronsDown} {...props} />
+  <HugeIcon
+    icon={ChevronsUpDown}
+    style={{ transform: "rotate(90deg)" }}
+    {...props}
+  />
 );
 export const CircleIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Circle} {...props} />
@@ -183,6 +189,9 @@ export const LayoutGridIcon = (props: React.SVGAttributes<SVGElement>) => (
 );
 export const LinkIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Link} {...props} />
+);
+export const LockIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Lock} {...props} />
 );
 export const LogOutIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={LogOut} {...props} />
@@ -240,6 +249,9 @@ export const StarIcon = (props: React.SVGAttributes<SVGElement>) => (
 );
 export const TableIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Table} {...props} />
+);
+export const CheckIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Tick} {...props} />
 );
 export const TrendingUpIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={TrendingUp} {...props} />

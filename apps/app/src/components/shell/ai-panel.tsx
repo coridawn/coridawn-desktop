@@ -13,7 +13,7 @@ export function AiPanel() {
   const { open, setOpen } = useAiPanel();
   if (!open) return null;
   return (
-    <aside aria-label="AI assistant" className="sticky top-0 flex h-dvh w-80 shrink-0 flex-col border-s bg-card">
+    <aside aria-label="AI assistant" className="flex h-full w-80 shrink-0 flex-col border-s bg-card">
       <div className="flex items-center gap-2 border-b px-3 py-2">
         <SparklesIcon aria-hidden="true" className="size-4 text-ai" />
         <span className="font-semibold text-sm">AI assistant</span>

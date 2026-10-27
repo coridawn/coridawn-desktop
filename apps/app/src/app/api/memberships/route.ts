@@ -10,7 +10,9 @@ export async function GET() {
   });
 
   if (!session?.user) {
-    return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    // The shell renders for signed-out visitors too, so "no session" is an empty state rather
+    // than an error: it keeps the account menu quiet and avoids console 401 noise on every page.
+    return NextResponse.json({ activeCompanyId: null, memberships: [] });
   }
 
   const db = createDb();
@@ -27,7 +29,7 @@ export async function GET() {
     .innerJoin(schema.company, eq(schema.membership.companyId, schema.company.id))
     .where(eq(schema.membership.userId, session.user.id));
 
-  return NextResponse.json({ memberships });
+  return NextResponse.json({ activeCompanyId: session.session.activeCompanyId ?? null, memberships });
 }
 
 async function headers() {
