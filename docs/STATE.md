@@ -22,7 +22,8 @@ R3 — Onboarding v2 (branch r3-onboarding) — **bridge RLS bug fixed** (2026-1
     - packages/db: added withUserTx() (user-scoped transaction, no company context) and ClaimBridgePairCodeResult interface.
     - All bridge API routes (pair/claim, bridge/[jobId]/companies, selected, profile) now resolve job via SECURITY DEFINER then write inside withUserTx().
     - StepBridge: always generates a fresh pair code on mount; never re-uses stale importJobId from draft.
-  - Gates: Monorepo typecheck (10/10), Monorepo lint (9/9), Monorepo tests (29/29 passing).
+  - **TallyPrime XML format fix (commit 6253533)**: Root cause was wrong XML envelope structure. Tally ERP 9 used EXPORTDATA/REQUESTDESC; TallyPrime requires TYPE=Data+inline TDL block for company listing and TYPE=Object+FETCHLIST for company profile. Also: TallyPrime returns HTTP 200 with `<RESPONSE>Unknown Request</RESPONSE>` for bad requests (now detected in doRequest). Date format changed from YYYYMMDD to D-M-YYYY. GSTIN field is GSTREGNUMBER, PAN is INCOMETAXNUMBER. Replaced encoding/xml with robust case-insensitive text scanner (extractTagValues). 6 new Go unit tests.
+  - Gates: Monorepo typecheck (10/10), Monorepo lint (9/9), Monorepo tests (29/29 passing), Go bridge tests (6/6).
 
 ## R2+1 shell polish (2026-10-27, uncommitted)
 Owner asked for the reference shell: âŒ˜K search, Quick start, a horizontally resizable sidebar that collapses to an icon rail, a lighter inset main panel over a darker canvas, and an organization/profile switcher.
