@@ -2,12 +2,13 @@ import { Input } from "@indisoftpro/ui/components/ui/input";
 import { ChevronDownIcon } from "lucide-react";
 import Link from "next/link";
 
+// Company-level settings only (app.*)
 export const settingsSections = [
   { label: "Company", items: [{ id: "general", label: "General" }, { id: "branding", label: "Branding" }] },
   { label: "Accounting", items: [{ id: "books", label: "Books & periods" }, { id: "numbering", label: "Voucher numbering" }, { id: "tax", label: "Tax" }] },
   { label: "AI", items: [{ id: "ai", label: "AI assistant" }] },
   { label: "Team", items: [{ id: "members", label: "Members" }, { id: "roles", label: "Roles" }] },
-  { label: "Billing", items: [{ id: "plan", label: "Plan" }] },
+  { label: "Danger Zone", items: [{ id: "danger", label: "Danger zone" }] },
 ];
 
 export function SettingsTree({ active }: { active: string }) {

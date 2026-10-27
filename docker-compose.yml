@@ -15,3 +15,10 @@ services:
       retries: 30
     tmpfs:
       - /var/lib/postgresql/data
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "8025:8025"
+      - "1025:1025"
+    environment:
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
