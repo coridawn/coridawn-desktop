@@ -39,6 +39,8 @@ interface Company {
   id: string;
   name: string;
   initial: string;
+  role: string;
+  isActive: boolean;
 }
 
 interface Membership {
@@ -47,6 +49,12 @@ interface Membership {
   isActive: boolean;
   legalName: string;
   tradeName: string | null;
+}
+
+interface User {
+  id: string;
+  name: string | null;
+  email: string;
 }
 
 function NavList({ items, pathname }: { items: NavItem[]; pathname: string }) {
@@ -66,33 +74,70 @@ function NavList({ items, pathname }: { items: NavItem[]; pathname: string }) {
 
 function CompanySwitcher() {
   const [companies, setCompanies] = useState<Company[]>([]);
+  const [user, setUser] = useState<User | null>(null);
   const [current, setCurrent] = useState<Company | null>(null);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [showSearch, setShowSearch] = useState(false);
 
   useEffect(() => {
-    async function fetchMemberships() {
+    async function fetchData() {
       try {
-        const response = await fetch("/api/memberships");
-        if (response.ok) {
-          const data = await response.json();
+        const [membershipsRes, sessionRes] = await Promise.all([
+          fetch("/api/memberships"),
+          fetch("/api/auth/get-session"),
+        ]);
+
+        if (sessionRes.ok) {
+          const sessionData = await sessionRes.json();
+          setUser(sessionData.user);
+        }
+
+        if (membershipsRes.ok) {
+          const data = await membershipsRes.json();
           const formatted = data.memberships.map((m: Membership) => ({
             id: m.companyId,
             name: m.tradeName || m.legalName,
             initial: (m.tradeName || m.legalName).charAt(0).toUpperCase(),
+            role: m.role,
+            isActive: m.isActive,
           }));
           setCompanies(formatted);
-          if (formatted.length > 0) {
+          const active = formatted.find((c: Company) => c.isActive);
+          if (active) {
+            setCurrent(active);
+          } else if (formatted.length > 0) {
             setCurrent(formatted[0]);
           }
         }
       } catch (error) {
-        console.error("Failed to fetch memberships:", error);
+        console.error("Failed to fetch data:", error);
       } finally {
         setLoading(false);
       }
     }
-    fetchMemberships();
+    fetchData();
   }, []);
+
+  const filteredCompanies = companies.filter((c) =>
+    c.name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const handleSwitchCompany = async (companyId: string) => {
+    try {
+      const response = await fetch("/api/switch-company", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ companyId }),
+      });
+      if (response.ok) {
+        const company = companies.find((c) => c.id === companyId);
+        if (company) setCurrent(company);
+      }
+    } catch (error) {
+      console.error("Failed to switch company:", error);
+    }
+  };
 
   if (loading) {
     return (
@@ -119,30 +164,75 @@ function CompanySwitcher() {
         <span className="truncate">{current.name}</span>
         <ChevronDownIcon aria-hidden="true" className="size-3.5 text-muted-foreground" />
       </MenuTrigger>
-      <MenuPopup align="start" className="w-64">
+      <MenuPopup align="start" className="w-72">
+        {/* ACCOUNT block */}
         <MenuGroup>
-          <MenuGroupLabel>Company</MenuGroupLabel>
-          {companies.map((c) => (
-            <MenuItem key={c.id} onClick={() => setCurrent(c)}>
-              <span aria-hidden="true" className="flex size-5 items-center justify-center rounded-sm bg-avatar font-semibold text-xs">
-                {c.initial}
+          <div className="flex items-center gap-3 px-2 py-2">
+            <span aria-hidden="true" className="flex size-8 items-center justify-center rounded-full bg-avatar font-semibold text-sm">
+              {user?.name?.charAt(0).toUpperCase() || user?.email.charAt(0).toUpperCase()}
+            </span>
+            <div className="flex min-w-0 flex-col">
+              <span className="truncate font-medium text-sm">{user?.name || "User"}</span>
+              <span className="truncate text-muted-foreground text-xs">{user?.email}</span>
+            </div>
+          </div>
+        </MenuGroup>
+        <MenuSeparator />
+        {/* COMPANIES list */}
+        <MenuGroup>
+          <MenuGroupLabel>COMPANIES</MenuGroupLabel>
+          {companies.length > 5 && (
+            <div className="px-2 py-1">
+              <input
+                type="text"
+                placeholder="Search companies..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full rounded-md border bg-background px-2 py-1 text-sm"
+              />
+            </div>
+          )}
+          {filteredCompanies.map((c) => (
+            <MenuItem
+              key={c.id}
+              onClick={() => handleSwitchCompany(c.id)}
+              disabled={!c.isActive}
+            >
+              <div className="flex flex-1 items-center gap-2">
+                <span aria-hidden="true" className="flex size-5 items-center justify-center rounded-sm bg-avatar font-semibold text-xs">
+                  {c.initial}
+                </span>
+                <span className="flex-1 truncate">{c.name}</span>
+                {c.id === current?.id && (
+                  <span className="text-muted-foreground text-xs">✓</span>
+                )}
+              </div>
+              <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-xs capitalize">
+                {c.role}
               </span>
-              {c.name}
             </MenuItem>
           ))}
-          <MenuItem render={<Link href="https://accounts.indisoftpro.com/onboarding" />}>
+          <MenuItem render={<Link href="/onboarding" />}>
             <PlusIcon aria-hidden="true" />
             New company
           </MenuItem>
         </MenuGroup>
         <MenuSeparator />
+        {/* Settings and account actions */}
         <MenuGroup>
-          <MenuGroupLabel>Account</MenuGroupLabel>
           <MenuItem render={<Link href="/settings" />}>
             <SettingsIcon aria-hidden="true" />
-            Settings
+            Company settings
           </MenuItem>
-          <MenuItem render={<Link href="https://accounts.indisoftpro.com" />}>
+          <MenuItem render={<Link href="https://accounts.indisoftpro.com/settings" />}>
+            <SettingsIcon aria-hidden="true" />
+            Account settings
+          </MenuItem>
+          <MenuItem render={<Link href="https://accounts.indisoftpro.com/billing" />}>
+            <LayoutGridIcon aria-hidden="true" />
+            Billing and usage
+          </MenuItem>
+          <MenuItem render={<Link href="https://accounts.indisoftpro.com/logout" />}>
             <LogOutIcon aria-hidden="true" />
             Log out
           </MenuItem>
