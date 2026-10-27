@@ -145,25 +145,10 @@ GRANT EXECUTE ON FUNCTION claim_bridge_pair_code(TEXT, TEXT, TEXT, INT) TO app;
 --    Returns the job row so the caller can obtain user_id without needing RLS.
 -- ─────────────────────────────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION get_import_job_by_token(p_job_id UUID, p_token TEXT)
-RETURNS TABLE (
-  id               UUID,
-  user_id          TEXT,
-  company_id       UUID,
-  source_type      TEXT,
-  status           TEXT,
-  total_masters    TEXT,
-  imported_masters TEXT,
-  total_vouchers   TEXT,
-  imported_vouchers TEXT,
-  error_message    TEXT,
-  resume_token     TEXT,
-  source_hash      TEXT,
-  company_profile  JSONB,
-  expires_at       TIMESTAMPTZ,
-  created_at       TIMESTAMPTZ,
-  updated_at       TIMESTAMPTZ
-)
+DROP FUNCTION IF EXISTS get_import_job_by_token(UUID, TEXT);
+
+CREATE FUNCTION get_import_job_by_token(p_job_id UUID, p_token TEXT)
+RETURNS SETOF import_job
 LANGUAGE plpgsql
 SECURITY DEFINER
 STABLE
@@ -171,13 +156,10 @@ SET search_path = public
 AS $$
 BEGIN
   RETURN QUERY
-  SELECT ij.id, ij.user_id, ij.company_id, ij.source_type, ij.status,
-         ij.total_masters, ij.imported_masters, ij.total_vouchers, ij.imported_vouchers,
-         ij.error_message, ij.resume_token, ij.source_hash, ij.company_profile,
-         ij.expires_at, ij.created_at, ij.updated_at
-  FROM import_job ij
-  WHERE ij.id = p_job_id
-    AND ij.resume_token = p_token;
+  SELECT *
+  FROM import_job
+  WHERE id = p_job_id
+    AND resume_token = p_token;
 END;
 $$;
 
