@@ -80,6 +80,7 @@ func (c *Client) doRequest(xmlBody string) ([]byte, error) {
 		return nil, fmt.Errorf("build request: %w", err)
 	}
 	req.Header.Set("Content-Type", "text/xml;charset=utf-8")
+	req.ContentLength = int64(len(xmlBody))
 
 	resp, err := c.HTTPClient.Do(req)
 	if err != nil {
@@ -96,75 +97,69 @@ func (c *Client) doRequest(xmlBody string) ([]byte, error) {
 		return nil, fmt.Errorf("tally returned HTTP %d: %.300s", resp.StatusCode, string(body))
 	}
 
-	// TallyPrime returns HTTP 200 even for unknown requests, with body:
-	// <RESPONSE>Unknown Request, cannot be processed</RESPONSE>
-	// Detect this and surface a clear error rather than a parse failure downstream.
-	trimmed := strings.TrimSpace(string(body))
-	if strings.HasPrefix(trimmed, "<RESPONSE>") {
+	raw := string(body)
+
+	// TallyPrime returns <RESPONSE> for rejected requests or server errors
+	trimmed := strings.TrimSpace(raw)
+	if strings.HasPrefix(trimmed, "<RESPONSE>") && !strings.Contains(trimmed, "<DATA>") {
+		lineErrors := extractTagValues(raw, "LINEERROR")
+		if len(lineErrors) > 0 {
+			return nil, fmt.Errorf("tally error: %s", lineErrors[0])
+		}
 		return nil, fmt.Errorf("tally rejected request: %s", trimmed)
+	}
+
+	// TallyPrime returns STATUS=0 with a LINEERROR for application-level failures
+	// (e.g. no company open, company not found). Parse and surface these as Go errors.
+	if strings.Contains(raw, "<STATUS>0</STATUS>") {
+		lineErrors := extractTagValues(raw, "LINEERROR")
+		if len(lineErrors) > 0 {
+			msg := lineErrors[0]
+			if strings.Contains(strings.ToLower(msg), "could not find company") {
+				return nil, fmt.Errorf(
+					"no company is currently open in TallyPrime — please open a company " +
+						"(press Enter or double-click a company in the 'Select Company' screen) " +
+						"and then run the bridge again",
+				)
+			}
+			return nil, fmt.Errorf("tally error: %s", msg)
+		}
+		return nil, fmt.Errorf("tally returned STATUS=0 (failure): %.300s", raw)
 	}
 
 	return body, nil
 }
 
 // Ping checks that TallyPrime's HTTP server is reachable and responding.
-// It sends a minimal valid Export/Data request; any non-error HTTP 200 confirms the server is up.
+// An HTTP GET to Tally's port returns HTTP 200 with '<RESPONSE>TallyPrime Server is Running</RESPONSE>'.
 func (c *Client) Ping() error {
-	// A minimal TDL data request that every TallyPrime version understands.
-	// We do not parse the response; we only need HTTP 200 without a <RESPONSE> error tag.
-	const xml = `<ENVELOPE>
-  <HEADER>
-    <VERSION>1</VERSION>
-    <TALLYREQUEST>Export</TALLYREQUEST>
-    <TYPE>Data</TYPE>
-    <ID>List of Companies</ID>
-  </HEADER>
-  <BODY>
-    <DESC>
-      <STATICVARIABLES>
-        <SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT>
-      </STATICVARIABLES>
-      <TDL>
-        <TDLMESSAGE>
-          <REPORT NAME="List of Companies"><FORMS>List of Companies</FORMS></REPORT>
-          <FORM NAME="List of Companies"><TOPPARTS>List of Companies</TOPPARTS><XMLTAG>List of Companies</XMLTAG></FORM>
-          <PART NAME="List of Companies"><TOPLINES>List of Companies</TOPLINES><REPEAT>List of Companies : Company Collection</REPEAT></PART>
-          <LINE NAME="List of Companies"><LEFTFIELDS>List of Companies</LEFTFIELDS></LINE>
-          <FIELD NAME="List of Companies"><SET>$Name</SET><XMLTAG>CompanyName</XMLTAG></FIELD>
-          <COLLECTION NAME="Company Collection"><TYPE>Company</TYPE></COLLECTION>
-        </TDLMESSAGE>
-      </TDL>
-    </DESC>
-  </BODY>
-</ENVELOPE>`
-	_, err := c.doRequest(xml)
-	return err
+	resp, err := c.HTTPClient.Get(c.BaseURL)
+	if err != nil {
+		return fmt.Errorf("tally connection: %w", err)
+	}
+	defer resp.Body.Close()
+
+	body, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("tally returned HTTP %d: %.200s", resp.StatusCode, string(body))
+	}
+	if !strings.Contains(strings.ToLower(string(body)), "tally") {
+		return fmt.Errorf("unexpected response from port: %.200s", string(body))
+	}
+	return nil
 }
 
 // ListCompanies returns the names of companies currently open in TallyPrime.
 //
 // TallyPrime only exposes companies that are loaded; the user must open them first.
-// The request uses an inline TDL block to define a Company Collection and emit
-// one <COMPANYNAME> element per loaded company.
-//
-// Response shape (documented):
-//
-//	<ENVELOPE>
-//	  <List of Companies>         <!-- matches XMLTAG on FORM -->
-//	    <List of Companies>       <!-- matches XMLTAG on FORM, repeating PART -->
-//	      <CompanyName>Acme Ltd</CompanyName>  <!-- matches XMLTAG on FIELD -->
-//	    </List of Companies>
-//	  </List of Companies>
-//	</ENVELOPE>
-//
-// In practice Tally also wraps in a COMPANYNAME.LIST; we try both paths and fall back
-// to a text scan if neither parses.
+// The request uses TYPE=Collection with an inline TDL block to query Tally's
+// internal Company Collection and emit the names.
 func (c *Client) ListCompanies() ([]string, error) {
 	const xml = `<ENVELOPE>
   <HEADER>
     <VERSION>1</VERSION>
     <TALLYREQUEST>Export</TALLYREQUEST>
-    <TYPE>Data</TYPE>
+    <TYPE>Collection</TYPE>
     <ID>List of Companies</ID>
   </HEADER>
   <BODY>
@@ -174,26 +169,28 @@ func (c *Client) ListCompanies() ([]string, error) {
       </STATICVARIABLES>
       <TDL>
         <TDLMESSAGE>
-          <REPORT NAME="List of Companies" ISMODIFY="No" ISFIXED="No" ISINITIALIZE="No" ISOPTION="No" ISINTERNAL="No">
+          <REPORT NAME="List of Companies">
             <FORMS>List of Companies</FORMS>
           </REPORT>
-          <FORM NAME="List of Companies" ISMODIFY="No" ISFIXED="No" ISINITIALIZE="No" ISOPTION="No" ISINTERNAL="No">
+          <FORM NAME="List of Companies">
             <TOPPARTS>List of Companies</TOPPARTS>
             <XMLTAG>List of Companies</XMLTAG>
           </FORM>
-          <PART NAME="List of Companies" ISMODIFY="No" ISFIXED="No" ISINITIALIZE="No" ISOPTION="No" ISINTERNAL="No">
+          <PART NAME="List of Companies">
             <TOPLINES>List of Companies</TOPLINES>
-            <REPEAT>List of Companies : Company Collection</REPEAT>
+            <REPEAT>List of Companies : Collection of Companies</REPEAT>
+            <SCROLLED>Vertical</SCROLLED>
           </PART>
-          <LINE NAME="List of Companies" ISMODIFY="No" ISFIXED="No" ISINITIALIZE="No" ISOPTION="No" ISINTERNAL="No">
-            <LEFTFIELDS>List of Companies</LEFTFIELDS>
+          <LINE NAME="List of Companies">
+            <LEFTFIELDS>Name</LEFTFIELDS>
           </LINE>
-          <FIELD NAME="List of Companies" ISMODIFY="No" ISFIXED="No" ISINITIALIZE="No" ISOPTION="No" ISINTERNAL="No">
+          <FIELD NAME="Name">
             <SET>$Name</SET>
-            <XMLTAG>CompanyName</XMLTAG>
+            <XMLTAG>NAME</XMLTAG>
           </FIELD>
-          <COLLECTION NAME="Company Collection" ISMODIFY="No" ISFIXED="No" ISINITIALIZE="No" ISOPTION="No" ISINTERNAL="No">
+          <COLLECTION NAME="Collection of Companies">
             <TYPE>Company</TYPE>
+            <FETCH>NAME</FETCH>
           </COLLECTION>
         </TDLMESSAGE>
       </TDL>
@@ -206,16 +203,27 @@ func (c *Client) ListCompanies() ([]string, error) {
 		return nil, fmt.Errorf("list companies request: %w", err)
 	}
 
-	// Extract <CompanyName> values from anywhere in the response using a simple
-	// text scanner. This is robust against Tally's variable nesting depth.
-	names := extractTagValues(string(body), "COMPANYNAME")
-	if len(names) == 0 {
-		// Fallback: TDL FIELD XMLTAG is "CompanyName" so Tally emits exactly that
-		// casing; also check COMPANY[NAME] attribute pattern.
-		names = extractTagValues(string(body), "CompanyName")
+	// Extract company names. TallyPrime returns:
+	// <COLLECTION><COMPANY NAME="..."><NAME TYPE="String">Company Name</NAME></COMPANY></COLLECTION>
+	// We extract <NAME> values, falling back to <COMPANYNAME>.
+	rawNames := extractTagValues(string(body), "NAME")
+	if len(rawNames) == 0 {
+		rawNames = extractTagValues(string(body), "COMPANYNAME")
 	}
+
+	// Deduplicate and filter out empty / system names
+	seen := make(map[string]bool)
+	var names []string
+	for _, n := range rawNames {
+		n = strings.TrimSpace(n)
+		if n != "" && !seen[n] {
+			seen[n] = true
+			names = append(names, n)
+		}
+	}
+
 	if len(names) == 0 {
-		return nil, fmt.Errorf("no companies found in Tally response (is a company open?). Raw (200 chars): %.200s", string(body))
+		return nil, fmt.Errorf("no companies found in Tally response (is a company open in TallyPrime?). Raw: %.200s", string(body))
 	}
 	return names, nil
 }
@@ -223,38 +231,10 @@ func (c *Client) ListCompanies() ([]string, error) {
 // GetCompanyProfile fetches the profile of the named company using the
 // TallyPrime Object Export API.
 //
-// Request structure (TYPE=Object, SUBTYPE=Company, ID=company name):
-//
-//	<ENVELOPE>
-//	  <HEADER>
-//	    <VERSION>1</VERSION>
-//	    <TALLYREQUEST>Export</TALLYREQUEST>
-//	    <TYPE>Object</TYPE>
-//	    <SUBTYPE>Company</SUBTYPE>
-//	    <ID TYPE="Name">Acme Ltd</ID>
-//	  </HEADER>
-//	  <BODY>
-//	    <DESC>
-//	      <STATICVARIABLES><SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT></STATICVARIABLES>
-//	      <FETCHLIST>
-//	        <FETCH>Name</FETCH>
-//	        <FETCH>MailingName</FETCH>
-//	        ...
-//	      </FETCHLIST>
-//	    </DESC>
-//	  </BODY>
-//	</ENVELOPE>
-//
-// Response (BODY > DATA > TALLYMESSAGE > COMPANY[@NAME]):
-//
-//	<COMPANY NAME="Acme Ltd">
-//	  <NAME TYPE="String">Acme Ltd</NAME>
-//	  <BOOKSFROM TYPE="Date">1-4-2025</BOOKSFROM>
-//	  <GSTREGNUMBER TYPE="String">27AABCU9603R1ZX</GSTREGNUMBER>
-//	  <INCOMETAXNUMBER TYPE="String">AABCU9603R</INCOMETAXNUMBER>
-//	  <STATENAME TYPE="String">Maharashtra</STATENAME>
-//	  <BASECURRENCYNAME TYPE="String">Indian Rupees</BASECURRENCYNAME>
-//	</COMPANY>
+// In TallyPrime, GSTIN and PAN are often stored in the company's Tax Unit
+// object rather than directly on the root Company object. If GSTIN is missing
+// from the Company object response, this function automatically falls back
+// to querying the Tax Unit collection for the company.
 func (c *Client) GetCompanyProfile(companyName string) (*CompanyInfo, error) {
 	// Escape XML special chars in the company name (& < > ' ")
 	escapedName := xmlEscape(companyName)
@@ -293,20 +273,23 @@ func (c *Client) GetCompanyProfile(companyName string) (*CompanyInfo, error) {
 		return nil, fmt.Errorf("company profile request: %w", err)
 	}
 
-	// Parse individual fields from the response using the text scanner.
-	// Tally wraps field values in typed elements: <BOOKSFROM TYPE="Date">1-4-2025</BOOKSFROM>
 	raw := string(body)
+
+	// Combine multi-line address elements if present
+	addrList := extractTagValues(raw, "ADDRESS")
+	fullAddress := strings.Join(addrList, ", ")
+
 	info := &CompanyInfo{
 		Name:       firstOf(extractTagValues(raw, "NAME"), companyName),
 		TradeName:  firstOf(extractTagValues(raw, "MAILINGNAME"), ""),
-		Address:    firstOf(extractTagValues(raw, "ADDRESS"), ""),
+		Address:    fullAddress,
 		StateName:  firstOf(extractTagValues(raw, "STATENAME"), ""),
 		GSTIN:      firstOf(extractTagValues(raw, "GSTREGNUMBER"), ""),
 		PAN:        firstOf(extractTagValues(raw, "INCOMETAXNUMBER"), ""),
 		Currency:   firstOf(extractTagValues(raw, "BASECURRENCYNAME"), "INR"),
 	}
 
-	// BooksFrom: "D-M-YYYY" → ISO "YYYY-MM-DD"
+	// BooksFrom: "20260401" or "1-4-2025" → ISO "YYYY-MM-DD"
 	booksFrom := firstOf(extractTagValues(raw, "BOOKSFROM"), "")
 	if iso := tallyDateToISO(booksFrom); iso != "" {
 		info.BooksBegin = iso
@@ -319,7 +302,61 @@ func (c *Client) GetCompanyProfile(companyName string) (*CompanyInfo, error) {
 		info.FYStart = iso
 	}
 
+	// If GSTIN is not on the Company object, query the Tax Unit collection
+	if info.GSTIN == "" {
+		if taxGstin := c.getGSTINFromTaxUnit(companyName); taxGstin != "" {
+			info.GSTIN = taxGstin
+			if info.PAN == "" && len(taxGstin) >= 12 {
+				info.PAN = taxGstin[2:12]
+			}
+		}
+	}
+
 	return info, nil
+}
+
+// getGSTINFromTaxUnit queries TallyPrime's Tax Unit collection to retrieve
+// the GSTIN when it is not bound directly on the Company object.
+func (c *Client) getGSTINFromTaxUnit(companyName string) string {
+	escapedName := xmlEscape(companyName)
+	xmlReq := `<ENVELOPE>
+  <HEADER>
+    <VERSION>1</VERSION>
+    <TALLYREQUEST>Export</TALLYREQUEST>
+    <TYPE>Collection</TYPE>
+    <ID>TaxUnitCollection</ID>
+  </HEADER>
+  <BODY>
+    <DESC>
+      <STATICVARIABLES>
+        <SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT>
+        <SVCURRENTCOMPANY>` + escapedName + `</SVCURRENTCOMPANY>
+      </STATICVARIABLES>
+      <TDL>
+        <TDLMESSAGE>
+          <COLLECTION NAME="TaxUnitCollection">
+            <TYPE>Tax Unit</TYPE>
+            <FETCH>Name, GSTRegNumber, GSTIN</FETCH>
+          </COLLECTION>
+        </TDLMESSAGE>
+      </TDL>
+    </DESC>
+  </BODY>
+</ENVELOPE>`
+
+	body, err := c.doRequest(xmlReq)
+	if err != nil {
+		return ""
+	}
+
+	gstList := extractTagValues(string(body), "GSTREGNUMBER")
+	for _, g := range gstList {
+		g = strings.TrimSpace(g)
+		if len(g) == 15 {
+			return g
+		}
+	}
+	return ""
 }
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
