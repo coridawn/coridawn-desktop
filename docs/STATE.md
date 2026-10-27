@@ -22,7 +22,12 @@ R3 — Onboarding v2 (branch r3-onboarding) — **bridge RLS bug fixed** (2026-1
     - packages/db: added withUserTx() (user-scoped transaction, no company context) and ClaimBridgePairCodeResult interface.
     - All bridge API routes (pair/claim, bridge/[jobId]/companies, selected, profile) now resolve job via SECURITY DEFINER then write inside withUserTx().
     - StepBridge: always generates a fresh pair code on mount; never re-uses stale importJobId from draft.
-  - **TallyPrime XML format fix (commit 6253533)**: Root cause was wrong XML envelope structure. Tally ERP 9 used EXPORTDATA/REQUESTDESC; TallyPrime requires TYPE=Data+inline TDL block for company listing and TYPE=Object+FETCHLIST for company profile. Also: TallyPrime returns HTTP 200 with `<RESPONSE>Unknown Request</RESPONSE>` for bad requests (now detected in doRequest). Date format changed from YYYYMMDD to D-M-YYYY. GSTIN field is GSTREGNUMBER, PAN is INCOMETAXNUMBER. Replaced encoding/xml with robust case-insensitive text scanner (extractTagValues). 6 new Go unit tests.
+  - **TallyPrime XML format fix (commits 6253533, ec77298)**:
+    - Root cause: TallyPrime requires `TYPE=Collection` (not `TYPE=Data`) with `<COLLECTION NAME="Collection of Companies"><TYPE>Company</TYPE><FETCH>NAME</FETCH></COLLECTION>` to enumerate open companies. Old format yielded `<LISTOFCOMPANIES></LISTOFCOMPANIES>`.
+    - Added automatic fallback to Tally's `Tax Unit` collection when GSTIN is omitted from root Company object, reliably pulling GST registration (`GSTREGNUMBER`) and deriving PAN.
+    - Updated `Ping()` to use lightweight HTTP GET returning 200 OK.
+    - Verified live against active TallyPrime instance: retrieved "Nav Bharat Trading Corporation(Demo)", Delhi address, and GSTIN `07AADPA0637L1Z0`.
+    - Compiled fresh `tally-bridge.exe`.
   - Gates: Monorepo typecheck (10/10), Monorepo lint (9/9), Monorepo tests (29/29 passing), Go bridge tests (6/6).
 
 ## R2+1 shell polish (2026-10-27, uncommitted)
