@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { schema } from "@indisoftpro/db";
 import { createDb } from "@indisoftpro/db";
 import { auth } from "./auth";
@@ -32,9 +32,11 @@ export async function setActiveCompany(
     .select()
     .from(schema.membership)
     .where(
-      eq(schema.membership.companyId, companyId) &&
-        eq(schema.membership.userId, session.userId) &&
+      and(
+        eq(schema.membership.companyId, companyId),
+        eq(schema.membership.userId, session.userId),
         eq(schema.membership.isActive, true)
+      )
     )
     .limit(1);
 
@@ -73,9 +75,11 @@ export async function getActiveCompany(sessionToken: string): Promise<string | n
     .select()
     .from(schema.membership)
     .where(
-      eq(schema.membership.companyId, session.activeCompanyId) &&
-        eq(schema.membership.userId, session.userId) &&
+      and(
+        eq(schema.membership.companyId, session.activeCompanyId),
+        eq(schema.membership.userId, session.userId),
         eq(schema.membership.isActive, true)
+      )
     )
     .limit(1);
 

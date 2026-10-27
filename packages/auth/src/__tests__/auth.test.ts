@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { schema } from "@indisoftpro/db";
 import { createDb } from "@indisoftpro/db";
 import { auth } from "../auth";
@@ -8,7 +8,7 @@ const db = createDb();
 
 describe("Auth session and membership tests", () => {
   const testUserId = "test-session-revocation-user";
-  const testCompanyId = "test-session-revocation-company";
+  const testCompanyId = "a0000000-0000-4000-8000-000000000001";
   let testSessionToken: string;
 
   beforeEach(async () => {
@@ -110,8 +110,10 @@ describe("Auth session and membership tests", () => {
         .update(schema.membership)
         .set({ isActive: false })
         .where(
-          eq(schema.membership.companyId, testCompanyId) &&
+          and(
+            eq(schema.membership.companyId, testCompanyId),
             eq(schema.membership.userId, testUserId)
+          )
         );
 
       // Try to get active company (should be cleared due to validation)

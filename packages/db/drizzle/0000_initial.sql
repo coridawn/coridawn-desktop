@@ -62,13 +62,10 @@ CREATE POLICY "company_isolation" ON "company"
 	FOR ALL
 	USING (
 		current_setting('app.user_id', true) IS NOT NULL
-		AND (
-			id IN (
-				SELECT company_id FROM membership
-				WHERE user_id = current_setting('app.user_id', true)
-					AND is_active = true
-			)
-			OR owner_user_id = current_setting('app.user_id', true)
+		AND id IN (
+			SELECT company_id FROM membership
+			WHERE user_id = current_setting('app.user_id', true)
+				AND is_active = true
 		)
 	);
 

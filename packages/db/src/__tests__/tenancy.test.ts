@@ -1,4 +1,4 @@
-﻿import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { createSql, withTenantTx, validateDbTarget } from "../index";
 import { schema } from "../index";
@@ -11,6 +11,7 @@ describe("tenancy and RLS", () => {
 
   const companyIds: string[] = [];
   const userId = "user-tenancy-1";
+  const userIds = ["user-tenancy-1", "user-tenancy-2", "user-tenancy-3"];
 
   beforeAll(async () => {
     validateDbTarget(url);
@@ -19,19 +20,24 @@ describe("tenancy and RLS", () => {
     const { hostname, port, pathname } = new URL(url!);
     appSql = createSql(`postgres://app:app@${hostname}:${port}${pathname}`);
 
-
-    // Create 3 test companies; user-tenancy-1 is a member of all three.
-    for (const legal of ["Test Co Alpha", "Test Co Beta", "Test Co Gamma"]) {
-      const [row] = await sql`
-        INSERT INTO company (legal_name, owner_user_id) VALUES (${legal}, ${userId}) RETURNING id
-      `;
-      if (!row) throw new Error("Failed to create test company");
-      companyIds.push(String(row.id));
-      await sql`
-        INSERT INTO membership (company_id, user_id, role, is_active)
-        VALUES (${row.id}, ${userId}, 'owner', true)
-      `;
-    }
+    // Set user context in a transaction so FORCE RLS policies allow insertion on the same connection
+    await sql.begin(async (tx) => {
+      // Create 3 test companies; each belongs to a separate user for real cross-tenant isolation testing.
+      const legals = ["Test Co Alpha", "Test Co Beta", "Test Co Gamma"];
+      for (let i = 0; i < 3; i++) {
+        const u = userIds[i]!;
+        await tx`SELECT set_config('app.user_id', ${u}, true)`;
+        const [row] = await tx`
+          INSERT INTO company (legal_name, owner_user_id) VALUES (${legals[i]!}, ${u}) RETURNING id
+        `;
+        if (!row) throw new Error("Failed to create test company");
+        companyIds.push(String(row.id));
+        await tx`
+          INSERT INTO membership (company_id, user_id, role, is_active)
+          VALUES (${row.id}, ${u}, 'owner', true)
+        `;
+      }
+    });
   });
 
   afterAll(async () => {
@@ -76,9 +82,9 @@ describe("tenancy and RLS", () => {
     await appSql.begin(async (tx) => {
       await tx`SELECT set_config('app.company_id', ${myCompany}, true)`;
       await tx`SELECT set_config('app.user_id', ${userId}, true)`;
-      const rows = await tx`SELECT * FROM company WHERE id = ${myCompany}`;
+      const rows = await tx<{ legal_name: string }[]>`SELECT * FROM company WHERE id = ${myCompany}`;
       expect(rows).toHaveLength(1);
-      expect(rows[0]?.legalName).toBe("Test Co Alpha");
+      expect(rows[0]?.legal_name).toBe("Test Co Alpha");
     });
 
     // Under my company's context, the other company is NOT visible (default-deny RLS).
@@ -105,10 +111,12 @@ describe("tenancy and RLS", () => {
     for (let run = 0; run < runs; run++) {
       await Promise.all(
         Array.from({ length: concurrency }, async (_, i) => {
-          const companyId = companyIds[i % companyIds.length]!;
+          const idx = i % companyIds.length;
+          const companyId = companyIds[idx]!;
+          const u = userIds[idx]!;
           await appSql.begin(async (tx) => {
             await tx`SELECT set_config('app.company_id', ${companyId}, true)`;
-            await tx`SELECT set_config('app.user_id', ${userId}, true)`;
+            await tx`SELECT set_config('app.user_id', ${u}, true)`;
             const own = await tx`SELECT id FROM company WHERE id = ${companyId}`;
             expect(own).toHaveLength(1);
             expect(own[0]?.id).toBe(companyId);

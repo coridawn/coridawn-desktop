@@ -26,6 +26,22 @@ Pinned versions and sources (accessed 27 Oct 2026):
   - React package: https://www.npmjs.com/package/@phosphor-icons/react
   - License: MIT (https://github.com/phosphor-icons/react/blob/master/LICENSE)
   - Weight options: regular, thin, light, bold, fill, duotone
+- TallyPrime XML/HTTP Integration & Configuration (accessed 27 Oct 2026):
+  - XML/HTTP server overview & XML Request/Response envelopes: https://help.tallysolutions.com/tally-prime/integration-tally-prime/xml-tally-prime/
+  - Connectivity Client/Server configuration (default port 9000, F1 > Settings > Connectivity): https://help.tallysolutions.com/tally-prime/connectivity-tally-prime/tallyprime-as-client-and-server/
+  - Export data to XML format (Alt+E > Masters/Transactions > XML Data Interchange): https://help.tallysolutions.com/tally-prime/data-management-tally-prime/export-data-tally-prime/
+- GSTIN Specification & State Codes (CBIC / GSTN, accessed 27 Oct 2026):
+  - GSTIN 15-character format specification & state code list (01-38, 97): https://www.gst.gov.in/ and https://cbic-gst.gov.in/
+  - Luhn mod-36 checksum algorithm (alternating weights 1 and 2, quotient + remainder addition, mod 36 complement)
+- Jdenticon 3.3.0 (accessed 27 Oct 2026):
+  - Documentation: https://jdenticon.com/
+  - Package: https://www.npmjs.com/package/jdenticon
+  - License: MIT (https://github.com/dmester/jdenticon/blob/master/LICENSE.txt)
+  - Produces deterministic geometric SVG identicons from seed strings. (Note: GitHub uses its own identicon algorithm; jdenticon produces equivalent geometric avatars).
+- Accounting software formats spike (Busy, Vyapar, Zoho Books, QuickBooks) (accessed 27 Oct 2026):
+  - Busy, Vyapar, Zoho Books, QuickBooks proprietary desktop database formats (e.g. Access MDB, encrypted SQLite, proprietary dat/qbw) are undocumented and unsupported for direct reading.
+  - Supported interchange formats: Tally XML, Excel/CSV templates, ZIP archives.
+  - Status for proprietary binary folder imports: UNRESOLVED.
 
 ## Decisions
 

@@ -47,7 +47,7 @@ export function validateDbTarget(url = process.env.DATABASE_URL): void {
   if (isLocalhost && isNonStandardPort) return;
 
   // Allowlisted dev project (Supabase project reference)
-  const devProjectPattern = /^postgres:\/\/postgres\.[a-z0-9_.-]+:[^@]+@aws-0-[a-z0-9-]+\.pooler\.supabase\.com:[0-9]+\/postgres(\?.*)?$/;
+  const devProjectPattern = /^postgres(ql)?:\/\/postgres\.[a-z0-9_.-]+:[^@]+@aws-0-[a-z0-9-]+\.pooler\.supabase\.com:[0-9]+\/postgres(\?.*)?$/;
   if (devProjectPattern.test(url)) return;
 
   throw new Error(
@@ -63,12 +63,15 @@ export async function withTenantTx<T>(
   userId: string,
   callback: (tx: ReturnType<typeof createDb>) => Promise<T>
 ): Promise<T> {
-  const result = await sql.begin(async (txSql: unknown) => {
-    await (txSql as ReturnType<typeof createSql>)`SELECT set_config('app.company_id', ${companyId}, true)`;
-    await (txSql as ReturnType<typeof createSql>)`SELECT set_config('app.user_id', ${userId}, true)`;
+  const result = await sql.begin(async (txSql: any) => {
+    await txSql`SELECT set_config('app.company_id', ${companyId}, true)`;
+    await txSql`SELECT set_config('app.user_id', ${userId}, true)`;
+    if (!txSql.options && (sql as any).options) {
+      txSql.options = (sql as any).options;
+    }
     // Use the transaction sql for the drizzle instance
-    const tx = drizzle(txSql as ReturnType<typeof createSql>, { schema });
-    return callback(tx);
+    const tx = drizzle(txSql, { schema });
+    return callback(tx as any);
   });
   return result as T;
 }

@@ -27,6 +27,41 @@
       "when": 1730300000000,
       "tag": "0003_auth_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1730310000000,
+      "tag": "0004_fix_entity_id",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1730320000000,
+      "tag": "0005_force_rls_app_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1730330000000,
+      "tag": "0006_add_plan_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1730340000000,
+      "tag": "0007_add_company_owner_user_id",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1730350000000,
+      "tag": "0008_add_session_active_company_id",
+      "breakpoints": true
     }
   ],
   "version": "7"
