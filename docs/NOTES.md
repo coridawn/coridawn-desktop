@@ -30,6 +30,13 @@ Pinned versions and sources (accessed 27 Oct 2026):
   - XML/HTTP server overview & XML Request/Response envelopes: https://help.tallysolutions.com/tally-prime/integration-tally-prime/xml-tally-prime/
   - Connectivity Client/Server configuration (default port 9000, F1 > Settings > Connectivity): https://help.tallysolutions.com/tally-prime/connectivity-tally-prime/tallyprime-as-client-and-server/
   - Export data to XML format (Alt+E > Masters/Transactions > XML Data Interchange): https://help.tallysolutions.com/tally-prime/data-management-tally-prime/export-data-tally-prime/
+  - **TallyPrime XML API envelope formats (accessed 27 Oct 2026):**
+    - List of Companies request: TYPE=Data + ID="List of Companies" in HEADER; inline TDL COLLECTION block in DESC; response contains `<CompanyName>` elements (community-confirmed, tdlexpert.com, accessed 2026-10-27).
+    - Company Object export: TYPE=Object + SUBTYPE=Company + ID TYPE="Name" in HEADER; FETCHLIST in DESC; response: BODY > DATA > TALLYMESSAGE > COMPANY[@NAME] with typed field elements (tallysolutions.com + stackoverflow.com, accessed 2026-10-27).
+    - Key Company object fields: NAME, MAILINGNAME, ADDRESS, STATENAME, BOOKSFROM (format "D-M-YYYY"), STARTINGFROM, GSTREGNUMBER, INCOMETAXNUMBER (PAN), BASECURRENCYNAME.
+    - BOOKSFROM date format is "D-M-YYYY" (e.g. "1-4-2025"), NOT the old Tally ERP 9 YYYYMMDD format.
+    - TallyPrime returns HTTP 200 with `<RESPONSE>Unknown Request, cannot be processed</RESPONSE>` for malformed or unrecognised requests (doRequest now detects this and returns a Go error).
+    - GSTIN is stored under `GSTREGNUMBER`; in some companies it may be in the Tax Unit object (`SUBTYPE=Tax Unit`, `ID TYPE="Name"="Default Tax Unit"`), queried with SVCURRENTCOMPANY.
 - GSTIN Specification & State Codes (CBIC / GSTN, accessed 27 Oct 2026):
   - GSTIN 15-character format specification & state code list (01-38, 97): https://www.gst.gov.in/ and https://cbic-gst.gov.in/
   - Luhn mod-36 checksum algorithm (alternating weights 1 and 2, quotient + remainder addition, mod 36 complement)
