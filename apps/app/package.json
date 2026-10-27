@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@indisoftpro/auth": "workspace:*",
+    "@indisoftpro/config": "workspace:*",
     "@indisoftpro/db": "workspace:*",
     "@indisoftpro/i18n": "workspace:*",
     "@indisoftpro/ui": "workspace:*",

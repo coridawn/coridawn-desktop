@@ -1,19 +1,18 @@
 "use client";
 
 import { Button } from "@indisoftpro/ui/components/ui/button";
+import { authClient } from "@indisoftpro/auth/client";
 
 export function SignInForm() {
-  const handleGoogleSignIn = () => {
-    // Better Auth uses the catch-all route for all auth operations
-    // OAuth requires full page redirect to Google's servers
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.href = "/api/all/sign-in/google";
+  const handleGoogleSignIn = async () => {
+    await authClient.signIn.social({
+      provider: "google",
+      callbackURL: "/onboarding",
+    });
   };
 
-  const handleEmailSignIn = () => {
-    // Better Auth uses the catch-all route for all auth operations
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.href = "/api/all/sign-in/email";
+  const handleEmailSignIn = async () => {
+    // Email OTP sign in placeholder
   };
 
   return (

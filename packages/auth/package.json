@@ -4,7 +4,21 @@
   "private": true,
   "main": "./src/index.ts",
   "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./client": {
+      "types": "./src/client.ts",
+      "default": "./src/client.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
   "dependencies": {
+    "@indisoftpro/config": "workspace:*",
     "@indisoftpro/db": "workspace:*",
     "@better-auth/drizzle-adapter": "^1.7.12",
     "better-auth": "^1.7.12",
@@ -13,7 +27,8 @@
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
-    "typescript": "^5.7.2",
-    "next": "16.4.3"
+    "typescript": "^6.0.3",
+    "next": "16.4.3",
+    "vitest": "^5.0.5"
   }
 }

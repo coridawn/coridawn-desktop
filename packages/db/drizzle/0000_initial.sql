@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS "audit_log" (
 	"user_id" text NOT NULL,
 	"action" text NOT NULL,
 	"entity_type" text NOT NULL,
-	"entity_id" uuid NOT NULL,
+	"entity_id" text NOT NULL,
 	"changes" jsonb NOT NULL,
 	"created_at" timestamp NOT NULL DEFAULT NOW()
 );
@@ -62,10 +62,13 @@ CREATE POLICY "company_isolation" ON "company"
 	FOR ALL
 	USING (
 		current_setting('app.user_id', true) IS NOT NULL
-		AND id IN (
-			SELECT company_id FROM membership
-			WHERE user_id = current_setting('app.user_id', true)
-				AND is_active = true
+		AND (
+			id IN (
+				SELECT company_id FROM membership
+				WHERE user_id = current_setting('app.user_id', true)
+					AND is_active = true
+			)
+			OR owner_user_id = current_setting('app.user_id', true)
 		)
 	);
 

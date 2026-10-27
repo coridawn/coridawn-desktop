@@ -19,6 +19,7 @@ export const authHooks: BetterAuthOptions["databaseHooks"] = {
           .insert(schema.company)
           .values({
             legalName: emailLocal,
+            ownerUserId: user.id,
           })
           .returning();
 
@@ -44,8 +45,10 @@ export const authHooks: BetterAuthOptions["databaseHooks"] = {
           .where(eq(schema.membership.userId, session.userId))
           .limit(1);
 
+        if (!membership?.companyId) return;
+
         await db.insert(schema.auditLog).values({
-          companyId: membership?.companyId || "",
+          companyId: membership.companyId,
           userId: session.userId,
           action: "session_create",
           entityType: "session",

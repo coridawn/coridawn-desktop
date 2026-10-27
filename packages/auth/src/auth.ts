@@ -2,10 +2,14 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { createDb, schema } from "@indisoftpro/db";
 import { authHooks } from "./hooks";
+import { APP_URL, ACCOUNTS_URL } from "@indisoftpro/config/urls";
 
 const db = createDb();
 
 export const auth = betterAuth({
+  baseURL: ACCOUNTS_URL,
+  basePath: "/api/auth",
+  trustedOrigins: [ACCOUNTS_URL, APP_URL],
   database: drizzleAdapter(db, {
     provider: "pg",
     schema: {
@@ -35,6 +39,11 @@ export const auth = betterAuth({
     cookiePrefix: "indisoftpro",
     crossSubDomainCookies: {
       enabled: true,
+      // In production, set to parent domain (e.g., "indisoftpro.com")
+      // In development (localhost), cookies work across ports without domain setting
+      ...(process.env.NODE_ENV === "production" && {
+        domain: process.env.COOKIE_DOMAIN,
+      }),
     },
   },
 });
