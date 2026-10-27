@@ -38,6 +38,10 @@ Pinned versions and sources (accessed 27 Oct 2026):
   - Package: https://www.npmjs.com/package/jdenticon
   - License: MIT (https://github.com/dmester/jdenticon/blob/master/LICENSE.txt)
   - Produces deterministic geometric SVG identicons from seed strings. (Note: GitHub uses its own identicon algorithm; jdenticon produces equivalent geometric avatars).
+- Sharp 0.35.5 (accessed 27 Oct 2026):
+  - Documentation: https://sharp.pixelplumbing.com/
+  - Image resizing, metadata stripping (with `.toFormat('webp').strip()`), raster re-encoding to 512px.
+  - License: Apache-2.0
 - Accounting software formats spike (Busy, Vyapar, Zoho Books, QuickBooks) (accessed 27 Oct 2026):
   - Busy, Vyapar, Zoho Books, QuickBooks proprietary desktop database formats (e.g. Access MDB, encrypted SQLite, proprietary dat/qbw) are undocumented and unsupported for direct reading.
   - Supported interchange formats: Tally XML, Excel/CSV templates, ZIP archives.

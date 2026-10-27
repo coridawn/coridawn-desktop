@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, uuid, date, jsonb, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, uuid, jsonb, boolean } from "drizzle-orm/pg-core";
 import { user } from "./user";
 
 /**

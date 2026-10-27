@@ -1,168 +1,247 @@
 "use client";
 
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Field, FieldDescription, FieldLabel } from "@indisoftpro/ui/components/ui/field";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { ArrowRightIcon, BuildingIcon } from "@indisoftpro/ui/components/ui/icons";
-import { useState } from "react";
-import { completeOnboarding, type OnboardingData } from "@/lib/onboarding-actions";
+import * as React from "react";
+import { Stepper, type StepItem } from "./components/stepper";
+import { CompanyCardPreview } from "./components/company-card-preview";
+import { StepHowToStart, type OnboardingSource } from "./steps/step-how-to-start";
+import { StepBridge } from "./steps/step-bridge";
+import { StepFileUpload } from "./steps/step-file-upload";
+import { StepReview, type CompanyDetailsData } from "./steps/step-review";
+import { StepLogo } from "./steps/step-logo";
+import { StepFinish } from "./steps/step-finish";
+import type { ImportCompanyProfile } from "@/lib/import/adapter";
 
-const steps = ["Company details", "GSTIN", "Fiscal year", "State", "Chart of accounts"];
+const WIZARD_STEPS: StepItem[] = [
+  { id: "start", title: "Start Mode", description: "Fresh or import" },
+  { id: "source", title: "Source Setup", description: "Connect or file" },
+  { id: "review", title: "Company Details", description: "Verify legal profile" },
+  { id: "logo", title: "Branding", description: "Logo & identicon" },
+  { id: "finish", title: "Launch", description: "Confirm & create" },
+];
 
 export function OnboardingCard() {
-  const [step, setStep] = useState(0);
-  const [loading, setLoading] = useState(false);
-  const [formData, setFormData] = useState<Partial<OnboardingData>>({});
-  const last = step === steps.length - 1;
+  const [currentStepIndex, setCurrentStepIndex] = React.useState(0);
+  const [source, setSource] = React.useState<OnboardingSource>("fresh");
+  const [importJobId, setImportJobId] = React.useState<string | undefined>();
+  const [logoDataUri, setLogoDataUri] = React.useState<string | undefined>();
+  const [logoSeed, setLogoSeed] = React.useState<string | undefined>("seed_default");
 
-  const handleNext = async () => {
-    if (last) {
-      setLoading(true);
+  const [companyData, setCompanyData] = React.useState<CompanyDetailsData>({
+    legalName: "",
+    tradeName: "",
+    businessType: "pvt_ltd",
+    address: "",
+    stateCode: "27", // Maharashtra default
+    gstin: "",
+    pan: "",
+    email: "",
+    phone: "",
+    fyStart: "2026-04-01",
+    booksBeginDate: "2026-04-01",
+    currency: "INR",
+    numberFormat: "indian",
+    fromTallyFields: {},
+  });
+
+  const [draftLoaded, setDraftLoaded] = React.useState(false);
+
+  // 1. Load draft on initial mount
+  React.useEffect(() => {
+    async function loadDraft() {
       try {
-        const result = await completeOnboarding(formData as OnboardingData);
-        if (result.success) {
-          window.location.href = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+        const res = await fetch("/api/onboarding/draft");
+        if (res.ok) {
+          const json = await res.json();
+          if (json.draft && json.draft.data) {
+            const d = json.draft.data;
+            if (d.companyData) setCompanyData(d.companyData);
+            if (d.source) setSource(d.source);
+            if (d.importJobId) setImportJobId(d.importJobId);
+            if (d.logoDataUri) setLogoDataUri(d.logoDataUri);
+            if (d.logoSeed) setLogoSeed(d.logoSeed);
+            if (typeof d.stepIndex === "number") setCurrentStepIndex(d.stepIndex);
+          }
         }
-      } catch (error) {
-        console.error("Onboarding failed:", error);
-        alert("Onboarding failed. Please try again.");
+      } catch {
+        // Fallback to fresh start
       } finally {
-        setLoading(false);
+        setDraftLoaded(true);
       }
+    }
+    loadDraft();
+  }, []);
+
+  // 2. Autosave draft on meaningful state changes
+  React.useEffect(() => {
+    if (!draftLoaded) return;
+    const timeout = setTimeout(async () => {
+      try {
+        await fetch("/api/onboarding/draft", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            currentStep: WIZARD_STEPS[currentStepIndex]?.id || "start",
+            sourcePath: source,
+            data: {
+              stepIndex: currentStepIndex,
+              source,
+              importJobId,
+              logoDataUri,
+              logoSeed,
+              companyData,
+            },
+          }),
+        });
+      } catch {
+        // Draft autosave retry on next change
+      }
+    }, 600);
+
+    return () => clearTimeout(timeout);
+  }, [currentStepIndex, source, importJobId, logoDataUri, logoSeed, companyData, draftLoaded]);
+
+  const handleSourceContinue = () => {
+    if (source === "fresh") {
+      // Skip source setup and jump directly to Review step
+      setCurrentStepIndex(2);
     } else {
-      setStep((s) => s + 1);
+      // Move to bridge or file setup step
+      setCurrentStepIndex(1);
     }
   };
 
-  const handleChange = (field: keyof OnboardingData, value: string) => {
-    setFormData((prev: Partial<OnboardingData>) => ({ ...prev, [field]: value }));
+  const handleProfileImported = (profile: ImportCompanyProfile, jobId: string) => {
+    setImportJobId(jobId);
+    setCompanyData((prev) => ({
+      ...prev,
+      legalName: profile.legalName || prev.legalName,
+      tradeName: profile.tradeName || prev.tradeName,
+      businessType: profile.businessType || prev.businessType,
+      address: profile.address || prev.address,
+      stateCode: profile.stateCode || prev.stateCode,
+      gstin: profile.gstin || prev.gstin,
+      pan: profile.pan || prev.pan,
+      email: profile.email || prev.email,
+      phone: profile.phone || prev.phone,
+      fyStart: profile.fyStart || prev.fyStart,
+      booksBeginDate: profile.booksBeginDate || prev.booksBeginDate,
+      currency: profile.currency || prev.currency,
+      fromTallyFields: {
+        legalName: !!profile.legalName,
+        tradeName: !!profile.tradeName,
+        address: !!profile.address,
+        stateCode: !!profile.stateCode,
+        gstin: !!profile.gstin,
+        pan: !!profile.pan,
+        fyStart: !!profile.fyStart,
+        booksBeginDate: !!profile.booksBeginDate,
+      },
+    }));
+
+    // Advance to Review step
+    setCurrentStepIndex(2);
+  };
+
+  const getSourceBadge = () => {
+    if (source === "bridge") return "Import from Tally (Bridge)";
+    if (source === "file") return "Import from File";
+    return undefined;
   };
 
   return (
-    <div className="flex w-full max-w-5xl flex-col gap-6 rounded-2xl bg-card p-10 shadow-lg/5">
-      <ol className="flex flex-wrap items-center gap-3 text-sm">
-        {steps.map((s, i) => (
-          <li className="flex items-center gap-2" key={s}>
-            <span
-              className={`flex size-5 items-center justify-center rounded-full text-xs ${i === step ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
-            >
-              {i + 1}
-            </span>
-            <span className={i === step ? "font-semibold" : ""}>{s}</span>
-            {i < steps.length - 1 && <span aria-hidden="true" className="h-px w-6 bg-border" />}
-          </li>
-        ))}
-      </ol>
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="font-semibold text-3xl">{steps[step]}</h1>
-          <Badge variant="warning">Step {step + 1} of {steps.length}</Badge>
-        </div>
-        <div className="flex gap-6">
-          <BuildingIcon aria-hidden="true" className="size-16 shrink-0 text-primary" />
-          {step === 0 && (
-            <div className="grid flex-1 gap-4">
-              <Field>
-                <FieldLabel>Legal name</FieldLabel>
-                <Input
-                  value={formData.legalName || ""}
-                  onChange={(e) => handleChange("legalName", e.target.value)}
-                  placeholder="e.g., Sharma Traders Pvt Ltd"
-                />
-              </Field>
-              <Field>
-                <FieldLabel>Trade name</FieldLabel>
-                <Input
-                  value={formData.tradeName || ""}
-                  onChange={(e) => handleChange("tradeName", e.target.value)}
-                  placeholder="Optional"
-                />
-                <FieldDescription>Printed on invoices if different from the legal name.</FieldDescription>
-              </Field>
-            </div>
-          )}
-          {step === 1 && (
-            <div className="grid flex-1 gap-4">
-              <Field>
-                <FieldLabel>GSTIN</FieldLabel>
-                <Input
-                  value={formData.gstin || ""}
-                  onChange={(e) => handleChange("gstin", e.target.value)}
-                  placeholder="15-character GSTIN"
-                  maxLength={15}
-                />
-                <FieldDescription>GSTIN checksum validation will be added per CBIC official specification.</FieldDescription>
-              </Field>
-            </div>
-          )}
-          {step === 2 && (
-            <div className="grid flex-1 gap-4">
-              <Field>
-                <FieldLabel>Fiscal year start date</FieldLabel>
-                <Input
-                  type="date"
-                  value={formData.fiscalYearStart || ""}
-                  onChange={(e) => handleChange("fiscalYearStart", e.target.value)}
-                />
-                <FieldDescription>Indian fiscal years typically start April 1.</FieldDescription>
-              </Field>
-            </div>
-          )}
-          {step === 3 && (
-            <div className="grid flex-1 gap-4">
-              <Field>
-                <FieldLabel>State</FieldLabel>
-                <Input
-                  value={formData.state || ""}
-                  onChange={(e) => handleChange("state", e.target.value)}
-                  placeholder="e.g., Maharashtra"
-                />
-              </Field>
-            </div>
-          )}
-          {step === 4 && (
-            <div className="grid flex-1 gap-4">
-              <Field>
-                <FieldLabel>Chart of accounts template</FieldLabel>
-                <select
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                  value={formData.chartTemplate || ""}
-                  onChange={(e) => handleChange("chartTemplate", e.target.value)}
-                >
-                  <option value="">Select a template</option>
-                  <option value="retail">Retail</option>
-                  <option value="service">Service</option>
-                  <option value="manufacturing">Manufacturing</option>
-                  <option value="trading">Trading</option>
-                </select>
-                <FieldDescription>Choose a chart of accounts template suitable for your business type.</FieldDescription>
-              </Field>
-            </div>
-          )}
-        </div>
-        <div className="flex items-center gap-2 pt-2">
-          <Button
-            onClick={() => setStep((s) => Math.max(s - 1, 0))}
-            variant="ghost"
-            disabled={step === 0}
-          >
-            Back
-          </Button>
-          <div className="ms-auto flex gap-2">
-            {last ? (
-              <Button onClick={handleNext} variant="solid" disabled={loading}>
-                {loading ? "Finishing..." : "Finish"}
-                <ArrowRightIcon aria-hidden="true" />
-              </Button>
-            ) : (
-              <Button onClick={handleNext} variant="solid">
-                Next
-                <ArrowRightIcon aria-hidden="true" />
-              </Button>
+    <div className="flex w-full max-w-6xl flex-col rounded-2xl border border-border bg-card shadow-xl/5 overflow-hidden">
+      <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[580px]">
+        {/* Left Column: Vertical Stepper */}
+        <aside className="border-b lg:border-b-0 lg:border-e border-border bg-surface/50 p-6 lg:p-8 lg:col-span-3">
+          <Stepper
+            steps={WIZARD_STEPS}
+            currentStepIndex={currentStepIndex}
+            onStepClick={(idx) => {
+              // Only allow navigating backward to completed steps
+              if (idx < currentStepIndex) {
+                setCurrentStepIndex(idx);
+              }
+            }}
+          />
+        </aside>
+
+        {/* Center Column: Active Step Interactive Form */}
+        <section className="p-6 lg:p-8 lg:col-span-5 flex flex-col justify-between">
+          <div>
+            {currentStepIndex === 0 && (
+              <StepHowToStart
+                selectedSource={source}
+                onSelectSource={(s) => setSource(s)}
+                onContinue={handleSourceContinue}
+              />
+            )}
+
+            {currentStepIndex === 1 && source === "bridge" && (
+              <StepBridge
+                onBack={() => setCurrentStepIndex(0)}
+                onProfileReceived={handleProfileImported}
+              />
+            )}
+
+            {currentStepIndex === 1 && source === "file" && (
+              <StepFileUpload
+                onBack={() => setCurrentStepIndex(0)}
+                onProfileExtracted={handleProfileImported}
+              />
+            )}
+
+            {currentStepIndex === 2 && (
+              <StepReview
+                data={companyData}
+                onChange={(update) => setCompanyData((prev) => ({ ...prev, ...update }))}
+                onBack={() => {
+                  if (source === "fresh") setCurrentStepIndex(0);
+                  else setCurrentStepIndex(1);
+                }}
+                onContinue={() => setCurrentStepIndex(3)}
+              />
+            )}
+
+            {currentStepIndex === 3 && (
+              <StepLogo
+                companyName={companyData.legalName}
+                logoDataUri={logoDataUri}
+                logoSeed={logoSeed}
+                onChange={({ logoDataUri: uri, logoSeed: seed }) => {
+                  setLogoDataUri(uri);
+                  setLogoSeed(seed);
+                }}
+                onBack={() => setCurrentStepIndex(2)}
+                onContinue={() => setCurrentStepIndex(4)}
+              />
+            )}
+
+            {currentStepIndex === 4 && (
+              <StepFinish
+                data={companyData}
+                sourceType={source}
+                importJobId={importJobId}
+                logoDataUri={logoDataUri}
+                logoSeed={logoSeed}
+                onBack={() => setCurrentStepIndex(3)}
+              />
             )}
           </div>
-        </div>
+        </section>
+
+        {/* Right Column: Live Company Card Preview */}
+        <aside className="border-t lg:border-t-0 lg:border-s border-border bg-surface/30 p-6 lg:p-8 lg:col-span-4 flex flex-col justify-center">
+          <CompanyCardPreview
+            legalName={companyData.legalName}
+            tradeName={companyData.tradeName}
+            gstin={companyData.gstin}
+            stateCode={companyData.stateCode}
+            fyStart={companyData.fyStart}
+            booksBeginDate={companyData.booksBeginDate}
+            logoDataUri={logoDataUri}
+            sourceBadge={getSourceBadge()}
+          />
+        </aside>
       </div>
     </div>
   );

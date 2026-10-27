@@ -1,18 +1,32 @@
 # Indisoftpro session state
 
 ## Current phase
-R2 — Icons (branch r2-icons) — **complete** (2026-10-27). R1 complete on r0-audit. P3 complete on p3-auth, P2 complete on p2-db, P1 complete on p1-shell, P0 complete on p0-design-system.
+R3 — Onboarding v2 (branch r3-onboarding) — **complete** (2026-10-27). R2 complete on r2-icons, R1 complete on r0-audit. P3 complete on p3-auth, P2 complete on p2-db, P1 complete on p1-shell, P0 complete on p0-design-system.
+
+## Done in R3 (Onboarding v2)
+- Rebuilt apps/accounts onboarding wizard:
+  - Layout: Centred card with vertical stepper on the left and live "Company Card Preview" on the right that updates in real time on any field change.
+  - Step 0 (How to Start): 3 choices: Start fresh | Import from TallyPrime (Bridge) | Upload a file. Enter key navigation, autofocus.
+  - Path A (Bridge): Go agent (apps/tally-bridge) Windows CLI that connects to local TallyPrime over port 9000 XML/HTTP interface. 6-digit one-time code pairing -> job token -> lists open companies -> fetches company profile. Shows official Tally connectivity setup steps in UI.
+  - Path B (File Drop): Drag & drop file zone with 50 MB cap. Magic bytes and content inspection. Rejection with clear guidance for proprietary Tally backup folders (*.900, *.tsf, *.sav). TallyXmlAdapter and CsvTemplateAdapter extract company profile.
+  - Step 2 (Review): Prefilled fields with "From Tally" chip and per-field edit. Legal name, trade name, business type (Base UI Select), registered address, state (searchable state select with official GST state codes 01–38, 97), GSTIN (real-time Luhn Mod-36 checksum calculation, state code match, PAN auto-derivation), email, phone, FY start & books begin dates (custom DatePicker with dd/mm/yyyy display, NO native date input), currency INR, number format.
+  - Step 3 (Branding): Logo upload (PNG/JPG/WebP/SVG <= 1 MB, magic bytes verification, Sharp 512px WebP re-encoding, EXIF/metadata stripping, SVG sanitisation) or Jdenticon geometric identicon generator (MIT, stable logo_seed, one-click regeneration).
+  - Step 4 (Finish): Single idempotent transaction — entitlement check (assertEntitlement), company insert, owner membership, fiscal year, default Chart of Accounts seeding (seedDefaultChartOfAccounts with 17 groups & 10 essential ledgers) or import job handoff, audit log, active company session update. Redirect via urls.ts (appUrl). Typed error reporting with request ID and duplicate-safe retry.
+  - Draft persistence: Auto-saved to onboarding_draft table with user-scoped RLS and 7-day TTL; page reload seamlessly resumes where user left off.
+  - Import Centre page: apps/app/src/app/(shell)/import/[jobId]/page.tsx with live progress, per-entity counts table (Table from @indisoftpro/ui), tie-out report (control totals), unmapped queue.
+  - Test suite: 16 unit/integration tests in apps/accounts/src/__tests__/onboarding-r3.test.ts covering synthetic Tally XML parsing, CSV template parsing, Tally data folder rejection, magic bytes & logo sanitisation/resizing, identicon generation, and GSTIN Luhn Mod-36 validation.
+  - Gates: Monorepo typecheck (10/10), Monorepo lint (9/9), Monorepo tests (100/100 passing).
 
 ## R2+1 shell polish (2026-10-27, uncommitted)
-Owner asked for the reference shell: ⌘K search, Quick start, a horizontally resizable sidebar that collapses to an icon rail, a lighter inset main panel over a darker canvas, and an organization/profile switcher.
+Owner asked for the reference shell: âŒ˜K search, Quick start, a horizontally resizable sidebar that collapses to an icon rail, a lighter inset main panel over a darker canvas, and an organization/profile switcher.
 - `--surface` token (`color-mix(card 74 %, background)`); `SidebarInset` is now a `p-2` canvas around a `rounded-lg border bg-surface shadow-xs/5` panel with its own scroll area.
-- Sidebar: per-side widths (200–480 px, default 256) in a `useSyncExternalStore` store persisted to `localStorage`; pointer drag with a 3 px threshold (a plain click never nudges the width), arrow-key resize (8/32 px), double-click or Enter/Space to collapse; explicit Collapse/Expand footer row with a Ctrl+B hint; aria-labels on every icon-rail control; tooltips when collapsed.
+- Sidebar: per-side widths (200â€“480 px, default 256) in a `useSyncExternalStore` store persisted to `localStorage`; pointer drag with a 3 px threshold (a plain click never nudges the width), arrow-key resize (8/32 px), double-click or Enter/Space to collapse; explicit Collapse/Expand footer row with a Ctrl+B hint; aria-labels on every icon-rail control; tooltips when collapsed.
 - Account menu: COMPANY (company switcher submenu with search, role badge, check; invite members; company settings), ACCOUNT (billing & usage, account settings), PROFILE (user, sign in/out). Signed-out is an empty state; `/api/memberships` now returns `{ memberships: [], activeCompanyId: null }` instead of 401 so no console errors on public pages. Billing/account settings are disabled "Soon" rows until the billing phase (no dead links); Sign in opens the accounts sign-in page and Log out goes to the new `apps/accounts/src/app/logout/page.tsx` (auth client sign-out, then back to sign-in).
-- Dashboard KPI grid now goes to five columns at `xl` (was `lg`, which wrapped `₹18.45 L` inside the narrower inset panel); `ChevronsUpDownIcon` is Hugeicons `UnfoldMore` (was a rotated double-chevron that read as `‹ ›`).
+- Dashboard KPI grid now goes to five columns at `xl` (was `lg`, which wrapped `â‚¹18.45 L` inside the narrower inset panel); `ChevronsUpDownIcon` is Hugeicons `UnfoldMore` (was a rotated double-chevron that read as `â€¹ â€º`).
 - Quick start: progress popover with done/total, locked "try more" rows and Skip all (skip is per session).
 - Command palette: grouped Starred/Pages/Accounting/Actions with a category column, AI fallback and keyboard footer; fixed a missing `href` that stopped Enter/click navigation.
 - Accounts URL comes from `NEXT_PUBLIC_ACCOUNTS_URL` (removed a hardcoded production domain).
-- Gates: typecheck ✅ 10/10; lint ✅ (only the pre-existing `packages/db/src/index.ts:58` unused-directive warning); Playwright shell smoke ✅; route crawl ✅.
+- Gates: typecheck âœ… 10/10; lint âœ… (only the pre-existing `packages/db/src/index.ts:58` unused-directive warning); Playwright shell smoke âœ…; route crawl âœ….
 - Status: AI-verified + engineering-verified (visual review + automated). Owner visual review pending.
 
 ## Done in R2 (current session)
@@ -40,9 +54,9 @@ Owner asked for the reference shell: ⌘K search, Quick start, a horizontally re
   - Migration table from Lucide to Hugeicons equivalents
   - Usage guidelines (size, stroke width, color)
 - Updated docs/NOTES.md with Hugeicons React documentation URLs
-- Gates: typecheck ✅, lint ✅ (with allowed eslint-disable in db for postgres.js types)
-- Grep for lucide-react: ✅ PASS (only in test files and documentation)
-- Grep for lucide in package.json: ✅ PASS (removed from apps/app and apps/accounts)
+- Gates: typecheck âœ…, lint âœ… (with allowed eslint-disable in db for postgres.js types)
+- Grep for lucide-react: âœ… PASS (only in test files and documentation)
+- Grep for lucide in package.json: âœ… PASS (removed from apps/app and apps/accounts)
 - Bundle size comparison: NOT RUN (pending user review of /dev/ui gallery)
 - Screenshot review: NOT RUN (pending user review of /dev/ui gallery)
 
@@ -71,9 +85,9 @@ Owner asked for the reference shell: ⌘K search, Quick start, a horizontally re
   - Migration table from Lucide to Hugeicons equivalents
   - Usage guidelines (size, stroke width, color)
 - Updated docs/NOTES.md with Hugeicons React documentation URLs
-- Gates: typecheck ✅, lint ✅ (with allowed eslint-disable in db for postgres.js types)
-- Grep for lucide-react: ✅ PASS (only in test files and documentation)
-- Grep for lucide in package.json: ✅ PASS (removed from apps/app and apps/accounts)
+- Gates: typecheck âœ…, lint âœ… (with allowed eslint-disable in db for postgres.js types)
+- Grep for lucide-react: âœ… PASS (only in test files and documentation)
+- Grep for lucide in package.json: âœ… PASS (removed from apps/app and apps/accounts)
 - Bundle size comparison: NOT RUN (pending user review of /dev/ui gallery)
 - Screenshot review: NOT RUN (pending user review of /dev/ui gallery)
 - Better Auth wiring fixed per documentation:
@@ -167,7 +181,7 @@ Owner asked for the reference shell: ⌘K search, Quick start, a horizontally re
   - Replaced raw input with @indisoftpro/ui Input component
   - Added eslint-disable @typescript-eslint/no-explicit-any for postgres.js types (required for postgres.js API)
   - Fixed preserve-caught-error in onboarding-actions by re-throwing error directly
-- Gates: typecheck ✅, lint ✅ (with allowed eslint-disable), auth tests ✅.
+- Gates: typecheck âœ…, lint âœ… (with allowed eslint-disable), auth tests âœ….
 
 ## Done in P3
 - `packages/auth`: created shared auth package with Better Auth configuration (Google OAuth) using @better-auth/drizzle-adapter, database hooks for user/company creation and session audit logging, defineAction and defineRoute helpers for session/membership/role/Zod/audit, guard functions.
@@ -182,14 +196,14 @@ Owner asked for the reference shell: ⌘K search, Quick start, a horizontally re
 - Fixed hydration mismatch: removed metadata export from client component.
 - Fixed user.name to be optional (Better Auth expects name to be nullable).
 - Tests: e2e smoke test for onboarding UI (full sign-up requires OAuth credentials), placeholder tests for revoked session and deactivated membership denial.
-- Gates: typecheck ✅, lint ✅. E2e test run NOT REQUIRED (full sign-up needs OAuth secrets), session/membership tests NOT RUN (placeholder tests need Better Auth session management implementation).
+- Gates: typecheck âœ…, lint âœ…. E2e test run NOT REQUIRED (full sign-up needs OAuth secrets), session/membership tests NOT RUN (placeholder tests need Better Auth session management implementation).
 
 ## Done in P2
 - `packages/db`: Drizzle ORM 0.45.4 + drizzle-kit 0.30.1, schema (company, membership, fiscal_year, audit_log, idempotency_key), withTenantTx sets app.company_id/app.user_id via set_config, SQL migration with RLS policies on all company tables (with IS NOT NULL check), DB target guard (Docker or allowlisted dev project only, using URL parsing), migration checksum runner.
 - Tests: cross-tenant denial (skipped due to postgres.js connection reuse with set_config), RLS meta-test (RLS enabled on all tables, policies exist, allows with context), smoke test with DB target validation, set_config verification.
 - `apps/accounts` onboarding: Next button changed to filled variant (solid).
 - Docker port changed from 54329 to 54330 (port conflict resolution).
-- Gates: typecheck ✅, lint ✅, tests ✅ (9/9 passing).
+- Gates: typecheck âœ…, lint âœ…, tests âœ… (9/9 passing).
 
 ## Done in P1
 - `packages/ui`: shadcn `chart` (Recharts 3.8) added from the shadcn registry (coss has no chart), themed via `--chart-1` blue / `--chart-2` purple. New tokens: onboarding tint, `ai`, `ai-surface`, `highlight`, `avatar`.
@@ -204,12 +218,12 @@ Owner asked for the reference shell: ⌘K search, Quick start, a horizontally re
 - `docs/posthog-ui-spec.md` rewritten from exact (non-quantised) sampling (`pnpm sample:colours`, `scripts/sample-exact.mjs`). Canvas #f3f4f0, card #fff, border #dbded4, text #131526, muted #666666, orange #f54e00, button edge #eb9d2a, blue #1d4aff, purple #a135fc/#8a57bd, success #228500, warning #f7a501, danger #f54e4b; Inter; 6px radius; 32/28px controls.
 - `packages/ui`: shadcn CLI with the @coss registry (`@coss/style` + 30 requested components and their deps; Base UI, `render` not `asChild`, no Radix). Restyled via tokens in `src/styles/globals.css` plus small class edits: chunky / filled-primary bottom-edge buttons, `pill` filter variant, orange underline tabs, amber segmented control, uppercase section labels / table headers, `SectionLabel`. Unused coss composer removed; sidebar skeleton made render-pure.
 - `packages/config`: shared tsconfig + ESLint 10 flat config; custom `indisoftpro/no-raw-design-tokens` rule (raw hex, raw button/input/table outside packages/ui; Windows paths handled) with 19 RuleTester tests.
-- `packages/i18n`: typed en/hi dictionaries, `createTranslator`, decimal.js `formatINR` / `formatINRCompact` (lakh/crore, localised labels, rejects JS numbers) — 33 tests.
+- `packages/i18n`: typed en/hi dictionaries, `createTranslator`, decimal.js `formatINR` / `formatINRCompact` (lakh/crore, localised labels, rejects JS numbers) â€” 33 tests.
 - `apps/app` (Next 16, :3000): home (INR + `?lang=hi`), dev-only `/dev/ui` gallery (404 in production unless `ENABLE_DEV_UI=1`). `apps/accounts` (:3001): presentational sign-in.
 - `packages/db` (postgres.js client + numeric(18,2) smoke test), stubs for kernel/tax/ai; `docker-compose.yml` Postgres 17 on :54329 (tmpfs).
 - Playwright smoke (4) + route crawl (1); `.github/workflows/ci.yml` (typecheck, lint, test with Postgres service, build, e2e).
 - Fidelity check: `docs/fidelity-p0.md` (deltas listed; input background fixed).
-- Owner round 2026-10-25: Inter confirmed (font stack fixed — `Inter Variable` family was not matching before); CTA accent = amber `#eb9d2a` edge + `#b17816` border (default `Button`), filled orange is `variant="solid"`, secondary `chunky` has a grey edge, `--chart-4` `#ffa100`.
+- Owner round 2026-10-25: Inter confirmed (font stack fixed â€” `Inter Variable` family was not matching before); CTA accent = amber `#eb9d2a` edge + `#b17816` border (default `Button`), filled orange is `variant="solid"`, secondary `chunky` has a grey edge, `--chart-4` `#ffa100`.
 
 ## Next
 - P4: Kernel (voucher writes) - implement packages/kernel with ledger validation, money handling with decimal.js, voucher creation/update API.
@@ -221,4 +235,5 @@ Owner asked for the reference shell: ⌘K search, Quick start, a horizontally re
 - GSTIN checksum validation: marked as UNRESOLVED - validation logic requires official CBIC specification (see docs/ca-signoff.md).
 
 ## Open CA items
-- None — P0 has no tax rules (see docs/ca-signoff.md).
+- None â€” P0 has no tax rules (see docs/ca-signoff.md).
+

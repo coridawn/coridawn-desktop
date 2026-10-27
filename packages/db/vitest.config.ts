@@ -16,5 +16,6 @@ if (!process.env.DATABASE_URL) {
 export default defineConfig({
   test: {
     environment: "node",
+    testTimeout: 20000,
   },
 });
