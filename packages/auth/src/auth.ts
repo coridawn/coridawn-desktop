@@ -43,8 +43,9 @@ export const auth = betterAuth({
   },
   advanced: {
     cookiePrefix: "indisoftpro",
+    useSecureCookies: process.env.NODE_ENV === "production",
     crossSubDomainCookies: {
-      enabled: true,
+      enabled: process.env.NODE_ENV === "production",
       // In production, set to parent domain (e.g., "indisoftpro.com")
       // In development (localhost), cookies work across ports without domain setting
       ...(process.env.NODE_ENV === "production" && {

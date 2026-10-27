@@ -20,11 +20,26 @@ export interface StepBridgeProps {
 export function StepBridge({ onBack, onProfileReceived }: StepBridgeProps) {
   const [pairCode, setPairCode] = React.useState<string | null>(null);
   const [copied, setCopied] = React.useState(false);
+  const [copiedCmd, setCopiedCmd] = React.useState(false);
+  const [cloudOrigin] = React.useState<string>(() => {
+    if (typeof window !== "undefined") {
+      return window.location.origin;
+    }
+    return "";
+  });
   const [jobId, setJobId] = React.useState<string | null>(null);
   const [status, setStatus] = React.useState<"generating" | "waiting_bridge" | "companies_ready" | "fetching_profile">("generating");
   const [companies, setCompanies] = React.useState<string[]>([]);
   const [selectedCompany, setSelectedCompany] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+
+  const bridgeCliCommand = React.useMemo(() => {
+    const code = pairCode || "<code>";
+    if (cloudOrigin && !cloudOrigin.includes("accounts.indisoftpro.com")) {
+      return `tally-bridge --cloud ${cloudOrigin} --code ${code}`;
+    }
+    return `tally-bridge --code ${code}`;
+  }, [cloudOrigin, pairCode]);
 
   // 1. Generate 6-digit pairing code on mount
   React.useEffect(() => {
@@ -57,20 +72,25 @@ export function StepBridge({ onBack, onProfileReceived }: StepBridgeProps) {
     let active = true;
     const interval = setInterval(async () => {
       try {
-        // Query user draft or check draft status
-        const draftRes = await fetch("/api/onboarding/draft");
-        if (!draftRes.ok) return;
-        const draftData = await draftRes.json();
-        const activeJobId = draftData.draft?.data?.importJobId as string | undefined;
+        let currentJobId = jobId;
 
-        if (activeJobId && !jobId) {
-          setJobId(activeJobId);
+        // Check if bridge claimed our pair code
+        if (!currentJobId && pairCode) {
+          const pairRes = await fetch(`/api/onboarding/pair?code=${pairCode}`);
+          if (pairRes.ok) {
+            const pairData = await pairRes.json();
+            if (pairData.claimed && pairData.jobId) {
+              currentJobId = pairData.jobId;
+              if (active) {
+                setJobId(pairData.jobId);
+              }
+            }
+          }
         }
 
-        // If we have a jobId, check for companies
-        if (jobId || activeJobId) {
-          const targetJob = jobId || activeJobId;
-          const compRes = await fetch(`/api/onboarding/bridge/${targetJob}/companies`);
+        // If we have a jobId, check for companies uploaded by bridge
+        if (currentJobId) {
+          const compRes = await fetch(`/api/onboarding/bridge/${currentJobId}/companies`);
           if (compRes.ok) {
             const compData = await compRes.json();
             if (compData.companies && compData.companies.length > 0 && active) {
@@ -82,13 +102,13 @@ export function StepBridge({ onBack, onProfileReceived }: StepBridgeProps) {
       } catch {
         // Polling retry
       }
-    }, 2500);
+    }, 2000);
 
     return () => {
       active = false;
       clearInterval(interval);
     };
-  }, [status, jobId]);
+  }, [status, jobId, pairCode]);
 
   const handleCopyCode = () => {
     if (!pairCode) return;
@@ -208,9 +228,23 @@ export function StepBridge({ onBack, onProfileReceived }: StepBridgeProps) {
             </li>
             <li>
               Run the agent on your Windows PC:
-              <pre className="mt-1 rounded-md border border-border bg-surface p-2 font-mono text-[11px] text-foreground select-all">
-                tally-bridge --code {pairCode || "&lt;code&gt;"}
-              </pre>
+              <div className="mt-1.5 flex items-center justify-between gap-2 rounded-md border border-border bg-surface p-2 font-mono text-[11px] text-foreground">
+                <code className="select-all overflow-x-auto">{bridgeCliCommand}</code>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    navigator.clipboard.writeText(bridgeCliCommand);
+                    setCopiedCmd(true);
+                    setTimeout(() => setCopiedCmd(false), 2000);
+                  }}
+                  className="h-6 shrink-0 gap-1 px-2 text-[10px]"
+                >
+                  {copiedCmd ? <CheckIcon className="size-3" /> : <CopyIcon className="size-3" />}
+                  {copiedCmd ? "Copied" : "Copy command"}
+                </Button>
+              </div>
             </li>
           </ol>
         </div>

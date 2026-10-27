@@ -1,41 +1,73 @@
 import postgres from "postgres";
-import { drizzle } from "drizzle-orm/postgres-js";
+import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import * as schema from "./schema";
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-/** Creates a postgres.js client with proper date parsing for timestamps (OIDs 1114 and 1184). */
-export function createSql(url = process.env.DATABASE_URL) {
-  if (!url) throw new Error("DATABASE_URL is not set");
-  return postgres(url, {
-    max: 5,
-    prepare: false,
-    types: {
-      timestamp: {
-        to: 1114,
-        from: [1114],
-        serialize: (x: any) => (x instanceof Date ? x.toISOString() : x),
-        parse: (x: any) => (x ? new Date(x) : null),
-      },
-      timestamptz: {
-        to: 1184,
-        from: [1184],
-        serialize: (x: any) => (x instanceof Date ? x.toISOString() : x),
-        parse: (x: any) => (x ? new Date(x) : null),
-      },
-    },
-  });
+if (!process.env.DATABASE_URL) {
+  const rootEnv = resolve(import.meta.dirname, "../../../.env");
+  if (existsSync(rootEnv) && typeof process.loadEnvFile === "function") {
+    process.loadEnvFile(rootEnv);
+  }
 }
 
-/** Creates a Drizzle DB instance. */
-export function createDb(url = process.env.DATABASE_URL) {
-  const sql = createSql(url);
-  return drizzle(sql, { schema });
+const DEFAULT_DATABASE_URL = "postgres://indisoftpro:indisoftpro@localhost:54330/indisoftpro_test";
+
+declare global {
+  var __indisoftpro_sql_clients__: Map<string, postgres.Sql> | undefined;
+  var __indisoftpro_drizzle_dbs__: Map<string, PostgresJsDatabase<typeof schema>> | undefined;
+}
+
+const clientMap = (globalThis.__indisoftpro_sql_clients__ ??= new Map());
+const dbMap = (globalThis.__indisoftpro_drizzle_dbs__ ??= new Map());
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/** Creates or retrieves a cached postgres.js client with proper date parsing for timestamps (OIDs 1114 and 1184). */
+export function createSql(url = process.env.DATABASE_URL ?? DEFAULT_DATABASE_URL): postgres.Sql {
+  if (!url) throw new Error("DATABASE_URL is not set");
+  let client = clientMap.get(url);
+  if (!client) {
+    client = postgres(url, {
+      max: 10,
+      idle_timeout: 20,
+      prepare: false,
+      types: {
+        timestamp: {
+          to: 1114,
+          from: [1114],
+          serialize: (x: any) => (x instanceof Date ? x.toISOString() : x),
+          parse: (x: any) => (x ? new Date(x) : null),
+        },
+        timestamptz: {
+          to: 1184,
+          from: [1184],
+          serialize: (x: any) => (x instanceof Date ? x.toISOString() : x),
+          parse: (x: any) => (x ? new Date(x) : null),
+        },
+      },
+    });
+    clientMap.set(url, client);
+  }
+  return client;
+}
+
+/** Creates or retrieves a cached Drizzle DB instance. */
+export function createDb(
+  url = process.env.DATABASE_URL ?? DEFAULT_DATABASE_URL
+): PostgresJsDatabase<typeof schema> {
+  let db = dbMap.get(url);
+  if (!db) {
+    const sql = createSql(url);
+    db = drizzle(sql, { schema });
+    dbMap.set(url, db);
+  }
+  return db as PostgresJsDatabase<typeof schema>;
 }
 
 export { schema };
 
 /** Validates that DATABASE_URL points to Docker or an allowlisted dev project. */
-export function validateDbTarget(url = process.env.DATABASE_URL): void {
+export function validateDbTarget(url = process.env.DATABASE_URL ?? DEFAULT_DATABASE_URL): void {
   if (!url) throw new Error("DATABASE_URL is not set");
 
   // Allow Docker (localhost or 127.0.0.1 on non-standard ports)

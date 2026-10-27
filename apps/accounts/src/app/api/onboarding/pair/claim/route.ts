@@ -68,6 +68,24 @@ export async function POST(req: Request) {
     })
     .where(eq(schema.bridgePairCode.id, pairRecord.id));
 
+  // Also update user's draft with importJobId if draft exists
+  const [draft] = await db
+    .select()
+    .from(schema.onboardingDraft)
+    .where(eq(schema.onboardingDraft.userId, pairRecord.userId))
+    .limit(1);
+
+  if (draft) {
+    const d = (draft.data as Record<string, unknown>) || {};
+    await db
+      .update(schema.onboardingDraft)
+      .set({
+        data: { ...d, importJobId: job.id, source: "bridge" },
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.onboardingDraft.id, draft.id));
+  }
+
   return NextResponse.json({
     jobToken: resumeToken,
     jobId: job.id,

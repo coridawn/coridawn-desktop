@@ -15,7 +15,9 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"net"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -29,7 +31,7 @@ const (
 )
 
 func main() {
-	cloudURL := flag.String("cloud", "https://accounts.indisoftpro.com", "Cloud API base URL")
+	cloudURL := flag.String("cloud", "", "Cloud API base URL (default: auto-detects localhost:3001 in dev, else https://accounts.indisoftpro.com)")
 	code := flag.String("code", "", "6-digit pairing code shown on the web (required)")
 	tallyPort := flag.Int("tally-port", defaultTallyPort, "TallyPrime HTTP port (default 9000)")
 	flag.Parse()
@@ -40,12 +42,13 @@ func main() {
 		os.Exit(1)
 	}
 
+	targetCloudURL := resolveCloudURL(*cloudURL)
 	agentID := loadOrCreateAgentID()
 	tallyBaseURL := fmt.Sprintf("http://localhost:%d", *tallyPort)
 
 	log.Printf("Indisoftpro Tally Bridge v1")
 	log.Printf("Tally URL  : %s", tallyBaseURL)
-	log.Printf("Cloud URL  : %s", *cloudURL)
+	log.Printf("Cloud URL  : %s", targetCloudURL)
 	log.Printf("Agent ID   : %s", agentID)
 
 	// 1. Verify TallyPrime is reachable
@@ -57,7 +60,7 @@ func main() {
 	log.Print("TallyPrime reachable ✓")
 
 	// 2. Pair with cloud
-	bc := bridge.NewClient(*cloudURL)
+	bc := bridge.NewClient(targetCloudURL)
 	log.Printf("Pairing with cloud (code: %s)...", *code)
 	_, err := bc.Pair(bridge.PairRequest{
 		Code:      *code,
@@ -142,4 +145,39 @@ func loadOrCreateAgentID() string {
 	id := uuid.New().String()
 	_ = os.WriteFile(agentIDFile, []byte(id), 0600)
 	return id
+}
+
+// resolveCloudURL resolves the target Indisoftpro Cloud API base URL:
+// 1. Explicit CLI argument (--cloud)
+// 2. Environment variables (ACCOUNTS_URL, INDISOFTPRO_CLOUD_URL)
+// 3. Auto-detected local development server on port 3001
+// 4. Fallback to production accounts.indisoftpro.com
+func resolveCloudURL(explicit string) string {
+	if explicit != "" {
+		return strings.TrimRight(explicit, "/")
+	}
+	if env := os.Getenv("ACCOUNTS_URL"); env != "" {
+		return strings.TrimRight(env, "/")
+	}
+	if env := os.Getenv("INDISOFTPRO_CLOUD_URL"); env != "" {
+		return strings.TrimRight(env, "/")
+	}
+
+	// Auto-detect local development: check if port 3001 is listening
+	localCandidate := "http://localhost:3001"
+	if isServerAvailable("127.0.0.1:3001") || isServerAvailable("localhost:3001") {
+		log.Printf("Auto-detected local development accounts server at %s", localCandidate)
+		return localCandidate
+	}
+
+	return "https://accounts.indisoftpro.com"
+}
+
+func isServerAvailable(addr string) bool {
+	conn, err := net.DialTimeout("tcp", addr, 300*time.Millisecond)
+	if err == nil {
+		_ = conn.Close()
+		return true
+	}
+	return false
 }

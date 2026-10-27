@@ -1,10 +1,49 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
+import { eq, and } from "drizzle-orm";
 import { auth } from "@indisoftpro/auth";
 import { createDb, schema } from "@indisoftpro/db";
 
 function generate6DigitCode(): string {
   return Math.floor(100000 + Math.random() * 900000).toString();
+}
+
+export async function GET(req: Request) {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session?.user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { searchParams } = new URL(req.url);
+  const code = searchParams.get("code");
+
+  if (!code) {
+    return NextResponse.json({ error: "Code parameter required" }, { status: 400 });
+  }
+
+  const db = createDb();
+  const [record] = await db
+    .select()
+    .from(schema.bridgePairCode)
+    .where(
+      and(
+        eq(schema.bridgePairCode.code, code),
+        eq(schema.bridgePairCode.userId, session.user.id)
+      )
+    )
+    .limit(1);
+
+  if (!record) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
+  return NextResponse.json({
+    claimed: record.isUsed && !!record.jobId,
+    jobId: record.jobId,
+  });
 }
 
 export async function POST() {
