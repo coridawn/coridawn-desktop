@@ -35,6 +35,7 @@ import { useState, useEffect } from "react";
 import { reports } from "@/lib/mock";
 import { CommandPalette } from "./command-palette";
 import { accountingNav, type NavItem, primaryNav } from "./nav";
+import { QuickStartMenu } from "../patterns/quick-start-menu";
 
 interface Company {
   id: string;
@@ -245,11 +246,12 @@ export function AppSidebar() {
   const pathname = usePathname();
   const [tab, setTab] = useState("apps");
   return (
-    <Sidebar>
+    <Sidebar collapsible="icon">
       <SidebarHeader className="gap-2">
         <div className="flex items-center gap-1">
           <CompanySwitcher />
           <CommandPalette />
+          <QuickStartMenu />
         </div>
         <Tabs onValueChange={(v) => setTab(String(v))} value={tab}>
           <TabsList className="w-full">

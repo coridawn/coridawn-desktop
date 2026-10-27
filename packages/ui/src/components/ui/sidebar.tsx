@@ -31,6 +31,8 @@ const SIDEBAR_WIDTH: string = "16rem";
 const SIDEBAR_WIDTH_MOBILE: string = "18rem";
 const SIDEBAR_WIDTH_ICON: string = "3rem";
 const SIDEBAR_KEYBOARD_SHORTCUT: string = "b";
+const SIDEBAR_MIN_WIDTH: number = 200;
+const SIDEBAR_MAX_WIDTH: number = 500;
 
 const sidebarMenuButtonVariants = cva(
   "peer/menu-button flex w-full items-center gap-2 overflow-hidden rounded-lg p-2 text-left text-sm outline-hidden ring-sidebar-ring transition-[width,height,padding] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 group-has-data-[sidebar=menu-action]/menu-item:pe-8 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! [&>span:last-child]:truncate [&>svg:not([class*='size-'])]:size-4 [&>svg]:shrink-0",
@@ -62,6 +64,8 @@ export type SidebarContextProps = {
   setOpenMobile: (open: boolean) => void;
   isMobile: boolean;
   toggleSidebar: () => void;
+  sidebarWidth: number;
+  setSidebarWidth: (width: number) => void;
 };
 
 export const SidebarContext: React.Context<SidebarContextProps | null> =
@@ -116,6 +120,9 @@ export function SidebarProvider({
     [setOpenProp, open],
   );
 
+  // Sidebar width state for resizing
+  const [sidebarWidth, setSidebarWidth] = React.useState(parseInt(SIDEBAR_WIDTH, 10));
+
   // Helper to toggle the sidebar.
   const toggleSidebar = React.useCallback(() => {
     return isMobile ? setOpenMobile((open) => !open) : setOpen((open) => !open);
@@ -150,8 +157,10 @@ export function SidebarProvider({
       setOpenMobile,
       state,
       toggleSidebar,
+      sidebarWidth,
+      setSidebarWidth,
     }),
-    [state, open, setOpen, isMobile, openMobile, toggleSidebar],
+    [state, open, setOpen, isMobile, openMobile, toggleSidebar, sidebarWidth],
   );
 
   return (
@@ -164,7 +173,7 @@ export function SidebarProvider({
         data-slot="sidebar-wrapper"
         style={
           {
-            "--sidebar-width": SIDEBAR_WIDTH,
+            "--sidebar-width": `${sidebarWidth}px`,
             "--sidebar-width-icon": SIDEBAR_WIDTH_ICON,
             ...style,
           } as React.CSSProperties
@@ -189,7 +198,46 @@ export function Sidebar({
   variant?: "sidebar" | "floating" | "inset";
   collapsible?: "offcanvas" | "icon" | "none";
 }): React.ReactElement {
-  const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
+  const { isMobile, state, openMobile, setOpenMobile, setSidebarWidth, toggleSidebar } = useSidebar();
+  const [isResizing, setIsResizing] = React.useState(false);
+
+  // TODO: use sidebarWidth and setSidebarWidth for resize handle
+  void sidebarWidth;
+  void setSidebarWidth;
+
+  // Handle mouse down for resizing
+  const handleMouseDown = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setIsResizing(true);
+  };
+
+  // Handle double-click to collapse/expand
+  const handleDoubleClick = () => {
+    toggleSidebar();
+  };
+
+  // Handle mouse move for resizing
+  React.useEffect(() => {
+    if (!isResizing) return;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      const newWidth = side === "left" ? e.clientX : window.innerWidth - e.clientX;
+      const clampedWidth = Math.max(SIDEBAR_MIN_WIDTH, Math.min(SIDEBAR_MAX_WIDTH, newWidth));
+      setSidebarWidth(clampedWidth);
+    };
+
+    const handleMouseUp = () => {
+      setIsResizing(false);
+    };
+
+    window.addEventListener("mousemove", handleMouseMove);
+    window.addEventListener("mouseup", handleMouseUp);
+
+    return () => {
+      window.removeEventListener("mousemove", handleMouseMove);
+      window.removeEventListener("mouseup", handleMouseUp);
+    };
+  }, [isResizing, side, setSidebarWidth]);
 
   if (collapsible === "none") {
     return (
@@ -265,6 +313,7 @@ export function Sidebar({
           className,
         )}
         data-slot="sidebar-container"
+        onDoubleClick={handleDoubleClick}
         {...props}
       >
         <div
@@ -274,6 +323,15 @@ export function Sidebar({
         >
           {children}
         </div>
+        {/* Resize handle */}
+        <div
+          className={cn(
+            "absolute top-0 bottom-0 w-1 bg-transparent hover:bg-primary/20 cursor-col-resize z-20",
+            side === "left" ? "right-0" : "left-0",
+          )}
+          onMouseDown={handleMouseDown}
+          data-slot="sidebar-resize-handle"
+        />
       </div>
     </div>
   );

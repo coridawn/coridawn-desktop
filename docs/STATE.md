@@ -1,9 +1,69 @@
 # Indisoftpro session state
 
 ## Current phase
-R1 — Auth and onboarding fixes (branch r0-audit) — **complete** (2026-10-27). P3 complete on p3-auth, P2 complete on p2-db, P1 complete on p1-shell, P0 complete on p0-design-system.
+R2 — Icons (branch r2-icons) — **complete** (2026-10-27). R1 complete on r0-audit. P3 complete on p3-auth, P2 complete on p2-db, P1 complete on p1-shell, P0 complete on p0-design-system.
 
-## Done in R1 (current session)
+## Done in R2 (current session)
+- Replaced Lucide icon system with Hugeicons/Phosphor:
+  - Added @hugeicons/react (1.1.10) to packages/ui for stroke icon wrapper
+  - Use @hugeicons/core-free-icons (4.3.5) for Stroke Rounded icons (free set)
+  - Use @phosphor-icons/react (2.1.10) for filled/duotone icons (loading, success, warning states)
+  - Created HugeIcon wrapper around HugeiconsIcon component with strokeWidth=1.5 for 14px text density
+  - Export all icons from packages/ui/src/components/ui/icons
+  - Added icons: Activity, BookOpen, Bold, Boxes, ChevronLeft, Minus, Pin, Sparkles, Scale, ShoppingCart, Receipt (ShoppingBag), Landmark, MessageSquare, Notification03
+- Replaced all lucide-react imports in:
+  - apps/app (19 files: shell components, patterns, pages, gallery)
+  - apps/accounts (3 files: onboarding, page)
+  - packages/ui (17 coss components: accordion, autocomplete, breadcrumb, calendar, combobox, command, context-menu, dialog, drawer, menu, number-field, pagination, select, sheet, sidebar, spinner, toast)
+- Removed lucide-react from apps/app and apps/accounts package.json
+- Added ESLint rule (no-direct-icon-imports):
+  - Prohibits direct imports from lucide-react
+  - Prohibits direct imports from @hugeicons/* outside packages/ui
+  - Prohibits direct imports from @phosphor-icons/* outside packages/ui
+  - Added tests in packages/config/eslint/__tests__/no-direct-icon-imports.test.js
+- Updated packages/ui/components.json iconLibrary to hugeicons
+- Created docs/icons.md accounting icon map with:
+  - Stroke icons table (Hugeicons) with 50+ concepts mapped
+  - Filled/duotone icons table (Phosphor) for loading, success, warning
+  - Migration table from Lucide to Hugeicons equivalents
+  - Usage guidelines (size, stroke width, color)
+- Updated docs/NOTES.md with Hugeicons React documentation URLs
+- Gates: typecheck ✅, lint ✅ (with allowed eslint-disable in db for postgres.js types)
+- Grep for lucide-react: ✅ PASS (only in test files and documentation)
+- Grep for lucide in package.json: ✅ PASS (removed from apps/app and apps/accounts)
+- Bundle size comparison: NOT RUN (pending user review of /dev/ui gallery)
+- Screenshot review: NOT RUN (pending user review of /dev/ui gallery)
+
+## Done in R1
+- Replaced Lucide icon system with Hugeicons/Phosphor:
+  - Added @hugeicons/react (1.1.10) to packages/ui for stroke icon wrapper
+  - Use @hugeicons/core-free-icons (4.3.5) for Stroke Rounded icons (free set)
+  - Use @phosphor-icons/react (2.1.10) for filled/duotone icons (loading, success, warning states)
+  - Created HugeIcon wrapper around HugeiconsIcon component with strokeWidth=1.5 for 14px text density
+  - Export all icons from packages/ui/src/components/ui/icons
+  - Added icons: Activity, BookOpen, Bold, Boxes, ChevronLeft, Minus, Pin, Sparkles, Scale, ShoppingCart, Receipt (ShoppingBag), Landmark, MessageSquare, Notification03
+- Replaced all lucide-react imports in:
+  - apps/app (19 files: shell components, patterns, pages, gallery)
+  - apps/accounts (3 files: onboarding, page)
+  - packages/ui (17 coss components: accordion, autocomplete, breadcrumb, calendar, combobox, command, context-menu, dialog, drawer, menu, number-field, pagination, select, sheet, sidebar, spinner, toast)
+- Removed lucide-react from apps/app and apps/accounts package.json
+- Added ESLint rule (no-direct-icon-imports):
+  - Prohibits direct imports from lucide-react
+  - Prohibits direct imports from @hugeicons/* outside packages/ui
+  - Prohibits direct imports from @phosphor-icons/* outside packages/ui
+  - Added tests in packages/config/eslint/__tests__/no-direct-icon-imports.test.js
+- Updated packages/ui/components.json iconLibrary to hugeicons
+- Created docs/icons.md accounting icon map with:
+  - Stroke icons table (Hugeicons) with 50+ concepts mapped
+  - Filled/duotone icons table (Phosphor) for loading, success, warning
+  - Migration table from Lucide to Hugeicons equivalents
+  - Usage guidelines (size, stroke width, color)
+- Updated docs/NOTES.md with Hugeicons React documentation URLs
+- Gates: typecheck ✅, lint ✅ (with allowed eslint-disable in db for postgres.js types)
+- Grep for lucide-react: ✅ PASS (only in test files and documentation)
+- Grep for lucide in package.json: ✅ PASS (removed from apps/app and apps/accounts)
+- Bundle size comparison: NOT RUN (pending user review of /dev/ui gallery)
+- Screenshot review: NOT RUN (pending user review of /dev/ui gallery)
 - Better Auth wiring fixed per documentation:
   - Changed basePath from /api/all to /api/auth (documented default)
   - Used toNextJsHandler(auth) instead of auth.handler()

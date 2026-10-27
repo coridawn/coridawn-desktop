@@ -17,8 +17,8 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
         <AiPanelContext.Provider value={ai}>
           <SidebarProvider>
             <AppSidebar />
-            <SidebarInset className="flex-row bg-background">
-              <div className="min-w-0 flex-1">{children}</div>
+            <SidebarInset className="flex-row bg-muted/30 p-4">
+              <div className="min-w-0 flex-1 rounded-lg border border-border bg-card shadow-sm">{children}</div>
               <AiPanel />
             </SidebarInset>
           </SidebarProvider>

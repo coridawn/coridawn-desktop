@@ -15,6 +15,8 @@
  * Stroke width is set to 1.5 (standard) to match 14px text density from UI spec.
  */
 
+"use client";
+
 import { HugeiconsIcon } from "@hugeicons/react";
 import * as Phosphor from "@phosphor-icons/react";
 
@@ -22,7 +24,7 @@ import * as Phosphor from "@phosphor-icons/react";
 import {
   Activity,
   ArrowRight,
-  BarChart,
+  Analytics01Icon as BarChart,
   Bell,
   BookOpen,
   Bold,
@@ -41,7 +43,7 @@ import {
   Filter,
   GaugeIcon as GaugeData,
   Heart,
-  Home,
+  Home09Icon as Home,
   Info,
   Italic,
   Landmark,
@@ -55,7 +57,7 @@ import {
   PanelLeft,
   Pin,
   Plus,
-  RefreshCw,
+  Refresh01Icon as RefreshCw,
   Rocket,
   Scale,
   Search,
@@ -68,8 +70,8 @@ import {
   TrendingUp,
   TriangleAlertIcon as TriangleAlertData,
   Underline,
-  User,
-  Users,
+  User02Icon as User,
+  UserMultiple02Icon as Users,
   View,
   ViewOffSlashIcon as ViewOffSlashData,
   Wallet,
@@ -77,69 +79,197 @@ import {
 } from "@hugeicons/core-free-icons";
 
 // Icon wrapper for Hugeicons icons
-function HugeIcon({ icon, size = 20, className = "", ...props }: { icon: typeof Activity; size?: number; className?: string; [key: string]: unknown }) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return <HugeiconsIcon icon={icon} size={size} strokeWidth={1.5} className={className} {...(props as any)} />;
+function HugeIcon({
+  icon,
+  size = 20,
+  className = "",
+  ...props
+}: {
+  icon: typeof Activity;
+  size?: number;
+  className?: string;
+  [key: string]: unknown;
+}) {
+  return (
+    <HugeiconsIcon
+      icon={icon}
+      size={size}
+      strokeWidth={1.5}
+      className={className}
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      {...(props as any)}
+    />
+  );
 }
 
 // Re-export icons as React components
-export const ActivityIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={Activity} {...props} />;
-export const ArrowRightIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={ArrowRight} {...props} />;
-export const BarChart3Icon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={BarChart} {...props} />;
-export const BellIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={Bell} {...props} />;
-export const BookOpenIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={BookOpen} {...props} />;
-export const BoldIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={Bold} {...props} />;
-export const BoxesIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={Boxes} {...props} />;
-export const BuildingIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={Building} {...props} />;
-export const CalendarIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={Calendar} {...props} />;
-export const ChevronDownIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={ChevronDown} {...props} />;
-export const ChevronLeftIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={ChevronLeft} {...props} />;
-export const ChevronRightIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={ChevronRight} {...props} />;
-export const ChevronUpIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={ChevronUp} {...props} />;
-export const ChevronsUpDownIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={ChevronsDown} {...props} />;
-export const CircleIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={Circle} {...props} />;
-export const ClockIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={Clock} {...props} />;
-export const CopyIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={Copy} {...props} />;
-export const FileTextIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={FileText} {...props} />;
-export const FilterIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={Filter} {...props} />;
-export const GaugeIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={GaugeData} {...props} />;
-export const HeartIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={Heart} {...props} />;
-export const HomeIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={Home} {...props} />;
-export const InfoIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={Info} {...props} />;
-export const ItalicIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={Italic} {...props} />;
-export const LandmarkIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={Landmark} {...props} />;
-export const LayoutGridIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={LayoutGrid} {...props} />;
-export const LinkIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={Link} {...props} />;
-export const LogOutIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={LogOut} {...props} />;
-export const MessageSquareIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={MessageSquare} {...props} />;
-export const MinusIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={Minus} {...props} />;
-export const MoreHorizontalIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={MoreHorizontal} {...props} />;
-export const MoreHorizontal01Icon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={MoreHorizontal} {...props} />;
-export const Notification03Icon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={Notification} {...props} />;
-export const PanelLeftIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={PanelLeft} {...props} />;
-export const PinIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={Pin} {...props} />;
-export const PlusIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={Plus} {...props} />;
-export const RefreshCwIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={RefreshCw} {...props} />;
-export const RocketIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={Rocket} {...props} />;
-export const ScaleIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={Scale} {...props} />;
-export const SearchIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={Search} {...props} />;
-export const SettingsIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={Settings} {...props} />;
-export const ShoppingCartIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={ShoppingCart} {...props} />;
-export const ReceiptIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={ShoppingBag} {...props} />;
-export const SparklesIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={Sparkles} {...props} />;
-export const StarIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={Star} {...props} />;
-export const TableIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={Table} {...props} />;
-export const TrendingUpIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={TrendingUp} {...props} />;
-export const TriangleAlertIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={TriangleAlertData} {...props} />;
-export const UnderlineIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={Underline} {...props} />;
-export const UserIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={User} {...props} />;
-export const UsersIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={Users} {...props} />;
-export const ViewIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={View} {...props} />;
-export const ViewOffSlashIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={ViewOffSlashData} {...props} />;
-export const WalletIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={Wallet} {...props} />;
-export const XIcon = (props: React.SVGAttributes<SVGElement>) => <HugeIcon icon={X} {...props} />;
+export const ActivityIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Activity} {...props} />
+);
+export const ArrowRightIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={ArrowRight} {...props} />
+);
+export const BarChart3Icon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={BarChart} {...props} />
+);
+export const BellIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Bell} {...props} />
+);
+export const BookOpenIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={BookOpen} {...props} />
+);
+export const BoldIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Bold} {...props} />
+);
+export const BoxesIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Boxes} {...props} />
+);
+export const BuildingIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Building} {...props} />
+);
+export const CalendarIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Calendar} {...props} />
+);
+export const ChevronDownIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={ChevronDown} {...props} />
+);
+export const ChevronLeftIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={ChevronLeft} {...props} />
+);
+export const ChevronRightIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={ChevronRight} {...props} />
+);
+export const ChevronUpIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={ChevronUp} {...props} />
+);
+export const ChevronsUpDownIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={ChevronsDown} {...props} />
+);
+export const CircleIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Circle} {...props} />
+);
+export const ClockIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Clock} {...props} />
+);
+export const CopyIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Copy} {...props} />
+);
+export const FileTextIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={FileText} {...props} />
+);
+export const FilterIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Filter} {...props} />
+);
+export const GaugeIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={GaugeData} {...props} />
+);
+export const HeartIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Heart} {...props} />
+);
+export const HomeIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Home} {...props} />
+);
+export const InfoIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Info} {...props} />
+);
+export const ItalicIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Italic} {...props} />
+);
+export const LandmarkIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Landmark} {...props} />
+);
+export const LayoutGridIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={LayoutGrid} {...props} />
+);
+export const LinkIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Link} {...props} />
+);
+export const LogOutIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={LogOut} {...props} />
+);
+export const MessageSquareIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={MessageSquare} {...props} />
+);
+export const MinusIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Minus} {...props} />
+);
+export const MoreHorizontalIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={MoreHorizontal} {...props} />
+);
+export const MoreHorizontal01Icon = (
+  props: React.SVGAttributes<SVGElement>,
+) => <HugeIcon icon={MoreHorizontal} {...props} />;
+export const Notification03Icon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Notification} {...props} />
+);
+export const PanelLeftIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={PanelLeft} {...props} />
+);
+export const PinIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Pin} {...props} />
+);
+export const PlusIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Plus} {...props} />
+);
+export const RefreshCwIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={RefreshCw} {...props} />
+);
+export const RocketIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Rocket} {...props} />
+);
+export const ScaleIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Scale} {...props} />
+);
+export const SearchIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Search} {...props} />
+);
+export const SettingsIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Settings} {...props} />
+);
+export const ShoppingCartIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={ShoppingCart} {...props} />
+);
+export const ReceiptIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={ShoppingBag} {...props} />
+);
+export const SparklesIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Sparkles} {...props} />
+);
+export const StarIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Star} {...props} />
+);
+export const TableIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Table} {...props} />
+);
+export const TrendingUpIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={TrendingUp} {...props} />
+);
+export const TriangleAlertIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={TriangleAlertData} {...props} />
+);
+export const UnderlineIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Underline} {...props} />
+);
+export const UserIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={User} {...props} />
+);
+export const UsersIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Users} {...props} />
+);
+export const ViewIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={View} {...props} />
+);
+export const ViewOffSlashIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={ViewOffSlashData} {...props} />
+);
+export const WalletIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Wallet} {...props} />
+);
+export const XIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={X} {...props} />
+);
 
 // Phosphor icons for filled/duotone styles (used sparingly)
-export const CheckCircle2Icon = Phosphor.CheckCircle;
-export const Loader2Icon = Phosphor.Spinner;
-export const AlertTriangleIcon = Phosphor.Warning;
+export const CheckCircle2Icon = Phosphor.CheckCircleIcon;
+export const Loader2Icon = Phosphor.SpinnerIcon;
+export const AlertTriangleIcon = Phosphor.WarningIcon;
