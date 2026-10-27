@@ -1,7 +1,7 @@
 # Indisoftpro session state
 
 ## Current phase
-R3 — Onboarding v2 (branch r3-onboarding) — **complete** (2026-10-27). R2 complete on r2-icons, R1 complete on r0-audit. P3 complete on p3-auth, P2 complete on p2-db, P1 complete on p1-shell, P0 complete on p0-design-system.
+R3 — Onboarding v2 (branch r3-onboarding) — **bridge RLS bug fixed** (2026-10-27). R2 complete on r2-icons, R1 complete on r0-audit. P3 complete on p3-auth, P2 complete on p2-db, P1 complete on p1-shell, P0 complete on p0-design-system.
 
 ## Done in R3 (Onboarding v2)
 - Rebuilt apps/accounts onboarding wizard:
@@ -16,7 +16,13 @@ R3 — Onboarding v2 (branch r3-onboarding) — **complete** (2026-10-27). R2 co
   - Import Centre page: apps/app/src/app/(shell)/import/[jobId]/page.tsx with live progress, per-entity counts table (Table from @indisoftpro/ui), tie-out report (control totals), unmapped queue.
   - Test suite: 16 unit/integration tests in apps/accounts/src/__tests__/onboarding-r3.test.ts covering synthetic Tally XML parsing, CSV template parsing, Tally data folder rejection, magic bytes & logo sanitisation/resizing, identicon generation, and GSTIN Luhn Mod-36 validation.
   - Tally Bridge localhost auto-detection: Updated apps/tally-bridge/main.go to auto-detect localhost:3001 in development mode via fast TCP probe; respects ACCOUNTS_URL and INDISOFTPRO_CLOUD_URL env vars. Web UI dynamically formats command as 'tally-bridge --cloud <origin> --code <code>' when running locally with a 1-click Copy Command button. Added GET /api/onboarding/pair endpoint for instant pair code status polling, and cached postgres.js/Drizzle client singleton in packages/db to prevent connection pool exhaustion.
-  - Gates: Monorepo typecheck (10/10), Monorepo lint (9/9), Monorepo tests (100/100 passing).
+  - **Bridge RLS fix (commit 53b4555)**: Root cause was FORCE RLS on bridge_pair_code and import_job blocking all queries from the unauthenticated Go bridge. Fix:
+    - Migration 0011: SECURITY DEFINER function claim_bridge_pair_code() atomically validates+claims the code+creates import_job in one FOR UPDATE SKIP LOCKED transaction (no TOCTOU). get_import_job_by_token() SECURITY DEFINER for bridge routes to resolve job by bearer token.
+    - RLS: replaced monolithic bridge_pair_code_user policy with bpc_auth_user (FOR ALL, authenticated browser) + bpc_bridge_read_unclaimed (FOR SELECT, unauthenticated, unused+non-expired only).
+    - packages/db: added withUserTx() (user-scoped transaction, no company context) and ClaimBridgePairCodeResult interface.
+    - All bridge API routes (pair/claim, bridge/[jobId]/companies, selected, profile) now resolve job via SECURITY DEFINER then write inside withUserTx().
+    - StepBridge: always generates a fresh pair code on mount; never re-uses stale importJobId from draft.
+  - Gates: Monorepo typecheck (10/10), Monorepo lint (9/9), Monorepo tests (29/29 passing).
 
 ## R2+1 shell polish (2026-10-27, uncommitted)
 Owner asked for the reference shell: âŒ˜K search, Quick start, a horizontally resizable sidebar that collapses to an icon rail, a lighter inset main panel over a darker canvas, and an organization/profile switcher.
