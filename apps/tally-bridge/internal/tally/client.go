@@ -581,16 +581,6 @@ func (c *Client) ExportCollection(companyName string, collection CollectionExpor
 // request. It is not a Tally built-in, so it cannot drift between versions.
 const voucherCollectionName = "Indisoftpro Vouchers"
 
-// tallyFormulaDate converts YYYYMMDD to the D-MMM-YYYY form Tally's $$Date
-// literal expects, e.g. 20260401 -> "1-Apr-2026".
-func tallyFormulaDate(yyyymmdd string) (string, error) {
-	parsed, err := time.Parse("20060102", yyyymmdd)
-	if err != nil {
-		return "", fmt.Errorf("date %q: %w", yyyymmdd, err)
-	}
-	return fmt.Sprintf("%d-%s-%d", parsed.Day(), parsed.Format("Jan"), parsed.Year()), nil
-}
-
 // voucherFetch lists the voucher fields the importer reads. A collection with no
 // FETCH returns no voucher rows at all (verified live, 2026-10-29), so the field
 // list is mandatory rather than an optimisation.
@@ -602,20 +592,13 @@ var voucherFetch = []string{
 	"ALLLEDGERENTRIES.LIST", "ALLINVENTORYENTRIES.LIST",
 }
 
-// voucherTDL defines a voucher collection filtered to a date range. The built-in
-// "DayBook" Data report returns an empty <DATA> section on TallyPrime 5.x
-// (verified live against every month from 2018 to 2025), so vouchers are pulled
-// through a collection instead.
-func voucherTDL(fromYYYYMMDD, toYYYYMMDD string) (string, error) {
-	from, err := tallyFormulaDate(fromYYYYMMDD)
-	if err != nil {
-		return "", err
-	}
-	to, err := tallyFormulaDate(toYYYYMMDD)
-	if err != nil {
-		return "", err
-	}
-
+// voucherTDL defines the voucher collection. It deliberately has no TDL filter:
+// a `SYSTEM TYPE="Formulae"` filter comparing $Date with $$Date:"1-Apr-2026"
+// silently matched nothing on TallyPrime 5.x, while the same period expressed
+// through SVFROMDATE/SVTODATE returns the voucher (verified live, 2026-10-29).
+// The period is applied by the typed static variables instead, and the bridge
+// still asks for one calendar month at a time.
+func voucherTDL() string {
 	var fetch strings.Builder
 	for _, field := range voucherFetch {
 		fetch.WriteString("            <FETCH>" + xmlEscape(field) + "</FETCH>\n")
@@ -623,26 +606,19 @@ func voucherTDL(fromYYYYMMDD, toYYYYMMDD string) (string, error) {
 
 	return `      <TDL>
         <TDLMESSAGE>
-          <SYSTEM TYPE="Formulae" NAME="IndisoftproVoucherPeriod">$Date &gt;= $$Date:"` + from + `" AND $Date &lt;= $$Date:"` + to + `"</SYSTEM>
           <COLLECTION NAME="` + voucherCollectionName + `" ISMODIFY="No" ISFIXED="No" ISINITIALIZE="No" ISOPTION="No" ISINTERNAL="No">
             <TYPE>Voucher</TYPE>
-            <FILTER>IndisoftproVoucherPeriod</FILTER>
 ` + fetch.String() + `          </COLLECTION>
         </TDLMESSAGE>
       </TDL>
-`, nil
+`
 }
 
 // ExportVouchers returns the raw XML for every voucher in the period. Dates are
-// Tally's YYYYMMDD form. The period is sent twice on purpose: the TDL filter
-// selects the vouchers, and SVFROMDATE/SVTODATE (declared TYPE="Date") make
-// Tally's own period-aggregated fields agree with it.
+// Tally's YYYYMMDD form. Tally only honours the period through the typed
+// SVFROMDATE/SVTODATE variables, so they carry the month slice.
 func (c *Client) ExportVouchers(companyName, fromYYYYMMDD, toYYYYMMDD string) ([]byte, error) {
-	tdl, err := voucherTDL(fromYYYYMMDD, toYYYYMMDD)
-	if err != nil {
-		return nil, err
-	}
-	body, err := c.doRequest(exportEnvelope(companyName, voucherCollectionName, "Collection", tdl, map[string]string{
+	body, err := c.doRequest(exportEnvelope(companyName, voucherCollectionName, "Collection", voucherTDL(), map[string]string{
 		"SVFROMDATE": fromYYYYMMDD,
 		"SVTODATE":   toYYYYMMDD,
 	}))

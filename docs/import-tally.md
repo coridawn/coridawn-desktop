@@ -51,7 +51,7 @@ TallyPrime :9000 ──XML──> tally-bridge (Go) ──gzip XML chunks──>
 | `List of Cost Centres` | `cost_centre` | name, parent, GUID |
 | `List of Voucher Types` | `voucher_type` | name, base voucher type, parent, numbering prefix/suffix/start/padding, active flag, GUID |
 | Stock-item standard selling price (`STANDARDPRICELIST.LIST`) | `price_list` + `price_list_line` | materialised as a "Standard Selling" price list; Tally's price-level collections are not exported |
-| `Day Book` (all voucher types, period = books-from → today) | `voucher`, `voucher_line`, `voucher_stock_line`, `bill_allocation`, `voucher_tax_line`, `cost_centre_allocation` | GUID, type + sub-type, number, date, effective date, narration, reference, party ledger/name/GSTIN, place of supply, round-off, cancelled/optional/post-dated flags, ledger lines (Dr/Cr/amount/party/bill-wise/cost centre/tax rate/tax amount), inventory lines (item, qty, billed qty, rate, amount, discount, godown, batch, serial, HSN, GST rate), bill allocations (name/type/amount/due date/credit days), GST detail lines |
+| Self-defined voucher collection (same rows as `Day Book`, all voucher types, period = books-from → today) | `voucher`, `voucher_line`, `voucher_stock_line`, `bill_allocation`, `voucher_tax_line`, `cost_centre_allocation` | GUID, type + sub-type, number, date, effective date, narration, reference, party ledger/name/GSTIN, place of supply, round-off, cancelled/optional/post-dated flags, ledger lines (Dr/Cr/amount/party/bill-wise/cost centre/tax rate/tax amount), inventory lines (item, qty, billed qty, rate, amount, discount, godown, batch, serial, HSN, GST rate), bill allocations (name/type/amount/due date/credit days), GST detail lines. Period is applied only through typed `SVFROMDATE`/`SVTODATE`; the collection carries no TDL filter |
 | Company object | `company` | legal/trade name, address, state, GSTIN, PAN, books-from, FY start, base currency (existing path) |
 
 ## Identity, idempotency, resume
@@ -93,9 +93,10 @@ Quarantined rows keep the full Tally payload and are listed in the Import Centre
    never reads as "Balanced".
 2. `control:debit` / `control:credit` — sum of `voucher_line.debit` / `.credit` computed from the source XML, compared
    with the same sums read back from the database. Cancelled vouchers and quarantined rows are excluded from both sides.
-3. `ledger:<name>` — Tally's `CLOSINGBALANCE` (as reported by the bridge/export) vs our closing balance
-   (`opening_balance` + all voucher movements). Every ledger must match to the paisa; mismatches are listed as
-   exceptions with the difference.
+3. `ledger:<name>` — Tally's `CLOSINGBALANCE` vs our closing balance (`opening_balance` + all voucher movements).
+   Tally exports balances debit-negative, so the tie-out negates its value first and stores Tally's raw figure in
+   `detail.tallyRaw`; both sides of the comparison are debit-positive. Every ledger must match to the paisa;
+   mismatches are listed as exceptions with the difference.
 4. `control:stock_lines` — inventory lines declared in the source vouchers vs `voucher_stock_line` rows
    (cancelled vouchers excluded). Quantity/value valuation tie-out is deferred until inventory valuation lands.
 
@@ -138,16 +139,17 @@ Run against Postgres as the `app` role (so `FORCE ROW LEVEL SECURITY` applies), 
 | Tally bridge ↔ TallyPrime (company list, company profile, GSTIN) | Live TallyPrime instance, commit 99c4735 | Verified live |
 | Parser, mapping, staging, commit, tie-out, resume, tenancy | Synthetic fixtures + Postgres test database | Verified (30 kernel tests) |
 | Master/voucher export envelope | Live TallyPrime 5.x, 2026-10-28 | Fixed — TallyPrime rejects the Tally.ERP 9 `EXPORTDATA`/`REQUESTDESC` envelope with "Unknown Request"; now uses the documented `TALLYREQUEST=Export` + `TYPE=Collection|Data` + `ID` form (TallyHelp "Sample XML") |
-| Full-company export → import against a live TallyPrime company | `go run ./cmd/dump` + the import test | NOT RUN — TallyPrime stopped responding after the rejected request (needs the machine's Tally window restarted); re-run `cmd/dump` then the live import once it answers |
+| Full-company export → import against a live TallyPrime company | `go run ./cmd/dump` + `migration-dump-replay` (env `TALLY_DUMP_DIR`), 2026-10-29 | Verified live — 710/711 ledgers (one predefined root ledger quarantined), 517 stock items, 94 groups, and a real Payment voucher that ties out to the paisa. See below |
 
-The fixture company is synthetic; parity with a real Tally company's full voucher and inventory set is not claimed until
-the last row above is recorded.
+The fixture company is synthetic; the live run above is the parity evidence for masters and vouchers. Inventory valuation
+(qty × rate) is imported as lines but not yet valued; that is tracked separately.
 
 ## Live TallyPrime verification (2026-10-29)
 
 Company `Nav Bharat Trading Corporation (Demo)` on TallyPrime 5.x, exported through `cmd/dump` and replayed through
 `stageTallyXml` + `runImport` against the test database as the `app` role (FORCE RLS active).
-Command: `$env:TALLY_DUMP_DIR="D:\tally-dump\v2"; pnpm --filter @indisoftpro/kernel test migration-dump-replay`.
+Command: `$env:TALLY_DUMP_DIR="D:\tally-dump\v3"; pnpm --filter @indisoftpro/kernel test migration-dump-replay`.
+Dump: `go run ./cmd/dump -company "Nav Bharat Trading Corporation (Demo)" -out D:\tally-dump\v3 -from 2026-04-01 -to 2026-10-28`.
 
 | Entity | Received | Committed | Quarantined |
 | --- | --- | --- | --- |
@@ -161,9 +163,12 @@ Command: `$env:TALLY_DUMP_DIR="D:\tally-dump\v2"; pnpm --filter @indisoftpro/ker
 | voucher_type | 24 | 24 | 0 |
 | account | 711 | 710 | 1 |
 | stock_item | 517 | 517 | 0 |
-| voucher | 0 | 0 | 0 |
+| voucher | 1 | 1 | 0 |
 
-Control checks: vouchers, debit, credit and stock lines all matched (0.00 vs 0.00).
+Control checks, all matched: `control:vouchers` 1 = 1, `control:debit` 1,000.00 = 1,000.00, `control:credit`
+1,000.00 = 1,000.00, `control:stock_lines` 0 = 0. Per-ledger closing-balance tie-out: 2 ledgers, 2 matched, 0 mismatched
+(`2K Design` Dr 1,000.00, `Cash` Cr 1,000.00 — the same figures Tally's Day Book shows for Payment #2, 1-Apr-26).
+
 The one quarantine is Tally's predefined `Profit & Loss A/c` ledger, which sits directly under Tally's root and has
 no group; every account in this schema requires a group, so it is quarantined with `UNKNOWN_PARENT_GROUP`
 ("sits directly under Tally's root with no group") rather than silently guessed.
@@ -172,23 +177,24 @@ no group; every account in this schema requires a group, so it is quarantined wi
 
 | Symptom | Root cause | Fix |
 | --- | --- | --- |
-| Every imported ledger had opening balance 0.00 | Self-defined collections listed no `FETCH` fields. Tally still enumerates the objects but emits their element empty: `<LEDGER NAME="2K Design" RESERVEDNAME=""> </LEDGER>` � no `PARENT`, no `OPENINGBALANCE`, no `GUID` | `MasterCollections` now carries an explicit `FETCH` list per entity (verified live, no TDL dialog). `TestEveryMasterCollectionFetchesFields` + `TestLedgerCollectionFetchesBalances` |
+| Every imported ledger had opening balance 0.00 | Self-defined collections listed no `FETCH` fields. Tally still enumerates the objects but emits their element empty: `<LEDGER NAME="2K Design" RESERVEDNAME=""> </LEDGER>` - no `PARENT`, no `OPENINGBALANCE`, no `GUID` | `MasterCollections` now carries an explicit `FETCH` list per entity (verified live, no TDL dialog). `TestEveryMasterCollectionFetchesFields` + `TestLedgerCollectionFetchesBalances` |
 | No ledgers at all after import | With no `PARENT`, every ledger failed parent resolution and was quarantined `UNKNOWN_PARENT_GROUP` | Same fix: `PARENT` is now fetched, so `account_group_id` resolves |
 | All 15 primary groups quarantined | Tally writes the chart-of-accounts root as a parent sentinel: `<PARENT TYPE="String">&#4; Primary</PARENT>` (a literal EOT before "Primary") | `parentNameOf()` treats the sentinel as "no parent"; primary groups commit at the root. Tested for encoded, literal, spaced and bare forms |
-| Voucher export returned nothing | The voucher collection had no `FETCH` and Tally returns **zero rows** (not empty objects) for it | `voucherTDL` now fetches `DATE`, `GUID`, type/number/narration/party, flags and `ALLLEDGERENTRIES.LIST` + `ALLINVENTORYENTRIES.LIST` |
+| Voucher export returned nothing | Two causes in sequence: the voucher collection had no `FETCH` (Tally returns **zero rows**, not empty objects), then a `SYSTEM TYPE="Formulae"` date filter that matched nothing | `voucherTDL` fetches `DATE`, `GUID`, type/number/narration/party, flags and `ALLLEDGERENTRIES.LIST` + `ALLINVENTORYENTRIES.LIST`, and has **no TDL filter**; the period is applied only by typed `SVFROMDATE`/`SVTODATE` |
+| A TDL date filter silently excluded every voucher | `$Date >= $$Date:"1-Apr-2026" AND $Date <= $$Date:"30-Apr-2026"` returned 0 rows while the same period via static variables returned the voucher | Filter removed. Verified live: April period returns the voucher, May period returns 0 — so the typed period does the slicing |
+| Every ledger closing balance read as the wrong side | Tally exports balances **debit-negative** (`2K Design` closing `-1000.00` for Dr 1,000; `Cash` `+1000.00` for Cr 1,000). The kernel stores debit-positive, so the tie-out compared +1,000 with -1,000 | `mapLedger`/`commitLedgers` map negative opening to Dr; `reconcile` negates Tally's raw closing before comparing and keeps the raw value in `detail.tallyRaw`. Fixture signs flipped to the real convention |
 | A phantom voucher with no date was staged for every empty month | `<DESC><CMPINFO>` carries counters named like objects (`<VOUCHER>0</VOUCHER>`, `<GROUP>0</GROUP>`); parsing the whole envelope turned them into records | Extraction now starts at `<DATA>` (`dataScope`) |
 | Dates/periods ignored | Date static variables were sent as text, not `TYPE="Date"` | `exportEnvelope` emits `TYPE="Date"` for `*DATE` variables |
 | "No company open" looked like a successful empty export | Tally answers `STATUS=0` + `LINEERROR`; the dump tool still wrote 278-byte files | `doRequest` names the cause; `cmd/dump` refuses to run unless the company is open and prints per-file object/GUID counts |
 
-### This company has no vouchers and no opening balances
+### Corrected earlier conclusion about this company
 
-Verified from three independent Tally signals on 2026-10-29:
+An earlier run concluded "this company has no vouchers". That was wrong: the Day Book shows Payment #2, 1-Apr-26,
+`2K Design`, ₹1,000, and the voucher has since been exported and imported. The zero rows came from the TDL date filter
+listed above, not from the company. What remains true is narrower:
 
-1. Day Book, the self-defined voucher collection (filtered and unfiltered) and every monthly export return zero
-   vouchers for 2015-01-01..2026-12-31.
-2. All 711 ledgers report `<OPENINGBALANCE>0.00</OPENINGBALANCE>` and an empty `CLOSINGBALANCE` (fetched explicitly,
-   so this is the company's data, not a missing field).
-3. The import reconciles at 0 = 0 with no quarantine.
-
-Open item: a live voucher export still cannot be proven against a company with transactions. The synthetic fixture
-covers vouchers end to end; a second live run against a company that has vouchers is required before P5.
+1. Every one of the 711 ledgers reports `<OPENINGBALANCE>0.00</OPENINGBALANCE>`, so there are no opening balances to
+   import; balances come entirely from vouchers. The live run proves voucher movement reaches `account_balance`
+   (`2K Design` Dr 1,000, `Cash` Cr 1,000).
+2. A company with non-zero openings is still untested live; the synthetic fixture covers that path, and the sign
+   convention is now taken from the live closing-balance evidence (`detail.tallyRaw` keeps Tally's raw value).

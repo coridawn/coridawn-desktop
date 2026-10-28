@@ -238,18 +238,14 @@ func TestLedgerCollectionFetchesBalances(t *testing.T) {
 // TestVoucherCollectionFetchesEntries guards the live finding that a voucher
 // collection with no FETCH returns zero rows, and that without the entry lists
 // the importer would see a voucher with no ledger entries (and quarantine it as
-// unbalanced).
+// unbalanced). It also guards the removal of the TDL date filter, which matched
+// nothing while the same period via SVFROMDATE/SVTODATE returned the voucher.
 func TestVoucherCollectionFetchesEntries(t *testing.T) {
-	tdl, err := voucherTDL("20260401", "20260430")
-	if err != nil {
-		t.Fatalf("voucherTDL: %v", err)
-	}
+	tdl := voucherTDL()
 	for _, want := range []string{
 		"<TYPE>Voucher</TYPE>",
-		"<FILTER>IndisoftproVoucherPeriod</FILTER>",
-		`$$Date:"1-Apr-2026"`,
-		`$$Date:"30-Apr-2026"`,
 		"<FETCH>DATE</FETCH>",
+		"<FETCH>VOUCHERTYPENAME</FETCH>",
 		"<FETCH>ALLLEDGERENTRIES.LIST</FETCH>",
 		"<FETCH>ALLINVENTORYENTRIES.LIST</FETCH>",
 	} {
@@ -257,16 +253,18 @@ func TestVoucherCollectionFetchesEntries(t *testing.T) {
 			t.Errorf("voucher TDL missing %q\n%s", want, tdl)
 		}
 	}
+	for _, unwanted := range []string{"<FILTER>", "$$Date:"} {
+		if strings.Contains(tdl, unwanted) {
+			t.Errorf("voucher TDL must not filter dates itself (%q)\n%s", unwanted, tdl)
+		}
+	}
 }
 
 // TestVoucherRequestSendsTypedPeriod asserts the period reaches Tally as a date,
-// not as text, so its own period fields agree with the TDL filter.
+// not as text. It is the only thing that selects the month: the collection has
+// no filter of its own.
 func TestVoucherRequestSendsTypedPeriod(t *testing.T) {
-	tdl, err := voucherTDL("20260401", "20260430")
-	if err != nil {
-		t.Fatalf("voucherTDL: %v", err)
-	}
-	envelope := exportEnvelope("Sharma & Sons", voucherCollectionName, "Collection", tdl, map[string]string{
+	envelope := exportEnvelope("Sharma & Sons", voucherCollectionName, "Collection", voucherTDL(), map[string]string{
 		"SVFROMDATE": "20260401",
 		"SVTODATE":   "20260430",
 	})
