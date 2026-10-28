@@ -100,10 +100,10 @@ export async function POST(req: Request, { params }: RouteParams) {
         entityId: jobId,
         changes: {
           idempotencyKey,
-          mastersCommitted: result.entities.reduce((sum, e) => sum + e.committed, 0),
-          vouchersCommitted: result.vouchers.committed,
-          quarantined: result.quarantined,
-          controlsOk: result.controls.every((c) => c.status === "matched"),
+          mastersCommitted: run.entities.reduce((sum, e) => sum + e.committed, 0),
+          vouchersCommitted: run.vouchers.committed,
+          quarantined: run.quarantined,
+          controlsOk: run.controls.every((c) => c.status === "matched"),
         },
       });
 
