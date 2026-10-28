@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, uuid, jsonb, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, uuid, jsonb, boolean, integer, numeric } from "drizzle-orm/pg-core";
 import { user } from "./user";
 
 /**
@@ -37,10 +37,85 @@ export const importJob = pgTable("import_job", {
   resumeToken: text("resume_token"), // for chunked resumable uploads
   sourceHash: text("source_hash"), // SHA-256 of the upload for dedup
   companyProfile: jsonb("company_profile"), // ImportCompanyProfile from adapter
+  sourceCompany: text("source_company"),
+  stage: text("stage").notNull().default("awaiting_data"),
+  tallyMeta: jsonb("tally_meta"),
+  startedAt: timestamp("started_at"),
+  finishedAt: timestamp("finished_at"),
+  lastError: text("last_error"),
   expiresAt: timestamp("expires_at").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
+
+/**
+ * Raw XML chunks uploaded by the bridge or the file-upload path.
+ * One parser in packages/kernel reads these; the two paths cannot drift.
+ */
+export const importArtifact = pgTable("import_artifact", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  jobId: uuid("job_id").notNull().references(() => importJob.id, { onDelete: "cascade" }),
+  userId: text("user_id").notNull(),
+  entity: text("entity").notNull(),
+  sequence: integer("sequence").notNull().default(0),
+  content: text("content").notNull(),
+  byteLength: integer("byte_length").notNull(),
+  contentHash: text("content_hash").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+/**
+ * Canonical staged record. status: 'staged' | 'committed' | 'quarantined'.
+ * A quarantined record always carries a reason_code (never a silent drop).
+ */
+export const importStaging = pgTable("import_staging", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  jobId: uuid("job_id").notNull().references(() => importJob.id, { onDelete: "cascade" }),
+  userId: text("user_id").notNull(),
+  companyId: uuid("company_id"),
+  entity: text("entity").notNull(),
+  sourceKey: text("source_key").notNull(),
+  sourceGuid: text("source_guid"),
+  sourceName: text("source_name"),
+  payload: jsonb("payload").notNull(),
+  payloadHash: text("payload_hash").notNull(),
+  status: text("status").notNull().default("staged"),
+  reasonCode: text("reason_code"),
+  reasonDetail: text("reason_detail"),
+  canonicalId: uuid("canonical_id"),
+  attempts: integer("attempts").notNull().default(0),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const importStageProgress = pgTable("import_stage_progress", {
+  jobId: uuid("job_id").notNull().references(() => importJob.id, { onDelete: "cascade" }),
+  entity: text("entity").notNull(),
+  sourceTotal: integer("source_total").notNull().default(0),
+  staged: integer("staged").notNull().default(0),
+  committed: integer("committed").notNull().default(0),
+  quarantined: integer("quarantined").notNull().default(0),
+  status: text("status").notNull().default("pending"),
+  lastError: text("last_error"),
+  startedAt: timestamp("started_at"),
+  finishedAt: timestamp("finished_at"),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const importReconciliation = pgTable("import_reconciliation", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  jobId: uuid("job_id").notNull().references(() => importJob.id, { onDelete: "cascade" }),
+  companyId: uuid("company_id"),
+  name: text("name").notNull(),
+  kind: text("kind").notNull(),
+  sourceValue: numeric("source_value", { precision: 18, scale: 2 }).notNull().default("0.00"),
+  importedValue: numeric("imported_value", { precision: 18, scale: 2 }).notNull().default("0.00"),
+  difference: numeric("difference", { precision: 18, scale: 2 }).notNull().default("0.00"),
+  status: text("status").notNull().default("pending"),
+  detail: jsonb("detail"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 
 /**
  * Bridge pairing codes — one-time codes exchanged between web and Go bridge.

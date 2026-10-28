@@ -7,3 +7,4 @@ export * from "./user";
 export * from "./kernel";
 export * from "./plan";
 export * from "./import";
+export * from "./inventory";

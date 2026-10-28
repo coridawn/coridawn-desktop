@@ -8,6 +8,15 @@ export const accountGroup = pgTable("account_group", {
   code: text("code"),
   parentId: uuid("parent_id"),
   nature: text("nature").notNull(), // 'asset', 'liability', 'equity', 'income', 'expense'
+  tallyGuid: text("tally_guid"),
+  parentName: text("parent_name"),
+  alias: text("alias"),
+  description: text("description"),
+  isPredefined: boolean("is_predefined").notNull().default(false),
+  isPrimary: boolean("is_primary").notNull().default(false),
+  normalBalance: text("normal_balance"), // 'Dr' | 'Cr'
+  sortOrder: integer("sort_order").notNull().default(0),
+  importJobId: uuid("import_job_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
@@ -21,9 +30,35 @@ export const account = pgTable("account", {
   isSystem: boolean("is_system").notNull().default(false),
   openingBalance: numeric("opening_balance", { precision: 18, scale: 2 }).notNull().default("0.00"),
   openingBalanceType: text("opening_balance_type").notNull().default("Dr"), // 'Dr' or 'Cr'
+  tallyGuid: text("tally_guid"),
+  parentGroupName: text("parent_group_name"),
+  alias: text("alias"),
+  isPredefined: boolean("is_predefined").notNull().default(false),
+  isParty: boolean("is_party").notNull().default(false),
+  partyType: text("party_type"), // 'debtor' | 'creditor' | null
+  gstin: text("gstin"),
+  pan: text("pan"),
+  stateCode: text("state_code"),
+  gstRegistrationType: text("gst_registration_type"),
+  billWiseEnabled: boolean("bill_wise_enabled").notNull().default(false),
+  creditPeriodDays: integer("credit_period_days"),
+  creditLimit: numeric("credit_limit", { precision: 18, scale: 2 }),
+  address: text("address"),
+  email: text("email"),
+  phone: text("phone"),
+  contactPerson: text("contact_person"),
+  bankName: text("bank_name"),
+  bankAccountNumber: text("bank_account_number"),
+  bankIfsc: text("bank_ifsc"),
+  bankBranch: text("bank_branch"),
+  closingBalanceSource: numeric("closing_balance_source", { precision: 18, scale: 2 }),
+  currencyName: text("currency_name"),
+  description: text("description"),
+  importJobId: uuid("import_job_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
+
 
 export const numberingSequence = pgTable("numbering_sequence", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -55,6 +90,23 @@ export const voucher = pgTable("voucher", {
   status: text("status").notNull().default("draft"), // 'draft', 'posted', 'reversed', 'amended'
   referenceId: uuid("reference_id"),
   createdBy: text("created_by").notNull(),
+  sourceGuid: text("source_guid"),
+  voucherTypeName: text("voucher_type_name"),
+  voucherSubtype: text("voucher_subtype"),
+  partyName: text("party_name"),
+  partyGstin: text("party_gstin"),
+  placeOfSupply: text("place_of_supply"),
+  effectiveDate: date("effective_date"),
+  referenceNo: text("reference_no"),
+  referenceDate: date("reference_date"),
+  totalAmount: numeric("total_amount", { precision: 18, scale: 2 }).notNull().default("0.00"),
+  roundOff: numeric("round_off", { precision: 18, scale: 2 }).notNull().default("0.00"),
+  isInvoice: boolean("is_invoice").notNull().default(false),
+  isCancelled: boolean("is_cancelled").notNull().default(false),
+  isOptional: boolean("is_optional").notNull().default(false),
+  isPostDated: boolean("is_post_dated").notNull().default(false),
+  source: text("source").notNull().default("manual"),
+  importJobId: uuid("import_job_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
@@ -67,8 +119,15 @@ export const voucherLine = pgTable("voucher_line", {
   debit: numeric("debit", { precision: 18, scale: 2 }).notNull().default("0.00"),
   credit: numeric("credit", { precision: 18, scale: 2 }).notNull().default("0.00"),
   narration: text("narration"),
+  ledgerName: text("ledger_name"),
+  isParty: boolean("is_party").notNull().default(false),
+  isDeemedPositive: boolean("is_deemed_positive"),
+  gstRate: numeric("gst_rate", { precision: 5, scale: 2 }),
+  taxAmount: numeric("tax_amount", { precision: 18, scale: 2 }),
+  costCentreName: text("cost_centre_name"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
+
 
 export const accountBalance = pgTable(
   "account_balance",
