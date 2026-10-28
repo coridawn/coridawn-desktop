@@ -2,10 +2,7 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { auth } from "@indisoftpro/auth";
-import {
-  processLogoUpload,
-  generateIdenticonDataUri,
-} from "@/lib/logo";
+import { processLogoUpload, generateIdenticonDataUri } from "@/lib/logo";
 
 const seedSchema = z.object({
   seed: z.string().min(1),
@@ -27,7 +24,10 @@ export async function POST(req: Request) {
     const body = await req.json();
     const parsed = seedSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: "Invalid seed parameter" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Invalid seed parameter" },
+        { status: 400 },
+      );
     }
 
     const dataUri = generateIdenticonDataUri(parsed.data.seed, 512);
@@ -46,7 +46,10 @@ export async function POST(req: Request) {
       const file = formData.get("file");
 
       if (!file || !(file instanceof File)) {
-        return NextResponse.json({ error: "No image file provided" }, { status: 400 });
+        return NextResponse.json(
+          { error: "No image file provided" },
+          { status: 400 },
+        );
       }
 
       const buffer = Buffer.from(await file.arrayBuffer());
@@ -61,10 +64,14 @@ export async function POST(req: Request) {
         isIdenticon: false,
       });
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Image processing failed";
+      const msg =
+        err instanceof Error ? err.message : "Image processing failed";
       return NextResponse.json({ error: msg }, { status: 400 });
     }
   }
 
-  return NextResponse.json({ error: "Unsupported content type" }, { status: 415 });
+  return NextResponse.json(
+    { error: "Unsupported content type" },
+    { status: 415 },
+  );
 }

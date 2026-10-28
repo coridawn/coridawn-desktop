@@ -30,7 +30,7 @@ export async function POST(req: Request, { params }: RouteParams) {
   if (!session?.user) {
     return NextResponse.json(
       { error: "Unauthorized", code: "UNAUTHORIZED", requestId },
-      { status: 401 }
+      { status: 401 },
     );
   }
 
@@ -40,15 +40,19 @@ export async function POST(req: Request, { params }: RouteParams) {
   } catch {
     return NextResponse.json(
       { error: "Invalid JSON body", code: "BAD_REQUEST", requestId },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
   const parsed = bodySchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "A valid idempotencyKey is required", code: "VALIDATION_ERROR", requestId },
-      { status: 400 }
+      {
+        error: "A valid idempotencyKey is required",
+        code: "VALIDATION_ERROR",
+        requestId,
+      },
+      { status: 400 },
     );
   }
   const { idempotencyKey } = parsed.data;
@@ -57,7 +61,7 @@ export async function POST(req: Request, { params }: RouteParams) {
   if (!access.ok) {
     return NextResponse.json(
       { error: access.error, code: access.code, requestId },
-      { status: access.status }
+      { status: access.status },
     );
   }
   const { job, companyId } = access;
@@ -82,33 +86,45 @@ export async function POST(req: Request, { params }: RouteParams) {
 
   const sqlClient = createSql();
   try {
-    const result = await withTenantTx(sqlClient, companyId, session.user.id, async (tx) => {
-      const run = await runImport(tx, { jobId, userId: session.user.id, companyId });
+    const result = await withTenantTx(
+      sqlClient,
+      companyId,
+      session.user.id,
+      async (tx) => {
+        const run = await runImport(tx, {
+          jobId,
+          userId: session.user.id,
+          companyId,
+        });
 
-      await tx.execute(sql`
+        await tx.execute(sql`
         UPDATE import_job
         SET tally_meta = COALESCE(tally_meta, '{}'::jsonb)
           || ${JSON.stringify({ lastRun: { idempotencyKey, finishedAt: new Date().toISOString(), result: run } })}::jsonb
         WHERE id = ${jobId}
       `);
 
-      await tx.insert(schema.auditLog).values({
-        companyId,
-        userId: session.user.id,
-        action: "TALLY_IMPORT_RUN",
-        entityType: "import_job",
-        entityId: jobId,
-        changes: {
-          idempotencyKey,
-          mastersCommitted: run.entities.reduce((sum, e) => sum + e.committed, 0),
-          vouchersCommitted: run.vouchers.committed,
-          quarantined: run.quarantined,
-          controlsOk: run.controls.every((c) => c.status === "matched"),
-        },
-      });
+        await tx.insert(schema.auditLog).values({
+          companyId,
+          userId: session.user.id,
+          action: "TALLY_IMPORT_RUN",
+          entityType: "import_job",
+          entityId: jobId,
+          changes: {
+            idempotencyKey,
+            mastersCommitted: run.entities.reduce(
+              (sum, e) => sum + e.committed,
+              0,
+            ),
+            vouchersCommitted: run.vouchers.committed,
+            quarantined: run.quarantined,
+            controlsOk: run.controls.every((c) => c.status === "matched"),
+          },
+        });
 
-      return run;
-    });
+        return run;
+      },
+    );
 
     return NextResponse.json({ success: true, result, requestId });
   } catch (error) {
@@ -125,7 +141,7 @@ export async function POST(req: Request, { params }: RouteParams) {
     }
     return NextResponse.json(
       { error: message, code: "IMPORT_FAILED", requestId },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

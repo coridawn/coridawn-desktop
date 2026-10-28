@@ -29,8 +29,8 @@ export async function getActiveMembership(userId: string, companyId: string) {
       and(
         eq(schema.membership.userId, userId),
         eq(schema.membership.companyId, companyId),
-        eq(schema.membership.isActive, true)
-      )
+        eq(schema.membership.isActive, true),
+      ),
     )
     .limit(1);
 
@@ -62,7 +62,11 @@ export async function requireMembership(userId: string, companyId: string) {
 }
 
 // Require specific role (throw if not authorized)
-export async function requireRole(userId: string, companyId: string, role: string) {
+export async function requireRole(
+  userId: string,
+  companyId: string,
+  role: string,
+) {
   const membership = await requireMembership(userId, companyId);
   if (membership.role !== role) {
     throw new Error(`Role '${role}' required`);

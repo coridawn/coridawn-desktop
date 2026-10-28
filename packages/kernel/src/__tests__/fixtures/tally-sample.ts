@@ -78,7 +78,7 @@ const GROUPS = envelope(
         </GROUP>
         <GROUP NAME="Duties &amp; Taxes" RESERVEDNAME="">
           <PARENT>Current Liabilities</PARENT>
-        </GROUP>`
+        </GROUP>`,
 );
 
 // ---------------------------------------------------------------------------
@@ -167,7 +167,7 @@ const LEDGERS = envelope(
           <PARENT>Indirect Expenses</PARENT>
           <OPENINGBALANCE>0.00</OPENINGBALANCE>
           <CLOSINGBALANCE>0.00</CLOSINGBALANCE>
-        </LEDGER>`
+        </LEDGER>`,
 );
 
 const UNITS = envelope(
@@ -188,7 +188,7 @@ const UNITS = envelope(
           <BASEUNITS>Nos</BASEUNITS>
           <ADDITIONALUNITS>Dozen</ADDITIONALUNITS>
           <CONVERSION>12</CONVERSION>
-        </UNIT>`
+        </UNIT>`,
 );
 
 const CURRENCIES = envelope(
@@ -204,7 +204,7 @@ const CURRENCIES = envelope(
           <FORMALNAME>US Dollar</FORMALNAME>
           <DECIMALPLACES>2</DECIMALPLACES>
           <ISBASE>No</ISBASE>
-        </CURRENCY>`
+        </CURRENCY>`,
 );
 
 const STOCK_GROUPS = envelope(
@@ -214,14 +214,14 @@ const STOCK_GROUPS = envelope(
         </STOCKGROUP>
         <STOCKGROUP NAME="Accessories" RESERVEDNAME="">
           <PARENT>Electronics</PARENT>
-        </STOCKGROUP>`
+        </STOCKGROUP>`,
 );
 
 const STOCK_CATEGORIES = envelope(
   "List of Stock Categories",
   `        <STOCKCATEGORY NAME="Primary" RESERVEDNAME="">
           <PARENT></PARENT>
-        </STOCKCATEGORY>`
+        </STOCKCATEGORY>`,
 );
 
 const GODOWNS = envelope(
@@ -231,14 +231,14 @@ const GODOWNS = envelope(
         </GODOWN>
         <GODOWN NAME="Shop Floor" RESERVEDNAME="">
           <PARENT>Main Location</PARENT>
-        </GODOWN>`
+        </GODOWN>`,
 );
 
 const COST_CENTRES = envelope(
   "List of Cost Centres",
   `        <COSTCENTRE NAME="Marketing" RESERVEDNAME="">
           <PARENT></PARENT>
-        </COSTCENTRE>`
+        </COSTCENTRE>`,
 );
 
 const VOUCHER_TYPES = envelope(
@@ -265,7 +265,7 @@ const VOUCHER_TYPES = envelope(
         <VOUCHERTYPE NAME="Journal" RESERVEDNAME="">
           <PARENT></PARENT>
           <BASETYPE>Journal</BASETYPE>
-        </VOUCHERTYPE>`
+        </VOUCHERTYPE>`,
 );
 
 const STOCK_ITEMS = envelope(
@@ -295,7 +295,7 @@ const STOCK_ITEMS = envelope(
           <OPENINGBALANCE>0</OPENINGBALANCE>
           <OPENINGRATE>0.00</OPENINGRATE>
           <OPENINGVALUE>0.00</OPENINGVALUE>
-        </STOCKITEM>`
+        </STOCKITEM>`,
 );
 
 // ---------------------------------------------------------------------------
@@ -303,17 +303,28 @@ const STOCK_ITEMS = envelope(
 // quarantined (unbalanced, unknown ledger).
 // ---------------------------------------------------------------------------
 
-const voucher = (inner: string) => `        <VOUCHER VCHTYPE="Sales" ACTION="Create" OBJVIEW="Invoice Voucher View">
+const voucher = (
+  inner: string,
+) => `        <VOUCHER VCHTYPE="Sales" ACTION="Create" OBJVIEW="Invoice Voucher View">
 ${inner}
         </VOUCHER>`;
 
-const ledgerEntry = (ledger: string, amount: string, isDebit: boolean) => `          <ALLLEDGERENTRIES.LIST>
+const ledgerEntry = (
+  ledger: string,
+  amount: string,
+  isDebit: boolean,
+) => `          <ALLLEDGERENTRIES.LIST>
             <LEDGERNAME>${ledger}</LEDGERNAME>
             <ISDEEMEDPOSITIVE>${isDebit ? "Yes" : "No"}</ISDEEMEDPOSITIVE>
             <AMOUNT>${isDebit ? `-${amount}` : amount}</AMOUNT>
           </ALLLEDGERENTRIES.LIST>`;
 
-const inventoryEntry = (item: string, quantity: string, rate: string, amount: string) => `          <ALLINVENTORYENTRIES.LIST>
+const inventoryEntry = (
+  item: string,
+  quantity: string,
+  rate: string,
+  amount: string,
+) => `          <ALLINVENTORYENTRIES.LIST>
             <STOCKITEMNAME>${item}</STOCKITEMNAME>
             <ISDEEMEDPOSITIVE>Yes</ISDEEMEDPOSITIVE>
             <RATE>${rate}/nos</RATE>
@@ -401,7 +412,7 @@ ${ledgerEntry("Cash", "90.00", false)}`),
           <NARRATION>References a ledger that was not imported</NARRATION>
 ${ledgerEntry("Ghost Ledger", "50.00", true)}
 ${ledgerEntry("Cash", "50.00", false)}`),
-  ].join("\n")
+  ].join("\n"),
 );
 
 /** Every collection, in bridge upload order (parents before children). */

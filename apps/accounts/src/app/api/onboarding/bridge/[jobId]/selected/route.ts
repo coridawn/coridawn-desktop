@@ -14,7 +14,11 @@ interface RouteParams {
 async function resolveJobByToken(jobId: string, token: string) {
   const sql = createSql();
   const [row] = await sql<
-    { id: string; user_id: string; company_profile: Record<string, unknown> | null }[]
+    {
+      id: string;
+      user_id: string;
+      company_profile: Record<string, unknown> | null;
+    }[]
   >`SELECT id, user_id, company_profile FROM get_import_job_by_token(${jobId}::uuid, ${token})`;
   return row ?? null;
 }
@@ -29,17 +33,24 @@ export async function GET(req: Request, { params }: RouteParams) {
   const { jobId } = await params;
   const authHeader = req.headers.get("authorization");
   if (!authHeader?.startsWith("Bearer ")) {
-    return NextResponse.json({ error: "Missing authorization" }, { status: 401 });
+    return NextResponse.json(
+      { error: "Missing authorization" },
+      { status: 401 },
+    );
   }
   const token = authHeader.substring(7);
 
   const job = await resolveJobByToken(jobId, token);
   if (!job) {
-    return NextResponse.json({ error: "Job not found or invalid token" }, { status: 403 });
+    return NextResponse.json(
+      { error: "Job not found or invalid token" },
+      { status: 403 },
+    );
   }
 
   const profile = job.company_profile ?? {};
-  const selected = (profile as Record<string, unknown>).selectedCompany as string | undefined;
+  const selected = (profile as Record<string, unknown>).selectedCompany as
+    string | undefined;
 
   if (!selected) {
     return new Response(null, { status: 204 });
@@ -60,12 +71,21 @@ export async function POST(req: Request, { params }: RouteParams) {
   const body = await req.json();
   const parsed = selectSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Company name required" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Company name required" },
+      { status: 400 },
+    );
   }
 
   // Unscoped read: we need user_id from the job to set up withUserTx.
   const sql = createSql();
-  const [row] = await sql<{ id: string; user_id: string; company_profile: Record<string, unknown> | null }[]>`
+  const [row] = await sql<
+    {
+      id: string;
+      user_id: string;
+      company_profile: Record<string, unknown> | null;
+    }[]
+  >`
     SELECT id, user_id, company_profile FROM import_job WHERE id = ${jobId}::uuid
   `;
   if (!row) {
@@ -73,7 +93,10 @@ export async function POST(req: Request, { params }: RouteParams) {
   }
 
   await withUserTx(sql, row.user_id, async (tx) => {
-    const currentProfile = (row.company_profile ?? {}) as Record<string, unknown>;
+    const currentProfile = (row.company_profile ?? {}) as Record<
+      string,
+      unknown
+    >;
     await tx
       .update(schema.importJob)
       .set({
@@ -86,5 +109,8 @@ export async function POST(req: Request, { params }: RouteParams) {
       .where(eq(schema.importJob.id, jobId));
   });
 
-  return NextResponse.json({ success: true, companyName: parsed.data.companyName });
+  return NextResponse.json({
+    success: true,
+    companyName: parsed.data.companyName,
+  });
 }

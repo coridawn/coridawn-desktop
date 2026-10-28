@@ -10,7 +10,9 @@ const roots = [
   "http://localhost:3000/dev/ui",
 ];
 
-test("route crawl: every same-origin link responds without errors", async ({ page }) => {
+test("route crawl: every same-origin link responds without errors", async ({
+  page,
+}) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => {
@@ -25,7 +27,9 @@ test("route crawl: every same-origin link responds without errors", async ({ pag
     const res = await page.goto(url);
     expect(res?.status(), url).toBeLessThan(400);
     const origin = new URL(url).origin;
-    for (const href of await page.locator("a[href]").evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href))) {
+    for (const href of await page
+      .locator("a[href]")
+      .evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href))) {
       const next = new URL(href);
       next.hash = "";
       if (next.origin === origin && !seen.has(next.href)) queue.push(next.href);

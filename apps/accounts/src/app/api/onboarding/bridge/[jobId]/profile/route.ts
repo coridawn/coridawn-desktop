@@ -25,7 +25,10 @@ function matchStateCode(stateName?: string): string | undefined {
   if (!stateName) return undefined;
   const normalized = stateName.toLowerCase().trim();
   for (const s of GST_STATES) {
-    if (s.name.toLowerCase() === normalized || normalized.includes(s.name.toLowerCase())) {
+    if (
+      s.name.toLowerCase() === normalized ||
+      normalized.includes(s.name.toLowerCase())
+    ) {
       return s.code;
     }
   }
@@ -35,7 +38,11 @@ function matchStateCode(stateName?: string): string | undefined {
 async function resolveJobByToken(jobId: string, token: string) {
   const sql = createSql();
   const [row] = await sql<
-    { id: string; user_id: string; company_profile: Record<string, unknown> | null }[]
+    {
+      id: string;
+      user_id: string;
+      company_profile: Record<string, unknown> | null;
+    }[]
   >`SELECT id, user_id, company_profile FROM get_import_job_by_token(${jobId}::uuid, ${token})`;
   return row ?? null;
 }
@@ -50,19 +57,28 @@ export async function POST(req: Request, { params }: RouteParams) {
   const { jobId } = await params;
   const authHeader = req.headers.get("authorization");
   if (!authHeader?.startsWith("Bearer ")) {
-    return NextResponse.json({ error: "Missing authorization" }, { status: 401 });
+    return NextResponse.json(
+      { error: "Missing authorization" },
+      { status: 401 },
+    );
   }
   const token = authHeader.substring(7);
 
   const job = await resolveJobByToken(jobId, token);
   if (!job) {
-    return NextResponse.json({ error: "Job not found or invalid token" }, { status: 403 });
+    return NextResponse.json(
+      { error: "Job not found or invalid token" },
+      { status: 403 },
+    );
   }
 
   const body = await req.json();
   const parsed = companyProfileSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid profile payload" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid profile payload" },
+      { status: 400 },
+    );
   }
 
   const stateCode = matchStateCode(parsed.data.stateName);
@@ -79,7 +95,8 @@ export async function POST(req: Request, { params }: RouteParams) {
     gstin: parsed.data.gstin || undefined,
     pan,
     fyStart: parsed.data.fyStart || "2026-04-01",
-    booksBeginDate: parsed.data.booksBegin || parsed.data.fyStart || "2026-04-01",
+    booksBeginDate:
+      parsed.data.booksBegin || parsed.data.fyStart || "2026-04-01",
     currency: parsed.data.currency || "INR",
     numberFormat: "indian",
     sourceAdapter: "tally_bridge",
@@ -87,7 +104,10 @@ export async function POST(req: Request, { params }: RouteParams) {
 
   const sql = createSql();
   await withUserTx(sql, job.user_id, async (tx) => {
-    const currentProfile = (job.company_profile ?? {}) as Record<string, unknown>;
+    const currentProfile = (job.company_profile ?? {}) as Record<
+      string,
+      unknown
+    >;
     await tx
       .update(schema.importJob)
       .set({
@@ -119,7 +139,9 @@ export async function GET(_req: Request, { params }: RouteParams) {
   }
 
   const sql = createSql();
-  const [row] = await sql<{ company_profile: Record<string, unknown> | null }[]>`
+  const [row] = await sql<
+    { company_profile: Record<string, unknown> | null }[]
+  >`
     SELECT company_profile FROM import_job
     WHERE id = ${jobId}::uuid AND user_id = ${session.user.id}
   `;

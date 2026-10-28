@@ -21,21 +21,63 @@ export type NavItem = {
 export const primaryNav: NavItem[] = [
   { href: "/", label: "Home", icon: HomeIcon },
   { href: "/dashboard", label: "Dashboard", icon: GaugeIcon },
-  { href: "/activity", label: "Activity", icon: ActivityIcon, description: "Every change made in your books, newest first." },
+  {
+    href: "/activity",
+    label: "Activity",
+    icon: ActivityIcon,
+    description: "Every change made in your books, newest first.",
+  },
 ];
 
 export const accountingNav: NavItem[] = [
-  { href: "/sales", label: "Sales", icon: ReceiptIcon, description: "Invoices, credit notes and receipts." },
-  { href: "/purchases", label: "Purchases", icon: ShoppingCartIcon, description: "Bills, debit notes and payments." },
-  { href: "/banking", label: "Banking", icon: LandmarkIcon, description: "Bank accounts, statements and reconciliation." },
-  { href: "/parties", label: "Parties", icon: UsersIcon, description: "Customers and suppliers." },
-  { href: "/items", label: "Items", icon: BoxesIcon, description: "Goods and services you buy and sell." },
+  {
+    href: "/sales",
+    label: "Sales",
+    icon: ReceiptIcon,
+    description: "Invoices, credit notes and receipts.",
+  },
+  {
+    href: "/purchases",
+    label: "Purchases",
+    icon: ShoppingCartIcon,
+    description: "Bills, debit notes and payments.",
+  },
+  {
+    href: "/banking",
+    label: "Banking",
+    icon: LandmarkIcon,
+    description: "Bank accounts, statements and reconciliation.",
+  },
+  {
+    href: "/parties",
+    label: "Parties",
+    icon: UsersIcon,
+    description: "Customers and suppliers.",
+  },
+  {
+    href: "/items",
+    label: "Items",
+    icon: BoxesIcon,
+    description: "Goods and services you buy and sell.",
+  },
   { href: "/reports", label: "Reports", icon: BarChart3Icon },
 ];
 
 export const starredNav: NavItem[] = [
-  { href: "/dashboard", iconClassName: "text-primary", label: "Business overview", icon: GaugeIcon },
-  { href: "/reports", iconClassName: "text-chart-1", label: "Profit & loss", icon: BarChart3Icon },
+  {
+    href: "/dashboard",
+    iconClassName: "text-primary",
+    label: "Business overview",
+    icon: GaugeIcon,
+  },
+  {
+    href: "/reports",
+    iconClassName: "text-chart-1",
+    label: "Profit & loss",
+    icon: BarChart3Icon,
+  },
 ];
 
-export const moduleNav = [...primaryNav, ...accountingNav].filter((n) => n.description);
+export const moduleNav = [...primaryNav, ...accountingNav].filter(
+  (n) => n.description,
+);

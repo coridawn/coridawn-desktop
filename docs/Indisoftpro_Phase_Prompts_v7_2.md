@@ -40,6 +40,7 @@ target.
 ## OWNER SCOPE AMENDMENT (v7.2)
 
 Goal: a complete replacement for Vyapar / Busy / TallyPrime for Indian small businesses, with high automation and AI assistance, and a kernel that is rigorously accurate and very fast. The owner authorises the agent to update the AGENTS.md scope guard accordingly:
+
 - IN SCOPE (add): quotations, sales/purchase orders, delivery challans, proforma invoices, recurring documents, bank reconciliation, GSTR-1/3B data and offline-JSON exports, GSTR-2B matching, batch/serial/expiry and multi-godown stock, TDS/TCS hooks, fixed-asset register, PWA/mobile-first, e-invoice and e-way bill via a GSP (post-launch, credentials + CA required), AI bookkeeping copilot.
 - STILL OUT (defer to post-launch): payroll, manufacturing/BOM, multi-branch consolidation, multi-currency.
 - Statutory formats and schemas (GST portal JSON, e-invoice schema) must be taken from the official published schema and cited; never reconstructed from memory.
@@ -56,27 +57,27 @@ Goal: a complete replacement for Vyapar / Busy / TallyPrime for Indian small bus
 
 # CURRENT QUEUE (run in this order, one sub-phase per session)
 
-| # | Sub-phase | Status |
-|---|---|---|
-| — | Phases 0–4-C, 5-A | DONE (4-C and 5-A: PASS on engineering baseline; CA/CMA review PENDING) |
-| 5-B | Tax engine, development slice | DONE as PARTIAL (route-crawl/axe PASS in S-1; CA/CMA review PENDING) |
-| S-1 | Environments, DB targets, merge hygiene | PARTIAL — local gates PASS; `db:migrate:dev` BLOCKED awaiting owner-created DEV project ref and private URLs |
-| 4-D | Kernel performance and integrity certification | after S-1 |
-| 5-B2 | Tax data: HSN/rate resolver, place of supply, cess, rounding config | after 4-D |
-| 5-C | Documents and stock | |
-| 5-D | Invoice UX and sharing | |
-| 5-E | Order pipeline (quotation → order → challan → invoice) | |
-| 5-F | Inventory advanced | |
-| 6-A, 6-B, 6-C | Reports UI, Today, Accountant pack | |
-| 6-D | GST returns data and 2B matching | |
-| 6-E | Banking and reconciliation | |
-| 6-F | Fixed assets and TDS/TCS hooks | |
-| 7-A, 7-B, 7-C | Tally, reconciliation, Excel/Busy/Vyapar migration | |
-| 8-A … 8-E | Automation, AI chat, scan, commands, bookkeeping copilot | |
-| 9-A, 9-B | Entitlements, Cashfree | |
-| 10-A, 10-B, 10-C | Security, reliability, launch (CA sign-off gate) | |
-| 11-A, 11-B | Retail pack | |
-| 12-A, 12-B | PWA/offline drafts; e-invoice and e-way bill via GSP | |
+| #                | Sub-phase                                                           | Status                                                                                                       |
+| ---------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| —                | Phases 0–4-C, 5-A                                                   | DONE (4-C and 5-A: PASS on engineering baseline; CA/CMA review PENDING)                                      |
+| 5-B              | Tax engine, development slice                                       | DONE as PARTIAL (route-crawl/axe PASS in S-1; CA/CMA review PENDING)                                         |
+| S-1              | Environments, DB targets, merge hygiene                             | PARTIAL — local gates PASS; `db:migrate:dev` BLOCKED awaiting owner-created DEV project ref and private URLs |
+| 4-D              | Kernel performance and integrity certification                      | after S-1                                                                                                    |
+| 5-B2             | Tax data: HSN/rate resolver, place of supply, cess, rounding config | after 4-D                                                                                                    |
+| 5-C              | Documents and stock                                                 |                                                                                                              |
+| 5-D              | Invoice UX and sharing                                              |                                                                                                              |
+| 5-E              | Order pipeline (quotation → order → challan → invoice)              |                                                                                                              |
+| 5-F              | Inventory advanced                                                  |                                                                                                              |
+| 6-A, 6-B, 6-C    | Reports UI, Today, Accountant pack                                  |                                                                                                              |
+| 6-D              | GST returns data and 2B matching                                    |                                                                                                              |
+| 6-E              | Banking and reconciliation                                          |                                                                                                              |
+| 6-F              | Fixed assets and TDS/TCS hooks                                      |                                                                                                              |
+| 7-A, 7-B, 7-C    | Tally, reconciliation, Excel/Busy/Vyapar migration                  |                                                                                                              |
+| 8-A … 8-E        | Automation, AI chat, scan, commands, bookkeeping copilot            |                                                                                                              |
+| 9-A, 9-B         | Entitlements, Cashfree                                              |                                                                                                              |
+| 10-A, 10-B, 10-C | Security, reliability, launch (CA sign-off gate)                    |                                                                                                              |
+| 11-A, 11-B       | Retail pack                                                         |                                                                                                              |
+| 12-A, 12-B       | PWA/offline drafts; e-invoice and e-way bill via GSP                |                                                                                                              |
 
 ---
 

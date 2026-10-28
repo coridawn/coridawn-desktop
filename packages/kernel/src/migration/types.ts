@@ -104,19 +104,26 @@ export type ReasonCode =
 
 export const REASON_MESSAGES: Record<ReasonCode, string> = {
   MISSING_NAME: "Record has no name or Tally GUID, so it cannot be identified.",
-  UNKNOWN_PARENT_GROUP: "The parent group in Tally is not present in the imported group set.",
-  UNBALANCED_VOUCHER: "Debit total does not equal credit total after normalisation.",
-  UNKNOWN_LEDGER: "A voucher line references a ledger that is not in the imported ledger set.",
+  UNKNOWN_PARENT_GROUP:
+    "The parent group in Tally is not present in the imported group set.",
+  UNBALANCED_VOUCHER:
+    "Debit total does not equal credit total after normalisation.",
+  UNKNOWN_LEDGER:
+    "A voucher line references a ledger that is not in the imported ledger set.",
   NO_LEDGER_LINES: "The voucher has no accounting entries.",
-  NO_STOCK_ITEM: "An inventory line references a stock item that is not in the imported stock set.",
+  NO_STOCK_ITEM:
+    "An inventory line references a stock item that is not in the imported stock set.",
   INVALID_DATE: "The voucher date is missing or not in a Tally date format.",
   DUPLICATE_SOURCE_KEY: "Two different Tally records claim the same identity.",
   MISSING_AMOUNT: "A line has no parseable amount.",
-  UNSUPPORTED_ENTITY: "The uploaded collection is not part of the migration contract.",
-  MISSING_PARENT_UNIT: "A compound unit is missing its base or additional unit.",
+  UNSUPPORTED_ENTITY:
+    "The uploaded collection is not part of the migration contract.",
+  MISSING_PARENT_UNIT:
+    "A compound unit is missing its base or additional unit.",
   INVALID_NUMBER: "A numeric field cannot be parsed as a decimal value.",
   MISSING_CURRENCY: "A currency referenced by a master was not imported.",
-  UNKNOWN_VOUCHER_TYPE: "The voucher type is not in the imported voucher-type set; the voucher was imported with its Tally type name.",
+  UNKNOWN_VOUCHER_TYPE:
+    "The voucher type is not in the imported voucher-type set; the voucher was imported with its Tally type name.",
   INVALID_XML: "Tally XML could not be parsed.",
 };
 
@@ -135,43 +142,215 @@ export interface PredefinedGroup {
 }
 
 export const TALLY_PREDEFINED_GROUPS: readonly PredefinedGroup[] = [
-  { name: "Branch/Divisions", parent: null, nature: "liability", normalBalance: "Cr", primary: true },
-  { name: "Capital Account", parent: null, nature: "equity", normalBalance: "Cr", primary: true },
-  { name: "Current Assets", parent: null, nature: "asset", normalBalance: "Dr", primary: true },
-  { name: "Current Liabilities", parent: null, nature: "liability", normalBalance: "Cr", primary: true },
-  { name: "Direct Expenses", parent: null, nature: "expense", normalBalance: "Dr", primary: true },
-  { name: "Direct Incomes", parent: null, nature: "income", normalBalance: "Cr", primary: true },
-  { name: "Fixed Assets", parent: null, nature: "asset", normalBalance: "Dr", primary: true },
-  { name: "Indirect Expenses", parent: null, nature: "expense", normalBalance: "Dr", primary: true },
-  { name: "Indirect Incomes", parent: null, nature: "income", normalBalance: "Cr", primary: true },
-  { name: "Investments", parent: null, nature: "asset", normalBalance: "Dr", primary: true },
-  { name: "Loans (Liability)", parent: null, nature: "liability", normalBalance: "Cr", primary: true },
-  { name: "Misc. Expenses (ASSET)", parent: null, nature: "asset", normalBalance: "Dr", primary: true },
-  { name: "Purchase Accounts", parent: null, nature: "expense", normalBalance: "Dr", primary: true },
-  { name: "Sales Accounts", parent: null, nature: "income", normalBalance: "Cr", primary: true },
-  { name: "Suspense A/c", parent: null, nature: "liability", normalBalance: "Cr", primary: true },
-  { name: "Bank Accounts", parent: "Current Assets", nature: "asset", normalBalance: "Dr", primary: false },
-  { name: "Bank OD A/c", parent: "Loans (Liability)", nature: "liability", normalBalance: "Cr", primary: false },
-  { name: "Cash-in-hand", parent: "Current Assets", nature: "asset", normalBalance: "Dr", primary: false },
-  { name: "Deposits (Asset)", parent: "Current Assets", nature: "asset", normalBalance: "Dr", primary: false },
-  { name: "Duties & Taxes", parent: "Current Liabilities", nature: "liability", normalBalance: "Cr", primary: false },
-  { name: "Loans & Advances (Asset)", parent: "Current Assets", nature: "asset", normalBalance: "Dr", primary: false },
-  { name: "Provisions", parent: "Current Liabilities", nature: "liability", normalBalance: "Cr", primary: false },
-  { name: "Reserves & Surplus", parent: "Capital Account", nature: "equity", normalBalance: "Cr", primary: false },
-  { name: "Secured Loans", parent: "Loans (Liability)", nature: "liability", normalBalance: "Cr", primary: false },
-  { name: "Stock-in-hand", parent: "Current Assets", nature: "asset", normalBalance: "Dr", primary: false },
-  { name: "Sundry Creditors", parent: "Current Liabilities", nature: "liability", normalBalance: "Cr", primary: false },
-  { name: "Sundry Debtors", parent: "Current Assets", nature: "asset", normalBalance: "Dr", primary: false },
-  { name: "Unsecured Loans", parent: "Loans (Liability)", nature: "liability", normalBalance: "Cr", primary: false },
+  {
+    name: "Branch/Divisions",
+    parent: null,
+    nature: "liability",
+    normalBalance: "Cr",
+    primary: true,
+  },
+  {
+    name: "Capital Account",
+    parent: null,
+    nature: "equity",
+    normalBalance: "Cr",
+    primary: true,
+  },
+  {
+    name: "Current Assets",
+    parent: null,
+    nature: "asset",
+    normalBalance: "Dr",
+    primary: true,
+  },
+  {
+    name: "Current Liabilities",
+    parent: null,
+    nature: "liability",
+    normalBalance: "Cr",
+    primary: true,
+  },
+  {
+    name: "Direct Expenses",
+    parent: null,
+    nature: "expense",
+    normalBalance: "Dr",
+    primary: true,
+  },
+  {
+    name: "Direct Incomes",
+    parent: null,
+    nature: "income",
+    normalBalance: "Cr",
+    primary: true,
+  },
+  {
+    name: "Fixed Assets",
+    parent: null,
+    nature: "asset",
+    normalBalance: "Dr",
+    primary: true,
+  },
+  {
+    name: "Indirect Expenses",
+    parent: null,
+    nature: "expense",
+    normalBalance: "Dr",
+    primary: true,
+  },
+  {
+    name: "Indirect Incomes",
+    parent: null,
+    nature: "income",
+    normalBalance: "Cr",
+    primary: true,
+  },
+  {
+    name: "Investments",
+    parent: null,
+    nature: "asset",
+    normalBalance: "Dr",
+    primary: true,
+  },
+  {
+    name: "Loans (Liability)",
+    parent: null,
+    nature: "liability",
+    normalBalance: "Cr",
+    primary: true,
+  },
+  {
+    name: "Misc. Expenses (ASSET)",
+    parent: null,
+    nature: "asset",
+    normalBalance: "Dr",
+    primary: true,
+  },
+  {
+    name: "Purchase Accounts",
+    parent: null,
+    nature: "expense",
+    normalBalance: "Dr",
+    primary: true,
+  },
+  {
+    name: "Sales Accounts",
+    parent: null,
+    nature: "income",
+    normalBalance: "Cr",
+    primary: true,
+  },
+  {
+    name: "Suspense A/c",
+    parent: null,
+    nature: "liability",
+    normalBalance: "Cr",
+    primary: true,
+  },
+  {
+    name: "Bank Accounts",
+    parent: "Current Assets",
+    nature: "asset",
+    normalBalance: "Dr",
+    primary: false,
+  },
+  {
+    name: "Bank OD A/c",
+    parent: "Loans (Liability)",
+    nature: "liability",
+    normalBalance: "Cr",
+    primary: false,
+  },
+  {
+    name: "Cash-in-hand",
+    parent: "Current Assets",
+    nature: "asset",
+    normalBalance: "Dr",
+    primary: false,
+  },
+  {
+    name: "Deposits (Asset)",
+    parent: "Current Assets",
+    nature: "asset",
+    normalBalance: "Dr",
+    primary: false,
+  },
+  {
+    name: "Duties & Taxes",
+    parent: "Current Liabilities",
+    nature: "liability",
+    normalBalance: "Cr",
+    primary: false,
+  },
+  {
+    name: "Loans & Advances (Asset)",
+    parent: "Current Assets",
+    nature: "asset",
+    normalBalance: "Dr",
+    primary: false,
+  },
+  {
+    name: "Provisions",
+    parent: "Current Liabilities",
+    nature: "liability",
+    normalBalance: "Cr",
+    primary: false,
+  },
+  {
+    name: "Reserves & Surplus",
+    parent: "Capital Account",
+    nature: "equity",
+    normalBalance: "Cr",
+    primary: false,
+  },
+  {
+    name: "Secured Loans",
+    parent: "Loans (Liability)",
+    nature: "liability",
+    normalBalance: "Cr",
+    primary: false,
+  },
+  {
+    name: "Stock-in-hand",
+    parent: "Current Assets",
+    nature: "asset",
+    normalBalance: "Dr",
+    primary: false,
+  },
+  {
+    name: "Sundry Creditors",
+    parent: "Current Liabilities",
+    nature: "liability",
+    normalBalance: "Cr",
+    primary: false,
+  },
+  {
+    name: "Sundry Debtors",
+    parent: "Current Assets",
+    nature: "asset",
+    normalBalance: "Dr",
+    primary: false,
+  },
+  {
+    name: "Unsecured Loans",
+    parent: "Loans (Liability)",
+    nature: "liability",
+    normalBalance: "Cr",
+    primary: false,
+  },
 ];
 
-const GROUP_INDEX = new Map(TALLY_PREDEFINED_GROUPS.map((g) => [g.name.toLowerCase(), g]));
+const GROUP_INDEX = new Map(
+  TALLY_PREDEFINED_GROUPS.map((g) => [g.name.toLowerCase(), g]),
+);
 
 export function predefinedGroup(name: string): PredefinedGroup | undefined {
   return GROUP_INDEX.get(name.trim().toLowerCase());
 }
 
-export function isPartnerGroup(name: string | null | undefined): "debtor" | "creditor" | null {
+export function isPartnerGroup(
+  name: string | null | undefined,
+): "debtor" | "creditor" | null {
   if (!name) return null;
   const lower = name.trim().toLowerCase();
   if (lower === "sundry debtors") return "debtor";
@@ -192,7 +371,7 @@ const NUMBER_CLEAN = /[^0-9+\-.,]/g;
  */
 export function parseNumber(
   raw: string | undefined | null,
-  scale: 2 | 4 | 6 = 2
+  scale: 2 | 4 | 6 = 2,
 ): string | null {
   if (raw === undefined || raw === null) return null;
   let value = raw.replace(/\u2212/g, "-").trim();
@@ -206,7 +385,8 @@ export function parseNumber(
   value = value.replace(/[₹$£€]/g, "").replace(NUMBER_CLEAN, "");
   // Indian grouping: 1,23,456.78 — commas are always thousands separators here.
   value = value.replace(/,/g, "");
-  if (value === "" || value === "-" || value === "+" || value === ".") return null;
+  if (value === "" || value === "-" || value === "+" || value === ".")
+    return null;
   try {
     const decimal = new Decimal(value);
     if (!decimal.isFinite()) return null;
@@ -217,7 +397,9 @@ export function parseNumber(
 }
 
 /** Splits "10 nos" / "1.50 Kg" into quantity and unit symbol. */
-export function parseQuantity(raw: string | undefined | null): { quantity: string; unit?: string } | null {
+export function parseQuantity(
+  raw: string | undefined | null,
+): { quantity: string; unit?: string } | null {
   if (!raw) return null;
   const trimmed = raw.trim();
   const match = trimmed.match(/^(-?[\d.,]+)\s*(.*)$/);
@@ -236,8 +418,18 @@ export function parseRate(raw: string | undefined | null): string | null {
 }
 
 const MONTHS: Record<string, number> = {
-  jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6,
-  jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
+  jan: 1,
+  feb: 2,
+  mar: 3,
+  apr: 4,
+  may: 5,
+  jun: 6,
+  jul: 7,
+  aug: 8,
+  sep: 9,
+  oct: 10,
+  nov: 11,
+  dec: 12,
 };
 
 /** Tally date → ISO YYYY-MM-DD. Accepts YYYYMMDD, D-M-YYYY and D-Mon-YYYY. */
@@ -255,8 +447,19 @@ export function parseTallyDate(raw: string | undefined | null): string | null {
     const [d, m, y] = parts;
     const day = Number(d);
     const year = Number(y);
-    const month = /^\d+$/.test(m!) ? Number(m) : MONTHS[m!.slice(0, 3).toLowerCase()];
-    if (month && day && year && day >= 1 && day <= 31 && month >= 1 && month <= 12 && year > 1900) {
+    const month = /^\d+$/.test(m!)
+      ? Number(m)
+      : MONTHS[m!.slice(0, 3).toLowerCase()];
+    if (
+      month &&
+      day &&
+      year &&
+      day >= 1 &&
+      day <= 31 &&
+      month >= 1 &&
+      month <= 12 &&
+      year > 1900
+    ) {
       const iso = `${year.toString().padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
       return isIsoDate(iso) ? iso : null;
     }
@@ -268,7 +471,11 @@ function isIsoDate(value: string): boolean {
   const [y, m, d] = value.split("-").map(Number);
   if (!y || !m || !d) return false;
   const date = new Date(Date.UTC(y, m - 1, d));
-  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
+  return (
+    date.getUTCFullYear() === y &&
+    date.getUTCMonth() === m - 1 &&
+    date.getUTCDate() === d
+  );
 }
 
 export function isTruthyTally(raw: string | undefined | null): boolean {
@@ -538,7 +745,10 @@ export function listNodes(node: XmlNode, ...names: string[]): XmlNode[] {
   return node.children.filter((c) => wanted.has(c.name.toLowerCase()));
 }
 
-export function firstText(node: XmlNode, ...names: string[]): string | undefined {
+export function firstText(
+  node: XmlNode,
+  ...names: string[]
+): string | undefined {
   for (const name of names) {
     const value = tagText(node, name);
     if (value !== undefined) return value;

@@ -13,7 +13,7 @@ const adapters: CompanyImportAdapter[] = [
 
 export function findMatchingAdapter(
   buffer: Buffer,
-  filename?: string
+  filename?: string,
 ): CompanyImportAdapter | null {
   for (const adapter of adapters) {
     if (adapter.detect(buffer, filename)) {

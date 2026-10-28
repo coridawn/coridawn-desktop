@@ -11,11 +11,13 @@ if (!process.env.DATABASE_URL) {
   }
 }
 
-const DEFAULT_DATABASE_URL = "postgres://indisoftpro:indisoftpro@localhost:54330/indisoftpro_test";
+const DEFAULT_DATABASE_URL =
+  "postgres://indisoftpro:indisoftpro@localhost:54330/indisoftpro_test";
 
 declare global {
   var __indisoftpro_sql_clients__: Map<string, postgres.Sql> | undefined;
-  var __indisoftpro_drizzle_dbs__: Map<string, PostgresJsDatabase<typeof schema>> | undefined;
+  var __indisoftpro_drizzle_dbs__:
+    Map<string, PostgresJsDatabase<typeof schema>> | undefined;
 }
 
 const clientMap = (globalThis.__indisoftpro_sql_clients__ ??= new Map());
@@ -23,7 +25,9 @@ const dbMap = (globalThis.__indisoftpro_drizzle_dbs__ ??= new Map());
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /** Creates or retrieves a cached postgres.js client with proper date parsing for timestamps (OIDs 1114 and 1184). */
-export function createSql(url = process.env.DATABASE_URL ?? DEFAULT_DATABASE_URL): postgres.Sql {
+export function createSql(
+  url = process.env.DATABASE_URL ?? DEFAULT_DATABASE_URL,
+): postgres.Sql {
   if (!url) throw new Error("DATABASE_URL is not set");
   let client = clientMap.get(url);
   if (!client) {
@@ -53,7 +57,7 @@ export function createSql(url = process.env.DATABASE_URL ?? DEFAULT_DATABASE_URL
 
 /** Creates or retrieves a cached Drizzle DB instance. */
 export function createDb(
-  url = process.env.DATABASE_URL ?? DEFAULT_DATABASE_URL
+  url = process.env.DATABASE_URL ?? DEFAULT_DATABASE_URL,
 ): PostgresJsDatabase<typeof schema> {
   let db = dbMap.get(url);
   if (!db) {
@@ -67,23 +71,27 @@ export function createDb(
 export { schema };
 
 /** Validates that DATABASE_URL points to Docker or an allowlisted dev project. */
-export function validateDbTarget(url = process.env.DATABASE_URL ?? DEFAULT_DATABASE_URL): void {
+export function validateDbTarget(
+  url = process.env.DATABASE_URL ?? DEFAULT_DATABASE_URL,
+): void {
   if (!url) throw new Error("DATABASE_URL is not set");
 
   // Allow Docker (localhost or 127.0.0.1 on non-standard ports)
   const urlObj = new URL(url);
-  const isLocalhost = urlObj.hostname === "localhost" || urlObj.hostname === "127.0.0.1";
+  const isLocalhost =
+    urlObj.hostname === "localhost" || urlObj.hostname === "127.0.0.1";
   const port = parseInt(urlObj.port, 10);
   const isNonStandardPort = port > 5432;
 
   if (isLocalhost && isNonStandardPort) return;
 
   // Allowlisted dev project (Supabase project reference)
-  const devProjectPattern = /^postgres(ql)?:\/\/postgres\.[a-z0-9_.-]+:[^@]+@aws-0-[a-z0-9-]+\.pooler\.supabase\.com:[0-9]+\/postgres(\?.*)?$/;
+  const devProjectPattern =
+    /^postgres(ql)?:\/\/postgres\.[a-z0-9_.-]+:[^@]+@aws-0-[a-z0-9-]+\.pooler\.supabase\.com:[0-9]+\/postgres(\?.*)?$/;
   if (devProjectPattern.test(url)) return;
 
   throw new Error(
-    "DATABASE_URL must point to Docker or an allowlisted dev project. Refusing to connect to unapproved target."
+    "DATABASE_URL must point to Docker or an allowlisted dev project. Refusing to connect to unapproved target.",
   );
 }
 
@@ -93,7 +101,7 @@ export async function withTenantTx<T>(
   sql: ReturnType<typeof createSql>,
   companyId: string,
   userId: string,
-  callback: (tx: ReturnType<typeof createDb>) => Promise<T>
+  callback: (tx: ReturnType<typeof createDb>) => Promise<T>,
 ): Promise<T> {
   const result = await sql.begin(async (txSql: any) => {
     await txSql`SELECT set_config('app.company_id', ${companyId}, true)`;
@@ -116,7 +124,7 @@ export async function withTenantTx<T>(
 export async function withUserTx<T>(
   sql: ReturnType<typeof createSql>,
   userId: string,
-  callback: (tx: ReturnType<typeof createDb>) => Promise<T>
+  callback: (tx: ReturnType<typeof createDb>) => Promise<T>,
 ): Promise<T> {
   const result = await sql.begin(async (txSql: any) => {
     await txSql`SELECT set_config('app.user_id', ${userId}, true)`;

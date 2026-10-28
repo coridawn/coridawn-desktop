@@ -19,7 +19,8 @@ const rule = {
   meta: {
     type: "problem",
     docs: {
-      description: "Prohibit direct icon library imports outside of packages/ui",
+      description:
+        "Prohibit direct icon library imports outside of packages/ui",
       category: "Best Practices",
       recommended: true,
     },
@@ -27,7 +28,9 @@ const rule = {
   },
   create(context) {
     const filename = context.filename?.replaceAll("\\", "/") || "";
-    const isIconsFile = filename.includes("packages/ui/src/components/ui/icons.tsx");
+    const isIconsFile = filename.includes(
+      "packages/ui/src/components/ui/icons.tsx",
+    );
 
     // If this is the icons.tsx file, allow all imports
     if (isIconsFile) {
@@ -45,7 +48,10 @@ const rule = {
             message: `Direct import from "${source}" is prohibited. Import icons from "@indisoftpro/ui/components/ui/icons" instead.`,
           });
         }
-        if (source.startsWith("@hugeicons/") || source.startsWith("@hugeicons-pro/")) {
+        if (
+          source.startsWith("@hugeicons/") ||
+          source.startsWith("@hugeicons-pro/")
+        ) {
           context.report({
             node,
             message: `Direct import from "${source}" is prohibited. Import icons from "@indisoftpro/ui/components/ui/icons" instead.`,

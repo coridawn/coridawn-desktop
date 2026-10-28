@@ -1,41 +1,41 @@
 {
-    "name":  "@indisoftpro/accounts",
-    "version":  "0.0.0",
-    "private":  true,
-    "type":  "module",
-    "scripts":  {
-                    "dev":  "next dev --port 3001",
-                    "build":  "next build",
-                    "start":  "next start --port 3001",
-                    "lint":  "eslint .",
-                    "typecheck":  "next typegen \u0026\u0026 tsc --noEmit",
-                    "test":  "vitest run"
-                },
-    "dependencies":  {
-                         "@indisoftpro/auth":  "workspace:*",
-                         "@indisoftpro/config":  "workspace:*",
-                         "@indisoftpro/db":  "workspace:*",
-                         "@indisoftpro/i18n":  "workspace:*",
-                         "@indisoftpro/identicon":  "workspace:*",
-                         "@indisoftpro/kernel":  "workspace:*",
-                         "@indisoftpro/ui":  "workspace:*",
-                         "@indisoftpro/tax":  "workspace:*",
-                         "drizzle-orm":  "^0.45.4",
-                         "next":  "16.4.3",
-                         "react":  "19.3.1",
-                         "react-dom":  "19.3.1",
-                         "sharp":  "^0.35.5",
-                         "zod":  "^4.6.7"
-                     },
-    "devDependencies":  {
-                            "@playwright/test":  "1.64.1",
-                            "@tailwindcss/postcss":  "4.3.3",
-                            "@types/node":  "^24.0.0",
-                            "@types/react":  "19.3.0",
-                            "@types/react-dom":  "19.3.0",
-                            "eslint":  "10.13.0",
-                            "tailwindcss":  "4.3.3",
-                            "typescript":  "6.0.3",
-                            "vitest":  "5.0.5"
-                        }
+  "name": "@indisoftpro/accounts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3001",
+    "build": "next build",
+    "start": "next start --port 3001",
+    "lint": "eslint .",
+    "typecheck": "next typegen \u0026\u0026 tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@indisoftpro/auth": "workspace:*",
+    "@indisoftpro/config": "workspace:*",
+    "@indisoftpro/db": "workspace:*",
+    "@indisoftpro/i18n": "workspace:*",
+    "@indisoftpro/identicon": "workspace:*",
+    "@indisoftpro/kernel": "workspace:*",
+    "@indisoftpro/ui": "workspace:*",
+    "@indisoftpro/tax": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "next": "16.4.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sharp": "^0.35.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.1",
+    "@tailwindcss/postcss": "4.3.3",
+    "@types/node": "^24.0.0",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "eslint": "10.13.0",
+    "tailwindcss": "4.3.3",
+    "typescript": "6.0.3",
+    "vitest": "5.0.5"
+  }
 }

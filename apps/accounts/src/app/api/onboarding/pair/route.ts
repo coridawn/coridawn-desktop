@@ -21,7 +21,10 @@ export async function GET(req: Request) {
   const code = searchParams.get("code");
 
   if (!code) {
-    return NextResponse.json({ error: "Code parameter required" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Code parameter required" },
+      { status: 400 },
+    );
   }
 
   const db = createDb();
@@ -31,8 +34,8 @@ export async function GET(req: Request) {
     .where(
       and(
         eq(schema.bridgePairCode.code, code),
-        eq(schema.bridgePairCode.userId, session.user.id)
-      )
+        eq(schema.bridgePairCode.userId, session.user.id),
+      ),
     )
     .limit(1);
 
@@ -70,7 +73,10 @@ export async function POST() {
     .returning();
 
   if (!row) {
-    return NextResponse.json({ error: "Failed to generate pairing code" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to generate pairing code" },
+      { status: 500 },
+    );
   }
 
   return NextResponse.json({

@@ -16,7 +16,8 @@ function toDecimal(value: MoneyInput): Decimal {
 
 /** Indian digit grouping: 1234567 -> "12,34,567". Input is a string of digits. */
 export function groupIndian(digits: string): string {
-  if (!/^\d+$/.test(digits)) throw new TypeError(`Expected digits, got: ${digits}`);
+  if (!/^\d+$/.test(digits))
+    throw new TypeError(`Expected digits, got: ${digits}`);
   if (digits.length <= 3) return digits;
   const last3 = digits.slice(-3);
   const rest = digits.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ",");
@@ -31,7 +32,10 @@ export interface FormatINROptions {
 }
 
 /** Formats a money value with lakh/crore grouping: "-₹12,34,567.50". */
-export function formatINR(value: MoneyInput, options: FormatINROptions = {}): string {
+export function formatINR(
+  value: MoneyInput,
+  options: FormatINROptions = {},
+): string {
   const { symbol = true, decimals = 2 } = options;
   const d = toDecimal(value).toDecimalPlaces(decimals, Decimal.ROUND_HALF_UP);
   const negative = d.isNegative() && !d.isZero();
@@ -62,7 +66,12 @@ export function formatINRCompact(
   }
   if (abs.gte(LAKH)) {
     const n = abs.div(LAKH).toDecimalPlaces(decimals, Decimal.ROUND_HALF_UP);
-    if (n.gte(100)) return formatINRCompact(d.isNegative() ? CRORE.neg() : CRORE, labels, options);
+    if (n.gte(100))
+      return formatINRCompact(
+        d.isNegative() ? CRORE.neg() : CRORE,
+        labels,
+        options,
+      );
     return `${prefix}${n.toFixed(decimals)} ${labels.lakh}`;
   }
   return formatINR(d, { symbol, decimals });

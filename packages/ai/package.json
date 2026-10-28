@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "description": "AiProvider abstraction (Vercel AI SDK + Gemini). AI produces drafts and suggestions only.",
-  "exports": { ".": "./src/index.ts" },
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc --noEmit"

@@ -33,6 +33,12 @@ export interface CompanyImportAdapter {
   /**
    * Streaming parsers for masters/vouchers used during background job processing.
    */
-  streamMasters?(jobId: string, content: Buffer | string): Promise<{ total: number }>;
-  streamVouchers?(jobId: string, content: Buffer | string): Promise<{ total: number }>;
+  streamMasters?(
+    jobId: string,
+    content: Buffer | string,
+  ): Promise<{ total: number }>;
+  streamVouchers?(
+    jobId: string,
+    content: Buffer | string,
+  ): Promise<{ total: number }>;
 }

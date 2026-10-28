@@ -5,6 +5,7 @@ This document tracks accounting rules, tax rates, statutory formats, and dates t
 ## UNRESOLVED ITEMS
 
 ### Proprietary Desktop Accounting Formats (Busy, Vyapar, Zoho Books desktop, QuickBooks)
+
 - **Status**: UNRESOLVED
 - **Requirement**: Native binary database/folder reading for non-cloud accounting systems.
 - **Current status**: Proprietary storage structures are undocumented and unstable. Standard interchange formats (XML, Excel/CSV, ZIP) are provided as the supported alternative.
@@ -12,6 +13,7 @@ This document tracks accounting rules, tax rates, statutory formats, and dates t
 ## AI-VERIFIED
 
 ### GSTIN Checksum Validation & State Code Mapping
+
 - **Status**: AI-VERIFIED
 - **Requirement**: Validate GSTIN format, state code consistency, PAN derivation, and Mod-36 checksum per official CBIC / GSTN specification.
 - **Specification Source**:
@@ -36,10 +38,13 @@ This document tracks accounting rules, tax rates, statutory formats, and dates t
   - Implementation: `@indisoftpro/tax` (or shared validation module) with comprehensive test vectors (valid & invalid).
 
 ## ENGINEERING-VERIFIED
+
 None
 
 ## CA/CMA-REVIEWED
+
 None
 
 ## PRODUCTION-APPROVED
+
 None

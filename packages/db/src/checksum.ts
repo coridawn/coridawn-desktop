@@ -4,7 +4,9 @@ import { join } from "path";
 import { createHash } from "crypto";
 
 /** Computes SHA256 checksum of all migration files. */
-export function computeMigrationChecksums(migrationsFolder: string): Record<string, string> {
+export function computeMigrationChecksums(
+  migrationsFolder: string,
+): Record<string, string> {
   const checksums: Record<string, string> = {};
   const files = readdirSync(migrationsFolder)
     .filter((f) => f.endsWith(".sql"))
@@ -20,7 +22,7 @@ export function computeMigrationChecksums(migrationsFolder: string): Record<stri
 
 /** Stores migration checksums in the database for verification. */
 export async function storeMigrationChecksums(
-  url = process.env.DATABASE_URL
+  url = process.env.DATABASE_URL,
 ): Promise<void> {
   const sql = createSql(url);
   const checksums = computeMigrationChecksums("./drizzle");
@@ -47,7 +49,7 @@ export async function storeMigrationChecksums(
 
 /** Verifies that applied migrations match expected checksums. */
 export async function verifyMigrationChecksums(
-  url = process.env.DATABASE_URL
+  url = process.env.DATABASE_URL,
 ): Promise<boolean> {
   const sql = createSql(url);
   const checksums = computeMigrationChecksums("./drizzle");
@@ -58,7 +60,7 @@ export async function verifyMigrationChecksums(
   for (const row of rows) {
     if (checksums[row.filename] !== row.checksum) {
       console.error(
-        `Checksum mismatch for ${row.filename}: expected ${checksums[row.filename]}, got ${row.checksum}`
+        `Checksum mismatch for ${row.filename}: expected ${checksums[row.filename]}, got ${row.checksum}`,
       );
       return false;
     }

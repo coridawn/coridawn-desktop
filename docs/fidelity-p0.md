@@ -5,6 +5,7 @@ Command: `ENABLE_DEV_UI=1 pnpm --filter @indisoftpro/app start` then `node apps/
 Status: AI-verified (agent visual review; no pixel-diff tooling, since the reference screens are different content).
 
 ## Matches
+
 - Canvas `#f3f4f0` with white 1px-bordered cards, 6px radius, no heavy shadow (127/133).
 - Sidebar on canvas, selected row `#e5e7df` soft fill, uppercase section labels, Ctrl K kbd (127/140).
 - Chunky button: white, 1px border, thick amber bottom edge (121 "Create organization", 140 "New action").
@@ -17,6 +18,7 @@ Status: AI-verified (agent visual review; no pixel-diff tooling, since the refer
 - Orange switch "on" state and checkbox (136 "Count each person once").
 
 ## Deltas (accepted or follow-up)
+
 1. Inputs rendered on canvas grey instead of white (coss uses `bg-background`) — **fixed** in this phase (inputs → `bg-card`).
 2. Info alert is blue-tinted; reference banners are white with a border. Gallery switched to the default alert; `info` variant kept for later use.
 3. Body text is 14px; reference density is closer to 13–14px. Acceptable; revisit with real screens.
@@ -24,7 +26,9 @@ Status: AI-verified (agent visual review; no pixel-diff tooling, since the refer
 5. Charts are placeholders (stacked bar + legend); real chart component comes with Reports.
 
 ## Owner feedback round (2026-10-25)
+
 Reference: owner's dashboard-list screenshot (1024x576), sampled exactly, plus a PNG-wide amber histogram of 121–141.
+
 - Tab underline in the new reference is exactly `#f54e00` (63 px) — unchanged.
 - The CTA ("New dashboard") is white with a `#b17816` border and `#eb9d2a` bottom edge (exact counts across PNGs: `#eb9d2a` 17.6k, `#b17816` 4.9k). **Changed:** `Button` default is now this amber CTA; the filled orange moved to `variant="solid"`.
 - Secondary buttons ("Quick start", "Pinned", "Tags") are transparent with a grey border and grey 3 px bottom edge. **Changed:** `chunky` now uses `border-b-input` instead of amber.

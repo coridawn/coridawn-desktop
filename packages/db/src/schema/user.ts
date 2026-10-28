@@ -50,8 +50,12 @@ export const user = pgTable("user", {
   email: text("email").notNull().unique(),
   emailVerified: safeNullableTimestamp("email_verified"),
   image: text("image"),
-  createdAt: safeTimestamp("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
-  updatedAt: safeTimestamp("updated_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  createdAt: safeTimestamp("created_at")
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: safeTimestamp("updated_at")
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
 });
 
 export const session = pgTable("session", {
@@ -64,8 +68,12 @@ export const session = pgTable("session", {
   ipAddress: text("ip_address"),
   userAgent: text("user_agent"),
   activeCompanyId: text("active_company_id"), // Server-side active company
-  createdAt: safeTimestamp("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
-  updatedAt: safeTimestamp("updated_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  createdAt: safeTimestamp("created_at")
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: safeTimestamp("updated_at")
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
 });
 
 export const authAccount = pgTable("auth_account", {
@@ -82,8 +90,12 @@ export const authAccount = pgTable("auth_account", {
   refreshTokenExpiresAt: safeNullableTimestamp("refresh_token_expires_at"),
   scope: text("scope"),
   password: text("password"),
-  createdAt: safeTimestamp("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
-  updatedAt: safeTimestamp("updated_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  createdAt: safeTimestamp("created_at")
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: safeTimestamp("updated_at")
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
 });
 
 export const verification = pgTable("verification", {
@@ -91,6 +103,10 @@ export const verification = pgTable("verification", {
   identifier: text("identifier").notNull(),
   value: text("value").notNull(),
   expiresAt: safeTimestamp("expires_at").notNull(),
-  createdAt: safeTimestamp("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
-  updatedAt: safeTimestamp("updated_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  createdAt: safeTimestamp("created_at")
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: safeTimestamp("updated_at")
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
 });

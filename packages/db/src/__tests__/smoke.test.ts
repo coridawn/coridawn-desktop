@@ -17,14 +17,18 @@ describe.skipIf(!url)("db smoke", () => {
   });
 
   it("connects and round-trips numeric(18,2) as a string", async () => {
-    const [row] = await sql<{ amount: string }[]>`select '1234567.89'::numeric(18,2) as amount`;
+    const [row] = await sql<
+      { amount: string }[]
+    >`select '1234567.89'::numeric(18,2) as amount`;
     expect(row?.amount).toBe("1234567.89");
     expect(typeof row?.amount).toBe("string");
   });
 
   it("rejects unapproved database targets", () => {
-    expect(() => validateDbTarget("postgres://user:pass@prod.example.com:5432/db")).toThrow(
-      "DATABASE_URL must point to Docker or an allowlisted dev project"
+    expect(() =>
+      validateDbTarget("postgres://user:pass@prod.example.com:5432/db"),
+    ).toThrow(
+      "DATABASE_URL must point to Docker or an allowlisted dev project",
     );
   });
 });

@@ -4,16 +4,38 @@ import Link from "next/link";
 
 // Company-level settings only (app.*)
 export const settingsSections = [
-  { label: "Company", items: [{ id: "general", label: "General" }, { id: "branding", label: "Branding" }] },
-  { label: "Accounting", items: [{ id: "books", label: "Books & periods" }, { id: "numbering", label: "Voucher numbering" }, { id: "tax", label: "Tax" }] },
+  {
+    label: "Company",
+    items: [
+      { id: "general", label: "General" },
+      { id: "branding", label: "Branding" },
+    ],
+  },
+  {
+    label: "Accounting",
+    items: [
+      { id: "books", label: "Books & periods" },
+      { id: "numbering", label: "Voucher numbering" },
+      { id: "tax", label: "Tax" },
+    ],
+  },
   { label: "AI", items: [{ id: "ai", label: "AI assistant" }] },
-  { label: "Team", items: [{ id: "members", label: "Members" }, { id: "roles", label: "Roles" }] },
+  {
+    label: "Team",
+    items: [
+      { id: "members", label: "Members" },
+      { id: "roles", label: "Roles" },
+    ],
+  },
   { label: "Danger Zone", items: [{ id: "danger", label: "Danger zone" }] },
 ];
 
 export function SettingsTree({ active }: { active: string }) {
   return (
-    <nav aria-label="Settings" className="flex w-full shrink-0 flex-col gap-3 rounded-lg border bg-card p-3 lg:w-64">
+    <nav
+      aria-label="Settings"
+      className="flex w-full shrink-0 flex-col gap-3 rounded-lg border bg-card p-3 lg:w-64"
+    >
       <Input aria-label="Search settings" placeholder="Search settings…" />
       {settingsSections.map((g) => (
         <div className="flex flex-col gap-0.5" key={g.label}>

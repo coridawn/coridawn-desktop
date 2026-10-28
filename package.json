@@ -17,11 +17,12 @@
     "sample:colours": "node scripts/sample-exact.mjs"
   },
   "devDependencies": {
-    "turbo": "2.11.10",
-    "typescript": "6.0.3",
     "@indisoftpro/config": "workspace:*",
     "eslint": "10.13.0",
-    "pngjs": "7.0.0"
+    "pngjs": "7.0.0",
+    "prettier": "^3.9.10",
+    "turbo": "2.11.10",
+    "typescript": "6.0.3"
   },
   "engines": {
     "node": ">=22"

@@ -38,7 +38,10 @@ export const base = tseslint.config(
     rules: {
       "indisoftpro/no-raw-design-tokens": "error",
       "indisoftpro/no-direct-icon-imports": "error",
-      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
+      ],
     },
   },
 );
@@ -53,7 +56,10 @@ export const react = tseslint.config(...base, {
 /** Next.js app config. */
 export const next = tseslint.config(...react, {
   plugins: { "@next/next": nextPlugin },
-  rules: { ...nextPlugin.configs.recommended.rules, ...nextPlugin.configs["core-web-vitals"].rules },
+  rules: {
+    ...nextPlugin.configs.recommended.rules,
+    ...nextPlugin.configs["core-web-vitals"].rules,
+  },
 });
 
 export default base;

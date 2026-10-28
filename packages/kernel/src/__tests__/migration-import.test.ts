@@ -1,14 +1,23 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
-import { createSql, withTenantTx, withUserTx, validateDbTarget } from "@indisoftpro/db";
+import {
+  createSql,
+  withTenantTx,
+  withUserTx,
+  validateDbTarget,
+} from "@indisoftpro/db";
 import {
   getImportSummary,
   retryAllQuarantined,
   runImport,
   stageTallyXml,
 } from "../migration/commit";
-import { EXPECTED, EXPECTED_CLOSING, SAMPLE_COLLECTIONS } from "./fixtures/tally-sample";
+import {
+  EXPECTED,
+  EXPECTED_CLOSING,
+  SAMPLE_COLLECTIONS,
+} from "./fixtures/tally-sample";
 
 /**
  * End-to-end import test against the real database, using the `app` role so
@@ -30,12 +39,19 @@ let companyA: string;
 let companyB: string;
 
 /** Master collections in bridge upload order, split for the resume test. */
-const MASTER_COLLECTIONS = SAMPLE_COLLECTIONS.filter((c) => c.entity !== "voucher");
-const VOUCHER_COLLECTIONS = SAMPLE_COLLECTIONS.filter((c) => c.entity === "voucher");
+const MASTER_COLLECTIONS = SAMPLE_COLLECTIONS.filter(
+  (c) => c.entity !== "voucher",
+);
+const VOUCHER_COLLECTIONS = SAMPLE_COLLECTIONS.filter(
+  (c) => c.entity === "voucher",
+);
 
 type DrizzleTx = Parameters<Parameters<typeof withTenantTx>[3]>[0];
 
-async function rows<T>(tx: DrizzleTx, query: ReturnType<typeof sql>): Promise<T[]> {
+async function rows<T>(
+  tx: DrizzleTx,
+  query: ReturnType<typeof sql>,
+): Promise<T[]> {
   return (await tx.execute(query)) as unknown as T[];
 }
 
@@ -48,7 +64,7 @@ async function newJob(companyId: string, owner: string): Promise<string> {
         VALUES (${owner}, ${companyId}, 'tally_bridge', 'receiving', 'Fixture Traders', '{}'::jsonb,
                 NOW() + interval '1 day')
         RETURNING id
-      `
+      `,
     );
     const id = inserted[0]?.id;
     if (!id) throw new Error("Failed to create import job");
@@ -60,7 +76,7 @@ async function stage(
   jobId: string,
   companyId: string,
   owner: string,
-  collections: typeof SAMPLE_COLLECTIONS
+  collections: typeof SAMPLE_COLLECTIONS,
 ) {
   const results = [];
   for (const collection of collections) {
@@ -72,8 +88,8 @@ async function stage(
           companyId,
           entityHint: collection.entity,
           xml: collection.xml,
-        })
-      )
+        }),
+      ),
     );
   }
   return results;
@@ -81,14 +97,18 @@ async function stage(
 
 async function importJob(jobId: string, companyId: string, owner: string) {
   return withTenantTx(appSql, companyId, owner, (tx) =>
-    runImport(tx, { jobId, userId: owner, companyId })
+    runImport(tx, { jobId, userId: owner, companyId }),
   );
 }
 
-async function count(tx: DrizzleTx, table: string, companyId: string): Promise<number> {
+async function count(
+  tx: DrizzleTx,
+  table: string,
+  companyId: string,
+): Promise<number> {
   const result = await rows<{ n: number }>(
     tx,
-    sql`SELECT COUNT(*)::int AS n FROM ${sql.raw(`"${table}"`)} WHERE company_id = ${companyId}`
+    sql`SELECT COUNT(*)::int AS n FROM ${sql.raw(`"${table}"`)} WHERE company_id = ${companyId}`,
   );
   return result[0]?.n ?? 0;
 }
@@ -151,7 +171,9 @@ describe("Tally import end to end", () => {
     expect(byEntity.get("unit")?.staged).toBe(EXPECTED.units);
     expect(byEntity.get("currency")?.staged).toBe(EXPECTED.currencies);
     expect(byEntity.get("stock_group")?.staged).toBe(EXPECTED.stockGroups);
-    expect(byEntity.get("stock_category")?.staged).toBe(EXPECTED.stockCategories);
+    expect(byEntity.get("stock_category")?.staged).toBe(
+      EXPECTED.stockCategories,
+    );
     expect(byEntity.get("godown")?.staged).toBe(EXPECTED.godowns);
     expect(byEntity.get("cost_centre")?.staged).toBe(EXPECTED.costCentres);
     expect(byEntity.get("voucher_type")?.staged).toBe(EXPECTED.voucherTypes);
@@ -166,7 +188,7 @@ describe("Tally import end to end", () => {
         companyId: companyA,
         entityHint: "unit",
         xml: SAMPLE_COLLECTIONS.find((c) => c.entity === "unit")!.xml,
-      })
+      }),
     );
     expect(again.received).toBe(EXPECTED.units);
     expect(again.staged).toBe(0);
@@ -182,7 +204,9 @@ describe("Tally import end to end", () => {
     expect(byEntity.get("unit")?.committed).toBe(EXPECTED.units);
     expect(byEntity.get("currency")?.committed).toBe(EXPECTED.currencies);
     expect(byEntity.get("stock_group")?.committed).toBe(EXPECTED.stockGroups);
-    expect(byEntity.get("stock_category")?.committed).toBe(EXPECTED.stockCategories);
+    expect(byEntity.get("stock_category")?.committed).toBe(
+      EXPECTED.stockCategories,
+    );
     expect(byEntity.get("godown")?.committed).toBe(EXPECTED.godowns);
     expect(byEntity.get("cost_centre")?.committed).toBe(EXPECTED.costCentres);
     expect(byEntity.get("voucher_type")?.committed).toBe(EXPECTED.voucherTypes);
@@ -201,13 +225,19 @@ describe("Tally import end to end", () => {
       "control:stock_lines",
       "control:vouchers",
     ]);
-    const voucherControl = firstRun.controls.find((c) => c.name === "control:vouchers")!;
+    const voucherControl = firstRun.controls.find(
+      (c) => c.name === "control:vouchers",
+    )!;
     expect(voucherControl.source).toBe("7.00");
     expect(voucherControl.imported).toBe("5.00");
     expect(voucherControl.difference).toBe("2.00");
     expect(voucherControl.status).toBe("mismatch");
-    for (const control of firstRun.controls.filter((c) => c.name !== "control:vouchers")) {
-      expect(control.status, `${control.name}: ${control.difference}`).toBe("matched");
+    for (const control of firstRun.controls.filter(
+      (c) => c.name !== "control:vouchers",
+    )) {
+      expect(control.status, `${control.name}: ${control.difference}`).toBe(
+        "matched",
+      );
     }
     const debit = firstRun.controls.find((c) => c.name === "control:debit")!;
     const credit = firstRun.controls.find((c) => c.name === "control:credit")!;
@@ -219,7 +249,7 @@ describe("Tally import end to end", () => {
     expect(debit.imported).not.toBe(EXPECTED.debitIncludingCancelled);
 
     const summary = await withTenantTx(appSql, companyA, OWNER, (tx) =>
-      getImportSummary(tx, jobA)
+      getImportSummary(tx, jobA),
     );
     expect(summary.job?.status).toBe("needs_review");
     expect(summary.job?.stage).toBe("review");
@@ -231,42 +261,63 @@ describe("Tally import end to end", () => {
       expect(await count(tx, "account_group", companyA)).toBe(EXPECTED.groups);
       expect(await count(tx, "account", companyA)).toBe(EXPECTED.ledgers);
       expect(await count(tx, "unit", companyA)).toBe(EXPECTED.units);
-      expect(await count(tx, "currency_master", companyA)).toBe(EXPECTED.currencies);
-      expect(await count(tx, "stock_group", companyA)).toBe(EXPECTED.stockGroups);
-      expect(await count(tx, "stock_category", companyA)).toBe(EXPECTED.stockCategories);
+      expect(await count(tx, "currency_master", companyA)).toBe(
+        EXPECTED.currencies,
+      );
+      expect(await count(tx, "stock_group", companyA)).toBe(
+        EXPECTED.stockGroups,
+      );
+      expect(await count(tx, "stock_category", companyA)).toBe(
+        EXPECTED.stockCategories,
+      );
       expect(await count(tx, "godown", companyA)).toBe(EXPECTED.godowns);
-      expect(await count(tx, "cost_centre", companyA)).toBe(EXPECTED.costCentres);
-      expect(await count(tx, "voucher_type", companyA)).toBe(EXPECTED.voucherTypes);
+      expect(await count(tx, "cost_centre", companyA)).toBe(
+        EXPECTED.costCentres,
+      );
+      expect(await count(tx, "voucher_type", companyA)).toBe(
+        EXPECTED.voucherTypes,
+      );
       expect(await count(tx, "stock_item", companyA)).toBe(EXPECTED.stockItems);
 
       // All seven vouchers are stored; two are quarantined upstream and never
       // reach the database, so committed = 5 (one of them cancelled).
-      expect(await count(tx, "voucher", companyA)).toBe(EXPECTED.committedVouchers);
-      expect(await count(tx, "voucher_stock_line", companyA)).toBe(EXPECTED.stockLines);
+      expect(await count(tx, "voucher", companyA)).toBe(
+        EXPECTED.committedVouchers,
+      );
+      expect(await count(tx, "voucher_stock_line", companyA)).toBe(
+        EXPECTED.stockLines,
+      );
 
       const lines = await rows<{ n: number }>(
         tx,
-        sql`SELECT COUNT(*)::int AS n FROM voucher_line WHERE company_id = ${companyA}`
+        sql`SELECT COUNT(*)::int AS n FROM voucher_line WHERE company_id = ${companyA}`,
       );
       expect(lines[0]?.n).toBe(14);
 
       // A cancelled voucher is preserved (never dropped) but flagged.
       const cancelled = await rows<{ n: number }>(
         tx,
-        sql`SELECT COUNT(*)::int AS n FROM voucher WHERE company_id = ${companyA} AND is_cancelled`
+        sql`SELECT COUNT(*)::int AS n FROM voucher WHERE company_id = ${companyA} AND is_cancelled`,
       );
       expect(cancelled[0]?.n).toBe(1);
 
       // Stock lines only exist for the two inventory vouchers, and each carries
       // a rate and amount from Tally rather than a recomputed guess.
-      const stock = await rows<{ item: string; quantity: string; amount: string }>(
+      const stock = await rows<{
+        item: string;
+        quantity: string;
+        amount: string;
+      }>(
         tx,
         sql`
           SELECT stock_item_name AS item, quantity, amount
           FROM voucher_stock_line WHERE company_id = ${companyA} ORDER BY stock_item_name
-        `
+        `,
       );
-      expect(stock.map((s) => s.item).sort()).toEqual(["LED Bulb 9W", "LED Bulb 9W"]);
+      expect(stock.map((s) => s.item).sort()).toEqual([
+        "LED Bulb 9W",
+        "LED Bulb 9W",
+      ]);
       for (const line of stock) {
         expect(Number(line.quantity)).toBeGreaterThan(0);
         expect(Number(line.amount)).toBeGreaterThan(0);
@@ -278,7 +329,7 @@ describe("Tally import end to end", () => {
         sql`
           SELECT COUNT(*)::int AS n FROM import_staging
           WHERE job_id = ${jobA} AND entity = 'voucher' AND payload ? 'raw'
-        `
+        `,
       );
       expect(raw[0]?.n).toBe(EXPECTED.vouchers);
 
@@ -312,16 +363,20 @@ describe("Tally import end to end", () => {
         sql`
           SELECT source_name, reason_code, reason_detail FROM import_staging
           WHERE job_id = ${jobA} AND status = 'quarantined' ORDER BY source_name
-        `
+        `,
       );
       expect(quarantined).toHaveLength(EXPECTED.quarantinedVouchers);
 
-      const unbalanced = quarantined.find((r) => r.source_name?.includes("JR/0001"));
+      const unbalanced = quarantined.find((r) =>
+        r.source_name?.includes("JR/0001"),
+      );
       expect(unbalanced?.reason_code).toBe("UNBALANCED_VOUCHER");
       expect(unbalanced?.reason_detail).toContain("Dr 100.00");
       expect(unbalanced?.reason_detail).toContain("Cr 90.00");
 
-      const unknown = quarantined.find((r) => r.source_name?.includes("JR/0002"));
+      const unknown = quarantined.find((r) =>
+        r.source_name?.includes("JR/0002"),
+      );
       expect(unknown?.reason_code).toBe("UNKNOWN_LEDGER");
       expect(unknown?.reason_detail).toContain("Ghost Ledger");
 
@@ -331,7 +386,7 @@ describe("Tally import end to end", () => {
         sql`
           SELECT COUNT(*)::int AS n FROM import_staging
           WHERE job_id = ${jobA} AND status = 'quarantined' AND reason_code IS NULL
-        `
+        `,
       );
       expect(silent[0]?.n).toBe(0);
 
@@ -343,7 +398,7 @@ describe("Tally import end to end", () => {
         sql`
           SELECT COUNT(*)::int AS n FROM import_staging
           WHERE job_id = ${jobA} AND status = 'quarantined'
-        `
+        `,
       );
       expect(remaining[0]?.n).toBe(0);
     });
@@ -364,7 +419,7 @@ describe("Tally import end to end", () => {
           FROM import_reconciliation
           WHERE job_id = ${jobA} AND kind = 'ledger closing balance'
           ORDER BY name
-        `
+        `,
       );
       expect(ledgerControls).toHaveLength(Object.keys(EXPECTED_CLOSING).length);
 
@@ -393,7 +448,7 @@ describe("Tally import end to end", () => {
           SELECT a.name, b.net_balance, b.net_balance_type, b.debit_total, b.credit_total
           FROM account_balance b JOIN account a ON a.id = b.account_id
           WHERE b.company_id = ${companyA} ORDER BY a.name
-        `
+        `,
       );
       const byName = new Map(balances.map((b) => [b.name, b]));
       expect(byName.size).toBe(EXPECTED.ledgers);
@@ -413,40 +468,51 @@ describe("Tally import end to end", () => {
         expect(balance, `missing balance row for ${ledger}`).toBeTruthy();
         const expected = new Decimal(closing).abs().toFixed(2);
         expect(balance!.net_balance, ledger).toBe(expected);
-        expect(balance!.net_balance_type, ledger).toBe(closing.startsWith("-") ? "Cr" : "Dr");
+        expect(balance!.net_balance_type, ledger).toBe(
+          closing.startsWith("-") ? "Cr" : "Dr",
+        );
         expect(
-          new Decimal(balance!.debit_total).minus(balance!.credit_total).toFixed(2),
-          ledger
+          new Decimal(balance!.debit_total)
+            .minus(balance!.credit_total)
+            .toFixed(2),
+          ledger,
         ).toBe(closing);
       }
     });
   }, 60_000);
 
   it("is idempotent: importing the same job twice inserts nothing new", async () => {
-    const attemptsBefore = await withTenantTx(appSql, companyA, OWNER, async (tx) => {
-      const [row] = await rows<{ attempts: number }>(
-        tx,
-        sql`SELECT SUM(attempts)::int AS attempts FROM import_staging WHERE job_id = ${jobA}`
-      );
-      return row?.attempts ?? 0;
-    });
+    const attemptsBefore = await withTenantTx(
+      appSql,
+      companyA,
+      OWNER,
+      async (tx) => {
+        const [row] = await rows<{ attempts: number }>(
+          tx,
+          sql`SELECT SUM(attempts)::int AS attempts FROM import_staging WHERE job_id = ${jobA}`,
+        );
+        return row?.attempts ?? 0;
+      },
+    );
 
     const second = await importJob(jobA, companyA, OWNER);
 
     // Totals are cumulative and unchanged; nothing was re-processed.
     expect(second.vouchers.committed).toBe(EXPECTED.committedVouchers);
-    expect(second.entities.find((e) => e.entity === "account_group")?.committed).toBe(
-      EXPECTED.groups
-    );
+    expect(
+      second.entities.find((e) => e.entity === "account_group")?.committed,
+    ).toBe(EXPECTED.groups);
 
     // The only records the second run reprocesses are the two the user
     // explicitly retried; everything already committed is left untouched.
     await withTenantTx(appSql, companyA, OWNER, async (tx) => {
       const [row] = await rows<{ attempts: number }>(
         tx,
-        sql`SELECT SUM(attempts)::int AS attempts FROM import_staging WHERE job_id = ${jobA}`
+        sql`SELECT SUM(attempts)::int AS attempts FROM import_staging WHERE job_id = ${jobA}`,
       );
-      expect((row?.attempts ?? 0) - attemptsBefore).toBe(EXPECTED.quarantinedVouchers);
+      expect((row?.attempts ?? 0) - attemptsBefore).toBe(
+        EXPECTED.quarantinedVouchers,
+      );
 
       for (const [table, expected] of Object.entries(countsAfterFirstRun)) {
         expect(await count(tx, table, companyA), table).toBe(expected);
@@ -455,22 +521,32 @@ describe("Tally import end to end", () => {
   }, 120_000);
 
   it("resumes a partial import: masters first, vouchers later", async () => {
-    const masters = await stage(jobB, companyB, OTHER_OWNER, MASTER_COLLECTIONS);
+    const masters = await stage(
+      jobB,
+      companyB,
+      OTHER_OWNER,
+      MASTER_COLLECTIONS,
+    );
     expect(masters.every((m) => m.staged > 0)).toBe(true);
 
     const afterMasters = await importJob(jobB, companyB, OTHER_OWNER);
     expect(afterMasters.vouchers.committed).toBe(0);
-    expect(afterMasters.entities.find((e) => e.entity === "account")?.committed).toBe(
-      EXPECTED.ledgers
-    );
+    expect(
+      afterMasters.entities.find((e) => e.entity === "account")?.committed,
+    ).toBe(EXPECTED.ledgers);
 
-    const statusAfterMasters = await withTenantTx(appSql, companyB, OTHER_OWNER, async (tx) => {
-      const [row] = await rows<{ status: string; stage: string }>(
-        tx,
-        sql`SELECT status, stage FROM import_job WHERE id = ${jobB}`
-      );
-      return row;
-    });
+    const statusAfterMasters = await withTenantTx(
+      appSql,
+      companyB,
+      OTHER_OWNER,
+      async (tx) => {
+        const [row] = await rows<{ status: string; stage: string }>(
+          tx,
+          sql`SELECT status, stage FROM import_job WHERE id = ${jobB}`,
+        );
+        return row;
+      },
+    );
     expect(statusAfterMasters?.status).toBe("done");
     expect(statusAfterMasters?.stage).toBe("complete");
 
@@ -478,18 +554,25 @@ describe("Tally import end to end", () => {
     const finished = await importJob(jobB, companyB, OTHER_OWNER);
     expect(finished.vouchers.committed).toBe(EXPECTED.committedVouchers);
     // Masters were already committed by the first run and are not redone.
-    expect(finished.entities.find((e) => e.entity === "account")?.committed).toBe(
-      EXPECTED.ledgers
-    );
+    expect(
+      finished.entities.find((e) => e.entity === "account")?.committed,
+    ).toBe(EXPECTED.ledgers);
     for (const control of finished.controls) {
-      const expected = control.name === "control:vouchers" ? "mismatch" : "matched";
-      expect(control.status, `${control.name}: ${control.difference}`).toBe(expected);
+      const expected =
+        control.name === "control:vouchers" ? "mismatch" : "matched";
+      expect(control.status, `${control.name}: ${control.difference}`).toBe(
+        expected,
+      );
     }
 
     await withTenantTx(appSql, companyB, OTHER_OWNER, async (tx) => {
-      expect(await count(tx, "voucher", companyB)).toBe(EXPECTED.committedVouchers);
+      expect(await count(tx, "voucher", companyB)).toBe(
+        EXPECTED.committedVouchers,
+      );
       expect(await count(tx, "account", companyB)).toBe(EXPECTED.ledgers);
-      expect(await count(tx, "voucher_stock_line", companyB)).toBe(EXPECTED.stockLines);
+      expect(await count(tx, "voucher_stock_line", companyB)).toBe(
+        EXPECTED.stockLines,
+      );
     });
   }, 180_000);
 
@@ -518,13 +601,13 @@ describe("Tally import end to end", () => {
       for (const table of tables) {
         const other = await rows<{ n: number }>(
           tx,
-          sql`SELECT COUNT(*)::int AS n FROM ${sql.raw(`"${table}"`)} WHERE company_id = ${companyB}`
+          sql`SELECT COUNT(*)::int AS n FROM ${sql.raw(`"${table}"`)} WHERE company_id = ${companyB}`,
         );
         expect(other[0]?.n, `${table} leaked company B`).toBe(0);
 
         const own = await rows<{ n: number }>(
           tx,
-          sql`SELECT COUNT(*)::int AS n FROM ${sql.raw(`"${table}"`)} WHERE company_id = ${companyA}`
+          sql`SELECT COUNT(*)::int AS n FROM ${sql.raw(`"${table}"`)} WHERE company_id = ${companyA}`,
         );
         expect(own[0]?.n, `${table} hid company A`).toBeGreaterThan(0);
       }
@@ -533,7 +616,7 @@ describe("Tally import end to end", () => {
     await withTenantTx(appSql, companyB, OTHER_OWNER, async (tx) => {
       const leaked = await rows<{ n: number }>(
         tx,
-        sql`SELECT COUNT(*)::int AS n FROM account WHERE company_id = ${companyA}`
+        sql`SELECT COUNT(*)::int AS n FROM account WHERE company_id = ${companyA}`,
       );
       expect(leaked[0]?.n).toBe(0);
     });
@@ -545,14 +628,14 @@ describe("Tally import end to end", () => {
         await tx.execute(sql`
           INSERT INTO unit (company_id, name) VALUES (${companyB}, 'Smuggled Unit')
         `);
-      })
+      }),
     ).rejects.toThrow();
 
     // Staging rows of another company's job are invisible even by job id.
     await withTenantTx(appSql, companyA, OWNER, async (tx) => {
       const foreign = await rows<{ n: number }>(
         tx,
-        sql`SELECT COUNT(*)::int AS n FROM import_staging WHERE job_id = ${jobB}`
+        sql`SELECT COUNT(*)::int AS n FROM import_staging WHERE job_id = ${jobB}`,
       );
       expect(foreign[0]?.n).toBe(0);
     });

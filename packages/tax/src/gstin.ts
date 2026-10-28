@@ -49,7 +49,7 @@ export const GST_STATES: readonly GstState[] = [
 ] as const;
 
 export const GST_STATE_MAP = new Map<string, string>(
-  GST_STATES.map((s) => [s.code, s.name])
+  GST_STATES.map((s) => [s.code, s.name]),
 );
 
 export const BASE36_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -79,7 +79,9 @@ export function calculateGstinChecksum(gstin14: string): string {
     const char = clean[i]!;
     const codePoint = BASE36_CHARS.indexOf(char);
     if (codePoint === -1) {
-      throw new Error(`Invalid character '${char}' in GSTIN at position ${i + 1}`);
+      throw new Error(
+        `Invalid character '${char}' in GSTIN at position ${i + 1}`,
+      );
     }
 
     const product = codePoint * factor;
@@ -131,7 +133,8 @@ export function validateGstin(rawGstin: string): GstinValidationResult {
   if (!GSTIN_REGEX.test(gstin)) {
     return {
       valid: false,
-      reason: "Invalid GSTIN format (must be 2 digits state code + 10 alphanumeric PAN + 1 entity code + 'Z' + 1 checksum character)",
+      reason:
+        "Invalid GSTIN format (must be 2 digits state code + 10 alphanumeric PAN + 1 entity code + 'Z' + 1 checksum character)",
     };
   }
 

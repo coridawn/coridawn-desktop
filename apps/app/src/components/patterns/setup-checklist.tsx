@@ -8,8 +8,17 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@indisoftpro/ui/components/ui/popover";
-import { Progress, ProgressIndicator, ProgressTrack } from "@indisoftpro/ui/components/ui/progress";
-import { CheckCircle2Icon, CircleIcon, LockIcon, RocketIcon } from "@indisoftpro/ui/components/ui/icons";
+import {
+  Progress,
+  ProgressIndicator,
+  ProgressTrack,
+} from "@indisoftpro/ui/components/ui/progress";
+import {
+  CheckCircle2Icon,
+  CircleIcon,
+  LockIcon,
+  RocketIcon,
+} from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import Link from "next/link";
 import { useState } from "react";
@@ -26,21 +35,34 @@ function ChecklistRow({ label, done }: { label: string; done: boolean }) {
   return (
     <li className="flex items-center gap-2 rounded-sm px-2 py-1.5 text-sm">
       {done ? (
-        <CheckCircle2Icon aria-hidden="true" className="size-4 shrink-0 text-success" />
+        <CheckCircle2Icon
+          aria-hidden="true"
+          className="size-4 shrink-0 text-success"
+        />
       ) : (
-        <CircleIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+        <CircleIcon
+          aria-hidden="true"
+          className="size-4 shrink-0 text-muted-foreground"
+        />
       )}
-      <span className={cn(done && "text-muted-foreground line-through")}>{label}</span>
+      <span className={cn(done && "text-muted-foreground line-through")}>
+        {label}
+      </span>
     </li>
   );
 }
 
 function LockedRow({ label }: { label: string }) {
   return (
-    <li aria-disabled="true" className="flex items-center gap-2 rounded-sm px-2 py-1.5 text-muted-foreground text-sm">
+    <li
+      aria-disabled="true"
+      className="flex items-center gap-2 rounded-sm px-2 py-1.5 text-muted-foreground text-sm"
+    >
       <LockIcon aria-hidden="true" className="size-4 shrink-0" />
       <span>{label}</span>
-      <span className="ms-auto shrink-0 whitespace-nowrap text-muted-foreground/72 text-xs">After setup</span>
+      <span className="ms-auto shrink-0 whitespace-nowrap text-muted-foreground/72 text-xs">
+        After setup
+      </span>
     </li>
   );
 }
@@ -93,7 +115,9 @@ export function SetupChecklist() {
               </ProgressTrack>
             </Progress>
             <PopoverDescription className="text-muted-foreground text-xs">
-              {allDone ? "Your books are set up." : `${remaining} steps left to finish setup.`}
+              {allDone
+                ? "Your books are set up."
+                : `${remaining} steps left to finish setup.`}
             </PopoverDescription>
           </div>
 
@@ -104,13 +128,19 @@ export function SetupChecklist() {
               </h3>
               <ul>
                 {checklist.map((step) => (
-                  <ChecklistRow done={step.done} key={step.label} label={step.label} />
+                  <ChecklistRow
+                    done={step.done}
+                    key={step.label}
+                    label={step.label}
+                  />
                 ))}
               </ul>
             </section>
 
             <section>
-              <h3 className="px-2 py-1 font-semibold text-muted-foreground text-xs uppercase tracking-wide">Try more</h3>
+              <h3 className="px-2 py-1 font-semibold text-muted-foreground text-xs uppercase tracking-wide">
+                Try more
+              </h3>
               <ul>
                 {tryMore.map((item) =>
                   allDone ? (
@@ -125,7 +155,10 @@ export function SetupChecklist() {
                           size="sm"
                           variant="ghost"
                         >
-                          <RocketIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+                          <RocketIcon
+                            aria-hidden="true"
+                            className="size-4 shrink-0 text-muted-foreground"
+                          />
                           {item.label}
                         </Button>
                       ) : (
@@ -134,7 +167,10 @@ export function SetupChecklist() {
                           href={item.href}
                           onClick={() => setOpen(false)}
                         >
-                          <RocketIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+                          <RocketIcon
+                            aria-hidden="true"
+                            className="size-4 shrink-0 text-muted-foreground"
+                          />
                           {item.label}
                         </Link>
                       )}
@@ -149,7 +185,9 @@ export function SetupChecklist() {
 
           <div className="flex items-center justify-between gap-2 border-t px-4 py-2">
             <span className="text-muted-foreground text-xs">
-              {allDone ? "All steps complete" : `${remaining} of ${total} steps open`}
+              {allDone
+                ? "All steps complete"
+                : `${remaining} of ${total} steps open`}
             </span>
             <Button onClick={skipAll} size="xs" variant="ghost">
               Skip all

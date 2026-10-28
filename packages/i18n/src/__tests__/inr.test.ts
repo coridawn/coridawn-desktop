@@ -1,6 +1,13 @@
 import Decimal from "decimal.js";
 import { describe, expect, it } from "vitest";
-import { createTranslator, formatINR, formatINRCompact, getMessages, groupIndian, isLocale } from "../index";
+import {
+  createTranslator,
+  formatINR,
+  formatINRCompact,
+  getMessages,
+  groupIndian,
+  isLocale,
+} from "../index";
 
 describe("groupIndian", () => {
   it.each([
@@ -14,7 +21,8 @@ describe("groupIndian", () => {
     ["123456789012", "1,23,45,67,89,012"],
   ])("%s -> %s", (input, out) => expect(groupIndian(input)).toBe(out));
 
-  it("rejects non-digits", () => expect(() => groupIndian("12a")).toThrow(TypeError));
+  it("rejects non-digits", () =>
+    expect(() => groupIndian("12a")).toThrow(TypeError));
 });
 
 describe("formatINR", () => {
@@ -80,7 +88,11 @@ describe("i18n", () => {
 
   it("hi has every en key", () => {
     const keys = (o: object, p = ""): string[] =>
-      Object.entries(o).flatMap(([k, v]) => (typeof v === "string" ? [p + k] : keys(v as object, `${p}${k}.`)));
-    expect(keys(getMessages("hi")).sort()).toEqual(keys(getMessages("en")).sort());
+      Object.entries(o).flatMap(([k, v]) =>
+        typeof v === "string" ? [p + k] : keys(v as object, `${p}${k}.`),
+      );
+    expect(keys(getMessages("hi")).sort()).toEqual(
+      keys(getMessages("en")).sort(),
+    );
   });
 });

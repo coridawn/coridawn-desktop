@@ -29,7 +29,7 @@ export async function POST(req: Request) {
   if (file.size > MAX_FILE_SIZE) {
     return NextResponse.json(
       { error: "File exceeds maximum size limit of 50 MB" },
-      { status: 413 }
+      { status: 413 },
     );
   }
 
@@ -42,7 +42,7 @@ export async function POST(req: Request) {
         error:
           "Tally's native data folder or backup cannot be read directly. Please use the TallyPrime Bridge agent, or export to XML from Tally (Alt+E > Masters/Transactions > XML).",
       },
-      { status: 422 }
+      { status: 422 },
     );
   }
 
@@ -62,7 +62,7 @@ export async function POST(req: Request) {
         error:
           "Unsupported file format. Please upload an official Tally XML export or an Indisoftpro CSV template. For proprietary desktop formats (Busy, Vyapar, Zoho), please export to standard XML or CSV.",
       },
-      { status: 422 }
+      { status: 422 },
     );
   }
 
@@ -83,7 +83,10 @@ export async function POST(req: Request) {
       .returning();
 
     if (!job) {
-      return NextResponse.json({ error: "Failed to initialize import job" }, { status: 500 });
+      return NextResponse.json(
+        { error: "Failed to initialize import job" },
+        { status: 500 },
+      );
     }
 
     return NextResponse.json({
@@ -92,7 +95,8 @@ export async function POST(req: Request) {
       profile,
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Failed to parse import file";
+    const message =
+      err instanceof Error ? err.message : "Failed to parse import file";
     return NextResponse.json({ error: message }, { status: 422 });
   }
 }

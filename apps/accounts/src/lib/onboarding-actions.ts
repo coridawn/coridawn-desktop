@@ -10,7 +10,9 @@ const _onboardingSchema = z.object({
   legalName: z.string().min(1, "Legal name is required"),
   tradeName: z.string().optional(),
   gstin: z.string().min(15).max(15).optional(), // GSTIN validation to be implemented per official CBIC spec
-  fiscalYearStart: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date format (YYYY-MM-DD)"),
+  fiscalYearStart: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date format (YYYY-MM-DD)"),
   state: z.string().min(1, "State is required"),
   chartTemplate: z.enum(["retail", "service", "manufacturing", "trading"]),
 });
@@ -52,15 +54,13 @@ export async function completeOnboarding(data: OnboardingData) {
     .where(eq(schema.company.id, membership.companyId));
 
   // Create fiscal year
-  await db
-    .insert(schema.fiscalYear)
-    .values({
-      companyId: membership.companyId,
-      name: `FY ${data.fiscalYearStart.split("-")[0] || data.fiscalYearStart}-${parseInt(data.fiscalYearStart.split("-")[0] || "0") + 1}`,
-      startDate: data.fiscalYearStart,
-      endDate: `${parseInt(data.fiscalYearStart.split("-")[0] || "0") + 1}-03-31`,
-      isClosed: false,
-    });
+  await db.insert(schema.fiscalYear).values({
+    companyId: membership.companyId,
+    name: `FY ${data.fiscalYearStart.split("-")[0] || data.fiscalYearStart}-${parseInt(data.fiscalYearStart.split("-")[0] || "0") + 1}`,
+    startDate: data.fiscalYearStart,
+    endDate: `${parseInt(data.fiscalYearStart.split("-")[0] || "0") + 1}-03-31`,
+    isClosed: false,
+  });
 
   // Log onboarding completion to audit
   await db.insert(schema.auditLog).values({

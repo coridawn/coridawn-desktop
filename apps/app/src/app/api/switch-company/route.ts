@@ -15,15 +15,21 @@ export async function POST(request: Request) {
   const { companyId } = body;
 
   if (!companyId) {
-    return NextResponse.json({ error: "companyId is required" }, { status: 400 });
+    return NextResponse.json(
+      { error: "companyId is required" },
+      { status: 400 },
+    );
   }
 
-  const updatedSession = await setActiveCompany(session.session.token, companyId);
+  const updatedSession = await setActiveCompany(
+    session.session.token,
+    companyId,
+  );
 
   if (!updatedSession) {
     return NextResponse.json(
       { error: "Invalid company or no active membership" },
-      { status: 403 }
+      { status: 403 },
     );
   }
 

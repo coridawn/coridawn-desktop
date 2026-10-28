@@ -106,7 +106,10 @@ function dataScope(root: XmlNode): XmlNode {
  * Extracts every record of one entity from a Tally export document.
  * Unrecognised fields are preserved verbatim in each record's `raw` payload.
  */
-export function extractEntity(root: XmlNode, entity: EntityKind): ExtractedEntity {
+export function extractEntity(
+  root: XmlNode,
+  entity: EntityKind,
+): ExtractedEntity {
   const nodes = findNodes(dataScope(root), ...ROOT_TAGS[entity]);
   const records: StagedRecord[] = [];
   let debit = new Decimal(0);
@@ -125,7 +128,8 @@ export function extractEntity(root: XmlNode, entity: EntityKind): ExtractedEntit
         else credit = credit.plus(entry.amount);
       }
       stockLines += voucher.stockEntries.length;
-      for (const stock of voucher.stockEntries) stockValue = stockValue.plus(stock.amount);
+      for (const stock of voucher.stockEntries)
+        stockValue = stockValue.plus(stock.amount);
     }
   }
 
@@ -178,7 +182,9 @@ function guidOf(node: XmlNode): string | undefined {
 }
 
 function sourceKey(entity: EntityKind, name: string, guid?: string): string {
-  return guid ? `guid:${guid.toLowerCase()}` : `${entity}:${name.trim().toLowerCase()}`;
+  return guid
+    ? `guid:${guid.toLowerCase()}`
+    : `${entity}:${name.trim().toLowerCase()}`;
 }
 
 function withRaw<T extends { guid?: string }>(payload: T, node: XmlNode): T {
@@ -192,7 +198,8 @@ function mapNode(entity: EntityKind, node: XmlNode): StagedRecord | null {
   if (!name && entity === "voucher") {
     // Tally vouchers usually carry no NAME element or attribute; derive a stable
     // display name so the record is never dropped for want of a label.
-    const typeName = firstText(node, "VOUCHERTYPENAME") ?? attrs(node)["vchtype"] ?? "Journal";
+    const typeName =
+      firstText(node, "VOUCHERTYPENAME") ?? attrs(node)["vchtype"] ?? "Journal";
     const number = firstText(node, "VOUCHERNUMBER") ?? "";
     const date = firstText(node, "DATE") ?? "";
     name = `${typeName} ${number || "unnumbered"} ${date}`.trim();
@@ -242,7 +249,10 @@ function mapNode(entity: EntityKind, node: XmlNode): StagedRecord | null {
   }
   return {
     entity,
-    sourceKey: entity === "voucher" ? voucherKey(payload as VoucherRecord) : sourceKey(entity, name, guid),
+    sourceKey:
+      entity === "voucher"
+        ? voucherKey(payload as VoucherRecord)
+        : sourceKey(entity, name, guid),
     sourceGuid: guid,
     sourceName: name,
     payload,
@@ -266,7 +276,7 @@ function mapGroup(node: XmlNode, name: string): GroupRecord {
       isRevenue: isTruthyTally(firstText(node, "ISREVENUE")),
       isDeemedPositive: isTruthyTally(firstText(node, "ISDEEMEDPOSITIVE")),
     },
-    node
+    node,
   );
 }
 
@@ -280,7 +290,9 @@ function mapLedger(node: XmlNode, name: string): LedgerRecord {
       ? (partyTypeRaw as "debtor" | "creditor")
       : undefined;
 
-  const bankNode = listNodes(node, "BANKDETAILS.LIST")[0] ?? listNodes(node, "BANKALLOCATIONS.LIST")[0];
+  const bankNode =
+    listNodes(node, "BANKDETAILS.LIST")[0] ??
+    listNodes(node, "BANKALLOCATIONS.LIST")[0];
 
   return withRaw(
     {
@@ -291,24 +303,47 @@ function mapLedger(node: XmlNode, name: string): LedgerRecord {
       description: firstText(node, "DESCRIPTION", "NARRATION"),
       openingBalance: opening,
       closingBalance: closing ?? undefined,
-      gstin: firstText(node, "PARTYGSTIN", "GSTIN", "GSTREGISTRATIONNUMBER", "GSTREGNUMBER"),
+      gstin: firstText(
+        node,
+        "PARTYGSTIN",
+        "GSTIN",
+        "GSTREGISTRATIONNUMBER",
+        "GSTREGNUMBER",
+      ),
       pan: firstText(node, "INCOMETAXNUMBER", "PAN"),
-      gstRegistrationType: firstText(node, "GSTREGISTRATIONTYPE", "GSTREGISTRATIONSTATUS"),
+      gstRegistrationType: firstText(
+        node,
+        "GSTREGISTRATIONTYPE",
+        "GSTREGISTRATIONSTATUS",
+      ),
       stateName: firstText(node, "LEDSTATENAME", "STATENAME"),
       partyType,
-      billWiseEnabled: isTruthyTally(firstText(node, "ISBILLWISEON", "ISBILLWISEENABLED")),
+      billWiseEnabled: isTruthyTally(
+        firstText(node, "ISBILLWISEON", "ISBILLWISEENABLED"),
+      ),
       creditPeriodDays: toInt(firstText(node, "CREDITPERIOD", "CREDITDAYS")),
       creditLimit: parseNumber(firstText(node, "CREDITLIMIT"), 2) ?? undefined,
       addresses: allText(node, "ADDRESS"),
       email: firstText(node, "EMAIL", "EMAILID"),
       phone: firstText(node, "LEDGERPHONE", "LEDGERMOBILE", "PHONE", "MOBILE"),
-      contactPerson: firstText(node, "CONTACTNAME", "CONTACTPERSON", "LEDGERCONTACT"),
-      bankName: bankNode ? firstText(bankNode, "BANKNAME") : firstText(node, "BANKNAME"),
+      contactPerson: firstText(
+        node,
+        "CONTACTNAME",
+        "CONTACTPERSON",
+        "LEDGERCONTACT",
+      ),
+      bankName: bankNode
+        ? firstText(bankNode, "BANKNAME")
+        : firstText(node, "BANKNAME"),
       bankAccountNumber: bankNode
         ? firstText(bankNode, "ACCOUNTNUMBER", "BANKACCOUNTNUMBER")
         : firstText(node, "ACCOUNTNUMBER", "BANKACCOUNTNUMBER"),
-      bankIfsc: bankNode ? firstText(bankNode, "IFSCCODE", "IFSC") : firstText(node, "IFSCCODE", "IFSC"),
-      bankBranch: bankNode ? firstText(bankNode, "BRANCHNAME", "BRANCH") : firstText(node, "BRANCHNAME"),
+      bankIfsc: bankNode
+        ? firstText(bankNode, "IFSCCODE", "IFSC")
+        : firstText(node, "IFSCCODE", "IFSC"),
+      bankBranch: bankNode
+        ? firstText(bankNode, "BRANCHNAME", "BRANCH")
+        : firstText(node, "BRANCHNAME"),
       currencyName: firstText(node, "CURRENCYNAME", "LEDGERCURRENCY"),
       isPredefined:
         isTruthyTally(firstText(node, "ISPREDEFINED")) ||
@@ -316,11 +351,13 @@ function mapLedger(node: XmlNode, name: string): LedgerRecord {
         name.trim().toLowerCase() === "profit & loss a/c",
       openingBills: mapLedgerOpeningBills(node),
     },
-    node
+    node,
   );
 }
 
-function mapLedgerOpeningBills(node: XmlNode): BillAllocationRecord[] | undefined {
+function mapLedgerOpeningBills(
+  node: XmlNode,
+): BillAllocationRecord[] | undefined {
   const entries = listNodes(node, "BILLALLOCATIONS.LIST");
   if (entries.length === 0) return undefined;
   const bills: BillAllocationRecord[] = [];
@@ -332,7 +369,8 @@ function mapLedgerOpeningBills(node: XmlNode): BillAllocationRecord[] | undefine
       name: billName,
       type: firstText(entry, "BILLTYPE"),
       amount,
-      dueDate: parseTallyDate(firstText(entry, "DUEONDATE", "DUEDATE")) ?? undefined,
+      dueDate:
+        parseTallyDate(firstText(entry, "DUEONDATE", "DUEDATE")) ?? undefined,
       creditPeriodDays: toInt(firstText(entry, "CREDITPERIOD", "CREDITDAYS")),
     });
   }
@@ -349,13 +387,14 @@ function mapUnit(node: XmlNode, name: string): UnitRecord {
       guid: guidOf(node),
       symbol: firstText(node, "SYMBOL") ?? name,
       originalName: firstText(node, "ORIGINALNAME", "FORMALNAME"),
-      isSimple: isSimpleRaw === undefined ? !baseUnit : isTruthyTally(isSimpleRaw),
+      isSimple:
+        isSimpleRaw === undefined ? !baseUnit : isTruthyTally(isSimpleRaw),
       decimalPlaces: toInt(firstText(node, "DECIMALPLACES")) ?? 0,
       baseUnit,
       additionalUnit,
       conversion: parseNumber(firstText(node, "CONVERSION"), 6) ?? undefined,
     },
-    node
+    node,
   );
 }
 
@@ -367,7 +406,7 @@ function mapStockGroup(node: XmlNode, name: string): StockGroupRecord {
       parent: parentNameOf(node),
       alias: firstText(node, "ALIAS"),
     },
-    node
+    node,
   );
 }
 
@@ -379,7 +418,7 @@ function mapStockCategory(node: XmlNode, name: string): StockCategoryRecord {
       parent: parentNameOf(node),
       alias: firstText(node, "ALIAS"),
     },
-    node
+    node,
   );
 }
 
@@ -391,7 +430,7 @@ function mapGodown(node: XmlNode, name: string): GodownRecord {
       parent: parentNameOf(node),
       alias: firstText(node, "ALIAS"),
     },
-    node
+    node,
   );
 }
 
@@ -403,7 +442,7 @@ function mapCostCentre(node: XmlNode, name: string): CostCentreRecord {
       parent: parentNameOf(node),
       alias: firstText(node, "ALIAS"),
     },
-    node
+    node,
   );
 }
 
@@ -417,7 +456,7 @@ function mapCurrency(node: XmlNode, name: string): CurrencyRecord {
       decimalPlaces: toInt(firstText(node, "DECIMALPLACES")) ?? 2,
       isBase: isTruthyTally(firstText(node, "ISBASE", "ISBASECURRENCY")),
     },
-    node
+    node,
   );
 }
 
@@ -433,10 +472,19 @@ function mapVoucherType(node: XmlNode, name: string): VoucherTypeRecord {
       isActive: !isTruthyTally(firstText(node, "ISINACTIVE", "ISDELETED")),
       numberingPrefix: prefix,
       numberingSuffix: suffix,
-      numberingStart: toInt(firstText(node, "VCHSTARTINGNUMBER", "STARTINGNUMBER", "NUMBERINGSTART")),
-      numberingPadding: toInt(firstText(node, "VCHNUMBERINGPADDING", "NUMBERINGPADDING")),
+      numberingStart: toInt(
+        firstText(
+          node,
+          "VCHSTARTINGNUMBER",
+          "STARTINGNUMBER",
+          "NUMBERINGSTART",
+        ),
+      ),
+      numberingPadding: toInt(
+        firstText(node, "VCHNUMBERINGPADDING", "NUMBERINGPADDING"),
+      ),
     },
-    node
+    node,
   );
 }
 
@@ -457,9 +505,11 @@ function mapStockItem(node: XmlNode, name: string): StockItemRecord {
   const names = allText(node, "NAME");
   const alias = names.length > 1 ? names[1] : firstText(node, "ALIAS");
 
-  const openingQuantity = parseNumber(firstText(node, "OPENINGBALANCE"), 4) ?? "0.0000";
+  const openingQuantity =
+    parseNumber(firstText(node, "OPENINGBALANCE"), 4) ?? "0.0000";
   const openingRate = parseNumber(firstText(node, "OPENINGRATE"), 2) ?? "0.00";
-  const openingValue = parseNumber(firstText(node, "OPENINGVALUE"), 2) ?? "0.00";
+  const openingValue =
+    parseNumber(firstText(node, "OPENINGVALUE"), 2) ?? "0.00";
 
   return withRaw(
     {
@@ -471,28 +521,49 @@ function mapStockItem(node: XmlNode, name: string): StockItemRecord {
       description: firstText(node, "DESCRIPTION", "NARRATION"),
       baseUnit: firstText(node, "BASEUNITS"),
       altUnit: firstText(node, "ADDITIONALUNITS"),
-      altConversion: parseNumber(firstText(node, "ALTCONVERSION", "CONVERSION"), 6) ?? undefined,
-      hsnSac: findNodes(node, "HSNCODE").map((n) => n.text.trim()).find(Boolean) ?? firstText(node, "HSN", "SAC"),
-      gstRate: firstNestedRate(rateDetails) ?? firstNestedRate(gstDetails) ?? undefined,
+      altConversion:
+        parseNumber(firstText(node, "ALTCONVERSION", "CONVERSION"), 6) ??
+        undefined,
+      hsnSac:
+        findNodes(node, "HSNCODE")
+          .map((n) => n.text.trim())
+          .find(Boolean) ?? firstText(node, "HSN", "SAC"),
+      gstRate:
+        firstNestedRate(rateDetails) ??
+        firstNestedRate(gstDetails) ??
+        undefined,
       gstSupplyType: firstText(node, "GSTSUPPLYTYPE", "TAXABILITY"),
       mrp: parseNumber(firstText(node, "MRP"), 2) ?? undefined,
-      reorderLevel: parseNumber(firstText(node, "REORDERLEVEL"), 4) ?? undefined,
-      minimumOrderQty: parseNumber(firstText(node, "MINIMUMORDERQTY", "MINORDERQTY"), 4) ?? undefined,
+      reorderLevel:
+        parseNumber(firstText(node, "REORDERLEVEL"), 4) ?? undefined,
+      minimumOrderQty:
+        parseNumber(firstText(node, "MINIMUMORDERQTY", "MINORDERQTY"), 4) ??
+        undefined,
       openingQuantity,
       openingRate,
       openingValue,
-      isBatchWise: isTruthyTally(firstText(node, "ISBATCHWISEON", "ISBATCHWISE")),
-      isSerialWise: isTruthyTally(firstText(node, "ISSERIALNUMBERWISE", "ISSERIALWISE")),
-      standardCost: parseNumber(firstText(node, "STANDARDCOST"), 2) ?? undefined,
-      standardSellingPrice: parseNumber(firstText(node, "STANDARDSELLINGPRICE"), 2) ?? undefined,
+      isBatchWise: isTruthyTally(
+        firstText(node, "ISBATCHWISEON", "ISBATCHWISE"),
+      ),
+      isSerialWise: isTruthyTally(
+        firstText(node, "ISSERIALNUMBERWISE", "ISSERIALWISE"),
+      ),
+      standardCost:
+        parseNumber(firstText(node, "STANDARDCOST"), 2) ?? undefined,
+      standardSellingPrice:
+        parseNumber(firstText(node, "STANDARDSELLINGPRICE"), 2) ?? undefined,
       openings: mapStockOpenings(node),
     },
-    node
+    node,
   );
 }
 
 function mapStockOpenings(node: XmlNode): StockItemRecord["openings"] {
-  const batches = listNodes(node, "BATCHALLOCATIONS.LIST", "OPENINGBALANCE.LIST");
+  const batches = listNodes(
+    node,
+    "BATCHALLOCATIONS.LIST",
+    "OPENINGBALANCE.LIST",
+  );
   const openings: NonNullable<StockItemRecord["openings"]> = [];
   for (const batch of batches) {
     const quantity =
@@ -500,7 +571,8 @@ function mapStockOpenings(node: XmlNode): StockItemRecord["openings"] {
       parseQuantity(firstText(batch, "ACTUALQTY"))?.quantity ??
       "0.0000";
     if (Number(quantity) === 0) continue;
-    const rate = parseNumber(firstText(batch, "OPENINGRATE", "RATE"), 2) ?? "0.00";
+    const rate =
+      parseNumber(firstText(batch, "OPENINGRATE", "RATE"), 2) ?? "0.00";
     const value =
       parseNumber(firstText(batch, "OPENINGVALUE", "AMOUNT"), 2) ??
       (Number(quantity) * Number(rate)).toFixed(2);
@@ -511,7 +583,8 @@ function mapStockOpenings(node: XmlNode): StockItemRecord["openings"] {
       quantity,
       rate,
       value,
-      manufacturingDate: parseTallyDate(firstText(batch, "MANUFACTURINGDATE")) ?? undefined,
+      manufacturingDate:
+        parseTallyDate(firstText(batch, "MANUFACTURINGDATE")) ?? undefined,
       expiryDate: parseTallyDate(firstText(batch, "EXPIRYDATE")) ?? undefined,
     });
   }
@@ -519,20 +592,27 @@ function mapStockOpenings(node: XmlNode): StockItemRecord["openings"] {
 }
 
 function mapPriceList(node: XmlNode, name: string): PriceListRecord {
-  const lines = listNodes(node, "PRICELIST.LIST", "RATEDETAILS.LIST", "ITEMRATE.LIST").map((line) => ({
+  const lines = listNodes(
+    node,
+    "PRICELIST.LIST",
+    "RATEDETAILS.LIST",
+    "ITEMRATE.LIST",
+  ).map((line) => ({
     item: firstText(line, "STOCKITEMNAME", "ITEM", "NAME") ?? "",
     rate: parseNumber(firstText(line, "RATE"), 2) ?? "0.00",
     discountPercent: parseNumber(firstText(line, "DISCOUNT"), 2) ?? undefined,
-    applicableFrom: parseTallyDate(firstText(line, "DATE", "APPLICABLEFROM")) ?? undefined,
+    applicableFrom:
+      parseTallyDate(firstText(line, "DATE", "APPLICABLEFROM")) ?? undefined,
   }));
   return withRaw(
     {
       name,
       guid: guidOf(node),
-      applicableFrom: parseTallyDate(firstText(node, "DATE", "APPLICABLEFROM")) ?? undefined,
+      applicableFrom:
+        parseTallyDate(firstText(node, "DATE", "APPLICABLEFROM")) ?? undefined,
       lines: lines.filter((l) => l.item !== ""),
     },
-    node
+    node,
   );
 }
 
@@ -548,15 +628,22 @@ function mapBillAllocations(node: XmlNode): BillAllocationRecord[] | undefined {
       name: billName,
       type: firstText(entry, "BILLTYPE"),
       amount,
-      dueDate: parseTallyDate(firstText(entry, "DUEONDATE", "DUEDATE")) ?? undefined,
+      dueDate:
+        parseTallyDate(firstText(entry, "DUEONDATE", "DUEDATE")) ?? undefined,
       creditPeriodDays: toInt(firstText(entry, "CREDITPERIOD", "CREDITDAYS")),
     });
   }
   return bills.length > 0 ? bills : undefined;
 }
 
-function mapCostCentres(node: XmlNode): CostCentreAllocationRecord[] | undefined {
-  const entries = listNodes(node, "COSTCENTREALLOCATIONS.LIST", "CATEGORYALLOCATIONS.LIST");
+function mapCostCentres(
+  node: XmlNode,
+): CostCentreAllocationRecord[] | undefined {
+  const entries = listNodes(
+    node,
+    "COSTCENTREALLOCATIONS.LIST",
+    "CATEGORYALLOCATIONS.LIST",
+  );
   if (entries.length === 0) return undefined;
   const allocations: CostCentreAllocationRecord[] = [];
   for (const entry of entries) {
@@ -597,7 +684,11 @@ function mapStockEntry(node: XmlNode): StockEntryRecord[] {
   const quantityRaw = parseQuantity(firstText(node, "ACTUALQTY"));
   const billedRaw = parseQuantity(firstText(node, "BILLEDQTY"));
   const discount = parseNumber(firstText(node, "DISCOUNT"), 2) ?? undefined;
-  const hsn = firstText(node, "HSNCODE", "GSTHSNCODE") ?? findNodes(node, "HSNCODE").map((n) => n.text.trim()).find(Boolean);
+  const hsn =
+    firstText(node, "HSNCODE", "GSTHSNCODE") ??
+    findNodes(node, "HSNCODE")
+      .map((n) => n.text.trim())
+      .find(Boolean);
   const gstRate =
     parseNumber(firstText(node, "GSTRATE"), 2) ??
     firstNestedRate(listNodes(node, "RATEDETAILS.LIST", "GSTDETAILS.LIST")) ??
@@ -610,11 +701,16 @@ function mapStockEntry(node: XmlNode): StockEntryRecord[] {
     allocations.push({
       ledger,
       amount: new Decimal(lineAmount).abs().toFixed(2),
-      isDeemedPositive: isTruthyTally(firstText(allocation, "ISDEEMEDPOSITIVE")),
+      isDeemedPositive: isTruthyTally(
+        firstText(allocation, "ISDEEMEDPOSITIVE"),
+      ),
     });
   }
 
-  const base: Omit<StockEntryRecord, "godown" | "batch" | "serial" | "quantity" | "billedQuantity"> = {
+  const base: Omit<
+    StockEntryRecord,
+    "godown" | "batch" | "serial" | "quantity" | "billedQuantity"
+  > = {
     item,
     unit: quantityRaw?.unit ?? billedRaw?.unit,
     rate,
@@ -633,7 +729,8 @@ function mapStockEntry(node: XmlNode): StockEntryRecord[] {
       {
         ...base,
         quantity: quantityRaw?.quantity ?? "0.0000",
-        billedQuantity: billedRaw?.quantity ?? quantityRaw?.quantity ?? "0.0000",
+        billedQuantity:
+          billedRaw?.quantity ?? quantityRaw?.quantity ?? "0.0000",
       },
     ];
   }
@@ -641,7 +738,9 @@ function mapStockEntry(node: XmlNode): StockEntryRecord[] {
   return batches.map((batch) => ({
     ...base,
     quantity:
-      parseQuantity(firstText(batch, "ACTUALQTY"))?.quantity ?? quantityRaw?.quantity ?? "0.0000",
+      parseQuantity(firstText(batch, "ACTUALQTY"))?.quantity ??
+      quantityRaw?.quantity ??
+      "0.0000",
     billedQuantity:
       parseQuantity(firstText(batch, "BILLEDQTY"))?.quantity ??
       billedRaw?.quantity ??
@@ -651,19 +750,31 @@ function mapStockEntry(node: XmlNode): StockEntryRecord[] {
     batch: firstText(batch, "BATCHNAME", "BATCH"),
     serial: firstText(batch, "SERIALNUMBER", "SERIAL"),
     rate: parseRate(firstText(batch, "RATE")) ?? base.rate,
-    amount: new Decimal(parseNumber(firstText(batch, "AMOUNT"), 2) ?? base.amount).abs().toFixed(2),
+    amount: new Decimal(
+      parseNumber(firstText(batch, "AMOUNT"), 2) ?? base.amount,
+    )
+      .abs()
+      .toFixed(2),
   }));
 }
 
 function mapVoucher(node: XmlNode, name: string): VoucherRecord {
   const typeName =
-    firstText(node, "VOUCHERTYPENAME", "VOUCHERTYPE") ?? attrs(node)["vchtype"] ?? "Journal";
-  const ledgerEntries = listNodes(node, "LEDGERENTRIES.LIST", "ALLLEDGERENTRIES.LIST")
+    firstText(node, "VOUCHERTYPENAME", "VOUCHERTYPE") ??
+    attrs(node)["vchtype"] ??
+    "Journal";
+  const ledgerEntries = listNodes(
+    node,
+    "LEDGERENTRIES.LIST",
+    "ALLLEDGERENTRIES.LIST",
+  )
     .map(mapLedgerEntry)
     .filter((entry): entry is LedgerEntryRecord => entry !== null);
-  const stockEntries = listNodes(node, "ALLINVENTORYENTRIES.LIST", "INVENTORYALLOCATIONS.LIST").flatMap(
-    mapStockEntry
-  );
+  const stockEntries = listNodes(
+    node,
+    "ALLINVENTORYENTRIES.LIST",
+    "INVENTORYALLOCATIONS.LIST",
+  ).flatMap(mapStockEntry);
   const taxDetails: TaxDetailRecord[] = [];
   for (const detail of listNodes(node, "GST.LIST", "TAXDETAILS.LIST")) {
     const rawAmount = parseNumber(firstText(detail, "AMOUNT"), 2);
@@ -672,7 +783,9 @@ function mapVoucher(node: XmlNode, name: string): VoucherRecord {
       ledgerName: firstText(detail, "LEDGERNAME", "NAME") ?? "",
       taxType: firstText(detail, "TAXTYPE"),
       rate: parseNumber(firstText(detail, "RATE", "GSTRATE"), 2) ?? undefined,
-      taxableValue: new Decimal(parseNumber(firstText(detail, "TAXABLEVALUE"), 2) ?? "0.00")
+      taxableValue: new Decimal(
+        parseNumber(firstText(detail, "TAXABLEVALUE"), 2) ?? "0.00",
+      )
         .abs()
         .toFixed(2),
       amount: new Decimal(rawAmount).abs().toFixed(2),
@@ -691,18 +804,26 @@ function mapVoucher(node: XmlNode, name: string): VoucherRecord {
       guid: guidOf(node),
       typeName,
       subtype: firstText(node, "VOUCHERSUBTYPE"),
-      number: firstText(node, "VOUCHERNUMBER") ?? attrs(node)["vouchernumber"] ?? "",
-      date: parseTallyDate(firstText(node, "DATE") ?? attrs(node)["date"]) ?? "",
-      effectiveDate: parseTallyDate(firstText(node, "EFFECTIVEDATE")) ?? undefined,
+      number:
+        firstText(node, "VOUCHERNUMBER") ?? attrs(node)["vouchernumber"] ?? "",
+      date:
+        parseTallyDate(firstText(node, "DATE") ?? attrs(node)["date"]) ?? "",
+      effectiveDate:
+        parseTallyDate(firstText(node, "EFFECTIVEDATE")) ?? undefined,
       narration: firstText(node, "NARRATION"),
-      partyName: firstText(node, "PARTYLEDGERNAME") ?? attrs(node)["partyledgername"],
+      partyName:
+        firstText(node, "PARTYLEDGERNAME") ?? attrs(node)["partyledgername"],
       partyGstin: firstText(node, "PARTYGSTIN"),
       placeOfSupply: firstText(node, "PLACEOFSUPPLY", "PLACEOFSUPPLYNAME"),
       reference: firstText(node, "REFERENCE", "REFERENCENO", "VCHREFERENCE"),
-      referenceDate: parseTallyDate(firstText(node, "REFERENCEDATE")) ?? undefined,
-      roundOff: parseNumber(firstText(node, "ROUNDOFF", "ROUNDINGOFF"), 2) ?? undefined,
+      referenceDate:
+        parseTallyDate(firstText(node, "REFERENCEDATE")) ?? undefined,
+      roundOff:
+        parseNumber(firstText(node, "ROUNDOFF", "ROUNDINGOFF"), 2) ?? undefined,
       isInvoice: isTruthyTally(firstText(node, "ISINVOICE")),
-      isCancelled: isTruthyTally(firstText(node, "ISCANCELLED")) || attrs(node)["action"]?.toLowerCase() === "cancel",
+      isCancelled:
+        isTruthyTally(firstText(node, "ISCANCELLED")) ||
+        attrs(node)["action"]?.toLowerCase() === "cancel",
       isOptional: isTruthyTally(firstText(node, "ISOPTIONAL")),
       isPostDated: isTruthyTally(firstText(node, "ISPOSTDATED")),
       totalAmount: totalDebit,
@@ -710,7 +831,7 @@ function mapVoucher(node: XmlNode, name: string): VoucherRecord {
       stockEntries,
       taxDetails,
     },
-    node
+    node,
   );
 }
 

@@ -3,9 +3,11 @@
 You are the sole engineer and accounting-rules researcher for Indisoftpro, an AI-first accounting app for Indian small businesses (Tally/Vyapar/Busy alternative). Work autonomously: plan, build, test, fix, commit. Ask me only when blocked by a missing secret or an ambiguous statutory rule.
 
 ## Stack
+
 - pnpm Turborepo; apps/accounts and apps/app on separate subdomains; Next.js App Router, TS strict; Tailwind v4; Base UI via the coss registry (npx shadcn@latest add @coss/...), restyled with our tokens to match docs/posthog-ui-spec.md; Kumo only for gaps; Drizzle + postgres.js; Supabase Postgres with RLS and an app role without BYPASSRLS; Better Auth; QStash; Resend; Vercel AI SDK + Gemini behind AiProvider; Cashfree Subscriptions.
 
 ## Rules
+
 - One phase per branch; small commits; never push; never touch production or print secrets (env NAMES only); no real customer data in prompts.
 - Money: numeric(18,2) and decimal strings with decimal.js. No floats.
 - Voucher writes only through packages/kernel. AI creates DRAFTS and suggestions only.

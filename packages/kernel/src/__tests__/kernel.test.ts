@@ -9,8 +9,16 @@ describe("Accounting Kernel", () => {
       voucherType: "journal",
       date: "2026-04-01",
       lines: [
-        { accountId: "123e4567-e89b-12d3-a456-426614174001", debit: "1000.50", credit: "0.00" },
-        { accountId: "123e4567-e89b-12d3-a456-426614174002", debit: "0.00", credit: "1000.50" },
+        {
+          accountId: "123e4567-e89b-12d3-a456-426614174001",
+          debit: "1000.50",
+          credit: "0.00",
+        },
+        {
+          accountId: "123e4567-e89b-12d3-a456-426614174002",
+          debit: "0.00",
+          credit: "1000.50",
+        },
       ],
     });
 
@@ -28,8 +36,16 @@ describe("Accounting Kernel", () => {
       voucherType: "journal",
       date: "2026-04-01",
       lines: [
-        { accountId: "123e4567-e89b-12d3-a456-426614174001", debit: "1000.00", credit: "0.00" },
-        { accountId: "123e4567-e89b-12d3-a456-426614174002", debit: "0.00", credit: "900.00" },
+        {
+          accountId: "123e4567-e89b-12d3-a456-426614174001",
+          debit: "1000.00",
+          credit: "0.00",
+        },
+        {
+          accountId: "123e4567-e89b-12d3-a456-426614174002",
+          debit: "0.00",
+          credit: "900.00",
+        },
       ],
     });
 
@@ -46,7 +62,11 @@ describe("Accounting Kernel", () => {
       voucherType: "journal",
       date: "invalid-date",
       lines: [
-        { accountId: "123e4567-e89b-12d3-a456-426614174001", debit: "100.00", credit: "0.00" },
+        {
+          accountId: "123e4567-e89b-12d3-a456-426614174001",
+          debit: "100.00",
+          credit: "0.00",
+        },
       ],
     };
 

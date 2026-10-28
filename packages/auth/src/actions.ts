@@ -18,11 +18,14 @@ export async function defineAction<T extends z.ZodTypeAny>({
   requireSession?: boolean;
   requireActiveMembership?: boolean;
   requireRole?: "owner" | "admin" | "member" | "viewer";
-  handler: (data: z.infer<T>, context: {
-    session: any;
-    membership: any;
-    companyId: string;
-  }) => Promise<any>;
+  handler: (
+    data: z.infer<T>,
+    context: {
+      session: any;
+      membership: any;
+      companyId: string;
+    },
+  ) => Promise<any>;
 }) {
   return async (data: z.infer<T>, headersFn: () => Promise<Headers>) => {
     // Validate input

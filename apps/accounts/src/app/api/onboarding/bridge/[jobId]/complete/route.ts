@@ -13,7 +13,7 @@ const completeSchema = z.object({
         entity: z.string().max(80),
         bytes: z.number().int().min(0).optional(),
         error: z.string().max(500).optional(),
-      })
+      }),
     )
     .max(200)
     .optional(),
@@ -43,12 +43,18 @@ export async function POST(req: Request, { params }: RouteParams) {
 
   const authHeader = req.headers.get("authorization");
   if (!authHeader?.startsWith("Bearer ")) {
-    return NextResponse.json({ error: "Missing authorization" }, { status: 401 });
+    return NextResponse.json(
+      { error: "Missing authorization" },
+      { status: 401 },
+    );
   }
 
   const job = await resolveJobByToken(jobId, authHeader.slice(7));
   if (!job) {
-    return NextResponse.json({ error: "Job not found or invalid token" }, { status: 403 });
+    return NextResponse.json(
+      { error: "Job not found or invalid token" },
+      { status: 403 },
+    );
   }
 
   let body: unknown;
@@ -60,7 +66,10 @@ export async function POST(req: Request, { params }: RouteParams) {
 
   const parsed = completeSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid completion payload" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid completion payload" },
+      { status: 400 },
+    );
   }
 
   const data = parsed.data;
@@ -99,7 +108,9 @@ export async function POST(req: Request, { params }: RouteParams) {
   return NextResponse.json({
     success: true,
     stage: "ready_to_import",
-    entityCounts: Object.fromEntries(staged.map((r) => [r.entity, Number(r.records)])),
+    entityCounts: Object.fromEntries(
+      staged.map((r) => [r.entity, Number(r.records)]),
+    ),
     failures: failed,
   });
 }

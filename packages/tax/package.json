@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "description": "Indian tax rules (GST/TDS). Every rate/section must cite an official source or be UNRESOLVED in docs/ca-signoff.md.",
-  "exports": { ".": "./src/index.ts" },
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",

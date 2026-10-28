@@ -4,7 +4,11 @@ import { notFound } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { auth } from "@indisoftpro/auth";
 import { createDb, createSql, schema, withUserTx } from "@indisoftpro/db";
-import { ENTITY_LABELS, REASON_MESSAGES, getImportSummary } from "@indisoftpro/kernel";
+import {
+  ENTITY_LABELS,
+  REASON_MESSAGES,
+  getImportSummary,
+} from "@indisoftpro/kernel";
 import { BoxesIcon } from "@indisoftpro/ui/components/ui/icons";
 import { EmptyScene } from "@/components/patterns/empty-scene";
 import { ImportCentreView } from "./import-centre-view";
@@ -12,7 +16,11 @@ import { ImportCentreView } from "./import-centre-view";
 export const metadata: Metadata = { title: "Tally import" };
 export const dynamic = "force-dynamic";
 
-export default async function ImportCentrePage({ params }: { params: Promise<{ jobId: string }> }) {
+export default async function ImportCentrePage({
+  params,
+}: {
+  params: Promise<{ jobId: string }>;
+}) {
   const { jobId } = await params;
 
   const session = await auth.api.getSession({ headers: await headers() });
@@ -32,7 +40,12 @@ export default async function ImportCentrePage({ params }: { params: Promise<{ j
   const [job] = await db
     .select()
     .from(schema.importJob)
-    .where(and(eq(schema.importJob.id, jobId), eq(schema.importJob.userId, session.user.id)))
+    .where(
+      and(
+        eq(schema.importJob.id, jobId),
+        eq(schema.importJob.userId, session.user.id),
+      ),
+    )
     .limit(1);
 
   if (!job) notFound();
@@ -50,13 +63,16 @@ export default async function ImportCentrePage({ params }: { params: Promise<{ j
   }
 
   const [membership] = await db
-    .select({ role: schema.membership.role, isActive: schema.membership.isActive })
+    .select({
+      role: schema.membership.role,
+      isActive: schema.membership.isActive,
+    })
     .from(schema.membership)
     .where(
       and(
         eq(schema.membership.companyId, job.companyId),
-        eq(schema.membership.userId, session.user.id)
-      )
+        eq(schema.membership.userId, session.user.id),
+      ),
     )
     .limit(1);
 
@@ -73,13 +89,18 @@ export default async function ImportCentrePage({ params }: { params: Promise<{ j
   }
 
   const [company] = await db
-    .select({ legalName: schema.company.legalName, tradeName: schema.company.tradeName })
+    .select({
+      legalName: schema.company.legalName,
+      tradeName: schema.company.tradeName,
+    })
     .from(schema.company)
     .where(eq(schema.company.id, job.companyId))
     .limit(1);
 
   const sqlClient = createSql();
-  const summary = await withUserTx(sqlClient, session.user.id, (tx) => getImportSummary(tx, jobId));
+  const summary = await withUserTx(sqlClient, session.user.id, (tx) =>
+    getImportSummary(tx, jobId),
+  );
 
   return (
     <ImportCentreView

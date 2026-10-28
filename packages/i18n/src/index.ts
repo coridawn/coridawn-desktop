@@ -8,7 +8,9 @@ export const defaultLocale: Locale = "en";
 const dictionaries: Record<Locale, Messages> = { en, hi };
 
 export function isLocale(value: unknown): value is Locale {
-  return typeof value === "string" && (locales as readonly string[]).includes(value);
+  return (
+    typeof value === "string" && (locales as readonly string[]).includes(value)
+  );
 }
 
 export function getMessages(locale: Locale): Messages {
@@ -16,7 +18,9 @@ export function getMessages(locale: Locale): Messages {
 }
 
 type Leaves<T, P extends string = ""> = {
-  [K in keyof T & string]: T[K] extends string ? `${P}${K}` : Leaves<T[K], `${P}${K}.`>;
+  [K in keyof T & string]: T[K] extends string
+    ? `${P}${K}`
+    : Leaves<T[K], `${P}${K}.`>;
 }[keyof T & string];
 export type MessageKey = Leaves<Messages>;
 

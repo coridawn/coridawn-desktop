@@ -22,7 +22,9 @@ await page.goto("http://localhost:3000/reports", { waitUntil: "networkidle" });
 await page.getByRole("checkbox", { name: "Select Day book" }).click();
 await page.getByRole("button", { name: "AI assistant" }).click();
 await page.screenshot({ path: `${out}/reports-selection-ai.png` });
-await page.goto("http://localhost:3000/dashboard", { waitUntil: "networkidle" });
+await page.goto("http://localhost:3000/dashboard", {
+  waitUntil: "networkidle",
+});
 await page.waitForTimeout(1500);
 await page.getByRole("button", { name: "Quick start" }).click();
 await page.getByText("Set up your books").waitFor();

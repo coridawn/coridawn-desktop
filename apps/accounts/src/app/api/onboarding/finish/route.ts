@@ -20,13 +20,21 @@ const finishSchema = z.object({
   pan: z.string().optional(),
   email: z.string().email().optional().or(z.literal("")),
   phone: z.string().optional(),
-  fyStart: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date (YYYY-MM-DD)").default("2026-04-01"),
-  booksBeginDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date (YYYY-MM-DD)").default("2026-04-01"),
+  fyStart: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date (YYYY-MM-DD)")
+    .default("2026-04-01"),
+  booksBeginDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date (YYYY-MM-DD)")
+    .default("2026-04-01"),
   currency: z.string().default("INR"),
   numberFormat: z.enum(["indian", "international"]).default("indian"),
   logoUrl: z.string().optional(),
   logoSeed: z.string().optional(),
-  importSource: z.enum(["fresh", "tally_bridge", "tally_xml", "csv"]).default("fresh"),
+  importSource: z
+    .enum(["fresh", "tally_bridge", "tally_xml", "csv"])
+    .default("fresh"),
   importJobId: z.string().uuid().optional(),
 });
 
@@ -39,7 +47,7 @@ export async function POST(req: Request) {
   if (!session?.user) {
     return NextResponse.json(
       { error: "Unauthorized", code: "UNAUTHORIZED", requestId },
-      { status: 401 }
+      { status: 401 },
     );
   }
 
@@ -49,7 +57,7 @@ export async function POST(req: Request) {
   } catch {
     return NextResponse.json(
       { error: "Invalid JSON body", code: "BAD_REQUEST", requestId },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
@@ -62,7 +70,7 @@ export async function POST(req: Request) {
         details: parsed.error.format(),
         requestId,
       },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
@@ -96,7 +104,7 @@ export async function POST(req: Request) {
           code: "INVALID_GSTIN",
           requestId,
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
     // Check state code consistency
@@ -107,7 +115,7 @@ export async function POST(req: Request) {
           code: "GSTIN_STATE_MISMATCH",
           requestId,
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
     if (!derivedPan) {
@@ -122,7 +130,7 @@ export async function POST(req: Request) {
     const message = err instanceof Error ? err.message : "Plan limit reached";
     return NextResponse.json(
       { error: message, code: "ENTITLEMENT_LIMIT_EXCEEDED", requestId },
-      { status: 403 }
+      { status: 403 },
     );
   }
 
@@ -156,7 +164,8 @@ export async function POST(req: Request) {
           booksBeginDate: data.booksBeginDate,
           logoUrl: data.logoUrl || null,
           logoSeed: data.logoSeed || null,
-          importSource: data.importSource === "fresh" ? null : data.importSource,
+          importSource:
+            data.importSource === "fresh" ? null : data.importSource,
         })
         .returning();
 
@@ -247,14 +256,15 @@ export async function POST(req: Request) {
 
     return NextResponse.json(responsePayload);
   } catch (err: unknown) {
-    const errorMsg = err instanceof Error ? err.message : "Failed to create company";
+    const errorMsg =
+      err instanceof Error ? err.message : "Failed to create company";
     return NextResponse.json(
       {
         error: errorMsg,
         code: "FINISH_ERROR",
         requestId,
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

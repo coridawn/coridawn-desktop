@@ -2,8 +2,14 @@ import { z } from "zod";
 
 // Environment variable validation schema
 const envSchema = z.object({
-  APP_URL: z.string().url("APP_URL must be a valid URL").default("http://localhost:3000"),
-  ACCOUNTS_URL: z.string().url("ACCOUNTS_URL must be a valid URL").default("http://localhost:3001"),
+  APP_URL: z
+    .string()
+    .url("APP_URL must be a valid URL")
+    .default("http://localhost:3000"),
+  ACCOUNTS_URL: z
+    .string()
+    .url("ACCOUNTS_URL must be a valid URL")
+    .default("http://localhost:3001"),
 });
 
 // Parse and validate environment variables
@@ -32,7 +38,10 @@ export function accountsUrl(path: string = ""): string {
 // Safe redirect: only allow relative paths or allow-listed origins
 const ALLOWED_ORIGINS = new Set([APP_URL, ACCOUNTS_URL]);
 
-export function safeRedirect(target: string | null | undefined, fallback: string): string {
+export function safeRedirect(
+  target: string | null | undefined,
+  fallback: string,
+): string {
   if (!target) {
     return fallback;
   }

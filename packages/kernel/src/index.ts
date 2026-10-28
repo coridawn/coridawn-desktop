@@ -27,9 +27,13 @@ export const createVoucherSchema = z.object({
     "credit_note",
     "debit_note",
   ]),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: "Date must be YYYY-MM-DD" }),
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, { message: "Date must be YYYY-MM-DD" }),
   narration: z.string().optional(),
-  lines: z.array(voucherLineSchema).min(2, { message: "Voucher must have at least 2 lines" }),
+  lines: z
+    .array(voucherLineSchema)
+    .min(2, { message: "Voucher must have at least 2 lines" }),
   voucherNumber: z.string().optional(),
 });
 
@@ -47,7 +51,9 @@ export interface VoucherPreviewResult {
  * Previews a voucher calculation without writing to database.
  * Enforces decimal.js precision and exact balance check.
  */
-export function previewVoucher(input: CreateVoucherInput): VoucherPreviewResult {
+export function previewVoucher(
+  input: CreateVoucherInput,
+): VoucherPreviewResult {
   const parsed = createVoucherSchema.parse(input);
   let totalDebit = new Decimal(0);
   let totalCredit = new Decimal(0);
@@ -73,15 +79,19 @@ export function previewVoucher(input: CreateVoucherInput): VoucherPreviewResult 
 /**
  * Helper to get or generate next voucher number for a company & type.
  */
-async function getNextVoucherNumber(tx: any, companyId: string, voucherType: string): Promise<string> {
+async function getNextVoucherNumber(
+  tx: any,
+  companyId: string,
+  voucherType: string,
+): Promise<string> {
   const seqs = await tx
     .select()
     .from(schema.numberingSequence)
     .where(
       and(
         eq(schema.numberingSequence.companyId, companyId),
-        eq(schema.numberingSequence.voucherType, voucherType)
-      )
+        eq(schema.numberingSequence.voucherType, voucherType),
+      ),
     );
 
   const seq = seqs[0];
@@ -120,7 +130,9 @@ export async function createDraftVoucher(tx: any, input: CreateVoucherInput) {
   const preview = previewVoucher(parsed);
 
   if (!preview.isBalanced) {
-    throw new Error(`Voucher is not balanced. Total Debit: ${preview.totalDebit}, Total Credit: ${preview.totalCredit}`);
+    throw new Error(
+      `Voucher is not balanced. Total Debit: ${preview.totalDebit}, Total Credit: ${preview.totalCredit}`,
+    );
   }
 
   // Check period lock
@@ -131,11 +143,15 @@ export async function createDraftVoucher(tx: any, input: CreateVoucherInput) {
 
   for (const lock of locks) {
     if (parsed.date <= lock.lockedUptoDate) {
-      throw new Error(`Transaction date ${parsed.date} falls within locked period up to ${lock.lockedUptoDate}`);
+      throw new Error(
+        `Transaction date ${parsed.date} falls within locked period up to ${lock.lockedUptoDate}`,
+      );
     }
   }
 
-  const voucherNumber = parsed.voucherNumber || (await getNextVoucherNumber(tx, parsed.companyId, parsed.voucherType));
+  const voucherNumber =
+    parsed.voucherNumber ||
+    (await getNextVoucherNumber(tx, parsed.companyId, parsed.voucherType));
 
   const [newVoucher] = await tx
     .insert(schema.voucher)
@@ -159,7 +175,10 @@ export async function createDraftVoucher(tx: any, input: CreateVoucherInput) {
     narration: line.narration,
   }));
 
-  const insertedLines = await tx.insert(schema.voucherLine).values(lineValues).returning();
+  const insertedLines = await tx
+    .insert(schema.voucherLine)
+    .values(lineValues)
+    .returning();
 
   // Audit log
   await tx.insert(schema.auditLog).values({
@@ -177,11 +196,21 @@ export async function createDraftVoucher(tx: any, input: CreateVoucherInput) {
 /**
  * Posts a draft voucher, updating account balance projections.
  */
-export async function postVoucher(tx: any, companyId: string, userId: string, voucherId: string) {
+export async function postVoucher(
+  tx: any,
+  companyId: string,
+  userId: string,
+  voucherId: string,
+) {
   const [v] = await tx
     .select()
     .from(schema.voucher)
-    .where(and(eq(schema.voucher.id, voucherId), eq(schema.voucher.companyId, companyId)));
+    .where(
+      and(
+        eq(schema.voucher.id, voucherId),
+        eq(schema.voucher.companyId, companyId),
+      ),
+    );
 
   if (!v) {
     throw new Error("Voucher not found");
@@ -226,13 +255,17 @@ export async function postVoucher(tx: any, companyId: string, userId: string, vo
       .where(
         and(
           eq(schema.accountBalance.companyId, companyId),
-          eq(schema.accountBalance.accountId, line.accountId)
-        )
+          eq(schema.accountBalance.accountId, line.accountId),
+        ),
       );
 
     if (existingBal) {
-      const newDebitTotal = new Decimal(existingBal.debitTotal).plus(debitDelta);
-      const newCreditTotal = new Decimal(existingBal.creditTotal).plus(creditDelta);
+      const newDebitTotal = new Decimal(existingBal.debitTotal).plus(
+        debitDelta,
+      );
+      const newCreditTotal = new Decimal(existingBal.creditTotal).plus(
+        creditDelta,
+      );
       let net = newDebitTotal.minus(newCreditTotal);
       let netType = "Dr";
       if (net.isNegative()) {
@@ -252,8 +285,8 @@ export async function postVoucher(tx: any, companyId: string, userId: string, vo
         .where(
           and(
             eq(schema.accountBalance.companyId, companyId),
-            eq(schema.accountBalance.accountId, line.accountId)
-          )
+            eq(schema.accountBalance.accountId, line.accountId),
+          ),
         );
     } else {
       let net = debitDelta.minus(creditDelta);
@@ -295,15 +328,21 @@ export async function reverseVoucher(
   companyId: string,
   userId: string,
   voucherId: string,
-  narration?: string
+  narration?: string,
 ) {
   const [v] = await tx
     .select()
     .from(schema.voucher)
-    .where(and(eq(schema.voucher.id, voucherId), eq(schema.voucher.companyId, companyId)));
+    .where(
+      and(
+        eq(schema.voucher.id, voucherId),
+        eq(schema.voucher.companyId, companyId),
+      ),
+    );
 
   if (!v) throw new Error("Voucher not found");
-  if (v.status !== "posted") throw new Error("Only posted vouchers can be reversed");
+  if (v.status !== "posted")
+    throw new Error("Only posted vouchers can be reversed");
 
   const lines = await tx
     .select()
@@ -338,7 +377,10 @@ export async function reverseVoucher(
     narration: `Reversal line for ${line.id}`,
   }));
 
-  const revLines = await tx.insert(schema.voucherLine).values(revLinesData).returning();
+  const revLines = await tx
+    .insert(schema.voucherLine)
+    .values(revLinesData)
+    .returning();
 
   // Update original voucher status to reversed
   await tx
@@ -357,13 +399,17 @@ export async function reverseVoucher(
       .where(
         and(
           eq(schema.accountBalance.companyId, companyId),
-          eq(schema.accountBalance.accountId, line.accountId)
-        )
+          eq(schema.accountBalance.accountId, line.accountId),
+        ),
       );
 
     if (existingBal) {
-      const newDebitTotal = new Decimal(existingBal.debitTotal).plus(debitDelta);
-      const newCreditTotal = new Decimal(existingBal.creditTotal).plus(creditDelta);
+      const newDebitTotal = new Decimal(existingBal.debitTotal).plus(
+        debitDelta,
+      );
+      const newCreditTotal = new Decimal(existingBal.creditTotal).plus(
+        creditDelta,
+      );
       let net = newDebitTotal.minus(newCreditTotal);
       let netType = "Dr";
       if (net.isNegative()) {
@@ -383,8 +429,8 @@ export async function reverseVoucher(
         .where(
           and(
             eq(schema.accountBalance.companyId, companyId),
-            eq(schema.accountBalance.accountId, line.accountId)
-          )
+            eq(schema.accountBalance.accountId, line.accountId),
+          ),
         );
     }
   }
@@ -399,7 +445,11 @@ export async function reverseVoucher(
     changes: { originalVoucherId: voucherId, reversalVoucherId: revVoucher.id },
   });
 
-  return { originalVoucherId: voucherId, reversalVoucher: revVoucher, lines: revLines };
+  return {
+    originalVoucherId: voucherId,
+    reversalVoucher: revVoucher,
+    lines: revLines,
+  };
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 

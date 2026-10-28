@@ -30,17 +30,20 @@ const ENTITIES: Record<string, string> = {
 };
 
 export function decodeXmlEntities(value: string): string {
-  return value.replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z]+);/g, (whole, entity: string) => {
-    if (entity.startsWith("#x") || entity.startsWith("#X")) {
-      const code = Number.parseInt(entity.slice(2), 16);
-      return Number.isFinite(code) ? String.fromCodePoint(code) : whole;
-    }
-    if (entity.startsWith("#")) {
-      const code = Number.parseInt(entity.slice(1), 10);
-      return Number.isFinite(code) ? String.fromCodePoint(code) : whole;
-    }
-    return ENTITIES[entity.toLowerCase()] ?? whole;
-  });
+  return value.replace(
+    /&(#x?[0-9a-fA-F]+|[a-zA-Z]+);/g,
+    (whole, entity: string) => {
+      if (entity.startsWith("#x") || entity.startsWith("#X")) {
+        const code = Number.parseInt(entity.slice(2), 16);
+        return Number.isFinite(code) ? String.fromCodePoint(code) : whole;
+      }
+      if (entity.startsWith("#")) {
+        const code = Number.parseInt(entity.slice(1), 10);
+        return Number.isFinite(code) ? String.fromCodePoint(code) : whole;
+      }
+      return ENTITIES[entity.toLowerCase()] ?? whole;
+    },
+  );
 }
 
 export class XmlParseError extends Error {
@@ -86,7 +89,8 @@ export function parseXml(source: string): XmlNode {
     }
     if (src.startsWith("<?", lt)) {
       const end = src.indexOf("?>", lt + 2);
-      if (end === -1) throw new XmlParseError("Unterminated processing instruction");
+      if (end === -1)
+        throw new XmlParseError("Unterminated processing instruction");
       i = end + 2;
       continue;
     }
@@ -108,7 +112,9 @@ export function parseXml(source: string): XmlNode {
       const top = stack.pop();
       if (!top) throw new XmlParseError(`Unexpected closing tag </${name}>`);
       if (top.name.toLowerCase() !== name) {
-        throw new XmlParseError(`Mismatched closing tag </${name}>, expected </${top.name}>`);
+        throw new XmlParseError(
+          `Mismatched closing tag </${name}>, expected </${top.name}>`,
+        );
       }
       continue;
     }
@@ -134,7 +140,8 @@ export function parseXml(source: string): XmlNode {
     if (!selfClosing) stack.push(node);
   }
 
-  if (stack.length > 0) throw new XmlParseError(`Unclosed tag <${stack[stack.length - 1]!.name}>`);
+  if (stack.length > 0)
+    throw new XmlParseError(`Unclosed tag <${stack[stack.length - 1]!.name}>`);
   if (!root) throw new XmlParseError("No root element");
   return root;
 }
@@ -159,7 +166,9 @@ function parseAttributes(source: string): Record<string, string> {
   const re = /([^\s=]+)\s*=\s*("([^"]*)"|'([^']*)')/g;
   let match: RegExpExecArray | null;
   while ((match = re.exec(source))) {
-    attrs[match[1]!.toLowerCase()] = decodeXmlEntities(match[3] ?? match[4] ?? "");
+    attrs[match[1]!.toLowerCase()] = decodeXmlEntities(
+      match[3] ?? match[4] ?? "",
+    );
   }
   return attrs;
 }
@@ -171,7 +180,10 @@ export function childNodes(node: XmlNode, ...names: string[]): XmlNode[] {
 }
 
 /** First direct child with a matching tag name. */
-export function childNode(node: XmlNode, ...names: string[]): XmlNode | undefined {
+export function childNode(
+  node: XmlNode,
+  ...names: string[]
+): XmlNode | undefined {
   const wanted = new Set(names.map((n) => n.toLowerCase()));
   return node.children.find((c) => wanted.has(c.name.toLowerCase()));
 }
@@ -217,7 +229,13 @@ export function tagList(node: XmlNode, ...names: string[]): string[] {
     }
     if (lower.endsWith(".list") && wanted.has(lower.slice(0, -5))) {
       const inline = child.text.trim();
-      if (inline) out.push(...inline.split("\n").map((t) => t.trim()).filter(Boolean));
+      if (inline)
+        out.push(
+          ...inline
+            .split("\n")
+            .map((t) => t.trim())
+            .filter(Boolean),
+        );
       for (const grand of child.children) {
         const text = grand.text.trim();
         if (text) out.push(text);

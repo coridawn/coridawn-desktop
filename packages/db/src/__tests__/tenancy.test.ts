@@ -55,12 +55,14 @@ describe("tenancy and RLS", () => {
 
     await appSql.begin(async (tx) => {
       await tx`SELECT set_config('app.company_id', ${companyId}, true)`;
-      const [cfg] = await tx`SELECT current_setting('app.company_id', true) as company_id`;
+      const [cfg] =
+        await tx`SELECT current_setting('app.company_id', true) as company_id`;
       expect(cfg?.company_id ?? null).toBe(companyId);
     });
 
     // After commit the transaction-local value is gone on the same client.
-    const [after] = await appSql`SELECT current_setting('app.company_id', true) as company_id`;
+    const [after] =
+      await appSql`SELECT current_setting('app.company_id', true) as company_id`;
     expect(after?.company_id).toBeFalsy();
   });
 
@@ -68,7 +70,10 @@ describe("tenancy and RLS", () => {
     const companyId = companyIds[0]!;
 
     await withTenantTx(appSql, companyId, userId, async (tx) => {
-      const rows = await tx.select().from(schema.company).where(eq(schema.company.id, companyId));
+      const rows = await tx
+        .select()
+        .from(schema.company)
+        .where(eq(schema.company.id, companyId));
       expect(rows).toHaveLength(1);
       expect(rows[0]?.legalName).toBe("Test Co Alpha");
     });
@@ -82,7 +87,9 @@ describe("tenancy and RLS", () => {
     await appSql.begin(async (tx) => {
       await tx`SELECT set_config('app.company_id', ${myCompany}, true)`;
       await tx`SELECT set_config('app.user_id', ${userId}, true)`;
-      const rows = await tx<{ legal_name: string }[]>`SELECT * FROM company WHERE id = ${myCompany}`;
+      const rows = await tx<
+        { legal_name: string }[]
+      >`SELECT * FROM company WHERE id = ${myCompany}`;
       expect(rows).toHaveLength(1);
       expect(rows[0]?.legal_name).toBe("Test Co Alpha");
     });
@@ -99,7 +106,8 @@ describe("tenancy and RLS", () => {
     await appSql.begin(async (tx) => {
       await tx`SELECT set_config('app.company_id', ${myCompany}, true)`;
       await tx`SELECT set_config('app.user_id', ${userId}, true)`;
-      const rows = await tx`SELECT * FROM fiscal_year WHERE company_id = ${otherCompany}`;
+      const rows =
+        await tx`SELECT * FROM fiscal_year WHERE company_id = ${otherCompany}`;
       expect(rows).toHaveLength(0);
     });
   });
@@ -117,7 +125,8 @@ describe("tenancy and RLS", () => {
           await appSql.begin(async (tx) => {
             await tx`SELECT set_config('app.company_id', ${companyId}, true)`;
             await tx`SELECT set_config('app.user_id', ${u}, true)`;
-            const own = await tx`SELECT id FROM company WHERE id = ${companyId}`;
+            const own =
+              await tx`SELECT id FROM company WHERE id = ${companyId}`;
             expect(own).toHaveLength(1);
             expect(own[0]?.id).toBe(companyId);
             const others = companyIds.filter((c) => c !== companyId);
@@ -126,7 +135,7 @@ describe("tenancy and RLS", () => {
               expect(rows).toHaveLength(0);
             }
           });
-        })
+        }),
       );
     }
   });
@@ -142,7 +151,8 @@ describe("tenancy and RLS", () => {
     });
 
     // Transaction 2 on the SAME client, WITHOUT set_config: context must be reset.
-    const [row] = await appSql`SELECT current_setting('app.company_id', true) as company_id`;
+    const [row] =
+      await appSql`SELECT current_setting('app.company_id', true) as company_id`;
     expect(row?.company_id).toBeFalsy();
 
     // Without context, RLS default-deny means company B is invisible.
@@ -150,7 +160,3 @@ describe("tenancy and RLS", () => {
     expect(visible).toHaveLength(0);
   });
 });
-
-
-
-

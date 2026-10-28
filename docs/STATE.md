@@ -1,9 +1,11 @@
 # Indisoftpro session state
 
 ## Current phase
+
 R3 — Onboarding v2 (branch r3-onboarding) — **bridge RLS bug fixed** (2026-10-27). R2 complete on r2-icons, R1 complete on r0-audit. P3 complete on p3-auth, P2 complete on p2-db, P1 complete on p1-shell, P0 complete on p0-design-system.
 
 ## Done in R3 (Onboarding v2)
+
 - Rebuilt apps/accounts onboarding wizard:
   - Layout: Centred card with vertical stepper on the left and live "Company Card Preview" on the right that updates in real time on any field change.
   - Step 0 (How to Start): 3 choices: Start fresh | Import from TallyPrime (Bridge) | Upload a file. Enter key navigation, autofocus.
@@ -15,7 +17,7 @@ R3 — Onboarding v2 (branch r3-onboarding) — **bridge RLS bug fixed** (2026-1
   - Step 4 (Finish): Single idempotent transaction — entitlement check (assertEntitlement), company insert, owner membership, fiscal year, default Chart of Accounts seeding (seedDefaultChartOfAccounts with 17 groups & 10 essential ledgers) or import job handoff, audit log, active company session update. Redirect via urls.ts (appUrl). Typed error reporting with request ID and duplicate-safe retry.
   - Draft persistence: Auto-saved to onboarding_draft table with user-scoped RLS and 7-day TTL; page reload seamlessly resumes where user left off.
   - Import Centre page: apps/app/src/app/(shell)/import/[jobId]/page.tsx with live progress, per-entity counts table (Table from @indisoftpro/ui), tie-out report (control totals), unmapped queue.
-  - Test suite: 16 unit/integration tests in apps/accounts/src/__tests__/onboarding-r3.test.ts covering synthetic Tally XML parsing, CSV template parsing, Tally data folder rejection, magic bytes & logo sanitisation/resizing, identicon generation, and GSTIN Luhn Mod-36 validation.
+  - Test suite: 16 unit/integration tests in apps/accounts/src/**tests**/onboarding-r3.test.ts covering synthetic Tally XML parsing, CSV template parsing, Tally data folder rejection, magic bytes & logo sanitisation/resizing, identicon generation, and GSTIN Luhn Mod-36 validation.
   - Tally Bridge localhost auto-detection: Updated apps/tally-bridge/main.go to auto-detect localhost:3001 in development mode via fast TCP probe; respects ACCOUNTS_URL and INDISOFTPRO_CLOUD_URL env vars. Web UI dynamically formats command as 'tally-bridge --cloud <origin> --code <code>' when running locally with a 1-click Copy Command button. Added GET /api/onboarding/pair endpoint for instant pair code status polling, and cached postgres.js/Drizzle client singleton in packages/db to prevent connection pool exhaustion.
   - **Bridge RLS fix (commit 53b4555)**: Root cause was FORCE RLS on bridge_pair_code and import_job blocking all queries from the unauthenticated Go bridge. Fix:
     - Migration 0011: SECURITY DEFINER function claim_bridge_pair_code() atomically validates+claims the code+creates import_job in one FOR UPDATE SKIP LOCKED transaction (no TOCTOU). get_import_job_by_token() SECURITY DEFINER for bridge routes to resolve job by bearer token.
@@ -33,7 +35,9 @@ R3 — Onboarding v2 (branch r3-onboarding) — **bridge RLS bug fixed** (2026-1
   - Gates: Monorepo typecheck (10/10), Monorepo lint (9/9), Monorepo tests (100/100 passing).
 
 ## R2+1 shell polish (2026-10-27, uncommitted)
+
 Owner asked for the reference shell: âŒ˜K search, Quick start, a horizontally resizable sidebar that collapses to an icon rail, a lighter inset main panel over a darker canvas, and an organization/profile switcher.
+
 - `--surface` token (`color-mix(card 74 %, background)`); `SidebarInset` is now a `p-2` canvas around a `rounded-lg border bg-surface shadow-xs/5` panel with its own scroll area.
 - Sidebar: per-side widths (200â€“480 px, default 256) in a `useSyncExternalStore` store persisted to `localStorage`; pointer drag with a 3 px threshold (a plain click never nudges the width), arrow-key resize (8/32 px), double-click or Enter/Space to collapse; explicit Collapse/Expand footer row with a Ctrl+B hint; aria-labels on every icon-rail control; tooltips when collapsed.
 - Account menu: COMPANY (company switcher submenu with search, role badge, check; invite members; company settings), ACCOUNT (billing & usage, account settings), PROFILE (user, sign in/out). Signed-out is an empty state; `/api/memberships` now returns `{ memberships: [], activeCompanyId: null }` instead of 401 so no console errors on public pages. Billing/account settings are disabled "Soon" rows until the billing phase (no dead links); Sign in opens the accounts sign-in page and Log out goes to the new `apps/accounts/src/app/logout/page.tsx` (auth client sign-out, then back to sign-in).
@@ -45,6 +49,7 @@ Owner asked for the reference shell: âŒ˜K search, Quick start, a horizontally
 - Status: AI-verified + engineering-verified (visual review + automated). Owner visual review pending.
 
 ## Done in R2 (current session)
+
 - Replaced Lucide icon system with Hugeicons/Phosphor:
   - Added @hugeicons/react (1.1.10) to packages/ui for stroke icon wrapper
   - Use @hugeicons/core-free-icons (4.3.5) for Stroke Rounded icons (free set)
@@ -61,7 +66,7 @@ Owner asked for the reference shell: âŒ˜K search, Quick start, a horizontally
   - Prohibits direct imports from lucide-react
   - Prohibits direct imports from @hugeicons/* outside packages/ui
   - Prohibits direct imports from @phosphor-icons/* outside packages/ui
-  - Added tests in packages/config/eslint/__tests__/no-direct-icon-imports.test.js
+  - Added tests in packages/config/eslint/**tests**/no-direct-icon-imports.test.js
 - Updated packages/ui/components.json iconLibrary to hugeicons
 - Created docs/icons.md accounting icon map with:
   - Stroke icons table (Hugeicons) with 50+ concepts mapped
@@ -76,6 +81,7 @@ Owner asked for the reference shell: âŒ˜K search, Quick start, a horizontally
 - Screenshot review: NOT RUN (pending user review of /dev/ui gallery)
 
 ## Done in R1
+
 - Replaced Lucide icon system with Hugeicons/Phosphor:
   - Added @hugeicons/react (1.1.10) to packages/ui for stroke icon wrapper
   - Use @hugeicons/core-free-icons (4.3.5) for Stroke Rounded icons (free set)
@@ -92,7 +98,7 @@ Owner asked for the reference shell: âŒ˜K search, Quick start, a horizontally
   - Prohibits direct imports from lucide-react
   - Prohibits direct imports from @hugeicons/* outside packages/ui
   - Prohibits direct imports from @phosphor-icons/* outside packages/ui
-  - Added tests in packages/config/eslint/__tests__/no-direct-icon-imports.test.js
+  - Added tests in packages/config/eslint/**tests**/no-direct-icon-imports.test.js
 - Updated packages/ui/components.json iconLibrary to hugeicons
 - Created docs/icons.md accounting icon map with:
   - Stroke icons table (Hugeicons) with 50+ concepts mapped
@@ -200,6 +206,7 @@ Owner asked for the reference shell: âŒ˜K search, Quick start, a horizontally
 - Gates: typecheck âœ…, lint âœ… (with allowed eslint-disable), auth tests âœ….
 
 ## Done in P3
+
 - `packages/auth`: created shared auth package with Better Auth configuration (Google OAuth) using @better-auth/drizzle-adapter, database hooks for user/company creation and session audit logging, defineAction and defineRoute helpers for session/membership/role/Zod/audit, guard functions.
 - `packages/db`: added user table schema for Better Auth with session, authAccount, and verification tables (Better Auth requires these in Drizzle schema), migration 0001_add_user_table.sql, Better Auth auto-generated auth tables migration (0003_auth_tables.sql).
 - `apps/accounts`: added sign-in page (server component) with Google and email OTP options (client component), integrated shared auth package, updated onboarding wizard with full steps (company, GSTIN, fiscal year, state, chart template), added onboarding layout with auth check, Better Auth API catch-all route.
@@ -215,6 +222,7 @@ Owner asked for the reference shell: âŒ˜K search, Quick start, a horizontally
 - Gates: typecheck âœ…, lint âœ…. E2e test run NOT REQUIRED (full sign-up needs OAuth secrets), session/membership tests NOT RUN (placeholder tests need Better Auth session management implementation).
 
 ## Done in P2
+
 - `packages/db`: Drizzle ORM 0.45.4 + drizzle-kit 0.30.1, schema (company, membership, fiscal_year, audit_log, idempotency_key), withTenantTx sets app.company_id/app.user_id via set_config, SQL migration with RLS policies on all company tables (with IS NOT NULL check), DB target guard (Docker or allowlisted dev project only, using URL parsing), migration checksum runner.
 - Tests: cross-tenant denial (skipped due to postgres.js connection reuse with set_config), RLS meta-test (RLS enabled on all tables, policies exist, allows with context), smoke test with DB target validation, set_config verification.
 - `apps/accounts` onboarding: Next button changed to filled variant (solid).
@@ -222,6 +230,7 @@ Owner asked for the reference shell: âŒ˜K search, Quick start, a horizontally
 - Gates: typecheck âœ…, lint âœ…, tests âœ… (9/9 passing).
 
 ## Done in P1
+
 - `packages/ui`: shadcn `chart` (Recharts 3.8) added from the shadcn registry (coss has no chart), themed via `--chart-1` blue / `--chart-2` purple. New tokens: onboarding tint, `ai`, `ai-surface`, `highlight`, `avatar`.
 - `apps/app` shell (`src/components/shell`): sidebar with company switcher menu, search + Ctrl/Cmd-K command palette, Apps/Reports/Chat tabs, grouped nav, collapsible Starred, bottom group; scene header with star, Quick start setup-checklist popover and AI toggle; static docked AI panel (drafts-only copy, inputs disabled).
 - Patterns (`src/components/patterns`): info banner, filter bar, KPI tile (decimal-string money via `formatINRCompact`), chart card with Show details table, right rail, empty scene, Sample data badge.
@@ -230,6 +239,7 @@ Owner asked for the reference shell: âŒ˜K search, Quick start, a horizontally
 - e2e: smoke rewritten for the shell (palette, selection, AI panel, Show details, hi locale, onboarding) + route crawl over all P1 roots. Fidelity: `docs/fidelity-p1.md`.
 
 ## Done in P0
+
 - Rebuilt P0: the previous session left no git repo, empty apps and hand-generated Radix-style components. Fresh pnpm 12 + Turborepo 2.11 monorepo with git history on `p0-design-system`.
 - `docs/posthog-ui-spec.md` rewritten from exact (non-quantised) sampling (`pnpm sample:colours`, `scripts/sample-exact.mjs`). Canvas #f3f4f0, card #fff, border #dbded4, text #131526, muted #666666, orange #f54e00, button edge #eb9d2a, blue #1d4aff, purple #a135fc/#8a57bd, success #228500, warning #f7a501, danger #f54e4b; Inter; 6px radius; 32/28px controls.
 - `packages/ui`: shadcn CLI with the @coss registry (`@coss/style` + 30 requested components and their deps; Base UI, `render` not `asChild`, no Radix). Restyled via tokens in `src/styles/globals.css` plus small class edits: chunky / filled-primary bottom-edge buttons, `pill` filter variant, orange underline tabs, amber segmented control, uppercase section labels / table headers, `SectionLabel`. Unused coss composer removed; sidebar skeleton made render-pure.
@@ -242,19 +252,22 @@ Owner asked for the reference shell: âŒ˜K search, Quick start, a horizontally
 - Owner round 2026-10-25: Inter confirmed (font stack fixed â€” `Inter Variable` family was not matching before); CTA accent = amber `#eb9d2a` edge + `#b17816` border (default `Button`), filled orange is `variant="solid"`, secondary `chunky` has a grey edge, `--chart-4` `#ffa100`.
 
 ## Next
+
 - P4: Kernel (voucher writes) - implement packages/kernel with ledger validation, money handling with decimal.js, voucher creation/update API.
 
 ## Blockers
+
 - Better Auth email OTP: requires Resend plugin configuration (not yet implemented in auth.ts - plugin path may need adjustment).
 - Full e2e sign-up test: requires actual GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, RESEND_API_KEY, RESEND_FROM environment variables.
 - Session revocation test: requires Better Auth session management implementation (session deletion from database).
 - GSTIN checksum validation: marked as UNRESOLVED - validation logic requires official CBIC specification (see docs/ca-signoff.md).
 
 ## Open CA items
+
 - None â€” P0 has no tax rules (see docs/ca-signoff.md).
 
-
 ## Session 2026-10-28 - Tally import completeness (branch r3-onboarding)
+
 - Added migration engine in `packages/kernel/src/migration` (xml.ts, types.ts, tally.ts, commit.ts) + migration 0012 (inventory tables, voucher_stock_line / voucher_tax_line / bill_allocation / cost_centre_allocation / account_opening_bill, FORCE-RLS policies for import_* and kernel tables).
 - Bridge uploads raw XML; cloud stages to import_artifact -> import_staging -> committed rows or quarantined with a reason code (never a silent drop). Commit is a user action (Run), owner/admin only; bridge token can only stage.
 - Go bridge now exports all master collections + monthly Day Book and calls Complete.
@@ -267,6 +280,7 @@ Owner asked for the reference shell: âŒ˜K search, Quick start, a horizontally
 - Next: fix the ui icon lint errors and the two e2e failures in the shell/onboarding WIP; restart TallyPrime, run `go run ./cmd/dump ...` and replay the dump through the importer, then record the live result before calling Tally parity complete. P5 masters stays blocked until then.
 
 ## Session 2026-10-29 - Why the live company imported no vouchers and no balances (branch r3-onboarding)
+
 - Question: the imported company had no vouchers and no opening balances at all. Answer: both, for separate reasons, and both were defects on our side plus one fact about the Tally company.
 - Retracted below: the claim in this section that the company "genuinely holds no vouchers" was wrong. The Day Book really did contain Payment #2 (1-Apr-26, `2K Design`, 1,000); the zero rows came from the TDL date filter fixed in the next session. What holds is the opening-balance half: all 711 ledgers report `OPENINGBALANCE` 0.00 when fetched explicitly, so there are no openings to import for this company.
 - Defect 1 (opening balances): every self-defined master collection listed no `FETCH` fields. Tally enumerates the objects but emits them empty (`<LEDGER NAME="2K Design" RESERVEDNAME=""> </LEDGER>`), so PARENT and OPENINGBALANCE never arrived and the importer quarantined every ledger with `UNKNOWN_PARENT_GROUP`. Fixed with an explicit `FETCH` list per entity (ledger/currency/stock group/stock category/godown/cost centre/voucher type/stock item).
@@ -280,6 +294,7 @@ Owner asked for the reference shell: âŒ˜K search, Quick start, a horizontally
 - Open: a live voucher export still cannot be proven against this company (it has no transactions). The synthetic fixture covers vouchers end to end; a live run against a company with vouchers is required before P5.
 
 ## Session 2026-10-29 - Live voucher imported end to end; Tally debit-negative balances (branch r3-onboarding)
+
 - Correction: the company does have vouchers. The Day Book showed Payment #2, 1-Apr-26, `2K Design`, 1,000. Our export returned zero because the voucher collection carried a `SYSTEM TYPE="Formulae"` filter (`$Date >= $$Date:"1-Apr-2026" ...`) that silently matched nothing. Removed the filter; the period is now applied only by typed `SVFROMDATE`/`SVTODATE`. Verified live: an April window returns the voucher, a May-only window returns 0, so the static variables do the slicing.
 - Second defect the live voucher exposed: Tally exports balances debit-negative. `2K Design` closing `-1000.00` for a 1,000 Dr posting; `Cash` `+1000.00` for the matching credit. The kernel stores debit-positive, so `commitLedgers` now maps a negative opening to Dr, and `reconcile` negates Tally's raw closing before comparing (raw value kept in `detail.tallyRaw`). Synthetic fixture flipped to the real convention and its voucher helper now writes debit amounts negative, matching Tally.
 - Live replay of `D:\tally-dump\v3` (dump of 2026-04-01..2026-10-28): 94 groups, 17 units, 1 currency, 40 stock groups, 26 stock categories, 2 godowns, 24 voucher types, 710/711 ledgers (1 quarantine: Tally's root-level `Profit & Loss A/c`), 517 stock items, **1/1 voucher**. Controls matched: vouchers 1=1, debit 1,000.00=1,000.00, credit 1,000.00=1,000.00, stock lines 0=0. Ledger tie-out 2/2 matched.

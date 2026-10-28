@@ -6,7 +6,10 @@ export class CsvTemplateAdapter implements CompanyImportAdapter {
   readonly supportedExtensions = [".csv", ".txt"];
 
   detect(content: Buffer | string): boolean {
-    const text = typeof content === "string" ? content : content.slice(0, 1024).toString("utf-8");
+    const text =
+      typeof content === "string"
+        ? content
+        : content.slice(0, 1024).toString("utf-8");
     const lower = text.toLowerCase();
     return (
       lower.includes("company_name") ||
@@ -15,8 +18,11 @@ export class CsvTemplateAdapter implements CompanyImportAdapter {
     );
   }
 
-  async readCompanyProfile(content: Buffer | string): Promise<ImportCompanyProfile> {
-    const text = typeof content === "string" ? content : content.toString("utf-8");
+  async readCompanyProfile(
+    content: Buffer | string,
+  ): Promise<ImportCompanyProfile> {
+    const text =
+      typeof content === "string" ? content : content.toString("utf-8");
     const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
     if (lines.length < 2) {
       throw new Error("CSV file does not contain header and data rows");
@@ -28,18 +34,26 @@ export class CsvTemplateAdapter implements CompanyImportAdapter {
       throw new Error("CSV file does not contain header and data rows");
     }
 
-    const headers = headerLine.split(",").map((h) => h.trim().toLowerCase().replace(/['"]/g, ""));
-    const values = dataLine.split(",").map((v) => v.trim().replace(/['"]/g, ""));
+    const headers = headerLine
+      .split(",")
+      .map((h) => h.trim().toLowerCase().replace(/['"]/g, ""));
+    const values = dataLine
+      .split(",")
+      .map((v) => v.trim().replace(/['"]/g, ""));
 
     const data: Record<string, string> = {};
     headers.forEach((h, i) => {
       data[h] = values[i] || "";
     });
 
-    const legalName = data.legal_name || data.company_name || data.name || "Imported Company";
+    const legalName =
+      data.legal_name || data.company_name || data.name || "Imported Company";
     const gstin = data.gstin || undefined;
-    const pan = data.pan || (gstin && gstin.length >= 12 ? gstin.slice(2, 12) : undefined);
-    const stateCode = data.state_code || (gstin ? gstin.slice(0, 2) : undefined);
+    const pan =
+      data.pan ||
+      (gstin && gstin.length >= 12 ? gstin.slice(2, 12) : undefined);
+    const stateCode =
+      data.state_code || (gstin ? gstin.slice(0, 2) : undefined);
 
     return {
       legalName,

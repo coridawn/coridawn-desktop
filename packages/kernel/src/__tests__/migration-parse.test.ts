@@ -9,7 +9,11 @@ import {
   predefinedGroup,
   isPartnerGroup,
 } from "../migration/types";
-import type { LedgerRecord, StockItemRecord, VoucherRecord } from "../migration/types";
+import type {
+  LedgerRecord,
+  StockItemRecord,
+  VoucherRecord,
+} from "../migration/types";
 import { EXPECTED, SAMPLE_COLLECTIONS } from "./fixtures/tally-sample";
 
 function collection(entity: string) {
@@ -21,7 +25,7 @@ function collection(entity: string) {
 describe("XML parser", () => {
   it("parses element names containing dots and preserves attributes", () => {
     const root = parseXml(
-      `<ENVELOPE><DATA><VOUCHER NAME="A"><LEDGERENTRIES.LIST><AMOUNT>10.00</AMOUNT></LEDGERENTRIES.LIST></VOUCHER></DATA></ENVELOPE>`
+      `<ENVELOPE><DATA><VOUCHER NAME="A"><LEDGERENTRIES.LIST><AMOUNT>10.00</AMOUNT></LEDGERENTRIES.LIST></VOUCHER></DATA></ENVELOPE>`,
     );
     expect(root.name).toBe("ENVELOPE");
     const voucher = root.children[0]!.children[0]!;
@@ -32,7 +36,7 @@ describe("XML parser", () => {
 
   it("decodes entities, CDATA and character references", () => {
     const root = parseXml(
-      `<ROOT><A>Duties &amp; Taxes</A><B><![CDATA[Rate < 5 & cheap]]></B><C>&#8377;1,00,000</C></ROOT>`
+      `<ROOT><A>Duties &amp; Taxes</A><B><![CDATA[Rate < 5 & cheap]]></B><C>&#8377;1,00,000</C></ROOT>`,
     );
     expect(root.children[0]!.text).toBe("Duties & Taxes");
     expect(root.children[1]!.text).toBe("Rate < 5 & cheap");
@@ -46,7 +50,9 @@ describe("XML parser", () => {
   });
 
   it("retains unmapped fields through nodeToJson", () => {
-    const root = parseXml(`<LEDGER NAME="X"><VCHKEY>secret-ish</VCHKEY><AMOUNT>5</AMOUNT></LEDGER>`);
+    const root = parseXml(
+      `<LEDGER NAME="X"><VCHKEY>secret-ish</VCHKEY><AMOUNT>5</AMOUNT></LEDGER>`,
+    );
     const json = nodeToJson(root) as Record<string, unknown>;
     expect(json["VCHKEY"]).toBe("secret-ish");
     expect(json["AMOUNT"]).toBe("5");
@@ -65,8 +71,14 @@ describe("number and date normalisation", () => {
   });
 
   it("parses quantities with their unit symbol", () => {
-    expect(parseQuantity("10 nos")).toEqual({ quantity: "10.0000", unit: "nos" });
-    expect(parseQuantity("1.50 Kg")).toEqual({ quantity: "1.5000", unit: "Kg" });
+    expect(parseQuantity("10 nos")).toEqual({
+      quantity: "10.0000",
+      unit: "nos",
+    });
+    expect(parseQuantity("1.50 Kg")).toEqual({
+      quantity: "1.5000",
+      unit: "Kg",
+    });
     expect(parseQuantity("")).toBeNull();
   });
 
@@ -126,19 +138,31 @@ describe("entity detection and mapping", () => {
     };
 
     for (const fixture of SAMPLE_COLLECTIONS) {
-      const extracted = extractEntity(parseXml(fixture.xml), fixture.entity as never);
-      expect(extracted.records.length, fixture.entity).toBe(counts[fixture.entity]);
+      const extracted = extractEntity(
+        parseXml(fixture.xml),
+        fixture.entity as never,
+      );
+      expect(extracted.records.length, fixture.entity).toBe(
+        counts[fixture.entity],
+      );
       for (const record of extracted.records) {
         expect(record.sourceKey, fixture.entity).toBeTruthy();
-        expect(record.payload.raw, `${fixture.entity} keeps its raw payload`).toBeTruthy();
+        expect(
+          record.payload.raw,
+          `${fixture.entity} keeps its raw payload`,
+        ).toBeTruthy();
       }
     }
   });
 
   it("maps a ledger with party, GST, bank and bill-wise fields", () => {
-    const extracted = extractEntity(parseXml(collection("account").xml), "account");
-    const alpha = extracted.records.find((r) => r.sourceName === "Alpha Traders")!
-      .payload as LedgerRecord;
+    const extracted = extractEntity(
+      parseXml(collection("account").xml),
+      "account",
+    );
+    const alpha = extracted.records.find(
+      (r) => r.sourceName === "Alpha Traders",
+    )!.payload as LedgerRecord;
 
     expect(alpha.parent).toBe("Sundry Debtors");
     expect(alpha.openingBalance).toBe("-12500.00");
@@ -147,25 +171,34 @@ describe("entity detection and mapping", () => {
     expect(alpha.stateName).toBe("Maharashtra");
     expect(alpha.billWiseEnabled).toBe(true);
     expect(alpha.creditPeriodDays).toBe(30);
-    expect(alpha.addresses?.join(", ")).toBe("12, MIDC Road, Andheri East, Mumbai");
+    expect(alpha.addresses?.join(", ")).toBe(
+      "12, MIDC Road, Andheri East, Mumbai",
+    );
     expect(alpha.email).toBe("accounts@alphatraders.example");
     expect(alpha.contactPerson).toBe("R. Mehta");
     expect(alpha.openingBills?.[0]?.name).toBe("INV-2025-014");
     expect(alpha.openingBills?.[0]?.amount).toBe("12500.00");
 
-    const bank = extracted.records.find((r) => r.sourceName === "HDFC Bank")!.payload as LedgerRecord;
+    const bank = extracted.records.find((r) => r.sourceName === "HDFC Bank")!
+      .payload as LedgerRecord;
     expect(bank.bankName).toBe("HDFC Bank");
     expect(bank.bankAccountNumber).toBe("50100012345678");
     expect(bank.bankIfsc).toBe("HDFC0000123");
     expect(bank.bankBranch).toBe("Andheri West");
 
-    const beta = extracted.records.find((r) => r.sourceName === "Beta Supplies")!.payload as LedgerRecord;
+    const beta = extracted.records.find(
+      (r) => r.sourceName === "Beta Supplies",
+    )!.payload as LedgerRecord;
     expect(beta.openingBalance).toBe("8400.00");
   });
 
   it("maps stock items with GST, unit and opening stock", () => {
-    const extracted = extractEntity(parseXml(collection("stock_item").xml), "stock_item");
-    const bulb = extracted.records.find((r) => r.sourceName === "LED Bulb 9W")!.payload as StockItemRecord;
+    const extracted = extractEntity(
+      parseXml(collection("stock_item").xml),
+      "stock_item",
+    );
+    const bulb = extracted.records.find((r) => r.sourceName === "LED Bulb 9W")!
+      .payload as StockItemRecord;
 
     expect(bulb.parent).toBe("Electronics");
     expect(bulb.baseUnit).toBe("Nos");
@@ -179,9 +212,13 @@ describe("entity detection and mapping", () => {
   });
 
   it("normalises credit-side amounts so Dr and Cr totals are additive", () => {
-    const extracted = extractEntity(parseXml(collection("voucher").xml), "voucher");
-    const sale = extracted.records.find((r) => r.sourceName?.includes("SL/0001"))!
-      .payload as VoucherRecord;
+    const extracted = extractEntity(
+      parseXml(collection("voucher").xml),
+      "voucher",
+    );
+    const sale = extracted.records.find((r) =>
+      r.sourceName?.includes("SL/0001"),
+    )!.payload as VoucherRecord;
 
     expect(sale.date).toBe("2026-04-05");
     expect(sale.typeName).toBe("Sales");
@@ -212,14 +249,21 @@ describe("entity detection and mapping", () => {
   });
 
   it("keeps cancelled vouchers, flagged, rather than dropping them", () => {
-    const extracted = extractEntity(parseXml(collection("voucher").xml), "voucher");
-    const cancelled = extracted.records.find((r) => r.sourceName?.includes("SL/0002"))!
-      .payload as VoucherRecord;
+    const extracted = extractEntity(
+      parseXml(collection("voucher").xml),
+      "voucher",
+    );
+    const cancelled = extracted.records.find((r) =>
+      r.sourceName?.includes("SL/0002"),
+    )!.payload as VoucherRecord;
     expect(cancelled.isCancelled).toBe(true);
   });
 
   it("computes source control totals from every extracted voucher", () => {
-    const extracted = extractEntity(parseXml(collection("voucher").xml), "voucher");
+    const extracted = extractEntity(
+      parseXml(collection("voucher").xml),
+      "voucher",
+    );
     expect(extracted.totals.records).toBe(EXPECTED.vouchers);
     expect(extracted.totals.stockLines).toBe(EXPECTED.stockLines);
     // The two malformed fixtures are still extracted here; the importer is what
@@ -283,13 +327,20 @@ describe("Tally root parent sentinel", () => {
     ["bare", "Primary"],
   ] as const) {
     it(`treats the ${label} root parent as no parent`, () => {
-      const record = extractEntity(parseXml(render(parent)), "account_group").records[0];
-      expect(record?.payload).toMatchObject({ name: "Capital Account", parent: undefined });
+      const record = extractEntity(parseXml(render(parent)), "account_group")
+        .records[0];
+      expect(record?.payload).toMatchObject({
+        name: "Capital Account",
+        parent: undefined,
+      });
     });
   }
 
   it("keeps a real parent name", () => {
-    const record = extractEntity(parseXml(render("Current Assets")), "account_group").records[0];
+    const record = extractEntity(
+      parseXml(render("Current Assets")),
+      "account_group",
+    ).records[0];
     expect(record?.payload).toMatchObject({ parent: "Current Assets" });
   });
 });
@@ -307,6 +358,9 @@ describe("ledger root parent", () => {
     </COLLECTION></DATA></BODY></ENVELOPE>`;
 
     const record = extractEntity(parseXml(xml), "account").records[0];
-    expect(record?.payload).toMatchObject({ name: "Profit & Loss A/c", parent: "" });
+    expect(record?.payload).toMatchObject({
+      name: "Profit & Loss A/c",
+      parent: "",
+    });
   });
 });

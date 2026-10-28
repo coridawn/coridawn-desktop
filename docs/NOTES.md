@@ -68,7 +68,9 @@ Pinned versions and sources (accessed 27 Oct 2026):
 ## Decisions
 
 ### Better Auth organization plugin
+
 **Decision: NOT adopted.** The Better Auth organization plugin creates its own tables (`organization`, `organizationMember`, `organizationRole`, optionally `team` and `teamMember`) which would create a parallel tenant model to our existing `company` and `membership` tables. This would introduce:
+
 - Data duplication and synchronization complexity
 - Conflicting source of truth for tenancy
 - Migration overhead to maintain two systems

@@ -31,7 +31,7 @@ export async function POST(req: Request, { params }: RouteParams) {
   if (!session?.user) {
     return NextResponse.json(
       { error: "Unauthorized", code: "UNAUTHORIZED", requestId },
-      { status: 401 }
+      { status: 401 },
     );
   }
 
@@ -46,7 +46,7 @@ export async function POST(req: Request, { params }: RouteParams) {
   if (!parsed.success) {
     return NextResponse.json(
       { error: "Invalid retry payload", code: "VALIDATION_ERROR", requestId },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
@@ -54,34 +54,42 @@ export async function POST(req: Request, { params }: RouteParams) {
   if (!access.ok) {
     return NextResponse.json(
       { error: access.error, code: access.code, requestId },
-      { status: access.status }
+      { status: access.status },
     );
   }
 
   const sqlClient = createSql();
-  const requeued = await withTenantTx(sqlClient, access.companyId, session.user.id, async (tx) => {
-    const count = parsed.data.stagingId
-      ? (await retryQuarantined(tx, jobId, parsed.data.stagingId))
-        ? 1
-        : 0
-      : await retryAllQuarantined(tx, jobId);
+  const requeued = await withTenantTx(
+    sqlClient,
+    access.companyId,
+    session.user.id,
+    async (tx) => {
+      const count = parsed.data.stagingId
+        ? (await retryQuarantined(tx, jobId, parsed.data.stagingId))
+          ? 1
+          : 0
+        : await retryAllQuarantined(tx, jobId);
 
-    if (count > 0) {
-      await tx.execute(sql`
+      if (count > 0) {
+        await tx.execute(sql`
         UPDATE import_job SET status = 'pending', updated_at = NOW() WHERE id = ${jobId}
       `);
-      await tx.insert(schema.auditLog).values({
-        companyId: access.companyId,
-        userId: session.user.id,
-        action: "TALLY_IMPORT_RETRY_QUEUED",
-        entityType: "import_job",
-        entityId: jobId,
-        changes: { requeued: count, stagingId: parsed.data.stagingId ?? null },
-      });
-    }
+        await tx.insert(schema.auditLog).values({
+          companyId: access.companyId,
+          userId: session.user.id,
+          action: "TALLY_IMPORT_RETRY_QUEUED",
+          entityType: "import_job",
+          entityId: jobId,
+          changes: {
+            requeued: count,
+            stagingId: parsed.data.stagingId ?? null,
+          },
+        });
+      }
 
-    return count;
-  });
+      return count;
+    },
+  );
 
   return NextResponse.json({ success: true, requeued, requestId });
 }

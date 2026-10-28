@@ -14,7 +14,7 @@ const db = createDb();
  */
 export async function setActiveCompany(
   sessionToken: string,
-  companyId: string
+  companyId: string,
 ) {
   // First, get the session to find the user
   const [session] = await db
@@ -35,8 +35,8 @@ export async function setActiveCompany(
       and(
         eq(schema.membership.companyId, companyId),
         eq(schema.membership.userId, session.userId),
-        eq(schema.membership.isActive, true)
-      )
+        eq(schema.membership.isActive, true),
+      ),
     )
     .limit(1);
 
@@ -59,7 +59,9 @@ export async function setActiveCompany(
  * @param sessionToken - The session token
  * @returns Company ID if valid, null otherwise
  */
-export async function getActiveCompany(sessionToken: string): Promise<string | null> {
+export async function getActiveCompany(
+  sessionToken: string,
+): Promise<string | null> {
   const [session] = await db
     .select()
     .from(schema.session)
@@ -78,8 +80,8 @@ export async function getActiveCompany(sessionToken: string): Promise<string | n
       and(
         eq(schema.membership.companyId, session.activeCompanyId),
         eq(schema.membership.userId, session.userId),
-        eq(schema.membership.isActive, true)
-      )
+        eq(schema.membership.isActive, true),
+      ),
     )
     .limit(1);
 

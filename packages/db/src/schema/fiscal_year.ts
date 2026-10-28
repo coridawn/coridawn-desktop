@@ -1,4 +1,11 @@
-import { pgTable, text, timestamp, uuid, date, boolean } from "drizzle-orm/pg-core";
+import {
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+  date,
+  boolean,
+} from "drizzle-orm/pg-core";
 import { company } from "./company";
 
 export const fiscalYear = pgTable("fiscal_year", {

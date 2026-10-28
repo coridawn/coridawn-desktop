@@ -1,4 +1,13 @@
-import { pgTable, text, timestamp, uuid, jsonb, boolean, integer, numeric } from "drizzle-orm/pg-core";
+import {
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+  jsonb,
+  boolean,
+  integer,
+  numeric,
+} from "drizzle-orm/pg-core";
 import { user } from "./user";
 
 /**
@@ -54,7 +63,9 @@ export const importJob = pgTable("import_job", {
  */
 export const importArtifact = pgTable("import_artifact", {
   id: uuid("id").primaryKey().defaultRandom(),
-  jobId: uuid("job_id").notNull().references(() => importJob.id, { onDelete: "cascade" }),
+  jobId: uuid("job_id")
+    .notNull()
+    .references(() => importJob.id, { onDelete: "cascade" }),
   userId: text("user_id").notNull(),
   entity: text("entity").notNull(),
   sequence: integer("sequence").notNull().default(0),
@@ -70,7 +81,9 @@ export const importArtifact = pgTable("import_artifact", {
  */
 export const importStaging = pgTable("import_staging", {
   id: uuid("id").primaryKey().defaultRandom(),
-  jobId: uuid("job_id").notNull().references(() => importJob.id, { onDelete: "cascade" }),
+  jobId: uuid("job_id")
+    .notNull()
+    .references(() => importJob.id, { onDelete: "cascade" }),
   userId: text("user_id").notNull(),
   companyId: uuid("company_id"),
   entity: text("entity").notNull(),
@@ -89,7 +102,9 @@ export const importStaging = pgTable("import_staging", {
 });
 
 export const importStageProgress = pgTable("import_stage_progress", {
-  jobId: uuid("job_id").notNull().references(() => importJob.id, { onDelete: "cascade" }),
+  jobId: uuid("job_id")
+    .notNull()
+    .references(() => importJob.id, { onDelete: "cascade" }),
   entity: text("entity").notNull(),
   sourceTotal: integer("source_total").notNull().default(0),
   staged: integer("staged").notNull().default(0),
@@ -104,18 +119,25 @@ export const importStageProgress = pgTable("import_stage_progress", {
 
 export const importReconciliation = pgTable("import_reconciliation", {
   id: uuid("id").primaryKey().defaultRandom(),
-  jobId: uuid("job_id").notNull().references(() => importJob.id, { onDelete: "cascade" }),
+  jobId: uuid("job_id")
+    .notNull()
+    .references(() => importJob.id, { onDelete: "cascade" }),
   companyId: uuid("company_id"),
   name: text("name").notNull(),
   kind: text("kind").notNull(),
-  sourceValue: numeric("source_value", { precision: 18, scale: 2 }).notNull().default("0.00"),
-  importedValue: numeric("imported_value", { precision: 18, scale: 2 }).notNull().default("0.00"),
-  difference: numeric("difference", { precision: 18, scale: 2 }).notNull().default("0.00"),
+  sourceValue: numeric("source_value", { precision: 18, scale: 2 })
+    .notNull()
+    .default("0.00"),
+  importedValue: numeric("imported_value", { precision: 18, scale: 2 })
+    .notNull()
+    .default("0.00"),
+  difference: numeric("difference", { precision: 18, scale: 2 })
+    .notNull()
+    .default("0.00"),
   status: text("status").notNull().default("pending"),
   detail: jsonb("detail"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
-
 
 /**
  * Bridge pairing codes — one-time codes exchanged between web and Go bridge.

@@ -3,7 +3,10 @@ import { readFileSync } from "fs";
 import { join } from "path";
 
 const sql = createSql();
-const migration = readFileSync(join(__dirname, "../drizzle/0000_initial.sql"), "utf-8");
+const migration = readFileSync(
+  join(__dirname, "../drizzle/0000_initial.sql"),
+  "utf-8",
+);
 
 async function runMigration() {
   try {

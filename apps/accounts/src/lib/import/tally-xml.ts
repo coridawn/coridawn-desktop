@@ -36,7 +36,10 @@ function matchStateCode(stateName: string): string | undefined {
   if (!stateName) return undefined;
   const normalized = stateName.toLowerCase().trim();
   for (const s of GST_STATES) {
-    if (s.name.toLowerCase() === normalized || normalized.includes(s.name.toLowerCase())) {
+    if (
+      s.name.toLowerCase() === normalized ||
+      normalized.includes(s.name.toLowerCase())
+    ) {
       return s.code;
     }
   }
@@ -49,17 +52,24 @@ export class TallyXmlAdapter implements CompanyImportAdapter {
   readonly supportedExtensions = [".xml"];
 
   detect(content: Buffer | string): boolean {
-    const text = typeof content === "string" ? content : content.slice(0, 2048).toString("utf-8");
+    const text =
+      typeof content === "string"
+        ? content
+        : content.slice(0, 2048).toString("utf-8");
     const lower = text.toLowerCase();
     return (
-      (lower.includes("<envelope") && (lower.includes("tallymessage") || lower.includes("tally"))) ||
+      (lower.includes("<envelope") &&
+        (lower.includes("tallymessage") || lower.includes("tally"))) ||
       lower.includes("<tallymessage") ||
       (lower.includes("<company") && lower.includes("<startingfrom"))
     );
   }
 
-  async readCompanyProfile(content: Buffer | string): Promise<ImportCompanyProfile> {
-    const xml = typeof content === "string" ? content : content.toString("utf-8");
+  async readCompanyProfile(
+    content: Buffer | string,
+  ): Promise<ImportCompanyProfile> {
+    const xml =
+      typeof content === "string" ? content : content.toString("utf-8");
 
     // Extract company name
     const legalName =
@@ -69,23 +79,32 @@ export class TallyXmlAdapter implements CompanyImportAdapter {
       "Imported Tally Company";
 
     // Extract address lines
-    const addressMatches = xml.match(/<ADDRESS[^>]*>([\s\S]*?)<\/ADDRESS>/gi) || [];
-    const address = addressMatches
-      .map((a) => a.replace(/<[^>]+>/g, "").trim())
-      .filter(Boolean)
-      .join(", ") || undefined;
+    const addressMatches =
+      xml.match(/<ADDRESS[^>]*>([\s\S]*?)<\/ADDRESS>/gi) || [];
+    const address =
+      addressMatches
+        .map((a) => a.replace(/<[^>]+>/g, "").trim())
+        .filter(Boolean)
+        .join(", ") || undefined;
 
     // State
-    const stateName = findTagValue(xml, "STATENAME") || findTagValue(xml, "STATE") || "";
+    const stateName =
+      findTagValue(xml, "STATENAME") || findTagValue(xml, "STATE") || "";
     const stateCode = matchStateCode(stateName);
 
     // GSTIN & PAN
     const gstin = findTagValue(xml, "GSTIN") || findTagValue(xml, "PARTYGSTIN");
-    const pan = findTagValue(xml, "INCOMETAXNUMBER") || findTagValue(xml, "PAN") || (gstin && gstin.length >= 12 ? gstin.slice(2, 12) : undefined);
+    const pan =
+      findTagValue(xml, "INCOMETAXNUMBER") ||
+      findTagValue(xml, "PAN") ||
+      (gstin && gstin.length >= 12 ? gstin.slice(2, 12) : undefined);
 
     // Dates
-    const fyStartRaw = findTagValue(xml, "STARTINGFROM") || findTagValue(xml, "FINANCIALYEARFROM");
-    const booksBeginRaw = findTagValue(xml, "BOOKSFROM") || findTagValue(xml, "BOOKSBEGINNINGFROM");
+    const fyStartRaw =
+      findTagValue(xml, "STARTINGFROM") ||
+      findTagValue(xml, "FINANCIALYEARFROM");
+    const booksBeginRaw =
+      findTagValue(xml, "BOOKSFROM") || findTagValue(xml, "BOOKSBEGINNINGFROM");
 
     const fyStart = parseTallyDate(fyStartRaw || "") || "2026-04-01";
     const booksBeginDate = parseTallyDate(booksBeginRaw || "") || fyStart;
@@ -101,7 +120,10 @@ export class TallyXmlAdapter implements CompanyImportAdapter {
       pan: pan ? pan.toUpperCase() : undefined,
       fyStart,
       booksBeginDate,
-      currency: currency.toUpperCase().includes("INR") || currency === "₹" ? "INR" : currency,
+      currency:
+        currency.toUpperCase().includes("INR") || currency === "₹"
+          ? "INR"
+          : currency,
       numberFormat: "indian",
       sourceAdapter: this.id,
     };

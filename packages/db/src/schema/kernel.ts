@@ -1,9 +1,21 @@
-import { pgTable, text, timestamp, uuid, date, boolean, integer, numeric, primaryKey } from "drizzle-orm/pg-core";
+import {
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+  date,
+  boolean,
+  integer,
+  numeric,
+  primaryKey,
+} from "drizzle-orm/pg-core";
 import { company } from "./company";
 
 export const accountGroup = pgTable("account_group", {
   id: uuid("id").primaryKey().defaultRandom(),
-  companyId: uuid("company_id").notNull().references(() => company.id, { onDelete: "cascade" }),
+  companyId: uuid("company_id")
+    .notNull()
+    .references(() => company.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   code: text("code"),
   parentId: uuid("parent_id"),
@@ -23,12 +35,18 @@ export const accountGroup = pgTable("account_group", {
 
 export const account = pgTable("account", {
   id: uuid("id").primaryKey().defaultRandom(),
-  companyId: uuid("company_id").notNull().references(() => company.id, { onDelete: "cascade" }),
-  accountGroupId: uuid("account_group_id").notNull().references(() => accountGroup.id),
+  companyId: uuid("company_id")
+    .notNull()
+    .references(() => company.id, { onDelete: "cascade" }),
+  accountGroupId: uuid("account_group_id")
+    .notNull()
+    .references(() => accountGroup.id),
   name: text("name").notNull(),
   code: text("code"),
   isSystem: boolean("is_system").notNull().default(false),
-  openingBalance: numeric("opening_balance", { precision: 18, scale: 2 }).notNull().default("0.00"),
+  openingBalance: numeric("opening_balance", { precision: 18, scale: 2 })
+    .notNull()
+    .default("0.00"),
   openingBalanceType: text("opening_balance_type").notNull().default("Dr"), // 'Dr' or 'Cr'
   tallyGuid: text("tally_guid"),
   parentGroupName: text("parent_group_name"),
@@ -51,7 +69,10 @@ export const account = pgTable("account", {
   bankAccountNumber: text("bank_account_number"),
   bankIfsc: text("bank_ifsc"),
   bankBranch: text("bank_branch"),
-  closingBalanceSource: numeric("closing_balance_source", { precision: 18, scale: 2 }),
+  closingBalanceSource: numeric("closing_balance_source", {
+    precision: 18,
+    scale: 2,
+  }),
   currencyName: text("currency_name"),
   description: text("description"),
   importJobId: uuid("import_job_id"),
@@ -59,10 +80,11 @@ export const account = pgTable("account", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
-
 export const numberingSequence = pgTable("numbering_sequence", {
   id: uuid("id").primaryKey().defaultRandom(),
-  companyId: uuid("company_id").notNull().references(() => company.id, { onDelete: "cascade" }),
+  companyId: uuid("company_id")
+    .notNull()
+    .references(() => company.id, { onDelete: "cascade" }),
   voucherType: text("voucher_type").notNull(),
   prefix: text("prefix").notNull(),
   currentValue: integer("current_value").notNull().default(0),
@@ -74,7 +96,9 @@ export const numberingSequence = pgTable("numbering_sequence", {
 
 export const periodLock = pgTable("period_lock", {
   id: uuid("id").primaryKey().defaultRandom(),
-  companyId: uuid("company_id").notNull().references(() => company.id, { onDelete: "cascade" }),
+  companyId: uuid("company_id")
+    .notNull()
+    .references(() => company.id, { onDelete: "cascade" }),
   lockedUptoDate: date("locked_upto_date").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
@@ -82,7 +106,9 @@ export const periodLock = pgTable("period_lock", {
 
 export const voucher = pgTable("voucher", {
   id: uuid("id").primaryKey().defaultRandom(),
-  companyId: uuid("company_id").notNull().references(() => company.id, { onDelete: "cascade" }),
+  companyId: uuid("company_id")
+    .notNull()
+    .references(() => company.id, { onDelete: "cascade" }),
   voucherType: text("voucher_type").notNull(), // 'sales', 'purchase', 'receipt', 'payment', 'journal', 'contra', 'credit_note', 'debit_note'
   voucherNumber: text("voucher_number").notNull(),
   date: date("date").notNull(),
@@ -99,8 +125,12 @@ export const voucher = pgTable("voucher", {
   effectiveDate: date("effective_date"),
   referenceNo: text("reference_no"),
   referenceDate: date("reference_date"),
-  totalAmount: numeric("total_amount", { precision: 18, scale: 2 }).notNull().default("0.00"),
-  roundOff: numeric("round_off", { precision: 18, scale: 2 }).notNull().default("0.00"),
+  totalAmount: numeric("total_amount", { precision: 18, scale: 2 })
+    .notNull()
+    .default("0.00"),
+  roundOff: numeric("round_off", { precision: 18, scale: 2 })
+    .notNull()
+    .default("0.00"),
   isInvoice: boolean("is_invoice").notNull().default(false),
   isCancelled: boolean("is_cancelled").notNull().default(false),
   isOptional: boolean("is_optional").notNull().default(false),
@@ -113,11 +143,21 @@ export const voucher = pgTable("voucher", {
 
 export const voucherLine = pgTable("voucher_line", {
   id: uuid("id").primaryKey().defaultRandom(),
-  companyId: uuid("company_id").notNull().references(() => company.id, { onDelete: "cascade" }),
-  voucherId: uuid("voucher_id").notNull().references(() => voucher.id, { onDelete: "cascade" }),
-  accountId: uuid("account_id").notNull().references(() => account.id),
-  debit: numeric("debit", { precision: 18, scale: 2 }).notNull().default("0.00"),
-  credit: numeric("credit", { precision: 18, scale: 2 }).notNull().default("0.00"),
+  companyId: uuid("company_id")
+    .notNull()
+    .references(() => company.id, { onDelete: "cascade" }),
+  voucherId: uuid("voucher_id")
+    .notNull()
+    .references(() => voucher.id, { onDelete: "cascade" }),
+  accountId: uuid("account_id")
+    .notNull()
+    .references(() => account.id),
+  debit: numeric("debit", { precision: 18, scale: 2 })
+    .notNull()
+    .default("0.00"),
+  credit: numeric("credit", { precision: 18, scale: 2 })
+    .notNull()
+    .default("0.00"),
   narration: text("narration"),
   ledgerName: text("ledger_name"),
   isParty: boolean("is_party").notNull().default(false),
@@ -128,19 +168,28 @@ export const voucherLine = pgTable("voucher_line", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
-
 export const accountBalance = pgTable(
   "account_balance",
   {
-    companyId: uuid("company_id").notNull().references(() => company.id, { onDelete: "cascade" }),
-    accountId: uuid("account_id").notNull().references(() => account.id),
-    debitTotal: numeric("debit_total", { precision: 18, scale: 2 }).notNull().default("0.00"),
-    creditTotal: numeric("credit_total", { precision: 18, scale: 2 }).notNull().default("0.00"),
-    netBalance: numeric("net_balance", { precision: 18, scale: 2 }).notNull().default("0.00"),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => account.id),
+    debitTotal: numeric("debit_total", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    creditTotal: numeric("credit_total", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    netBalance: numeric("net_balance", { precision: 18, scale: 2 })
+      .notNull()
+      .default("0.00"),
     netBalanceType: text("net_balance_type").notNull().default("Dr"),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
   (t) => ({
     pk: primaryKey({ columns: [t.companyId, t.accountId] }),
-  })
+  }),
 );

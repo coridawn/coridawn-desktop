@@ -10,7 +10,10 @@ export interface SeedCoaContext {
  * Seeds standard Chart of Accounts (groups + ledgers) for a fresh company in India.
  * Aligns with Schedule III / Indian GAAP accounting standards.
  */
-export async function seedDefaultChartOfAccounts({ tx, companyId }: SeedCoaContext) {
+export async function seedDefaultChartOfAccounts({
+  tx,
+  companyId,
+}: SeedCoaContext) {
   // 1. Primary Groups (Asset, Liability, Equity, Income, Expense)
   const primaryGroups = [
     { name: "Current Assets", nature: "asset", code: "1000" },
@@ -44,11 +47,36 @@ export async function seedDefaultChartOfAccounts({ tx, companyId }: SeedCoaConte
 
   // 2. Subgroups
   const subGroups = [
-    { name: "Bank Accounts", nature: "asset", parent: "Current Assets", code: "1010" },
-    { name: "Cash-in-Hand", nature: "asset", parent: "Current Assets", code: "1020" },
-    { name: "Sundry Debtors", nature: "asset", parent: "Current Assets", code: "1030" },
-    { name: "Duties & Taxes", nature: "liability", parent: "Current Liabilities", code: "2010" },
-    { name: "Sundry Creditors", nature: "liability", parent: "Current Liabilities", code: "2020" },
+    {
+      name: "Bank Accounts",
+      nature: "asset",
+      parent: "Current Assets",
+      code: "1010",
+    },
+    {
+      name: "Cash-in-Hand",
+      nature: "asset",
+      parent: "Current Assets",
+      code: "1020",
+    },
+    {
+      name: "Sundry Debtors",
+      nature: "asset",
+      parent: "Current Assets",
+      code: "1030",
+    },
+    {
+      name: "Duties & Taxes",
+      nature: "liability",
+      parent: "Current Liabilities",
+      code: "2010",
+    },
+    {
+      name: "Sundry Creditors",
+      nature: "liability",
+      parent: "Current Liabilities",
+      code: "2020",
+    },
   ];
 
   for (const sg of subGroups) {
@@ -68,16 +96,76 @@ export async function seedDefaultChartOfAccounts({ tx, companyId }: SeedCoaConte
 
   // 3. Essential default accounts / ledgers
   const defaultAccounts = [
-    { name: "Cash", group: "Cash-in-Hand", isSystem: true, opType: "Dr", code: "CASH01" },
-    { name: "Profit & Loss A/c", group: "Reserves & Surplus", isSystem: true, opType: "Cr", code: "PL01" },
-    { name: "Sales Account", group: "Sales Accounts", isSystem: true, opType: "Cr", code: "SALE01" },
-    { name: "Purchase Account", group: "Purchase Accounts", isSystem: true, opType: "Dr", code: "PUR01" },
-    { name: "Input CGST", group: "Duties & Taxes", isSystem: true, opType: "Dr", code: "CGST_IN" },
-    { name: "Output CGST", group: "Duties & Taxes", isSystem: true, opType: "Cr", code: "CGST_OUT" },
-    { name: "Input SGST", group: "Duties & Taxes", isSystem: true, opType: "Dr", code: "SGST_IN" },
-    { name: "Output SGST", group: "Duties & Taxes", isSystem: true, opType: "Cr", code: "SGST_OUT" },
-    { name: "Input IGST", group: "Duties & Taxes", isSystem: true, opType: "Dr", code: "IGST_IN" },
-    { name: "Output IGST", group: "Duties & Taxes", isSystem: true, opType: "Cr", code: "IGST_OUT" },
+    {
+      name: "Cash",
+      group: "Cash-in-Hand",
+      isSystem: true,
+      opType: "Dr",
+      code: "CASH01",
+    },
+    {
+      name: "Profit & Loss A/c",
+      group: "Reserves & Surplus",
+      isSystem: true,
+      opType: "Cr",
+      code: "PL01",
+    },
+    {
+      name: "Sales Account",
+      group: "Sales Accounts",
+      isSystem: true,
+      opType: "Cr",
+      code: "SALE01",
+    },
+    {
+      name: "Purchase Account",
+      group: "Purchase Accounts",
+      isSystem: true,
+      opType: "Dr",
+      code: "PUR01",
+    },
+    {
+      name: "Input CGST",
+      group: "Duties & Taxes",
+      isSystem: true,
+      opType: "Dr",
+      code: "CGST_IN",
+    },
+    {
+      name: "Output CGST",
+      group: "Duties & Taxes",
+      isSystem: true,
+      opType: "Cr",
+      code: "CGST_OUT",
+    },
+    {
+      name: "Input SGST",
+      group: "Duties & Taxes",
+      isSystem: true,
+      opType: "Dr",
+      code: "SGST_IN",
+    },
+    {
+      name: "Output SGST",
+      group: "Duties & Taxes",
+      isSystem: true,
+      opType: "Cr",
+      code: "SGST_OUT",
+    },
+    {
+      name: "Input IGST",
+      group: "Duties & Taxes",
+      isSystem: true,
+      opType: "Dr",
+      code: "IGST_IN",
+    },
+    {
+      name: "Output IGST",
+      group: "Duties & Taxes",
+      isSystem: true,
+      opType: "Cr",
+      code: "IGST_OUT",
+    },
   ];
 
   for (const acc of defaultAccounts) {
@@ -109,7 +197,16 @@ export async function seedDefaultChartOfAccounts({ tx, companyId }: SeedCoaConte
   }
 
   // 4. Default numbering sequences
-  const voucherTypes = ["sales", "purchase", "receipt", "payment", "journal", "contra", "credit_note", "debit_note"];
+  const voucherTypes = [
+    "sales",
+    "purchase",
+    "receipt",
+    "payment",
+    "journal",
+    "contra",
+    "credit_note",
+    "debit_note",
+  ];
   for (const vt of voucherTypes) {
     await tx.insert(schema.numberingSequence).values({
       companyId,

@@ -59,7 +59,8 @@ describe.skipIf(!url)("RLS meta-test", () => {
   it("RLS allows access with proper tenant context", async () => {
     const userId = "user-5";
     // Create a company and membership
-    const result = await sql`INSERT INTO company (legal_name, owner_user_id) VALUES ('Test Company F', ${userId}) RETURNING id`;
+    const result =
+      await sql`INSERT INTO company (legal_name, owner_user_id) VALUES ('Test Company F', ${userId}) RETURNING id`;
     const company = result[0];
     if (!company) throw new Error("Failed to create test company");
 

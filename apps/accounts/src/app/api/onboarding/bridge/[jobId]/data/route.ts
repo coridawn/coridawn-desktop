@@ -18,7 +18,9 @@ interface RouteParams {
 
 async function resolveJobByToken(jobId: string, token: string) {
   const sql = createSql();
-  const [row] = await sql<{ id: string; user_id: string; company_id: string | null }[]>`
+  const [row] = await sql<
+    { id: string; user_id: string; company_id: string | null }[]
+  >`
     SELECT id, user_id, company_id FROM get_import_job_by_token(${jobId}::uuid, ${token})
   `;
   return row ?? null;
@@ -38,12 +40,18 @@ export async function POST(req: Request, { params }: RouteParams) {
 
   const authHeader = req.headers.get("authorization");
   if (!authHeader?.startsWith("Bearer ")) {
-    return NextResponse.json({ error: "Missing authorization" }, { status: 401 });
+    return NextResponse.json(
+      { error: "Missing authorization" },
+      { status: 401 },
+    );
   }
 
   const job = await resolveJobByToken(jobId, authHeader.slice(7));
   if (!job) {
-    return NextResponse.json({ error: "Job not found or invalid token" }, { status: 403 });
+    return NextResponse.json(
+      { error: "Job not found or invalid token" },
+      { status: 403 },
+    );
   }
 
   const query = querySchema.safeParse({
@@ -51,7 +59,10 @@ export async function POST(req: Request, { params }: RouteParams) {
     sequence: new URL(req.url).searchParams.get("sequence") ?? undefined,
   });
   if (!query.success) {
-    return NextResponse.json({ error: "Invalid entity or sequence" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid entity or sequence" },
+      { status: 400 },
+    );
   }
 
   const raw = Buffer.from(await req.arrayBuffer());
@@ -65,16 +76,25 @@ export async function POST(req: Request, { params }: RouteParams) {
     try {
       payload = gunzipSync(raw);
     } catch {
-      return NextResponse.json({ error: "Body is not valid gzip" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Body is not valid gzip" },
+        { status: 400 },
+      );
     }
   } else if (encoding && encoding !== "identity") {
-    return NextResponse.json({ error: `Unsupported content-encoding: ${encoding}` }, { status: 415 });
+    return NextResponse.json(
+      { error: `Unsupported content-encoding: ${encoding}` },
+      { status: 415 },
+    );
   }
 
   if (payload.byteLength > MAX_CHUNK_BYTES) {
     return NextResponse.json(
-      { error: "Chunk too large; send collections in smaller chunks", maxBytes: MAX_CHUNK_BYTES },
-      { status: 413 }
+      {
+        error: "Chunk too large; send collections in smaller chunks",
+        maxBytes: MAX_CHUNK_BYTES,
+      },
+      { status: 413 },
     );
   }
 
@@ -90,7 +110,7 @@ export async function POST(req: Request, { params }: RouteParams) {
         entityHint: query.data.entity,
         sequence: query.data.sequence ?? 0,
         xml,
-      })
+      }),
     );
 
     return NextResponse.json({ success: true, ...result });
@@ -99,10 +119,11 @@ export async function POST(req: Request, { params }: RouteParams) {
       const [code, ...rest] = error.message.split(":");
       return NextResponse.json(
         { error: rest.join(":").trim() || error.message, code },
-        { status: 422 }
+        { status: 422 },
       );
     }
-    const message = error instanceof Error ? error.message : "Failed to stage Tally XML";
+    const message =
+      error instanceof Error ? error.message : "Failed to stage Tally XML";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

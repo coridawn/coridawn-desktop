@@ -148,13 +148,13 @@ OWNER INPUTS: Cashfree sandbox keys, plan prices, Vercel and domain setup, a CA/
 
 ## 5. Owner input checklist (the whole list, by phase)
 
-| Phase | You provide | Needed for |
-| --- | --- | --- |
-| 1 | Google Cloud OAuth client and redirect URIs; SUPABASE\_DEV ref and app-role password in .env.local; domain | live sign-in smoke test, DEV runs, deployment. Mocks cover CI. |
-| 2 | Permission to re-import the Tally demo company on DEV; paste back counts | real-data confirmation |
-| 3 | Two or three anonymised Tally exports; valuation and negative-stock choice (defaults exist); a CA/CMA lined up | voucher import proof; production tax data review |
-| 4 | AI provider key; consent and retention wording | live AI; mock works without |
-| 5 | Cashfree sandbox keys; plan prices; legal review; CA/CMA review | billing smoke test; launch gate |
+| Phase | You provide                                                                                                    | Needed for                                                     |
+| ----- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| 1     | Google Cloud OAuth client and redirect URIs; SUPABASE\_DEV ref and app-role password in .env.local; domain     | live sign-in smoke test, DEV runs, deployment. Mocks cover CI. |
+| 2     | Permission to re-import the Tally demo company on DEV; paste back counts                                       | real-data confirmation                                         |
+| 3     | Two or three anonymised Tally exports; valuation and negative-stock choice (defaults exist); a CA/CMA lined up | voucher import proof; production tax data review               |
+| 4     | AI provider key; consent and retention wording                                                                 | live AI; mock works without                                    |
+| 5     | Cashfree sandbox keys; plan prices; legal review; CA/CMA review                                                | billing smoke test; launch gate                                |
 
 ## 6. RESUME PROMPT (for a fresh session after credits or a crash)
 

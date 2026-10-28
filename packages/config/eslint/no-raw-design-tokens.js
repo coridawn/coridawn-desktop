@@ -1,6 +1,7 @@
 // Bans raw hex colours and raw <button>/<input>/<table> outside packages/ui.
 // Product code must use Tailwind tokens and @indisoftpro/ui components.
-const HEX = /(^|[^&\w])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![0-9a-zA-Z_-])/;
+const HEX =
+  /(^|[^&\w])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![0-9a-zA-Z_-])/;
 const RAW_TAGS = new Set(["button", "input", "table"]);
 
 export function isInUiPackage(filename) {
@@ -22,8 +23,10 @@ const rule = {
     },
     schema: [],
     messages: {
-      noHex: "Raw hex colour '{{color}}'. Use a design token from @indisoftpro/ui instead.",
-      noRawElement: "Raw <{{tag}}> outside packages/ui. Use the @indisoftpro/ui component instead.",
+      noHex:
+        "Raw hex colour '{{color}}'. Use a design token from @indisoftpro/ui instead.",
+      noRawElement:
+        "Raw <{{tag}}> outside packages/ui. Use the @indisoftpro/ui component instead.",
     },
   },
   create(context) {
@@ -44,8 +47,15 @@ const rule = {
         check(node, node.value);
       },
       JSXOpeningElement(node) {
-        if (node.name.type === "JSXIdentifier" && RAW_TAGS.has(node.name.name)) {
-          context.report({ node, messageId: "noRawElement", data: { tag: node.name.name } });
+        if (
+          node.name.type === "JSXIdentifier" &&
+          RAW_TAGS.has(node.name.name)
+        ) {
+          context.report({
+            node,
+            messageId: "noRawElement",
+            data: { tag: node.name.name },
+          });
         }
       },
       CallExpression(node) {
@@ -57,7 +67,11 @@ const rule = {
           first?.type === "Literal" &&
           RAW_TAGS.has(first.value)
         ) {
-          context.report({ node, messageId: "noRawElement", data: { tag: first.value } });
+          context.report({
+            node,
+            messageId: "noRawElement",
+            data: { tag: first.value },
+          });
         }
       },
     };

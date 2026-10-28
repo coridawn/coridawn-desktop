@@ -9,7 +9,10 @@ import {
 } from "@indisoftpro/ui/components/ui/icons";
 import type * as React from "react";
 import { cn } from "@indisoftpro/ui/lib/utils";
-import { type Button, buttonVariants } from "@indisoftpro/ui/components/ui/button";
+import {
+  type Button,
+  buttonVariants,
+} from "@indisoftpro/ui/components/ui/button";
 
 export function Pagination({
   className,

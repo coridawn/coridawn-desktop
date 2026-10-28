@@ -10,7 +10,8 @@ if (!process.env.DATABASE_URL) {
 }
 
 if (!process.env.DATABASE_URL) {
-  process.env.DATABASE_URL = "postgres://indisoftpro:indisoftpro@localhost:54330/indisoftpro_test";
+  process.env.DATABASE_URL =
+    "postgres://indisoftpro:indisoftpro@localhost:54330/indisoftpro_test";
 }
 
 export default defineConfig({

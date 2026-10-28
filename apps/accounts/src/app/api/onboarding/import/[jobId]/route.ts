@@ -25,8 +25,8 @@ export async function GET(_req: Request, { params }: RouteParams) {
     .where(
       and(
         eq(schema.importJob.id, jobId),
-        eq(schema.importJob.userId, session.user.id)
-      )
+        eq(schema.importJob.userId, session.user.id),
+      ),
     )
     .limit(1);
 
