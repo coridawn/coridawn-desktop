@@ -3,7 +3,7 @@ import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
 
 export default function Loading() {
   return (
-    <main aria-busy="true" className="flex flex-col gap-4 p-6">
+    <main aria-busy="true" className="flex flex-col gap-4 px-5 py-4">
       <div className="flex flex-col gap-2">
         <Skeleton className="h-6 w-56" />
         <Skeleton className="h-4 w-80" />

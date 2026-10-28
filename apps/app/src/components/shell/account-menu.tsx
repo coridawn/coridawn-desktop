@@ -1,6 +1,11 @@
 "use client";
 
-import { Input } from "@indisoftpro/ui/components/ui/input";
+import { identiconDataUri } from "@indisoftpro/identicon";
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from "@indisoftpro/ui/components/ui/avatar";
 import {
   Menu,
   MenuGroup,
@@ -35,6 +40,8 @@ interface Company {
   id: string;
   name: string;
   initial: string;
+  logoUrl: string | null;
+  logoSeed: string | null;
   role: string;
   active: boolean;
 }
@@ -45,11 +52,14 @@ interface Membership {
   isActive: boolean;
   legalName: string;
   tradeName: string | null;
+  logoUrl: string | null;
+  logoSeed: string | null;
 }
 
 interface User {
   name: string | null;
   email: string;
+  image: string | null;
 }
 
 interface MembershipsResponse {
@@ -57,23 +67,64 @@ interface MembershipsResponse {
   memberships: Membership[];
 }
 
+const identiconCache = new Map<string, string>();
+
+/**
+ * Every company gets a stable GitHub-style identicon from its seed (or name) when no
+ * logo has been uploaded yet, so the switcher never falls back to a bare initial.
+ */
+function companyIconSrc(company: Company): string {
+  if (company.logoUrl) return company.logoUrl;
+  const seed = company.logoSeed || company.name || company.id;
+  const cached = identiconCache.get(seed);
+  if (cached) return cached;
+  const uri = identiconDataUri(seed, { size: 64 });
+  identiconCache.set(seed, uri);
+  return uri;
+}
+
+function userInitial(user: User | null): string | null {
+  return (
+    user?.name?.charAt(0)?.toUpperCase() ??
+    user?.email?.charAt(0)?.toUpperCase() ??
+    null
+  );
+}
+
+/** Company logo (uploaded image or deterministic identicon) in a squared tile. */
 function CompanyAvatar({
-  initial,
+  company,
   className,
 }: {
-  initial: string | null;
+  company: Company | null;
   className?: string;
 }) {
   return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "flex size-5 shrink-0 items-center justify-center rounded-sm bg-avatar font-semibold text-xs",
-        className,
-      )}
-    >
-      {initial ?? <BuildingIcon className="size-3.5" />}
-    </span>
+    <Avatar className={cn("size-5 shrink-0 border rounded-xs", className)}>
+      {company ? <AvatarImage alt="" src={companyIconSrc(company)} /> : null}
+      <AvatarFallback className="rounded-sm bg-muted font-semibold">
+        {company?.initial ?? <BuildingIcon className="size-3.5" />}
+      </AvatarFallback>
+    </Avatar>
+  );
+}
+
+/** Signed-in user's profile picture, with the account initial as the fallback. */
+function UserAvatar({
+  user,
+  className,
+}: {
+  user: User | null;
+  className?: string;
+}) {
+  const initial = userInitial(user);
+  return (
+    <Avatar className={cn("size-8 shrink-0 text-sm", className)}>
+      {user?.image ? <AvatarImage alt="" src={user.image} /> : null}
+      <AvatarFallback className="bg-avatar font-semibold">
+        {initial ?? <BuildingIcon className="size-4" />}
+      </AvatarFallback>
+    </Avatar>
   );
 }
 
@@ -86,7 +137,7 @@ export function AccountMenu({ collapsed = false }: { collapsed?: boolean }) {
   const [user, setUser] = useState<User | null>(null);
   const [activeCompanyId, setActiveCompanyId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [query, setQuery] = useState("");
+  const [query] = useState("");
   const [signedIn, setSignedIn] = useState(true);
 
   useEffect(() => {
@@ -118,6 +169,8 @@ export function AccountMenu({ collapsed = false }: { collapsed?: boolean }) {
               active: m.isActive,
               id: m.companyId,
               initial: (m.tradeName || m.legalName).charAt(0).toUpperCase(),
+              logoSeed: m.logoSeed,
+              logoUrl: m.logoUrl,
               name: m.tradeName || m.legalName,
               role: m.role,
             })),
@@ -165,11 +218,6 @@ export function AccountMenu({ collapsed = false }: { collapsed?: boolean }) {
     }
   };
 
-  const initial =
-    current?.initial ??
-    user?.name?.charAt(0)?.toUpperCase() ??
-    user?.email?.charAt(0)?.toUpperCase() ??
-    null;
   const triggerLabel = loading
     ? "Loading company…"
     : (current?.name ?? "No company");
@@ -179,11 +227,11 @@ export function AccountMenu({ collapsed = false }: { collapsed?: boolean }) {
       <MenuTrigger
         aria-label={collapsed ? `Account menu: ${triggerLabel}` : undefined}
         className={cn(
-          "flex min-w-0 items-center gap-2 rounded-md px-1.5 py-1 font-medium text-sm outline-none hover:bg-accent data-popup-open:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
+          "flex min-w-0 items-center gap-2 rounded-md px-1 py-1 font-medium text-sm outline-none hover:bg-muted data-popup-open:bg-muted focus-visible:ring-2 focus-visible:ring-ring",
           collapsed && "size-8 justify-center p-0",
         )}
       >
-        <CompanyAvatar initial={initial} />
+        <CompanyAvatar company={current} />
         {!collapsed && (
           <>
             <span className="truncate">{triggerLabel}</span>
@@ -201,30 +249,21 @@ export function AccountMenu({ collapsed = false }: { collapsed?: boolean }) {
             Company
             <Link
               aria-label="New company"
-              className="flex size-5 items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground"
+              className="flex size-5 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground"
               href="/onboarding"
               tabIndex={-1}
             >
-              <PlusIcon aria-hidden="true" className="size-3.5" />
+              <PlusIcon aria-hidden="true" className="size-4" />
             </Link>
           </MenuGroupLabel>
           <MenuSub>
             <MenuSubTrigger>
-              <CompanyAvatar initial={current?.initial ?? null} />
+              <CompanyAvatar company={current} />
               <span className="min-w-0 flex-1 truncate">
                 {current?.name ?? "No company yet"}
               </span>
             </MenuSubTrigger>
             <MenuSubPopup className="w-64">
-              <div className="px-1 pb-1">
-                <Input
-                  aria-label="Search companies"
-                  className="h-7"
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Search companies…"
-                  value={query}
-                />
-              </div>
               {filteredCompanies.length === 0 ? (
                 <p className="px-2 py-1.5 text-muted-foreground text-sm">
                   {companies.length === 0
@@ -237,8 +276,9 @@ export function AccountMenu({ collapsed = false }: { collapsed?: boolean }) {
                     disabled={!company.active}
                     key={company.id}
                     onClick={() => void handleSwitchCompany(company.id)}
+                    aria-label={`Switch to ${company.name}`}
                   >
-                    <CompanyAvatar initial={company.initial} />
+                    <CompanyAvatar company={company} />
                     <span className="min-w-0 flex-1 truncate">
                       {company.name}
                     </span>
@@ -293,12 +333,7 @@ export function AccountMenu({ collapsed = false }: { collapsed?: boolean }) {
             Profile
           </MenuGroupLabel>
           <div className="flex items-center gap-3 px-2 py-1.5">
-            <span
-              aria-hidden="true"
-              className="flex size-8 shrink-0 items-center justify-center rounded-full bg-avatar font-semibold text-sm"
-            >
-              {initial ?? <BuildingIcon className="size-4" />}
-            </span>
+            <UserAvatar user={signedIn ? user : null} />
             <div className="flex min-w-0 flex-col">
               <span className="truncate font-medium text-sm">
                 {user?.name ?? (signedIn ? "Signed in" : "Not signed in")}
@@ -311,11 +346,7 @@ export function AccountMenu({ collapsed = false }: { collapsed?: boolean }) {
           <MenuItem
             render={
               <a
-                href={
-                  signedIn
-                    ? `${ACCOUNTS_URL}/logout`
-                    : `${ACCOUNTS_URL}/`
-                }
+                href={signedIn ? `${ACCOUNTS_URL}/logout` : `${ACCOUNTS_URL}/`}
               />
             }
           >

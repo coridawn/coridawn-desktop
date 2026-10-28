@@ -20,8 +20,8 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
         <AiPanelContext.Provider value={ai}>
           <SidebarProvider>
             <AppSidebar />
-            <SidebarInset className="flex-row gap-0 overflow-hidden bg-background p-2 md:h-svh">
-              <div className="flex min-w-0 flex-1 overflow-hidden rounded-xl border border-border bg-surface shadow-xs/5">
+            <SidebarInset className="flex-row gap-0 overflow-hidden bg-background p-1 md:h-svh">
+              <div className="flex min-w-0 flex-1 overflow-hidden rounded-lg border border-border bg-white shadow-xs">
                 <div className="min-w-0 flex-1 overflow-y-auto">{children}</div>
                 <AiPanel />
               </div>

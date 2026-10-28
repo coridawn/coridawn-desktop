@@ -1,29 +1,140 @@
 "use client";
 
 import { formatINR, formatINRCompact } from "@indisoftpro/i18n";
-import { Alert, AlertAction, AlertDescription, AlertTitle } from "@indisoftpro/ui/components/ui/alert";
-import { Autocomplete, AutocompleteEmpty, AutocompleteInput, AutocompleteItem, AutocompleteList, AutocompletePopup } from "@indisoftpro/ui/components/ui/autocomplete";
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+} from "@indisoftpro/ui/components/ui/alert";
+import {
+  Autocomplete,
+  AutocompleteEmpty,
+  AutocompleteInput,
+  AutocompleteItem,
+  AutocompleteList,
+  AutocompletePopup,
+} from "@indisoftpro/ui/components/ui/autocomplete";
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Card, CardDescription, CardHeader, CardPanel, CardTitle } from "@indisoftpro/ui/components/ui/card";
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardPanel,
+  CardTitle,
+} from "@indisoftpro/ui/components/ui/card";
 import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
-import { Combobox, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList, ComboboxPopup } from "@indisoftpro/ui/components/ui/combobox";
-import { Command, CommandDialog, CommandDialogPopup, CommandDialogTrigger, CommandEmpty, CommandInput, CommandItem, CommandList, CommandPanel, CommandShortcut } from "@indisoftpro/ui/components/ui/command";
-import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle, DialogTrigger } from "@indisoftpro/ui/components/ui/dialog";
-import { Drawer, DrawerClose, DrawerDescription, DrawerFooter, DrawerHeader, DrawerPopup, DrawerTitle, DrawerTrigger } from "@indisoftpro/ui/components/ui/drawer";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@indisoftpro/ui/components/ui/empty";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@indisoftpro/ui/components/ui/field";
+import {
+  Combobox,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxPopup,
+} from "@indisoftpro/ui/components/ui/combobox";
+import {
+  Command,
+  CommandDialog,
+  CommandDialogPopup,
+  CommandDialogTrigger,
+  CommandEmpty,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandPanel,
+  CommandShortcut,
+} from "@indisoftpro/ui/components/ui/command";
+import {
+  Dialog,
+  DialogClose,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogPanel,
+  DialogPopup,
+  DialogTitle,
+  DialogTrigger,
+} from "@indisoftpro/ui/components/ui/dialog";
+import {
+  Drawer,
+  DrawerClose,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerPopup,
+  DrawerTitle,
+  DrawerTrigger,
+} from "@indisoftpro/ui/components/ui/drawer";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@indisoftpro/ui/components/ui/empty";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@indisoftpro/ui/components/ui/field";
 import { Form } from "@indisoftpro/ui/components/ui/form";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Kbd, KbdGroup } from "@indisoftpro/ui/components/ui/kbd";
-import { Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuSeparator, MenuShortcut, MenuTrigger } from "@indisoftpro/ui/components/ui/menu";
-import { Meter, MeterIndicator, MeterLabel, MeterTrack, MeterValue } from "@indisoftpro/ui/components/ui/meter";
-import { NumberField, NumberFieldDecrement, NumberFieldGroup, NumberFieldIncrement, NumberFieldInput } from "@indisoftpro/ui/components/ui/number-field";
-import { Popover, PopoverDescription, PopoverPopup, PopoverTitle, PopoverTrigger } from "@indisoftpro/ui/components/ui/popover";
+import {
+  Menu,
+  MenuGroup,
+  MenuGroupLabel,
+  MenuItem,
+  MenuPopup,
+  MenuSeparator,
+  MenuShortcut,
+  MenuTrigger,
+} from "@indisoftpro/ui/components/ui/menu";
+import {
+  Meter,
+  MeterIndicator,
+  MeterLabel,
+  MeterTrack,
+  MeterValue,
+} from "@indisoftpro/ui/components/ui/meter";
+import {
+  NumberField,
+  NumberFieldDecrement,
+  NumberFieldGroup,
+  NumberFieldIncrement,
+  NumberFieldInput,
+} from "@indisoftpro/ui/components/ui/number-field";
+import {
+  Popover,
+  PopoverDescription,
+  PopoverPopup,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@indisoftpro/ui/components/ui/popover";
 import { ScrollArea } from "@indisoftpro/ui/components/ui/scroll-area";
 import { SectionLabel } from "@indisoftpro/ui/components/ui/section-label";
-import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "@indisoftpro/ui/components/ui/select";
-import { Sheet, SheetClose, SheetDescription, SheetFooter, SheetHeader, SheetPanel, SheetPopup, SheetTitle, SheetTrigger } from "@indisoftpro/ui/components/ui/sheet";
+import {
+  Select,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
+} from "@indisoftpro/ui/components/ui/select";
+import { cn } from "@indisoftpro/ui/lib/utils";
+import {
+  Sheet,
+  SheetClose,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetPanel,
+  SheetPopup,
+  SheetTitle,
+  SheetTrigger,
+} from "@indisoftpro/ui/components/ui/sheet";
 import {
   Sidebar,
   SidebarContent,
@@ -39,11 +150,36 @@ import {
 } from "@indisoftpro/ui/components/ui/sidebar";
 import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@indisoftpro/ui/components/ui/table";
-import { Tabs, TabsList, TabsPanel, TabsTab } from "@indisoftpro/ui/components/ui/tabs";
-import { ToastProvider, toastManager } from "@indisoftpro/ui/components/ui/toast";
-import { Toolbar, ToolbarButton, ToolbarGroup, ToolbarSeparator } from "@indisoftpro/ui/components/ui/toolbar";
-import { Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from "@indisoftpro/ui/components/ui/tooltip";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@indisoftpro/ui/components/ui/table";
+import {
+  Tabs,
+  TabsList,
+  TabsPanel,
+  TabsTab,
+} from "@indisoftpro/ui/components/ui/tabs";
+import {
+  ToastProvider,
+  toastManager,
+} from "@indisoftpro/ui/components/ui/toast";
+import {
+  Toolbar,
+  ToolbarButton,
+  ToolbarGroup,
+  ToolbarSeparator,
+} from "@indisoftpro/ui/components/ui/toolbar";
+import {
+  Tooltip,
+  TooltipPopup,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@indisoftpro/ui/components/ui/tooltip";
 import {
   BarChart3Icon,
   BellIcon,
@@ -88,10 +224,38 @@ const commands = [
   { label: "Open day book", shortcut: "D", value: "daybook" },
 ];
 const vouchers = [
-  { no: "SI-0001", party: "Sharma Traders", type: "Sales", date: "2 days ago", amount: "125000.00", status: "Posted" },
-  { no: "PB-0007", party: "Gupta Steel", type: "Purchase", date: "5 days ago", amount: "48250.50", status: "Draft" },
-  { no: "RC-0012", party: "Mehta & Sons", type: "Receipt", date: "a week ago", amount: "2550000.00", status: "Posted" },
-  { no: "JV-0003", party: "—", type: "Journal", date: "a month ago", amount: "999.99", status: "Needs review" },
+  {
+    no: "SI-0001",
+    party: "Sharma Traders",
+    type: "Sales",
+    date: "2 days ago",
+    amount: "125000.00",
+    status: "Posted",
+  },
+  {
+    no: "PB-0007",
+    party: "Gupta Steel",
+    type: "Purchase",
+    date: "5 days ago",
+    amount: "48250.50",
+    status: "Draft",
+  },
+  {
+    no: "RC-0012",
+    party: "Mehta & Sons",
+    type: "Receipt",
+    date: "a week ago",
+    amount: "2550000.00",
+    status: "Posted",
+  },
+  {
+    no: "JV-0003",
+    party: "—",
+    type: "Journal",
+    date: "a month ago",
+    amount: "999.99",
+    status: "Needs review",
+  },
 ];
 const nav = [
   { icon: HomeIcon, label: "Home", active: true },
@@ -101,7 +265,15 @@ const nav = [
   { icon: BarChart3Icon, label: "Reports" },
 ];
 
-function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+function Section({
+  id,
+  title,
+  children,
+}: {
+  id: string;
+  title: string;
+  children: React.ReactNode;
+}) {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3">
       <SectionLabel id={id} render={<h2 />}>
@@ -128,7 +300,10 @@ export function Gallery() {
           <Sidebar>
             <SidebarHeader>
               <div className="flex items-center gap-2 px-2 py-1 font-semibold">
-                <WalletIcon aria-hidden="true" className="size-4 text-primary" />
+                <WalletIcon
+                  aria-hidden="true"
+                  className="size-4 text-primary"
+                />
                 Indisoftpro
                 <KbdGroup className="ms-auto">
                   <Kbd>Ctrl</Kbd>
@@ -182,12 +357,15 @@ export function Gallery() {
           <SidebarInset className="bg-background">
             <main className="flex flex-col gap-8 p-6">
               <header className="flex flex-wrap items-center gap-3">
-                <BarChart3Icon aria-hidden="true" className="size-5 text-chart-1" />
+                <BarChart3Icon
+                  aria-hidden="true"
+                  className="size-5 text-chart-1"
+                />
                 <h1 className="font-semibold text-xl">UI gallery</h1>
                 <Badge variant="outline">dev only</Badge>
                 <div className="ms-auto flex gap-2">
                   <Button variant="chunky">
-                    <SparklesIcon aria-hidden="true" />
+                    <SparklesIcon aria-hidden="true" weight="fill" />
                     Quick start
                   </Button>
                   <Button>
@@ -201,7 +379,8 @@ export function Gallery() {
                 <InfoIcon aria-hidden="true" />
                 <AlertTitle>No vouchers yet</AlertTitle>
                 <AlertDescription>
-                  Import your Tally masters or record your first sales invoice to get things moving.
+                  Import your Tally masters or record your first sales invoice
+                  to get things moving.
                 </AlertDescription>
                 <AlertAction>
                   <Button size="sm" variant="chunky">
@@ -231,7 +410,12 @@ export function Gallery() {
                     Last 90 days
                     <ChevronDownIcon aria-hidden="true" />
                   </Button>
-                  <Button aria-pressed={pressed} onClick={() => setPressed((p) => !p)} size="sm" variant="pill">
+                  <Button
+                    aria-pressed={pressed}
+                    onClick={() => setPressed((p) => !p)}
+                    size="sm"
+                    variant="pill"
+                  >
                     <FilterIcon aria-hidden="true" />
                     Unpaid only
                   </Button>
@@ -249,13 +433,23 @@ export function Gallery() {
                     <TabsTab value="overview">Overview</TabsTab>
                     <TabsTab value="history">History</TabsTab>
                   </TabsList>
-                  <TabsPanel className="text-muted-foreground text-sm" value="results">
-                    Underline tabs use the orange accent for the active label and indicator.
+                  <TabsPanel
+                    className="text-muted-foreground text-sm"
+                    value="results"
+                  >
+                    Underline tabs use the orange accent for the active label
+                    and indicator.
                   </TabsPanel>
-                  <TabsPanel className="text-muted-foreground text-sm" value="overview">
+                  <TabsPanel
+                    className="text-muted-foreground text-sm"
+                    value="overview"
+                  >
                     Overview
                   </TabsPanel>
-                  <TabsPanel className="text-muted-foreground text-sm" value="history">
+                  <TabsPanel
+                    className="text-muted-foreground text-sm"
+                    value="history"
+                  >
                     History
                   </TabsPanel>
                 </Tabs>
@@ -270,14 +464,28 @@ export function Gallery() {
               <Section id="kpis" title="KPI tiles">
                 <div className="grid gap-3 md:grid-cols-3">
                   {[
-                    { label: "Receivables", value: formatINR("1234567.50"), sub: "12 open invoices" },
-                    { label: "Payables", value: formatINRCompact("4825050"), sub: "4 bills due this week" },
-                    { label: "Cash + bank", value: formatINRCompact("25000000"), sub: "across 3 accounts" },
+                    {
+                      label: "Receivables",
+                      value: formatINR("1234567.50"),
+                      sub: "12 open invoices",
+                    },
+                    {
+                      label: "Payables",
+                      value: formatINRCompact("4825050"),
+                      sub: "4 bills due this week",
+                    },
+                    {
+                      label: "Cash + bank",
+                      value: formatINRCompact("25000000"),
+                      sub: "across 3 accounts",
+                    },
                   ].map((k) => (
                     <Card key={k.label}>
                       <CardHeader>
                         <SectionLabel>{k.label}</SectionLabel>
-                        <CardTitle className="text-2xl tabular-nums">{k.value}</CardTitle>
+                        <CardTitle className="text-2xl tabular-nums">
+                          {k.value}
+                        </CardTitle>
                         <CardDescription>{k.sub}</CardDescription>
                       </CardHeader>
                     </Card>
@@ -285,15 +493,39 @@ export function Gallery() {
                 </div>
                 <Card>
                   <CardPanel className="flex flex-col gap-3">
-                    <div aria-hidden="true" className="flex h-6 overflow-hidden rounded-md font-medium text-white text-xs">
-                      <div className="flex items-center justify-center bg-success" style={{ flexGrow: 76 }}>76</div>
-                      <div className="flex items-center justify-center bg-chart-4" style={{ flexGrow: 488 }}>488</div>
-                      <div className="flex items-center justify-center bg-chart-1" style={{ flexGrow: 504 }}>504</div>
+                    <div
+                      aria-hidden="true"
+                      className="flex h-6 overflow-hidden rounded-md font-medium text-white text-xs"
+                    >
+                      <div
+                        className="flex items-center justify-center bg-success"
+                        style={{ flexGrow: 76 }}
+                      >
+                        76
+                      </div>
+                      <div
+                        className="flex items-center justify-center bg-chart-4"
+                        style={{ flexGrow: 488 }}
+                      >
+                        488
+                      </div>
+                      <div
+                        className="flex items-center justify-center bg-chart-1"
+                        style={{ flexGrow: 504 }}
+                      >
+                        504
+                      </div>
                     </div>
                     <div className="flex flex-wrap gap-4 text-muted-foreground text-xs">
-                      {["bg-chart-1", "bg-chart-2", "bg-chart-3", "bg-chart-4", "bg-chart-5"].map((c, i) => (
+                      {[
+                        "bg-chart-1",
+                        "bg-chart-2",
+                        "bg-chart-3",
+                        "bg-chart-4",
+                        "bg-chart-5",
+                      ].map((c, i) => (
                         <span className="flex items-center gap-1.5" key={c}>
-                          <span className={`size-2.5 rounded-full ${c}`} />
+                          <span className={cn("size-2.5 rounded-full", c)} />
                           Series {i + 1}
                         </span>
                       ))}
@@ -334,22 +566,38 @@ export function Gallery() {
                           <TableCell>
                             <Checkbox aria-label={`Select ${v.no}`} />
                           </TableCell>
-                          <TableCell className="font-semibold">{v.no}</TableCell>
+                          <TableCell className="font-semibold">
+                            {v.no}
+                          </TableCell>
                           <TableCell>{v.party}</TableCell>
                           <TableCell>{v.type}</TableCell>
-                          <TableCell className="text-muted-foreground">{v.date}</TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {v.date}
+                          </TableCell>
                           <TableCell>{statusBadge(v.status)}</TableCell>
-                          <TableCell className="text-right tabular-nums">{formatINR(v.amount)}</TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {formatINR(v.amount)}
+                          </TableCell>
                           <TableCell>
                             <Menu>
-                              <MenuTrigger render={<Button aria-label="Row actions" size="icon-sm" variant="ghost" />}>
+                              <MenuTrigger
+                                render={
+                                  <Button
+                                    aria-label="Row actions"
+                                    size="icon-sm"
+                                    variant="ghost"
+                                  />
+                                }
+                              >
                                 <MoreHorizontalIcon aria-hidden="true" />
                               </MenuTrigger>
                               <MenuPopup align="end">
                                 <MenuItem>Open</MenuItem>
                                 <MenuItem>Duplicate</MenuItem>
                                 <MenuSeparator />
-                                <MenuItem variant="destructive">Cancel voucher</MenuItem>
+                                <MenuItem variant="destructive">
+                                  Cancel voucher
+                                </MenuItem>
                               </MenuPopup>
                             </Menu>
                           </TableCell>
@@ -363,11 +611,16 @@ export function Gallery() {
               <Section id="forms" title="Form controls">
                 <Card>
                   <CardPanel>
-                    <Form className="grid gap-4 md:grid-cols-2" onSubmit={(e) => e.preventDefault()}>
+                    <Form
+                      className="grid gap-4 md:grid-cols-2"
+                      onSubmit={(e) => e.preventDefault()}
+                    >
                       <Field name="party">
                         <FieldLabel>Party name</FieldLabel>
                         <Input placeholder="Sharma Traders" required />
-                        <FieldDescription>As printed on the invoice.</FieldDescription>
+                        <FieldDescription>
+                          As printed on the invoice.
+                        </FieldDescription>
                         <FieldError>Party name is required.</FieldError>
                       </Field>
                       <Field>
@@ -388,7 +641,10 @@ export function Gallery() {
                       <Field>
                         <FieldLabel>Ledger (combobox)</FieldLabel>
                         <Combobox items={ledgers}>
-                          <ComboboxInput aria-label="Ledger" placeholder="Select a ledger…" />
+                          <ComboboxInput
+                            aria-label="Ledger"
+                            placeholder="Select a ledger…"
+                          />
                           <ComboboxPopup>
                             <ComboboxEmpty>No ledgers found.</ComboboxEmpty>
                             <ComboboxList>
@@ -404,9 +660,14 @@ export function Gallery() {
                       <Field>
                         <FieldLabel>Search (autocomplete)</FieldLabel>
                         <Autocomplete items={ledgers}>
-                          <AutocompleteInput aria-label="Search ledgers" placeholder="Search ledgers…" />
+                          <AutocompleteInput
+                            aria-label="Search ledgers"
+                            placeholder="Search ledgers…"
+                          />
                           <AutocompletePopup>
-                            <AutocompleteEmpty>No ledgers found.</AutocompleteEmpty>
+                            <AutocompleteEmpty>
+                              No ledgers found.
+                            </AutocompleteEmpty>
                             <AutocompleteList>
                               {(item: (typeof ledgers)[number]) => (
                                 <AutocompleteItem key={item.value} value={item}>
@@ -451,11 +712,15 @@ export function Gallery() {
               <Section id="overlays" title="Overlays">
                 <div className="flex flex-wrap gap-2">
                   <Dialog>
-                    <DialogTrigger render={<Button variant="chunky" />}>Dialog</DialogTrigger>
+                    <DialogTrigger render={<Button variant="chunky" />}>
+                      Dialog
+                    </DialogTrigger>
                     <DialogPopup className="sm:max-w-sm">
                       <DialogHeader>
                         <DialogTitle>Rename company</DialogTitle>
-                        <DialogDescription>This changes the name shown on reports.</DialogDescription>
+                        <DialogDescription>
+                          This changes the name shown on reports.
+                        </DialogDescription>
                       </DialogHeader>
                       <DialogPanel>
                         <Field>
@@ -464,41 +729,66 @@ export function Gallery() {
                         </Field>
                       </DialogPanel>
                       <DialogFooter>
-                        <DialogClose render={<Button variant="ghost" />}>Cancel</DialogClose>
+                        <DialogClose render={<Button variant="ghost" />}>
+                          Cancel
+                        </DialogClose>
                         <DialogClose render={<Button />}>Save</DialogClose>
                       </DialogFooter>
                     </DialogPopup>
                   </Dialog>
                   <Sheet>
-                    <SheetTrigger render={<Button variant="outline" />}>Sheet</SheetTrigger>
+                    <SheetTrigger render={<Button variant="outline" />}>
+                      Sheet
+                    </SheetTrigger>
                     <SheetPopup>
                       <SheetHeader>
                         <SheetTitle>Voucher details</SheetTitle>
-                        <SheetDescription>SI-0001 · Sharma Traders</SheetDescription>
+                        <SheetDescription>
+                          SI-0001 · Sharma Traders
+                        </SheetDescription>
                       </SheetHeader>
-                      <SheetPanel className="text-sm">Amount {formatINR("125000")}</SheetPanel>
+                      <SheetPanel className="text-sm">
+                        Amount {formatINR("125000")}
+                      </SheetPanel>
                       <SheetFooter>
-                        <SheetClose render={<Button variant="ghost" />}>Close</SheetClose>
+                        <SheetClose render={<Button variant="ghost" />}>
+                          Close
+                        </SheetClose>
                       </SheetFooter>
                     </SheetPopup>
                   </Sheet>
                   <Drawer>
-                    <DrawerTrigger render={<Button variant="outline" />}>Drawer</DrawerTrigger>
+                    <DrawerTrigger render={<Button variant="outline" />}>
+                      Drawer
+                    </DrawerTrigger>
                     <DrawerPopup showBar>
                       <DrawerHeader className="text-center">
                         <DrawerTitle>Notifications</DrawerTitle>
-                        <DrawerDescription>You are all caught up.</DrawerDescription>
+                        <DrawerDescription>
+                          You are all caught up.
+                        </DrawerDescription>
                       </DrawerHeader>
-                      <DrawerFooter className="justify-center sm:justify-center" variant="bare">
-                        <DrawerClose render={<Button variant="outline" />}>Close</DrawerClose>
+                      <DrawerFooter
+                        className="justify-center sm:justify-center"
+                        variant="bare"
+                      >
+                        <DrawerClose render={<Button variant="outline" />}>
+                          Close
+                        </DrawerClose>
                       </DrawerFooter>
                     </DrawerPopup>
                   </Drawer>
                   <Popover>
-                    <PopoverTrigger render={<Button variant="outline" />}>Popover</PopoverTrigger>
+                    <PopoverTrigger render={<Button variant="outline" />}>
+                      Popover
+                    </PopoverTrigger>
                     <PopoverPopup className="w-72">
-                      <PopoverTitle className="text-base">Setup checklist</PopoverTitle>
-                      <PopoverDescription>1 of 6 steps complete.</PopoverDescription>
+                      <PopoverTitle className="text-base">
+                        Setup checklist
+                      </PopoverTitle>
+                      <PopoverDescription>
+                        1 of 6 steps complete.
+                      </PopoverDescription>
                     </PopoverPopup>
                   </Popover>
                   <Menu>
@@ -521,16 +811,26 @@ export function Gallery() {
                     </MenuPopup>
                   </Menu>
                   <Tooltip>
-                    <TooltipTrigger render={<Button variant="outline" />}>Tooltip</TooltipTrigger>
+                    <TooltipTrigger render={<Button variant="outline" />}>
+                      Tooltip
+                    </TooltipTrigger>
                     <TooltipPopup>Amounts are in INR</TooltipPopup>
                   </Tooltip>
                   <Button
-                    onClick={() => toastManager.add({ title: "Voucher saved", description: "SI-0001 posted to the day book." })}
+                    onClick={() =>
+                      toastManager.add({
+                        title: "Voucher saved",
+                        description: "SI-0001 posted to the day book.",
+                      })
+                    }
                     variant="outline"
                   >
                     Toast
                   </Button>
-                  <CommandDialog onOpenChange={setCommandOpen} open={commandOpen}>
+                  <CommandDialog
+                    onOpenChange={setCommandOpen}
+                    open={commandOpen}
+                  >
                     <CommandDialogTrigger render={<Button variant="outline" />}>
                       <SearchIcon aria-hidden="true" />
                       Command
@@ -546,9 +846,15 @@ export function Gallery() {
                           <CommandEmpty>No results.</CommandEmpty>
                           <CommandList>
                             {(item: (typeof commands)[number]) => (
-                              <CommandItem key={item.value} onClick={() => setCommandOpen(false)} value={item.value}>
+                              <CommandItem
+                                key={item.value}
+                                onClick={() => setCommandOpen(false)}
+                                value={item.value}
+                              >
                                 {item.label}
-                                <CommandShortcut>{item.shortcut}</CommandShortcut>
+                                <CommandShortcut>
+                                  {item.shortcut}
+                                </CommandShortcut>
                               </CommandItem>
                             )}
                           </CommandList>
@@ -565,19 +871,32 @@ export function Gallery() {
                     <CardPanel className="flex flex-col gap-4">
                       <Toolbar>
                         <ToolbarGroup>
-                          <ToolbarButton aria-label="Bold" render={<Button size="icon-sm" variant="ghost" />}>
+                          <ToolbarButton
+                            aria-label="Bold"
+                            render={<Button size="icon-sm" variant="ghost" />}
+                          >
                             <BoldIcon aria-hidden="true" />
                           </ToolbarButton>
-                          <ToolbarButton aria-label="Italic" render={<Button size="icon-sm" variant="ghost" />}>
+                          <ToolbarButton
+                            aria-label="Italic"
+                            render={<Button size="icon-sm" variant="ghost" />}
+                          >
                             <ItalicIcon aria-hidden="true" />
                           </ToolbarButton>
-                          <ToolbarButton aria-label="Underline" render={<Button size="icon-sm" variant="ghost" />}>
+                          <ToolbarButton
+                            aria-label="Underline"
+                            render={<Button size="icon-sm" variant="ghost" />}
+                          >
                             <UnderlineIcon aria-hidden="true" />
                           </ToolbarButton>
                         </ToolbarGroup>
                         <ToolbarSeparator />
                         <ToolbarGroup>
-                          <ToolbarButton render={<Button size="sm" variant="ghost" />}>Narration</ToolbarButton>
+                          <ToolbarButton
+                            render={<Button size="sm" variant="ghost" />}
+                          >
+                            Narration
+                          </ToolbarButton>
                         </ToolbarGroup>
                       </Toolbar>
                       <ScrollArea className="h-32 rounded-lg border">
@@ -585,7 +904,9 @@ export function Gallery() {
                           {Array.from({ length: 12 }, (_, i) => (
                             <li className="flex justify-between" key={i}>
                               <span>Day book entry {i + 1}</span>
-                              <span className="tabular-nums">{formatINR(`${(i + 1) * 1250}.00`)}</span>
+                              <span className="tabular-nums">
+                                {formatINR(`${(i + 1) * 1250}.00`)}
+                              </span>
                             </li>
                           ))}
                         </ul>
@@ -604,7 +925,9 @@ export function Gallery() {
                           <ReceiptIcon aria-hidden="true" />
                         </EmptyMedia>
                         <EmptyTitle>No invoices yet</EmptyTitle>
-                        <EmptyDescription>Create your first sales invoice to see it here.</EmptyDescription>
+                        <EmptyDescription>
+                          Create your first sales invoice to see it here.
+                        </EmptyDescription>
                       </EmptyHeader>
                       <EmptyContent>
                         <Button size="sm" variant="chunky">

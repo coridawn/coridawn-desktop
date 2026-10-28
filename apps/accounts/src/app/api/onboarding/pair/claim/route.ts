@@ -26,7 +26,10 @@ export async function POST(req: Request) {
   const body = await req.json();
   const parsed = claimSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid claim payload" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid claim payload" },
+      { status: 400 },
+    );
   }
 
   const { code, agentId, agentOs, tallyPort } = parsed.data;
@@ -46,21 +49,34 @@ export async function POST(req: Request) {
       )
     `;
     if (!rows[0]) {
-      return NextResponse.json({ error: "No result from claim function" }, { status: 500 });
+      return NextResponse.json(
+        { error: "No result from claim function" },
+        { status: 500 },
+      );
     }
     row = rows[0];
   } catch (err: unknown) {
+    console.error("Pair claim error:", err);
     const msg = err instanceof Error ? err.message : "Database error";
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 
   switch (row.result_code) {
     case "not_found":
-      return NextResponse.json({ error: "Invalid pairing code" }, { status: 404 });
+      return NextResponse.json(
+        { error: "Invalid pairing code" },
+        { status: 404 },
+      );
     case "expired":
-      return NextResponse.json({ error: "Pairing code has expired" }, { status: 410 });
+      return NextResponse.json(
+        { error: "Pairing code has expired" },
+        { status: 410 },
+      );
     case "already_used":
-      return NextResponse.json({ error: "Pairing code has already been used" }, { status: 409 });
+      return NextResponse.json(
+        { error: "Pairing code has already been used" },
+        { status: 409 },
+      );
     case "ok":
       return NextResponse.json({
         jobToken: row.job_token,
@@ -68,6 +84,9 @@ export async function POST(req: Request) {
         expiresIn: 3600,
       });
     default:
-      return NextResponse.json({ error: "Unexpected claim result" }, { status: 500 });
+      return NextResponse.json(
+        { error: "Unexpected claim result" },
+        { status: 500 },
+      );
   }
 }

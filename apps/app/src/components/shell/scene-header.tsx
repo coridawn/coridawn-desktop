@@ -1,8 +1,12 @@
 "use client";
 
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Tooltip, TooltipPopup, TooltipTrigger } from "@indisoftpro/ui/components/ui/tooltip";
-import { SparklesIcon, StarIcon } from "@indisoftpro/ui/components/ui/icons";
+import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
+} from "@indisoftpro/ui/components/ui/tooltip";
+import { SparklesIcon } from "@indisoftpro/ui/components/ui/icons";
 import { SetupChecklist } from "../patterns/setup-checklist";
 import { useAiPanel } from "./ai-panel-context";
 
@@ -24,7 +28,7 @@ export function SceneHeader({
         {icon}
         <h1 className="font-semibold text-xl">{title}</h1>
         <Button aria-label="Star" size="icon-xs" variant="ghost">
-          <StarIcon aria-hidden="true" />
+          <SparklesIcon aria-hidden="true" weight="fill" />
         </Button>
         <div className="ms-auto flex items-center gap-2">
           <SetupChecklist />
@@ -32,10 +36,20 @@ export function SceneHeader({
           <Tooltip>
             <TooltipTrigger
               render={
-                <Button aria-label="AI assistant" aria-pressed={open} onClick={() => setOpen(!open)} size="icon-sm" variant="ghost" />
+                <Button
+                  aria-label="AI assistant"
+                  aria-pressed={open}
+                  onClick={() => setOpen(!open)}
+                  size="icon-sm"
+                  variant="ghost"
+                />
               }
             >
-              <SparklesIcon aria-hidden="true" className="text-ai" />
+              <SparklesIcon
+                aria-hidden="true"
+                weight="fill"
+                className="text-ai"
+              />
             </TooltipTrigger>
             <TooltipPopup>AI assistant</TooltipPopup>
           </Tooltip>

@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import * as jdenticon from "jdenticon";
+import { identiconDataUri, identiconSvg } from "@indisoftpro/identicon";
 
 export type AllowedImageFormat = "png" | "jpeg" | "webp" | "svg";
 
@@ -42,7 +42,10 @@ export function detectImageFormat(buffer: Buffer): AllowedImageFormat | null {
 
   // SVG: text check for <svg
   const head = buffer.slice(0, 1024).toString("utf-8").trim().toLowerCase();
-  if (head.includes("<svg") || (head.startsWith("<?xml") && head.includes("<svg"))) {
+  if (
+    head.includes("<svg") ||
+    (head.startsWith("<?xml") && head.includes("<svg"))
+  ) {
     return "svg";
   }
 
@@ -53,14 +56,16 @@ export function detectImageFormat(buffer: Buffer): AllowedImageFormat | null {
  * Strips script tags, inline event handlers, and javascript: links from SVG.
  * Rejects if dangerous active elements are detected.
  */
-export function sanitiseSvg(svgString: string): { ok: true; svg: string } | { ok: false; error: string } {
+export function sanitiseSvg(
+  svgString: string,
+): { ok: true; svg: string } | { ok: false; error: string } {
   const lower = svgString.toLowerCase();
 
   // Check for dangerous patterns
   if (
     lower.includes("<script") ||
     lower.includes("javascript:") ||
-    lower.includes("xlink:href=\"javascript:") ||
+    lower.includes('xlink:href="javascript:') ||
     lower.includes("onerror=") ||
     lower.includes("onload=") ||
     lower.includes("onclick=") ||
@@ -68,7 +73,10 @@ export function sanitiseSvg(svgString: string): { ok: true; svg: string } | { ok
     lower.includes("<embed") ||
     lower.includes("<iframe")
   ) {
-    return { ok: false, error: "SVG contains prohibited scripts or executable handlers" };
+    return {
+      ok: false,
+      error: "SVG contains prohibited scripts or executable handlers",
+    };
   }
 
   if (!lower.includes("<svg") || !lower.includes("</svg>")) {
@@ -85,10 +93,12 @@ export function sanitiseSvg(svgString: string): { ok: true; svg: string } | { ok
  */
 export async function processLogoUpload(
   buffer: Buffer,
-  maxSizeBytes = 1024 * 1024 // 1 MB cap
+  maxSizeBytes = 1024 * 1024, // 1 MB cap
 ): Promise<LogoProcessResult> {
   if (buffer.length > maxSizeBytes) {
-    throw new Error(`Logo exceeds maximum allowed size of 1 MB (${buffer.length} bytes)`);
+    throw new Error(
+      `Logo exceeds maximum allowed size of 1 MB (${buffer.length} bytes)`,
+    );
   }
 
   const format = detectImageFormat(buffer);
@@ -133,17 +143,16 @@ export async function processLogoUpload(
 }
 
 /**
- * Generates an identicon SVG from a stable seed string using jdenticon (MIT).
+ * Generates a GitHub-style identicon SVG from a stable seed (company name or id)
+ * using our zero-dependency @indisoftpro/identicon package.
  */
 export function generateIdenticonSvg(seed: string, size = 512): string {
-  return jdenticon.toSvg(seed, size);
+  return identiconSvg(seed, { size });
 }
 
 /**
  * Returns data URI of an identicon SVG.
  */
 export function generateIdenticonDataUri(seed: string, size = 512): string {
-  const svg = generateIdenticonSvg(seed, size);
-  const b64 = Buffer.from(svg, "utf-8").toString("base64");
-  return `data:image/svg+xml;base64,${b64}`;
+  return identiconDataUri(seed, { size });
 }

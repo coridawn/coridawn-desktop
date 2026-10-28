@@ -7,6 +7,7 @@ import {
   FileTextIcon,
   ArrowRightIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { cn } from "@indisoftpro/ui/lib/utils";
 
 export type OnboardingSource = "fresh" | "bridge" | "file";
 
@@ -28,23 +29,21 @@ export function StepHowToStart({
       description:
         "Create a clean company ledger with standard Indian Chart of Accounts (GST, Debtors, Creditors, P&L, Cash/Bank).",
       icon: RocketIcon,
-      badge: "Quickest",
     },
     {
       id: "bridge" as const,
-      title: "Import from TallyPrime (Bridge)",
+      title: "Import from Tally Prime",
       description:
-        "Connect directly to your local TallyPrime via our secure outbound bridge agent. Imports company profile, masters, and transactions.",
+        "Connect directly to your local Tally Prime via our secure outbound bridge agent. Imports company profile, masters, and transactions.",
       icon: RefreshCwIcon,
       badge: "Recommended for Tally users",
     },
     {
       id: "file" as const,
-      title: "Upload a file",
+      title: "Upload a XML or CSV file",
       description:
         "Drop a Tally XML export or an Indisoftpro CSV/Excel template to import your company details and opening books.",
       icon: FileTextIcon,
-      badge: "XML or CSV",
     },
   ];
 
@@ -56,11 +55,14 @@ export function StepHowToStart({
   };
 
   return (
-    <div className="flex flex-col gap-6" onKeyDown={handleKeyDown}>
+    <div className="flex flex-col h-full gap-6" onKeyDown={handleKeyDown}>
       <div>
-        <h1 className="font-semibold text-2xl text-foreground">How would you like to start?</h1>
+        <h1 className="font-semibold text-xl text-foreground">
+          How would you like to start?
+        </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Choose whether to build your company from scratch or bring your existing books over.
+          Choose whether to build your company from scratch or bring your
+          existing books over.
         </p>
       </div>
 
@@ -82,27 +84,31 @@ export function StepHowToStart({
                   onSelectSource(opt.id);
                 }
               }}
-              className={`flex cursor-pointer items-start gap-4 rounded-xl border p-4.5 transition-all outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+              className={cn(
+                "flex cursor-pointer items-start gap-4 rounded-xl border p-4 transition-all outline-none focus-visible:ring-2 focus-visible:ring-primary",
                 isSelected
-                  ? "border-primary bg-primary/5 shadow-xs"
-                  : "border-border bg-card hover:border-primary/40 hover:bg-surface/50"
-              }`}
+                  ? "border-primary bg-primary/5 -translate-y-0.5 shadow-[0_0.125rem_0_0_var(--color-primary)]"
+                  : "border-border bg-white translate-y-0.5 hover:-translate-y-0.5 hover:shadow-[0_0.125rem_0_0_var(--color-border)]",
+              )}
             >
               <div
-                className={`flex size-11 shrink-0 items-center justify-center rounded-lg border ${
+                className={cn(
+                  "flex size-6 shrink-0 items-center justify-center",
                   isSelected
-                    ? "border-primary/30 bg-primary/10 text-primary"
-                    : "border-border bg-surface text-muted-foreground"
-                }`}
+                    ? "border-primary/30 text-primary"
+                    : "border-border text-muted-foreground",
+                )}
               >
-                <Icon className="size-5.5" />
+                <Icon />
               </div>
 
               <div className="flex min-w-0 flex-1 flex-col">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-sm text-foreground">{opt.title}</span>
+                  <span className="font-semibold text-sm text-foreground">
+                    {opt.title}
+                  </span>
                   {opt.badge && (
-                    <span className="rounded-full bg-surface px-2 py-0.5 text-[11px] font-medium text-muted-foreground border border-border">
+                    <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-medium text-white">
                       {opt.badge}
                     </span>
                   )}
@@ -112,16 +118,26 @@ export function StepHowToStart({
                 </p>
               </div>
 
-              <div className="flex size-5 shrink-0 items-center justify-center rounded-full border border-border mt-0.5">
-                {isSelected && <div className="size-2.5 rounded-full bg-primary" />}
-              </div>
+              <div
+                className={cn(
+                  "flex size-5 shrink-0 items-center justify-center bg-white rounded-full transition",
+                  isSelected
+                    ? "shadow-[inset_0_0_0_0.4rem_var(--color-primary)]"
+                    : "shadow-[inset_0_0_0_0.1rem_var(--color-border)]",
+                )}
+              />
             </div>
           );
         })}
       </div>
 
-      <div className="flex justify-end pt-2">
-        <Button onClick={onContinue} variant="solid" className="gap-2">
+      <div className="flex justify-end mt-auto">
+        <Button
+          onClick={onContinue}
+          size="lg"
+          variant="solid"
+          className="gap-2"
+        >
           Continue
           <ArrowRightIcon className="size-4" />
         </Button>

@@ -5,7 +5,6 @@ import Image from "next/image";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import {
-  RocketIcon,
   Loader2Icon,
   ChevronLeftIcon,
   RefreshCwIcon,
@@ -13,8 +12,10 @@ import {
   BuildingIcon,
   CheckIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { RocketLaunchIcon } from "@indisoftpro/ui/components/ui/icons/fill";
 import { GST_STATE_MAP } from "@indisoftpro/tax";
 import type { CompanyDetailsData } from "./step-review";
+import { cn } from "@indisoftpro/ui/lib/utils";
 
 export interface StepFinishProps {
   data: CompanyDetailsData;
@@ -23,6 +24,50 @@ export interface StepFinishProps {
   logoDataUri?: string;
   logoSeed?: string;
   onBack: () => void;
+}
+
+function formatFiscalYearDate(dateStr: string): string {
+  if (!dateStr) return "";
+  const parts = dateStr.split("-");
+  if (parts.length !== 3) return dateStr;
+  const yearStr = parts[0];
+  const monthStr = parts[1];
+  const dayStr = parts[2];
+  if (!yearStr || !monthStr || !dayStr) return dateStr;
+  const year = parseInt(yearStr, 10);
+  const monthIndex = parseInt(monthStr, 10) - 1;
+  const day = parseInt(dayStr, 10);
+
+  if (isNaN(year) || isNaN(monthIndex) || isNaN(day)) return dateStr;
+
+  const months = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+  ];
+
+  const monthName = months[monthIndex];
+  if (!monthName) return dateStr;
+
+  let suffix = "th";
+  if (day === 1 || day === 21 || day === 31) {
+    suffix = "st";
+  } else if (day === 2 || day === 22) {
+    suffix = "nd";
+  } else if (day === 3 || day === 23) {
+    suffix = "rd";
+  }
+
+  return `${day}${suffix} ${monthName}, ${year}`;
 }
 
 export function StepFinish({
@@ -49,7 +94,9 @@ export function StepFinish({
     }
   }, []);
 
-  const stateName = data.stateCode ? GST_STATE_MAP.get(data.stateCode) : undefined;
+  const stateName = data.stateCode
+    ? GST_STATE_MAP.get(data.stateCode)
+    : undefined;
 
   const handleFinish = async () => {
     if (!idempotencyKeyRef.current) {
@@ -108,7 +155,10 @@ export function StepFinish({
       }
     } catch (err: unknown) {
       setErrorDetails({
-        message: err instanceof Error ? err.message : "Network error during company creation",
+        message:
+          err instanceof Error
+            ? err.message
+            : "Network error during company creation",
         code: "NETWORK_ERROR",
         requestId: "req_" + Date.now().toString(36),
       });
@@ -117,23 +167,29 @@ export function StepFinish({
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col h-full gap-6">
       <div>
-        <h1 className="font-semibold text-2xl text-foreground">Ready to Launch</h1>
+        <h1 className="font-semibold text-xl text-foreground">
+          Ready to Launch
+        </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Review your final setup details below. You can change any of these settings later in Company Settings.
+          Review your final setup details below. You can change any of these
+          settings later in Company Settings.
         </p>
       </div>
 
       {errorDetails && (
-        <div className="flex flex-col gap-2 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-xs">
+        <div className="flex flex-col gap-2 rounded-xl bg-destructive/8 p-3 text-xs">
           <div className="flex items-center gap-2 font-semibold text-destructive">
             <AlertTriangleIcon className="size-4 shrink-0" />
             <span>Company Creation Failed [{errorDetails.code}]</span>
           </div>
           <p className="text-destructive/90">{errorDetails.message}</p>
-          <div className="flex items-center justify-between border-t border-destructive/20 pt-2 text-[11px] text-muted-foreground">
-            <span>Request ID: <code className="font-mono">{errorDetails.requestId}</code></span>
+          <div className="flex items-center justify-between border-t border-destructive/20 pt-2 text-xs text-muted-foreground">
+            <span>
+              Request ID:{" "}
+              <code className="font-mono">{errorDetails.requestId}</code>
+            </span>
             <Button
               type="button"
               variant="outline"
@@ -142,7 +198,9 @@ export function StepFinish({
               disabled={submitting}
               className="h-7 gap-1.5 border-destructive/30 text-destructive hover:bg-destructive/10"
             >
-              <RefreshCwIcon className={`size-3 ${submitting ? "animate-spin" : ""}`} />
+              <RefreshCwIcon
+                className={cn("size-3", submitting && "animate-spin")}
+              />
               Retry
             </Button>
           </div>
@@ -150,7 +208,7 @@ export function StepFinish({
       )}
 
       {/* Summary Box */}
-      <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6">
+      <div className="flex flex-col gap-4">
         <div className="flex items-center gap-4 border-b border-border pb-4">
           <div className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-surface">
             {logoDataUri ? (
@@ -168,16 +226,20 @@ export function StepFinish({
           </div>
 
           <div className="flex min-w-0 flex-1 flex-col">
-            <h3 className="truncate font-bold text-lg text-foreground">{data.legalName}</h3>
+            <h3 className="truncate font-bold text-lg text-foreground">
+              {data.legalName}
+            </h3>
             {data.tradeName && (
-              <p className="text-xs text-muted-foreground">Trade name: {data.tradeName}</p>
+              <p className="text-xs text-muted-foreground">
+                Trade name: {data.tradeName}
+              </p>
             )}
             <div className="mt-1 flex items-center gap-2">
-              <Badge variant="secondary" className="text-[11px]">
+              <Badge variant="secondary" className="text-xs">
                 {sourceType === "fresh"
                   ? "Fresh Accounting Ledger"
                   : sourceType === "bridge"
-                    ? "TallyPrime Bridge Import"
+                    ? "Tally Prime Import"
                     : "File Import"}
               </Badge>
             </div>
@@ -186,67 +248,76 @@ export function StepFinish({
 
         <div className="grid grid-cols-2 gap-3 text-xs">
           <div>
-            <span className="text-muted-foreground text-[11px]">GSTIN</span>
+            <span className="text-muted-foreground text-xs">GSTIN</span>
             <p className="font-mono font-medium text-foreground">
               {data.gstin || "Unregistered / None"}
             </p>
           </div>
 
           <div>
-            <span className="text-muted-foreground text-[11px]">PAN</span>
+            <span className="text-muted-foreground text-xs">PAN</span>
             <p className="font-mono font-medium text-foreground">
               {data.pan || "None"}
             </p>
           </div>
 
           <div>
-            <span className="text-muted-foreground text-[11px]">State</span>
+            <span className="text-muted-foreground text-xs">State</span>
             <p className="font-medium text-foreground">
               {stateName ? `${data.stateCode} - ${stateName}` : "Not selected"}
             </p>
           </div>
 
           <div>
-            <span className="text-muted-foreground text-[11px]">Fiscal Year Starts</span>
-            <p className="font-mono font-medium text-foreground">
-              {data.fyStart.split("-").reverse().join("/")}
+            <span className="text-muted-foreground text-xs">
+              Fiscal Year Starts
+            </span>
+            <p className="font-medium text-foreground">
+              {formatFiscalYearDate(data.fyStart)}
             </p>
           </div>
         </div>
 
-        <div className="rounded-lg border border-border bg-surface/50 p-3 text-xs text-muted-foreground">
+        <div className="rounded-lg bg-surface p-3 text-xs text-muted-foreground">
           <div className="flex items-center gap-1.5 font-medium text-foreground">
-            <CheckIcon className="size-4 text-emerald-600 dark:text-emerald-400" />
+            <CheckIcon className="size-4.5 text-success" />
             <span>
               {sourceType === "fresh"
-                ? "Standard Indian Chart of Accounts (COA) will be seeded"
+                ? "Standard Indian Chart of Accounts (COA) will be important"
                 : "Initial company profile ready; voucher/master migration handoff queued"}
             </span>
           </div>
         </div>
       </div>
 
-      <div className="flex items-center justify-between pt-2">
-        <Button onClick={onBack} variant="outline" disabled={submitting} className="gap-2">
+      <div className="flex items-center justify-between mt-auto">
+        <Button
+          onClick={onBack}
+          size="lg"
+          variant="outline"
+          disabled={submitting}
+          className="gap-2"
+        >
           <ChevronLeftIcon className="size-4" />
           Back
         </Button>
 
         <Button
           onClick={handleFinish}
+          size="lg"
           variant="solid"
           disabled={submitting}
-          className="gap-2 px-6"
+          className="gap-2"
         >
           {submitting ? (
             <>
               <Loader2Icon className="size-4 animate-spin" />
-              Launching Company...
+              Launching Company
             </>
           ) : (
             <>
               Launch Company
-              <RocketIcon className="size-4" />
+              <RocketLaunchIcon className="size-4" />
             </>
           )}
         </Button>

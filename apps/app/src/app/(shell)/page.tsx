@@ -19,8 +19,10 @@ import Link from "next/link";
 import { InfoBanner } from "@/components/patterns/info-banner";
 import { SampleBadge } from "@/components/patterns/sample-badge";
 import { mockUser } from "@/lib/mock";
+import { cn } from "@indisoftpro/ui/lib/utils";
 
-const accountsUrl = process.env.NEXT_PUBLIC_ACCOUNTS_URL ?? "http://localhost:3001";
+const accountsUrl =
+  process.env.NEXT_PUBLIC_ACCOUNTS_URL ?? "http://localhost:3001";
 
 const chips = [
   { label: "Sales invoice", icon: ReceiptIcon, cls: "text-chart-1" },
@@ -32,25 +34,49 @@ const chips = [
 ];
 
 const asks = [
-  { title: "Who owes me the most?", sub: "Outstanding receivables by party and age", icon: BarChart3Icon, cls: "text-chart-1" },
-  { title: "Draft a sales invoice", sub: "Describe it in plain words; you review before posting", icon: ReceiptIcon, cls: "text-warning" },
-  { title: "Explain this month's profit", sub: "What moved income and expenses", icon: ScaleIcon, cls: "text-chart-2" },
+  {
+    title: "Who owes me the most?",
+    sub: "Outstanding receivables by party and age",
+    icon: BarChart3Icon,
+    cls: "text-chart-1",
+  },
+  {
+    title: "Draft a sales invoice",
+    sub: "Describe it in plain words; you review before posting",
+    icon: ReceiptIcon,
+    cls: "text-warning",
+  },
+  {
+    title: "Explain this month's profit",
+    sub: "What moved income and expenses",
+    icon: ScaleIcon,
+    cls: "text-chart-2",
+  },
 ];
 
-export default async function HomePage({ searchParams }: { searchParams: Promise<{ lang?: string }> }) {
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ lang?: string }>;
+}) {
   const { lang } = await searchParams;
   const locale: Locale = isLocale(lang) ? lang : "en";
   const t = createTranslator(locale);
   return (
-    <main className="flex flex-col gap-8 p-6" lang={locale}>
+    <main className="flex flex-col gap-8 p-4" lang={locale}>
       <InfoBanner
         action={
-          <Button render={<a href={`${accountsUrl}/onboarding`} />} size="sm" variant="chunky">
+          <Button
+            render={<a href={`${accountsUrl}/onboarding`} />}
+            size="sm"
+            variant="chunky"
+          >
             Go to onboarding
           </Button>
         }
       >
-        Your books have no vouchers yet. Finish onboarding or import your Tally masters to get things moving.
+        Your books have no vouchers yet. Finish onboarding or import your Tally
+        masters to get things moving.
       </InfoBanner>
       <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-5">
         <WalletIcon aria-hidden="true" className="size-10 text-primary" />
@@ -58,12 +84,23 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           {t("common.hello")} {mockUser.name}
         </h1>
         <div className="flex w-full items-start gap-3 rounded-lg border border-ai/40 bg-ai-surface px-4 py-3 text-sm">
-          <SparklesIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-ai" />
-          <p>AI suggestions are drafts. Nothing is posted to your books until you review and approve it.</p>
+          <SparklesIcon
+            aria-hidden="true"
+            weight="fill"
+            className="mt-0.5 size-4 shrink-0 text-ai"
+          />
+          <p>
+            AI suggestions are drafts. Nothing is posted to your books until you
+            review and approve it.
+          </p>
         </div>
         <div className="relative w-full">
-          <Input aria-label="Ask or search" className="h-11 pe-28" placeholder="What can I help you with?  / for commands" />
-          <span className="pointer-events-none absolute end-3 top-1/2 flex -translate-y-1/2 items-center gap-1 text-muted-foreground text-xs">
+          <Input
+            aria-label="Ask or search"
+            className="h-11 pe-28"
+            placeholder="What can I help you with?  / for commands"
+          />
+          <span className="pointer-events-none absolute inset-e-3 top-1/2 flex -translate-y-1/2 items-center gap-1 text-muted-foreground text-xs">
             <Kbd>Tab</Kbd> to search
           </span>
         </div>
@@ -79,12 +116,20 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <div className="mx-auto grid w-full max-w-4xl gap-8 md:grid-cols-2">
         <section className="flex flex-col gap-3">
           <SectionLabel className="flex items-center gap-1.5">
-            <SparklesIcon aria-hidden="true" className="size-3.5" /> Ask AI
+            <SparklesIcon
+              aria-hidden="true"
+              weight="fill"
+              className="size-3.5"
+            />{" "}
+            Ask AI
           </SectionLabel>
           <ul className="flex flex-col gap-3">
             {asks.map(({ title, sub, icon: Icon, cls }) => (
               <li className="flex gap-3" key={title}>
-                <Icon aria-hidden="true" className={`mt-0.5 size-5 shrink-0 ${cls}`} />
+                <Icon
+                  aria-hidden="true"
+                  className={cn("mt-0.5 size-5 shrink-0", cls)}
+                />
                 <div>
                   <p className="font-semibold text-sm">{title}</p>
                   <p className="text-muted-foreground text-sm">{sub}</p>
@@ -95,10 +140,14 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         </section>
         <section className="flex flex-col gap-3">
           <SectionLabel className="flex items-center gap-1.5">
-            <PinIcon aria-hidden="true" className="size-3.5" /> Pinned dashboards
+            <PinIcon aria-hidden="true" className="size-3.5" /> Pinned
+            dashboards
             <SampleBadge />
           </SectionLabel>
-          <Link className="flex items-center gap-2 text-sm hover:underline" href="/dashboard">
+          <Link
+            className="flex items-center gap-2 text-sm hover:underline"
+            href="/dashboard"
+          >
             <GaugeIcon aria-hidden="true" className="size-4 text-primary" />
             {t("nav.dashboard")}: Business overview
           </Link>

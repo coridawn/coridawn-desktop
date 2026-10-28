@@ -39,9 +39,10 @@ import {
   Circle,
   Clock,
   Copy,
+  Copy01Icon as Copy01IconData,
   FileText,
   Filter,
-  GaugeIcon as GaugeData,
+  CircleGaugeIcon as CircleGauge,
   Heart,
   Home09Icon as Home,
   Info,
@@ -59,16 +60,17 @@ import {
   Pin,
   Plus,
   Refresh01Icon as RefreshCw,
-  Rocket,
+  StartUp02Icon as Rocket,
   Scale,
   Search,
   Settings,
-  ShoppingCart,
+  ShoppingCart02Icon as ShoppingCart,
   ShoppingBag,
-  Sparkles,
   Star,
   Table,
-  Tick02Icon as Tick,
+  TerminalIcon as Terminal,
+  CheckIcon as Check,
+  Tick02Icon as Tick02IconData,
   TrendingUp,
   TriangleAlertIcon as TriangleAlertData,
   Underline,
@@ -160,6 +162,9 @@ export const ClockIcon = (props: React.SVGAttributes<SVGElement>) => (
 export const CopyIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Copy} {...props} />
 );
+export const Copy01Icon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Copy01IconData} {...props} />
+);
 export const FileTextIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={FileText} {...props} />
 );
@@ -167,7 +172,7 @@ export const FilterIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Filter} {...props} />
 );
 export const GaugeIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={GaugeData} {...props} />
+  <HugeIcon icon={CircleGauge} {...props} />
 );
 export const HeartIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Heart} {...props} />
@@ -241,17 +246,20 @@ export const ShoppingCartIcon = (props: React.SVGAttributes<SVGElement>) => (
 export const ReceiptIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={ShoppingBag} {...props} />
 );
-export const SparklesIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Sparkles} {...props} />
-);
 export const StarIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Star} {...props} />
+);
+export const CheckIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Check} {...props} />
 );
 export const TableIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Table} {...props} />
 );
-export const CheckIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Tick} {...props} />
+export const TerminalIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Terminal} {...props} />
+);
+export const Tick02Icon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Tick02IconData} {...props} />
 );
 export const TrendingUpIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={TrendingUp} {...props} />
@@ -282,6 +290,7 @@ export const XIcon = (props: React.SVGAttributes<SVGElement>) => (
 );
 
 // Phosphor icons for filled/duotone styles (used sparingly)
-export const CheckCircle2Icon = Phosphor.CheckCircleIcon;
+export const CheckCircle2Icon = Phosphor.SealCheckIcon;
+export const SparklesIcon = Phosphor.SparkleIcon;
 export const Loader2Icon = Phosphor.SpinnerIcon;
 export const AlertTriangleIcon = Phosphor.WarningIcon;

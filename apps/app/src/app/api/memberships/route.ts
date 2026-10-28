@@ -24,12 +24,20 @@ export async function GET() {
       isActive: schema.membership.isActive,
       legalName: schema.company.legalName,
       tradeName: schema.company.tradeName,
+      logoUrl: schema.company.logoUrl,
+      logoSeed: schema.company.logoSeed,
     })
     .from(schema.membership)
-    .innerJoin(schema.company, eq(schema.membership.companyId, schema.company.id))
+    .innerJoin(
+      schema.company,
+      eq(schema.membership.companyId, schema.company.id),
+    )
     .where(eq(schema.membership.userId, session.user.id));
 
-  return NextResponse.json({ activeCompanyId: session.session.activeCompanyId ?? null, memberships });
+  return NextResponse.json({
+    activeCompanyId: session.session.activeCompanyId ?? null,
+    memberships,
+  });
 }
 
 async function headers() {

@@ -1,6 +1,10 @@
 "use client";
 
-import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@indisoftpro/ui/components/ui/collapsible";
+import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from "@indisoftpro/ui/components/ui/collapsible";
 import {
   Sidebar,
   SidebarContent,
@@ -44,12 +48,16 @@ function NavList({ items, pathname }: { items: NavItem[]; pathname: string }) {
         <SidebarMenuItem key={`${href}-${label}`}>
           <SidebarMenuButton
             aria-label={label}
-            isActive={href === "/" ? pathname === "/" : pathname.startsWith(href)}
+            isActive={
+              href === "/" ? pathname === "/" : pathname.startsWith(href)
+            }
             render={<Link href={href} />}
             tooltip={label}
           >
             <Icon aria-hidden="true" className={iconClassName} />
-            <span className="group-data-[collapsible=icon]:hidden">{label}</span>
+            <span className="group-data-[collapsible=icon]:hidden">
+              {label}
+            </span>
           </SidebarMenuButton>
         </SidebarMenuItem>
       ))}
@@ -66,13 +74,18 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className={cn("gap-2", collapsed && "items-center")}>
-        <div className={cn("flex items-center gap-1", collapsed && "flex-col gap-2")}>
+        <div
+          className={cn(
+            "flex items-center gap-1",
+            collapsed && "flex-col gap-2",
+          )}
+        >
           <AccountMenu collapsed={collapsed} />
           <CommandPalette />
         </div>
         <div className={cn("w-full", collapsed && "hidden")}>
           <Tabs onValueChange={(value) => setTab(String(value))} value={tab}>
-            <TabsList className="w-full">
+            <TabsList size="sm" className="w-full">
               <TabsTab value="apps">
                 <LayoutGridIcon aria-hidden="true" />
                 Apps
@@ -97,28 +110,47 @@ export function AppSidebar() {
               <NavList items={primaryNav} pathname={pathname} />
             </SidebarGroup>
             <SidebarGroup>
-              <SidebarGroupLabel className="normal-case tracking-normal">Accounting</SidebarGroupLabel>
+              <SidebarGroupLabel className="normal-case tracking-normal">
+                Accounting
+              </SidebarGroupLabel>
               <NavList items={accountingNav} pathname={pathname} />
             </SidebarGroup>
             <Collapsible defaultOpen>
               <SidebarGroup>
-                <SidebarGroupLabel className="normal-case tracking-normal" render={<CollapsibleTrigger />}>
+                <SidebarGroupLabel
+                  className="normal-case tracking-normal"
+                  render={<CollapsibleTrigger />}
+                >
                   Starred
                   <ChevronDownIcon aria-hidden="true" className="ms-auto" />
                 </SidebarGroupLabel>
                 <CollapsiblePanel>
                   <SidebarMenu>
-                    {starredNav.map(({ href, label, icon: Icon, iconClassName }) => (
-                      <SidebarMenuItem key={label}>
-                        <SidebarMenuButton aria-label={label} render={<Link href={href} />} tooltip={label}>
-                          <Icon aria-hidden="true" className={iconClassName} />
-                          <span className="group-data-[collapsible=icon]:hidden">{label}</span>
-                        </SidebarMenuButton>
-                        <SidebarMenuAction aria-label={`New ${label}`} showOnHover>
-                          <PlusIcon aria-hidden="true" />
-                        </SidebarMenuAction>
-                      </SidebarMenuItem>
-                    ))}
+                    {starredNav.map(
+                      ({ href, label, icon: Icon, iconClassName }) => (
+                        <SidebarMenuItem key={label}>
+                          <SidebarMenuButton
+                            aria-label={label}
+                            render={<Link href={href} />}
+                            tooltip={label}
+                          >
+                            <Icon
+                              aria-hidden="true"
+                              className={iconClassName}
+                            />
+                            <span className="group-data-[collapsible=icon]:hidden">
+                              {label}
+                            </span>
+                          </SidebarMenuButton>
+                          <SidebarMenuAction
+                            aria-label={`New ${label}`}
+                            showOnHover
+                          >
+                            <PlusIcon aria-hidden="true" />
+                          </SidebarMenuAction>
+                        </SidebarMenuItem>
+                      ),
+                    )}
                   </SidebarMenu>
                 </CollapsiblePanel>
               </SidebarGroup>
@@ -126,12 +158,19 @@ export function AppSidebar() {
             <SidebarGroup>
               <SidebarMenu>
                 <SidebarMenuItem>
-                  <SidebarMenuButton aria-label="All reports" render={<Link href="/reports" />} tooltip="All reports">
+                  <SidebarMenuButton
+                    aria-label="All reports"
+                    render={<Link href="/reports" />}
+                    tooltip="All reports"
+                  >
                     <FileTextIcon aria-hidden="true" />
                     <span className="font-semibold text-muted-foreground text-xs uppercase tracking-wide group-data-[collapsible=icon]:hidden">
                       See all reports
                     </span>
-                    <ChevronRightIcon aria-hidden="true" className="ms-auto group-data-[collapsible=icon]:hidden" />
+                    <ChevronRightIcon
+                      aria-hidden="true"
+                      className="ms-auto group-data-[collapsible=icon]:hidden"
+                    />
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               </SidebarMenu>
@@ -144,9 +183,15 @@ export function AppSidebar() {
             <SidebarMenu>
               {reports.map((report) => (
                 <SidebarMenuItem key={report.id}>
-                  <SidebarMenuButton aria-label={report.name} render={<Link href="/reports" />} tooltip={report.name}>
+                  <SidebarMenuButton
+                    aria-label={report.name}
+                    render={<Link href="/reports" />}
+                    tooltip={report.name}
+                  >
                     <FileTextIcon aria-hidden="true" />
-                    <span className="group-data-[collapsible=icon]:hidden">{report.name}</span>
+                    <span className="group-data-[collapsible=icon]:hidden">
+                      {report.name}
+                    </span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
@@ -155,7 +200,8 @@ export function AppSidebar() {
         )}
         {tab === "chat" && (
           <p className="px-4 py-6 text-muted-foreground text-sm group-data-[collapsible=icon]:hidden">
-            Your AI conversations will appear here. AI only creates drafts for your review.
+            Your AI conversations will appear here. AI only creates drafts for
+            your review.
           </p>
         )}
       </SidebarContent>
@@ -181,10 +227,18 @@ export function AppSidebar() {
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <SidebarMenuButton aria-label="Notifications" tooltip="Notifications">
+            <SidebarMenuButton
+              aria-label="Notifications"
+              tooltip="Notifications"
+            >
               <BellIcon aria-hidden="true" />
-              <span className="group-data-[collapsible=icon]:hidden">Notifications</span>
-              <ChevronRightIcon aria-hidden="true" className="ms-auto group-data-[collapsible=icon]:hidden" />
+              <span className="group-data-[collapsible=icon]:hidden">
+                Notifications
+              </span>
+              <ChevronRightIcon
+                aria-hidden="true"
+                className="ms-auto group-data-[collapsible=icon]:hidden"
+              />
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
@@ -195,7 +249,9 @@ export function AppSidebar() {
               tooltip="Settings"
             >
               <SettingsIcon aria-hidden="true" />
-              <span className="group-data-[collapsible=icon]:hidden">Settings</span>
+              <span className="group-data-[collapsible=icon]:hidden">
+                Settings
+              </span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

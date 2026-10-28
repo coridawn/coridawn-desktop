@@ -12,6 +12,7 @@ import {
   BuildingIcon,
   CheckIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { cn } from "@indisoftpro/ui/lib/utils";
 
 export interface StepLogoProps {
   companyName: string;
@@ -35,30 +36,38 @@ export function StepLogo({
   const [error, setError] = React.useState<string | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
-  const handleGenerateIdenticon = React.useCallback(async (seedString?: string) => {
-    setLoadingIdenticon(true);
-    setError(null);
-    const seed = seedString || `seed_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const handleGenerateIdenticon = React.useCallback(
+    async (seedString?: string) => {
+      setLoadingIdenticon(true);
+      setError(null);
+      const seed =
+        seedString ||
+        `seed_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
-    try {
-      const res = await fetch("/api/onboarding/logo", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ seed }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to generate identicon");
+      try {
+        const res = await fetch("/api/onboarding/logo", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ seed }),
+        });
+        const data = await res.json();
+        if (!res.ok)
+          throw new Error(data.error || "Failed to generate identicon");
 
-      onChange({
-        logoDataUri: data.dataUri,
-        logoSeed: seed,
-      });
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Error generating identicon");
-    } finally {
-      setLoadingIdenticon(false);
-    }
-  }, [onChange]);
+        onChange({
+          logoDataUri: data.dataUri,
+          logoSeed: seed,
+        });
+      } catch (err: unknown) {
+        setError(
+          err instanceof Error ? err.message : "Error generating identicon",
+        );
+      } finally {
+        setLoadingIdenticon(false);
+      }
+    },
+    [onChange],
+  );
 
   const initialGenerated = React.useRef(false);
   React.useEffect(() => {
@@ -124,25 +133,28 @@ export function StepLogo({
   };
 
   return (
-    <div className="flex flex-col gap-6" onKeyDown={handleKeyDown}>
+    <div className="flex h-full flex-col gap-6" onKeyDown={handleKeyDown}>
       <div>
-        <h1 className="font-semibold text-2xl text-foreground">Company Logo & Branding</h1>
+        <h1 className="font-semibold text-2xl text-foreground">
+          Company Logo & Branding
+        </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Upload your official company emblem, or use our geometric identicon generator.
+          Upload your official company emblem, or use our geometric identicon
+          generator.
         </p>
       </div>
 
       {error && (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
+        <div className="rounded-lg bg-destructive/8 p-3 text-xs text-destructive">
           {error}
         </div>
       )}
 
       {/* Main card */}
-      <div className="flex flex-col gap-6 rounded-xl border border-border bg-card p-6">
+      <div className="flex flex-col gap-6">
         {/* Active logo preview */}
         <div className="flex items-center gap-5 border-b border-border pb-6">
-          <div className="relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-border bg-surface shadow-xs">
+          <div className="relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-b-2 border-border bg-white">
             {logoDataUri ? (
               <Image
                 src={logoDataUri}
@@ -150,7 +162,7 @@ export function StepLogo({
                 width={80}
                 height={80}
                 unoptimized
-                className="size-full object-contain p-2"
+                className="size-full object-contain"
               />
             ) : (
               <BuildingIcon className="size-10 text-muted-foreground" />
@@ -159,11 +171,11 @@ export function StepLogo({
 
           <div className="flex flex-col">
             <span className="font-semibold text-sm text-foreground">
-              {logoSeed ? "Geometric Identicon" : "Custom Brand Logo"}
+              {logoSeed ? "Brand Icon" : "Custom Brand Logo"}
             </span>
             <p className="text-xs text-muted-foreground mt-0.5">
               {logoSeed
-                ? "Generated deterministically via Jdenticon (MIT). Stable and regeneratable with one click."
+                ? "Generated deterministically from your company name (GitHub-style identicon). Stable and regeneratable with one click."
                 : "Optimized raster image (512px WebP, metadata stripped)."}
             </p>
             {logoSeed && (
@@ -177,9 +189,12 @@ export function StepLogo({
                   className="gap-1.5 text-xs h-7"
                 >
                   <RefreshCwIcon
-                    className={`size-3.5 ${loadingIdenticon ? "animate-spin" : ""}`}
+                    className={cn(
+                      "size-3.5",
+                      loadingIdenticon && "animate-spin",
+                    )}
                   />
-                  Regenerate Identicon
+                  Regenerate icon
                 </Button>
               </div>
             )}
@@ -232,15 +247,25 @@ export function StepLogo({
         </div>
       </div>
 
-      <div className="flex items-center justify-between pt-2">
-        <Button onClick={onBack} variant="outline" className="gap-2">
-          <ChevronLeftIcon className="size-4" />
+      <div className="flex items-center justify-between mt-auto">
+        <Button
+          onClick={onBack}
+          size="lg"
+          variant="outline"
+          className="gap-1.5"
+        >
+          <ChevronLeftIcon className="size-4" strokeWidth={2} />
           Back
         </Button>
 
-        <Button onClick={onContinue} variant="solid" className="gap-2">
+        <Button
+          onClick={onContinue}
+          size="lg"
+          variant="solid"
+          className="gap-1.5"
+        >
           Review & Finish
-          <ArrowRightIcon className="size-4" />
+          <ArrowRightIcon className="size-4" strokeWidth={2} />
         </Button>
       </div>
     </div>

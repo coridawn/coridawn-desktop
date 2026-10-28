@@ -91,7 +91,9 @@ Acme Solutions Ltd,27AAPFU0939F1ZV,27,Nariman Point Mumbai,2026-04-01`;
 
 describe("R3 Onboarding: Logo Processing & Magic Bytes", () => {
   it("detects PNG magic bytes", () => {
-    const pngHeader = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const pngHeader = Buffer.from([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+    ]);
     expect(detectImageFormat(pngHeader)).toBe("png");
   });
 
@@ -106,7 +108,9 @@ describe("R3 Onboarding: Logo Processing & Magic Bytes", () => {
   });
 
   it("detects SVG text header", () => {
-    const svgHeader = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="100"></svg>');
+    const svgHeader = Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="100"></svg>',
+    );
     expect(detectImageFormat(svgHeader)).toBe("svg");
   });
 
@@ -116,11 +120,13 @@ describe("R3 Onboarding: Logo Processing & Magic Bytes", () => {
   });
 
   it("sanitises clean SVGs and rejects malicious script tags", () => {
-    const cleanSvg = '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" /></svg>';
+    const cleanSvg =
+      '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" /></svg>';
     const cleanRes = sanitiseSvg(cleanSvg);
     expect(cleanRes.ok).toBe(true);
 
-    const maliciousScript = '<svg><script>alert("xss")</script><circle /></svg>';
+    const maliciousScript =
+      '<svg><script>alert("xss")</script><circle /></svg>';
     const scriptRes = sanitiseSvg(maliciousScript);
     expect(scriptRes.ok).toBe(false);
 
@@ -137,10 +143,12 @@ describe("R3 Onboarding: Logo Processing & Magic Bytes", () => {
     oversizedBuffer[2] = 0x4e;
     oversizedBuffer[3] = 0x47;
 
-    await expect(processLogoUpload(oversizedBuffer)).rejects.toThrow(/exceeds maximum allowed size/);
+    await expect(processLogoUpload(oversizedBuffer)).rejects.toThrow(
+      /exceeds maximum allowed size/,
+    );
   });
 
-  it("generates deterministic geometric identicons with Jdenticon (MIT)", () => {
+  it("generates deterministic GitHub-style identicons from a seed", () => {
     const seedA = "company_123";
     const svg1 = generateIdenticonSvg(seedA, 128);
     const svg2 = generateIdenticonSvg(seedA, 128);

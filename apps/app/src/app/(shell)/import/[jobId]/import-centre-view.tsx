@@ -3,7 +3,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatINR } from "@indisoftpro/i18n";
-import { Alert, AlertDescription, AlertTitle } from "@indisoftpro/ui/components/ui/alert";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@indisoftpro/ui/components/ui/alert";
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Card, CardPanel } from "@indisoftpro/ui/components/ui/card";
@@ -20,7 +24,11 @@ import {
   Tick02Icon,
   TriangleAlertIcon,
 } from "@indisoftpro/ui/components/ui/icons";
-import { Progress, ProgressIndicator, ProgressTrack } from "@indisoftpro/ui/components/ui/progress";
+import {
+  Progress,
+  ProgressIndicator,
+  ProgressTrack,
+} from "@indisoftpro/ui/components/ui/progress";
 import {
   Table,
   TableBody,
@@ -49,7 +57,9 @@ interface ImportCentreViewProps {
   };
 }
 
-function statusVariant(status: string): "success" | "warning" | "error" | "secondary" | "info" {
+function statusVariant(
+  status: string,
+): "success" | "warning" | "error" | "secondary" | "info" {
   switch (status) {
     case "complete":
     case "done":
@@ -69,11 +79,21 @@ function statusVariant(status: string): "success" | "warning" | "error" | "secon
   }
 }
 
-function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function Stat({
+  label,
+  value,
+  hint,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+}) {
   return (
     <Card className="py-0">
       <CardPanel className="flex flex-col gap-1 p-4">
-        <span className="font-medium text-muted-foreground text-xs uppercase tracking-wide">{label}</span>
+        <span className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
+          {label}
+        </span>
         <span className="font-semibold text-2xl tabular-nums">{value}</span>
         {hint && <span className="text-muted-foreground text-xs">{hint}</span>}
       </CardPanel>
@@ -111,16 +131,28 @@ export function ImportCentreView({
   }, []);
 
   const totals = useMemo(() => {
-    const staged = summary.progress.reduce((sum, row) => sum + row.sourceTotal, 0);
-    const committed = summary.progress.reduce((sum, row) => sum + row.committed, 0);
-    const quarantined = summary.progress.reduce((sum, row) => sum + row.quarantined, 0);
-    const controlsMatched = summary.controls.filter((c) => c.status === "matched").length;
+    const staged = summary.progress.reduce(
+      (sum, row) => sum + row.sourceTotal,
+      0,
+    );
+    const committed = summary.progress.reduce(
+      (sum, row) => sum + row.committed,
+      0,
+    );
+    const quarantined = summary.progress.reduce(
+      (sum, row) => sum + row.quarantined,
+      0,
+    );
+    const controlsMatched = summary.controls.filter(
+      (c) => c.status === "matched",
+    ).length;
     const controlsMismatched = summary.controls.length - controlsMatched;
     const percent = staged === 0 ? 0 : Math.round((committed / staged) * 100);
     // A company that exported masters but no vouchers imports opening balances only.
     // Saying so beats a green "0/0 balanced" tie-out that looks like a complete import.
     const voucherRow = summary.progress.find((row) => row.entity === "voucher");
-    const noVouchers = summary.progress.length > 0 && (voucherRow?.sourceTotal ?? 0) === 0;
+    const noVouchers =
+      summary.progress.length > 0 && (voucherRow?.sourceTotal ?? 0) === 0;
     return {
       staged,
       committed,
@@ -148,7 +180,9 @@ export function ImportCentreView({
         router.refresh();
       }
     } catch {
-      setError("Could not reach the server. Check your connection and try again.");
+      setError(
+        "Could not reach the server. Check your connection and try again.",
+      );
     } finally {
       setBusy(null);
     }
@@ -165,23 +199,27 @@ export function ImportCentreView({
           body: JSON.stringify(stagingId ? { stagingId } : {}),
         });
         const json = (await res.json()) as { error?: string };
-        if (!res.ok) setError(json.error ?? `Retry failed (HTTP ${res.status})`);
+        if (!res.ok)
+          setError(json.error ?? `Retry failed (HTTP ${res.status})`);
         else router.refresh();
       } catch {
-        setError("Could not reach the server. Check your connection and try again.");
+        setError(
+          "Could not reach the server. Check your connection and try again.",
+        );
       } finally {
         setBusy(null);
       }
     },
-    [jobId, router]
+    [jobId, router],
   );
 
-  const hasData = summary.progress.some((row) => row.sourceTotal > 0) || totals.committed > 0;
+  const hasData =
+    summary.progress.some((row) => row.sourceTotal > 0) || totals.committed > 0;
   const awaitingBridge = stage === "awaiting_data" && !hasData;
   const readyToRun = hasData && totals.committed === 0;
 
   return (
-    <main className="flex flex-col gap-4 p-6">
+    <main className="flex flex-col gap-4 px-5 py-4">
       <SceneHeader
         actions={
           <div className="flex items-center gap-2">
@@ -192,7 +230,10 @@ export function ImportCentreView({
               size="icon-sm"
               variant="chunky"
             >
-              <RefreshCwIcon className={busy === "refresh" ? "animate-spin" : undefined} aria-hidden="true" />
+              <RefreshCwIcon
+                className={busy === "refresh" ? "animate-spin" : undefined}
+                aria-hidden="true"
+              />
             </Button>
             {totals.quarantined > 0 && (
               <Button
@@ -201,7 +242,9 @@ export function ImportCentreView({
                 size="sm"
                 variant="outline"
               >
-                {busy === "retry" && <RefreshCwIcon className="animate-spin" aria-hidden="true" />}
+                {busy === "retry" && (
+                  <RefreshCwIcon className="animate-spin" aria-hidden="true" />
+                )}
                 Retry {totals.quarantined} quarantined
               </Button>
             )}
@@ -212,7 +255,11 @@ export function ImportCentreView({
               variant="solid"
             >
               <RocketIcon aria-hidden="true" />
-              {busy === "run" ? "Importing…" : totals.committed > 0 ? "Run import again" : "Start import"}
+              {busy === "run"
+                ? "Importing…"
+                : totals.committed > 0
+                  ? "Run import again"
+                  : "Start import"}
             </Button>
           </div>
         }
@@ -226,8 +273,8 @@ export function ImportCentreView({
           <InfoIcon aria-hidden="true" />
           <AlertTitle>You are offline</AlertTitle>
           <AlertDescription>
-            Import actions are paused until your connection returns. Nothing is lost — staged data stays
-            on the server.
+            Import actions are paused until your connection returns. Nothing is
+            lost — staged data stays on the server.
           </AlertDescription>
         </Alert>
       )}
@@ -253,7 +300,8 @@ export function ImportCentreView({
           <InfoIcon aria-hidden="true" />
           <AlertTitle>Read-only view</AlertTitle>
           <AlertDescription>
-            Your role is {role}. An owner or admin has to run or retry the import.
+            Your role is {role}. An owner or admin has to run or retry the
+            import.
           </AlertDescription>
         </Alert>
       )}
@@ -263,8 +311,9 @@ export function ImportCentreView({
           <FileTextIcon aria-hidden="true" />
           <AlertTitle>Waiting for Tally data</AlertTitle>
           <AlertDescription>
-            The bridge has not sent anything yet. Keep TallyPrime open with the company loaded; the bridge
-            uploads each collection as soon as it is exported.
+            The bridge has not sent anything yet. Keep TallyPrime open with the
+            company loaded; the bridge uploads each collection as soon as it is
+            exported.
           </AlertDescription>
         </Alert>
       )}
@@ -274,9 +323,10 @@ export function ImportCentreView({
           <TriangleAlertIcon aria-hidden="true" />
           <AlertTitle>No vouchers in this Tally company</AlertTitle>
           <AlertDescription>
-            Tally exported the masters but no vouchers for the period, so this import carries opening balances
-            only. If the company has transactions, check the export period and make sure the company is open
-            in TallyPrime.
+            Tally exported the masters but no vouchers for the period, so this
+            import carries opening balances only. If the company has
+            transactions, check the export period and make sure the company is
+            open in TallyPrime.
           </AlertDescription>
         </Alert>
       )}
@@ -288,12 +338,20 @@ export function ImportCentreView({
           value={String(totals.staged)}
         />
         <Stat
-          hint={totals.staged > 0 ? `${totals.staged - totals.committed} left` : "nothing staged yet"}
+          hint={
+            totals.staged > 0
+              ? `${totals.staged - totals.committed} left`
+              : "nothing staged yet"
+          }
           label="Committed"
           value={String(totals.committed)}
         />
         <Stat
-          hint={totals.quarantined > 0 ? "needs review before go-live" : "nothing dropped"}
+          hint={
+            totals.quarantined > 0
+              ? "needs review before go-live"
+              : "nothing dropped"
+          }
           label="Quarantined"
           value={String(totals.quarantined)}
         />
@@ -304,7 +362,11 @@ export function ImportCentreView({
               : `${totals.controlsMatched} matched · ${totals.controlsMismatched} mismatched`
           }
           label="Control checks"
-          value={summary.controls.length === 0 ? "—" : `${totals.controlsMatched}/${summary.controls.length}`}
+          value={
+            summary.controls.length === 0
+              ? "—"
+              : `${totals.controlsMatched}/${summary.controls.length}`
+          }
         />
       </div>
 
@@ -312,7 +374,9 @@ export function ImportCentreView({
         <CardPanel className="flex flex-col gap-2 p-4">
           <div className="flex items-center justify-between gap-3">
             <span className="font-medium text-sm">Overall progress</span>
-            <Badge variant={statusVariant(status)}>{status.replace(/_/g, " ")}</Badge>
+            <Badge variant={statusVariant(status)}>
+              {status.replace(/_/g, " ")}
+            </Badge>
           </div>
           <Progress aria-label="Import progress" value={totals.percent}>
             <ProgressTrack>
@@ -320,7 +384,8 @@ export function ImportCentreView({
             </ProgressTrack>
           </Progress>
           <span className="text-muted-foreground text-xs">
-            Stage: {stage.replace(/_/g, " ")}. Progress counts staged records, not files.
+            Stage: {stage.replace(/_/g, " ")}. Progress counts staged records,
+            not files.
           </span>
         </CardPanel>
       </Card>
@@ -333,11 +398,15 @@ export function ImportCentreView({
         {summary.progress.length === 0 ? (
           <Card className="py-0">
             <CardPanel className="flex flex-col items-center gap-1 p-8 text-center">
-              <TableIcon aria-hidden="true" className="size-5 text-muted-foreground" />
+              <TableIcon
+                aria-hidden="true"
+                className="size-5 text-muted-foreground"
+              />
               <span className="font-medium text-sm">No records staged yet</span>
               <span className="text-muted-foreground text-xs">
-                Groups, ledgers, units, stock, cost centres, voucher types and vouchers appear here per type
-                as the bridge (or your XML export) arrives.
+                Groups, ledgers, units, stock, cost centres, voucher types and
+                vouchers appear here per type as the bridge (or your XML export)
+                arrives.
               </span>
             </CardPanel>
           </Card>
@@ -359,8 +428,12 @@ export function ImportCentreView({
                     <TableCell className="ps-4 font-medium">
                       {labels.entities[row.entity] ?? row.entity}
                     </TableCell>
-                    <TableCell className="text-end tabular-nums">{row.sourceTotal}</TableCell>
-                    <TableCell className="text-end tabular-nums">{row.committed}</TableCell>
+                    <TableCell className="text-end tabular-nums">
+                      {row.sourceTotal}
+                    </TableCell>
+                    <TableCell className="text-end tabular-nums">
+                      {row.committed}
+                    </TableCell>
                     <TableCell className="text-end tabular-nums">
                       {row.quarantined > 0 ? (
                         <Badge variant="warning">{row.quarantined}</Badge>
@@ -369,7 +442,9 @@ export function ImportCentreView({
                       )}
                     </TableCell>
                     <TableCell className="pe-4">
-                      <Badge variant={statusVariant(row.status)}>{row.status.replace(/_/g, " ")}</Badge>
+                      <Badge variant={statusVariant(row.status)}>
+                        {row.status.replace(/_/g, " ")}
+                      </Badge>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -387,11 +462,15 @@ export function ImportCentreView({
         {summary.controls.length === 0 ? (
           <Card className="py-0">
             <CardPanel className="flex flex-col items-center gap-1 p-8 text-center">
-              <ScaleIcon aria-hidden="true" className="size-5 text-muted-foreground" />
+              <ScaleIcon
+                aria-hidden="true"
+                className="size-5 text-muted-foreground"
+              />
               <span className="font-medium text-sm">No tie-out yet</span>
               <span className="text-muted-foreground text-xs">
-                After a run, voucher counts, debit and credit totals, inventory lines and every ledger's
-                closing balance are compared with the values Tally exported.
+                After a run, voucher counts, debit and credit totals, inventory
+                lines and every ledger's closing balance are compared with the
+                values Tally exported.
               </span>
             </CardPanel>
           </Card>
@@ -413,8 +492,12 @@ export function ImportCentreView({
                     <TableCell className="ps-4 font-medium">
                       {control.name.startsWith("ledger:")
                         ? control.name.slice("ledger:".length)
-                        : control.name.replace("control:", "").replace(/_/g, " ")}
-                      <span className="ms-2 text-muted-foreground text-xs">{control.kind}</span>
+                        : control.name
+                            .replace("control:", "")
+                            .replace(/_/g, " ")}
+                      <span className="ms-2 text-muted-foreground text-xs">
+                        {control.kind}
+                      </span>
                     </TableCell>
                     <TableCell className="text-end font-mono text-xs tabular-nums">
                       {formatINR(control.source)}
@@ -447,11 +530,15 @@ export function ImportCentreView({
       <section className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 font-semibold text-sm">
-            <TriangleAlertIcon aria-hidden="true" className="size-4 text-warning" />
+            <TriangleAlertIcon
+              aria-hidden="true"
+              className="size-4 text-warning"
+            />
             Needs review ({totals.quarantined})
           </h2>
           <span className="text-muted-foreground text-xs">
-            Quarantined records are kept with their raw Tally payload; nothing is deleted.
+            Quarantined records are kept with their raw Tally payload; nothing
+            is deleted.
           </span>
         </div>
         {summary.quarantine.length === 0 ? (
@@ -480,12 +567,16 @@ export function ImportCentreView({
               <TableBody>
                 {summary.quarantine.map((row) => (
                   <TableRow key={row.id}>
-                    <TableCell className="ps-4 font-medium">{row.sourceName ?? "—"}</TableCell>
+                    <TableCell className="ps-4 font-medium">
+                      {row.sourceName ?? "—"}
+                    </TableCell>
                     <TableCell className="text-muted-foreground text-xs">
                       {labels.entities[row.entity as EntityKind] ?? row.entity}
                     </TableCell>
                     <TableCell className="max-w-md">
-                      <Badge variant="warning">{row.reasonCode ?? "UNKNOWN"}</Badge>
+                      <Badge variant="warning">
+                        {row.reasonCode ?? "UNKNOWN"}
+                      </Badge>
                       <p className="mt-1 text-muted-foreground text-xs">
                         {row.reasonDetail ??
                           labels.reasons[row.reasonCode ?? ""] ??
@@ -499,7 +590,12 @@ export function ImportCentreView({
                         size="sm"
                         variant="outline"
                       >
-                        {busy === row.id && <RefreshCwIcon className="animate-spin" aria-hidden="true" />}
+                        {busy === row.id && (
+                          <RefreshCwIcon
+                            className="animate-spin"
+                            aria-hidden="true"
+                          />
+                        )}
                         Retry
                       </Button>
                     </TableCell>
@@ -516,8 +612,9 @@ export function ImportCentreView({
           <ArrowRightIcon aria-hidden="true" />
           <AlertTitle>Data received — ready to commit</AlertTitle>
           <AlertDescription>
-            Import runs inside one transaction per job. If it stops, run it again: records already committed
-            are matched by Tally GUID or name and are never duplicated.
+            Import runs inside one transaction per job. If it stops, run it
+            again: records already committed are matched by Tally GUID or name
+            and are never duplicated.
           </AlertDescription>
         </Alert>
       )}

@@ -89,9 +89,9 @@ function FieldHeader({
         <Badge
           size="sm"
           variant="secondary"
-          className="gap-1 font-medium text-muted-foreground"
+          className="gap-1 font-medium bg-ai-surface text-ai"
         >
-          <SparkleIcon className="size-2.5 text-ai" />
+          <SparkleIcon className="size-2.5" />
           From Tally
         </Badge>
       )}
@@ -100,7 +100,8 @@ function FieldHeader({
 }
 
 const FIELD_GAP = "gap-1.5";
-const GRID = "grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2";
+const GRID_LEGAL = "grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-6";
+const GRID_CONTACT = "grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2";
 
 export function StepReview({
   data,
@@ -121,8 +122,7 @@ export function StepReview({
     return validateGstin(data.gstin.trim());
   }, [data.gstin]);
 
-  const isFromTally = (field: string) =>
-    Boolean(data.fromTallyFields?.[field]);
+  const isFromTally = (field: string) => Boolean(data.fromTallyFields?.[field]);
 
   const handleGstinChange = (val: string) => {
     const clean = val.toUpperCase().trim();
@@ -179,7 +179,7 @@ export function StepReview({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+    <form onSubmit={handleSubmit} className="flex flex-col h-full gap-6">
       <div>
         <h1 className="font-semibold text-xl text-foreground">
           Review Company Details
@@ -193,8 +193,8 @@ export function StepReview({
       <section className="flex flex-col gap-3">
         <SectionLabel>Legal &amp; tax details</SectionLabel>
 
-        <div className={GRID}>
-          <Field className={FIELD_GAP}>
+        <div className={GRID_LEGAL}>
+          <Field className={`${FIELD_GAP} sm:col-span-3`}>
             <FieldHeader
               htmlFor="legalName"
               label="Legal Company Name"
@@ -218,14 +218,14 @@ export function StepReview({
             )}
           </Field>
 
-          <Field className={FIELD_GAP}>
+          <Field className={`${FIELD_GAP} sm:col-span-3`}>
             <FieldHeader
               htmlFor="tradeName"
               label="Trade Name"
               fromTally={isFromTally("tradeName")}
               trailing={
                 <span className="whitespace-nowrap text-muted-foreground text-xs">
-                  Optional
+                  (Optional)
                 </span>
               }
             />
@@ -238,11 +238,8 @@ export function StepReview({
             />
           </Field>
 
-          <Field className={FIELD_GAP}>
-            <FieldHeader
-              htmlFor="businessType"
-              label="Business Structure"
-            />
+          <Field className={`${FIELD_GAP} sm:col-span-2`}>
+            <FieldHeader htmlFor="businessType" label="Business Structure" />
             <Select
               items={BUSINESS_TYPES}
               value={data.businessType || "pvt_ltd"}
@@ -267,23 +264,7 @@ export function StepReview({
             </Select>
           </Field>
 
-          <Field className={FIELD_GAP}>
-            <FieldHeader
-              htmlFor="stateCode"
-              label="State / Union Territory"
-              fromTally={isFromTally("stateCode")}
-            />
-            <StateSelect
-              id="stateCode"
-              value={data.stateCode}
-              onChange={(val) => {
-                onChange({ stateCode: val });
-                if (errors.gstin) setErrors((prev) => ({ ...prev, gstin: "" }));
-              }}
-            />
-          </Field>
-
-          <Field className={FIELD_GAP}>
+          <Field className={`${FIELD_GAP} sm:col-span-2`}>
             <FieldHeader
               htmlFor="gstin"
               label="GSTIN"
@@ -291,10 +272,10 @@ export function StepReview({
               trailing={
                 gstinValidation?.valid ? (
                   <span
-                    className="inline-flex items-center gap-1 whitespace-nowrap font-medium text-success-foreground text-xs"
+                    className="inline-flex items-center gap-0.5 whitespace-nowrap font-medium text-success-foreground text-xs"
                     title="15-character GSTIN with a valid Luhn Mod-36 checksum"
                   >
-                    <CheckCircle2Icon className="size-3" />
+                    <CheckCircle2Icon weight="fill" className="size-3.5" />
                     Valid
                   </span>
                 ) : undefined
@@ -313,7 +294,7 @@ export function StepReview({
             )}
           </Field>
 
-          <Field className={FIELD_GAP}>
+          <Field className={`${FIELD_GAP} sm:col-span-2`}>
             <FieldHeader
               htmlFor="pan"
               label="PAN"
@@ -338,6 +319,22 @@ export function StepReview({
 
           <Field className={`${FIELD_GAP} sm:col-span-2`}>
             <FieldHeader
+              htmlFor="stateCode"
+              label="State / Union Territory"
+              fromTally={isFromTally("stateCode")}
+            />
+            <StateSelect
+              id="stateCode"
+              value={data.stateCode}
+              onChange={(val) => {
+                onChange({ stateCode: val });
+                if (errors.gstin) setErrors((prev) => ({ ...prev, gstin: "" }));
+              }}
+            />
+          </Field>
+
+          <Field className={`${FIELD_GAP} sm:col-span-4`}>
+            <FieldHeader
               htmlFor="address"
               label="Registered Business Address"
               fromTally={isFromTally("address")}
@@ -356,14 +353,14 @@ export function StepReview({
       <section className="flex flex-col gap-3 border-border border-t pt-4">
         <SectionLabel>Contact &amp; books</SectionLabel>
 
-        <div className={GRID}>
+        <div className={GRID_CONTACT}>
           <Field className={FIELD_GAP}>
             <FieldHeader
               htmlFor="email"
               label="Billing Email"
               trailing={
                 <span className="whitespace-nowrap text-muted-foreground text-xs">
-                  Optional
+                  (Optional)
                 </span>
               }
             />
@@ -386,7 +383,7 @@ export function StepReview({
               label="Contact Phone"
               trailing={
                 <span className="whitespace-nowrap text-muted-foreground text-xs">
-                  Optional
+                  (Optional)
                 </span>
               }
             />
@@ -427,20 +424,21 @@ export function StepReview({
         </div>
       </section>
 
-      <div className="flex items-center justify-between pt-1">
+      <div className="flex items-center justify-between mt-auto">
         <Button
           type="button"
           onClick={onBack}
+          size="lg"
           variant="outline"
-          className="gap-2"
+          className="gap-1.5"
         >
-          <ChevronLeftIcon className="size-4" />
+          <ChevronLeftIcon className="size-4" strokeWidth={2} />
           Back
         </Button>
 
-        <Button type="submit" variant="solid" className="gap-2">
-          Next: Company Logo
-          <ArrowRightIcon className="size-4" />
+        <Button type="submit" size="lg" variant="solid" className="gap-1.5">
+          Next
+          <ArrowRightIcon className="size-4" strokeWidth={2} />
         </Button>
       </div>
     </form>

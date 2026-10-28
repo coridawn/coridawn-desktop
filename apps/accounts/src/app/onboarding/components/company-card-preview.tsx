@@ -3,7 +3,10 @@
 import * as React from "react";
 import Image from "next/image";
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
-import { BuildingIcon, CheckCircle2Icon } from "@indisoftpro/ui/components/ui/icons";
+import {
+  BuildingIcon,
+  CheckCircle2Icon,
+} from "@indisoftpro/ui/components/ui/icons";
 import { GST_STATE_MAP, validateGstin } from "@indisoftpro/tax";
 
 export interface CompanyCardPreviewProps {
@@ -48,7 +51,7 @@ export function CompanyCardPreview({
           Company Card Preview
         </span>
         {sourceBadge && (
-          <Badge variant="secondary" className="text-[11px]">
+          <Badge variant="secondary" className="text-xs">
             {sourceBadge}
           </Badge>
         )}
@@ -71,11 +74,17 @@ export function CompanyCardPreview({
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <h2 className="truncate font-semibold text-base text-foreground" title={displayName}>
+          <h2
+            className="truncate font-semibold text-base text-foreground"
+            title={displayName}
+          >
             {displayName}
           </h2>
           {tradeName && (
-            <p className="truncate text-xs text-muted-foreground" title={tradeName}>
+            <p
+              className="truncate text-xs text-muted-foreground"
+              title={tradeName}
+            >
               Trade: {tradeName}
             </p>
           )}
@@ -95,11 +104,11 @@ export function CompanyCardPreview({
 
       <div className="grid grid-cols-2 gap-2.5 rounded-lg border border-border bg-surface/50 p-3 text-xs">
         <div>
-          <span className="text-[11px] text-muted-foreground">State / Region</span>
+          <span className="text-xs text-muted-foreground">State / Region</span>
           <p className="font-medium text-foreground">
             {stateName ? (
               <span>
-                <span className="me-1 font-mono text-[11px] text-muted-foreground">
+                <span className="me-1 font-mono text-xs text-muted-foreground">
                   ({stateCode})
                 </span>
                 {stateName}
@@ -111,24 +120,28 @@ export function CompanyCardPreview({
         </div>
 
         <div>
-          <span className="text-[11px] text-muted-foreground">Fiscal Period</span>
+          <span className="text-xs text-muted-foreground">Fiscal Period</span>
           <p className="font-medium text-foreground">{fyLabel}</p>
         </div>
 
         <div>
-          <span className="text-[11px] text-muted-foreground">Books Begin</span>
+          <span className="text-xs text-muted-foreground">Books Begin</span>
           <p className="font-mono font-medium text-foreground">
-            {booksBeginDate ? booksBeginDate.split("-").reverse().join("/") : "01/04/2026"}
+            {booksBeginDate
+              ? booksBeginDate.split("-").reverse().join("/")
+              : "01/04/2026"}
           </p>
         </div>
 
         <div>
-          <span className="text-[11px] text-muted-foreground">Currency & Format</span>
+          <span className="text-xs text-muted-foreground">
+            Currency & Format
+          </span>
           <p className="font-medium text-foreground">₹ INR (Lakhs/Crores)</p>
         </div>
       </div>
 
-      <p className="text-center text-[11px] text-muted-foreground">
+      <p className="text-center text-xs text-muted-foreground">
         Live preview • Updates as you complete each step
       </p>
     </div>

@@ -14,13 +14,18 @@ import {
   CommandList,
   CommandPanel,
 } from "@indisoftpro/ui/components/ui/command";
-import { Kbd, KbdGroup } from "@indisoftpro/ui/components/ui/kbd";
+import { Kbd } from "@indisoftpro/ui/components/ui/kbd";
 import { useSidebar } from "@indisoftpro/ui/components/ui/sidebar";
-import { SearchIcon, SettingsIcon, SparklesIcon } from "@indisoftpro/ui/components/ui/icons";
+import {
+  SearchIcon,
+  SettingsIcon,
+  SparklesIcon,
+} from "@indisoftpro/ui/components/ui/icons";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useAiPanel } from "./ai-panel-context";
 import { accountingNav, primaryNav, starredNav } from "./nav";
+import { cn } from "@indisoftpro/ui/lib/utils";
 
 type PaletteIcon = React.FC<{ className?: string }>;
 
@@ -39,7 +44,11 @@ interface PaletteGroup {
 }
 
 function toPaletteItem(meta: string) {
-  return (item: { href: string; label: string; icon: PaletteIcon }): PaletteItem => ({
+  return (item: {
+    href: string;
+    label: string;
+    icon: PaletteIcon;
+  }): PaletteItem => ({
     href: item.href,
     icon: item.icon,
     label: item.label,
@@ -49,8 +58,20 @@ function toPaletteItem(meta: string) {
 }
 
 const actions: PaletteItem[] = [
-  { ai: true, icon: SparklesIcon, label: "Ask the AI assistant", meta: "Action", value: "action:ai" },
-  { href: "/settings", icon: SettingsIcon, label: "Open settings", meta: "Action", value: "/settings" },
+  {
+    ai: true,
+    icon: SparklesIcon,
+    label: "Ask the AI assistant",
+    meta: "Action",
+    value: "action:ai",
+  },
+  {
+    href: "/settings",
+    icon: SettingsIcon,
+    label: "Open settings",
+    meta: "Action",
+    value: "/settings",
+  },
 ];
 
 const askAi: PaletteItem = {
@@ -88,10 +109,28 @@ export function CommandPalette() {
     const needle = query.trim().toLowerCase();
     const matches = (label: string) => label.toLowerCase().includes(needle);
     const all: PaletteGroup[] = [
-      { items: starredNav.map(toPaletteItem("Starred")).filter((item) => matches(item.label)), label: "Starred" },
-      { items: primaryNav.map(toPaletteItem("Page")).filter((item) => matches(item.label)), label: "Pages" },
-      { items: accountingNav.map(toPaletteItem("Accounting")).filter((item) => matches(item.label)), label: "Accounting" },
-      { items: actions.filter((item) => matches(item.label)), label: "Actions" },
+      {
+        items: starredNav
+          .map(toPaletteItem("Starred"))
+          .filter((item) => matches(item.label)),
+        label: "Starred",
+      },
+      {
+        items: primaryNav
+          .map(toPaletteItem("Page"))
+          .filter((item) => matches(item.label)),
+        label: "Pages",
+      },
+      {
+        items: accountingNav
+          .map(toPaletteItem("Accounting"))
+          .filter((item) => matches(item.label)),
+        label: "Accounting",
+      },
+      {
+        items: actions.filter((item) => matches(item.label)),
+        label: "Actions",
+      },
     ];
     const found = all.filter((group) => group.items.length > 0);
     if (found.length === 0 && needle) {
@@ -100,7 +139,10 @@ export function CommandPalette() {
     return found;
   }, [query]);
 
-  const itemValues = useMemo(() => groups.flatMap((group) => group.items.map((item) => item.value)), [groups]);
+  const itemValues = useMemo(
+    () => groups.flatMap((group) => group.items.map((item) => item.value)),
+    [groups],
+  );
 
   const select = (item: PaletteItem) => {
     setOpen(false);
@@ -114,13 +156,25 @@ export function CommandPalette() {
 
   return (
     <>
-      <Button aria-label="Search" className="ms-auto" onClick={() => setOpen(true)} size="xs" variant="ghost">
-        <SearchIcon aria-hidden="true" />
+      <Button
+        aria-label="Search"
+        onClick={() => setOpen(true)}
+        size="sm"
+        variant="ghost"
+        className={cn(
+          "ms-auto flex gap-2",
+          collapsed ? "w-full justify-center" : "pl-1.5 pr-1",
+        )}
+      >
+        <SearchIcon
+          aria-hidden="true"
+          className="text-muted-foreground size-4"
+          strokeWidth={2}
+        />
         {!collapsed && (
-          <KbdGroup>
-            <Kbd>Ctrl</Kbd>
-            <Kbd>K</Kbd>
-          </KbdGroup>
+          <span className="flex px-1 py-px text-xs items-center justify-center rounded bg-white border border-gray-400 border-b-2">
+            Ctrl K
+          </span>
         )}
       </Button>
       <CommandDialog
@@ -131,21 +185,40 @@ export function CommandPalette() {
         open={open}
       >
         <CommandDialogPopup>
-          <Command items={itemValues} mode="none" onValueChange={setQuery} value={query}>
+          <Command
+            items={itemValues}
+            mode="none"
+            onValueChange={setQuery}
+            value={query}
+          >
             <CommandInput placeholder="Search pages, reports and actions…" />
             <CommandPanel>
-              <CommandEmpty>No results. Try a report or module name.</CommandEmpty>
+              <CommandEmpty>
+                No results. Try a report or module name.
+              </CommandEmpty>
               <CommandList>
                 {groups.map((group) => (
                   <CommandGroup key={group.label}>
-                    <CommandGroupLabel className="font-semibold text-xs uppercase tracking-wide">{group.label}</CommandGroupLabel>
+                    <CommandGroupLabel className="font-semibold text-xs uppercase tracking-wide">
+                      {group.label}
+                    </CommandGroupLabel>
                     {group.items.map((item) => {
                       const Icon = item.icon;
                       return (
-                        <CommandItem className="gap-2" key={item.value} onClick={() => select(item)} value={item.value}>
-                          <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
+                        <CommandItem
+                          className="gap-2"
+                          key={item.value}
+                          onClick={() => select(item)}
+                          value={item.value}
+                        >
+                          <Icon
+                            aria-hidden="true"
+                            className="size-4 text-muted-foreground"
+                          />
                           <span className="truncate">{item.label}</span>
-                          <span className="ms-auto ps-3 text-muted-foreground text-xs">{item.meta}</span>
+                          <span className="ms-auto ps-3 text-muted-foreground text-xs">
+                            {item.meta}
+                          </span>
                         </CommandItem>
                       );
                     })}

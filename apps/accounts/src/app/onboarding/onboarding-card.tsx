@@ -2,8 +2,10 @@
 
 import * as React from "react";
 import { Stepper, type StepItem } from "./components/stepper";
-import { CompanyCardPreview } from "./components/company-card-preview";
-import { StepHowToStart, type OnboardingSource } from "./steps/step-how-to-start";
+import {
+  StepHowToStart,
+  type OnboardingSource,
+} from "./steps/step-how-to-start";
 import { StepBridge } from "./steps/step-bridge";
 import { StepFileUpload } from "./steps/step-file-upload";
 import { StepReview, type CompanyDetailsData } from "./steps/step-review";
@@ -14,7 +16,11 @@ import type { ImportCompanyProfile } from "@/lib/import/adapter";
 const WIZARD_STEPS: StepItem[] = [
   { id: "start", title: "Start Mode", description: "Fresh or import" },
   { id: "source", title: "Source Setup", description: "Connect or file" },
-  { id: "review", title: "Company Details", description: "Verify legal profile" },
+  {
+    id: "review",
+    title: "Company Details",
+    description: "Verify legal profile",
+  },
   { id: "logo", title: "Branding", description: "Logo & identicon" },
   { id: "finish", title: "Launch", description: "Confirm & create" },
 ];
@@ -24,7 +30,9 @@ export function OnboardingCard() {
   const [source, setSource] = React.useState<OnboardingSource>("fresh");
   const [importJobId, setImportJobId] = React.useState<string | undefined>();
   const [logoDataUri, setLogoDataUri] = React.useState<string | undefined>();
-  const [logoSeed, setLogoSeed] = React.useState<string | undefined>("seed_default");
+  const [logoSeed, setLogoSeed] = React.useState<string | undefined>(
+    "seed_default",
+  );
 
   const [companyData, setCompanyData] = React.useState<CompanyDetailsData>({
     legalName: "",
@@ -59,7 +67,8 @@ export function OnboardingCard() {
             if (d.importJobId) setImportJobId(d.importJobId);
             if (d.logoDataUri) setLogoDataUri(d.logoDataUri);
             if (d.logoSeed) setLogoSeed(d.logoSeed);
-            if (typeof d.stepIndex === "number") setCurrentStepIndex(d.stepIndex);
+            if (typeof d.stepIndex === "number")
+              setCurrentStepIndex(d.stepIndex);
           }
         }
       } catch {
@@ -98,7 +107,15 @@ export function OnboardingCard() {
     }, 600);
 
     return () => clearTimeout(timeout);
-  }, [currentStepIndex, source, importJobId, logoDataUri, logoSeed, companyData, draftLoaded]);
+  }, [
+    currentStepIndex,
+    source,
+    importJobId,
+    logoDataUri,
+    logoSeed,
+    companyData,
+    draftLoaded,
+  ]);
 
   const handleSourceContinue = () => {
     if (source === "fresh") {
@@ -110,7 +127,10 @@ export function OnboardingCard() {
     }
   };
 
-  const handleProfileImported = (profile: ImportCompanyProfile, jobId: string) => {
+  const handleProfileImported = (
+    profile: ImportCompanyProfile,
+    jobId: string,
+  ) => {
     setImportJobId(jobId);
     setCompanyData((prev) => ({
       ...prev,
@@ -142,17 +162,11 @@ export function OnboardingCard() {
     setCurrentStepIndex(2);
   };
 
-  const getSourceBadge = () => {
-    if (source === "bridge") return "Import from Tally (Bridge)";
-    if (source === "file") return "Import from File";
-    return undefined;
-  };
-
   return (
-    <div className="flex w-full max-w-6xl flex-col rounded-2xl border border-border bg-card shadow-xl/5 overflow-hidden">
-      <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[580px]">
+    <div className="flex w-full max-w-6xl flex-col rounded-6xl border border-border bg-card shadow-xl/5 overflow-hidden">
+      <div className="p-2 grid grid-cols-1 lg:grid-cols-13 min-h-145">
         {/* Left Column: Vertical Stepper */}
-        <aside className="border-b lg:border-b-0 lg:border-e border-border bg-surface/50 p-6 lg:p-8 lg:col-span-3">
+        <aside className="p-2 lg:p-4 lg:col-span-3">
           <Stepper
             steps={WIZARD_STEPS}
             currentStepIndex={currentStepIndex}
@@ -166,8 +180,8 @@ export function OnboardingCard() {
         </aside>
 
         {/* Center Column: Active Step Interactive Form */}
-        <section className="p-6 lg:p-8 lg:col-span-5 flex flex-col justify-between">
-          <div>
+        <section className="p-4 lg:p-6 bg-white rounded-4xl lg:col-span-10 flex flex-col shadow justify-between">
+          <div className="w-full h-full">
             {currentStepIndex === 0 && (
               <StepHowToStart
                 selectedSource={source}
@@ -193,7 +207,9 @@ export function OnboardingCard() {
             {currentStepIndex === 2 && (
               <StepReview
                 data={companyData}
-                onChange={(update) => setCompanyData((prev) => ({ ...prev, ...update }))}
+                onChange={(update) =>
+                  setCompanyData((prev) => ({ ...prev, ...update }))
+                }
                 onBack={() => {
                   if (source === "fresh") setCurrentStepIndex(0);
                   else setCurrentStepIndex(1);
@@ -228,20 +244,6 @@ export function OnboardingCard() {
             )}
           </div>
         </section>
-
-        {/* Right Column: Live Company Card Preview */}
-        <aside className="border-t lg:border-t-0 lg:border-s border-border bg-surface/30 p-6 lg:p-8 lg:col-span-4 flex flex-col justify-center">
-          <CompanyCardPreview
-            legalName={companyData.legalName}
-            tradeName={companyData.tradeName}
-            gstin={companyData.gstin}
-            stateCode={companyData.stateCode}
-            fyStart={companyData.fyStart}
-            booksBeginDate={companyData.booksBeginDate}
-            logoDataUri={logoDataUri}
-            sourceBadge={getSourceBadge()}
-          />
-        </aside>
       </div>
     </div>
   );

@@ -10,13 +10,17 @@ import {
   AlertTriangleIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import type { ImportCompanyProfile } from "@/lib/import/adapter";
+import { cn } from "@indisoftpro/ui/lib/utils";
 
 export interface StepFileUploadProps {
   onBack: () => void;
   onProfileExtracted: (profile: ImportCompanyProfile, jobId: string) => void;
 }
 
-export function StepFileUpload({ onBack, onProfileExtracted }: StepFileUploadProps) {
+export function StepFileUpload({
+  onBack,
+  onProfileExtracted,
+}: StepFileUploadProps) {
   const [isDragging, setIsDragging] = React.useState(false);
   const [uploading, setUploading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -35,7 +39,7 @@ export function StepFileUpload({ onBack, onProfileExtracted }: StepFileUploadPro
       lowerName.includes("tally.sav")
     ) {
       setError(
-        "Tally's native data folder or backup cannot be read directly. Please use the TallyPrime Bridge agent, or export your company data to XML from Tally (Alt+E > Masters/Transactions > XML)."
+        "Tally's native data folder or backup cannot be read directly. Please use the TallyPrime Bridge agent, or export your company data to XML from Tally (Alt+E > Masters/Transactions > XML).",
       );
       return;
     }
@@ -75,16 +79,19 @@ export function StepFileUpload({ onBack, onProfileExtracted }: StepFileUploadPro
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col h-full gap-6">
       <div>
-        <h1 className="font-semibold text-2xl text-foreground">Upload Company File</h1>
+        <h1 className="font-semibold text-2xl text-foreground">
+          Upload Company File
+        </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Import company profile and opening books from an official Tally XML export or CSV template.
+          Import company profile and opening books from an official Tally XML
+          export or CSV template.
         </p>
       </div>
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-destructive/10 p-3.5 text-xs text-destructive leading-relaxed">
+        <div className="flex items-start gap-2.5 rounded-lg bg-destructive/8 p-3 text-xs text-destructive leading-relaxed">
           <AlertTriangleIcon className="size-4 shrink-0 mt-0.5" />
           <span>{error}</span>
         </div>
@@ -99,11 +106,12 @@ export function StepFileUpload({ onBack, onProfileExtracted }: StepFileUploadPro
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
         onClick={() => fileInputRef.current?.click()}
-        className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-8 text-center cursor-pointer transition-colors ${
+        className={cn(
+          "flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-8 text-center cursor-pointer transition-colors",
           isDragging
             ? "border-primary bg-primary/5"
-            : "border-border bg-card hover:border-primary/50 hover:bg-surface/50"
-        }`}
+            : "border-border bg-card hover:border-primary/50 hover:bg-surface/50",
+        )}
       >
         <Input
           ref={fileInputRef}
@@ -125,16 +133,21 @@ export function StepFileUpload({ onBack, onProfileExtracted }: StepFileUploadPro
         </div>
 
         <p className="mt-3 font-medium text-sm text-foreground">
-          {uploading ? "Analyzing and extracting profile..." : "Drop your file here, or browse"}
+          {uploading
+            ? "Analyzing and extracting profile..."
+            : "Drop your file here, or browse"}
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
-          Supports Tally XML (.xml), Indisoftpro CSV template (.csv), and ZIP archives • Up to 50 MB
+          Supports Tally XML (.xml), Indisoftpro CSV template (.csv), and ZIP
+          archives • Up to 50 MB
         </p>
       </div>
 
       {/* Tally Export Instructions */}
       <div className="rounded-xl border border-border bg-surface/50 p-4 text-xs text-muted-foreground leading-relaxed">
-        <span className="font-semibold text-foreground">How to export from TallyPrime:</span>
+        <span className="font-semibold text-foreground">
+          How to export from TallyPrime:
+        </span>
         <ol className="mt-2 flex flex-col gap-1.5 list-decimal list-inside">
           <li>
             Open your company in TallyPrime and press{" "}
@@ -145,18 +158,20 @@ export function StepFileUpload({ onBack, onProfileExtracted }: StepFileUploadPro
             <strong className="text-foreground">Transactions</strong>.
           </li>
           <li>
-            Configure format to <strong className="text-foreground">XML (Data Interchange)</strong>.
+            Configure format to{" "}
+            <strong className="text-foreground">XML (Data Interchange)</strong>.
           </li>
           <li>Export and drag the generated .xml file above.</li>
         </ol>
-        <p className="mt-2 text-[11px] text-muted-foreground/80">
-          Note: Proprietary desktop database folders (Tally backup folders, Busy MDB, Vyapar dat)
-          cannot be parsed without export. Use the Tally Bridge agent for live synchronization.
+        <p className="mt-2 text-xs text-muted-foreground/80">
+          Note: Proprietary desktop database folders (Tally backup folders, Busy
+          MDB, Vyapar dat) cannot be parsed without export. Use the Tally Bridge
+          agent for live synchronization.
         </p>
       </div>
 
-      <div className="flex items-center justify-between pt-2">
-        <Button onClick={onBack} variant="outline" className="gap-2">
+      <div className="flex items-center justify-between mt-auto">
+        <Button onClick={onBack} size="lg" variant="outline" className="gap-2">
           <ChevronLeftIcon className="size-4" />
           Back
         </Button>

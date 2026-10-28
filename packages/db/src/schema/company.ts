@@ -17,7 +17,7 @@ export const company = pgTable("company", {
   numberFormat: text("number_format").notNull().default("indian"), // 'indian' | 'international'
   booksBeginDate: text("books_begin_date"), // ISO date YYYY-MM-DD
   logoUrl: text("logo_url"), // proxied/signed URL for stored logo
-  logoSeed: text("logo_seed"), // stable seed for jdenticon identicon
+  logoSeed: text("logo_seed"), // stable seed for the GitHub-style identicon
   importSource: text("import_source"), // 'fresh' | 'tally_xml' | 'tally_bridge' | 'csv' — null = fresh
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
