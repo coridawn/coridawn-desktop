@@ -107,7 +107,7 @@ func (c *Client) doRequest(xmlBody string) ([]byte, error) {
 	if strings.HasPrefix(trimmed, "<RESPONSE>") && !strings.Contains(trimmed, "<DATA>") {
 		lineErrors := extractTagValues(raw, "LINEERROR")
 		if len(lineErrors) > 0 {
-			return nil, fmt.Errorf("tally error: %s", lineErrors[0])
+			return nil, fmt.Errorf("tally error: %s", unescapeXMLText(lineErrors[0]))
 		}
 		return nil, fmt.Errorf("tally rejected request: %s", trimmed)
 	}
@@ -117,12 +117,18 @@ func (c *Client) doRequest(xmlBody string) ([]byte, error) {
 	if strings.Contains(raw, "<STATUS>0</STATUS>") {
 		lineErrors := extractTagValues(raw, "LINEERROR")
 		if len(lineErrors) > 0 {
-			msg := lineErrors[0]
-			if strings.Contains(strings.ToLower(msg), "could not find company") {
+			msg := unescapeXMLText(lineErrors[0])
+			lower := strings.ToLower(msg)
+			// "Could not set 'SVCurrentCompany' to 'X'" is what TallyPrime says
+			// when no company is open, or when the open company has a different
+			// name. Either way every voucher and balance query would return
+			// empty, so fail loudly instead of exporting zero rows.
+			if strings.Contains(lower, "could not find company") || strings.Contains(lower, "could not set 'svcurrentcompany'") {
 				return nil, fmt.Errorf(
-					"no company is currently open in TallyPrime — please open a company " +
-						"(press Enter or double-click a company in the 'Select Company' screen) " +
-						"and then run the bridge again",
+					"no company is open in TallyPrime (%s) — open the company from the "+
+						"TallyPrime company list and run the bridge again; while no company "+
+						"is open Tally returns no vouchers and no balances",
+					msg,
 				)
 			}
 			return nil, fmt.Errorf("tally error: %s", msg)
@@ -395,6 +401,12 @@ type CollectionExport struct {
 // ("Collection:List of Units Could not find description!"), and each rejected
 // request opens a modal dialog that blocks all further HTTP. "List of Groups" is
 // kept because it is verified live (57 KB of real groups, 2026-10-28).
+//
+// Every self-defined collection MUST list its FETCH fields. A collection with no
+// FETCH still enumerates objects, but Tally emits them as a bare
+// `<LEDGER NAME="…"> </LEDGER>` with no PARENT, no OPENINGBALANCE and no GUID.
+// That silently imported every live ledger with zero opening balance
+// (verified live, 2026-10-29). TestEveryCollectionFetchesFields guards this.
 var MasterCollections = []CollectionExport{
 	{Entity: "account_group", Report: "List of Groups", Type: "Collection"},
 	{
@@ -407,14 +419,80 @@ var MasterCollections = []CollectionExport{
 			"BASEUNITS", "ADDITIONALUNITS", "CONVERSION", "GUID",
 		},
 	},
-	{Entity: "currency", Report: "Indisoftpro Currencies", Type: "Collection", TDLType: "Currency"},
-	{Entity: "stock_group", Report: "Indisoftpro Stock Groups", Type: "Collection", TDLType: "StockGroup"},
-	{Entity: "stock_category", Report: "Indisoftpro Stock Categories", Type: "Collection", TDLType: "StockCategory"},
-	{Entity: "godown", Report: "Indisoftpro Godowns", Type: "Collection", TDLType: "Godown"},
-	{Entity: "cost_centre", Report: "Indisoftpro Cost Centres", Type: "Collection", TDLType: "CostCentre"},
-	{Entity: "voucher_type", Report: "Indisoftpro Voucher Types", Type: "Collection", TDLType: "VoucherType"},
-	{Entity: "account", Report: "Indisoftpro Ledgers", Type: "Collection", TDLType: "Ledger"},
-	{Entity: "stock_item", Report: "Indisoftpro Stock Items", Type: "Collection", TDLType: "StockItem"},
+	{
+		Entity:  "currency",
+		Report:  "Indisoftpro Currencies",
+		Type:    "Collection",
+		TDLType: "Currency",
+		Fetch:   []string{"NAME", "SYMBOL", "FORMALNAME", "DECIMALPLACES", "GUID"},
+	},
+	{
+		Entity:  "stock_group",
+		Report:  "Indisoftpro Stock Groups",
+		Type:    "Collection",
+		TDLType: "StockGroup",
+		Fetch:   []string{"NAME", "PARENT", "GUID", "ALIAS", "DESCRIPTION"},
+	},
+	{
+		Entity:  "stock_category",
+		Report:  "Indisoftpro Stock Categories",
+		Type:    "Collection",
+		TDLType: "StockCategory",
+		Fetch:   []string{"NAME", "PARENT", "GUID", "ALIAS", "DESCRIPTION"},
+	},
+	{
+		Entity:  "godown",
+		Report:  "Indisoftpro Godowns",
+		Type:    "Collection",
+		TDLType: "Godown",
+		Fetch:   []string{"NAME", "PARENT", "GUID", "ALIAS", "DESCRIPTION"},
+	},
+	{
+		Entity:  "cost_centre",
+		Report:  "Indisoftpro Cost Centres",
+		Type:    "Collection",
+		TDLType: "CostCentre",
+		Fetch:   []string{"NAME", "PARENT", "GUID", "ALIAS", "CATEGORY"},
+	},
+	{
+		Entity:  "voucher_type",
+		Report:  "Indisoftpro Voucher Types",
+		Type:    "Collection",
+		TDLType: "VoucherType",
+		Fetch: []string{
+			"NAME", "PARENT", "GUID", "VCHPREFIX", "VCHSUFFIX",
+			"VCHSTARTINGNUMBER", "VCHNUMBERINGPADDING", "ISINACTIVE",
+		},
+	},
+	{
+		Entity:  "account",
+		Report:  "Indisoftpro Ledgers",
+		Type:    "Collection",
+		TDLType: "Ledger",
+		// Verified live on TallyPrime 2026-10-29: this exact list returns
+		// GUID/PARENT/OPENINGBALANCE/CLOSINGBALANCE for all 711 ledgers in the
+		// demo company without a TDL error dialog.
+		Fetch: []string{
+			"NAME", "PARENT", "GUID", "ALIAS", "DESCRIPTION",
+			"OPENINGBALANCE", "CLOSINGBALANCE", "ISBILLWISEON",
+			"PARTYGSTIN", "GSTREGISTRATIONTYPE", "LEDSTATENAME", "INCOMETAXNUMBER",
+			"EMAIL", "LEDGERPHONE",
+		},
+	},
+	{
+		Entity:  "stock_item",
+		Report:  "Indisoftpro Stock Items",
+		Type:    "Collection",
+		TDLType: "StockItem",
+		Fetch: []string{
+			"NAME", "PARENT", "CATEGORY", "GUID", "ALIAS", "DESCRIPTION",
+			"BASEUNITS", "ADDITIONALUNITS", "ALTCONVERSION", "CONVERSION",
+			"OPENINGBALANCE", "OPENINGRATE", "OPENINGVALUE",
+			"HSNCODE", "GSTSUPPLYTYPE", "MRP", "REORDERLEVEL", "MINIMUMORDERQTY",
+			"ISBATCHWISEON", "ISSERIALNUMBERWISE", "STANDARDCOST", "STANDARDSELLINGPRICE",
+			"GSTDETAILS.LIST", "RATEDETAILS.LIST", "BATCHALLOCATIONS.LIST",
+		},
+	},
 }
 
 // collectionTDL renders the inline TDL that defines a collection of one object
@@ -453,6 +531,14 @@ func exportEnvelope(companyName, report, reportType, tdlBlock string, extraVaria
 
 	var vars strings.Builder
 	for _, key := range keys {
+		// Tally needs TYPE="Date" on date variables; without it the value is
+		// treated as text and period-aggregated fields (opening balance,
+		// closing balance, the Day Book window) silently evaluate empty.
+		// Verified live 2026-10-29.
+		if strings.HasSuffix(key, "DATE") {
+			vars.WriteString("        <" + key + ` TYPE="Date">` + xmlEscape(extraVariables[key]) + "</" + key + ">\n")
+			continue
+		}
 		vars.WriteString("        <" + key + ">" + xmlEscape(extraVariables[key]) + "</" + key + ">\n")
 	}
 	if reportType == "" {
@@ -491,15 +577,77 @@ func (c *Client) ExportCollection(companyName string, collection CollectionExpor
 	return body, nil
 }
 
-// ExportVouchers returns the raw XML for the Day Book between two dates.
-// Dates are Tally's YYYYMMDD form (as used by SVFROMDATE/SVTODATE).
+// voucherCollectionName is the name of the voucher collection defined by each
+// request. It is not a Tally built-in, so it cannot drift between versions.
+const voucherCollectionName = "Indisoftpro Vouchers"
+
+// tallyFormulaDate converts YYYYMMDD to the D-MMM-YYYY form Tally's $$Date
+// literal expects, e.g. 20260401 -> "1-Apr-2026".
+func tallyFormulaDate(yyyymmdd string) (string, error) {
+	parsed, err := time.Parse("20060102", yyyymmdd)
+	if err != nil {
+		return "", fmt.Errorf("date %q: %w", yyyymmdd, err)
+	}
+	return fmt.Sprintf("%d-%s-%d", parsed.Day(), parsed.Format("Jan"), parsed.Year()), nil
+}
+
+// voucherFetch lists the voucher fields the importer reads. A collection with no
+// FETCH returns no voucher rows at all (verified live, 2026-10-29), so the field
+// list is mandatory rather than an optimisation.
+var voucherFetch = []string{
+	"DATE", "GUID", "VOUCHERTYPENAME", "VOUCHERNUMBER", "VOUCHERSUBTYPE",
+	"REFERENCE", "REFERENCEDATE", "NARRATION", "PARTYLEDGERNAME", "PARTYGSTIN",
+	"PLACEOFSUPPLY", "ISINVOICE", "ISCANCELLED", "ISOPTIONAL", "ISPOSTDATED",
+	"EFFECTIVEDATE",
+	"ALLLEDGERENTRIES.LIST", "ALLINVENTORYENTRIES.LIST",
+}
+
+// voucherTDL defines a voucher collection filtered to a date range. The built-in
+// "DayBook" Data report returns an empty <DATA> section on TallyPrime 5.x
+// (verified live against every month from 2018 to 2025), so vouchers are pulled
+// through a collection instead.
+func voucherTDL(fromYYYYMMDD, toYYYYMMDD string) (string, error) {
+	from, err := tallyFormulaDate(fromYYYYMMDD)
+	if err != nil {
+		return "", err
+	}
+	to, err := tallyFormulaDate(toYYYYMMDD)
+	if err != nil {
+		return "", err
+	}
+
+	var fetch strings.Builder
+	for _, field := range voucherFetch {
+		fetch.WriteString("            <FETCH>" + xmlEscape(field) + "</FETCH>\n")
+	}
+
+	return `      <TDL>
+        <TDLMESSAGE>
+          <SYSTEM TYPE="Formulae" NAME="IndisoftproVoucherPeriod">$Date &gt;= $$Date:"` + from + `" AND $Date &lt;= $$Date:"` + to + `"</SYSTEM>
+          <COLLECTION NAME="` + voucherCollectionName + `" ISMODIFY="No" ISFIXED="No" ISINITIALIZE="No" ISOPTION="No" ISINTERNAL="No">
+            <TYPE>Voucher</TYPE>
+            <FILTER>IndisoftproVoucherPeriod</FILTER>
+` + fetch.String() + `          </COLLECTION>
+        </TDLMESSAGE>
+      </TDL>
+`, nil
+}
+
+// ExportVouchers returns the raw XML for every voucher in the period. Dates are
+// Tally's YYYYMMDD form. The period is sent twice on purpose: the TDL filter
+// selects the vouchers, and SVFROMDATE/SVTODATE (declared TYPE="Date") make
+// Tally's own period-aggregated fields agree with it.
 func (c *Client) ExportVouchers(companyName, fromYYYYMMDD, toYYYYMMDD string) ([]byte, error) {
-	body, err := c.doRequest(exportEnvelope(companyName, "DayBook", "Data", "", map[string]string{
+	tdl, err := voucherTDL(fromYYYYMMDD, toYYYYMMDD)
+	if err != nil {
+		return nil, err
+	}
+	body, err := c.doRequest(exportEnvelope(companyName, voucherCollectionName, "Collection", tdl, map[string]string{
 		"SVFROMDATE": fromYYYYMMDD,
 		"SVTODATE":   toYYYYMMDD,
 	}))
 	if err != nil {
-		return nil, fmt.Errorf("export Day Book %s..%s: %w", fromYYYYMMDD, toYYYYMMDD, err)
+		return nil, fmt.Errorf("export vouchers %s..%s: %w", fromYYYYMMDD, toYYYYMMDD, err)
 	}
 	return body, nil
 }
@@ -642,5 +790,18 @@ func xmlEscape(s string) string {
 	s = strings.ReplaceAll(s, ">", "&gt;")
 	s = strings.ReplaceAll(s, "\"", "&quot;")
 	s = strings.ReplaceAll(s, "'", "&apos;")
+	return s
+}
+
+// unescapeXMLText reverses the five predefined XML entities so Tally's LINEERROR
+// text reads normally in logs and errors (Tally escapes apostrophes in company
+// names: "Could not set &apos;SVCurrentCompany&apos; to &apos;Acme&apos;").
+func unescapeXMLText(s string) string {
+	s = strings.ReplaceAll(s, "&lt;", "<")
+	s = strings.ReplaceAll(s, "&gt;", ">")
+	s = strings.ReplaceAll(s, "&quot;", "\"")
+	s = strings.ReplaceAll(s, "&apos;", "'")
+	s = strings.ReplaceAll(s, "&#39;", "'")
+	s = strings.ReplaceAll(s, "&amp;", "&")
 	return s
 }

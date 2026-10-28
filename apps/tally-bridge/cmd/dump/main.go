@@ -51,6 +51,18 @@ func main() {
 	if *company == "" || *out == "" || *from == "" || *to == "" {
 		log.Fatal("--company, --out, --from and --to are required (or use --list)")
 	}
+
+	// Tally answers every voucher and balance query with an empty result while no
+	// company is open, so refuse to run rather than write 278-byte "empty" files
+	// that look like a successful import of a company without vouchers.
+	open, err := client.ListCompanies()
+	if err != nil {
+		log.Fatalf("checking open companies: %v", err)
+	}
+	if !containsCompany(open, *company) {
+		log.Fatalf("company %q is not open in TallyPrime; open one of: %s", *company, strings.Join(open, ", "))
+	}
+
 	if err := os.MkdirAll(*out, 0o755); err != nil {
 		log.Fatalf("create output dir: %v", err)
 	}
@@ -72,7 +84,13 @@ func main() {
 		if err := os.WriteFile(filepath.Join(*out, name), body, 0o644); err != nil {
 			log.Fatalf("write %s: %v", name, err)
 		}
-		fmt.Printf("%s\t%d bytes\n", name, len(body))
+		objects, guids := countTag(body, collection.TDLType), countTag(body, "GUID")
+		fmt.Printf("%s\t%d bytes\t%d objects\t%d with GUID\n", name, len(body), objects, guids)
+		if objects > 0 && guids == 0 && collection.TDLType != "" {
+			// A collection with no FETCH still enumerates objects but emits them as
+			// `<LEDGER NAME="x"> </LEDGER>`: no fields, no balances.
+			log.Printf("WARNING %s: objects have no GUID, the collection is probably missing its FETCH list", collection.Entity)
+		}
 	}
 
 	if *only != "" && *only != "voucher" && !matched {
@@ -92,6 +110,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("months: %v", err)
 	}
+	vouchers := 0
 	for i, month := range months {
 		body, err := client.ExportVouchers(*company, month[0], month[1])
 		if err != nil {
@@ -101,6 +120,32 @@ func main() {
 		if err := os.WriteFile(filepath.Join(*out, name), body, 0o644); err != nil {
 			log.Fatalf("write %s: %v", name, err)
 		}
-		fmt.Printf("%s\t%d bytes\n", name, len(body))
+		count := countTag(body, "VOUCHER")
+		vouchers += count
+		fmt.Printf("%s\t%d bytes\t%d vouchers\n", name, len(body), count)
 	}
+	if vouchers == 0 {
+		log.Printf(
+			"WARNING: Tally returned no vouchers for %s..%s. The export succeeded, so the company "+
+				"itself holds no vouchers in that period — check the company and the date range.",
+			*from, *to,
+		)
+	}
+}
+
+// containsCompany reports whether name is one of the companies Tally has open,
+// ignoring surrounding whitespace and case.
+func containsCompany(open []string, name string) bool {
+	for _, candidate := range open {
+		if strings.EqualFold(strings.TrimSpace(candidate), strings.TrimSpace(name)) {
+			return true
+		}
+	}
+	return false
+}
+
+// countTag counts `<TAG ` occurrences, i.e. objects that carry attributes. Using
+// the trailing space keeps VOUCHER from matching VOUCHERTYPE.
+func countTag(body []byte, tag string) int {
+	return strings.Count(string(body), "<"+strings.ToUpper(tag)+" ")
 }

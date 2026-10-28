@@ -1,6 +1,8 @@
 package tally
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 )
@@ -63,8 +65,8 @@ func TestExportEnvelopeShape(t *testing.T) {
 		"<ID>DayBook</ID>",
 		"<SVCURRENTCOMPANY>Sharma &amp; Sons</SVCURRENTCOMPANY>",
 		"<SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT>",
-		"<SVFROMDATE>20260401</SVFROMDATE>",
-		"<SVTODATE>20260430</SVTODATE>",
+		`<SVFROMDATE TYPE="Date">20260401</SVFROMDATE>`,
+		`<SVTODATE TYPE="Date">20260430</SVTODATE>`,
 	} {
 		if !strings.Contains(envelope, want) {
 			t.Errorf("envelope missing %q\n%s", want, envelope)
@@ -76,9 +78,15 @@ func TestExportEnvelopeShape(t *testing.T) {
 		t.Errorf("envelope must not use the legacy ERP 9 EXPORTDATA form\n%s", envelope)
 	}
 
+	// Tally parses an untyped date variable as text and then evaluates the
+	// report period as empty (no vouchers, no opening or closing balances).
+	if strings.Contains(envelope, "<SVFROMDATE>") || strings.Contains(envelope, "<SVTODATE>") {
+		t.Errorf("date variables must carry TYPE=\"Date\"\n%s", envelope)
+	}
+
 	// Variables must be emitted in a stable order so requests are reproducible.
-	fromIndex := strings.Index(envelope, "<SVFROMDATE>")
-	toIndex := strings.Index(envelope, "<SVTODATE>")
+	fromIndex := strings.Index(envelope, "<SVFROMDATE")
+	toIndex := strings.Index(envelope, "<SVTODATE")
 	if fromIndex < 0 || toIndex < 0 || fromIndex > toIndex {
 		t.Errorf("expected SVFROMDATE before SVTODATE, got %d vs %d", fromIndex, toIndex)
 	}
@@ -173,5 +181,163 @@ func TestMasterCollectionsOrder(t *testing.T) {
 		if childOK && parentPos > childPos {
 			t.Errorf("%s must be exported before %s", parent, child)
 		}
+	}
+}
+
+// TestEveryMasterCollectionFetchesFields guards the live bug where a collection
+// with no FETCH enumerated objects but emitted them as a bare
+// `<LEDGER NAME="..."> </LEDGER>`: every imported ledger then had no PARENT, no
+// GUID and an opening balance of zero (verified live on TallyPrime, 2026-10-29).
+func TestEveryMasterCollectionFetchesFields(t *testing.T) {
+	for _, collection := range MasterCollections {
+		if collection.TDLType == "" {
+			continue // built-in collection, Tally supplies its own fields
+		}
+		if len(collection.Fetch) == 0 {
+			t.Errorf("%s (%s) declares no FETCH and would export name-only objects", collection.Entity, collection.TDLType)
+			continue
+		}
+		envelope := exportEnvelope(
+			"Sharma & Sons",
+			collection.Report,
+			collection.Type,
+			collectionTDL(collection.Report, collection.TDLType, collection.Fetch),
+			nil,
+		)
+		for _, field := range collection.Fetch {
+			if !strings.Contains(envelope, "<FETCH>"+field+"</FETCH>") {
+				t.Errorf("%s: envelope missing FETCH %s", collection.Entity, field)
+			}
+		}
+	}
+}
+
+// TestLedgerCollectionFetchesBalances guards the opening-balance regression: a
+// ledger export without OPENINGBALANCE imports every ledger at 0.00.
+func TestLedgerCollectionFetchesBalances(t *testing.T) {
+	for _, collection := range MasterCollections {
+		if collection.Entity != "account" {
+			continue
+		}
+		for _, required := range []string{"OPENINGBALANCE", "CLOSINGBALANCE", "PARENT", "GUID"} {
+			found := false
+			for _, field := range collection.Fetch {
+				if field == required {
+					found = true
+				}
+			}
+			if !found {
+				t.Errorf("ledger collection must fetch %s", required)
+			}
+		}
+		return
+	}
+	t.Fatal("account collection is missing from MasterCollections")
+}
+
+// TestVoucherCollectionFetchesEntries guards the live finding that a voucher
+// collection with no FETCH returns zero rows, and that without the entry lists
+// the importer would see a voucher with no ledger entries (and quarantine it as
+// unbalanced).
+func TestVoucherCollectionFetchesEntries(t *testing.T) {
+	tdl, err := voucherTDL("20260401", "20260430")
+	if err != nil {
+		t.Fatalf("voucherTDL: %v", err)
+	}
+	for _, want := range []string{
+		"<TYPE>Voucher</TYPE>",
+		"<FILTER>IndisoftproVoucherPeriod</FILTER>",
+		`$$Date:"1-Apr-2026"`,
+		`$$Date:"30-Apr-2026"`,
+		"<FETCH>DATE</FETCH>",
+		"<FETCH>ALLLEDGERENTRIES.LIST</FETCH>",
+		"<FETCH>ALLINVENTORYENTRIES.LIST</FETCH>",
+	} {
+		if !strings.Contains(tdl, want) {
+			t.Errorf("voucher TDL missing %q\n%s", want, tdl)
+		}
+	}
+}
+
+// TestVoucherRequestSendsTypedPeriod asserts the period reaches Tally as a date,
+// not as text, so its own period fields agree with the TDL filter.
+func TestVoucherRequestSendsTypedPeriod(t *testing.T) {
+	tdl, err := voucherTDL("20260401", "20260430")
+	if err != nil {
+		t.Fatalf("voucherTDL: %v", err)
+	}
+	envelope := exportEnvelope("Sharma & Sons", voucherCollectionName, "Collection", tdl, map[string]string{
+		"SVFROMDATE": "20260401",
+		"SVTODATE":   "20260430",
+	})
+	for _, want := range []string{
+		`<SVFROMDATE TYPE="Date">20260401</SVFROMDATE>`,
+		`<SVTODATE TYPE="Date">20260430</SVTODATE>`,
+	} {
+		if !strings.Contains(envelope, want) {
+			t.Errorf("voucher envelope missing %q\n%s", want, envelope)
+		}
+	}
+}
+
+// TestClosedCompanyIsAnError asserts a closed company surfaces as an error. The
+// alternative is what shipped before: Tally answers STATUS=0 with a LINEERROR
+// and the bridge silently exported zero vouchers for every month.
+func TestClosedCompanyIsAnError(t *testing.T) {
+	const response = `<?xml version="1.0"?>
+<ENVELOPE>
+ <HEADER><VERSION>1</VERSION><STATUS>0</STATUS></HEADER>
+ <BODY><DATA>
+  <LINEERROR>Could not set &apos;SVCurrentCompany&apos; to &apos;Nav Bharat Trading Corporation (Demo)&apos;</LINEERROR>
+ </DATA></BODY>
+</ENVELOPE>`
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/xml")
+		_, _ = w.Write([]byte(response))
+	}))
+	defer server.Close()
+
+	client := NewClient(server.URL)
+	_, err := client.ExportCollection("Nav Bharat Trading Corporation (Demo)", CollectionExport{
+		Entity: "account",
+		Report: "Indisoftpro Ledgers",
+		Type:   "Collection",
+	})
+	if err == nil {
+		t.Fatal("expected an error when Tally has no company open")
+	}
+	if !strings.Contains(err.Error(), "no company is open") {
+		t.Fatalf("error should name the cause, got %v", err)
+	}
+}
+
+// TestEmptyResultIsNotAnError asserts an empty but successful collection still
+// returns bytes: a company with no vouchers is a legitimate result, and the
+// importer must report zero rather than fail the job.
+func TestEmptyResultIsNotAnError(t *testing.T) {
+	const response = `<?xml version="1.0"?>
+<ENVELOPE>
+ <HEADER><VERSION>1</VERSION><STATUS>1</STATUS></HEADER>
+ <BODY><DATA><COLLECTION ISCMPDEPTYPE="Yes">   </COLLECTION></DATA></BODY>
+</ENVELOPE>`
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/xml")
+		_, _ = w.Write([]byte(response))
+	}))
+	defer server.Close()
+
+	client := NewClient(server.URL)
+	body, err := client.ExportCollection("Sharma & Sons", CollectionExport{
+		Entity: "account",
+		Report: "Indisoftpro Ledgers",
+		Type:   "Collection",
+	})
+	if err != nil {
+		t.Fatalf("an empty result is not an error: %v", err)
+	}
+	if !strings.Contains(string(body), "<COLLECTION") {
+		t.Fatalf("expected the raw body, got %s", body)
 	}
 }
