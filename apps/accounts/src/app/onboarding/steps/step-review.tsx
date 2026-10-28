@@ -4,10 +4,10 @@ import * as React from "react";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import { SectionLabel } from "@indisoftpro/ui/components/ui/section-label";
 import {
   Field,
   FieldLabel,
-  FieldDescription,
   FieldError,
 } from "@indisoftpro/ui/components/ui/field";
 import {
@@ -21,8 +21,8 @@ import {
   ArrowRightIcon,
   ChevronLeftIcon,
   CheckCircle2Icon,
-  SparklesIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { SparkleIcon } from "@indisoftpro/ui/components/ui/icons/fill";
 import { DatePicker } from "@/components/ui/date-picker";
 import { StateSelect } from "@/components/ui/state-select";
 import { validateGstin, derivePanFromGstin } from "@indisoftpro/tax";
@@ -62,6 +62,46 @@ const BUSINESS_TYPES = [
   { value: "other", label: "Other" },
 ];
 
+/** Shared label row so every field keeps the same height and chip position. */
+function FieldHeader({
+  htmlFor,
+  label,
+  required,
+  fromTally,
+  trailing,
+}: {
+  htmlFor: string;
+  label: string;
+  required?: boolean;
+  fromTally?: boolean;
+  trailing?: React.ReactNode;
+}) {
+  return (
+    <div className="flex min-h-4 w-full items-center justify-between gap-2">
+      <div className="flex min-w-0 items-center gap-1.5">
+        <FieldLabel htmlFor={htmlFor} className="truncate text-xs font-medium">
+          {label}
+          {required && <span className="text-destructive">*</span>}
+        </FieldLabel>
+        {trailing}
+      </div>
+      {fromTally && (
+        <Badge
+          size="sm"
+          variant="secondary"
+          className="gap-1 font-medium text-muted-foreground"
+        >
+          <SparkleIcon className="size-2.5 text-ai" />
+          From Tally
+        </Badge>
+      )}
+    </div>
+  );
+}
+
+const FIELD_GAP = "gap-1.5";
+const GRID = "grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2";
+
 export function StepReview({
   data,
   onChange,
@@ -80,6 +120,9 @@ export function StepReview({
     if (!data.gstin || !data.gstin.trim()) return null;
     return validateGstin(data.gstin.trim());
   }, [data.gstin]);
+
+  const isFromTally = (field: string) =>
+    Boolean(data.fromTallyFields?.[field]);
 
   const handleGstinChange = (val: string) => {
     const clean = val.toUpperCase().trim();
@@ -135,83 +178,88 @@ export function StepReview({
     }
   };
 
-  const renderFromTallyChip = (fieldName: string) => {
-    if (!data.fromTallyFields?.[fieldName]) return null;
-    return (
-      <Badge variant="secondary" className="h-4 gap-1 px-1.5 text-[10px] text-muted-foreground font-normal">
-        <SparklesIcon className="size-2.5 text-primary" />
-        From Tally
-      </Badge>
-    );
-  };
-
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-5">
       <div>
-        <h1 className="font-semibold text-2xl text-foreground">Review Company Details</h1>
+        <h1 className="font-semibold text-xl text-foreground">
+          Review Company Details
+        </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Confirm or customize your legal details. These appear on invoices, tax filings, and statutory reports.
+          Confirm the legal details printed on invoices, tax filings and
+          statutory reports.
         </p>
       </div>
 
-      <div className="grid gap-4.5 rounded-xl border border-border bg-card p-6">
-        {/* Row 1: Legal Name & Trade Name */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field className="gap-1.5">
-            <div className="flex items-center justify-between">
-              <FieldLabel htmlFor="legalName" className="text-xs font-medium">
-                Legal Company Name <span className="text-destructive">*</span>
-              </FieldLabel>
-              {renderFromTallyChip("legalName")}
-            </div>
+      <section className="flex flex-col gap-3">
+        <SectionLabel>Legal &amp; tax details</SectionLabel>
+
+        <div className={GRID}>
+          <Field className={FIELD_GAP}>
+            <FieldHeader
+              htmlFor="legalName"
+              label="Legal Company Name"
+              required
+              fromTally={isFromTally("legalName")}
+            />
             <Input
               id="legalName"
               ref={legalNameInputRef}
               value={data.legalName}
               onChange={(e) => {
                 onChange({ legalName: e.target.value });
-                if (errors.legalName) setErrors((prev) => ({ ...prev, legalName: "" }));
+                if (errors.legalName)
+                  setErrors((prev) => ({ ...prev, legalName: "" }));
               }}
-              placeholder="e.g. Acme Technologies Pvt Ltd"
+              placeholder="Acme Technologies Pvt Ltd"
               className="text-sm"
             />
-            {errors.legalName && <FieldError className="text-xs">{errors.legalName}</FieldError>}
+            {errors.legalName && (
+              <FieldError className="text-xs">{errors.legalName}</FieldError>
+            )}
           </Field>
 
-          <Field className="gap-1.5">
-            <div className="flex items-center justify-between">
-              <FieldLabel htmlFor="tradeName" className="text-xs font-medium">
-                Trade Name (Doing Business As)
-              </FieldLabel>
-              {renderFromTallyChip("tradeName")}
-            </div>
+          <Field className={FIELD_GAP}>
+            <FieldHeader
+              htmlFor="tradeName"
+              label="Trade Name"
+              fromTally={isFromTally("tradeName")}
+              trailing={
+                <span className="whitespace-nowrap text-muted-foreground text-xs">
+                  Optional
+                </span>
+              }
+            />
             <Input
               id="tradeName"
               value={data.tradeName || ""}
               onChange={(e) => onChange({ tradeName: e.target.value })}
-              placeholder="e.g. Acme Cloud"
+              placeholder="Name printed on customer invoices"
               className="text-sm"
             />
-            <FieldDescription className="text-[11px]">
-              Optional name printed on customer-facing invoices.
-            </FieldDescription>
           </Field>
-        </div>
 
-        {/* Row 2: Business Type & State */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field className="gap-1.5">
-            <FieldLabel className="text-xs font-medium">Business Structure</FieldLabel>
+          <Field className={FIELD_GAP}>
+            <FieldHeader
+              htmlFor="businessType"
+              label="Business Structure"
+            />
             <Select
+              items={BUSINESS_TYPES}
               value={data.businessType || "pvt_ltd"}
-              onValueChange={(val) => onChange({ businessType: val || undefined })}
+              onValueChange={(val) =>
+                onChange({ businessType: val || undefined })
+              }
             >
-              <SelectTrigger className="text-xs">
+              <SelectTrigger id="businessType" className="sm:min-h-9">
                 <SelectValue placeholder="Select business type" />
               </SelectTrigger>
               <SelectPopup>
                 {BUSINESS_TYPES.map((bt) => (
-                  <SelectItem key={bt.value} value={bt.value} className="text-xs">
+                  <SelectItem
+                    key={bt.value}
+                    value={bt.value}
+                    className="text-sm"
+                  >
                     {bt.label}
                   </SelectItem>
                 ))}
@@ -219,13 +267,12 @@ export function StepReview({
             </Select>
           </Field>
 
-          <Field className="gap-1.5">
-            <div className="flex items-center justify-between">
-              <FieldLabel htmlFor="stateCode" className="text-xs font-medium">
-                State / Union Territory
-              </FieldLabel>
-              {renderFromTallyChip("stateCode")}
-            </div>
+          <Field className={FIELD_GAP}>
+            <FieldHeader
+              htmlFor="stateCode"
+              label="State / Union Territory"
+              fromTally={isFromTally("stateCode")}
+            />
             <StateSelect
               id="stateCode"
               value={data.stateCode}
@@ -235,86 +282,91 @@ export function StepReview({
               }}
             />
           </Field>
-        </div>
 
-        {/* Row 3: GSTIN & PAN */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field className="gap-1.5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <FieldLabel htmlFor="gstin" className="text-xs font-medium">
-                  GSTIN
-                </FieldLabel>
-                {gstinValidation?.valid && (
-                  <span className="flex items-center gap-1 font-medium text-[10px] text-emerald-600 dark:text-emerald-400">
+          <Field className={FIELD_GAP}>
+            <FieldHeader
+              htmlFor="gstin"
+              label="GSTIN"
+              fromTally={isFromTally("gstin")}
+              trailing={
+                gstinValidation?.valid ? (
+                  <span
+                    className="inline-flex items-center gap-1 whitespace-nowrap font-medium text-success-foreground text-xs"
+                    title="15-character GSTIN with a valid Luhn Mod-36 checksum"
+                  >
                     <CheckCircle2Icon className="size-3" />
-                    Luhn Mod-36 Valid
+                    Valid
                   </span>
-                )}
-              </div>
-              {renderFromTallyChip("gstin")}
-            </div>
+                ) : undefined
+              }
+            />
             <Input
               id="gstin"
               value={data.gstin || ""}
               onChange={(e) => handleGstinChange(e.target.value)}
-              placeholder="e.g. 27AAPFU0939F1ZV"
+              placeholder="27AAPFU0939F1ZV"
               maxLength={15}
-              className="font-mono text-sm uppercase tracking-wider"
+              className="font-mono text-sm tracking-wider"
             />
-            {errors.gstin ? (
+            {errors.gstin && (
               <FieldError className="text-xs">{errors.gstin}</FieldError>
-            ) : (
-              <FieldDescription className="text-[11px]">
-                15-character statutory GST identification number.
-              </FieldDescription>
             )}
           </Field>
 
-          <Field className="gap-1.5">
-            <div className="flex items-center justify-between">
-              <FieldLabel htmlFor="pan" className="text-xs font-medium">
-                PAN (Permanent Account Number)
-              </FieldLabel>
-              {renderFromTallyChip("pan")}
-            </div>
+          <Field className={FIELD_GAP}>
+            <FieldHeader
+              htmlFor="pan"
+              label="PAN"
+              fromTally={isFromTally("pan")}
+              trailing={
+                <span className="truncate text-muted-foreground text-xs">
+                  Auto-filled from GSTIN
+                </span>
+              }
+            />
             <Input
               id="pan"
               value={data.pan || ""}
-              onChange={(e) => onChange({ pan: e.target.value.toUpperCase().trim() })}
-              placeholder="e.g. AAPFU0939F"
+              onChange={(e) =>
+                onChange({ pan: e.target.value.toUpperCase().trim() })
+              }
+              placeholder="AAPFU0939F"
               maxLength={10}
-              className="font-mono text-sm uppercase tracking-wider"
+              className="font-mono text-sm tracking-wider"
             />
-            <FieldDescription className="text-[11px]">
-              Derived automatically from GSTIN or entered separately.
-            </FieldDescription>
+          </Field>
+
+          <Field className={`${FIELD_GAP} sm:col-span-2`}>
+            <FieldHeader
+              htmlFor="address"
+              label="Registered Business Address"
+              fromTally={isFromTally("address")}
+            />
+            <Input
+              id="address"
+              value={data.address || ""}
+              onChange={(e) => onChange({ address: e.target.value })}
+              placeholder="Door / Flat / Street / Area / City / Pincode"
+              className="text-sm"
+            />
           </Field>
         </div>
+      </section>
 
-        {/* Row 4: Address */}
-        <Field className="gap-1.5">
-          <div className="flex items-center justify-between">
-            <FieldLabel htmlFor="address" className="text-xs font-medium">
-              Registered Business Address
-            </FieldLabel>
-            {renderFromTallyChip("address")}
-          </div>
-          <Input
-            id="address"
-            value={data.address || ""}
-            onChange={(e) => onChange({ address: e.target.value })}
-            placeholder="Door / Flat / Street / Area / City / Pincode"
-            className="text-sm"
-          />
-        </Field>
+      <section className="flex flex-col gap-3 border-border border-t pt-4">
+        <SectionLabel>Contact &amp; books</SectionLabel>
 
-        {/* Row 5: Email & Phone */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field className="gap-1.5">
-            <FieldLabel htmlFor="email" className="text-xs font-medium">
-              Billing Email
-            </FieldLabel>
+        <div className={GRID}>
+          <Field className={FIELD_GAP}>
+            <FieldHeader
+              htmlFor="email"
+              label="Billing Email"
+              trailing={
+                <span className="whitespace-nowrap text-muted-foreground text-xs">
+                  Optional
+                </span>
+              }
+            />
             <Input
               id="email"
               type="email"
@@ -323,13 +375,21 @@ export function StepReview({
               placeholder="accounts@company.com"
               className="text-sm"
             />
-            {errors.email && <FieldError className="text-xs">{errors.email}</FieldError>}
+            {errors.email && (
+              <FieldError className="text-xs">{errors.email}</FieldError>
+            )}
           </Field>
 
-          <Field className="gap-1.5">
-            <FieldLabel htmlFor="phone" className="text-xs font-medium">
-              Contact Phone
-            </FieldLabel>
+          <Field className={FIELD_GAP}>
+            <FieldHeader
+              htmlFor="phone"
+              label="Contact Phone"
+              trailing={
+                <span className="whitespace-nowrap text-muted-foreground text-xs">
+                  Optional
+                </span>
+              }
+            />
             <Input
               id="phone"
               value={data.phone || ""}
@@ -338,48 +398,42 @@ export function StepReview({
               className="text-sm"
             />
           </Field>
-        </div>
 
-        {/* Row 6: Fiscal Year & Books Begin Dates (dd/mm/yyyy pickers) */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 border-t border-border pt-4">
-          <Field className="gap-1.5">
-            <div className="flex items-center justify-between">
-              <FieldLabel htmlFor="fyStart" className="text-xs font-medium">
-                Fiscal Year Start Date (DD/MM/YYYY)
-              </FieldLabel>
-              {renderFromTallyChip("fyStart")}
-            </div>
+          <Field className={FIELD_GAP}>
+            <FieldHeader
+              htmlFor="fyStart"
+              label="Fiscal Year Start"
+              fromTally={isFromTally("fyStart")}
+            />
             <DatePicker
               id="fyStart"
               value={data.fyStart}
               onChange={(val) => onChange({ fyStart: val })}
             />
-            <FieldDescription className="text-[11px]">
-              Indian fiscal years typically commence April 1.
-            </FieldDescription>
           </Field>
 
-          <Field className="gap-1.5">
-            <div className="flex items-center justify-between">
-              <FieldLabel htmlFor="booksBeginDate" className="text-xs font-medium">
-                Books Beginning Date (DD/MM/YYYY)
-              </FieldLabel>
-              {renderFromTallyChip("booksBeginDate")}
-            </div>
+          <Field className={FIELD_GAP}>
+            <FieldHeader
+              htmlFor="booksBeginDate"
+              label="Books Beginning Date"
+              fromTally={isFromTally("booksBeginDate")}
+            />
             <DatePicker
               id="booksBeginDate"
               value={data.booksBeginDate}
               onChange={(val) => onChange({ booksBeginDate: val })}
             />
-            <FieldDescription className="text-[11px]">
-              Date from which accounting records begin in this system.
-            </FieldDescription>
           </Field>
         </div>
-      </div>
+      </section>
 
-      <div className="flex items-center justify-between pt-2">
-        <Button type="button" onClick={onBack} variant="outline" className="gap-2">
+      <div className="flex items-center justify-between pt-1">
+        <Button
+          type="button"
+          onClick={onBack}
+          variant="outline"
+          className="gap-2"
+        >
           <ChevronLeftIcon className="size-4" />
           Back
         </Button>

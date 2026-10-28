@@ -4,8 +4,8 @@ import * as React from "react";
 import { Calendar } from "@indisoftpro/ui/components/ui/calendar";
 import {
   Popover,
+  PopoverContent,
   PopoverTrigger,
-  PopoverPopup,
 } from "@indisoftpro/ui/components/ui/popover";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
@@ -86,7 +86,7 @@ export function DatePicker({
   };
 
   return (
-    <div className="relative flex items-center">
+    <div className="relative flex w-full items-center">
       <Input
         id={id}
         type="text"
@@ -103,23 +103,23 @@ export function DatePicker({
             <Button
               type="button"
               variant="ghost"
-              size="icon"
+              size="icon-sm"
               disabled={disabled}
-              className="absolute end-1 size-7 text-muted-foreground hover:text-foreground"
+              className="absolute inset-e-1 size-6 text-muted-foreground hover:text-foreground"
               aria-label="Pick date from calendar"
             >
               <CalendarIcon className="size-4" />
             </Button>
           }
         />
-        <PopoverPopup align="end" className="p-3">
+        <PopoverContent align="end" className="p-3">
           <Calendar
             mode="single"
             selected={selectedDate}
             onSelect={handleSelectDate}
             defaultMonth={selectedDate || new Date(2026, 3, 1)}
           />
-        </PopoverPopup>
+        </PopoverContent>
       </Popover>
     </div>
   );

@@ -4,12 +4,17 @@ import * as React from "react";
 import { GST_STATES, type GstState } from "@indisoftpro/tax";
 import {
   Popover,
+  PopoverContent,
   PopoverTrigger,
-  PopoverPopup,
 } from "@indisoftpro/ui/components/ui/popover";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
-import { ChevronsUpDownIcon, CheckIcon, SearchIcon } from "@indisoftpro/ui/components/ui/icons";
+import {
+  ChevronsUpDownIcon,
+  CheckIcon,
+  SearchIcon,
+} from "@indisoftpro/ui/components/ui/icons";
+import { cn } from "@indisoftpro/ui/lib/utils";
 
 export interface StateSelectProps {
   value?: string; // 2-digit state code (e.g. "27")
@@ -37,7 +42,7 @@ export function StateSelect({
     if (!search.trim()) return GST_STATES;
     const q = search.toLowerCase().trim();
     return GST_STATES.filter(
-      (s) => s.code.includes(q) || s.name.toLowerCase().includes(q)
+      (s) => s.code.includes(q) || s.name.toLowerCase().includes(q),
     );
   }, [search]);
 
@@ -58,7 +63,7 @@ export function StateSelect({
             type="button"
             variant="outline"
             disabled={disabled}
-            className="flex h-9 w-full items-center justify-between px-3 text-left font-normal text-sm"
+            className="flex h-9 w-full items-center justify-between px-3 text-left font-normal text-sm sm:h-9"
           >
             <span className="truncate">
               {selectedState ? (
@@ -76,9 +81,9 @@ export function StateSelect({
           </Button>
         }
       />
-      <PopoverPopup align="start" className="w-[320px] p-2">
+      <PopoverContent align="start" className="w-[320px] p-2">
         <div className="relative mb-2">
-          <SearchIcon className="absolute start-2.5 top-2.5 size-4 text-muted-foreground" />
+          <SearchIcon className="absolute inset-s-2.5 top-2.5 size-4 text-muted-foreground" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -87,7 +92,7 @@ export function StateSelect({
             autoFocus
           />
         </div>
-        <div className="max-h-[220px] overflow-y-auto">
+        <div className="max-h-55 overflow-y-auto">
           {filteredStates.length === 0 ? (
             <div className="py-4 text-center text-xs text-muted-foreground">
               No state matching &quot;{search}&quot;
@@ -102,23 +107,28 @@ export function StateSelect({
                   variant="ghost"
                   size="sm"
                   onClick={() => handleSelect(state.code)}
-                  className={`flex h-auto w-full items-center justify-between rounded-md px-2 py-1.5 text-start text-xs transition-colors hover:bg-accent font-normal ${
-                    isSelected ? "bg-accent font-medium text-primary" : "text-foreground"
-                  }`}
+                  className={cn(
+                    "flex h-auto w-full items-center justify-between rounded-md px-2 py-1.5 text-start text-xs transition-colors hover:bg-accent font-normal",
+                    isSelected
+                      ? "bg-accent font-medium text-primary"
+                      : "text-foreground",
+                  )}
                 >
                   <div className="flex items-center gap-2">
-                    <span className="w-5 font-mono text-[11px] text-muted-foreground">
+                    <span className="w-5 font-mono text-xs text-muted-foreground">
                       {state.code}
                     </span>
                     <span>{state.name}</span>
                   </div>
-                  {isSelected && <CheckIcon className="size-3.5 text-primary" />}
+                  {isSelected && (
+                    <CheckIcon className="size-3.5 text-primary" />
+                  )}
                 </Button>
               );
             })
           )}
         </div>
-      </PopoverPopup>
+      </PopoverContent>
     </Popover>
   );
 }
