@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
+import { headers } from "next/headers";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { GST_STATES } from "@indisoftpro/tax";
+import { auth } from "@indisoftpro/auth";
 import { createSql, schema, withUserTx } from "@indisoftpro/db";
 
 const companyProfileSchema = z.object({
@@ -105,15 +107,21 @@ export async function POST(req: Request, { params }: RouteParams) {
 /**
  * GET /api/onboarding/bridge/[jobId]/profile
  *
- * Polled by the browser to retrieve the profile pushed by the bridge.
- * Unscoped read (profile data is not PII; it's company legal info the user
- * themselves owns). The jobId is only known to the authenticated session.
+ * Polled by the onboarding wizard for the profile the bridge pushed. Requires a
+ * signed-in session and a job owned by that user — a jobId alone is not a
+ * credential.
  */
 export async function GET(_req: Request, { params }: RouteParams) {
   const { jobId } = await params;
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session?.user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const sql = createSql();
   const [row] = await sql<{ company_profile: Record<string, unknown> | null }[]>`
-    SELECT company_profile FROM import_job WHERE id = ${jobId}::uuid
+    SELECT company_profile FROM import_job
+    WHERE id = ${jobId}::uuid AND user_id = ${session.user.id}
   `;
 
   if (!row) {
