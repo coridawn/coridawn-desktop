@@ -50,7 +50,7 @@ TallyPrime :9000 ──XML──> tally-bridge (Go) ──gzip XML chunks──>
 | `List of Currencies` | `currency_master` | name, symbol, formal name, decimal places, base-currency flag |
 | `List of Cost Centres` | `cost_centre` | name, parent, GUID |
 | `List of Voucher Types` | `voucher_type` | name, base voucher type, parent, numbering prefix/suffix/start/padding, active flag, GUID |
-| `List of Price Levels` / stock-item standard price | `price_list` + `price_list_line` | price level name, item, rate, applicable date |
+| Stock-item standard selling price (`STANDARDPRICELIST.LIST`) | `price_list` + `price_list_line` | materialised as a "Standard Selling" price list; Tally's price-level collections are not exported |
 | `Day Book` (all voucher types, period = books-from → today) | `voucher`, `voucher_line`, `voucher_stock_line`, `bill_allocation`, `voucher_tax_line`, `cost_centre_allocation` | GUID, type + sub-type, number, date, effective date, narration, reference, party ledger/name/GSTIN, place of supply, round-off, cancelled/optional/post-dated flags, ledger lines (Dr/Cr/amount/party/bill-wise/cost centre/tax rate/tax amount), inventory lines (item, qty, billed qty, rate, amount, discount, godown, batch, serial, HSN, GST rate), bill allocations (name/type/amount/due date/credit days), GST detail lines |
 | Company object | `company` | legal/trade name, address, state, GSTIN, PAN, books-from, FY start, base currency (existing path) |
 
@@ -137,7 +137,8 @@ Run against Postgres as the `app` role (so `FORCE ROW LEVEL SECURITY` applies), 
 | --- | --- | --- |
 | Tally bridge ↔ TallyPrime (company list, company profile, GSTIN) | Live TallyPrime instance, commit 99c4735 | Verified live |
 | Parser, mapping, staging, commit, tie-out, resume, tenancy | Synthetic fixtures + Postgres test database | Verified (30 kernel tests) |
-| Full-company export → import against a live TallyPrime company | Needs a live company (loads), bridge build, and a staged run | NOT RUN — pending |
+| Master/voucher export envelope | Live TallyPrime 5.x, 2026-10-28 | Fixed — TallyPrime rejects the Tally.ERP 9 `EXPORTDATA`/`REQUESTDESC` envelope with "Unknown Request"; now uses the documented `TALLYREQUEST=Export` + `TYPE=Collection|Data` + `ID` form (TallyHelp "Sample XML") |
+| Full-company export → import against a live TallyPrime company | `go run ./cmd/dump` + the import test | NOT RUN — TallyPrime stopped responding after the rejected request (needs the machine's Tally window restarted); re-run `cmd/dump` then the live import once it answers |
 
 The fixture company is synthetic; parity with a real Tally company's full voucher and inventory set is not claimed until
 the last row above is recorded.
