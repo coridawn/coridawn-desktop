@@ -83,7 +83,8 @@ const GROUPS = envelope(
 
 // ---------------------------------------------------------------------------
 // Ledgers — opening and closing balances use Tally's signed convention
-// (positive = Dr, negative = Cr).
+// (negative = Dr, positive = Cr), verified live on TallyPrime 2026-10-29:
+// a 1,000 Dr posting arrives as -1000.00 and the matching credit as +1000.00.
 // ---------------------------------------------------------------------------
 
 const LEDGERS = envelope(
@@ -91,15 +92,15 @@ const LEDGERS = envelope(
   `        <LEDGER NAME="Cash" RESERVEDNAME="">
           <PARENT>Cash-in-hand</PARENT>
           <GUID>bbbbbbbb-0000-4000-8000-000000000001</GUID>
-          <OPENINGBALANCE>20000.00</OPENINGBALANCE>
-          <CLOSINGBALANCE>19500.00</CLOSINGBALANCE>
+          <OPENINGBALANCE>-20000.00</OPENINGBALANCE>
+          <CLOSINGBALANCE>-19500.00</CLOSINGBALANCE>
           <ISBILLWISEON>No</ISBILLWISEON>
         </LEDGER>
         <LEDGER NAME="HDFC Bank" RESERVEDNAME="">
           <PARENT>Bank Accounts</PARENT>
           <GUID>bbbbbbbb-0000-4000-8000-000000000002</GUID>
-          <OPENINGBALANCE>50000.00</OPENINGBALANCE>
-          <CLOSINGBALANCE>51180.00</CLOSINGBALANCE>
+          <OPENINGBALANCE>-50000.00</OPENINGBALANCE>
+          <CLOSINGBALANCE>-51180.00</CLOSINGBALANCE>
           <BANKDETAILS.LIST>
             <BANKNAME>HDFC Bank</BANKNAME>
             <ACCOUNTNUMBER>50100012345678</ACCOUNTNUMBER>
@@ -110,8 +111,8 @@ const LEDGERS = envelope(
         <LEDGER NAME="Alpha Traders" RESERVEDNAME="">
           <PARENT>Sundry Debtors</PARENT>
           <GUID>bbbbbbbb-0000-4000-8000-000000000003</GUID>
-          <OPENINGBALANCE>12500.00</OPENINGBALANCE>
-          <CLOSINGBALANCE>12500.00</CLOSINGBALANCE>
+          <OPENINGBALANCE>-12500.00</OPENINGBALANCE>
+          <CLOSINGBALANCE>-12500.00</CLOSINGBALANCE>
           <PARTYGSTIN>27AAPFU0939F1ZV</PARTYGSTIN>
           <GSTREGISTRATIONTYPE>Regular</GSTREGISTRATIONTYPE>
           <LEDSTATENAME>Maharashtra</LEDSTATENAME>
@@ -134,33 +135,33 @@ const LEDGERS = envelope(
         <LEDGER NAME="Beta Supplies" RESERVEDNAME="">
           <PARENT>Sundry Creditors</PARENT>
           <GUID>bbbbbbbb-0000-4000-8000-000000000004</GUID>
-          <OPENINGBALANCE>-8400.00</OPENINGBALANCE>
-          <CLOSINGBALANCE>-8400.00</CLOSINGBALANCE>
+          <OPENINGBALANCE>8400.00</OPENINGBALANCE>
+          <CLOSINGBALANCE>8400.00</CLOSINGBALANCE>
           <PARTYGSTIN>27AACCB1234C1Z8</PARTYGSTIN>
         </LEDGER>
         <LEDGER NAME="Sales Local" RESERVEDNAME="">
           <PARENT>Sales Accounts</PARENT>
           <GUID>bbbbbbbb-0000-4000-8000-000000000005</GUID>
           <OPENINGBALANCE>0.00</OPENINGBALANCE>
-          <CLOSINGBALANCE>-1000.00</CLOSINGBALANCE>
+          <CLOSINGBALANCE>1000.00</CLOSINGBALANCE>
         </LEDGER>
         <LEDGER NAME="Purchase Local" RESERVEDNAME="">
           <PARENT>Purchase Accounts</PARENT>
           <GUID>bbbbbbbb-0000-4000-8000-000000000006</GUID>
           <OPENINGBALANCE>0.00</OPENINGBALANCE>
-          <CLOSINGBALANCE>500.00</CLOSINGBALANCE>
+          <CLOSINGBALANCE>-500.00</CLOSINGBALANCE>
         </LEDGER>
         <LEDGER NAME="Output CGST" RESERVEDNAME="">
           <PARENT>Duties &amp; Taxes</PARENT>
           <GUID>bbbbbbbb-0000-4000-8000-000000000007</GUID>
           <OPENINGBALANCE>0.00</OPENINGBALANCE>
-          <CLOSINGBALANCE>-90.00</CLOSINGBALANCE>
+          <CLOSINGBALANCE>90.00</CLOSINGBALANCE>
         </LEDGER>
         <LEDGER NAME="Output SGST" RESERVEDNAME="">
           <PARENT>Duties &amp; Taxes</PARENT>
           <GUID>bbbbbbbb-0000-4000-8000-000000000008</GUID>
           <OPENINGBALANCE>0.00</OPENINGBALANCE>
-          <CLOSINGBALANCE>-90.00</CLOSINGBALANCE>
+          <CLOSINGBALANCE>90.00</CLOSINGBALANCE>
         </LEDGER>
         <LEDGER NAME="Round Off" RESERVEDNAME="">
           <PARENT>Indirect Expenses</PARENT>
@@ -309,7 +310,7 @@ ${inner}
 const ledgerEntry = (ledger: string, amount: string, isDebit: boolean) => `          <ALLLEDGERENTRIES.LIST>
             <LEDGERNAME>${ledger}</LEDGERNAME>
             <ISDEEMEDPOSITIVE>${isDebit ? "Yes" : "No"}</ISDEEMEDPOSITIVE>
-            <AMOUNT>${isDebit ? amount : `-${amount}`}</AMOUNT>
+            <AMOUNT>${isDebit ? `-${amount}` : amount}</AMOUNT>
           </ALLLEDGERENTRIES.LIST>`;
 
 const inventoryEntry = (item: string, quantity: string, rate: string, amount: string) => `          <ALLINVENTORYENTRIES.LIST>

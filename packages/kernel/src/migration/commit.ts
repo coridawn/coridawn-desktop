@@ -427,8 +427,13 @@ async function commitLedgers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
       continue;
     }
 
+    // Tally exports balances debit-negative: a debtor of 1,000 arrives as
+    // -1000.00 and a creditor of 840 is +840.00 (verified live on TallyPrime
+    // 2026-10-29: "2K Design" closing -1000.00 for a 1,000 Dr entry, "Cash"
+    // +1000.00 for the matching credit). The kernel stores debit-positive, so
+    // the sign is flipped exactly once, here on the way in.
     const opening = new Decimal(payload.openingBalance || "0");
-    const openingType = opening.isNegative() ? "Cr" : "Dr";
+    const openingType = opening.isNegative() ? "Dr" : "Cr";
     const openingAmount = opening.abs().toFixed(2);
     const partyType = payload.partyType ?? isPartnerGroup(parentName) ?? null;
     const isParty = partyType !== null;
@@ -1321,7 +1326,11 @@ async function reconcile(tx: Tx, ctx: CommitContext): Promise<ImportRunResult["c
 
   for (const ledger of ledgers) {
     const ours = closingOf(ledger.opening_balance, ledger.opening_balance_type, ledger.movement);
-    const tally = new Decimal(ledger.closing_balance_source);
+    // Tally sends closing balances debit-negative; `ours` is debit-positive.
+    // Normalise before comparing so both sides of the tie-out are in the same
+    // convention, and keep the raw value in detail for operator forensics.
+    const tallyRaw = new Decimal(ledger.closing_balance_source);
+    const tally = tallyRaw.negated();
     const difference = tally.minus(new Decimal(ours));
     const name = `ledger:${ledger.name}`;
     await tx.execute(sql`
@@ -1330,7 +1339,7 @@ async function reconcile(tx: Tx, ctx: CommitContext): Promise<ImportRunResult["c
       VALUES (${ctx.jobId}, ${ctx.companyId}, ${name}, 'ledger closing balance',
         ${tally.toFixed(2)}, ${ours}, ${difference.abs().toFixed(2)},
         ${difference.abs().lessThan("0.01") ? "matched" : "mismatch"},
-        ${JSON.stringify({ ledger: ledger.name, opening: ledger.opening_balance, openingType: ledger.opening_balance_type, movement: ledger.movement })}::jsonb)
+        ${JSON.stringify({ ledger: ledger.name, opening: ledger.opening_balance, openingType: ledger.opening_balance_type, movement: ledger.movement, tallyRaw: tallyRaw.toFixed(2) })}::jsonb)
       ON CONFLICT (job_id, name) DO UPDATE SET
         source_value = EXCLUDED.source_value, imported_value = EXCLUDED.imported_value,
         difference = EXCLUDED.difference, status = EXCLUDED.status, detail = EXCLUDED.detail

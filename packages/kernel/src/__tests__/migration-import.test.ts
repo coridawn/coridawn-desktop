@@ -405,9 +405,9 @@ describe("Tally import end to end", () => {
       expect(byName.get("Beta Supplies")?.net_balance).toBe("8400.00");
       expect(byName.get("Beta Supplies")?.net_balance_type).toBe("Cr");
 
-      // Every balance is opening + posted movement, and matches Tally's own
-      // signed closing balance for the same ledger (sign in EXPECTED_CLOSING:
-      // Dr positive, Cr negative).
+      // Every balance is opening + posted movement, in the kernel's
+      // debit-positive convention (EXPECTED_CLOSING: Dr positive, Cr negative).
+      // Tally's own export is debit-negative, so the tie-out normalises it.
       for (const [ledger, closing] of Object.entries(EXPECTED_CLOSING)) {
         const balance = byName.get(ledger);
         expect(balance, `missing balance row for ${ledger}`).toBeTruthy();

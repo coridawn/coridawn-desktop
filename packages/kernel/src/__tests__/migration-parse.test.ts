@@ -141,8 +141,8 @@ describe("entity detection and mapping", () => {
       .payload as LedgerRecord;
 
     expect(alpha.parent).toBe("Sundry Debtors");
-    expect(alpha.openingBalance).toBe("12500.00");
-    expect(alpha.closingBalance).toBe("12500.00");
+    expect(alpha.openingBalance).toBe("-12500.00");
+    expect(alpha.closingBalance).toBe("-12500.00");
     expect(alpha.gstin).toBe("27AAPFU0939F1ZV");
     expect(alpha.stateName).toBe("Maharashtra");
     expect(alpha.billWiseEnabled).toBe(true);
@@ -160,7 +160,7 @@ describe("entity detection and mapping", () => {
     expect(bank.bankBranch).toBe("Andheri West");
 
     const beta = extracted.records.find((r) => r.sourceName === "Beta Supplies")!.payload as LedgerRecord;
-    expect(beta.openingBalance).toBe("-8400.00");
+    expect(beta.openingBalance).toBe("8400.00");
   });
 
   it("maps stock items with GST, unit and opening stock", () => {

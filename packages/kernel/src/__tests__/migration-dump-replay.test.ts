@@ -177,6 +177,23 @@ describe.skipIf(!dumpDir)("live Tally dump replay", () => {
     );
     console.log(`ledger tie-out: ${JSON.stringify(ledgerControls)}`);
 
+    const ledgerMismatches = await withTenantTx(appSql, companyId, owner, (tx) =>
+      rows<{ name: string; source_value: string; imported_value: string; difference: string; detail: unknown }>(
+        tx,
+        sql`
+          SELECT name, source_value, imported_value, difference, detail
+          FROM import_reconciliation
+          WHERE job_id = ${jobId} AND kind = 'ledger closing balance' AND status = 'mismatch'
+          ORDER BY name
+        `
+      )
+    );
+    for (const row of ledgerMismatches) {
+      console.log(
+        `ledger mismatch ${row.name}: tally ${row.source_value} vs imported ${row.imported_value} (diff ${row.difference}) ${JSON.stringify(row.detail)}`
+      );
+    }
+
     const mismatched = ledgerControls.find((row) => row.status === "mismatch");
     expect(mismatched?.n ?? 0, "ledgers whose closing balance differs from Tally").toBe(0);
   }, 900_000);
