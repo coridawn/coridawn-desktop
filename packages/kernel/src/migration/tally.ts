@@ -154,10 +154,17 @@ function attrs(node: XmlNode): Record<string, string> {
  * (verified live on TallyPrime, 2026-10-29).
  */
 function parentNameOf(node: XmlNode): string | undefined {
-  const trimmed = (firstText(node, "PARENT") ?? "").trim();
-  if (!trimmed) return undefined;
-  if (/^(?:\u0004|&#4;)?\s*primary$/i.test(trimmed)) return undefined;
-  return trimmed;
+  let value = (firstText(node, "PARENT") ?? "").trim();
+  if (!value) return undefined;
+
+  // Strip leading control characters (the EOT sentinel) without a control-char
+  // regex, which the lint rules forbid.
+  let start = 0;
+  while (start < value.length && value.charCodeAt(start) < 32) start += 1;
+  value = value.slice(start).trim();
+  if (value.startsWith("&#4;")) value = value.slice(4).trim();
+
+  return value.toLowerCase() === "primary" ? undefined : value;
 }
 
 function nameOf(node: XmlNode): string | undefined {
