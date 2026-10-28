@@ -37,14 +37,25 @@ Pinned versions and sources (accessed 27 Oct 2026):
     - BOOKSFROM date format is "D-M-YYYY" (e.g. "1-4-2025"), NOT the old Tally ERP 9 YYYYMMDD format.
     - TallyPrime returns HTTP 200 with `<RESPONSE>Unknown Request, cannot be processed</RESPONSE>` for malformed or unrecognised requests (doRequest now detects this and returns a Go error).
     - GSTIN is stored under `GSTREGNUMBER`; in some companies it may be in the Tax Unit object (`SUBTYPE=Tax Unit`, `ID TYPE="Name"="Default Tax Unit"`), queried with SVCURRENTCOMPANY.
+- TallyPrime migration contract (accessed 28 Oct 2026) — see `docs/import-tally.md` for the full mapping:
+  - Sample XML (master + voucher tag hierarchy, collection export, Day Book, Trial Balance): https://help.tallysolutions.com/sample-xml/
+  - Export Data (masters with ledger balances, dependent masters, transaction period): https://help.tallysolutions.com/export-data-in-tally/
+  - 28 predefined groups and their primary/subgroup parent: https://help.tallysolutions.com/ledgers-and-groups-in-tallyprime/
+  - Voucher types: https://help.tallysolutions.com/voucher-types-tally/
+  - Cost centre allocation: https://help.tallysolutions.com/cost-centre-or-profit-centre-tally/
+- No new XML library was added: `packages/kernel/src/migration/xml.ts` is a purpose-built parser for Tally's
+  well-formed export dialect (elements, attributes, CDATA, entity refs, self-closing tags) with its own tests. The Go
+  bridge uses the standard library `encoding/xml`.
+
 - GSTIN Specification & State Codes (CBIC / GSTN, accessed 27 Oct 2026):
   - GSTIN 15-character format specification & state code list (01-38, 97): https://www.gst.gov.in/ and https://cbic-gst.gov.in/
   - Luhn mod-36 checksum algorithm (alternating weights 1 and 2, quotient + remainder addition, mod 36 complement)
-- Jdenticon 3.3.0 (accessed 27 Oct 2026):
-  - Documentation: https://jdenticon.com/
-  - Package: https://www.npmjs.com/package/jdenticon
-  - License: MIT (https://github.com/dmester/jdenticon/blob/master/LICENSE.txt)
-  - Produces deterministic geometric SVG identicons from seed strings. (Note: GitHub uses its own identicon algorithm; jdenticon produces equivalent geometric avatars).
+- GitHub identicons (accessed 28 Oct 2026):
+  - Blog: https://github.blog/news-insights/company-news/identicons/ - 5x5 mirrored "pixel" sprites; hash-determined pattern and colour.
+  - Algorithm reference: https://github.com/dgraham/identicon - MD5 of the seed; 15 nibbles (even = painted) fill the centre column then the two left columns; the last 28 bits are HHHSSLL (hue 0-4095 -> 0-360, saturation 65-s*20/255, lightness 75-l*20/255); background #f0f0f0; half-cell margin.
+  - Reimplemented from scratch in `packages/identicon` (`@indisoftpro/identicon`): no third-party code, no runtime dependencies.
+  - Verified against GitHub's production output: `identicons.github.com/jasonlong.png` corresponds to user id 6104; our sprite grid and colour (#83d6a7) match exactly.
+  - Status: AI-verified (engineering check against the live reference PNG).
 - Sharp 0.35.5 (accessed 27 Oct 2026):
   - Documentation: https://sharp.pixelplumbing.com/
   - Image resizing, metadata stripping (with `.toFormat('webp').strip()`), raster re-encoding to 512px.

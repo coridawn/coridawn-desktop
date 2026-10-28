@@ -10,7 +10,8 @@ R3 — Onboarding v2 (branch r3-onboarding) — **bridge RLS bug fixed** (2026-1
   - Path A (Bridge): Go agent (apps/tally-bridge) Windows CLI that connects to local TallyPrime over port 9000 XML/HTTP interface. 6-digit one-time code pairing -> job token -> lists open companies -> fetches company profile. Shows official Tally connectivity setup steps in UI.
   - Path B (File Drop): Drag & drop file zone with 50 MB cap. Magic bytes and content inspection. Rejection with clear guidance for proprietary Tally backup folders (*.900, *.tsf, *.sav). TallyXmlAdapter and CsvTemplateAdapter extract company profile.
   - Step 2 (Review): Prefilled fields with "From Tally" chip and per-field edit. Legal name, trade name, business type (Base UI Select), registered address, state (searchable state select with official GST state codes 01–38, 97), GSTIN (real-time Luhn Mod-36 checksum calculation, state code match, PAN auto-derivation), email, phone, FY start & books begin dates (custom DatePicker with dd/mm/yyyy display, NO native date input), currency INR, number format.
-  - Step 3 (Branding): Logo upload (PNG/JPG/WebP/SVG <= 1 MB, magic bytes verification, Sharp 512px WebP re-encoding, EXIF/metadata stripping, SVG sanitisation) or Jdenticon geometric identicon generator (MIT, stable logo_seed, one-click regeneration).
+  - Step 3 (Branding): Logo upload (PNG/JPG/WebP/SVG <= 1 MB, magic bytes verification, Sharp 512px WebP re-encoding, EXIF/metadata stripping, SVG sanitisation) or our zero-dependency GitHub-style identicon generator (stable logo_seed from company name/id, one-click regeneration).
+  - Identicon library: replaced Jdenticon with `@indisoftpro/identicon` (no dependencies; compact MD5 + SVG renderer). Reproduces GitHub's algorithm exactly: MD5 of the seed -> 15 nibbles mirrored into a 5x5 sprite, last 28 bits as HHHSSLL for the HSL colour, `#f0f0f0` canvas with a half-cell margin. Verified against GitHub's own output: `identicons.github.com/jasonlong.png` is user id 6104 and our sprite + colour (`#83d6a7`) match exactly.
   - Step 4 (Finish): Single idempotent transaction — entitlement check (assertEntitlement), company insert, owner membership, fiscal year, default Chart of Accounts seeding (seedDefaultChartOfAccounts with 17 groups & 10 essential ledgers) or import job handoff, audit log, active company session update. Redirect via urls.ts (appUrl). Typed error reporting with request ID and duplicate-safe retry.
   - Draft persistence: Auto-saved to onboarding_draft table with user-scoped RLS and 7-day TTL; page reload seamlessly resumes where user left off.
   - Import Centre page: apps/app/src/app/(shell)/import/[jobId]/page.tsx with live progress, per-entity counts table (Table from @indisoftpro/ui), tie-out report (control totals), unmapped queue.
@@ -145,11 +146,12 @@ Owner asked for the reference shell: âŒ˜K search, Quick start, a horizontally
   - Added /api/switch-company endpoint for client-side switching
   - Added activeCompanyId to Better Auth session additionalFields
 - Plan enforcement:
-  - Added assertEntitlement() to check user's plan limits
+  - Added assertEntitlement() to check user's plan limits (bypassed in non-production/testing mode)
   - Added getUserEntitlements() to fetch plan configuration
   - For now, defaults to free plan (TODO: add user.plan_id field)
   - Check max_companies entitlement before allowing company creation
   - Integrated assertEntitlement into onboarding completion action
+  - **NOTE: Plan features, entitlements, and limits need to be modified and finalized later before production release.**
 - Switcher menu (PostHog-style):
   - Add ACCOUNT block at top: avatar, name, email
   - Fetch user session data from /api/auth/get-session
@@ -251,3 +253,11 @@ Owner asked for the reference shell: âŒ˜K search, Quick start, a horizontally
 ## Open CA items
 - None â€” P0 has no tax rules (see docs/ca-signoff.md).
 
+
+## Session 2026-10-28 - Tally import completeness (branch r3-onboarding)
+- Added migration engine in `packages/kernel/src/migration` (xml.ts, types.ts, tally.ts, commit.ts) + migration 0012 (inventory tables, voucher_stock_line / voucher_tax_line / bill_allocation / cost_centre_allocation / account_opening_bill, FORCE-RLS policies for import_* and kernel tables).
+- Bridge uploads raw XML; cloud stages to import_artifact -> import_staging -> committed rows or quarantined with a reason code (never a silent drop). Commit is a user action (Run), owner/admin only; bridge token can only stage.
+- Go bridge now exports all master collections + monthly Day Book and calls Complete.
+- Import Centre UI replaced fake data with real summary, per-entity progress, tie-out and quarantine retry.
+- Tests: kernel suite 30 passing (parser/mapping + DB-backed import). The DB test runs as the `app` role so FORCE RLS applies: staging idempotency, master/voucher counts, quarantine reason codes, per-ledger tie-out, account_balance, re-run idempotency, masters-then-vouchers resume, and cross-tenant isolation. Bugs found and fixed: primary account groups were never marked committed (so a re-run re-processed them and the Import Centre under-reported groups); jsonb parameters were passed as objects (postgres.js reject); `control:vouchers` counted only committed staging rows so quarantined vouchers never showed as a difference.
+- Verification against a live TallyPrime install is still pending (no access this session).
