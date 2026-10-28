@@ -12,24 +12,26 @@
 // IMPORTANT: TallyPrime's XML envelope structure differs from Tally ERP 9.
 //
 // For "List of Companies" (TYPE=Data, inline TDL):
-//   Header: VERSION=1, TALLYREQUEST=Export, TYPE=Data, ID="List of Companies"
-//   Body:   DESC > STATICVARIABLES + TDL (defines a Company Collection that emits <COMPANYNAME>)
-//   Response: ENVELOPE > COMPANYNAME.LIST > COMPANYNAME (one element per open company)
+//
+//	Header: VERSION=1, TALLYREQUEST=Export, TYPE=Data, ID="List of Companies"
+//	Body:   DESC > STATICVARIABLES + TDL (defines a Company Collection that emits <COMPANYNAME>)
+//	Response: ENVELOPE > COMPANYNAME.LIST > COMPANYNAME (one element per open company)
 //
 // For "Company Object" (TYPE=Object, FETCHLIST):
-//   Header: VERSION=1, TALLYREQUEST=Export, TYPE=Object, SUBTYPE=Company, ID TYPE="Name"="<name>"
-//   Body:   DESC > STATICVARIABLES (SVEXPORTFORMAT=$$SysName:XML) + FETCHLIST of field names
-//   Response: ENVELOPE > BODY > DATA > TALLYMESSAGE > COMPANY[@NAME] with typed child elements
 //
-//   Key Company fields:
-//     NAME            - legal name
-//     MAILINGNAME     - trade/mailing name
-//     BOOKSFROM       - books beginning date (format: "D-M-YYYY", e.g. "1-4-2025")
-//     STATENAME       - state name (plain string, e.g. "Maharashtra")
-//     GSTREGNUMBER    - GSTIN / GST registration number
-//     INCOMETAXNUMBER - PAN
-//     BASECURRENCYNAME- currency name (e.g. "INR")
-//     ADDRESS         - registered address (can be multi-line; first line used)
+//	Header: VERSION=1, TALLYREQUEST=Export, TYPE=Object, SUBTYPE=Company, ID TYPE="Name"="<name>"
+//	Body:   DESC > STATICVARIABLES (SVEXPORTFORMAT=$$SysName:XML) + FETCHLIST of field names
+//	Response: ENVELOPE > BODY > DATA > TALLYMESSAGE > COMPANY[@NAME] with typed child elements
+//
+//	Key Company fields:
+//	  NAME            - legal name
+//	  MAILINGNAME     - trade/mailing name
+//	  BOOKSFROM       - books beginning date (format: "D-M-YYYY", e.g. "1-4-2025")
+//	  STATENAME       - state name (plain string, e.g. "Maharashtra")
+//	  GSTREGNUMBER    - GSTIN / GST registration number
+//	  INCOMETAXNUMBER - PAN
+//	  BASECURRENCYNAME- currency name (e.g. "INR")
+//	  ADDRESS         - registered address (can be multi-line; first line used)
 //
 // Source: community-confirmed against TallyPrime 5.x XML API, cross-checked with
 // https://tdlexpert.com and https://help.tallysolutions.com (accessed 2026-10-27).
@@ -63,15 +65,15 @@ func NewClient(baseURL string) *Client {
 
 // CompanyInfo contains the key fields from a Tally company object.
 type CompanyInfo struct {
-	Name        string // legal name
-	TradeName   string // mailing/trade name
-	Address     string // registered address (first line)
-	StateName   string // e.g. "Maharashtra"
-	GSTIN       string // GST registration number (may be blank)
-	PAN         string // income-tax number (may be blank)
-	BooksBegin  string // ISO YYYY-MM-DD (converted from Tally "D-M-YYYY")
-	FYStart     string // ISO YYYY-MM-DD (same as BooksBegin in most setups)
-	Currency    string // e.g. "INR" / "Indian Rupees"
+	Name       string // legal name
+	TradeName  string // mailing/trade name
+	Address    string // registered address (first line)
+	StateName  string // e.g. "Maharashtra"
+	GSTIN      string // GST registration number (may be blank)
+	PAN        string // income-tax number (may be blank)
+	BooksBegin string // ISO YYYY-MM-DD (converted from Tally "D-M-YYYY")
+	FYStart    string // ISO YYYY-MM-DD (same as BooksBegin in most setups)
+	Currency   string // e.g. "INR" / "Indian Rupees"
 }
 
 // doRequest sends an XML request to TallyPrime and returns the raw response body.
@@ -281,13 +283,13 @@ func (c *Client) GetCompanyProfile(companyName string) (*CompanyInfo, error) {
 	fullAddress := strings.Join(addrList, ", ")
 
 	info := &CompanyInfo{
-		Name:       firstOf(extractTagValues(raw, "NAME"), companyName),
-		TradeName:  firstOf(extractTagValues(raw, "MAILINGNAME"), ""),
-		Address:    fullAddress,
-		StateName:  firstOf(extractTagValues(raw, "STATENAME"), ""),
-		GSTIN:      firstOf(extractTagValues(raw, "GSTREGNUMBER"), ""),
-		PAN:        firstOf(extractTagValues(raw, "INCOMETAXNUMBER"), ""),
-		Currency:   firstOf(extractTagValues(raw, "BASECURRENCYNAME"), "INR"),
+		Name:      firstOf(extractTagValues(raw, "NAME"), companyName),
+		TradeName: firstOf(extractTagValues(raw, "MAILINGNAME"), ""),
+		Address:   fullAddress,
+		StateName: firstOf(extractTagValues(raw, "STATENAME"), ""),
+		GSTIN:     firstOf(extractTagValues(raw, "GSTREGNUMBER"), ""),
+		PAN:       firstOf(extractTagValues(raw, "INCOMETAXNUMBER"), ""),
+		Currency:  firstOf(extractTagValues(raw, "BASECURRENCYNAME"), "INR"),
 	}
 
 	// BooksFrom: "20260401" or "1-4-2025" → ISO "YYYY-MM-DD"
@@ -375,32 +377,74 @@ type CollectionExport struct {
 	// such as the Day Book. See the official TallyHelp "Sample XML" page
 	// (https://help.tallysolutions.com/sample-xml/, accessed 2026-10-28).
 	Type string
+	// TDLType, when set, makes the request define its own collection instead of
+	// relying on a built-in one (TallyPrime dropped some ERP 9 defaults, e.g.
+	// "List of Units"). It is the Tally object type: Unit, Ledger, Group, …
+	TDLType string
+	// Fetch lists the fields to pull for a self-defined collection. Empty means
+	// Tally's default field set for that object type.
+	Fetch []string
 }
 
 // MasterCollections is exported in this order: parents before children.
 // Order matters because the importer resolves parent groups, units and
 // stock groups by name as it commits each collection.
+//
+// Every entry except the group list defines its own collection through inline
+// TDL. TallyPrime no longer ships every Tally.ERP 9 default collection
+// ("Collection:List of Units Could not find description!"), and each rejected
+// request opens a modal dialog that blocks all further HTTP. "List of Groups" is
+// kept because it is verified live (57 KB of real groups, 2026-10-28).
 var MasterCollections = []CollectionExport{
 	{Entity: "account_group", Report: "List of Groups", Type: "Collection"},
-	{Entity: "unit", Report: "List of Units", Type: "Collection"},
-	{Entity: "currency", Report: "List of Currencies", Type: "Collection"},
-	{Entity: "stock_group", Report: "List of Stock Groups", Type: "Collection"},
-	{Entity: "stock_category", Report: "List of Stock Categories", Type: "Collection"},
-	{Entity: "godown", Report: "List of Godowns", Type: "Collection"},
-	{Entity: "cost_centre", Report: "List of Cost Centres", Type: "Collection"},
-	{Entity: "voucher_type", Report: "List of Voucher Types", Type: "Collection"},
-	{Entity: "account", Report: "List of Ledgers", Type: "Collection"},
-	{Entity: "stock_item", Report: "List of Stock Items", Type: "Collection"},
+	{
+		Entity:  "unit",
+		Report:  "Indisoftpro Units",
+		Type:    "Collection",
+		TDLType: "Unit",
+		Fetch: []string{
+			"NAME", "ORIGINALNAME", "ISSIMPLEUNIT", "DECIMALPLACES",
+			"BASEUNITS", "ADDITIONALUNITS", "CONVERSION", "GUID",
+		},
+	},
+	{Entity: "currency", Report: "Indisoftpro Currencies", Type: "Collection", TDLType: "Currency"},
+	{Entity: "stock_group", Report: "Indisoftpro Stock Groups", Type: "Collection", TDLType: "StockGroup"},
+	{Entity: "stock_category", Report: "Indisoftpro Stock Categories", Type: "Collection", TDLType: "StockCategory"},
+	{Entity: "godown", Report: "Indisoftpro Godowns", Type: "Collection", TDLType: "Godown"},
+	{Entity: "cost_centre", Report: "Indisoftpro Cost Centres", Type: "Collection", TDLType: "CostCentre"},
+	{Entity: "voucher_type", Report: "Indisoftpro Voucher Types", Type: "Collection", TDLType: "VoucherType"},
+	{Entity: "account", Report: "Indisoftpro Ledgers", Type: "Collection", TDLType: "Ledger"},
+	{Entity: "stock_item", Report: "Indisoftpro Stock Items", Type: "Collection", TDLType: "StockItem"},
+}
+
+// collectionTDL renders the inline TDL that defines a collection of one object
+// type. TallyPrime no longer ships every Tally.ERP 9 default collection (for
+// example "List of Units" answers "Collection:List of Units Could not find
+// description!"), so the request defines its own collection instead of guessing
+// a built-in name. The pattern is the same one verified live for the company
+// list: <COLLECTION NAME="…"><TYPE>Company</TYPE><FETCH>NAME</FETCH></COLLECTION>
+// (official TallyHelp "Sample XML", accessed 2026-10-28).
+func collectionTDL(name, tdlType string, fetch []string) string {
+	var b strings.Builder
+	b.WriteString("      <TDL>\n        <TDLMESSAGE>\n")
+	b.WriteString(`          <COLLECTION NAME="` + xmlEscape(name) + `" ISMODIFY="No" ISFIXED="No" ISINITIALIZE="No" ISOPTION="No" ISINTERNAL="No">` + "\n")
+	b.WriteString("            <TYPE>" + xmlEscape(tdlType) + "</TYPE>\n")
+	for _, field := range fetch {
+		b.WriteString("            <FETCH>" + xmlEscape(field) + "</FETCH>\n")
+	}
+	b.WriteString("          </COLLECTION>\n        </TDLMESSAGE>\n      </TDL>\n")
+	return b.String()
 }
 
 // exportEnvelope builds the export envelope documented for TallyPrime:
 //
 //	HEADER: VERSION, TALLYREQUEST=Export, TYPE=<Collection|Data>, ID=<definition>
 //	BODY:   DESC > STATICVARIABLES (SVEXPORTFORMAT, SVCURRENTCOMPANY, dates…)
+//	        plus an optional inline TDL that defines the collection
 //
 // TallyPrime rejects the Tally.ERP 9 EXPORTDATA/REQUESTDESC/REPORTNAME envelope
 // with "Unknown Request" (verified live against TallyPrime 5.x, 2026-10-28).
-func exportEnvelope(companyName, report, reportType string, extraVariables map[string]string) string {
+func exportEnvelope(companyName, report, reportType, tdlBlock string, extraVariables map[string]string) string {
 	keys := make([]string, 0, len(extraVariables))
 	for key := range extraVariables {
 		keys = append(keys, key)
@@ -427,7 +471,7 @@ func exportEnvelope(companyName, report, reportType string, extraVariables map[s
         <SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT>
         <SVCURRENTCOMPANY>` + xmlEscape(companyName) + `</SVCURRENTCOMPANY>
 ` + vars.String() + `      </STATICVARIABLES>
-    </DESC>
+` + tdlBlock + `    </DESC>
   </BODY>
 </ENVELOPE>`
 }
@@ -436,7 +480,11 @@ func exportEnvelope(companyName, report, reportType string, extraVariables map[s
 // The bytes are uploaded verbatim; the cloud parses them with the same parser
 // that reads a manually exported XML file.
 func (c *Client) ExportCollection(companyName string, collection CollectionExport) ([]byte, error) {
-	body, err := c.doRequest(exportEnvelope(companyName, collection.Report, collection.Type, nil))
+	tdl := ""
+	if collection.TDLType != "" {
+		tdl = collectionTDL(collection.Report, collection.TDLType, collection.Fetch)
+	}
+	body, err := c.doRequest(exportEnvelope(companyName, collection.Report, collection.Type, tdl, nil))
 	if err != nil {
 		return nil, fmt.Errorf("export %s: %w", collection.Report, err)
 	}
@@ -446,7 +494,7 @@ func (c *Client) ExportCollection(companyName string, collection CollectionExpor
 // ExportVouchers returns the raw XML for the Day Book between two dates.
 // Dates are Tally's YYYYMMDD form (as used by SVFROMDATE/SVTODATE).
 func (c *Client) ExportVouchers(companyName, fromYYYYMMDD, toYYYYMMDD string) ([]byte, error) {
-	body, err := c.doRequest(exportEnvelope(companyName, "DayBook", "Data", map[string]string{
+	body, err := c.doRequest(exportEnvelope(companyName, "DayBook", "Data", "", map[string]string{
 		"SVFROMDATE": fromYYYYMMDD,
 		"SVTODATE":   toYYYYMMDD,
 	}))
@@ -498,8 +546,8 @@ func MonthsBetween(fromISO, toISO string) ([][2]string, error) {
 func extractTagValues(body, tag string) []string {
 	lower := strings.ToLower(body)
 	tagLower := strings.ToLower(tag)
-	open1 := "<" + tagLower + ">"  // no-attribute form: <TAG>
-	open2 := "<" + tagLower + " "  // with-attribute form: <TAG attr=...>
+	open1 := "<" + tagLower + ">" // no-attribute form: <TAG>
+	open2 := "<" + tagLower + " " // with-attribute form: <TAG attr=...>
 	closeTag := "</" + tagLower + ">"
 
 	var results []string

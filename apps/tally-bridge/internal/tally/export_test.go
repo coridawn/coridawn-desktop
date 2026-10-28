@@ -52,7 +52,7 @@ func TestMonthsBetweenRejectsReversedRange(t *testing.T) {
 // TestExportEnvelopeShape checks the export envelope carries the documented
 // TallyPrime header (Export / TYPE / ID) plus the period variables.
 func TestExportEnvelopeShape(t *testing.T) {
-	envelope := exportEnvelope("Sharma & Sons", "DayBook", "Data", map[string]string{
+	envelope := exportEnvelope("Sharma & Sons", "DayBook", "Data", "", map[string]string{
 		"SVTODATE":   "20260430",
 		"SVFROMDATE": "20260401",
 	})
@@ -81,6 +81,70 @@ func TestExportEnvelopeShape(t *testing.T) {
 	toIndex := strings.Index(envelope, "<SVTODATE>")
 	if fromIndex < 0 || toIndex < 0 || fromIndex > toIndex {
 		t.Errorf("expected SVFROMDATE before SVTODATE, got %d vs %d", fromIndex, toIndex)
+	}
+}
+
+// TestUnitCollectionIsSelfDefined guards the live TallyPrime failure
+// "Collection:List of Units Could not find description!". Units must be fetched
+// through a collection this request defines, not a Tally.ERP 9 default name.
+func TestUnitCollectionIsSelfDefined(t *testing.T) {
+	var unit CollectionExport
+	for _, collection := range MasterCollections {
+		if collection.Entity == "unit" {
+			unit = collection
+		}
+	}
+	if unit.TDLType != "Unit" {
+		t.Fatalf("unit collection must define its own TDL type, got %q", unit.TDLType)
+	}
+	if unit.Report == "List of Units" {
+		t.Fatal("unit collection must not rely on the removed ERP 9 default name")
+	}
+
+	envelope := exportEnvelope(
+		"Sharma & Sons",
+		unit.Report,
+		unit.Type,
+		collectionTDL(unit.Report, unit.TDLType, unit.Fetch),
+		nil,
+	)
+	for _, want := range []string{
+		"<ID>" + unit.Report + "</ID>",
+		"<TDL>",
+		"<TDLMESSAGE>",
+		`<COLLECTION NAME="` + unit.Report + `"`,
+		"<TYPE>Unit</TYPE>",
+		"<FETCH>ISSIMPLEUNIT</FETCH>",
+		"<FETCH>CONVERSION</FETCH>",
+		"<FETCH>GUID</FETCH>",
+	} {
+		if !strings.Contains(envelope, want) {
+			t.Errorf("envelope missing %q\n%s", want, envelope)
+		}
+	}
+	if strings.Contains(envelope, "List of Units") {
+		t.Errorf("envelope still references the missing default collection\n%s", envelope)
+	}
+}
+
+// TestNoMasterReliesOnBuiltinCollectionNames guards against reintroducing a
+// Tally.ERP 9 default name. TallyPrime answers a missing collection with a modal
+// TDL error that blocks every later request.
+func TestNoMasterReliesOnBuiltinCollectionNames(t *testing.T) {
+	// Verified live on TallyPrime, 2026-10-28. Everything else must be defined
+	// by the request itself.
+	verified := map[string]bool{"account_group": true}
+
+	for _, collection := range MasterCollections {
+		if verified[collection.Entity] {
+			continue
+		}
+		if collection.TDLType == "" {
+			t.Errorf("%s must define its own collection, not use %q", collection.Entity, collection.Report)
+		}
+		if strings.HasPrefix(collection.Report, "List of ") {
+			t.Errorf("%s still uses the built-in collection name %q", collection.Entity, collection.Report)
+		}
 	}
 }
 

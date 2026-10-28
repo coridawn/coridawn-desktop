@@ -17,6 +17,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/indisoftpro/tally-bridge/internal/tally"
 )
@@ -27,6 +28,7 @@ func main() {
 	out := flag.String("out", "", "output directory")
 	from := flag.String("from", "", "voucher range start, YYYY-MM-DD")
 	to := flag.String("to", "", "voucher range end, YYYY-MM-DD")
+	only := flag.String("only", "", "export a single entity (an Entity from MasterCollections, or \"voucher\")")
 	port := flag.Int("port", 9000, "TallyPrime HTTP port")
 	flag.Parse()
 
@@ -53,7 +55,15 @@ func main() {
 		log.Fatalf("create output dir: %v", err)
 	}
 
+	matched := false
 	for i, collection := range tally.MasterCollections {
+		if *only != "" && *only != collection.Entity && *only != "voucher" {
+			continue
+		}
+		if *only == "voucher" {
+			break
+		}
+		matched = true
 		body, err := client.ExportCollection(*company, collection)
 		if err != nil {
 			log.Fatalf("export %s: %v", collection.Entity, err)
@@ -63,6 +73,19 @@ func main() {
 			log.Fatalf("write %s: %v", name, err)
 		}
 		fmt.Printf("%s\t%d bytes\n", name, len(body))
+	}
+
+	if *only != "" && *only != "voucher" && !matched {
+		entities := make([]string, 0, len(tally.MasterCollections)+1)
+		for _, collection := range tally.MasterCollections {
+			entities = append(entities, collection.Entity)
+		}
+		entities = append(entities, "voucher")
+		log.Fatalf("unknown -only %q; choose one of: %s", *only, strings.Join(entities, ", "))
+	}
+
+	if *only != "" && *only != "voucher" {
+		return
 	}
 
 	months, err := tally.MonthsBetween(*from, *to)
