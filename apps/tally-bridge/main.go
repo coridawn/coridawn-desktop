@@ -131,7 +131,80 @@ func main() {
 	}
 
 	log.Print("Company profile sent ✓")
-	log.Print("Bridge complete — return to the browser to review and confirm your company details.")
+
+	// 6. Export every master collection and the Day Book, uploading raw XML.
+	//    One request per collection (and one per month of vouchers) keeps each
+	//    upload small and lets an interrupted run resume where it stopped: the
+	//    cloud de-duplicates by content hash and Tally GUID, so a retry is safe.
+	results := make([]bridge.CollectionResult, 0, len(tally.MasterCollections)+1)
+
+	for _, collection := range tally.MasterCollections {
+		log.Printf("Exporting %s...", collection.Report)
+		xmlBytes, err := tc.ExportCollection(selected, collection)
+		if err != nil {
+			log.Printf("  %s failed: %v", collection.Report, err)
+			results = append(results, bridge.CollectionResult{Entity: collection.Entity, Error: err.Error()})
+			continue
+		}
+		if err := bc.UploadCollection(collection.Entity, 0, xmlBytes); err != nil {
+			log.Fatalf("Upload %s: %v", collection.Report, err)
+		}
+		log.Printf("  %s uploaded (%.1f KB)", collection.Report, float64(len(xmlBytes))/1024)
+		results = append(results, bridge.CollectionResult{Entity: collection.Entity, Bytes: len(xmlBytes)})
+	}
+
+	booksFrom := profile.BooksBegin
+	if booksFrom == "" {
+		booksFrom = profile.FYStart
+	}
+	if booksFrom == "" {
+		log.Fatal("Tally did not report a books-from date, so the voucher period is unknown")
+	}
+	today := time.Now().Format("2006-01-02")
+	months, err := tally.MonthsBetween(booksFrom, today)
+	if err != nil {
+		log.Fatalf("Voucher period: %v", err)
+	}
+
+	log.Printf("Exporting Day Book for %d month(s): %s to %s", len(months), booksFrom, today)
+	for index, month := range months {
+		xmlBytes, err := tc.ExportVouchers(selected, month[0], month[1])
+		if err != nil {
+			log.Printf("  Day Book %s..%s failed: %v", month[0], month[1], err)
+			results = append(results, bridge.CollectionResult{
+				Entity: "voucher",
+				Error:  fmt.Sprintf("%s..%s: %v", month[0], month[1], err),
+			})
+			continue
+		}
+		if err := bc.UploadCollection("voucher", index, xmlBytes); err != nil {
+			log.Fatalf("Upload Day Book %s..%s: %v", month[0], month[1], err)
+		}
+		log.Printf("  Day Book %s..%s uploaded (%.1f KB)", month[0], month[1], float64(len(xmlBytes))/1024)
+		results = append(results, bridge.CollectionResult{Entity: "voucher", Bytes: len(xmlBytes)})
+	}
+
+	if err := bc.Complete(bridge.CompletePayload{
+		CompanyName: profile.Name,
+		FYFrom:      profile.FYStart,
+		FYTo:        today,
+		Collections: results,
+	}); err != nil {
+		log.Fatalf("Mark import complete: %v", err)
+	}
+
+	failures := 0
+	for _, result := range results {
+		if result.Error != "" {
+			failures++
+		}
+	}
+	if failures > 0 {
+		log.Printf("Data sent with %d collection(s) Tally refused to export — the browser lists them.", failures)
+	} else {
+		log.Print("All Tally data sent ✓")
+	}
+	log.Print("Return to the browser and press Start import to commit the data into your books.")
 }
 
 // loadOrCreateAgentID returns a stable UUID for this machine, creating it on first run.

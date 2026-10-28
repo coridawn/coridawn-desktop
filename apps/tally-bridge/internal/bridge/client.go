@@ -12,9 +12,13 @@ package bridge
 
 import (
 	"bytes"
+	"compress/gzip"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
+	"net/url"
+	"strings"
 	"time"
 )
 
@@ -130,6 +134,63 @@ func (c *Client) SendCompanyList(companies []string) error {
 // SendCompanyProfile uploads the normalised profile of the selected company.
 func (c *Client) SendCompanyProfile(profile CompanyProfilePayload) error {
 	return c.post(fmt.Sprintf("/api/onboarding/bridge/%s/profile", c.JobID), profile)
+}
+
+// UploadCollection gzips one raw Tally XML collection and posts it verbatim.
+// The cloud runs the same parser for this and for a manually exported file, so
+// the two onboarding paths cannot drift.
+func (c *Client) UploadCollection(entity string, sequence int, xml []byte) error {
+	var compressed bytes.Buffer
+	writer := gzip.NewWriter(&compressed)
+	if _, err := writer.Write(xml); err != nil {
+		return fmt.Errorf("gzip %s: %w", entity, err)
+	}
+	if err := writer.Close(); err != nil {
+		return fmt.Errorf("gzip %s: %w", entity, err)
+	}
+
+	endpoint := fmt.Sprintf("%s/api/onboarding/bridge/%s/data?entity=%s&sequence=%d",
+		c.BaseURL, c.JobID, url.QueryEscape(entity), sequence)
+	req, err := http.NewRequest(http.MethodPost, endpoint, bytes.NewReader(compressed.Bytes()))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+c.JobToken)
+	req.Header.Set("Content-Type", "application/xml")
+	req.Header.Set("Content-Encoding", "gzip")
+
+	resp, err := c.HTTPClient.Do(req)
+	if err != nil {
+		return fmt.Errorf("cloud upload %s: %w", entity, err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode >= 300 {
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 400))
+		return fmt.Errorf("cloud upload %s returned %d: %s", entity, resp.StatusCode, strings.TrimSpace(string(body)))
+	}
+	return nil
+}
+
+// CompletePayload tells the cloud every collection has been uploaded.
+type CompletePayload struct {
+	CompanyName string             `json:"companyName"`
+	FYFrom      string             `json:"fyFrom,omitempty"`
+	FYTo        string             `json:"fyTo,omitempty"`
+	Collections []CollectionResult `json:"collections"`
+}
+
+// CollectionResult carries the per-collection outcome the cloud echoes in the UI.
+type CollectionResult struct {
+	Entity string `json:"entity"`
+	Bytes  int    `json:"bytes"`
+	Error  string `json:"error,omitempty"`
+}
+
+// Complete marks the job as fully received. Committing stays a user action in
+// the app, so a bridge token can never post vouchers on its own.
+func (c *Client) Complete(payload CompletePayload) error {
+	return c.post(fmt.Sprintf("/api/onboarding/bridge/%s/complete", c.JobID), payload)
 }
 
 // PollSelected polls for the company the user picked in the UI.

@@ -1,0 +1,107 @@
+package tally
+
+import (
+	"strings"
+	"testing"
+)
+
+// TestMonthsBetweenChunksVoucherPeriod asserts the Day Book is sliced into
+// inclusive calendar months, with the last chunk clipped to the end date.
+func TestMonthsBetweenChunksVoucherPeriod(t *testing.T) {
+	months, err := MonthsBetween("2026-04-01", "2026-06-15")
+	if err != nil {
+		t.Fatalf("MonthsBetween: %v", err)
+	}
+	want := [][2]string{
+		{"20260401", "20260430"},
+		{"20260501", "20260531"},
+		{"20260601", "20260615"},
+	}
+	if len(months) != len(want) {
+		t.Fatalf("got %d months %v, want %d", len(months), months, len(want))
+	}
+	for i := range want {
+		if months[i] != want[i] {
+			t.Errorf("month %d = %v, want %v", i, months[i], want[i])
+		}
+	}
+}
+
+// TestMonthsBetweenMidMonthStartStartsAtFirst covers a books-from date that is
+// not the first of the month: the chunk still spans the whole month so no
+// voucher is missed at the boundary.
+func TestMonthsBetweenMidMonthStartStartsAtFirst(t *testing.T) {
+	months, err := MonthsBetween("2026-04-17", "2026-04-30")
+	if err != nil {
+		t.Fatalf("MonthsBetween: %v", err)
+	}
+	if len(months) != 1 || months[0] != [2]string{"20260401", "20260430"} {
+		t.Fatalf("got %v, want one chunk 20260401..20260430", months)
+	}
+}
+
+func TestMonthsBetweenRejectsReversedRange(t *testing.T) {
+	if _, err := MonthsBetween("2026-06-01", "2026-04-01"); err == nil {
+		t.Fatal("expected an error for a reversed range")
+	}
+	if _, err := MonthsBetween("not-a-date", "2026-04-01"); err == nil {
+		t.Fatal("expected an error for an unparseable date")
+	}
+}
+
+// TestExportEnvelopeShape checks the Export Data envelope carries the report
+// name, the current company and the period variables Tally expects.
+func TestExportEnvelopeShape(t *testing.T) {
+	envelope := exportEnvelope("Sharma & Sons", "Day Book", map[string]string{
+		"SVTODATE":   "20260430",
+		"SVFROMDATE": "20260401",
+	})
+
+	for _, want := range []string{
+		"<TALLYREQUEST>Export Data</TALLYREQUEST>",
+		"<REPORTNAME>Day Book</REPORTNAME>",
+		"<SVCURRENTCOMPANY>Sharma &amp; Sons</SVCURRENTCOMPANY>",
+		"<SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT>",
+		"<SVFROMDATE>20260401</SVFROMDATE>",
+		"<SVTODATE>20260430</SVTODATE>",
+	} {
+		if !strings.Contains(envelope, want) {
+			t.Errorf("envelope missing %q\n%s", want, envelope)
+		}
+	}
+
+	// Variables must be emitted in a stable order so requests are reproducible.
+	fromIndex := strings.Index(envelope, "<SVFROMDATE>")
+	toIndex := strings.Index(envelope, "<SVTODATE>")
+	if fromIndex < 0 || toIndex < 0 || fromIndex > toIndex {
+		t.Errorf("expected SVFROMDATE before SVTODATE, got %d vs %d", fromIndex, toIndex)
+	}
+}
+
+// TestMasterCollectionsOrder asserts parents are exported before the records
+// that reference them, because parents are resolved by name at commit time.
+func TestMasterCollectionsOrder(t *testing.T) {
+	index := make(map[string]int, len(MasterCollections))
+	for position, collection := range MasterCollections {
+		index[collection.Entity] = position
+	}
+
+	pairs := [][2]string{
+		{"account_group", "account"},
+		{"unit", "stock_item"},
+		{"stock_group", "stock_item"},
+		{"voucher_type", "voucher"},
+	}
+	for _, pair := range pairs {
+		parent, child := pair[0], pair[1]
+		parentPos, parentOK := index[parent]
+		childPos, childOK := index[child]
+		if !parentOK {
+			t.Errorf("%s is missing from MasterCollections", parent)
+			continue
+		}
+		if childOK && parentPos > childPos {
+			t.Errorf("%s must be exported before %s", parent, child)
+		}
+	}
+}

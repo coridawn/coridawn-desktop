@@ -40,6 +40,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"sort"
 	"strings"
 	"time"
 )
@@ -359,8 +360,125 @@ func (c *Client) getGSTINFromTaxUnit(companyName string) string {
 	return ""
 }
 
-// ─── helpers ─────────────────────────────────────────────────────────────────
+// ─── collection export (raw XML) ─────────────────────────────────────────────
 
+// CollectionExport names one Tally report that the importer understands.
+//
+// Report names are TallyPrime's own report names from Display More Reports and
+// the Export Data dialog; see https://help.tallysolutions.com/export-data-in-tally/.
+type CollectionExport struct {
+	// Entity is the hint sent to the cloud so it picks the right mapper.
+	Entity string
+	// Report is the TallyPrime report name used as REPORTNAME.
+	Report string
+}
+
+// MasterCollections is exported in this order: parents before children.
+// Order matters because the importer resolves parent groups, units and
+// stock groups by name as it commits each collection.
+var MasterCollections = []CollectionExport{
+	{Entity: "account_group", Report: "List of Groups"},
+	{Entity: "unit", Report: "List of Units"},
+	{Entity: "currency", Report: "List of Currencies"},
+	{Entity: "stock_group", Report: "List of Stock Groups"},
+	{Entity: "stock_category", Report: "List of Stock Categories"},
+	{Entity: "godown", Report: "List of Godowns"},
+	{Entity: "cost_centre", Report: "List of Cost Centres"},
+	{Entity: "voucher_type", Report: "List of Voucher Types"},
+	{Entity: "account", Report: "List of Ledgers"},
+	{Entity: "price_list", Report: "List of Price Levels"},
+	{Entity: "stock_item", Report: "List of Stock Items"},
+}
+
+// exportEnvelope builds the Export Data envelope TallyPrime expects for a report.
+// SVEXPORTFORMAT forces XML; SVCURRENTCOMPANY picks the open company.
+func exportEnvelope(companyName, report string, extraVariables map[string]string) string {
+	keys := make([]string, 0, len(extraVariables))
+	for key := range extraVariables {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+
+	var vars strings.Builder
+	for _, key := range keys {
+		vars.WriteString("          <" + key + ">" + xmlEscape(extraVariables[key]) + "</" + key + ">\n")
+	}
+	return `<ENVELOPE>
+  <HEADER>
+    <VERSION>1</VERSION>
+    <TALLYREQUEST>Export Data</TALLYREQUEST>
+  </HEADER>
+  <BODY>
+    <EXPORTDATA>
+      <REQUESTDESC>
+        <REPORTNAME>` + xmlEscape(report) + `</REPORTNAME>
+        <STATICVARIABLES>
+          <SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT>
+          <SVCURRENTCOMPANY>` + xmlEscape(companyName) + `</SVCURRENTCOMPANY>
+` + vars.String() + `        </STATICVARIABLES>
+      </REQUESTDESC>
+    </EXPORTDATA>
+  </BODY>
+</ENVELOPE>`
+}
+
+// ExportCollection returns the raw XML for one master collection.
+// The bytes are uploaded verbatim; the cloud parses them with the same parser
+// that reads a manually exported XML file.
+func (c *Client) ExportCollection(companyName string, collection CollectionExport) ([]byte, error) {
+	body, err := c.doRequest(exportEnvelope(companyName, collection.Report, nil))
+	if err != nil {
+		return nil, fmt.Errorf("export %s: %w", collection.Report, err)
+	}
+	return body, nil
+}
+
+// ExportVouchers returns the raw XML for the Day Book between two dates.
+// Dates are Tally's YYYYMMDD form (as used by SVFROMDATE/SVTODATE).
+func (c *Client) ExportVouchers(companyName, fromYYYYMMDD, toYYYYMMDD string) ([]byte, error) {
+	body, err := c.doRequest(exportEnvelope(companyName, "Day Book", map[string]string{
+		"SVFROMDATE": fromYYYYMMDD,
+		"SVTODATE":   toYYYYMMDD,
+	}))
+	if err != nil {
+		return nil, fmt.Errorf("export Day Book %s..%s: %w", fromYYYYMMDD, toYYYYMMDD, err)
+	}
+	return body, nil
+}
+
+// MonthsBetween splits [from, to] (ISO YYYY-MM-DD) into inclusive calendar
+// months as Tally YYYYMMDD pairs. Monthly chunks keep a large Day Book export
+// inside the bridge's memory and make an interrupted upload resumable.
+func MonthsBetween(fromISO, toISO string) ([][2]string, error) {
+	from, err := time.Parse("2006-01-02", fromISO)
+	if err != nil {
+		return nil, fmt.Errorf("books-from date %q: %w", fromISO, err)
+	}
+	to, err := time.Parse("2006-01-02", toISO)
+	if err != nil {
+		return nil, fmt.Errorf("today date %q: %w", toISO, err)
+	}
+	if to.Before(from) {
+		return nil, fmt.Errorf("books-from %s is after %s", fromISO, toISO)
+	}
+
+	var months [][2]string
+	cursor := time.Date(from.Year(), from.Month(), 1, 0, 0, 0, 0, time.UTC)
+	for !cursor.After(to) {
+		chunkEnd := time.Date(cursor.Year(), cursor.Month()+1, 0, 0, 0, 0, 0, time.UTC)
+		if chunkEnd.After(to) {
+			chunkEnd = to
+		}
+		months = append(months, [2]string{
+			cursor.Format("20060102"),
+			chunkEnd.Format("20060102"),
+		})
+		cursor = time.Date(cursor.Year(), cursor.Month()+1, 1, 0, 0, 0, 0, time.UTC)
+	}
+	return months, nil
+}
+
+// ─── helpers ─────────────────────────────────────────────────────────────────
 // extractTagValues does a case-insensitive scan for <TAG>value</TAG> or
 // <TAG ATTR="...">value</TAG> patterns. It requires the tag to be followed
 // by either '>' or a space/tab (to distinguish <NAME> from <NAMEOTHER>).
