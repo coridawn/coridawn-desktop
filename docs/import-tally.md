@@ -116,9 +116,28 @@ The Import Centre shows the counts and the tie-out table; "Balanced" is only sho
 
 ## Guarantees asserted by tests
 
-* Parse + map fixtures for every entity above; no `.only`, no skips.
-* Two-company isolation on every new table (RLS with `FORCE ROW LEVEL SECURITY`, app role without `BYPASSRLS`).
-* Kill-and-resume: re-running the engine after a partial commit yields the same final counts.
-* Import twice: second run commits 0 rows and leaves the quarantine count unchanged.
-* Opening balances + voucher movements equal the fixture's per-ledger closing balances (< ₹0.01 difference).
-* Source debit total equals imported debit total; source credit total equals imported credit total.
+Run against Postgres as the `app` role (so `FORCE ROW LEVEL SECURITY` applies), in
+`packages/kernel/src/__tests__/migration-import.test.ts`:
+
+* Staging is idempotent: re-uploading the same bytes stages 0 rows and skips every record.
+* Every master and every balanced, resolvable voucher lands in the kernel tables; counts are asserted per entity.
+* A voucher with an unbalanced entry (`UNBALANCED_VOUCHER`) or an unknown ledger (`UNKNOWN_LEDGER`) is quarantined
+  with a reason code and detail; no quarantined row ever has a null `reason_code`.
+* Two-company isolation on every new table, plus a write aimed at another tenant is refused by `WITH CHECK`.
+* Masters-only, then vouchers: a partial import resumes to the same final state; already-committed masters are not
+  reprocessed.
+* Import twice: totals and row counts are unchanged, and only records the user explicitly retried get re-attempted.
+* Opening balances + voucher movements equal Tally's per-ledger closing balance to the paisa for all nine fixture ledgers.
+* Source debit/credit totals equal the imported totals; cancelled vouchers are stored with `is_cancelled = true` and
+  excluded from the money totals but still counted in `control:vouchers`.
+
+## Verification status
+
+| What | How | Status |
+| --- | --- | --- |
+| Tally bridge ↔ TallyPrime (company list, company profile, GSTIN) | Live TallyPrime instance, commit 99c4735 | Verified live |
+| Parser, mapping, staging, commit, tie-out, resume, tenancy | Synthetic fixtures + Postgres test database | Verified (30 kernel tests) |
+| Full-company export → import against a live TallyPrime company | Needs a live company (loads), bridge build, and a staged run | NOT RUN — pending |
+
+The fixture company is synthetic; parity with a real Tally company's full voucher and inventory set is not claimed until
+the last row above is recorded.
