@@ -420,13 +420,10 @@ async function commitLedgers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
     const parentName = (payload.parent ?? "").trim();
     const groupId = groups.get(normaliseKey(parentName));
     if (!groupId) {
-      await quarantine(
-        tx,
-        ctx,
-        row.id,
-        "UNKNOWN_PARENT_GROUP",
-        `Ledger "${name}" is under "${parentName}", which is not in the imported group set.`
-      );
+      const detail = parentName
+        ? `Ledger "${name}" is under "${parentName}", which is not in the imported group set.`
+        : `Ledger "${name}" sits directly under Tally's root with no group, and every account requires a group.`;
+      await quarantine(tx, ctx, row.id, "UNKNOWN_PARENT_GROUP", detail);
       continue;
     }
 

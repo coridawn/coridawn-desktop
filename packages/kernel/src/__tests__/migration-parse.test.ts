@@ -235,3 +235,78 @@ describe("entity detection and mapping", () => {
     expect(nos.sourceKey).toBe("unit:nos");
   });
 });
+
+describe("TallyPrime envelope noise", () => {
+  it("ignores the CMPINFO counter block so an empty voucher export stages nothing", () => {
+    // Verified live: a voucher export from a company with no vouchers still
+    // contains <VOUCHER>0</VOUCHER> in <DESC><CMPINFO>. Parsing the whole
+    // envelope turned that counter into a phantom voucher with no date.
+    const xml = `<ENVELOPE>
+      <HEADER><VERSION>1</VERSION><STATUS>1</STATUS></HEADER>
+      <BODY>
+        <DESC><CMPINFO><GROUP>0</GROUP><VOUCHER>0</VOUCHER></CMPINFO></DESC>
+        <DATA><COLLECTION ISCMPDEPTYPE="Yes">   </COLLECTION></DATA>
+      </BODY>
+    </ENVELOPE>`;
+
+    const root = parseXml(xml);
+    expect(detectEntity(root)).toBeNull();
+    expect(extractEntity(root, "voucher").records).toHaveLength(0);
+    expect(extractEntity(root, "account_group").records).toHaveLength(0);
+  });
+
+  it("still reads objects inside DATA", () => {
+    const xml = `<ENVELOPE>
+      <BODY>
+        <DESC><CMPINFO><VOUCHER>0</VOUCHER></CMPINFO></DESC>
+        <DATA><COLLECTION><VOUCHER NAME="V1"><DATE>20260401</DATE></VOUCHER></COLLECTION></DATA>
+      </BODY>
+    </ENVELOPE>`;
+
+    expect(detectEntity(parseXml(xml))).toBe("voucher");
+    expect(extractEntity(parseXml(xml), "voucher").records).toHaveLength(1);
+  });
+});
+
+describe("Tally root parent sentinel", () => {
+  // Verified live: primary groups carry <PARENT>&#4; Primary</PARENT>. Treating
+  // it as a real group name quarantined all 15 primary groups, which took the
+  // whole chart of accounts (and every ledger parent below it) with it.
+  const render = (parent: string) => `<ENVELOPE><BODY><DATA><COLLECTION>
+    <GROUP NAME="Capital Account"><PARENT>${parent}</PARENT></GROUP>
+  </COLLECTION></DATA></BODY></ENVELOPE>`;
+
+  for (const [label, parent] of [
+    ["encoded", "&#4; Primary"],
+    ["literal EOT", "\u0004 Primary"],
+    ["plain", " Primary"],
+    ["bare", "Primary"],
+  ] as const) {
+    it(`treats the ${label} root parent as no parent`, () => {
+      const record = extractEntity(parseXml(render(parent)), "account_group").records[0];
+      expect(record?.payload).toMatchObject({ name: "Capital Account", parent: undefined });
+    });
+  }
+
+  it("keeps a real parent name", () => {
+    const record = extractEntity(parseXml(render("Current Assets")), "account_group").records[0];
+    expect(record?.payload).toMatchObject({ parent: "Current Assets" });
+  });
+});
+
+describe("ledger root parent", () => {
+  it("drops the root sentinel on a ledger too, not just on groups", () => {
+    // Tally's predefined "Profit & Loss A/c" ledger has no group; it reports the
+    // same \u0004 Primary sentinel. mapLedger read PARENT into a local variable,
+    // so the group fix skipped it and it still quarantined.
+    const xml = `<ENVELOPE><BODY><DATA><COLLECTION>
+      <LEDGER NAME="Profit &amp; Loss A/c">
+        <PARENT>&#4; Primary</PARENT>
+        <OPENINGBALANCE>0.00</OPENINGBALANCE>
+      </LEDGER>
+    </COLLECTION></DATA></BODY></ENVELOPE>`;
+
+    const record = extractEntity(parseXml(xml), "account").records[0];
+    expect(record?.payload).toMatchObject({ name: "Profit & Loss A/c", parent: "" });
+  });
+});

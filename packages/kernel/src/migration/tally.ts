@@ -82,10 +82,24 @@ export function resolveEntity(hint: string): EntityKind | null {
 
 /** Detects the entity from the root tag / TALLYMESSAGE contents when no hint is supplied. */
 export function detectEntity(root: XmlNode): EntityKind | null {
+  const scope = dataScope(root);
   for (const entity of Object.keys(ROOT_TAGS) as EntityKind[]) {
-    if (findNodes(root, ...ROOT_TAGS[entity]).length > 0) return entity;
+    if (findNodes(scope, ...ROOT_TAGS[entity]).length > 0) return entity;
   }
   return null;
+}
+
+/**
+ * Returns the `<DATA>` element of a Tally export, which is where objects live.
+ *
+ * Tally puts a `<CMPINFO>` block of counters in `<DESC>`, and those counters use
+ * the same element names as real objects: a voucher export for a company with no
+ * vouchers still contains `<VOUCHER>0</VOUCHER>`. Searching the whole envelope
+ * turned that counter into a phantom voucher with no date (verified live,
+ * 2026-10-29), so every search starts at `<DATA>`.
+ */
+function dataScope(root: XmlNode): XmlNode {
+  return findNodes(root, "DATA")[0] ?? root;
 }
 
 /**
@@ -93,7 +107,7 @@ export function detectEntity(root: XmlNode): EntityKind | null {
  * Unrecognised fields are preserved verbatim in each record's `raw` payload.
  */
 export function extractEntity(root: XmlNode, entity: EntityKind): ExtractedEntity {
-  const nodes = findNodes(root, ...ROOT_TAGS[entity]);
+  const nodes = findNodes(dataScope(root), ...ROOT_TAGS[entity]);
   const records: StagedRecord[] = [];
   let debit = new Decimal(0);
   let credit = new Decimal(0);
@@ -130,6 +144,20 @@ export function extractEntity(root: XmlNode, entity: EntityKind): ExtractedEntit
 
 function attrs(node: XmlNode): Record<string, string> {
   return node.attrs;
+}
+
+/**
+ * Tally expresses the root of the chart of accounts as a parent, not as an
+ * absence: primary groups carry `<PARENT>&#4; Primary</PARENT>` (a literal EOT
+ * before the word "Primary"). Treat that sentinel as "no parent" so primary
+ * groups commit at the root instead of being quarantined for an unknown parent
+ * (verified live on TallyPrime, 2026-10-29).
+ */
+function parentNameOf(node: XmlNode): string | undefined {
+  const trimmed = (firstText(node, "PARENT") ?? "").trim();
+  if (!trimmed) return undefined;
+  if (/^(?:\u0004|&#4;)?\s*primary$/i.test(trimmed)) return undefined;
+  return trimmed;
 }
 
 function nameOf(node: XmlNode): string | undefined {
@@ -224,7 +252,7 @@ function mapGroup(node: XmlNode, name: string): GroupRecord {
     {
       name,
       guid: guidOf(node),
-      parent: firstText(node, "PARENT"),
+      parent: parentNameOf(node),
       alias: firstText(node, "ALIAS"),
       description: firstText(node, "DESCRIPTION", "NARRATION"),
       isPrimary: isTruthyTally(firstText(node, "ISPRIMARY")),
@@ -238,7 +266,7 @@ function mapGroup(node: XmlNode, name: string): GroupRecord {
 function mapLedger(node: XmlNode, name: string): LedgerRecord {
   const opening = parseNumber(firstText(node, "OPENINGBALANCE"), 2) ?? "0.00";
   const closing = parseNumber(firstText(node, "CLOSINGBALANCE"), 2);
-  const parent = firstText(node, "PARENT") ?? "";
+  const parent = parentNameOf(node) ?? "";
   const partyTypeRaw = firstText(node, "PARTYTYPE")?.toLowerCase();
   const partyType =
     partyTypeRaw === "debtor" || partyTypeRaw === "creditor"
@@ -329,7 +357,7 @@ function mapStockGroup(node: XmlNode, name: string): StockGroupRecord {
     {
       name,
       guid: guidOf(node),
-      parent: firstText(node, "PARENT"),
+      parent: parentNameOf(node),
       alias: firstText(node, "ALIAS"),
     },
     node
@@ -341,7 +369,7 @@ function mapStockCategory(node: XmlNode, name: string): StockCategoryRecord {
     {
       name,
       guid: guidOf(node),
-      parent: firstText(node, "PARENT"),
+      parent: parentNameOf(node),
       alias: firstText(node, "ALIAS"),
     },
     node
@@ -353,7 +381,7 @@ function mapGodown(node: XmlNode, name: string): GodownRecord {
     {
       name,
       guid: guidOf(node),
-      parent: firstText(node, "PARENT"),
+      parent: parentNameOf(node),
       alias: firstText(node, "ALIAS"),
     },
     node
@@ -365,7 +393,7 @@ function mapCostCentre(node: XmlNode, name: string): CostCentreRecord {
     {
       name,
       guid: guidOf(node),
-      parent: firstText(node, "PARENT"),
+      parent: parentNameOf(node),
       alias: firstText(node, "ALIAS"),
     },
     node
@@ -393,7 +421,7 @@ function mapVoucherType(node: XmlNode, name: string): VoucherTypeRecord {
     {
       name,
       guid: guidOf(node),
-      parent: firstText(node, "PARENT"),
+      parent: parentNameOf(node),
       baseType: firstText(node, "BASETYPE", "VOUCHERBASETYPE", "PARENT"),
       isActive: !isTruthyTally(firstText(node, "ISINACTIVE", "ISDELETED")),
       numberingPrefix: prefix,
@@ -430,7 +458,7 @@ function mapStockItem(node: XmlNode, name: string): StockItemRecord {
     {
       name,
       guid: guidOf(node),
-      parent: firstText(node, "PARENT"),
+      parent: parentNameOf(node),
       category: firstText(node, "CATEGORY"),
       alias,
       description: firstText(node, "DESCRIPTION", "NARRATION"),
