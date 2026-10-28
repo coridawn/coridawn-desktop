@@ -369,30 +369,38 @@ func (c *Client) getGSTINFromTaxUnit(companyName string) string {
 type CollectionExport struct {
 	// Entity is the hint sent to the cloud so it picks the right mapper.
 	Entity string
-	// Report is the TallyPrime report name used as REPORTNAME.
+	// Report is the Tally definition name used as <ID>.
 	Report string
+	// Type is the Tally <TYPE>: "Collection" for masters, "Data" for reports
+	// such as the Day Book. See the official TallyHelp "Sample XML" page
+	// (https://help.tallysolutions.com/sample-xml/, accessed 2026-10-28).
+	Type string
 }
 
 // MasterCollections is exported in this order: parents before children.
 // Order matters because the importer resolves parent groups, units and
 // stock groups by name as it commits each collection.
 var MasterCollections = []CollectionExport{
-	{Entity: "account_group", Report: "List of Groups"},
-	{Entity: "unit", Report: "List of Units"},
-	{Entity: "currency", Report: "List of Currencies"},
-	{Entity: "stock_group", Report: "List of Stock Groups"},
-	{Entity: "stock_category", Report: "List of Stock Categories"},
-	{Entity: "godown", Report: "List of Godowns"},
-	{Entity: "cost_centre", Report: "List of Cost Centres"},
-	{Entity: "voucher_type", Report: "List of Voucher Types"},
-	{Entity: "account", Report: "List of Ledgers"},
-	{Entity: "price_list", Report: "List of Price Levels"},
-	{Entity: "stock_item", Report: "List of Stock Items"},
+	{Entity: "account_group", Report: "List of Groups", Type: "Collection"},
+	{Entity: "unit", Report: "List of Units", Type: "Collection"},
+	{Entity: "currency", Report: "List of Currencies", Type: "Collection"},
+	{Entity: "stock_group", Report: "List of Stock Groups", Type: "Collection"},
+	{Entity: "stock_category", Report: "List of Stock Categories", Type: "Collection"},
+	{Entity: "godown", Report: "List of Godowns", Type: "Collection"},
+	{Entity: "cost_centre", Report: "List of Cost Centres", Type: "Collection"},
+	{Entity: "voucher_type", Report: "List of Voucher Types", Type: "Collection"},
+	{Entity: "account", Report: "List of Ledgers", Type: "Collection"},
+	{Entity: "stock_item", Report: "List of Stock Items", Type: "Collection"},
 }
 
-// exportEnvelope builds the Export Data envelope TallyPrime expects for a report.
-// SVEXPORTFORMAT forces XML; SVCURRENTCOMPANY picks the open company.
-func exportEnvelope(companyName, report string, extraVariables map[string]string) string {
+// exportEnvelope builds the export envelope documented for TallyPrime:
+//
+//	HEADER: VERSION, TALLYREQUEST=Export, TYPE=<Collection|Data>, ID=<definition>
+//	BODY:   DESC > STATICVARIABLES (SVEXPORTFORMAT, SVCURRENTCOMPANY, dates…)
+//
+// TallyPrime rejects the Tally.ERP 9 EXPORTDATA/REQUESTDESC/REPORTNAME envelope
+// with "Unknown Request" (verified live against TallyPrime 5.x, 2026-10-28).
+func exportEnvelope(companyName, report, reportType string, extraVariables map[string]string) string {
 	keys := make([]string, 0, len(extraVariables))
 	for key := range extraVariables {
 		keys = append(keys, key)
@@ -401,23 +409,25 @@ func exportEnvelope(companyName, report string, extraVariables map[string]string
 
 	var vars strings.Builder
 	for _, key := range keys {
-		vars.WriteString("          <" + key + ">" + xmlEscape(extraVariables[key]) + "</" + key + ">\n")
+		vars.WriteString("        <" + key + ">" + xmlEscape(extraVariables[key]) + "</" + key + ">\n")
+	}
+	if reportType == "" {
+		reportType = "Collection"
 	}
 	return `<ENVELOPE>
   <HEADER>
     <VERSION>1</VERSION>
-    <TALLYREQUEST>Export Data</TALLYREQUEST>
+    <TALLYREQUEST>Export</TALLYREQUEST>
+    <TYPE>` + reportType + `</TYPE>
+    <ID>` + xmlEscape(report) + `</ID>
   </HEADER>
   <BODY>
-    <EXPORTDATA>
-      <REQUESTDESC>
-        <REPORTNAME>` + xmlEscape(report) + `</REPORTNAME>
-        <STATICVARIABLES>
-          <SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT>
-          <SVCURRENTCOMPANY>` + xmlEscape(companyName) + `</SVCURRENTCOMPANY>
-` + vars.String() + `        </STATICVARIABLES>
-      </REQUESTDESC>
-    </EXPORTDATA>
+    <DESC>
+      <STATICVARIABLES>
+        <SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT>
+        <SVCURRENTCOMPANY>` + xmlEscape(companyName) + `</SVCURRENTCOMPANY>
+` + vars.String() + `      </STATICVARIABLES>
+    </DESC>
   </BODY>
 </ENVELOPE>`
 }
@@ -426,7 +436,7 @@ func exportEnvelope(companyName, report string, extraVariables map[string]string
 // The bytes are uploaded verbatim; the cloud parses them with the same parser
 // that reads a manually exported XML file.
 func (c *Client) ExportCollection(companyName string, collection CollectionExport) ([]byte, error) {
-	body, err := c.doRequest(exportEnvelope(companyName, collection.Report, nil))
+	body, err := c.doRequest(exportEnvelope(companyName, collection.Report, collection.Type, nil))
 	if err != nil {
 		return nil, fmt.Errorf("export %s: %w", collection.Report, err)
 	}
@@ -436,7 +446,7 @@ func (c *Client) ExportCollection(companyName string, collection CollectionExpor
 // ExportVouchers returns the raw XML for the Day Book between two dates.
 // Dates are Tally's YYYYMMDD form (as used by SVFROMDATE/SVTODATE).
 func (c *Client) ExportVouchers(companyName, fromYYYYMMDD, toYYYYMMDD string) ([]byte, error) {
-	body, err := c.doRequest(exportEnvelope(companyName, "Day Book", map[string]string{
+	body, err := c.doRequest(exportEnvelope(companyName, "DayBook", "Data", map[string]string{
 		"SVFROMDATE": fromYYYYMMDD,
 		"SVTODATE":   toYYYYMMDD,
 	}))

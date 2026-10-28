@@ -49,17 +49,18 @@ func TestMonthsBetweenRejectsReversedRange(t *testing.T) {
 	}
 }
 
-// TestExportEnvelopeShape checks the Export Data envelope carries the report
-// name, the current company and the period variables Tally expects.
+// TestExportEnvelopeShape checks the export envelope carries the documented
+// TallyPrime header (Export / TYPE / ID) plus the period variables.
 func TestExportEnvelopeShape(t *testing.T) {
-	envelope := exportEnvelope("Sharma & Sons", "Day Book", map[string]string{
+	envelope := exportEnvelope("Sharma & Sons", "DayBook", "Data", map[string]string{
 		"SVTODATE":   "20260430",
 		"SVFROMDATE": "20260401",
 	})
 
 	for _, want := range []string{
-		"<TALLYREQUEST>Export Data</TALLYREQUEST>",
-		"<REPORTNAME>Day Book</REPORTNAME>",
+		"<TALLYREQUEST>Export</TALLYREQUEST>",
+		"<TYPE>Data</TYPE>",
+		"<ID>DayBook</ID>",
 		"<SVCURRENTCOMPANY>Sharma &amp; Sons</SVCURRENTCOMPANY>",
 		"<SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT>",
 		"<SVFROMDATE>20260401</SVFROMDATE>",
@@ -68,6 +69,11 @@ func TestExportEnvelopeShape(t *testing.T) {
 		if !strings.Contains(envelope, want) {
 			t.Errorf("envelope missing %q\n%s", want, envelope)
 		}
+	}
+
+	// Tally.ERP 9's EXPORTDATA envelope is rejected by TallyPrime.
+	if strings.Contains(envelope, "EXPORTDATA") || strings.Contains(envelope, "REQUESTDESC") {
+		t.Errorf("envelope must not use the legacy ERP 9 EXPORTDATA form\n%s", envelope)
 	}
 
 	// Variables must be emitted in a stable order so requests are reproducible.
