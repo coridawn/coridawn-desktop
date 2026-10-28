@@ -1,0 +1,1656 @@
+import { sql } from "drizzle-orm";
+import Decimal from "decimal.js";
+import { createHash } from "node:crypto";
+import { parseXml, nodeToJson, type XmlNode } from "./xml";
+import { detectEntity, extractEntity, resolveEntity } from "./tally";
+import {
+  ENTITY_ORDER,
+  isPartnerGroup,
+  predefinedGroup,
+  type CostCentreRecord,
+  type CurrencyRecord,
+  type EntityKind,
+  type GodownRecord,
+  type LedgerRecord,
+  type PriceListRecord,
+  type StockCategoryRecord,
+  type StockGroupRecord,
+  type StockItemRecord,
+  type UnitRecord,
+  type VoucherRecord,
+  type VoucherTypeRecord,
+} from "./types";
+import { GST_STATES } from "@indisoftpro/tax";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type Tx = any;
+/* eslint-enable @typescript-eslint/no-explicit-any */
+
+const MASTER_ENTITIES = ENTITY_ORDER.filter((e) => e !== "voucher");
+
+export interface ImportRunResult {
+  jobId: string;
+  companyId: string;
+  entities: Array<{
+    entity: EntityKind;
+    sourceTotal: number;
+    committed: number;
+    quarantined: number;
+    status: string;
+  }>;
+  vouchers: { committed: number; quarantined: number };
+  controls: Array<{ name: string; source: string; imported: string; difference: string; status: string }>;
+  quarantined: number;
+}
+
+export interface StageResult {
+  entity: EntityKind;
+  received: number;
+  staged: number;
+  skipped: number;
+}
+
+function hash(value: unknown): string {
+  return createHash("sha256").update(JSON.stringify(value)).digest("hex");
+}
+
+function normaliseKey(value: string): string {
+  return value.trim().toLowerCase().replace(/\s+/g, " ").replace(/\.$/, "");
+}
+
+function mapStateCode(stateName?: string): string | undefined {
+  if (!stateName) return undefined;
+  const needle = normaliseKey(stateName);
+  for (const state of GST_STATES) {
+    const name = normaliseKey(state.name);
+    if (name === needle || needle.includes(name) || name.includes(needle)) return state.code;
+  }
+  return undefined;
+}
+
+/** Maps a Tally voucher type name to the kernel's voucher type vocabulary. */
+export function normaliseVoucherType(typeName: string, baseType?: string): string {
+  const t = `${typeName} ${baseType ?? ""}`.toLowerCase();
+  if (t.includes("credit note") || t.includes("creditnote")) return "credit_note";
+  if (t.includes("debit note") || t.includes("debitnote")) return "debit_note";
+  if (t.includes("sales") || t.includes("sale")) return "sales";
+  if (t.includes("purchase")) return "purchase";
+  if (t.includes("receipt")) return "receipt";
+  if (t.includes("payment")) return "payment";
+  if (t.includes("contra")) return "contra";
+  if (t.includes("journal") || t.includes("adjustment") || t.includes("opening")) return "journal";
+  return "journal";
+}
+
+// ---------------------------------------------------------------------------
+// Staging
+// ---------------------------------------------------------------------------
+
+/**
+ * Stores a raw Tally XML chunk and stages every record it contains.
+ * Safe to call repeatedly: artifact content and staged records are deduplicated.
+ */
+export async function stageTallyXml(
+  tx: Tx,
+  input: {
+    jobId: string;
+    userId: string;
+    companyId: string | null;
+    entityHint?: string;
+    xml: string;
+    sequence?: number;
+  }
+): Promise<StageResult> {
+  const { jobId, userId, companyId, xml } = input;
+  const entityHint = input.entityHint ? resolveEntity(input.entityHint) : null;
+
+  let root: XmlNode;
+  try {
+    root = parseXml(xml);
+  } catch (error) {
+    throw new ImportXmlError(
+      `INVALID_XML: ${error instanceof Error ? error.message : String(error)}`
+    );
+  }
+
+  const entity = entityHint ?? detectEntity(root);
+  if (!entity) {
+    throw new ImportXmlError(
+      "UNSUPPORTED_ENTITY: the upload does not contain a Tally collection the importer recognises."
+    );
+  }
+
+  const contentHash = createHash("sha256").update(xml).digest("hex");
+  await tx.execute(sql`
+    INSERT INTO import_artifact (job_id, user_id, entity, sequence, content, byte_length, content_hash)
+    VALUES (${jobId}, ${userId}, ${entity}, ${input.sequence ?? 0}, ${xml}, ${xml.length}, ${contentHash})
+    ON CONFLICT (job_id, entity, sequence, content_hash) DO NOTHING
+  `);
+
+  const extracted = extractEntity(root, entity);
+  let staged = 0;
+  let skipped = 0;
+  const seen = new Set<string>();
+
+  for (const record of extracted.records) {
+    if (seen.has(record.sourceKey)) {
+      skipped += 1;
+      continue;
+    }
+    seen.add(record.sourceKey);
+    const payloadHash = hash(record.payload);
+    const result = await tx.execute(sql`
+      INSERT INTO import_staging
+        (job_id, user_id, company_id, entity, source_key, source_guid, source_name, payload, payload_hash)
+      VALUES
+        (${jobId}, ${userId}, ${companyId}, ${entity}, ${record.sourceKey}, ${record.sourceGuid ?? null},
+         ${record.sourceName ?? null}, ${JSON.stringify(record.payload)}::jsonb, ${payloadHash})
+      ON CONFLICT (job_id, entity, source_key) DO NOTHING
+      RETURNING id
+    `);
+    if ((result as unknown[]).length > 0) staged += 1;
+    else skipped += 1;
+  }
+
+  await tx.execute(sql`
+    INSERT INTO import_stage_progress (job_id, entity, source_total, staged, status, updated_at)
+    VALUES (${jobId}, ${entity}, ${extracted.records.length}, ${staged}, 'staged', NOW())
+    ON CONFLICT (job_id, entity) DO UPDATE
+      SET source_total = import_stage_progress.source_total + EXCLUDED.source_total,
+          staged = import_stage_progress.staged + EXCLUDED.staged,
+          status = 'staged',
+          updated_at = NOW()
+  `);
+
+  await tx.execute(sql`
+    UPDATE import_job
+    SET stage = 'data_received', updated_at = NOW()
+    WHERE id = ${jobId}
+  `);
+
+  return { entity, received: extracted.records.length, staged, skipped };
+}
+
+export class ImportXmlError extends Error {}
+
+// ---------------------------------------------------------------------------
+// Commit
+// ---------------------------------------------------------------------------
+
+interface CommitContext {
+  companyId: string;
+  jobId: string;
+  userId: string;
+}
+
+async function quarantine(
+  tx: Tx,
+  ctx: CommitContext,
+  stagingId: string,
+  code: string,
+  detail?: string
+): Promise<void> {
+  await tx.execute(sql`
+    UPDATE import_staging
+    SET status = 'quarantined', reason_code = ${code}, reason_detail = ${detail ?? null},
+        attempts = attempts + 1, updated_at = NOW()
+    WHERE id = ${stagingId}
+  `);
+}
+
+async function markCommitted(tx: Tx, stagingId: string, canonicalId: string): Promise<void> {
+  await tx.execute(sql`
+    UPDATE import_staging
+    SET status = 'committed', canonical_id = ${canonicalId}, reason_code = NULL, reason_detail = NULL,
+        attempts = attempts + 1, updated_at = NOW()
+    WHERE id = ${stagingId}
+  `);
+}
+
+interface StagedRow {
+  id: string;
+  source_key: string;
+  source_guid: string | null;
+  source_name: string | null;
+  payload: Record<string, unknown>;
+}
+
+async function stagedRows(tx: Tx, jobId: string, entity: EntityKind): Promise<StagedRow[]> {
+  const rows = (await tx.execute(sql`
+    SELECT id, source_key, source_guid, source_name, payload
+    FROM import_staging
+    WHERE job_id = ${jobId} AND entity = ${entity} AND status = 'staged'
+    ORDER BY created_at ASC, id ASC
+  `)) as StagedRow[];
+  return rows;
+}
+
+async function setProgress(
+  tx: Tx,
+  jobId: string,
+  entity: EntityKind,
+  values: { committed: number; quarantined: number; status: string; lastError?: string | null }
+): Promise<void> {
+  await tx.execute(sql`
+    INSERT INTO import_stage_progress
+      (job_id, entity, committed, quarantined, status, last_error, started_at, finished_at, updated_at)
+    VALUES
+      (${jobId}, ${entity}, ${values.committed}, ${values.quarantined}, ${values.status},
+       ${values.lastError ?? null}, NOW(), NOW(), NOW())
+    ON CONFLICT (job_id, entity) DO UPDATE
+      SET committed = EXCLUDED.committed,
+          quarantined = EXCLUDED.quarantined,
+          status = EXCLUDED.status,
+          last_error = EXCLUDED.last_error,
+          finished_at = NOW(),
+          updated_at = NOW()
+  `);
+}
+
+async function findId(
+  tx: Tx,
+  table: string,
+  companyId: string,
+  guid: string | null,
+  name: string
+): Promise<string | null> {
+  const rows = (await tx.execute(sql`
+    SELECT id FROM ${sql.raw(`"${table}"`)}
+    WHERE company_id = ${companyId}
+      AND (
+        (${guid}::text IS NOT NULL AND tally_guid = ${guid})
+        OR lower(name) = lower(${name})
+      )
+    ORDER BY (tally_guid IS NOT NULL AND tally_guid = ${guid}) DESC, created_at ASC
+    LIMIT 1
+  `)) as Array<{ id: string }>;
+  return rows[0]?.id ?? null;
+}
+
+async function upsertSimpleMaster(
+  tx: Tx,
+  ctx: CommitContext,
+  table:
+    | "stock_group"
+    | "stock_category"
+    | "godown"
+    | "cost_centre"
+    | "currency_master"
+    | "voucher_type"
+    | "unit",
+  row: StagedRow,
+  columns: Record<string, unknown>
+): Promise<string> {
+  const name = String(row.payload["name"] ?? row.source_name ?? "").trim();
+  const guid = row.source_guid;
+  const existing = await findId(tx, table, ctx.companyId, guid, name);
+
+  const entries = Object.entries(columns).filter(([, value]) => value !== undefined);
+  const allColumns = ["company_id", "name", "tally_guid", "import_job_id", ...entries.map(([k]) => k)];
+  const allValues: unknown[] = [ctx.companyId, name, guid, ctx.jobId, ...entries.map(([, v]) => v)];
+
+  if (existing) {
+    const assignments = entries.map(([key]) => `${key} = ?`).join(", ");
+    void assignments;
+    const setFragments = entries.map(([key, value]) => sql`${sql.raw(`"${key}"`)} = ${value}`);
+    setFragments.push(sql`updated_at = NOW()`);
+    await tx.execute(sql`
+      UPDATE ${sql.raw(`"${table}"`)}
+      SET ${sql.join(setFragments, sql`, `)}
+      WHERE id = ${existing}
+    `);
+    return existing;
+  }
+
+  const columnSql = allColumns.map((c) => sql.raw(`"${c}"`));
+  const [inserted] = (await tx.execute(sql`
+    INSERT INTO ${sql.raw(`"${table}"`)} (${sql.join(columnSql, sql`, `)})
+    VALUES (${sql.join(allValues.map((v) => sql`${v}`), sql`, `)})
+    RETURNING id
+  `)) as Array<{ id: string }>;
+  if (!inserted) throw new Error(`Failed to insert ${table}`);
+  return inserted.id;
+}
+
+// --- account groups ---------------------------------------------------------
+
+async function commitGroups(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
+  let committed = 0;
+  const pending: Array<{ row: StagedRow; id: string; parentName: string | null }> = [];
+
+  for (const row of rows) {
+    const name = String(row.payload["name"] ?? "").trim();
+    const parentName = (row.payload["parent"] as string | undefined)?.trim() || null;
+    const predefined = predefinedGroup(name);
+    const existing = await findId(tx, "account_group", ctx.companyId, row.source_guid, name);
+    const isPrimary = parentName === null || parentName.toLowerCase() === "primary";
+    const nature = predefined?.nature ?? "liability";
+    const normalBalance = predefined?.normalBalance ?? "Cr";
+
+    const values = {
+      name,
+      tally_guid: row.source_guid,
+      parent_name: parentName,
+      alias: (row.payload["alias"] as string | undefined) ?? null,
+      description: (row.payload["description"] as string | undefined) ?? null,
+      is_predefined: predefined !== undefined,
+      is_primary: isPrimary,
+      nature,
+      normal_balance: normalBalance,
+      sort_order: predefined ? 100 : 500,
+      import_job_id: ctx.jobId,
+      company_id: ctx.companyId,
+    };
+
+    let id: string;
+    if (existing) {
+      await tx.execute(sql`
+        UPDATE account_group SET
+          name = ${values.name}, tally_guid = COALESCE(${values.tally_guid}, tally_guid),
+          parent_name = ${values.parent_name}, alias = ${values.alias},
+          description = ${values.description}, is_predefined = ${values.is_predefined},
+          is_primary = ${values.is_primary}, nature = ${values.nature},
+          normal_balance = ${values.normal_balance}, sort_order = ${values.sort_order},
+          import_job_id = ${values.import_job_id}, updated_at = NOW()
+        WHERE id = ${existing}
+      `);
+      id = existing;
+    } else {
+      const [inserted] = (await tx.execute(sql`
+        INSERT INTO account_group
+          (company_id, name, tally_guid, parent_name, alias, description, is_predefined, is_primary,
+           nature, normal_balance, sort_order, import_job_id)
+        VALUES
+          (${values.company_id}, ${values.name}, ${values.tally_guid}, ${values.parent_name},
+           ${values.alias}, ${values.description}, ${values.is_predefined}, ${values.is_primary},
+           ${values.nature}, ${values.normal_balance}, ${values.sort_order}, ${values.import_job_id})
+        RETURNING id
+      `)) as Array<{ id: string }>;
+      if (!inserted) throw new Error("Failed to insert account group");
+      id = inserted.id;
+    }
+    pending.push({ row, id, parentName });
+    committed += 1;
+  }
+
+  // Resolve parent ids once every group exists (records can arrive in any order).
+  const idByName = new Map<string, string>();
+  for (const item of pending) {
+    const name = String(item.row.payload["name"] ?? "");
+    idByName.set(normaliseKey(name), item.id);
+  }
+  for (const item of pending) {
+    if (!item.parentName) {
+      // Primary groups have nothing to resolve; mark them done so a re-run does
+      // not treat them as newly staged.
+      await markCommitted(tx, item.row.id, item.id);
+      continue;
+    }
+    const parentId = idByName.get(normaliseKey(item.parentName)) ?? null;
+    if (!parentId) {
+      await quarantine(
+        tx,
+        ctx,
+        item.row.id,
+        "UNKNOWN_PARENT_GROUP",
+        `Parent group "${item.parentName}" was not present in the exported group set.`
+      );
+      continue;
+    }
+    await tx.execute(sql`
+      UPDATE account_group SET parent_id = ${parentId}, updated_at = NOW() WHERE id = ${item.id}
+    `);
+    await markCommitted(tx, item.row.id, item.id);
+  }
+  return committed;
+}
+
+// --- ledgers ---------------------------------------------------------------
+
+async function commitLedgers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
+  const groupRows = (await tx.execute(sql`
+    SELECT id, name FROM account_group WHERE company_id = ${ctx.companyId}
+  `)) as Array<{ id: string; name: string }>;
+  const groups = new Map(groupRows.map((g) => [normaliseKey(g.name), g.id]));
+  let committed = 0;
+
+  for (const row of rows) {
+    const payload = row.payload as unknown as LedgerRecord;
+    const name = payload.name.trim();
+    const parentName = (payload.parent ?? "").trim();
+    const groupId = groups.get(normaliseKey(parentName));
+    if (!groupId) {
+      await quarantine(
+        tx,
+        ctx,
+        row.id,
+        "UNKNOWN_PARENT_GROUP",
+        `Ledger "${name}" is under "${parentName}", which is not in the imported group set.`
+      );
+      continue;
+    }
+
+    const opening = new Decimal(payload.openingBalance || "0");
+    const openingType = opening.isNegative() ? "Cr" : "Dr";
+    const openingAmount = opening.abs().toFixed(2);
+    const partyType = payload.partyType ?? isPartnerGroup(parentName) ?? null;
+    const isParty = partyType !== null;
+    const existing = await findId(tx, "account", ctx.companyId, payload.guid ?? null, name);
+
+    const values = {
+      account_group_id: groupId,
+      parent_group_name: parentName,
+      tally_guid: payload.guid ?? null,
+      alias: payload.alias ?? null,
+      description: payload.description ?? null,
+      is_predefined: payload.isPredefined ?? false,
+      is_party: isParty,
+      party_type: partyType,
+      gstin: payload.gstin ?? null,
+      pan: payload.pan ?? null,
+      state_code: mapStateCode(payload.stateName) ?? null,
+      gst_registration_type: payload.gstRegistrationType ?? null,
+      bill_wise_enabled: payload.billWiseEnabled ?? false,
+      credit_period_days: payload.creditPeriodDays ?? null,
+      credit_limit: payload.creditLimit ?? null,
+      address: payload.addresses?.join(", ") ?? null,
+      email: payload.email ?? null,
+      phone: payload.phone ?? null,
+      contact_person: payload.contactPerson ?? null,
+      bank_name: payload.bankName ?? null,
+      bank_account_number: payload.bankAccountNumber ?? null,
+      bank_ifsc: payload.bankIfsc ?? null,
+      bank_branch: payload.bankBranch ?? null,
+      closing_balance_source: payload.closingBalance ?? null,
+      currency_name: payload.currencyName ?? null,
+      opening_balance: openingAmount,
+      opening_balance_type: openingType,
+      import_job_id: ctx.jobId,
+    };
+
+    let id: string;
+    if (existing) {
+      await tx.execute(sql`
+        UPDATE account SET
+          account_group_id = ${values.account_group_id}, parent_group_name = ${values.parent_group_name},
+          tally_guid = COALESCE(${values.tally_guid}, tally_guid), alias = ${values.alias},
+          description = ${values.description}, is_predefined = ${values.is_predefined},
+          is_party = ${values.is_party}, party_type = ${values.party_type}, gstin = ${values.gstin},
+          pan = ${values.pan}, state_code = ${values.state_code},
+          gst_registration_type = ${values.gst_registration_type},
+          bill_wise_enabled = ${values.bill_wise_enabled},
+          credit_period_days = ${values.credit_period_days}, credit_limit = ${values.credit_limit},
+          address = ${values.address}, email = ${values.email}, phone = ${values.phone},
+          contact_person = ${values.contact_person}, bank_name = ${values.bank_name},
+          bank_account_number = ${values.bank_account_number}, bank_ifsc = ${values.bank_ifsc},
+          bank_branch = ${values.bank_branch}, closing_balance_source = ${values.closing_balance_source},
+          currency_name = ${values.currency_name}, opening_balance = ${values.opening_balance},
+          opening_balance_type = ${values.opening_balance_type}, import_job_id = ${values.import_job_id},
+          updated_at = NOW()
+        WHERE id = ${existing}
+      `);
+      id = existing;
+    } else {
+      const [inserted] = (await tx.execute(sql`
+        INSERT INTO account
+          (company_id, name, account_group_id, parent_group_name, tally_guid, alias, description,
+           is_predefined, is_party, party_type, gstin, pan, state_code, gst_registration_type,
+           bill_wise_enabled, credit_period_days, credit_limit, address, email, phone, contact_person,
+           bank_name, bank_account_number, bank_ifsc, bank_branch, closing_balance_source,
+           currency_name, opening_balance, opening_balance_type, import_job_id)
+        VALUES
+          (${ctx.companyId}, ${name}, ${values.account_group_id}, ${values.parent_group_name},
+           ${values.tally_guid}, ${values.alias}, ${values.description}, ${values.is_predefined},
+           ${values.is_party}, ${values.party_type}, ${values.gstin}, ${values.pan}, ${values.state_code},
+           ${values.gst_registration_type}, ${values.bill_wise_enabled}, ${values.credit_period_days},
+           ${values.credit_limit}, ${values.address}, ${values.email}, ${values.phone},
+           ${values.contact_person}, ${values.bank_name}, ${values.bank_account_number},
+           ${values.bank_ifsc}, ${values.bank_branch}, ${values.closing_balance_source},
+           ${values.currency_name}, ${values.opening_balance}, ${values.opening_balance_type},
+           ${values.import_job_id})
+        RETURNING id
+      `)) as Array<{ id: string }>;
+      if (!inserted) throw new Error("Failed to insert ledger");
+      id = inserted.id;
+    }
+
+    await tx.execute(sql`
+      DELETE FROM account_opening_bill WHERE account_id = ${id} AND company_id = ${ctx.companyId}
+    `);
+    for (const bill of payload.openingBills ?? []) {
+      const billAmount = new Decimal(bill.amount);
+      await tx.execute(sql`
+        INSERT INTO account_opening_bill
+          (company_id, account_id, bill_name, bill_type, amount, balance_type, due_date,
+           credit_period_days, import_job_id)
+        VALUES
+          (${ctx.companyId}, ${id}, ${bill.name}, ${bill.type ?? null}, ${billAmount.abs().toFixed(2)},
+           ${billAmount.isNegative() ? "Cr" : "Dr"}, ${bill.dueDate ?? null},
+           ${bill.creditPeriodDays ?? null}, ${ctx.jobId})
+      `);
+    }
+
+    await markCommitted(tx, row.id, id);
+    committed += 1;
+  }
+  return committed;
+}
+
+// --- inventory masters -----------------------------------------------------
+
+async function commitUnits(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
+  let committed = 0;
+  const parentsToResolve: Array<{ id: string; baseUnit?: string; additionalUnit?: string; row: StagedRow }> = [];
+
+  for (const row of rows) {
+    const payload = row.payload as unknown as UnitRecord;
+    const isSimple = payload.isSimple !== false;
+    if (!isSimple && (!payload.baseUnit || !payload.additionalUnit)) {
+      await quarantine(
+        tx,
+        ctx,
+        row.id,
+        "MISSING_PARENT_UNIT",
+        `Compound unit "${payload.name}" needs both a base and an additional unit.`
+      );
+      continue;
+    }
+    const id = await upsertSimpleMaster(tx, ctx, "unit", row, {
+      symbol: payload.symbol ?? payload.name,
+      original_name: payload.originalName ?? null,
+      is_simple: isSimple,
+      decimal_places: payload.decimalPlaces ?? 0,
+      base_unit: payload.baseUnit ?? null,
+      additional_unit: payload.additionalUnit ?? null,
+      conversion: payload.conversion ?? null,
+    });
+    parentsToResolve.push({ id, baseUnit: payload.baseUnit, additionalUnit: payload.additionalUnit, row });
+    committed += 1;
+  }
+
+  for (const item of parentsToResolve) {
+    if (item.baseUnit) {
+      const [base] = (await tx.execute(sql`
+        SELECT id FROM unit WHERE company_id = ${ctx.companyId} AND lower(symbol) = lower(${item.baseUnit})
+        UNION ALL
+        SELECT id FROM unit WHERE company_id = ${ctx.companyId} AND lower(name) = lower(${item.baseUnit})
+        LIMIT 1
+      `)) as Array<{ id: string }>;
+      if (!base) {
+        await quarantine(
+          tx,
+          ctx,
+          item.row.id,
+          "MISSING_PARENT_UNIT",
+          `Base unit "${item.baseUnit}" is not in the imported unit set.`
+        );
+        continue;
+      }
+    }
+    await markCommitted(tx, item.row.id, item.id);
+  }
+  return committed;
+}
+
+async function commitStockGroups(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
+  let committed = 0;
+  const pending: Array<{ id: string; parentName: string | null; row: StagedRow }> = [];
+  for (const row of rows) {
+    const payload = row.payload as unknown as StockGroupRecord;
+    const id = await upsertSimpleMaster(tx, ctx, "stock_group", row, {
+      parent_name: payload.parent ?? null,
+      alias: payload.alias ?? null,
+      is_primary: !payload.parent || String(payload.parent).toLowerCase() === "primary",
+    });
+    pending.push({ id, parentName: payload.parent ?? null, row });
+    committed += 1;
+  }
+  const rowsNow = (await tx.execute(sql`
+    SELECT id, name FROM stock_group WHERE company_id = ${ctx.companyId}
+  `)) as Array<{ id: string; name: string }>;
+  const byName = new Map(rowsNow.map((r) => [normaliseKey(r.name), r.id]));
+  for (const item of pending) {
+    const parentId = item.parentName ? byName.get(normaliseKey(item.parentName)) : null;
+    if (parentId) {
+      await tx.execute(sql`UPDATE stock_group SET parent_id = ${parentId} WHERE id = ${item.id}`);
+    }
+    await markCommitted(tx, item.row.id, item.id);
+  }
+  return committed;
+}
+
+async function commitStockCategories(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
+  let committed = 0;
+  for (const row of rows) {
+    const payload = row.payload as unknown as StockCategoryRecord;
+    const id = await upsertSimpleMaster(tx, ctx, "stock_category", row, {
+      parent_name: payload.parent ?? null,
+      alias: payload.alias ?? null,
+    });
+    await markCommitted(tx, row.id, id);
+    committed += 1;
+  }
+  return committed;
+}
+
+async function commitGodowns(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
+  let committed = 0;
+  for (const row of rows) {
+    const payload = row.payload as unknown as GodownRecord;
+    const id = await upsertSimpleMaster(tx, ctx, "godown", row, {
+      parent_name: payload.parent ?? null,
+      alias: payload.alias ?? null,
+    });
+    await markCommitted(tx, row.id, id);
+    committed += 1;
+  }
+  return committed;
+}
+
+async function commitCostCentres(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
+  let committed = 0;
+  for (const row of rows) {
+    const payload = row.payload as unknown as CostCentreRecord;
+    const id = await upsertSimpleMaster(tx, ctx, "cost_centre", row, {
+      parent_name: payload.parent ?? null,
+      alias: payload.alias ?? null,
+    });
+    await markCommitted(tx, row.id, id);
+    committed += 1;
+  }
+  return committed;
+}
+
+async function commitCurrencies(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
+  let committed = 0;
+  for (const row of rows) {
+    const payload = row.payload as unknown as CurrencyRecord;
+    const id = await upsertSimpleMaster(tx, ctx, "currency_master", row, {
+      symbol: payload.symbol ?? null,
+      formal_name: payload.formalName ?? null,
+      decimal_places: payload.decimalPlaces ?? 2,
+      is_base: payload.isBase ?? false,
+    });
+    await markCommitted(tx, row.id, id);
+    committed += 1;
+  }
+  return committed;
+}
+
+async function commitVoucherTypes(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
+  let committed = 0;
+  for (const row of rows) {
+    const payload = row.payload as unknown as VoucherTypeRecord;
+    const id = await upsertSimpleMaster(tx, ctx, "voucher_type", row, {
+      parent_name: payload.parent ?? null,
+      base_type: payload.baseType ?? null,
+      is_active: payload.isActive !== false,
+      numbering_prefix: payload.numberingPrefix ?? null,
+      numbering_suffix: payload.numberingSuffix ?? null,
+      numbering_start: payload.numberingStart ?? null,
+      numbering_padding: payload.numberingPadding ?? null,
+    });
+    await markCommitted(tx, row.id, id);
+    committed += 1;
+  }
+  return committed;
+}
+
+async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
+  const groups = (await tx.execute(sql`
+    SELECT id, name FROM stock_group WHERE company_id = ${ctx.companyId}
+  `)) as Array<{ id: string; name: string }>;
+  const categories = (await tx.execute(sql`
+    SELECT id, name FROM stock_category WHERE company_id = ${ctx.companyId}
+  `)) as Array<{ id: string; name: string }>;
+  const units = (await tx.execute(sql`
+    SELECT id, name, symbol FROM unit WHERE company_id = ${ctx.companyId}
+  `)) as Array<{ id: string; name: string; symbol: string | null }>;
+  const godowns = (await tx.execute(sql`
+    SELECT id, name FROM godown WHERE company_id = ${ctx.companyId}
+  `)) as Array<{ id: string; name: string }>;
+
+  const groupMap = new Map(groups.map((g) => [normaliseKey(g.name), g.id]));
+  const categoryMap = new Map(categories.map((c) => [normaliseKey(c.name), c.id]));
+  const unitMap = new Map<string, string>();
+  for (const unit of units) {
+    unitMap.set(normaliseKey(unit.name), unit.id);
+    if (unit.symbol) unitMap.set(normaliseKey(unit.symbol), unit.id);
+  }
+  const godownMap = new Map(godowns.map((g) => [normaliseKey(g.name), g.id]));
+
+  let committed = 0;
+  for (const row of rows) {
+    const payload = row.payload as unknown as StockItemRecord;
+    const name = payload.name.trim();
+    const groupName = payload.parent?.trim();
+    if (groupName && !groupMap.has(normaliseKey(groupName))) {
+      await quarantine(
+        tx,
+        ctx,
+        row.id,
+        "UNKNOWN_PARENT_GROUP",
+        `Stock item "${name}" is under "${groupName}", which is not in the imported stock group set.`
+      );
+      continue;
+    }
+    const existing = await findId(tx, "stock_item", ctx.companyId, payload.guid ?? null, name);
+    const groupId = groupName ? groupMap.get(normaliseKey(groupName)) ?? null : null;
+    const categoryId = payload.category
+      ? categoryMap.get(normaliseKey(payload.category)) ?? null
+      : null;
+    const unitId = payload.baseUnit ? unitMap.get(normaliseKey(payload.baseUnit)) ?? null : null;
+
+    const values = {
+      alias: payload.alias ?? null,
+      description: payload.description ?? null,
+      stock_group_id: groupId,
+      stock_group_name: groupName ?? null,
+      stock_category_id: categoryId,
+      stock_category_name: payload.category ?? null,
+      unit_id: unitId,
+      base_unit: payload.baseUnit ?? null,
+      alt_unit: payload.altUnit ?? null,
+      alt_conversion: payload.altConversion ?? null,
+      hsn_sac: payload.hsnSac ?? null,
+      gst_rate: payload.gstRate ?? null,
+      gst_supply_type: payload.gstSupplyType ?? null,
+      mrp: payload.mrp ?? null,
+      reorder_level: payload.reorderLevel ?? null,
+      minimum_order_qty: payload.minimumOrderQty ?? null,
+      opening_quantity: payload.openingQuantity ?? "0.0000",
+      opening_rate: payload.openingRate ?? "0.00",
+      opening_value: payload.openingValue ?? "0.00",
+      is_batch_wise: payload.isBatchWise ?? false,
+      is_serial_wise: payload.isSerialWise ?? false,
+      standard_cost: payload.standardCost ?? null,
+      standard_selling_price: payload.standardSellingPrice ?? null,
+      tally_guid: payload.guid ?? null,
+      import_job_id: ctx.jobId,
+    };
+
+    let id: string;
+    if (existing) {
+      await tx.execute(sql`
+        UPDATE stock_item SET
+          alias = ${values.alias}, description = ${values.description},
+          stock_group_id = ${values.stock_group_id}, stock_group_name = ${values.stock_group_name},
+          stock_category_id = ${values.stock_category_id},
+          stock_category_name = ${values.stock_category_name}, unit_id = ${values.unit_id},
+          base_unit = ${values.base_unit}, alt_unit = ${values.alt_unit},
+          alt_conversion = ${values.alt_conversion}, hsn_sac = ${values.hsn_sac},
+          gst_rate = ${values.gst_rate}, gst_supply_type = ${values.gst_supply_type},
+          mrp = ${values.mrp}, reorder_level = ${values.reorder_level},
+          minimum_order_qty = ${values.minimum_order_qty},
+          opening_quantity = ${values.opening_quantity}, opening_rate = ${values.opening_rate},
+          opening_value = ${values.opening_value}, is_batch_wise = ${values.is_batch_wise},
+          is_serial_wise = ${values.is_serial_wise}, standard_cost = ${values.standard_cost},
+          standard_selling_price = ${values.standard_selling_price},
+          tally_guid = COALESCE(${values.tally_guid}, tally_guid),
+          import_job_id = ${values.import_job_id}, updated_at = NOW()
+        WHERE id = ${existing}
+      `);
+      id = existing;
+    } else {
+      const [inserted] = (await tx.execute(sql`
+        INSERT INTO stock_item
+          (company_id, name, alias, description, stock_group_id, stock_group_name,
+           stock_category_id, stock_category_name, unit_id, base_unit, alt_unit, alt_conversion,
+           hsn_sac, gst_rate, gst_supply_type, mrp, reorder_level, minimum_order_qty,
+           opening_quantity, opening_rate, opening_value, is_batch_wise, is_serial_wise,
+           standard_cost, standard_selling_price, tally_guid, import_job_id)
+        VALUES
+          (${ctx.companyId}, ${name}, ${values.alias}, ${values.description}, ${values.stock_group_id},
+           ${values.stock_group_name}, ${values.stock_category_id}, ${values.stock_category_name},
+           ${values.unit_id}, ${values.base_unit}, ${values.alt_unit}, ${values.alt_conversion},
+           ${values.hsn_sac}, ${values.gst_rate}, ${values.gst_supply_type}, ${values.mrp},
+           ${values.reorder_level}, ${values.minimum_order_qty}, ${values.opening_quantity},
+           ${values.opening_rate}, ${values.opening_value}, ${values.is_batch_wise},
+           ${values.is_serial_wise}, ${values.standard_cost}, ${values.standard_selling_price},
+           ${values.tally_guid}, ${values.import_job_id})
+        RETURNING id
+      `)) as Array<{ id: string }>;
+      if (!inserted) throw new Error("Failed to insert stock item");
+      id = inserted.id;
+    }
+
+    await tx.execute(sql`
+      DELETE FROM stock_opening WHERE stock_item_id = ${id} AND company_id = ${ctx.companyId}
+    `);
+    const openings =
+      payload.openings && payload.openings.length > 0
+        ? payload.openings
+        : Number(payload.openingQuantity) !== 0
+          ? [
+              {
+                godown: "Main Location",
+                quantity: payload.openingQuantity,
+                rate: payload.openingRate,
+                value: payload.openingValue,
+              },
+            ]
+          : [];
+    for (const opening of openings) {
+      const godownId = opening.godown
+        ? godownMap.get(normaliseKey(opening.godown)) ?? null
+        : godownMap.get(normaliseKey("Main Location")) ?? null;
+      await tx.execute(sql`
+        INSERT INTO stock_opening
+          (company_id, stock_item_id, godown_id, godown_name, batch_name, serial_number, quantity,
+           rate, value, manufacturing_date, expiry_date, import_job_id)
+        VALUES
+          (${ctx.companyId}, ${id}, ${godownId}, ${opening.godown ?? null}, ${opening.batch ?? null},
+           ${opening.serial ?? null}, ${opening.quantity}, ${opening.rate}, ${opening.value},
+           ${opening.manufacturingDate ?? null}, ${opening.expiryDate ?? null}, ${ctx.jobId})
+      `);
+    }
+
+    await markCommitted(tx, row.id, id);
+    committed += 1;
+  }
+  return committed;
+}
+
+async function commitPriceLists(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
+  let committed = 0;
+  for (const row of rows) {
+    const payload = row.payload as unknown as PriceListRecord;
+    const name = String(payload.name).trim();
+    const existing = await findId(tx, "price_list", ctx.companyId, payload.guid ?? null, name);
+    let id: string;
+    if (existing) {
+      await tx.execute(sql`
+        UPDATE price_list SET applicable_from = ${payload.applicableFrom ?? null},
+          tally_guid = COALESCE(${payload.guid ?? null}, tally_guid), import_job_id = ${ctx.jobId},
+          updated_at = NOW()
+        WHERE id = ${existing}
+      `);
+      id = existing;
+    } else {
+      const [inserted] = (await tx.execute(sql`
+        INSERT INTO price_list (company_id, name, applicable_from, is_active, tally_guid, import_job_id)
+        VALUES (${ctx.companyId}, ${name}, ${payload.applicableFrom ?? null}, true,
+                ${payload.guid ?? null}, ${ctx.jobId})
+        RETURNING id
+      `)) as Array<{ id: string }>;
+      if (!inserted) throw new Error("Failed to insert price list");
+      id = inserted.id;
+    }
+    await tx.execute(sql`DELETE FROM price_list_line WHERE price_list_id = ${id}`);
+    for (const line of payload.lines ?? []) {
+      const [item] = (await tx.execute(sql`
+        SELECT id FROM stock_item WHERE company_id = ${ctx.companyId} AND lower(name) = lower(${line.item})
+        LIMIT 1
+      `)) as Array<{ id: string }>;
+      await tx.execute(sql`
+        INSERT INTO price_list_line
+          (company_id, price_list_id, stock_item_id, stock_item_name, rate, discount_percent,
+           applicable_from, import_job_id)
+        VALUES
+          (${ctx.companyId}, ${id}, ${item?.id ?? null}, ${line.item}, ${line.rate},
+           ${line.discountPercent ?? null}, ${line.applicableFrom ?? null}, ${ctx.jobId})
+      `);
+    }
+    await markCommitted(tx, row.id, id);
+    committed += 1;
+  }
+  return committed;
+}
+
+// --- vouchers -------------------------------------------------------------
+
+interface NameMap {
+  get(name: string): string | undefined;
+}
+
+function buildMap(rows: Array<{ id: string; name: string }>): NameMap {
+  const map = new Map<string, string>();
+  for (const row of rows) map.set(normaliseKey(row.name), row.id);
+  return {
+    get(name: string) {
+      const key = normaliseKey(name);
+      if (map.has(key)) return map.get(key);
+      // Tally occasionally appends a trailing space or a period to ledger names.
+      const loose = [...map.entries()].find(([k]) => k.replace(/[^a-z0-9]/g, "") === key.replace(/[^a-z0-9]/g, ""));
+      return loose?.[1];
+    },
+  };
+}
+
+async function commitVouchers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
+  const accounts = (await tx.execute(sql`
+    SELECT id, name FROM account WHERE company_id = ${ctx.companyId}
+  `)) as Array<{ id: string; name: string }>;
+  const items = (await tx.execute(sql`
+    SELECT id, name FROM stock_item WHERE company_id = ${ctx.companyId}
+  `)) as Array<{ id: string; name: string }>;
+  const voucherTypes = (await tx.execute(sql`
+    SELECT id, name, base_type FROM voucher_type WHERE company_id = ${ctx.companyId}
+  `)) as Array<{ id: string; name: string; base_type: string | null }>;
+
+  const accountMap = buildMap(accounts);
+  const itemMap = buildMap(items);
+  const typeMap = new Map(voucherTypes.map((v) => [normaliseKey(v.name), v]));
+
+  let committed = 0;
+  let quarantined = 0;
+
+  for (const row of rows) {
+    const payload = row.payload as unknown as VoucherRecord;
+    if (!payload.date) {
+      await quarantine(tx, ctx, row.id, "INVALID_DATE", `Voucher "${payload.number}" has no parseable date.`);
+      quarantined += 1;
+      continue;
+    }
+    if (payload.ledgerEntries.length === 0) {
+      await quarantine(tx, ctx, row.id, "NO_LEDGER_LINES", `Voucher "${payload.number}" has no ledger entries.`);
+      quarantined += 1;
+      continue;
+    }
+
+    let debit = new Decimal(0);
+    let credit = new Decimal(0);
+    let missingLedger: string | null = null;
+    const resolved: Array<{
+      entry: VoucherRecord["ledgerEntries"][number];
+      accountId: string;
+    }> = [];
+    for (const entry of payload.ledgerEntries) {
+      const accountId = accountMap.get(entry.ledger);
+      if (!accountId) {
+        missingLedger = entry.ledger;
+        break;
+      }
+      if (entry.isDeemedPositive) debit = debit.plus(entry.amount);
+      else credit = credit.plus(entry.amount);
+      resolved.push({ entry, accountId });
+    }
+    if (missingLedger) {
+      await quarantine(
+        tx,
+        ctx,
+        row.id,
+        "UNKNOWN_LEDGER",
+        `Voucher "${payload.number}" references ledger "${missingLedger}", which was not imported.`
+      );
+      quarantined += 1;
+      continue;
+    }
+    if (!debit.equals(credit)) {
+      await quarantine(
+        tx,
+        ctx,
+        row.id,
+        "UNBALANCED_VOUCHER",
+        `Voucher "${payload.number}" is unbalanced: Dr ${debit.toFixed(2)} vs Cr ${credit.toFixed(2)}.`
+      );
+      quarantined += 1;
+      continue;
+    }
+
+    let missingItem: string | null = null;
+    for (const stock of payload.stockEntries) {
+      if (!itemMap.get(stock.item)) {
+        missingItem = stock.item;
+        break;
+      }
+    }
+    if (missingItem) {
+      await quarantine(
+        tx,
+        ctx,
+        row.id,
+        "NO_STOCK_ITEM",
+        `Voucher "${payload.number}" references stock item "${missingItem}", which was not imported.`
+      );
+      quarantined += 1;
+      continue;
+    }
+
+    const typeInfo = typeMap.get(normaliseKey(payload.typeName));
+    const voucherType = normaliseVoucherType(payload.typeName, typeInfo?.base_type ?? undefined);
+    const existing = (await tx.execute(sql`
+      SELECT id FROM voucher
+      WHERE company_id = ${ctx.companyId}
+        AND (
+          (${payload.guid ?? null}::text IS NOT NULL AND source_guid = ${payload.guid ?? null})
+          OR (lower(voucher_type_name) = lower(${payload.typeName})
+              AND voucher_number = ${payload.number}
+              AND date = ${payload.date})
+        )
+      LIMIT 1
+    `)) as Array<{ id: string }>;
+
+    const voucherValues = {
+      voucher_type: voucherType,
+      voucher_type_name: payload.typeName,
+      voucher_subtype: payload.subtype ?? null,
+      voucher_number: payload.number || "AUTO",
+      date: payload.date,
+      effective_date: payload.effectiveDate ?? null,
+      narration: payload.narration ?? null,
+      party_name: payload.partyName ?? null,
+      party_gstin: payload.partyGstin ?? null,
+      place_of_supply: payload.placeOfSupply ?? null,
+      reference_no: payload.reference ?? null,
+      reference_date: payload.referenceDate ?? null,
+      round_off: payload.roundOff ?? "0.00",
+      total_amount: debit.toFixed(2),
+      is_invoice: payload.isInvoice ?? false,
+      is_cancelled: payload.isCancelled ?? false,
+      is_optional: payload.isOptional ?? false,
+      is_post_dated: payload.isPostDated ?? false,
+      source_guid: payload.guid ?? null,
+      status: "posted",
+      source: "tally_import",
+      import_job_id: ctx.jobId,
+    };
+
+    let voucherId: string;
+    if (existing[0]) {
+      voucherId = existing[0].id;
+      await tx.execute(sql`
+        UPDATE voucher SET
+          voucher_type = ${voucherValues.voucher_type},
+          voucher_type_name = ${voucherValues.voucher_type_name},
+          voucher_subtype = ${voucherValues.voucher_subtype},
+          voucher_number = ${voucherValues.voucher_number}, date = ${voucherValues.date},
+          effective_date = ${voucherValues.effective_date}, narration = ${voucherValues.narration},
+          party_name = ${voucherValues.party_name}, party_gstin = ${voucherValues.party_gstin},
+          place_of_supply = ${voucherValues.place_of_supply},
+          reference_no = ${voucherValues.reference_no}, reference_date = ${voucherValues.reference_date},
+          round_off = ${voucherValues.round_off}, total_amount = ${voucherValues.total_amount},
+          is_invoice = ${voucherValues.is_invoice}, is_cancelled = ${voucherValues.is_cancelled},
+          is_optional = ${voucherValues.is_optional}, is_post_dated = ${voucherValues.is_post_dated},
+          source_guid = COALESCE(${voucherValues.source_guid}, source_guid),
+          status = 'posted', source = 'tally_import', import_job_id = ${voucherValues.import_job_id},
+          updated_at = NOW()
+        WHERE id = ${voucherId}
+      `);
+      await tx.execute(sql`DELETE FROM bill_allocation WHERE voucher_id = ${voucherId}`);
+      await tx.execute(sql`DELETE FROM cost_centre_allocation WHERE voucher_id = ${voucherId}`);
+      await tx.execute(sql`DELETE FROM voucher_stock_line WHERE voucher_id = ${voucherId}`);
+      await tx.execute(sql`DELETE FROM voucher_tax_line WHERE voucher_id = ${voucherId}`);
+      await tx.execute(sql`DELETE FROM voucher_line WHERE voucher_id = ${voucherId}`);
+    } else {
+      const [inserted] = (await tx.execute(sql`
+        INSERT INTO voucher
+          (company_id, voucher_type, voucher_type_name, voucher_subtype, voucher_number, date,
+           effective_date, narration, party_name, party_gstin, place_of_supply, reference_no,
+           reference_date, round_off, total_amount, is_invoice, is_cancelled, is_optional,
+           is_post_dated, source_guid, status, source, import_job_id, created_by)
+        VALUES
+          (${ctx.companyId}, ${voucherValues.voucher_type}, ${voucherValues.voucher_type_name},
+           ${voucherValues.voucher_subtype}, ${voucherValues.voucher_number}, ${voucherValues.date},
+           ${voucherValues.effective_date}, ${voucherValues.narration}, ${voucherValues.party_name},
+           ${voucherValues.party_gstin}, ${voucherValues.place_of_supply}, ${voucherValues.reference_no},
+           ${voucherValues.reference_date}, ${voucherValues.round_off}, ${voucherValues.total_amount},
+           ${voucherValues.is_invoice}, ${voucherValues.is_cancelled}, ${voucherValues.is_optional},
+           ${voucherValues.is_post_dated}, ${voucherValues.source_guid}, 'posted', 'tally_import',
+           ${voucherValues.import_job_id}, ${ctx.userId})
+        RETURNING id
+      `)) as Array<{ id: string }>;
+      if (!inserted) throw new Error("Failed to insert voucher");
+      voucherId = inserted.id;
+    }
+
+    for (const { entry, accountId } of resolved) {
+      const [line] = (await tx.execute(sql`
+        INSERT INTO voucher_line
+          (company_id, voucher_id, account_id, debit, credit, narration, ledger_name, is_party,
+           is_deemed_positive, gst_rate, tax_amount)
+        VALUES
+          (${ctx.companyId}, ${voucherId}, ${accountId},
+           ${entry.isDeemedPositive ? entry.amount : "0.00"},
+           ${entry.isDeemedPositive ? "0.00" : entry.amount},
+           ${entry.narration ?? null}, ${entry.ledger}, ${entry.isParty ?? false},
+           ${entry.isDeemedPositive}, ${entry.gstRate ?? null}, ${entry.taxAmount ?? null})
+        RETURNING id
+      `)) as Array<{ id: string }>;
+      if (!line) throw new Error("Failed to insert voucher line");
+
+      for (const bill of entry.billAllocations ?? []) {
+        await tx.execute(sql`
+          INSERT INTO bill_allocation
+            (company_id, voucher_id, voucher_line_id, account_id, bill_name, bill_type, amount,
+             due_date, credit_period_days, import_job_id)
+          VALUES
+            (${ctx.companyId}, ${voucherId}, ${line.id}, ${accountId}, ${bill.name}, ${bill.type ?? null},
+             ${bill.amount}, ${bill.dueDate ?? null}, ${bill.creditPeriodDays ?? null}, ${ctx.jobId})
+        `);
+      }
+      for (const allocation of entry.costCentres ?? []) {
+        const [centre] = (await tx.execute(sql`
+          SELECT id FROM cost_centre WHERE company_id = ${ctx.companyId} AND lower(name) = lower(${allocation.name})
+          LIMIT 1
+        `)) as Array<{ id: string }>;
+        await tx.execute(sql`
+          INSERT INTO cost_centre_allocation
+            (company_id, voucher_id, voucher_line_id, cost_centre_id, cost_centre_name, amount, import_job_id)
+          VALUES
+            (${ctx.companyId}, ${voucherId}, ${line.id}, ${centre?.id ?? null}, ${allocation.name},
+             ${allocation.amount}, ${ctx.jobId})
+        `);
+      }
+    }
+
+    for (const stock of payload.stockEntries) {
+      const [godown] = stock.godown
+        ? ((await tx.execute(sql`
+            SELECT id FROM godown WHERE company_id = ${ctx.companyId} AND lower(name) = lower(${stock.godown})
+            LIMIT 1
+          `)) as Array<{ id: string }>)
+        : [];
+      await tx.execute(sql`
+        INSERT INTO voucher_stock_line
+          (company_id, voucher_id, stock_item_id, stock_item_name, godown_id, godown_name, batch_name,
+           serial_number, quantity, billed_quantity, unit_symbol, rate, amount, discount, hsn_sac,
+           gst_rate, is_deemed_positive, narration, import_job_id)
+        VALUES
+          (${ctx.companyId}, ${voucherId}, ${itemMap.get(stock.item) ?? null}, ${stock.item},
+           ${godown?.id ?? null}, ${stock.godown ?? null}, ${stock.batch ?? null},
+           ${stock.serial ?? null}, ${stock.quantity}, ${stock.billedQuantity}, ${stock.unit ?? null},
+           ${stock.rate}, ${stock.amount}, ${stock.discount ?? "0.00"}, ${stock.hsnSac ?? null},
+           ${stock.gstRate ?? null}, ${stock.isDeemedPositive ?? null}, ${stock.narration ?? null},
+           ${ctx.jobId})
+      `);
+    }
+
+    for (const tax of payload.taxDetails) {
+      await tx.execute(sql`
+        INSERT INTO voucher_tax_line
+          (company_id, voucher_id, ledger_name, tax_type, rate, taxable_value, amount,
+           is_deemed_positive, import_job_id)
+        VALUES
+          (${ctx.companyId}, ${voucherId}, ${tax.ledgerName}, ${tax.taxType ?? null},
+           ${tax.rate ?? null}, ${tax.taxableValue}, ${tax.amount}, ${tax.isDeemedPositive ?? null},
+           ${ctx.jobId})
+      `);
+    }
+
+    await markCommitted(tx, row.id, voucherId);
+    committed += 1;
+  }
+
+  return { committed, quarantined };
+}
+
+// --- balances and reconciliation -------------------------------------------
+
+/**
+ * Rebuilds account_balance from posted, non-cancelled vouchers plus opening balances.
+ * Deterministic: running the import twice yields identical rows.
+ */
+export async function rebuildAccountBalances(tx: Tx, companyId: string): Promise<void> {
+  await tx.execute(sql`DELETE FROM account_balance WHERE company_id = ${companyId}`);
+  await tx.execute(sql`
+    INSERT INTO account_balance (company_id, account_id, debit_total, credit_total, net_balance, net_balance_type)
+    SELECT
+      a.company_id,
+      a.id,
+      COALESCE(m.debit, 0)::numeric(18,2) + CASE WHEN a.opening_balance_type = 'Dr' THEN a.opening_balance ELSE 0 END,
+      COALESCE(m.credit, 0)::numeric(18,2) + CASE WHEN a.opening_balance_type = 'Cr' THEN a.opening_balance ELSE 0 END,
+      abs((COALESCE(m.debit, 0) + CASE WHEN a.opening_balance_type = 'Dr' THEN a.opening_balance ELSE 0 END)
+          - (COALESCE(m.credit, 0) + CASE WHEN a.opening_balance_type = 'Cr' THEN a.opening_balance ELSE 0 END)),
+      CASE
+        WHEN (COALESCE(m.debit, 0) + CASE WHEN a.opening_balance_type = 'Dr' THEN a.opening_balance ELSE 0 END)
+           >= (COALESCE(m.credit, 0) + CASE WHEN a.opening_balance_type = 'Cr' THEN a.opening_balance ELSE 0 END)
+        THEN 'Dr' ELSE 'Cr'
+      END
+    FROM account a
+    LEFT JOIN (
+      SELECT vl.account_id, SUM(vl.debit) AS debit, SUM(vl.credit) AS credit
+      FROM voucher_line vl
+      JOIN voucher v ON v.id = vl.voucher_id
+      WHERE v.company_id = ${companyId} AND v.status = 'posted' AND v.is_cancelled = false
+      GROUP BY vl.account_id
+    ) m ON m.account_id = a.id
+    WHERE a.company_id = ${companyId}
+  `);
+}
+
+/** Computes closing balance in paisa-signed form: Dr positive, Cr negative. */
+function closingOf(openingBalance: string, openingType: string, movement: string): string {
+  const opening = new Decimal(openingBalance);
+  return (openingType === "Cr" ? opening.negated() : opening).plus(movement).toFixed(2);
+}
+
+async function reconcile(tx: Tx, ctx: CommitContext): Promise<ImportRunResult["controls"]> {
+  const controls: ImportRunResult["controls"] = [];
+
+  const [voucherTotals] = (await tx.execute(sql`
+    SELECT
+      COUNT(DISTINCT v.id)::int AS vouchers,
+      COALESCE(SUM(CASE WHEN v.is_cancelled THEN 0 ELSE vl.debit END), 0)::numeric(18,2) AS debit,
+      COALESCE(SUM(CASE WHEN v.is_cancelled THEN 0 ELSE vl.credit END), 0)::numeric(18,2) AS credit
+    FROM voucher v
+    JOIN voucher_line vl ON vl.voucher_id = v.id
+    WHERE v.company_id = ${ctx.companyId} AND v.import_job_id = ${ctx.jobId}
+  `)) as Array<{ vouchers: number; debit: string; credit: string }>;
+
+  const [sourceTotals] = (await tx.execute(sql`
+    SELECT
+      COUNT(*)::int AS vouchers,
+      COALESCE(SUM(
+        CASE WHEN status <> 'committed' OR (payload->>'isCancelled')::boolean IS TRUE THEN 0
+        ELSE (
+          SELECT COALESCE(SUM((entry->>'amount')::numeric), 0)
+          FROM jsonb_array_elements(payload->'ledgerEntries') AS entry
+          WHERE (entry->>'isDeemedPositive')::boolean IS TRUE
+        ) END
+      ), 0)::numeric(18,2) AS debit,
+      COALESCE(SUM(
+        CASE WHEN status <> 'committed' OR (payload->>'isCancelled')::boolean IS TRUE THEN 0
+        ELSE (
+          SELECT COALESCE(SUM((entry->>'amount')::numeric), 0)
+          FROM jsonb_array_elements(payload->'ledgerEntries') AS entry
+          WHERE (entry->>'isDeemedPositive')::boolean IS NOT TRUE
+        ) END
+      ), 0)::numeric(18,2) AS credit,
+      COALESCE(SUM(
+        CASE WHEN status <> 'committed' OR (payload->>'isCancelled')::boolean IS TRUE THEN 0
+        ELSE (SELECT COUNT(*) FROM jsonb_array_elements(payload->'stockEntries'))
+        END
+      ), 0)::int AS stock_lines
+    FROM import_staging
+    WHERE job_id = ${ctx.jobId} AND entity = 'voucher'
+  `)) as Array<{ vouchers: number; debit: string; credit: string; stock_lines: number }>;
+
+  const [importedStockLines] = (await tx.execute(sql`
+    SELECT COUNT(*)::int AS stock_lines
+    FROM voucher_stock_line sl
+    JOIN voucher v ON v.id = sl.voucher_id
+    WHERE v.company_id = ${ctx.companyId} AND v.import_job_id = ${ctx.jobId} AND v.is_cancelled = false
+  `)) as Array<{ stock_lines: number }>;
+
+  const pairs: Array<[string, string, number | string, number | string]> = [
+    ["control:vouchers", "voucher count", sourceTotals?.vouchers ?? 0, voucherTotals?.vouchers ?? 0],
+    ["control:debit", "total debits", sourceTotals?.debit ?? "0.00", voucherTotals?.debit ?? "0.00"],
+    ["control:credit", "total credits", sourceTotals?.credit ?? "0.00", voucherTotals?.credit ?? "0.00"],
+    [
+      "control:stock_lines",
+      "inventory lines",
+      sourceTotals?.stock_lines ?? 0,
+      importedStockLines?.stock_lines ?? 0,
+    ],
+  ];
+
+  for (const [name, kind, sourceValue, importedValue] of pairs) {
+    const source = new Decimal(String(sourceValue));
+    const imported = new Decimal(String(importedValue));
+    const difference = imported.minus(source).abs();
+    controls.push({
+      name,
+      source: source.toFixed(2),
+      imported: imported.toFixed(2),
+      difference: difference.toFixed(2),
+      status: difference.isZero() ? "matched" : "mismatch",
+    });
+    await tx.execute(sql`
+      INSERT INTO import_reconciliation (job_id, company_id, name, kind, source_value, imported_value,
+        difference, status, detail)
+      VALUES (${ctx.jobId}, ${ctx.companyId}, ${name}, ${kind}, ${source.toFixed(2)},
+        ${imported.toFixed(2)}, ${difference.toFixed(2)},
+        ${difference.isZero() ? "matched" : "mismatch"},
+        ${JSON.stringify({ source: source.toFixed(2), imported: imported.toFixed(2) })}::jsonb)
+      ON CONFLICT (job_id, name) DO UPDATE SET
+        source_value = EXCLUDED.source_value, imported_value = EXCLUDED.imported_value,
+        difference = EXCLUDED.difference, status = EXCLUDED.status, detail = EXCLUDED.detail
+    `);
+  }
+
+  // Per-ledger closing balance tie-out: Tally closing (signed) vs our opening + movement.
+  const ledgers = (await tx.execute(sql`
+    SELECT a.id, a.name, a.opening_balance, a.opening_balance_type, a.closing_balance_source,
+           COALESCE(m.movement, 0)::numeric(18,2) AS movement
+    FROM account a
+    LEFT JOIN (
+      SELECT vl.account_id, SUM(vl.debit - vl.credit) AS movement
+      FROM voucher_line vl
+      JOIN voucher v ON v.id = vl.voucher_id
+      WHERE v.company_id = ${ctx.companyId} AND v.status = 'posted' AND v.is_cancelled = false
+      GROUP BY vl.account_id
+    ) m ON m.account_id = a.id
+    WHERE a.company_id = ${ctx.companyId} AND a.closing_balance_source IS NOT NULL
+    ORDER BY a.name
+  `)) as Array<{
+    id: string;
+    name: string;
+    opening_balance: string;
+    opening_balance_type: string;
+    closing_balance_source: string;
+    movement: string;
+  }>;
+
+  for (const ledger of ledgers) {
+    const ours = closingOf(ledger.opening_balance, ledger.opening_balance_type, ledger.movement);
+    const tally = new Decimal(ledger.closing_balance_source);
+    const difference = tally.minus(new Decimal(ours));
+    const name = `ledger:${ledger.name}`;
+    await tx.execute(sql`
+      INSERT INTO import_reconciliation (job_id, company_id, name, kind, source_value, imported_value,
+        difference, status, detail)
+      VALUES (${ctx.jobId}, ${ctx.companyId}, ${name}, 'ledger closing balance',
+        ${tally.toFixed(2)}, ${ours}, ${difference.abs().toFixed(2)},
+        ${difference.abs().lessThan("0.01") ? "matched" : "mismatch"},
+        ${JSON.stringify({ ledger: ledger.name, opening: ledger.opening_balance, openingType: ledger.opening_balance_type, movement: ledger.movement })}::jsonb)
+      ON CONFLICT (job_id, name) DO UPDATE SET
+        source_value = EXCLUDED.source_value, imported_value = EXCLUDED.imported_value,
+        difference = EXCLUDED.difference, status = EXCLUDED.status, detail = EXCLUDED.detail
+    `);
+  }
+
+  return controls;
+}
+
+// ---------------------------------------------------------------------------
+// Orchestration
+// ---------------------------------------------------------------------------
+
+/** Runs the full commit for a job. Idempotent: committed records are never re-inserted. */
+export async function runImport(
+  tx: Tx,
+  input: { jobId: string; userId: string; companyId: string }
+): Promise<ImportRunResult> {
+  const ctx: CommitContext = { companyId: input.companyId, jobId: input.jobId, userId: input.userId };
+
+  // Serialise concurrent runs for the same job.
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${input.jobId}))`);
+
+  await tx.execute(sql`
+    UPDATE import_job SET status = 'running', started_at = COALESCE(started_at, NOW()),
+      stage = 'importing', last_error = NULL, updated_at = NOW()
+    WHERE id = ${input.jobId}
+  `);
+
+  const entities: ImportRunResult["entities"] = [];
+  let totalQuarantined = 0;
+
+  for (const entity of MASTER_ENTITIES) {
+    const rows = await stagedRows(tx, input.jobId, entity);
+    let committed = 0;
+    switch (entity) {
+      case "account_group":
+        committed = await commitGroups(tx, ctx, rows);
+        break;
+      case "account":
+        committed = await commitLedgers(tx, ctx, rows);
+        break;
+      case "unit":
+        committed = await commitUnits(tx, ctx, rows);
+        break;
+      case "stock_group":
+        committed = await commitStockGroups(tx, ctx, rows);
+        break;
+      case "stock_category":
+        committed = await commitStockCategories(tx, ctx, rows);
+        break;
+      case "godown":
+        committed = await commitGodowns(tx, ctx, rows);
+        break;
+      case "cost_centre":
+        committed = await commitCostCentres(tx, ctx, rows);
+        break;
+      case "currency":
+        committed = await commitCurrencies(tx, ctx, rows);
+        break;
+      case "voucher_type":
+        committed = await commitVoucherTypes(tx, ctx, rows);
+        break;
+      case "stock_item":
+        committed = await commitStockItems(tx, ctx, rows);
+        break;
+      case "price_list":
+        committed = await commitPriceLists(tx, ctx, rows);
+        break;
+      default:
+        break;
+    }
+    const progress = (await tx.execute(sql`
+      SELECT COUNT(*) FILTER (WHERE status = 'committed')::int AS committed,
+             COUNT(*) FILTER (WHERE status = 'quarantined')::int AS quarantined,
+             COUNT(*)::int AS total
+      FROM import_staging WHERE job_id = ${input.jobId} AND entity = ${entity}
+    `)) as Array<{ committed: number; quarantined: number; total: number }>;
+    const counts = progress[0] ?? { committed: committed, quarantined: 0, total: rows.length };
+    totalQuarantined += counts.quarantined;
+    const status = counts.quarantined > 0 ? "quarantined" : counts.total > 0 ? "complete" : "empty";
+    await setProgress(tx, input.jobId, entity, {
+      committed: counts.committed,
+      quarantined: counts.quarantined,
+      status,
+    });
+    entities.push({
+      entity,
+      sourceTotal: counts.total,
+      committed: counts.committed,
+      quarantined: counts.quarantined,
+      status,
+    });
+  }
+
+  const voucherRows = await stagedRows(tx, input.jobId, "voucher");
+  const voucherResult = await commitVouchers(tx, ctx, voucherRows);
+  totalQuarantined += voucherResult.quarantined;
+
+  const voucherProgress = (await tx.execute(sql`
+    SELECT COUNT(*) FILTER (WHERE status = 'committed')::int AS committed,
+           COUNT(*) FILTER (WHERE status = 'quarantined')::int AS quarantined,
+           COUNT(*)::int AS total
+    FROM import_staging WHERE job_id = ${input.jobId} AND entity = 'voucher'
+  `)) as Array<{ committed: number; quarantined: number; total: number }>;
+  const voucherCounts = voucherProgress[0] ?? {
+    committed: voucherResult.committed,
+    quarantined: voucherResult.quarantined,
+    total: voucherRows.length,
+  };
+  await setProgress(tx, input.jobId, "voucher", {
+    committed: voucherCounts.committed,
+    quarantined: voucherCounts.quarantined,
+    status: voucherCounts.quarantined > 0 ? "quarantined" : voucherCounts.total > 0 ? "complete" : "empty",
+  });
+
+  // Standard selling prices become a real "Standard Selling" price list.
+  await tx.execute(sql`
+    INSERT INTO price_list (company_id, name, is_active, import_job_id)
+    SELECT ${input.companyId}, 'Standard Selling', true, ${input.jobId}
+    WHERE EXISTS (
+      SELECT 1 FROM stock_item WHERE company_id = ${input.companyId} AND standard_selling_price IS NOT NULL
+    )
+    ON CONFLICT DO NOTHING
+  `);
+  await tx.execute(sql`
+    INSERT INTO price_list_line
+      (company_id, price_list_id, stock_item_id, stock_item_name, rate, import_job_id)
+    SELECT ${input.companyId}, pl.id, si.id, si.name, si.standard_selling_price, ${input.jobId}
+    FROM price_list pl
+    JOIN stock_item si ON si.company_id = ${input.companyId} AND si.standard_selling_price IS NOT NULL
+    WHERE pl.company_id = ${input.companyId} AND pl.name = 'Standard Selling'
+      AND NOT EXISTS (
+        SELECT 1 FROM price_list_line l WHERE l.price_list_id = pl.id AND l.stock_item_id = si.id
+      )
+  `);
+
+  await rebuildAccountBalances(tx, input.companyId);
+  const controls = await reconcile(tx, ctx);
+
+  const [masterTotals] = (await tx.execute(sql`
+    SELECT
+      COUNT(*) FILTER (WHERE entity <> 'voucher' AND status = 'committed')::int AS masters,
+      COUNT(*) FILTER (WHERE entity = 'voucher' AND status = 'committed')::int AS vouchers
+    FROM import_staging WHERE job_id = ${input.jobId}
+  `)) as Array<{ masters: number; vouchers: number }>;
+
+  const controlsOk = controls.every((c) => c.status === "matched");
+  const finalStatus = totalQuarantined > 0 ? "needs_review" : controlsOk ? "done" : "needs_review";
+
+  await tx.execute(sql`
+    UPDATE import_job SET
+      status = ${finalStatus},
+      stage = ${finalStatus === "done" ? "complete" : "review"},
+      total_masters = ${String(masterTotals?.masters ?? 0)},
+      imported_masters = ${String(masterTotals?.masters ?? 0)},
+      total_vouchers = ${String(voucherCounts.total)},
+      imported_vouchers = ${String(voucherCounts.committed)},
+      finished_at = NOW(),
+      updated_at = NOW(),
+      tally_meta = COALESCE(tally_meta, '{}'::jsonb) || ${JSON.stringify({
+        lastRunAt: new Date().toISOString(),
+        quarantined: totalQuarantined,
+        controlsOk,
+      })}::jsonb
+    WHERE id = ${input.jobId}
+  `);
+
+  return {
+    jobId: input.jobId,
+    companyId: input.companyId,
+    entities,
+    vouchers: { committed: voucherCounts.committed, quarantined: voucherCounts.quarantined },
+    controls,
+    quarantined: totalQuarantined,
+  };
+}
+
+/** Re-queues one quarantined record so the next run can retry it. */
+export async function retryQuarantined(tx: Tx, jobId: string, stagingId: string): Promise<boolean> {
+  const rows = (await tx.execute(sql`
+    UPDATE import_staging
+    SET status = 'staged', reason_code = NULL, reason_detail = NULL, updated_at = NOW()
+    WHERE id = ${stagingId} AND job_id = ${jobId} AND status = 'quarantined'
+    RETURNING id
+  `)) as Array<{ id: string }>;
+  return rows.length > 0;
+}
+
+/** Re-queues every quarantined record for a job. */
+export async function retryAllQuarantined(tx: Tx, jobId: string): Promise<number> {
+  const rows = (await tx.execute(sql`
+    UPDATE import_staging
+    SET status = 'staged', reason_code = NULL, reason_detail = NULL, updated_at = NOW()
+    WHERE job_id = ${jobId} AND status = 'quarantined'
+    RETURNING id
+  `)) as Array<{ id: string }>;
+  return rows.length;
+}
+
+export interface ImportSummary {
+  job: {
+    id: string;
+    companyId: string | null;
+    status: string;
+    stage: string;
+    sourceType: string;
+    sourceCompany: string | null;
+    createdAt: string | null;
+    finishedAt: string | null;
+  } | null;
+  progress: Array<{
+    entity: EntityKind;
+    sourceTotal: number;
+    committed: number;
+    quarantined: number;
+    status: string;
+  }>;
+  quarantine: Array<{
+    id: string;
+    entity: string;
+    sourceName: string | null;
+    reasonCode: string | null;
+    reasonDetail: string | null;
+  }>;
+  controls: Array<{ name: string; kind: string; source: string; imported: string; difference: string; status: string }>;
+}
+
+/** Read model for the Import Centre. */
+export async function getImportSummary(tx: Tx, jobId: string): Promise<ImportSummary> {
+  const [job] = (await tx.execute(sql`
+    SELECT id, company_id, status, stage, source_type, source_company, created_at, finished_at
+    FROM import_job WHERE id = ${jobId}
+  `)) as Array<{
+    id: string;
+    company_id: string | null;
+    status: string;
+    stage: string;
+    source_type: string;
+    source_company: string | null;
+    created_at: string | null;
+    finished_at: string | null;
+  }>;
+
+  const progressRows = (await tx.execute(sql`
+    SELECT entity, source_total, committed, quarantined, status
+    FROM import_stage_progress WHERE job_id = ${jobId}
+  `)) as Array<{
+    entity: EntityKind;
+    source_total: number;
+    committed: number;
+    quarantined: number;
+    status: string;
+  }>;
+
+  const quarantineRows = (await tx.execute(sql`
+    SELECT id, entity, source_name, reason_code, reason_detail
+    FROM import_staging
+    WHERE job_id = ${jobId} AND status = 'quarantined'
+    ORDER BY entity, source_name
+    LIMIT 200
+  `)) as Array<{
+    id: string;
+    entity: string;
+    source_name: string | null;
+    reason_code: string | null;
+    reason_detail: string | null;
+  }>;
+
+  const controlRows = (await tx.execute(sql`
+    SELECT name, kind, source_value, imported_value, difference, status
+    FROM import_reconciliation WHERE job_id = ${jobId} ORDER BY name
+  `)) as Array<{
+    name: string;
+    kind: string;
+    source_value: string;
+    imported_value: string;
+    difference: string;
+    status: string;
+  }>;
+
+  return {
+    job: job
+      ? {
+          id: job.id,
+          companyId: job.company_id,
+          status: job.status,
+          stage: job.stage,
+          sourceType: job.source_type,
+          sourceCompany: job.source_company,
+          createdAt: job.created_at,
+          finishedAt: job.finished_at,
+        }
+      : null,
+    progress: progressRows.map((row) => ({
+      entity: row.entity,
+      sourceTotal: row.source_total,
+      committed: row.committed,
+      quarantined: row.quarantined,
+      status: row.status,
+    })),
+    quarantine: quarantineRows.map((row) => ({
+      id: row.id,
+      entity: row.entity,
+      sourceName: row.source_name,
+      reasonCode: row.reason_code,
+      reasonDetail: row.reason_detail,
+    })),
+    controls: controlRows.map((row) => ({
+      name: row.name,
+      kind: row.kind,
+      source: row.source_value,
+      imported: row.imported_value,
+      difference: row.difference,
+      status: row.status,
+    })),
+  };
+}
+
+export { nodeToJson };

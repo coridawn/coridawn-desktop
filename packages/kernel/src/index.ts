@@ -402,3 +402,9 @@ export async function reverseVoucher(
   return { originalVoucherId: voucherId, reversalVoucher: revVoucher, lines: revLines };
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
+
+// Tally migration engine (staging, commit, reconciliation).
+export * from "./migration/types";
+export * from "./migration/xml";
+export * from "./migration/tally";
+export * from "./migration/commit";

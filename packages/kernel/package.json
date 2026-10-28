@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@indisoftpro/db": "workspace:*",
+    "@indisoftpro/tax": "workspace:*",
     "decimal.js": "10.6.0",
     "drizzle-orm": "^0.45.4",
     "zod": "^3.24.0"
