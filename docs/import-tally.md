@@ -1,6 +1,6 @@
 # TallyPrime migration â€” canonical import contract
 
-Status: AI-verified + engineering-verified (synthetic fixtures; live Tally run pending).
+Status: AI-verified + engineering-verified (synthetic fixtures and a live TallyPrime 5.x dump, 2026-10-29).
 Owner sign-off: pending.
 
 ## Sources (accessed 2026-10-28)
@@ -142,3 +142,53 @@ Run against Postgres as the `app` role (so `FORCE ROW LEVEL SECURITY` applies), 
 
 The fixture company is synthetic; parity with a real Tally company's full voucher and inventory set is not claimed until
 the last row above is recorded.
+
+## Live TallyPrime verification (2026-10-29)
+
+Company `Nav Bharat Trading Corporation (Demo)` on TallyPrime 5.x, exported through `cmd/dump` and replayed through
+`stageTallyXml` + `runImport` against the test database as the `app` role (FORCE RLS active).
+Command: `$env:TALLY_DUMP_DIR="D:\tally-dump\v2"; pnpm --filter @indisoftpro/kernel test migration-dump-replay`.
+
+| Entity | Received | Committed | Quarantined |
+| --- | --- | --- | --- |
+| account_group | 94 | 94 | 0 |
+| unit | 17 | 17 | 0 |
+| currency | 1 | 1 | 0 |
+| stock_group | 40 | 40 | 0 |
+| stock_category | 26 | 26 | 0 |
+| godown | 2 | 2 | 0 |
+| cost_centre | 0 | 0 | 0 |
+| voucher_type | 24 | 24 | 0 |
+| account | 711 | 710 | 1 |
+| stock_item | 517 | 517 | 0 |
+| voucher | 0 | 0 | 0 |
+
+Control checks: vouchers, debit, credit and stock lines all matched (0.00 vs 0.00).
+The one quarantine is Tally's predefined `Profit & Loss A/c` ledger, which sits directly under Tally's root and has
+no group; every account in this schema requires a group, so it is quarantined with `UNKNOWN_PARENT_GROUP`
+("sits directly under Tally's root with no group") rather than silently guessed.
+
+### Defects found by the live run (all fixed)
+
+| Symptom | Root cause | Fix |
+| --- | --- | --- |
+| Every imported ledger had opening balance 0.00 | Self-defined collections listed no `FETCH` fields. Tally still enumerates the objects but emits their element empty: `<LEDGER NAME="2K Design" RESERVEDNAME=""> </LEDGER>` — no `PARENT`, no `OPENINGBALANCE`, no `GUID` | `MasterCollections` now carries an explicit `FETCH` list per entity (verified live, no TDL dialog). `TestEveryMasterCollectionFetchesFields` + `TestLedgerCollectionFetchesBalances` |
+| No ledgers at all after import | With no `PARENT`, every ledger failed parent resolution and was quarantined `UNKNOWN_PARENT_GROUP` | Same fix: `PARENT` is now fetched, so `account_group_id` resolves |
+| All 15 primary groups quarantined | Tally writes the chart-of-accounts root as a parent sentinel: `<PARENT TYPE="String">&#4; Primary</PARENT>` (a literal EOT before "Primary") | `parentNameOf()` treats the sentinel as "no parent"; primary groups commit at the root. Tested for encoded, literal, spaced and bare forms |
+| Voucher export returned nothing | The voucher collection had no `FETCH` and Tally returns **zero rows** (not empty objects) for it | `voucherTDL` now fetches `DATE`, `GUID`, type/number/narration/party, flags and `ALLLEDGERENTRIES.LIST` + `ALLINVENTORYENTRIES.LIST` |
+| A phantom voucher with no date was staged for every empty month | `<DESC><CMPINFO>` carries counters named like objects (`<VOUCHER>0</VOUCHER>`, `<GROUP>0</GROUP>`); parsing the whole envelope turned them into records | Extraction now starts at `<DATA>` (`dataScope`) |
+| Dates/periods ignored | Date static variables were sent as text, not `TYPE="Date"` | `exportEnvelope` emits `TYPE="Date"` for `*DATE` variables |
+| "No company open" looked like a successful empty export | Tally answers `STATUS=0` + `LINEERROR`; the dump tool still wrote 278-byte files | `doRequest` names the cause; `cmd/dump` refuses to run unless the company is open and prints per-file object/GUID counts |
+
+### This company has no vouchers and no opening balances
+
+Verified from three independent Tally signals on 2026-10-29:
+
+1. Day Book, the self-defined voucher collection (filtered and unfiltered) and every monthly export return zero
+   vouchers for 2015-01-01..2026-12-31.
+2. All 711 ledgers report `<OPENINGBALANCE>0.00</OPENINGBALANCE>` and an empty `CLOSINGBALANCE` (fetched explicitly,
+   so this is the company's data, not a missing field).
+3. The import reconciles at 0 = 0 with no quarantine.
+
+Open item: a live voucher export still cannot be proven against a company with transactions. The synthetic fixture
+covers vouchers end to end; a second live run against a company that has vouchers is required before P5.

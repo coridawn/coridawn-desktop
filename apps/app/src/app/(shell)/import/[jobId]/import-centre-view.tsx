@@ -117,7 +117,19 @@ export function ImportCentreView({
     const controlsMatched = summary.controls.filter((c) => c.status === "matched").length;
     const controlsMismatched = summary.controls.length - controlsMatched;
     const percent = staged === 0 ? 0 : Math.round((committed / staged) * 100);
-    return { staged, committed, quarantined, controlsMatched, controlsMismatched, percent };
+    // A company that exported masters but no vouchers imports opening balances only.
+    // Saying so beats a green "0/0 balanced" tie-out that looks like a complete import.
+    const voucherRow = summary.progress.find((row) => row.entity === "voucher");
+    const noVouchers = summary.progress.length > 0 && (voucherRow?.sourceTotal ?? 0) === 0;
+    return {
+      staged,
+      committed,
+      quarantined,
+      controlsMatched,
+      controlsMismatched,
+      percent,
+      noVouchers,
+    };
   }, [summary]);
 
   const run = useCallback(async () => {
@@ -253,6 +265,18 @@ export function ImportCentreView({
           <AlertDescription>
             The bridge has not sent anything yet. Keep TallyPrime open with the company loaded; the bridge
             uploads each collection as soon as it is exported.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {totals.noVouchers && (
+        <Alert variant="warning">
+          <TriangleAlertIcon aria-hidden="true" />
+          <AlertTitle>No vouchers in this Tally company</AlertTitle>
+          <AlertDescription>
+            Tally exported the masters but no vouchers for the period, so this import carries opening balances
+            only. If the company has transactions, check the export period and make sure the company is open
+            in TallyPrime.
           </AlertDescription>
         </Alert>
       )}
