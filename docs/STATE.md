@@ -2,7 +2,7 @@
 
 ## Current phase
 
-R3 — Onboarding v2 (branch r3-onboarding) — **bridge RLS bug fixed** (2026-10-27). R2 complete on r2-icons, R1 complete on r0-audit. P3 complete on p3-auth, P2 complete on p2-db, P1 complete on p1-shell, P0 complete on p0-design-system.
+R3 — Onboarding v2 (branch r3-onboarding) — **complete** (2026-10-29): prettier-formatted and committed as 520b690 + 06d6201, tree clean. R2 complete on r2-icons, R1 complete on r0-audit. P3 complete on p3-auth, P2 complete on p2-db, P1 complete on p1-shell, P0 complete on p0-design-system. Next: P5 — Masters (branch p5-masters created from r3-onboarding; no P5 code written yet).
 
 ## Done in R3 (Onboarding v2)
 
@@ -303,3 +303,31 @@ Owner asked for the reference shell: âŒ˜K search, Quick start, a horizontally
 - Open: a live company with non-zero opening balances is still unproven (this company has none); the fixture covers that path and the sign convention is now evidenced by live closing balances. Inventory valuation (qty x rate) is imported as lines but not yet valued.
 - App-side staging re-verified through the real HTTP path on the dev stack (accounts :3001, dev DB `indisoftpro_test`, job `bdf39d09…` for company `Nav Bharat Trading Corporation (Demo)`): the same 16 files the bridge would send were POSTed to `/api/onboarding/bridge/<job>/data` with the job's bearer token and `/complete`. Staged: 94 groups, 17 units, 1 currency, 40 stock groups, 26 categories, 2 godowns, 24 voucher types, 711 accounts, 517 stock items, 1 voucher; job is `ready_to_import` with no collection failures. The commit stays a user action (Run in the Import Centre) by design.
 - Note on empty collections: an upload with zero objects is only accepted when the bridge passes `?entity=` (it does). Without the hint, detection cannot tell an empty voucher month from an unknown collection and answers `UNSUPPORTED_ENTITY` (422). That is the intended guard for unrecognised XML; no code change.
+
+## Session 2026-10-29 - Prettier format + R3 closeout (branch r3-onboarding)
+
+- Ran `pnpm exec prettier --write .` across the repo after adding `.prettierrc`
+  (double quotes, semicolons, 2-space indent, trailing commas, LF, printWidth 80)
+  and pinning `prettier 3.9.10` as a root devDependency (`package.json`,
+  `pnpm-lock.yaml` updated).
+- Landed R3 on r3-onboarding in two commits, tree clean:
+  - 520b690 style: prettier format codebase — 115 files, no semantic changes.
+  - 06d6201 feat(onboarding): complete R3 onboarding v2 wizard and Tally import path — 58 files (onboarding wizard, Tally bridge + file import, GSTIN Luhn Mod-36 validation, @indisoftpro/identicon, draft persistence, Import Centre, 16 tests, icons barrel, code-block/highlighter primitives; fixes account-menu unused `setQuery`).
+- Gate results (this session): `pnpm exec prettier --check .` all files pass;
+  `pnpm typecheck` 11/11 (kernel, ui, app, accounts); `pnpm lint` all packages
+  pass with `NODE_OPTIONS=--max-old-space-size=4096`;
+  `pnpm --filter @indisoftpro/kernel test` 38 passed / 1 skipped (dump replay
+  skips without TALLY_DUMP_DIR — pre-existing, documented);
+  `pnpm --filter @indisoftpro/accounts run test` 16 passed.
+- Branch `p5-masters` created from `r3-onboarding` for the P5 masters phase; no
+  P5 code written yet.
+- Read: AGENTS.md, docs/STATE.md. docs/AUDIT.md and docs/PARITY.md do not exist
+  in the repo (noted, not created).
+- Open (P5, not started): Tally-compatible predefined primary/sub-group hierarchy
+  needs an official Tally doc citation (docs/ca-signoff.md) before group/ledger
+  masters are written; masters CRUD (TanStack Query/server actions + nuqs,
+  virtualised tables, RLS + audit + idempotency), delete-blocked-when-used, merge
+  keeps balances, bulk Excel import/export, quick-create from voucher fields,
+  full-text search, Hindi/English labels; gate: CRUD e2e, delete-blocked-when-used,
+  merge keeps balances, opening balances tie to kernel trial balance, tenancy test
+  per table.
