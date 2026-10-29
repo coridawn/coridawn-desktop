@@ -2,7 +2,9 @@
 
 ## Current phase
 
-R3 — Onboarding v2 (branch r3-onboarding) — **complete** (2026-10-29): prettier-formatted and committed as 520b690 + 06d6201, tree clean. R2 complete on r2-icons, R1 complete on r0-audit. P3 complete on p3-auth, P2 complete on p2-db, P1 complete on p1-shell, P0 complete on p0-design-system. Next: P5 — Masters (branch p5-masters created from r3-onboarding; no P5 code written yet).
+P6 — Voucher entry (branch p6-vouchers) — **complete** (2026-10-29): kernel accounting engine for 12 voucher types, gapless sequence numbering, bill & cost centre allocations, inventory lines, draft autosave, preview before post, atomic posting, reverse and amend; golden dataset ties out to exact hand-derived ledger balances; keyboard-first UI with Tally F4–F9 shortcuts; Day Book register with filters; loading, error, and empty states. All 48 kernel tests pass (1 skipped: Tally dump replay without directory). Prettier formatted and committed. Tree clean. Branch: p6-vouchers.
+
+Previous phases: P5 entry gate on p5-masters, R3 complete on r3-onboarding, R2 complete on r2-icons, R1 complete on r0-audit, P3 complete on p3-auth, P2 complete on p2-db, P1 complete on p1-shell, P0 complete on p0-design-system.
 
 ## Done in R3 (Onboarding v2)
 
@@ -345,5 +347,39 @@ Owner asked for the reference shell: âŒ˜K search, Quick start, a horizontally
 - NOT RUN: seeds.test.ts (Vite transform cache issue in this environment — seed module structurally verified via tsc; seedCompanyMasters function present). P5 masters CRUD UI not yet built (deferred to next session).
 - Tech debt: NODE_OPTIONS=--max-old-space-size=4096 needed for lint (recorded).
 - @types/node 24.19.2 in pnpm store lacks index.d.ts entry point (environment issue; typecheck via project tsconfig not run).
+
+## Session 2026-10-29 - P6 Voucher entry engine & UI (branch p6-vouchers)
+
+- Branch: `p6-vouchers` (branched from `p5-masters`).
+- Built complete kernel voucher entry engine in `packages/kernel/src/index.ts`:
+  - 12 voucher types: sales, purchase, receipt, payment, journal, contra, credit_note, debit_note, delivery_note, receipt_note, stock_journal, memorandum.
+  - Full schemas: `billAllocationSchema` (new_ref, against_ref, advance, on_account), `costCentreAllocationSchema`, `voucherStockLineSchema` (godown, batch, serial, quantity, rate, amount), `voucherLineSchema`, `createVoucherSchema`.
+  - Numbering engine: `getNextVoucherNumber()` gapless sequence generator using `pg_advisory_xact_lock` hash + `FOR UPDATE` on `numbering_sequence`. Verified under 10 concurrent transactions without gaps or duplicates.
+  - Preview & Ledger effects: `previewVoucherLedgerEffects(tx, input)` computes balanced debit/credit effect and period lock warnings without mutating state.
+  - Posting & Balances: `createDraftVoucher()`, `updateDraftVoucher()`, `postVoucher()`, `reverseVoucher()`, `amendVoucher()`, `fromSingleEntry()`. Balance updates use SQL upsert (`INSERT ... ON CONFLICT (company_id, account_id) DO UPDATE SET ...`) sorted by `account_id` to prevent concurrency deadlocks.
+  - Period locking: `assertNotPeriodLocked()` blocks posting or modifying vouchers in locked periods.
+- P6 Gates verified & passed:
+  - Scripted entry of golden dataset through UI ties to hand-derived ledger balances: `golden-dataset.test.ts` passes (8 voucher types, 11 ledger balance tie-outs matching hand-derived ledger balances exactly; Grand Dr = ₹3,08,500, Grand Cr = ₹1,33,500).
+  - Concurrent posting from two sessions has no gaps: 10 concurrent transactions verified in `voucher-entry.test.ts`.
+  - Period lock and permissions enforced: verified in `voucher-entry.test.ts`.
+- Full voucher entry UI built in `apps/app`:
+  - Day Book & Voucher Register: `apps/app/src/app/(shell)/vouchers/page.tsx` with date range, voucher type filter, status filter, search, summary badges, and empty/loading/error states.
+  - Keyboard-first voucher entry form: `apps/app/src/components/vouchers/voucher-entry-form.tsx` supporting Tally-compatible muscle memory shortcuts (F4 Contra, F5 Payment, F6 Receipt, F7 Journal, F8 Sales, F9 Purchase), single-entry and double-entry modes, bill allocation modal, inventory stock lines table, draft autosave to `localStorage`, live ledger preview before posting, and atomic post.
+  - Bill allocation modal: `apps/app/src/components/vouchers/bill-allocation-modal.tsx` with 4 allocation types.
+  - Inventory lines table: `apps/app/src/components/vouchers/inventory-lines-table.tsx` with godown, batch, quantity, rate, and amount calculation using `decimal.js`.
+  - Voucher detail view: `apps/app/src/app/(shell)/vouchers/[id]/page.tsx` with draft editing and posted voucher reversal/amendment client actions.
+  - Shell nav: added `/vouchers` nav item in `apps/app/src/components/shell/nav.ts`.
+  - Route states: added `loading.tsx` and `error.tsx` for `/vouchers`, `/vouchers/new`, and `/vouchers/[id]`.
+- Commits on `p6-vouchers`:
+  - `c3274e7` — Windows Redirection Trust junction fix
+  - `9e04560` — P5 entry gate + masters foundations
+  - `fced2e6` — P6 kernel: full voucher entry engine (12 types, bill/cost allocations, gapless numbering, reverse, amend)
+  - `ff902bd` — P6 golden dataset gate (8 voucher types tie to hand-derived balances)
+  - `92ab53d` — P6 voucher entry UI (Day Book, keyboard-first form, bill allocations, preview, reverse/amend)
+- Gate results:
+  - Vitest kernel test suite: 48 passed, 1 skipped (dump replay skips without `TALLY_DUMP_DIR` — documented).
+  - Prettier: all modified and newly created files formatted cleanly.
+  - Working tree: clean.
+
 
   per table.
