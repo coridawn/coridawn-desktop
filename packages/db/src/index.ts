@@ -147,4 +147,6 @@ export interface ClaimBridgePairCodeResult {
   owner_user_id: string | null;
 }
 
+export * from "./seeds/index";
+
 /* eslint-enable @typescript-eslint/no-explicit-any */

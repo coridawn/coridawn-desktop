@@ -1,3 +1,4 @@
+import { and, eq } from "drizzle-orm";
 import { schema } from "../index";
 
 export interface GstStateSeed {
@@ -57,6 +58,7 @@ export async function seedGstStates(sql: any): Promise<void> {
       ON CONFLICT (code) DO NOTHING
     `;
   }
+}
 
 export interface AccountGroupSeed {
   readonly reservedKey: string;
@@ -256,10 +258,9 @@ export async function seedCompanyMasters({
       .select()
       .from(schema.voucherType)
       .where(
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (schema as any).and(
-          (schema as any).eq(schema.voucherType.companyId, companyId),
-          (schema as any).eq(schema.voucherType.name, v.name),
+        and(
+          eq(schema.voucherType.companyId, companyId),
+          eq(schema.voucherType.name, v.name),
         ),
       );
     if (!existingVt.length) {
@@ -275,20 +276,20 @@ export async function seedCompanyMasters({
         numberingPadding: v.numberingPadding,
       });
     }
+    const vTypeKey = v.name.toLowerCase().replace(/\s+/g, '_');
     const existing = await tx
       .select()
       .from(schema.numberingSequence)
       .where(
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (schema as any).and(
-          (schema as any).eq(schema.numberingSequence.companyId, companyId),
-          (schema as any).eq(schema.numberingSequence.voucherType, v.name.toLowerCase()),
+        and(
+          eq(schema.numberingSequence.companyId, companyId),
+          eq(schema.numberingSequence.voucherType, vTypeKey),
         ),
       );
     if (!existing.length) {
       await tx.insert(schema.numberingSequence).values({
         companyId,
-        voucherType: v.name.toLowerCase(),
+        voucherType: vTypeKey,
         prefix: v.numberingPrefix,
         currentValue: v.numberingStart - 1,
         padding: v.numberingPadding,
@@ -297,4 +298,3 @@ export async function seedCompanyMasters({
   }
 }
 
-}
