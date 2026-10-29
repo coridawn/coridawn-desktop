@@ -287,6 +287,21 @@ The agent may build on an item once it is **AI-VERIFIED** under these rules. Not
 - **DECISIONS for our bridge**: bind outbound only; never expose Tally's port beyond localhost unless the owner configures it; the bridge reads only (Export) in R3/P15 and never writes to Tally; every request and response size-capped and logged without business data; connection errors map to typed user messages with the exact Tally setting to change.
 - **Re-verify**: before P15, re-read the page for version differences (TallyPrime 7.x).
 
+### CAS-011 Voucher Entry, Gapless Numbering, Period Locking & Bill Allocations (P6)
+
+- **Status**: AI-VERIFIED (source grade V for Tally entry/shortcuts, P for CGST Rule 46 invoice consecutive numbering)
+- **Sources (accessed 2026-10-29)**:
+  - TallyPrime shortcuts & voucher types: https://help.tallysolutions.com/tally-prime/shortcut-keys-tally-prime/ ; https://help.tallysolutions.com/voucher-types-tally/
+  - CGST Rules, 2017 Rule 46(b) (Tax invoice serial numbers): https://cbic-gst.gov.in/ (Consecutive serial number not exceeding sixteen characters, in one or multiple series, unique for a financial year).
+  - Tally Bill-by-bill tracking: https://help.tallysolutions.com/set-up-party-ledger/
+- **Specification**:
+  - Voucher types: sales, purchase, receipt, payment, journal, contra, credit_note, debit_note, delivery_note, receipt_note, stock_journal, memorandum.
+  - Numbering: gapless consecutive per series within company/type using row-level locking (`SELECT ... FOR UPDATE` on numbering sequence). Zero gaps under concurrent posting.
+  - Period lock: transactions with date <= `locked_upto_date` must be rejected at draft creation and post time.
+  - Bill allocation: four types (New Ref, Against Ref, Advance, On Account) tracking invoices and settlements.
+  - Ledger effect: posted vouchers atomically update debitTotal/creditTotal and netBalance on account_balance table using exact 18,2 decimals. Optional and post-dated vouchers do not affect ledger balances until made regular / effective date reached.
+- **DECISION**: Reversal creates a linked journal entry and flags original voucher as `reversed`; amending a posted voucher reverses the original and posts the replacement with audit trail links. Single-entry mode converts to canonical double-entry balanced lines prior to kernel persistence.
+
 ---
 
 ## 3. ENGINEERING-VERIFIED

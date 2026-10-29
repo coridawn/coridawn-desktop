@@ -1,9 +1,91 @@
-import { eq, and } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { z } from "zod";
 import { schema } from "@indisoftpro/db";
 
+export const VOUCHER_TYPES = [
+  "sales",
+  "purchase",
+  "receipt",
+  "payment",
+  "journal",
+  "contra",
+  "credit_note",
+  "debit_note",
+  "delivery_note",
+  "receipt_note",
+  "stock_journal",
+  "memorandum",
+] as const;
+
+export type VoucherType = (typeof VOUCHER_TYPES)[number];
+
+export const billAllocationSchema = z.object({
+  id: z.string().uuid().optional(),
+  billType: z.enum(["new_ref", "against_ref", "advance", "on_account"]),
+  billName: z.string().min(1, "Bill name is required"),
+  amount: z.string().refine((val) => !isNaN(Number(val)) && Number(val) > 0, {
+    message: "Allocation amount must be a positive number string",
+  }),
+  dueDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, { message: "Date must be YYYY-MM-DD" })
+    .optional()
+    .nullable(),
+  creditPeriodDays: z.number().int().nonnegative().optional().nullable(),
+});
+
+export type BillAllocationInput = z.infer<typeof billAllocationSchema>;
+
+export const costCentreAllocationSchema = z.object({
+  id: z.string().uuid().optional(),
+  costCentreId: z.string().uuid().optional().nullable(),
+  costCentreName: z.string().min(1, "Cost centre name is required"),
+  amount: z.string().refine((val) => !isNaN(Number(val)) && Number(val) > 0, {
+    message: "Cost centre amount must be a positive number string",
+  }),
+});
+
+export type CostCentreAllocationInput = z.infer<
+  typeof costCentreAllocationSchema
+>;
+
+export const voucherStockLineSchema = z.object({
+  id: z.string().uuid().optional(),
+  stockItemId: z.string().uuid().optional().nullable(),
+  stockItemName: z.string().min(1, "Item name is required"),
+  godownId: z.string().uuid().optional().nullable(),
+  godownName: z.string().optional().nullable(),
+  batchName: z.string().optional().nullable(),
+  serialNumber: z.string().optional().nullable(),
+  quantity: z
+    .string()
+    .refine((val) => !isNaN(Number(val)) && Number(val) > 0, {
+      message: "Quantity must be a positive number string",
+    }),
+  billedQuantity: z.string().optional().nullable(),
+  unitSymbol: z.string().optional().nullable(),
+  rate: z
+    .string()
+    .refine((val) => !isNaN(Number(val)) && Number(val) >= 0, {
+      message: "Rate must be a non-negative number string",
+    }),
+  amount: z
+    .string()
+    .refine((val) => !isNaN(Number(val)) && Number(val) >= 0, {
+      message: "Amount must be a non-negative number string",
+    }),
+  discount: z.string().optional().default("0.00"),
+  hsnSac: z.string().optional().nullable(),
+  gstRate: z.string().optional().nullable(),
+  isDeemedPositive: z.boolean().optional(),
+  narration: z.string().optional().nullable(),
+});
+
+export type VoucherStockLineInput = z.infer<typeof voucherStockLineSchema>;
+
 export const voucherLineSchema = z.object({
+  id: z.string().uuid().optional(),
   accountId: z.string().uuid(),
   debit: z.string().refine((val) => !isNaN(Number(val)) && Number(val) >= 0, {
     message: "Debit must be a valid non-negative number string",
@@ -11,33 +93,64 @@ export const voucherLineSchema = z.object({
   credit: z.string().refine((val) => !isNaN(Number(val)) && Number(val) >= 0, {
     message: "Credit must be a valid non-negative number string",
   }),
-  narration: z.string().optional(),
+  narration: z.string().optional().nullable(),
+  ledgerName: z.string().optional().nullable(),
+  isParty: z.boolean().optional(),
+  costCentreName: z.string().optional().nullable(),
+  billAllocations: z.array(billAllocationSchema).optional().default([]),
+  costCentreAllocations: z
+    .array(costCentreAllocationSchema)
+    .optional()
+    .default([]),
 });
+
+export type VoucherLineInput = z.infer<typeof voucherLineSchema>;
 
 export const createVoucherSchema = z.object({
   companyId: z.string().uuid(),
   userId: z.string(),
-  voucherType: z.enum([
-    "sales",
-    "purchase",
-    "receipt",
-    "payment",
-    "journal",
-    "contra",
-    "credit_note",
-    "debit_note",
-  ]),
+  voucherType: z.enum(VOUCHER_TYPES),
+  voucherNumber: z.string().optional(),
   date: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, { message: "Date must be YYYY-MM-DD" }),
-  narration: z.string().optional(),
+  narration: z.string().optional().nullable(),
+  partyName: z.string().optional().nullable(),
+  partyGstin: z.string().optional().nullable(),
+  placeOfSupply: z.string().optional().nullable(),
+  effectiveDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, { message: "Date must be YYYY-MM-DD" })
+    .optional()
+    .nullable(),
+  referenceNo: z.string().optional().nullable(),
+  referenceDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, { message: "Date must be YYYY-MM-DD" })
+    .optional()
+    .nullable(),
+  isInvoice: z.boolean().optional().default(false),
+  isOptional: z.boolean().optional().default(false),
+  isPostDated: z.boolean().optional().default(false),
   lines: z
     .array(voucherLineSchema)
-    .min(2, { message: "Voucher must have at least 2 lines" }),
-  voucherNumber: z.string().optional(),
+    .min(1, { message: "Voucher must have at least 1 line" }),
+  stockLines: z.array(voucherStockLineSchema).optional().default([]),
 });
 
 export type CreateVoucherInput = z.infer<typeof createVoucherSchema>;
+
+export interface LedgerEffect {
+  accountId: string;
+  ledgerName: string;
+  currentBalance: string;
+  currentBalanceType: "Dr" | "Cr";
+  debitDelta: string;
+  creditDelta: string;
+  projectedBalance: string;
+  projectedBalanceType: "Dr" | "Cr";
+  billAllocationsCount: number;
+}
 
 export interface VoucherPreviewResult {
   isBalanced: boolean;
@@ -45,6 +158,8 @@ export interface VoucherPreviewResult {
   totalCredit: string;
   difference: string;
   linesCount: number;
+  ledgerEffects?: LedgerEffect[];
+  warnings?: string[];
 }
 
 /**
@@ -64,7 +179,11 @@ export function previewVoucher(
   }
 
   const difference = totalDebit.minus(totalCredit).abs();
-  const isBalanced = totalDebit.equals(totalCredit);
+  const isBalanced =
+    parsed.voucherType === "memorandum" ||
+    parsed.voucherType === "stock_journal"
+      ? true
+      : totalDebit.equals(totalCredit);
 
   return {
     isBalanced,
@@ -76,14 +195,106 @@ export function previewVoucher(
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
+
 /**
- * Helper to get or generate next voucher number for a company & type.
+ * Previews the detailed ledger effects of a voucher by querying current balances.
  */
-async function getNextVoucherNumber(
+export async function previewVoucherLedgerEffects(
+  tx: any,
+  input: CreateVoucherInput,
+): Promise<VoucherPreviewResult> {
+  const parsed = createVoucherSchema.parse(input);
+  const basePreview = previewVoucher(parsed);
+  const warnings: string[] = [];
+
+  // Check period lock
+  const locks = await tx
+    .select()
+    .from(schema.periodLock)
+    .where(eq(schema.periodLock.companyId, parsed.companyId));
+
+  for (const lock of locks) {
+    if (parsed.date <= lock.lockedUptoDate) {
+      warnings.push(
+        `Transaction date ${parsed.date} falls within locked period up to ${lock.lockedUptoDate}`,
+      );
+    }
+  }
+
+  const ledgerEffects: LedgerEffect[] = [];
+
+  for (const line of parsed.lines) {
+    const [acc] = await tx
+      .select()
+      .from(schema.account)
+      .where(
+        and(
+          eq(schema.account.id, line.accountId),
+          eq(schema.account.companyId, parsed.companyId),
+        ),
+      );
+
+    const [bal] = await tx
+      .select()
+      .from(schema.accountBalance)
+      .where(
+        and(
+          eq(schema.accountBalance.companyId, parsed.companyId),
+          eq(schema.accountBalance.accountId, line.accountId),
+        ),
+      );
+
+    const currentBal = bal ? new Decimal(bal.netBalance) : new Decimal(0);
+    const currentBalType = bal ? (bal.netBalanceType as "Dr" | "Cr") : "Dr";
+
+    // Signed current balance (Dr is positive, Cr is negative)
+    const signedCurrent =
+      currentBalType === "Dr" ? currentBal : currentBal.negated();
+    const debitDelta = new Decimal(line.debit);
+    const creditDelta = new Decimal(line.credit);
+    const netDelta = debitDelta.minus(creditDelta);
+    const projectedSigned = signedCurrent.plus(netDelta);
+
+    let projectedBalance = projectedSigned.abs().toFixed(2);
+    let projectedBalanceType: "Dr" | "Cr" = "Dr";
+    if (projectedSigned.isNegative()) {
+      projectedBalanceType = "Cr";
+    }
+
+    ledgerEffects.push({
+      accountId: line.accountId,
+      ledgerName: acc ? acc.name : line.ledgerName || line.accountId,
+      currentBalance: currentBal.toFixed(2),
+      currentBalanceType: currentBalType,
+      debitDelta: debitDelta.toFixed(2),
+      creditDelta: creditDelta.toFixed(2),
+      projectedBalance,
+      projectedBalanceType,
+      billAllocationsCount: line.billAllocations?.length ?? 0,
+    });
+  }
+
+  return {
+    ...basePreview,
+    ledgerEffects,
+    warnings,
+  };
+}
+
+/**
+ * Gapless sequence allocation per voucher series using row-level locking (FOR UPDATE).
+ * Guarantees zero duplicate voucher numbers and zero gaps under concurrent posting.
+ */
+export async function getNextVoucherNumber(
   tx: any,
   companyId: string,
   voucherType: string,
 ): Promise<string> {
+  // Serialize sequence generation per (companyId, voucherType) across all concurrent transactions
+  await tx.execute(
+    sql`SELECT pg_advisory_xact_lock(hashtext(${companyId} || ':' || ${voucherType}))`,
+  );
+
   const seqs = await tx
     .select()
     .from(schema.numberingSequence)
@@ -92,23 +303,25 @@ async function getNextVoucherNumber(
         eq(schema.numberingSequence.companyId, companyId),
         eq(schema.numberingSequence.voucherType, voucherType),
       ),
-    );
+    )
+    .for("update");
 
   const seq = seqs[0];
   let nextVal = 1;
   let prefix = voucherType.toUpperCase().slice(0, 3) + "-";
   let padding = 5;
+  let suffix: string | null = null;
 
   if (seq) {
     nextVal = seq.currentValue + 1;
     prefix = seq.prefix;
     padding = seq.padding;
+    suffix = seq.suffix;
     await tx
       .update(schema.numberingSequence)
       .set({ currentValue: nextVal, updatedAt: new Date() })
       .where(eq(schema.numberingSequence.id, seq.id));
   } else {
-    // Create sequence if not exists
     await tx.insert(schema.numberingSequence).values({
       companyId,
       voucherType,
@@ -119,7 +332,29 @@ async function getNextVoucherNumber(
   }
 
   const numStr = String(nextVal).padStart(padding, "0");
-  return `${prefix}${numStr}`;
+  return `${prefix}${numStr}${suffix || ""}`;
+}
+
+/**
+ * Validates that the transaction date is not within a locked period.
+ */
+async function assertNotPeriodLocked(
+  tx: any,
+  companyId: string,
+  date: string,
+) {
+  const locks = await tx
+    .select()
+    .from(schema.periodLock)
+    .where(eq(schema.periodLock.companyId, companyId));
+
+  for (const lock of locks) {
+    if (date <= lock.lockedUptoDate) {
+      throw new Error(
+        `Transaction date ${date} falls within locked period up to ${lock.lockedUptoDate}`,
+      );
+    }
+  }
 }
 
 /**
@@ -135,50 +370,112 @@ export async function createDraftVoucher(tx: any, input: CreateVoucherInput) {
     );
   }
 
-  // Check period lock
-  const locks = await tx
-    .select()
-    .from(schema.periodLock)
-    .where(eq(schema.periodLock.companyId, parsed.companyId));
-
-  for (const lock of locks) {
-    if (parsed.date <= lock.lockedUptoDate) {
-      throw new Error(
-        `Transaction date ${parsed.date} falls within locked period up to ${lock.lockedUptoDate}`,
-      );
-    }
-  }
-
-  const voucherNumber =
-    parsed.voucherNumber ||
-    (await getNextVoucherNumber(tx, parsed.companyId, parsed.voucherType));
+  await assertNotPeriodLocked(tx, parsed.companyId, parsed.date);
 
   const [newVoucher] = await tx
     .insert(schema.voucher)
     .values({
       companyId: parsed.companyId,
       voucherType: parsed.voucherType,
-      voucherNumber,
+      voucherNumber: parsed.voucherNumber || "DRAFT",
       date: parsed.date,
       narration: parsed.narration,
+      partyName: parsed.partyName,
+      partyGstin: parsed.partyGstin,
+      placeOfSupply: parsed.placeOfSupply,
+      effectiveDate: parsed.effectiveDate,
+      referenceNo: parsed.referenceNo,
+      referenceDate: parsed.referenceDate,
+      isInvoice: parsed.isInvoice ?? false,
+      isOptional: parsed.isOptional ?? false,
+      isPostDated: parsed.isPostDated ?? false,
+      totalAmount: preview.totalDebit,
       status: "draft",
       createdBy: parsed.userId,
     })
     .returning();
 
-  const lineValues = parsed.lines.map((line) => ({
-    companyId: parsed.companyId,
-    voucherId: newVoucher.id,
-    accountId: line.accountId,
-    debit: line.debit,
-    credit: line.credit,
-    narration: line.narration,
-  }));
+  const insertedLines: any[] = [];
+  for (const line of parsed.lines) {
+    const [insertedLine] = await tx
+      .insert(schema.voucherLine)
+      .values({
+        companyId: parsed.companyId,
+        voucherId: newVoucher.id,
+        accountId: line.accountId,
+        debit: line.debit,
+        credit: line.credit,
+        narration: line.narration,
+        ledgerName: line.ledgerName,
+        isParty: line.isParty ?? false,
+        costCentreName: line.costCentreName,
+      })
+      .returning();
 
-  const insertedLines = await tx
-    .insert(schema.voucherLine)
-    .values(lineValues)
-    .returning();
+    // Bill allocations
+    if (line.billAllocations && line.billAllocations.length > 0) {
+      for (const bill of line.billAllocations) {
+        await tx.insert(schema.billAllocation).values({
+          companyId: parsed.companyId,
+          voucherId: newVoucher.id,
+          voucherLineId: insertedLine.id,
+          accountId: line.accountId,
+          billType: bill.billType,
+          billName: bill.billName,
+          amount: bill.amount,
+          dueDate: bill.dueDate,
+          creditPeriodDays: bill.creditPeriodDays,
+        });
+      }
+    }
+
+    // Cost centre allocations
+    if (line.costCentreAllocations && line.costCentreAllocations.length > 0) {
+      for (const cc of line.costCentreAllocations) {
+        await tx.insert(schema.costCentreAllocation).values({
+          companyId: parsed.companyId,
+          voucherId: newVoucher.id,
+          voucherLineId: insertedLine.id,
+          costCentreId: cc.costCentreId,
+          costCentreName: cc.costCentreName,
+          amount: cc.amount,
+        });
+      }
+    }
+
+    insertedLines.push(insertedLine);
+  }
+
+  // Stock lines
+  const insertedStockLines: any[] = [];
+  if (parsed.stockLines && parsed.stockLines.length > 0) {
+    for (const stock of parsed.stockLines) {
+      const [insertedStock] = await tx
+        .insert(schema.voucherStockLine)
+        .values({
+          companyId: parsed.companyId,
+          voucherId: newVoucher.id,
+          stockItemId: stock.stockItemId,
+          stockItemName: stock.stockItemName,
+          godownId: stock.godownId,
+          godownName: stock.godownName,
+          batchName: stock.batchName,
+          serialNumber: stock.serialNumber,
+          quantity: stock.quantity,
+          billedQuantity: stock.billedQuantity || stock.quantity,
+          unitSymbol: stock.unitSymbol,
+          rate: stock.rate,
+          amount: stock.amount,
+          discount: stock.discount || "0.00",
+          hsnSac: stock.hsnSac,
+          gstRate: stock.gstRate,
+          isDeemedPositive: stock.isDeemedPositive,
+          narration: stock.narration,
+        })
+        .returning();
+      insertedStockLines.push(insertedStock);
+    }
+  }
 
   // Audit log
   await tx.insert(schema.auditLog).values({
@@ -187,14 +484,187 @@ export async function createDraftVoucher(tx: any, input: CreateVoucherInput) {
     action: "CREATE_VOUCHER_DRAFT",
     entityType: "voucher",
     entityId: newVoucher.id,
-    changes: { voucher: newVoucher, lines: insertedLines },
+    changes: {
+      voucher: newVoucher,
+      linesCount: insertedLines.length,
+      stockLinesCount: insertedStockLines.length,
+    },
   });
 
-  return { voucher: newVoucher, lines: insertedLines };
+  return {
+    voucher: newVoucher,
+    lines: insertedLines,
+    stockLines: insertedStockLines,
+  };
 }
 
 /**
- * Posts a draft voucher, updating account balance projections.
+ * Updates an existing draft voucher.
+ */
+export async function updateDraftVoucher(
+  tx: any,
+  voucherId: string,
+  input: CreateVoucherInput,
+) {
+  const parsed = createVoucherSchema.parse(input);
+  const preview = previewVoucher(parsed);
+
+  if (!preview.isBalanced) {
+    throw new Error(
+      `Voucher is not balanced. Total Debit: ${preview.totalDebit}, Total Credit: ${preview.totalCredit}`,
+    );
+  }
+
+  const [existing] = await tx
+    .select()
+    .from(schema.voucher)
+    .where(
+      and(
+        eq(schema.voucher.id, voucherId),
+        eq(schema.voucher.companyId, parsed.companyId),
+      ),
+    );
+
+  if (!existing) throw new Error("Voucher not found");
+  if (existing.status !== "draft")
+    throw new Error(`Cannot update voucher in status '${existing.status}'`);
+
+  await assertNotPeriodLocked(tx, parsed.companyId, parsed.date);
+
+  // Update voucher header
+  const [updatedVoucher] = await tx
+    .update(schema.voucher)
+    .set({
+      voucherType: parsed.voucherType,
+      date: parsed.date,
+      narration: parsed.narration,
+      partyName: parsed.partyName,
+      partyGstin: parsed.partyGstin,
+      placeOfSupply: parsed.placeOfSupply,
+      effectiveDate: parsed.effectiveDate,
+      referenceNo: parsed.referenceNo,
+      referenceDate: parsed.referenceDate,
+      isInvoice: parsed.isInvoice ?? false,
+      isOptional: parsed.isOptional ?? false,
+      isPostDated: parsed.isPostDated ?? false,
+      totalAmount: preview.totalDebit,
+      updatedAt: new Date(),
+    })
+    .where(eq(schema.voucher.id, voucherId))
+    .returning();
+
+  // Delete old lines & allocations cascade
+  await tx
+    .delete(schema.voucherLine)
+    .where(eq(schema.voucherLine.voucherId, voucherId));
+  await tx
+    .delete(schema.voucherStockLine)
+    .where(eq(schema.voucherStockLine.voucherId, voucherId));
+
+  // Insert new lines
+  const insertedLines: any[] = [];
+  for (const line of parsed.lines) {
+    const [insertedLine] = await tx
+      .insert(schema.voucherLine)
+      .values({
+        companyId: parsed.companyId,
+        voucherId: voucherId,
+        accountId: line.accountId,
+        debit: line.debit,
+        credit: line.credit,
+        narration: line.narration,
+        ledgerName: line.ledgerName,
+        isParty: line.isParty ?? false,
+        costCentreName: line.costCentreName,
+      })
+      .returning();
+
+    if (line.billAllocations && line.billAllocations.length > 0) {
+      for (const bill of line.billAllocations) {
+        await tx.insert(schema.billAllocation).values({
+          companyId: parsed.companyId,
+          voucherId: voucherId,
+          voucherLineId: insertedLine.id,
+          accountId: line.accountId,
+          billType: bill.billType,
+          billName: bill.billName,
+          amount: bill.amount,
+          dueDate: bill.dueDate,
+          creditPeriodDays: bill.creditPeriodDays,
+        });
+      }
+    }
+
+    if (line.costCentreAllocations && line.costCentreAllocations.length > 0) {
+      for (const cc of line.costCentreAllocations) {
+        await tx.insert(schema.costCentreAllocation).values({
+          companyId: parsed.companyId,
+          voucherId: voucherId,
+          voucherLineId: insertedLine.id,
+          costCentreId: cc.costCentreId,
+          costCentreName: cc.costCentreName,
+          amount: cc.amount,
+        });
+      }
+    }
+
+    insertedLines.push(insertedLine);
+  }
+
+  // Stock lines
+  const insertedStockLines: any[] = [];
+  if (parsed.stockLines && parsed.stockLines.length > 0) {
+    for (const stock of parsed.stockLines) {
+      const [insertedStock] = await tx
+        .insert(schema.voucherStockLine)
+        .values({
+          companyId: parsed.companyId,
+          voucherId: voucherId,
+          stockItemId: stock.stockItemId,
+          stockItemName: stock.stockItemName,
+          godownId: stock.godownId,
+          godownName: stock.godownName,
+          batchName: stock.batchName,
+          serialNumber: stock.serialNumber,
+          quantity: stock.quantity,
+          billedQuantity: stock.billedQuantity || stock.quantity,
+          unitSymbol: stock.unitSymbol,
+          rate: stock.rate,
+          amount: stock.amount,
+          discount: stock.discount || "0.00",
+          hsnSac: stock.hsnSac,
+          gstRate: stock.gstRate,
+          isDeemedPositive: stock.isDeemedPositive,
+          narration: stock.narration,
+        })
+        .returning();
+      insertedStockLines.push(insertedStock);
+    }
+  }
+
+  // Audit log
+  await tx.insert(schema.auditLog).values({
+    companyId: parsed.companyId,
+    userId: parsed.userId,
+    action: "UPDATE_VOUCHER_DRAFT",
+    entityType: "voucher",
+    entityId: voucherId,
+    changes: {
+      voucher: updatedVoucher,
+      linesCount: insertedLines.length,
+    },
+  });
+
+  return {
+    voucher: updatedVoucher,
+    lines: insertedLines,
+    stockLines: insertedStockLines,
+  };
+}
+
+/**
+ * Posts a draft voucher or creates and posts atomically.
+ * Updates account balances using exact Decimal calculations.
  */
 export async function postVoucher(
   tx: any,
@@ -220,6 +690,8 @@ export async function postVoucher(
     throw new Error(`Voucher is already ${v.status} and cannot be posted`);
   }
 
+  await assertNotPeriodLocked(tx, companyId, v.date);
+
   const lines = await tx
     .select()
     .from(schema.voucherLine)
@@ -233,77 +705,74 @@ export async function postVoucher(
     totalCredit = totalCredit.plus(new Decimal(line.credit));
   }
 
-  if (!totalDebit.equals(totalCredit)) {
-    throw new Error("Voucher lines are unbalanced at post time");
+  if (
+    v.voucherType !== "memorandum" &&
+    v.voucherType !== "stock_journal" &&
+    !totalDebit.equals(totalCredit)
+  ) {
+    throw new Error(
+      `Voucher lines are unbalanced at post time: Dr ${totalDebit.toFixed(2)} != Cr ${totalCredit.toFixed(2)}`,
+    );
   }
+
+  // Allocate gapless voucher number
+  const voucherNumber = await getNextVoucherNumber(tx, companyId, v.voucherType);
 
   // Update voucher status to posted
   const [updatedVoucher] = await tx
     .update(schema.voucher)
-    .set({ status: "posted", updatedAt: new Date() })
+    .set({
+      status: "posted",
+      voucherNumber,
+      totalAmount: totalDebit.toFixed(2),
+      updatedAt: new Date(),
+    })
     .where(eq(schema.voucher.id, voucherId))
     .returning();
 
-  // Update account balance projections
-  for (const line of lines) {
-    const debitDelta = new Decimal(line.debit);
-    const creditDelta = new Decimal(line.credit);
+  // If not optional and not post-dated, update account balance projections
+  if (!v.isOptional && !v.isPostDated && v.voucherType !== "memorandum") {
+    // Aggregate delta per account to handle compound entries cleanly
+    const accountDeltas = new Map<string, { debit: Decimal; credit: Decimal }>();
+    for (const line of lines) {
+      const cur = accountDeltas.get(line.accountId) || {
+        debit: new Decimal(0),
+        credit: new Decimal(0),
+      };
+      cur.debit = cur.debit.plus(line.debit);
+      cur.credit = cur.credit.plus(line.credit);
+      accountDeltas.set(line.accountId, cur);
+    }
 
-    const [existingBal] = await tx
-      .select()
-      .from(schema.accountBalance)
-      .where(
-        and(
-          eq(schema.accountBalance.companyId, companyId),
-          eq(schema.accountBalance.accountId, line.accountId),
-        ),
-      );
+    // Sort accounts deterministically by accountId to prevent deadlocks across concurrent transactions
+    const sortedAccountIds = Array.from(accountDeltas.keys()).sort();
 
-    if (existingBal) {
-      const newDebitTotal = new Decimal(existingBal.debitTotal).plus(
-        debitDelta,
-      );
-      const newCreditTotal = new Decimal(existingBal.creditTotal).plus(
-        creditDelta,
-      );
-      let net = newDebitTotal.minus(newCreditTotal);
-      let netType = "Dr";
-      if (net.isNegative()) {
-        netType = "Cr";
-        net = net.abs();
-      }
+    for (const accId of sortedAccountIds) {
+      const deltas = accountDeltas.get(accId)!;
+      const dStr = deltas.debit.toFixed(2);
+      const cStr = deltas.credit.toFixed(2);
 
-      await tx
-        .update(schema.accountBalance)
-        .set({
-          debitTotal: newDebitTotal.toFixed(2),
-          creditTotal: newCreditTotal.toFixed(2),
-          netBalance: net.toFixed(2),
-          netBalanceType: netType,
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(schema.accountBalance.companyId, companyId),
-            eq(schema.accountBalance.accountId, line.accountId),
-          ),
-        );
-    } else {
-      let net = debitDelta.minus(creditDelta);
-      let netType = "Dr";
-      if (net.isNegative()) {
-        netType = "Cr";
-        net = net.abs();
-      }
-
-      await tx.insert(schema.accountBalance).values({
-        companyId,
-        accountId: line.accountId,
-        debitTotal: debitDelta.toFixed(2),
-        creditTotal: creditDelta.toFixed(2),
-        netBalance: net.toFixed(2),
-        netBalanceType: netType,
-      });
+      await tx.execute(sql`
+        INSERT INTO account_balance (
+          company_id, account_id, debit_total, credit_total, net_balance, net_balance_type, updated_at
+        )
+        VALUES (
+          ${companyId}, ${accId}, ${dStr}::numeric, ${cStr}::numeric,
+          ABS(${dStr}::numeric - ${cStr}::numeric),
+          CASE WHEN ${dStr}::numeric >= ${cStr}::numeric THEN 'Dr' ELSE 'Cr' END,
+          NOW()
+        )
+        ON CONFLICT (company_id, account_id)
+        DO UPDATE SET
+          debit_total = account_balance.debit_total + EXCLUDED.debit_total,
+          credit_total = account_balance.credit_total + EXCLUDED.credit_total,
+          net_balance = ABS((account_balance.debit_total + EXCLUDED.debit_total) - (account_balance.credit_total + EXCLUDED.credit_total)),
+          net_balance_type = CASE
+            WHEN (account_balance.debit_total + EXCLUDED.debit_total) >= (account_balance.credit_total + EXCLUDED.credit_total) THEN 'Dr'
+            ELSE 'Cr'
+          END,
+          updated_at = NOW();
+      `);
     }
   }
 
@@ -314,10 +783,25 @@ export async function postVoucher(
     action: "POST_VOUCHER",
     entityType: "voucher",
     entityId: voucherId,
-    changes: { status: "posted" },
+    changes: {
+      status: "posted",
+      voucherNumber,
+      totalAmount: totalDebit.toFixed(2),
+    },
   });
 
   return updatedVoucher;
+}
+
+/**
+ * Direct post helper: creates and posts a voucher atomically in one call.
+ */
+export async function createAndPostVoucher(
+  tx: any,
+  input: CreateVoucherInput,
+) {
+  const { voucher } = await createDraftVoucher(tx, input);
+  return postVoucher(tx, input.companyId, input.userId, voucher.id);
 }
 
 /**
@@ -344,12 +828,14 @@ export async function reverseVoucher(
   if (v.status !== "posted")
     throw new Error("Only posted vouchers can be reversed");
 
+  await assertNotPeriodLocked(tx, companyId, v.date);
+
   const lines = await tx
     .select()
     .from(schema.voucherLine)
     .where(eq(schema.voucherLine.voucherId, voucherId));
 
-  // Create reversal voucher
+  // Create reversal voucher with gapless journal sequence
   const voucherNumber = await getNextVoucherNumber(tx, companyId, "journal");
   const today = new Date().toISOString().slice(0, 10);
 
@@ -364,6 +850,7 @@ export async function reverseVoucher(
       status: "posted",
       referenceId: v.id,
       createdBy: userId,
+      totalAmount: v.totalAmount,
     })
     .returning();
 
@@ -374,7 +861,8 @@ export async function reverseVoucher(
     accountId: line.accountId,
     debit: line.credit,
     credit: line.debit,
-    narration: `Reversal line for ${line.id}`,
+    narration: `Reversal line for voucher ${v.voucherNumber}`,
+    ledgerName: line.ledgerName,
   }));
 
   const revLines = await tx
@@ -388,50 +876,49 @@ export async function reverseVoucher(
     .set({ status: "reversed", updatedAt: new Date() })
     .where(eq(schema.voucher.id, voucherId));
 
-  // Update account balance projections for reversal
-  for (const line of revLines) {
-    const debitDelta = new Decimal(line.debit);
-    const creditDelta = new Decimal(line.credit);
+  // Update account balance projections for reversal if original affected balances
+  if (!v.isOptional && !v.isPostDated && v.voucherType !== "memorandum") {
+    // Aggregate delta per account to handle compound entries cleanly
+    const accountDeltas = new Map<string, { debit: Decimal; credit: Decimal }>();
+    for (const line of revLines) {
+      const cur = accountDeltas.get(line.accountId) || {
+        debit: new Decimal(0),
+        credit: new Decimal(0),
+      };
+      cur.debit = cur.debit.plus(line.debit);
+      cur.credit = cur.credit.plus(line.credit);
+      accountDeltas.set(line.accountId, cur);
+    }
 
-    const [existingBal] = await tx
-      .select()
-      .from(schema.accountBalance)
-      .where(
-        and(
-          eq(schema.accountBalance.companyId, companyId),
-          eq(schema.accountBalance.accountId, line.accountId),
-        ),
-      );
+    // Sort accounts deterministically by accountId to prevent deadlocks
+    const sortedAccountIds = Array.from(accountDeltas.keys()).sort();
 
-    if (existingBal) {
-      const newDebitTotal = new Decimal(existingBal.debitTotal).plus(
-        debitDelta,
-      );
-      const newCreditTotal = new Decimal(existingBal.creditTotal).plus(
-        creditDelta,
-      );
-      let net = newDebitTotal.minus(newCreditTotal);
-      let netType = "Dr";
-      if (net.isNegative()) {
-        netType = "Cr";
-        net = net.abs();
-      }
+    for (const accId of sortedAccountIds) {
+      const deltas = accountDeltas.get(accId)!;
+      const dStr = deltas.debit.toFixed(2);
+      const cStr = deltas.credit.toFixed(2);
 
-      await tx
-        .update(schema.accountBalance)
-        .set({
-          debitTotal: newDebitTotal.toFixed(2),
-          creditTotal: newCreditTotal.toFixed(2),
-          netBalance: net.toFixed(2),
-          netBalanceType: netType,
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(schema.accountBalance.companyId, companyId),
-            eq(schema.accountBalance.accountId, line.accountId),
-          ),
-        );
+      await tx.execute(sql`
+        INSERT INTO account_balance (
+          company_id, account_id, debit_total, credit_total, net_balance, net_balance_type, updated_at
+        )
+        VALUES (
+          ${companyId}, ${accId}, ${dStr}::numeric, ${cStr}::numeric,
+          ABS(${dStr}::numeric - ${cStr}::numeric),
+          CASE WHEN ${dStr}::numeric >= ${cStr}::numeric THEN 'Dr' ELSE 'Cr' END,
+          NOW()
+        )
+        ON CONFLICT (company_id, account_id)
+        DO UPDATE SET
+          debit_total = account_balance.debit_total + EXCLUDED.debit_total,
+          credit_total = account_balance.credit_total + EXCLUDED.credit_total,
+          net_balance = ABS((account_balance.debit_total + EXCLUDED.debit_total) - (account_balance.credit_total + EXCLUDED.credit_total)),
+          net_balance_type = CASE
+            WHEN (account_balance.debit_total + EXCLUDED.debit_total) >= (account_balance.credit_total + EXCLUDED.credit_total) THEN 'Dr'
+            ELSE 'Cr'
+          END,
+          updated_at = NOW();
+      `);
     }
   }
 
@@ -450,6 +937,171 @@ export async function reverseVoucher(
     reversalVoucher: revVoucher,
     lines: revLines,
   };
+}
+
+/**
+ * Amends a posted voucher by atomically reversing the old one and posting the amended one.
+ */
+export async function amendVoucher(
+  tx: any,
+  companyId: string,
+  userId: string,
+  voucherId: string,
+  input: CreateVoucherInput,
+) {
+  const [original] = await tx
+    .select()
+    .from(schema.voucher)
+    .where(
+      and(
+        eq(schema.voucher.id, voucherId),
+        eq(schema.voucher.companyId, companyId),
+      ),
+    );
+
+  if (!original) throw new Error("Voucher not found");
+
+  if (original.status === "draft") {
+    // If it's a draft, just update in place
+    return updateDraftVoucher(tx, voucherId, input);
+  }
+
+  if (original.status !== "posted") {
+    throw new Error(`Cannot amend a voucher in status '${original.status}'`);
+  }
+
+  // 1. Reverse the original
+  await reverseVoucher(
+    tx,
+    companyId,
+    userId,
+    voucherId,
+    `Reversal for amendment of ${original.voucherNumber}`,
+  );
+
+  // 2. Mark original status as amended
+  await tx
+    .update(schema.voucher)
+    .set({ status: "amended", updatedAt: new Date() })
+    .where(eq(schema.voucher.id, voucherId));
+
+  // 3. Create and post the new amended voucher with referenceId linking to original
+  const draftInput: CreateVoucherInput = {
+    ...input,
+    companyId,
+    userId,
+  };
+  const { voucher: newDraft } = await createDraftVoucher(tx, draftInput);
+
+  await tx
+    .update(schema.voucher)
+    .set({ referenceId: original.id })
+    .where(eq(schema.voucher.id, newDraft.id));
+
+  const postedAmended = await postVoucher(tx, companyId, userId, newDraft.id);
+
+  // Audit log
+  await tx.insert(schema.auditLog).values({
+    companyId,
+    userId,
+    action: "AMEND_VOUCHER",
+    entityType: "voucher",
+    entityId: original.id,
+    changes: {
+      originalVoucherId: original.id,
+      amendedVoucherId: postedAmended.id,
+    },
+  });
+
+  return postedAmended;
+}
+
+/**
+ * Transforms Single-Entry Mode input into balanced Double-Entry lines.
+ * Single-entry mode:
+ * - Payment: Header account (Bank/Cash) is credited; particular lines are debited.
+ * - Receipt: Header account (Bank/Cash) is debited; particular lines are credited.
+ * - Contra (Deposit): Header bank is debited; cash line is credited.
+ * - Contra (Withdrawal): Header cash is debited; bank line is credited.
+ */
+export function fromSingleEntry(
+  headerAccountId: string,
+  voucherType: VoucherType,
+  particulars: Array<{
+    accountId: string;
+    amount: string;
+    narration?: string | null;
+    billAllocations?: BillAllocationInput[];
+    costCentreAllocations?: CostCentreAllocationInput[];
+  }>,
+): VoucherLineInput[] {
+  let totalAmount = new Decimal(0);
+  const lines: VoucherLineInput[] = [];
+
+  for (const p of particulars) {
+    const amt = new Decimal(p.amount);
+    totalAmount = totalAmount.plus(amt);
+
+    if (voucherType === "payment") {
+      lines.push({
+        accountId: p.accountId,
+        debit: amt.toFixed(2),
+        credit: "0.00",
+        narration: p.narration,
+        billAllocations: p.billAllocations,
+        costCentreAllocations: p.costCentreAllocations,
+      });
+    } else if (voucherType === "receipt") {
+      lines.push({
+        accountId: p.accountId,
+        debit: "0.00",
+        credit: amt.toFixed(2),
+        narration: p.narration,
+        billAllocations: p.billAllocations,
+        costCentreAllocations: p.costCentreAllocations,
+      });
+    } else if (voucherType === "contra") {
+      lines.push({
+        accountId: p.accountId,
+        debit: "0.00",
+        credit: amt.toFixed(2),
+        narration: p.narration,
+      });
+    } else {
+      lines.push({
+        accountId: p.accountId,
+        debit: amt.toFixed(2),
+        credit: "0.00",
+        narration: p.narration,
+      });
+    }
+  }
+
+  // Header line
+  if (voucherType === "payment") {
+    lines.unshift({
+      accountId: headerAccountId,
+      debit: "0.00",
+      credit: totalAmount.toFixed(2),
+      narration: "Header payment account",
+    });
+  } else if (voucherType === "receipt") {
+    lines.unshift({
+      accountId: headerAccountId,
+      debit: totalAmount.toFixed(2),
+      credit: "0.00",
+      narration: "Header receipt account",
+    });
+  } else if (voucherType === "contra") {
+    lines.unshift({
+      accountId: headerAccountId,
+      debit: totalAmount.toFixed(2),
+      credit: "0.00",
+      narration: "Header contra account",
+    });
+  }
+
+  return lines;
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 

@@ -1,0 +1,511 @@
+import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import Decimal from "decimal.js";
+import { createSql, schema, withTenantTx } from "@indisoftpro/db";
+import {
+  VOUCHER_TYPES,
+  previewVoucher,
+  previewVoucherLedgerEffects,
+  createDraftVoucher,
+  updateDraftVoucher,
+  postVoucher,
+  reverseVoucher,
+  amendVoucher,
+  getNextVoucherNumber,
+  fromSingleEntry,
+  type CreateVoucherInput,
+} from "../index";
+
+const sql = createSql();
+
+describe("Voucher Entry & Kernel Accounting (P6)", () => {
+  let testCompanyId: string;
+  let testUserId: string;
+  let cashAccountId: string;
+  let bankAccountId: string;
+  let salesAccountId: string;
+  let customerAccountId: string;
+  let supplierAccountId: string;
+  let stockItemId: string;
+  let godownId: string;
+
+  beforeAll(async () => {
+    testUserId = "user_p6_tester";
+    // 1. Create a test company
+    const [c] = await sql`
+      INSERT INTO company (legal_name, owner_user_id, books_begin_date, created_at, updated_at)
+      VALUES ('P6 Voucher Test Co Ltd', ${testUserId}, '2026-04-01', NOW(), NOW())
+      RETURNING id
+    `;
+    testCompanyId = c.id;
+
+    // 2. Create primary account group
+    const [grpAssets] = await sql`
+      INSERT INTO account_group (company_id, name, nature, is_predefined)
+      VALUES (${testCompanyId}, 'Current Assets', 'asset', true)
+      RETURNING id
+    `;
+    const [grpLiab] = await sql`
+      INSERT INTO account_group (company_id, name, nature, is_predefined)
+      VALUES (${testCompanyId}, 'Current Liabilities', 'liability', true)
+      RETURNING id
+    `;
+    const [grpIncome] = await sql`
+      INSERT INTO account_group (company_id, name, nature, is_predefined)
+      VALUES (${testCompanyId}, 'Sales Accounts', 'income', true)
+      RETURNING id
+    `;
+
+    // 3. Create ledgers
+    const [cash] = await sql`
+      INSERT INTO account (company_id, account_group_id, name, is_system, opening_balance, opening_balance_type)
+      VALUES (${testCompanyId}, ${grpAssets.id}, 'Cash', true, '10000.00', 'Dr')
+      RETURNING id
+    `;
+    cashAccountId = cash.id;
+
+    // Seed cash balance
+    await sql`
+      INSERT INTO account_balance (company_id, account_id, debit_total, credit_total, net_balance, net_balance_type)
+      VALUES (${testCompanyId}, ${cashAccountId}, '10000.00', '0.00', '10000.00', 'Dr')
+    `;
+
+    const [bank] = await sql`
+      INSERT INTO account (company_id, account_group_id, name, is_system, opening_balance, opening_balance_type)
+      VALUES (${testCompanyId}, ${grpAssets.id}, 'HDFC Bank', false, '50000.00', 'Dr')
+      RETURNING id
+    `;
+    bankAccountId = bank.id;
+
+    await sql`
+      INSERT INTO account_balance (company_id, account_id, debit_total, credit_total, net_balance, net_balance_type)
+      VALUES (${testCompanyId}, ${bankAccountId}, '50000.00', '0.00', '50000.00', 'Dr')
+    `;
+
+    const [sales] = await sql`
+      INSERT INTO account (company_id, account_group_id, name, is_system, opening_balance, opening_balance_type)
+      VALUES (${testCompanyId}, ${grpIncome.id}, 'Sales Local', false, '0.00', 'Cr')
+      RETURNING id
+    `;
+    salesAccountId = sales.id;
+
+    const [cust] = await sql`
+      INSERT INTO account (company_id, account_group_id, name, is_party, party_type, opening_balance, opening_balance_type)
+      VALUES (${testCompanyId}, ${grpAssets.id}, 'Alpha Enterprises', true, 'debtor', '0.00', 'Dr')
+      RETURNING id
+    `;
+    customerAccountId = cust.id;
+
+    const [supp] = await sql`
+      INSERT INTO account (company_id, account_group_id, name, is_party, party_type, opening_balance, opening_balance_type)
+      VALUES (${testCompanyId}, ${grpLiab.id}, 'Beta Supplies', true, 'creditor', '0.00', 'Cr')
+      RETURNING id
+    `;
+    supplierAccountId = supp.id;
+
+    // 4. Create Godown & Stock Item
+    const [gd] = await sql`
+      INSERT INTO godown (company_id, name)
+      VALUES (${testCompanyId}, 'Main Warehouse')
+      RETURNING id
+    `;
+    godownId = gd.id;
+
+    const [it] = await sql`
+      INSERT INTO stock_item (company_id, name, base_unit, hsn_sac)
+      VALUES (${testCompanyId}, 'Industrial Widget A', 'Nos', '84713010')
+      RETURNING id
+    `;
+    stockItemId = it.id;
+  });
+
+  afterAll(async () => {
+    if (testCompanyId) {
+      await sql`DELETE FROM company WHERE id = ${testCompanyId}`;
+    }
+  });
+
+  it("supports all 12 voucher types in schema", () => {
+    expect(VOUCHER_TYPES).toHaveLength(12);
+    expect(VOUCHER_TYPES).toContain("sales");
+    expect(VOUCHER_TYPES).toContain("purchase");
+    expect(VOUCHER_TYPES).toContain("receipt");
+    expect(VOUCHER_TYPES).toContain("payment");
+    expect(VOUCHER_TYPES).toContain("journal");
+    expect(VOUCHER_TYPES).toContain("contra");
+    expect(VOUCHER_TYPES).toContain("credit_note");
+    expect(VOUCHER_TYPES).toContain("debit_note");
+    expect(VOUCHER_TYPES).toContain("delivery_note");
+    expect(VOUCHER_TYPES).toContain("receipt_note");
+    expect(VOUCHER_TYPES).toContain("stock_journal");
+    expect(VOUCHER_TYPES).toContain("memorandum");
+  });
+
+  it("converts single-entry payment and receipt to balanced double-entry lines", () => {
+    // Payment single entry
+    const paymentLines = fromSingleEntry(bankAccountId, "payment", [
+      { accountId: supplierAccountId, amount: "4500.00", narration: "Invoice payment" },
+    ]);
+    expect(paymentLines).toHaveLength(2);
+    expect(paymentLines[0].accountId).toBe(bankAccountId);
+    expect(paymentLines[0].credit).toBe("4500.00");
+    expect(paymentLines[0].debit).toBe("0.00");
+    expect(paymentLines[1].accountId).toBe(supplierAccountId);
+    expect(paymentLines[1].debit).toBe("4500.00");
+    expect(paymentLines[1].credit).toBe("0.00");
+
+    const prev = previewVoucher({
+      companyId: testCompanyId,
+      userId: testUserId,
+      voucherType: "payment",
+      date: "2026-05-10",
+      lines: paymentLines,
+    });
+    expect(prev.isBalanced).toBe(true);
+    expect(prev.totalDebit).toBe("4500.00");
+    expect(prev.totalCredit).toBe("4500.00");
+  });
+
+  it("previews ledger effects before posting (showing current and projected balances)", async () => {
+    const input: CreateVoucherInput = {
+      companyId: testCompanyId,
+      userId: testUserId,
+      voucherType: "sales",
+      date: "2026-05-15",
+      lines: [
+        {
+          accountId: customerAccountId,
+          debit: "15000.00",
+          credit: "0.00",
+          ledgerName: "Alpha Enterprises",
+        },
+        {
+          accountId: salesAccountId,
+          debit: "0.00",
+          credit: "15000.00",
+          ledgerName: "Sales Local",
+        },
+      ],
+    };
+
+    const preview = await withTenantTx(sql, testCompanyId, testUserId, async (tx) => {
+      return previewVoucherLedgerEffects(tx, input);
+    });
+
+    expect(preview.isBalanced).toBe(true);
+    expect(preview.ledgerEffects).toHaveLength(2);
+
+    const custEffect = preview.ledgerEffects!.find((e) => e.accountId === customerAccountId)!;
+    expect(custEffect.currentBalance).toBe("0.00");
+    expect(custEffect.currentBalanceType).toBe("Dr");
+    expect(custEffect.debitDelta).toBe("15000.00");
+    expect(custEffect.projectedBalance).toBe("15000.00");
+    expect(custEffect.projectedBalanceType).toBe("Dr");
+
+    const salesEffect = preview.ledgerEffects!.find((e) => e.accountId === salesAccountId)!;
+    expect(salesEffect.creditDelta).toBe("15000.00");
+    expect(salesEffect.projectedBalance).toBe("15000.00");
+    expect(salesEffect.projectedBalanceType).toBe("Cr");
+  });
+
+  it("creates, saves draft, updates draft, and posts voucher with bill allocations and stock lines", async () => {
+    const draftInput: CreateVoucherInput = {
+      companyId: testCompanyId,
+      userId: testUserId,
+      voucherType: "sales",
+      date: "2026-05-20",
+      narration: "Sale of widgets with New Ref bill allocation",
+      lines: [
+        {
+          accountId: customerAccountId,
+          debit: "12000.00",
+          credit: "0.00",
+          billAllocations: [
+            {
+              billType: "new_ref",
+              billName: "INV-2026-001",
+              amount: "12000.00",
+              dueDate: "2026-06-20",
+              creditPeriodDays: 30,
+            },
+          ],
+        },
+        {
+          accountId: salesAccountId,
+          debit: "0.00",
+          credit: "12000.00",
+        },
+      ],
+      stockLines: [
+        {
+          stockItemId,
+          stockItemName: "Industrial Widget A",
+          godownId,
+          godownName: "Main Warehouse",
+          batchName: "BATCH-2026-05",
+          serialNumber: "SN-98765",
+          quantity: "10.0000",
+          rate: "1200.00",
+          amount: "12000.00",
+        },
+      ],
+    };
+
+    // 1. Create draft
+    const draftResult = await withTenantTx(sql, testCompanyId, testUserId, async (tx) => {
+      return createDraftVoucher(tx, draftInput);
+    });
+
+    expect(draftResult.voucher.status).toBe("draft");
+    expect(draftResult.voucher.voucherNumber).toBe("DRAFT");
+    expect(draftResult.lines).toHaveLength(2);
+    expect(draftResult.stockLines).toHaveLength(1);
+
+    // 2. Update draft (amend amount before posting)
+    draftInput.lines[0].debit = "14000.00";
+    draftInput.lines[0].billAllocations![0].amount = "14000.00";
+    draftInput.lines[1].credit = "14000.00";
+    draftInput.stockLines![0].quantity = "10.0000";
+    draftInput.stockLines![0].rate = "1400.00";
+    draftInput.stockLines![0].amount = "14000.00";
+
+    const updatedDraft = await withTenantTx(sql, testCompanyId, testUserId, async (tx) => {
+      return updateDraftVoucher(tx, draftResult.voucher.id, draftInput);
+    });
+    expect(updatedDraft.voucher.status).toBe("draft");
+    expect(updatedDraft.voucher.totalAmount).toBe("14000.00");
+
+    // 3. Post voucher
+    const posted = await withTenantTx(sql, testCompanyId, testUserId, async (tx) => {
+      return postVoucher(tx, testCompanyId, testUserId, draftResult.voucher.id);
+    });
+
+    expect(posted.status).toBe("posted");
+    expect(posted.voucherNumber).toMatch(/^SAL-\d{5}$/);
+    expect(posted.totalAmount).toBe("14000.00");
+
+    // 4. Verify account balance projections updated
+    const [custBal] = await sql`
+      SELECT net_balance, net_balance_type, debit_total, credit_total
+      FROM account_balance
+      WHERE company_id = ${testCompanyId} AND account_id = ${customerAccountId}
+    `;
+    expect(custBal.net_balance).toBe("14000.00");
+    expect(custBal.net_balance_type).toBe("Dr");
+    expect(custBal.debit_total).toBe("14000.00");
+
+    const [salesBal] = await sql`
+      SELECT net_balance, net_balance_type, credit_total
+      FROM account_balance
+      WHERE company_id = ${testCompanyId} AND account_id = ${salesAccountId}
+    `;
+    expect(salesBal.net_balance).toBe("14000.00");
+    expect(salesBal.net_balance_type).toBe("Cr");
+  });
+
+  it("enforces concurrent gapless numbering without duplicates or gaps", async () => {
+    // Run 10 concurrent postings for 'payment' voucher type simultaneously
+    const count = 10;
+    const postPromises = Array.from({ length: count }, async (_, i) => {
+      return withTenantTx(sql, testCompanyId, testUserId, async (tx) => {
+        const input: CreateVoucherInput = {
+          companyId: testCompanyId,
+          userId: testUserId,
+          voucherType: "payment",
+          date: "2026-05-25",
+          narration: `Concurrent payment ${i + 1}`,
+          lines: [
+            { accountId: supplierAccountId, debit: "100.00", credit: "0.00" },
+            { accountId: cashAccountId, debit: "0.00", credit: "100.00" },
+          ],
+        };
+        const { voucher } = await createDraftVoucher(tx, input);
+        return postVoucher(tx, testCompanyId, testUserId, voucher.id);
+      });
+    });
+
+    const results = await Promise.all(postPromises);
+    const voucherNumbers = results.map((r) => r.voucherNumber).sort();
+
+    // Check all unique
+    const uniqueNumbers = new Set(voucherNumbers);
+    expect(uniqueNumbers.size).toBe(count);
+
+    // Check strictly gapless: PAY-00001, PAY-00002, ..., PAY-00010
+    for (let i = 0; i < count; i++) {
+      const expected = `PAY-${String(i + 1).padStart(5, "0")}`;
+      expect(voucherNumbers[i]).toBe(expected);
+    }
+  });
+
+  it("enforces period lock on voucher creation and posting", async () => {
+    // Set a period lock up to 2026-05-01
+    await sql`
+      INSERT INTO period_lock (company_id, locked_upto_date)
+      VALUES (${testCompanyId}, '2026-05-01')
+    `;
+
+    // Attempt backdated voucher on 2026-04-15 <= 2026-05-01
+    const backdatedInput: CreateVoucherInput = {
+      companyId: testCompanyId,
+      userId: testUserId,
+      voucherType: "journal",
+      date: "2026-04-15",
+      lines: [
+        { accountId: cashAccountId, debit: "500.00", credit: "0.00" },
+        { accountId: bankAccountId, debit: "0.00", credit: "500.00" },
+      ],
+    };
+
+    await expect(
+      withTenantTx(sql, testCompanyId, testUserId, async (tx) => {
+        return createDraftVoucher(tx, backdatedInput);
+      }),
+    ).rejects.toThrow(/locked period/);
+
+    // Clean up period lock
+    await sql`DELETE FROM period_lock WHERE company_id = ${testCompanyId}`;
+  });
+
+  it("reverses a posted voucher cleanly, swapping debits/credits and adjusting balances", async () => {
+    // 1. Post a payment of 2000 from Bank to Supplier
+    const input: CreateVoucherInput = {
+      companyId: testCompanyId,
+      userId: testUserId,
+      voucherType: "payment",
+      date: "2026-06-01",
+      lines: [
+        { accountId: supplierAccountId, debit: "2000.00", credit: "0.00" },
+        { accountId: bankAccountId, debit: "0.00", credit: "2000.00" },
+      ],
+    };
+
+    const posted = await withTenantTx(sql, testCompanyId, testUserId, async (tx) => {
+      const { voucher } = await createDraftVoucher(tx, input);
+      return postVoucher(tx, testCompanyId, testUserId, voucher.id);
+    });
+
+    const [balBeforeRev] = await sql`
+      SELECT net_balance FROM account_balance
+      WHERE company_id = ${testCompanyId} AND account_id = ${bankAccountId}
+    `;
+    // Initial was 50000 Dr, after 2000 Cr -> 48000 Dr
+    expect(balBeforeRev.net_balance).toBe("48000.00");
+
+    // 2. Reverse voucher
+    const revResult = await withTenantTx(sql, testCompanyId, testUserId, async (tx) => {
+      return reverseVoucher(tx, testCompanyId, testUserId, posted.id, "Payment cancelled by vendor request");
+    });
+
+    expect(revResult.reversalVoucher.status).toBe("posted");
+    expect(revResult.reversalVoucher.referenceId).toBe(posted.id);
+
+    // 3. Verify original voucher status is 'reversed'
+    const [origAfterRev] = await sql`
+      SELECT status FROM voucher WHERE id = ${posted.id}
+    `;
+    expect(origAfterRev.status).toBe("reversed");
+
+    // 4. Verify balance is restored: 48000 Dr + 2000 Dr = 50000 Dr
+    const [balAfterRev] = await sql`
+      SELECT net_balance, net_balance_type FROM account_balance
+      WHERE company_id = ${testCompanyId} AND account_id = ${bankAccountId}
+    `;
+    expect(balAfterRev.net_balance).toBe("50000.00");
+    expect(balAfterRev.net_balance_type).toBe("Dr");
+  });
+
+  it("amends a posted voucher by atomically reversing original and posting amended entry", async () => {
+    // 1. Post original voucher of 3000
+    const input: CreateVoucherInput = {
+      companyId: testCompanyId,
+      userId: testUserId,
+      voucherType: "sales",
+      date: "2026-06-10",
+      lines: [
+        { accountId: customerAccountId, debit: "3000.00", credit: "0.00" },
+        { accountId: salesAccountId, debit: "0.00", credit: "3000.00" },
+      ],
+    };
+
+    const originalPosted = await withTenantTx(sql, testCompanyId, testUserId, async (tx) => {
+      const { voucher } = await createDraftVoucher(tx, input);
+      return postVoucher(tx, testCompanyId, testUserId, voucher.id);
+    });
+
+    // 2. Amend to 3500
+    const amendedInput: CreateVoucherInput = {
+      ...input,
+      date: "2026-06-10",
+      lines: [
+        { accountId: customerAccountId, debit: "3500.00", credit: "0.00" },
+        { accountId: salesAccountId, debit: "0.00", credit: "3500.00" },
+      ],
+    };
+
+    const amendedVoucher = await withTenantTx(sql, testCompanyId, testUserId, async (tx) => {
+      return amendVoucher(tx, testCompanyId, testUserId, originalPosted.id, amendedInput);
+    });
+
+    expect(amendedVoucher.status).toBe("posted");
+    expect(amendedVoucher.totalAmount).toBe("3500.00");
+
+    // Original must be marked 'amended'
+    const [orig] = await sql`SELECT status FROM voucher WHERE id = ${originalPosted.id}`;
+    expect(orig.status).toBe("amended");
+  });
+
+  it("optional vouchers and post-dated vouchers do not affect ledger balances", async () => {
+    const [cashBefore] = await sql`
+      SELECT net_balance FROM account_balance
+      WHERE company_id = ${testCompanyId} AND account_id = ${cashAccountId}
+    `;
+
+    // 1. Optional voucher
+    await withTenantTx(sql, testCompanyId, testUserId, async (tx) => {
+      const input: CreateVoucherInput = {
+        companyId: testCompanyId,
+        userId: testUserId,
+        voucherType: "payment",
+        date: "2026-06-15",
+        isOptional: true,
+        lines: [
+          { accountId: supplierAccountId, debit: "7000.00", credit: "0.00" },
+          { accountId: cashAccountId, debit: "0.00", credit: "7000.00" },
+        ],
+      };
+      const { voucher } = await createDraftVoucher(tx, input);
+      return postVoucher(tx, testCompanyId, testUserId, voucher.id);
+    });
+
+    // Balance must be unchanged
+    const [cashAfterOptional] = await sql`
+      SELECT net_balance FROM account_balance
+      WHERE company_id = ${testCompanyId} AND account_id = ${cashAccountId}
+    `;
+    expect(cashAfterOptional.net_balance).toBe(cashBefore.net_balance);
+
+    // 2. Post-dated voucher
+    await withTenantTx(sql, testCompanyId, testUserId, async (tx) => {
+      const input: CreateVoucherInput = {
+        companyId: testCompanyId,
+        userId: testUserId,
+        voucherType: "payment",
+        date: "2026-06-20",
+        effectiveDate: "2026-10-01",
+        isPostDated: true,
+        lines: [
+          { accountId: supplierAccountId, debit: "8000.00", credit: "0.00" },
+          { accountId: cashAccountId, debit: "0.00", credit: "8000.00" },
+        ],
+      };
+      const { voucher } = await createDraftVoucher(tx, input);
+      return postVoucher(tx, testCompanyId, testUserId, voucher.id);
+    });
+
+    const [cashAfterPostDated] = await sql`
+      SELECT net_balance FROM account_balance
+      WHERE company_id = ${testCompanyId} AND account_id = ${cashAccountId}
+    `;
+    expect(cashAfterPostDated.net_balance).toBe(cashBefore.net_balance);
+  });
+});

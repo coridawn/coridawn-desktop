@@ -43,6 +43,7 @@ Pinned versions and sources (accessed 27 Oct 2026):
   - 28 predefined groups and their primary/subgroup parent: https://help.tallysolutions.com/ledgers-and-groups-in-tallyprime/
   - Voucher types: https://help.tallysolutions.com/voucher-types-tally/
   - Cost centre allocation: https://help.tallysolutions.com/cost-centre-or-profit-centre-tally/
+  - TallyPrime Official Shortcut Keys (F4 Contra, F5 Payment, F6 Receipt, F7 Journal, F8 Sales, F9 Purchase, Alt+F8 Delivery Note, Alt+F9 Receipt Note, Alt+F6/Ctrl+F8 Credit Note, Alt+F5/Ctrl+F9 Debit Note, Alt+F7 Stock Journal, Ctrl+F10 Memos, Ctrl+H Change Mode, Ctrl+L Optional, Ctrl+T Post-Dated, Ctrl+A Accept/Save; accessed 29 Oct 2026): https://help.tallysolutions.com/tally-prime/shortcut-keys-tally-prime/
 - No new XML library was added: `packages/kernel/src/migration/xml.ts` is a purpose-built parser for Tally's
   well-formed export dialect (elements, attributes, CDATA, entity refs, self-closing tags) with its own tests. The Go
   bridge uses the standard library `encoding/xml`.
