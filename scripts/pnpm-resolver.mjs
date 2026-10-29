@@ -51,10 +51,14 @@ function resolveExports(exportsField, subPath) {
 
   if (typeof target === "string") return target;
   if (target.import) {
-    return typeof target.import === "string" ? target.import : target.import.default;
+    return typeof target.import === "string"
+      ? target.import
+      : target.import.default;
   }
   if (target.require) {
-    return typeof target.require === "string" ? target.require : target.require.default;
+    return typeof target.require === "string"
+      ? target.require
+      : target.require.default;
   }
   if (target.default) return target.default;
   return null;
@@ -72,8 +76,12 @@ Module._resolveFilename = function (request, parent, isMain, options) {
     const pkgJsonPath = path.join(pkgDir, "package.json");
     if (fs.existsSync(pkgJsonPath)) {
       const pkgJson = JSON.parse(fs.readFileSync(pkgJsonPath, "utf-8"));
-      const entry = pkgJson.main || pkgJson.exports?.["."]?.require || "index.js";
-      return path.resolve(pkgDir, typeof entry === "string" ? entry : "index.js");
+      const entry =
+        pkgJson.main || pkgJson.exports?.["."]?.require || "index.js";
+      return path.resolve(
+        pkgDir,
+        typeof entry === "string" ? entry : "index.js",
+      );
     }
     return pkgDir;
   }
@@ -98,6 +106,41 @@ Module._resolveFilename = function (request, parent, isMain, options) {
 };
 
 export async function resolve(specifier, context, nextResolve) {
+  // Check if specifier is a file URL or path traversing a node_modules junction
+  let normalizedPath = specifier;
+  if (normalizedPath.startsWith("file:///")) {
+    try {
+      normalizedPath = decodeURIComponent(new URL(specifier).pathname);
+      if (/^\/[a-zA-Z]:/.test(normalizedPath)) {
+        normalizedPath = normalizedPath.slice(1);
+      }
+    } catch {}
+  }
+  const idx = Math.max(
+    normalizedPath.lastIndexOf("node_modules/"),
+    normalizedPath.lastIndexOf("node_modules\\"),
+  );
+  if (idx !== -1 && !normalizedPath.includes(".pnpm")) {
+    const afterNm = normalizedPath
+      .slice(idx + "node_modules/".length)
+      .replace(/\\/g, "/");
+    const parts = afterNm.split("/");
+    let pkgName = parts[0];
+    let sub = parts.slice(1).join("/");
+    if (afterNm.startsWith("@") && parts.length > 1) {
+      pkgName = `${parts[0]}/${parts[1]}`;
+      sub = parts.slice(2).join("/");
+    }
+    const baseDir = findPnpmPackage(pkgName);
+    if (baseDir) {
+      const canonicalFile = path.resolve(baseDir, sub);
+      return {
+        url: pathToFileURL(canonicalFile).href,
+        shortCircuit: true,
+      };
+    }
+  }
+
   if (WORKSPACE_MAP[specifier]) {
     return {
       url: pathToFileURL(WORKSPACE_MAP[specifier]).href,
@@ -110,9 +153,10 @@ export async function resolve(specifier, context, nextResolve) {
       const sub = specifier.slice(prefix.length + 1);
       const pkgDir = path.dirname(target);
       const candidate = path.join(pkgDir, sub);
-      const resolved = candidate.endsWith(".ts") || candidate.endsWith(".js")
-        ? candidate
-        : candidate + ".ts";
+      const resolved =
+        candidate.endsWith(".ts") || candidate.endsWith(".js")
+          ? candidate
+          : candidate + ".ts";
       return {
         url: pathToFileURL(resolved).href,
         shortCircuit: true,

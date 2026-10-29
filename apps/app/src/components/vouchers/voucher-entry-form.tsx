@@ -1,0 +1,804 @@
+"use client";
+
+import React, { useState, useEffect, useCallback, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { appUrl, safeRedirect } from "@indisoftpro/config/urls";
+import Decimal from "decimal.js";
+import {
+  type VoucherType,
+  type CreateVoucherInput,
+  type VoucherLineInput,
+  type VoucherStockLineInput,
+  type BillAllocationInput,
+  type VoucherPreviewResult,
+  fromSingleEntry,
+} from "@indisoftpro/kernel";
+import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Input } from "@indisoftpro/ui/components/ui/input";
+import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import {
+  CheckIcon,
+  PlusIcon,
+  XIcon,
+  ClockIcon,
+  CalendarIcon,
+  AlertTriangleIcon,
+} from "@indisoftpro/ui/components/ui/icons";
+import { KeyboardShortcutsBar } from "./keyboard-shortcuts-bar";
+import { BillAllocationModal } from "./bill-allocation-modal";
+import { InventoryLinesTable } from "./inventory-lines-table";
+import { VoucherPreviewModal } from "./voucher-preview-modal";
+import {
+  previewVoucherEffectsAction,
+  createDraftVoucherAction,
+  updateDraftVoucherAction,
+  postVoucherAction,
+} from "@/app/(shell)/vouchers/actions";
+
+interface AccountOption {
+  id: string;
+  name: string;
+  isParty: boolean;
+  partyType: string | null;
+  balance: string;
+  balanceType: string;
+}
+
+interface VoucherEntryFormProps {
+  initialVoucher?: any;
+  accounts: AccountOption[];
+  stockItems?: any[];
+  godowns?: any[];
+}
+
+const INVENTORY_VOUCHER_TYPES = new Set<VoucherType>([
+  "sales",
+  "purchase",
+  "credit_note",
+  "debit_note",
+  "delivery_note",
+  "receipt_note",
+  "stock_journal",
+]);
+
+export function VoucherEntryForm({
+  initialVoucher,
+  accounts,
+  stockItems = [],
+  godowns = [],
+}: VoucherEntryFormProps) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+
+  // Core state
+  const [voucherType, setVoucherType] = useState<VoucherType>(
+    initialVoucher?.voucher?.voucherType || "sales",
+  );
+  const [date, setDate] = useState<string>(
+    initialVoucher?.voucher?.date || new Date().toISOString().slice(0, 10),
+  );
+  const [narration, setNarration] = useState<string>(
+    initialVoucher?.voucher?.narration || "",
+  );
+  const [referenceNo, setReferenceNo] = useState<string>(
+    initialVoucher?.voucher?.referenceNo || "",
+  );
+  const [isOptional, setIsOptional] = useState<boolean>(
+    initialVoucher?.voucher?.isOptional || false,
+  );
+  const [isPostDated, setIsPostDated] = useState<boolean>(
+    initialVoucher?.voucher?.isPostDated || false,
+  );
+  const [effectiveDate, setEffectiveDate] = useState<string>(
+    initialVoucher?.voucher?.effectiveDate || "",
+  );
+
+  // Single-entry mode toggle
+  const [isSingleEntry, setIsSingleEntry] = useState<boolean>(false);
+  const [sourceAccountId, setSourceAccountId] = useState<string>(
+    accounts[0]?.id || "",
+  );
+
+  // Double-entry lines
+  const [lines, setLines] = useState<VoucherLineInput[]>(() => {
+    if (initialVoucher?.lines && initialVoucher.lines.length > 0) {
+      return initialVoucher.lines.map((l: any) => ({
+        accountId: l.accountId,
+        debit: l.debit || "0.00",
+        credit: l.credit || "0.00",
+        narration: l.narration || "",
+        ledgerName: l.ledgerName || "",
+        billAllocations: initialVoucher.billAllocations?.filter(
+          (b: any) => b.voucherLineId === l.id,
+        ),
+      }));
+    }
+    return [
+      {
+        accountId: accounts[0]?.id || "",
+        debit: "0.00",
+        credit: "0.00",
+        ledgerName: accounts[0]?.name || "",
+      },
+      {
+        accountId: accounts[1]?.id || "",
+        debit: "0.00",
+        credit: "0.00",
+        ledgerName: accounts[1]?.name || "",
+      },
+    ];
+  });
+
+  // Stock lines
+  const [stockLines, setStockLines] = useState<VoucherStockLineInput[]>(
+    initialVoucher?.stockLines || [],
+  );
+
+  // Bill allocation modal state
+  const [activeBillLineIdx, setActiveBillLineIdx] = useState<number | null>(
+    null,
+  );
+
+  // Preview modal state
+  const [previewData, setPreviewData] = useState<VoucherPreviewResult | null>(
+    null,
+  );
+  const [previewOpen, setPreviewOpen] = useState<boolean>(false);
+
+  // Feedback & Draft persistence
+  const [feedback, setFeedback] = useState<{
+    type: "success" | "error" | "info";
+    msg: string;
+  } | null>(null);
+  const [lastAutosave, setLastAutosave] = useState<string | null>(null);
+  const [draftId, setDraftId] = useState<string | null>(
+    initialVoucher?.voucher?.status === "draft"
+      ? initialVoucher.voucher.id
+      : null,
+  );
+
+  // Compute live balancing totals
+  let totalDebit = new Decimal(0);
+  let totalCredit = new Decimal(0);
+  for (const l of lines) {
+    try {
+      totalDebit = totalDebit.plus(new Decimal(l.debit || 0));
+      totalCredit = totalCredit.plus(new Decimal(l.credit || 0));
+    } catch {
+      // ignore parse errors
+    }
+  }
+  const difference = totalDebit.minus(totalCredit).abs();
+  const isBalanced =
+    voucherType === "memorandum" ||
+    voucherType === "stock_journal" ||
+    (totalDebit.greaterThan(0) && totalDebit.equals(totalCredit));
+
+  // Build current payload
+  const buildPayload = useCallback((): Omit<
+    CreateVoucherInput,
+    "companyId" | "userId"
+  > => {
+    let finalLines = lines;
+    if (isSingleEntry) {
+      // Transform single-entry lines to balanced double-entry lines
+      const seLines = lines.map((l) => ({
+        accountId: l.accountId,
+        amount: Number(l.debit) > 0 ? l.debit : l.credit,
+        narration: l.narration,
+        billAllocations: l.billAllocations,
+      }));
+      finalLines = fromSingleEntry(sourceAccountId, voucherType, seLines);
+    }
+
+    return {
+      voucherType,
+      date,
+      narration: narration.trim() || undefined,
+      referenceNo: referenceNo.trim() || undefined,
+      isOptional,
+      isPostDated,
+      effectiveDate: isPostDated ? effectiveDate || date : undefined,
+      lines: finalLines,
+      stockLines: INVENTORY_VOUCHER_TYPES.has(voucherType)
+        ? stockLines
+        : undefined,
+    };
+  }, [
+    lines,
+    isSingleEntry,
+    sourceAccountId,
+    voucherType,
+    date,
+    narration,
+    referenceNo,
+    isOptional,
+    isPostDated,
+    effectiveDate,
+    stockLines,
+  ]);
+
+  // Autosave to LocalStorage
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try {
+        const payload = buildPayload();
+        localStorage.setItem(
+          `draft:voucher:${voucherType}`,
+          JSON.stringify(payload),
+        );
+        setLastAutosave(new Date().toLocaleTimeString());
+      } catch {
+        // quota exceeded or SSR
+      }
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [buildPayload, voucherType]);
+
+  // Global Keyboard Navigation (Tally muscle-memory)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Do not trigger if inside input typing Alt/Ctrl shortcuts
+      if (e.key === "F4") {
+        e.preventDefault();
+        setVoucherType("contra");
+      } else if (e.key === "F5") {
+        e.preventDefault();
+        setVoucherType("payment");
+      } else if (e.key === "F6") {
+        e.preventDefault();
+        setVoucherType("receipt");
+      } else if (e.key === "F7") {
+        e.preventDefault();
+        setVoucherType("journal");
+      } else if (e.key === "F8") {
+        e.preventDefault();
+        setVoucherType("sales");
+      } else if (e.key === "F9") {
+        e.preventDefault();
+        setVoucherType("purchase");
+      } else if (e.ctrlKey && e.key.toLowerCase() === "h") {
+        e.preventDefault();
+        setIsSingleEntry((prev) => !prev);
+      } else if (e.ctrlKey && e.key.toLowerCase() === "l") {
+        e.preventDefault();
+        setIsOptional((prev) => !prev);
+      } else if (e.ctrlKey && e.key.toLowerCase() === "t") {
+        e.preventDefault();
+        setIsPostDated((prev) => !prev);
+      } else if (
+        (e.ctrlKey && e.key === "Enter") ||
+        (e.altKey && e.key.toLowerCase() === "a")
+      ) {
+        e.preventDefault();
+        handleTriggerPreview();
+      } else if (e.ctrlKey && e.key.toLowerCase() === "p") {
+        e.preventDefault();
+        handleTriggerPreview();
+      } else if (e.ctrlKey && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        handleSaveDraft();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  });
+
+  // Action: Add line
+  const addLine = () => {
+    setLines([
+      ...lines,
+      {
+        accountId: accounts[0]?.id || "",
+        debit: "0.00",
+        credit: "0.00",
+        ledgerName: accounts[0]?.name || "",
+      },
+    ]);
+  };
+
+  // Action: Remove line
+  const removeLine = (index: number) => {
+    if (lines.length <= 2) return;
+    setLines(lines.filter((_, i) => i !== index));
+  };
+
+  // Action: Update line
+  const updateLine = (
+    index: number,
+    field: keyof VoucherLineInput,
+    value: any,
+  ) => {
+    const updated = [...lines];
+    const line = { ...updated[index], [field]: value };
+
+    if (field === "accountId") {
+      const acc = accounts.find((a) => a.id === value);
+      if (acc) {
+        line.ledgerName = acc.name;
+        line.isParty = acc.isParty;
+      }
+    }
+
+    updated[index] = line;
+    setLines(updated);
+  };
+
+  // Action: Trigger preview
+  const handleTriggerPreview = async () => {
+    setFeedback(null);
+    const payload = buildPayload();
+
+    startTransition(async () => {
+      const res = await previewVoucherEffectsAction(payload);
+      if (!res.ok) {
+        setFeedback({ type: "error", msg: res.error });
+        return;
+      }
+      setPreviewData(res.data);
+      setPreviewOpen(true);
+    });
+  };
+
+  // Action: Save Draft
+  const handleSaveDraft = async () => {
+    setFeedback(null);
+    const payload = buildPayload();
+
+    startTransition(async () => {
+      if (draftId) {
+        const res = await updateDraftVoucherAction(draftId, payload);
+        if (!res.ok) {
+          setFeedback({ type: "error", msg: res.error });
+          return;
+        }
+        setFeedback({ type: "success", msg: "Draft updated successfully." });
+      } else {
+        const res = await createDraftVoucherAction(payload);
+        if (!res.ok) {
+          setFeedback({ type: "error", msg: res.error });
+          return;
+        }
+        setDraftId(res.data.voucher.id);
+        setFeedback({ type: "success", msg: "Saved as Draft voucher." });
+      }
+    });
+  };
+
+  // Action: Confirm & Post Voucher
+  const handleConfirmPost = async () => {
+    const payload = buildPayload();
+
+    startTransition(async () => {
+      let vId = draftId;
+      if (!vId) {
+        const createRes = await createDraftVoucherAction(payload);
+        if (!createRes.ok) {
+          setFeedback({ type: "error", msg: createRes.error });
+          setPreviewOpen(false);
+          return;
+        }
+        vId = createRes.data.voucher.id;
+      } else {
+        await updateDraftVoucherAction(vId, payload);
+      }
+
+      const postRes = await postVoucherAction(vId!);
+      if (!postRes.ok) {
+        setFeedback({ type: "error", msg: postRes.error });
+        setPreviewOpen(false);
+        return;
+      }
+
+      // Clear local storage draft
+      localStorage.removeItem(`draft:voucher:${voucherType}`);
+      setPreviewOpen(false);
+
+      // Redirect to voucher register
+      router.push(
+        safeRedirect(
+          appUrl(`/vouchers?posted=${postRes.data.voucherNumber}`),
+          "/vouchers",
+        ),
+      );
+    });
+  };
+
+  return (
+    <div className="flex flex-col min-h-[calc(100vh-8rem)]">
+      {/* Top Banner / Type Selector */}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b bg-card p-4">
+        <div className="flex items-center gap-3">
+          <span className="text-xs uppercase font-bold tracking-wider text-muted-foreground">
+            Voucher Entry
+          </span>
+          <select
+            value={voucherType}
+            onChange={(e) => setVoucherType(e.target.value as VoucherType)}
+            className="rounded-lg border bg-background px-3 py-1.5 text-sm font-semibold capitalize shadow-xs focus:ring-2 focus:ring-primary"
+          >
+            <option value="sales">Sales (F8)</option>
+            <option value="purchase">Purchase (F9)</option>
+            <option value="payment">Payment (F5)</option>
+            <option value="receipt">Receipt (F6)</option>
+            <option value="contra">Contra (F4)</option>
+            <option value="journal">Journal (F7)</option>
+            <option value="credit_note">Credit Note</option>
+            <option value="debit_note">Debit Note</option>
+            <option value="delivery_note">Delivery Note</option>
+            <option value="receipt_note">Receipt Note</option>
+            <option value="stock_journal">Stock Journal</option>
+            <option value="memorandum">Memorandum</option>
+          </select>
+
+          {isOptional && (
+            <Badge
+              variant="outline"
+              className="bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20"
+            >
+              Optional Voucher
+            </Badge>
+          )}
+
+          {isPostDated && (
+            <Badge
+              variant="outline"
+              className="bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20"
+            >
+              Post-Dated
+            </Badge>
+          )}
+        </div>
+
+        <div className="flex items-center gap-3">
+          {lastAutosave && (
+            <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+              <ClockIcon className="size-3" /> Autosaved {lastAutosave}
+            </span>
+          )}
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleSaveDraft}
+            disabled={isPending}
+            className="text-xs"
+          >
+            Save Draft (Ctrl+S)
+          </Button>
+
+          <Button
+            type="button"
+            size="sm"
+            onClick={handleTriggerPreview}
+            disabled={
+              isPending || (!isBalanced && voucherType !== "memorandum")
+            }
+            className="text-xs gap-1.5"
+          >
+            <CheckIcon className="size-4" />
+            <span>Preview & Post (Alt+A)</span>
+          </Button>
+        </div>
+      </div>
+
+      {feedback && (
+        <div
+          className={`p-3 text-xs border-b flex items-center gap-2 ${
+            feedback.type === "error"
+              ? "bg-destructive/10 text-destructive border-destructive/20"
+              : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20"
+          }`}
+        >
+          {feedback.type === "error" ? (
+            <AlertTriangleIcon className="size-4 shrink-0" />
+          ) : (
+            <CheckIcon className="size-4 shrink-0" />
+          )}
+          <span>{feedback.msg}</span>
+        </div>
+      )}
+
+      {/* Main Form Fields */}
+      <div className="flex-1 p-6 space-y-6 max-w-6xl mx-auto w-full">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 p-4 rounded-lg border bg-card/60">
+          <div>
+            <label className="text-xs font-medium text-muted-foreground block mb-1">
+              Date (dd/mm/yyyy)
+            </label>
+            <Input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className="h-8 text-xs font-mono"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-medium text-muted-foreground block mb-1">
+              Ref / Supplier Invoice No.
+            </label>
+            <Input
+              value={referenceNo}
+              onChange={(e) => setReferenceNo(e.target.value)}
+              placeholder="e.g. INV-908"
+              className="h-8 text-xs"
+            />
+          </div>
+
+          {isSingleEntry && (
+            <div>
+              <label className="text-xs font-medium text-muted-foreground block mb-1">
+                Account (Bank / Cash)
+              </label>
+              <select
+                value={sourceAccountId}
+                onChange={(e) => setSourceAccountId(e.target.value)}
+                className="w-full h-8 rounded border bg-background px-2.5 text-xs font-medium"
+              >
+                {accounts.map((acc) => (
+                  <option key={acc.id} value={acc.id}>
+                    {acc.name} (₹{acc.balance} {acc.balanceType})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {isPostDated && (
+            <div>
+              <label className="text-xs font-medium text-muted-foreground block mb-1">
+                Effective Date
+              </label>
+              <Input
+                type="date"
+                value={effectiveDate}
+                onChange={(e) => setEffectiveDate(e.target.value)}
+                className="h-8 text-xs font-mono"
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Double-Entry Ledger Lines Grid */}
+        <div className="rounded-lg border bg-card overflow-hidden shadow-xs">
+          <div className="p-3 bg-muted/40 border-b flex items-center justify-between">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground">
+              Accounting Particulars (Double-Entry)
+            </h3>
+            <span className="text-xs text-muted-foreground">
+              Press Tab or Enter to navigate rows
+            </span>
+          </div>
+
+          <table className="w-full text-xs border-collapse">
+            <thead>
+              <tr className="border-b text-muted-foreground bg-muted/20 text-left">
+                <th className="py-2.5 px-3 font-medium w-20">Dr / Cr</th>
+                <th className="py-2.5 px-3 font-medium">
+                  Particulars (Ledger Account)
+                </th>
+                <th className="py-2.5 px-3 font-medium w-36 text-right">
+                  Debit (₹)
+                </th>
+                <th className="py-2.5 px-3 font-medium w-36 text-right">
+                  Credit (₹)
+                </th>
+                <th className="py-2.5 px-3 font-medium w-48">
+                  Line Narration / Bill Allocation
+                </th>
+                <th className="py-2.5 px-2 w-8"></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {lines.map((line, idx) => {
+                const isDebit =
+                  Number(line.debit) > 0 || Number(line.credit) === 0;
+                const hasBills =
+                  line.billAllocations && line.billAllocations.length > 0;
+                return (
+                  <tr key={idx} className="hover:bg-muted/30 transition-colors">
+                    <td className="py-2 px-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (Number(line.debit) > 0) {
+                            updateLine(idx, "credit", line.debit);
+                            updateLine(idx, "debit", "0.00");
+                          } else {
+                            updateLine(idx, "debit", line.credit || "0.00");
+                            updateLine(idx, "credit", "0.00");
+                          }
+                        }}
+                        className={`px-2 py-0.5 rounded text-xs font-bold font-mono ${
+                          Number(line.debit) > 0
+                            ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                            : "bg-blue-500/10 text-blue-700 dark:text-blue-400"
+                        }`}
+                      >
+                        {Number(line.debit) > 0 ? "Dr" : "Cr"}
+                      </button>
+                    </td>
+
+                    <td className="py-2 px-3">
+                      <select
+                        value={line.accountId}
+                        onChange={(e) =>
+                          updateLine(idx, "accountId", e.target.value)
+                        }
+                        className="w-full rounded border bg-background px-2.5 py-1 text-xs font-medium"
+                      >
+                        {accounts.map((acc) => (
+                          <option key={acc.id} value={acc.id}>
+                            {acc.name} — (Bal: ₹{acc.balance} {acc.balanceType})
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+
+                    <td className="py-2 px-3">
+                      <Input
+                        type="number"
+                        step="0.01"
+                        value={line.debit}
+                        onChange={(e) =>
+                          updateLine(idx, "debit", e.target.value)
+                        }
+                        placeholder="0.00"
+                        className="h-7 text-xs text-right font-mono"
+                      />
+                    </td>
+
+                    <td className="py-2 px-3">
+                      <Input
+                        type="number"
+                        step="0.01"
+                        value={line.credit}
+                        onChange={(e) =>
+                          updateLine(idx, "credit", e.target.value)
+                        }
+                        placeholder="0.00"
+                        className="h-7 text-xs text-right font-mono"
+                      />
+                    </td>
+
+                    <td className="py-2 px-3 flex items-center gap-2">
+                      <Input
+                        value={line.narration || ""}
+                        onChange={(e) =>
+                          updateLine(idx, "narration", e.target.value)
+                        }
+                        placeholder="Narration"
+                        className="h-7 text-xs flex-1"
+                      />
+                      <Button
+                        type="button"
+                        variant={hasBills ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => setActiveBillLineIdx(idx)}
+                        className="h-7 text-[11px] px-2 shrink-0"
+                      >
+                        {hasBills
+                          ? `Bills (${line.billAllocations?.length})`
+                          : "Bills"}
+                      </Button>
+                    </td>
+
+                    <td className="py-2 px-2 text-center">
+                      {lines.length > 2 && (
+                        <button
+                          type="button"
+                          onClick={() => removeLine(idx)}
+                          className="text-muted-foreground hover:text-destructive p-1 rounded"
+                        >
+                          <XIcon className="size-3.5" />
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+            <tfoot className="bg-muted/40 border-t font-semibold">
+              <tr>
+                <td colSpan={2} className="py-2.5 px-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={addLine}
+                    className="h-7 text-xs gap-1"
+                  >
+                    <PlusIcon className="size-3.5" />
+                    <span>Add Ledger Line</span>
+                  </Button>
+                </td>
+                <td className="py-2.5 px-3 text-right font-mono text-emerald-600 dark:text-emerald-400">
+                  ₹{totalDebit.toFixed(2)}
+                </td>
+                <td className="py-2.5 px-3 text-right font-mono text-blue-600 dark:text-blue-400">
+                  ₹{totalCredit.toFixed(2)}
+                </td>
+                <td colSpan={2} className="py-2.5 px-3 text-right">
+                  {isBalanced ? (
+                    <span className="inline-flex items-center gap-1 text-emerald-600 font-medium">
+                      <CheckIcon className="size-3.5" /> Balanced
+                    </span>
+                  ) : (
+                    <span className="text-destructive font-medium">
+                      Difference: ₹{difference.toFixed(2)}
+                    </span>
+                  )}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        {/* Inventory Lines Table (if applicable) */}
+        {INVENTORY_VOUCHER_TYPES.has(voucherType) && (
+          <InventoryLinesTable
+            lines={stockLines}
+            onChange={setStockLines}
+            stockItems={stockItems}
+            godowns={godowns}
+          />
+        )}
+
+        {/* Overall Narration Field */}
+        <div className="rounded-lg border bg-card p-4 space-y-2">
+          <label className="text-xs font-semibold text-foreground uppercase tracking-wider block">
+            Voucher Narration
+          </label>
+          <Input
+            value={narration}
+            onChange={(e) => setNarration(e.target.value)}
+            placeholder="Detailed description of the transaction..."
+            className="text-xs"
+          />
+        </div>
+      </div>
+
+      {/* Bill Allocation Modal */}
+      {activeBillLineIdx !== null && (
+        <BillAllocationModal
+          open={activeBillLineIdx !== null}
+          onOpenChange={(open) => !open && setActiveBillLineIdx(null)}
+          ledgerName={lines[activeBillLineIdx]?.ledgerName || "Party Ledger"}
+          expectedAmount={
+            Number(lines[activeBillLineIdx]?.debit) > 0
+              ? lines[activeBillLineIdx]?.debit || "0.00"
+              : lines[activeBillLineIdx]?.credit || "0.00"
+          }
+          allocations={lines[activeBillLineIdx]?.billAllocations || []}
+          onSave={(allocs) => {
+            if (activeBillLineIdx !== null) {
+              updateLine(activeBillLineIdx, "billAllocations", allocs);
+            }
+          }}
+        />
+      )}
+
+      {/* Ledger Preview Modal */}
+      <VoucherPreviewModal
+        open={previewOpen}
+        onOpenChange={setPreviewOpen}
+        preview={previewData}
+        voucherType={voucherType}
+        voucherDate={date}
+        onConfirmPost={handleConfirmPost}
+        isPosting={isPending}
+      />
+
+      {/* Bottom Sticky Keyboard Shortcuts Bar */}
+      <KeyboardShortcutsBar
+        currentType={voucherType}
+        onSelectType={setVoucherType}
+        isSingleEntry={isSingleEntry}
+        onToggleMode={() => setIsSingleEntry((prev) => !prev)}
+      />
+    </div>
+  );
+}

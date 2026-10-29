@@ -1,1 +1,5 @@
-{ "extends": "@indisoftpro/config/tsconfig/library.json", "include": ["src"] }
+{
+  "extends": "@indisoftpro/config/tsconfig/library.json",
+  "include": ["src"],
+  "exclude": ["node_modules", "**/__tests__/**", "**/*.test.ts"]
+}

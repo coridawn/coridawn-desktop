@@ -1,0 +1,493 @@
+"use server";
+
+import { headers } from "next/headers";
+import { and, eq, desc, gte, lte, sql } from "drizzle-orm";
+import { auth } from "@indisoftpro/auth";
+import { createSql, schema, withTenantTx } from "@indisoftpro/db";
+import {
+  createDraftVoucher,
+  updateDraftVoucher,
+  postVoucher,
+  reverseVoucher,
+  amendVoucher,
+  previewVoucherLedgerEffects,
+  createVoucherSchema,
+  type CreateVoucherInput,
+  type VoucherType,
+} from "@indisoftpro/kernel";
+
+const dbSql = createSql();
+
+export type ServerActionResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; error: string; code: string; details?: unknown };
+
+interface TenantContext {
+  userId: string;
+  companyId: string;
+  role: string;
+}
+
+/**
+ * Resolves session, active tenant company, and validates membership and permissions.
+ */
+async function getTenantContext(
+  requireWrite = false,
+): Promise<
+  { ok: true; ctx: TenantContext } | { ok: false; error: string; code: string }
+> {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session?.user?.id) {
+    return {
+      ok: false,
+      error: "Please sign in to proceed",
+      code: "UNAUTHORIZED",
+    };
+  }
+
+  const userId = session.user.id;
+  const activeCompanyId = session.session?.activeCompanyId;
+
+  if (!activeCompanyId) {
+    return {
+      ok: false,
+      error:
+        "No active company selected. Please select a company from the menu.",
+      code: "NO_ACTIVE_COMPANY",
+    };
+  }
+
+  // Validate active membership and role
+  const [membership] = await dbSql`
+    SELECT role, is_active
+    FROM membership
+    WHERE company_id = ${activeCompanyId} AND user_id = ${userId}
+    LIMIT 1
+  `;
+
+  if (!membership || !membership.is_active) {
+    return {
+      ok: false,
+      error: "You do not have active membership in this company.",
+      code: "FORBIDDEN",
+    };
+  }
+
+  const role = membership.role;
+  if (requireWrite && role === "viewer") {
+    return {
+      ok: false,
+      error: "View-only role cannot record or modify vouchers.",
+      code: "PERMISSION_DENIED",
+    };
+  }
+
+  return { ok: true, ctx: { userId, companyId: activeCompanyId, role } };
+}
+
+/**
+ * Lists vouchers with optional filters for type, status, and date range.
+ */
+export async function getVouchersAction(params?: {
+  voucherType?: string;
+  status?: string;
+  fromDate?: string;
+  toDate?: string;
+  page?: number;
+  pageSize?: number;
+}): Promise<ServerActionResult<{ vouchers: any[]; totalCount: number }>> {
+  const authRes = await getTenantContext(false);
+  if (!authRes.ok)
+    return { ok: false, error: authRes.error, code: authRes.code };
+  const { companyId, userId } = authRes.ctx;
+
+  const page = Math.max(1, params?.page || 1);
+  const pageSize = Math.min(100, Math.max(1, params?.pageSize || 25));
+  const offset = (page - 1) * pageSize;
+
+  try {
+    const res = await withTenantTx(dbSql, companyId, userId, async (tx) => {
+      const conditions = [eq(schema.voucher.companyId, companyId)];
+
+      if (params?.voucherType && params.voucherType !== "all") {
+        conditions.push(eq(schema.voucher.voucherType, params.voucherType));
+      }
+      if (params?.status && params.status !== "all") {
+        conditions.push(eq(schema.voucher.status, params.status));
+      }
+      if (params?.fromDate) {
+        conditions.push(gte(schema.voucher.date, params.fromDate));
+      }
+      if (params?.toDate) {
+        conditions.push(lte(schema.voucher.date, params.toDate));
+      }
+
+      const whereClause = and(...conditions);
+
+      const vouchers = await tx
+        .select()
+        .from(schema.voucher)
+        .where(whereClause)
+        .orderBy(desc(schema.voucher.date), desc(schema.voucher.createdAt))
+        .limit(pageSize)
+        .offset(offset);
+
+      const [countRow] = await tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(schema.voucher)
+        .where(whereClause);
+
+      return {
+        vouchers,
+        totalCount: countRow?.count ?? 0,
+      };
+    });
+
+    return { ok: true, data: res };
+  } catch (err: any) {
+    return {
+      ok: false,
+      error: err.message || "Failed to fetch vouchers",
+      code: "QUERY_FAILED",
+    };
+  }
+}
+
+/**
+ * Fetches a single voucher by ID including all lines, stock lines, and bill allocations.
+ */
+export async function getVoucherByIdAction(
+  voucherId: string,
+): Promise<
+  ServerActionResult<{
+    voucher: any;
+    lines: any[];
+    stockLines: any[];
+    billAllocations: any[];
+  }>
+> {
+  const authRes = await getTenantContext(false);
+  if (!authRes.ok)
+    return { ok: false, error: authRes.error, code: authRes.code };
+  const { companyId, userId } = authRes.ctx;
+
+  try {
+    const data = await withTenantTx(dbSql, companyId, userId, async (tx) => {
+      const [v] = await tx
+        .select()
+        .from(schema.voucher)
+        .where(
+          and(
+            eq(schema.voucher.id, voucherId),
+            eq(schema.voucher.companyId, companyId),
+          ),
+        );
+
+      if (!v) {
+        throw new Error("Voucher not found");
+      }
+
+      const lines = await tx
+        .select()
+        .from(schema.voucherLine)
+        .where(eq(schema.voucherLine.voucherId, voucherId));
+
+      const stockLines = await tx
+        .select()
+        .from(schema.voucherStockLine)
+        .where(eq(schema.voucherStockLine.voucherId, voucherId));
+
+      const billAllocations = await tx
+        .select()
+        .from(schema.billAllocation)
+        .where(eq(schema.billAllocation.voucherId, voucherId));
+
+      return { voucher: v, lines, stockLines, billAllocations };
+    });
+
+    return { ok: true, data };
+  } catch (err: any) {
+    return {
+      ok: false,
+      error: err.message || "Failed to load voucher details",
+      code: "NOT_FOUND",
+    };
+  }
+}
+
+/**
+ * Fetches active accounts for ledger autocomplete with their current balances.
+ */
+export async function getAccountsForVoucherAction(): Promise<
+  ServerActionResult<
+    Array<{
+      id: string;
+      name: string;
+      isParty: boolean;
+      partyType: string | null;
+      balance: string;
+      balanceType: string;
+    }>
+  >
+> {
+  const authRes = await getTenantContext(false);
+  if (!authRes.ok)
+    return { ok: false, error: authRes.error, code: authRes.code };
+  const { companyId, userId } = authRes.ctx;
+
+  try {
+    const rows = await withTenantTx(dbSql, companyId, userId, async (tx) => {
+      const accounts = await tx
+        .select({
+          id: schema.account.id,
+          name: schema.account.name,
+          isParty: schema.account.isParty,
+          partyType: schema.account.partyType,
+          balance: sql<string>`coalesce(${schema.accountBalance.netBalance}, '0.00')`,
+          balanceType: sql<string>`coalesce(${schema.accountBalance.netBalanceType}, 'Dr')`,
+        })
+        .from(schema.account)
+        .leftJoin(
+          schema.accountBalance,
+          and(
+            eq(schema.accountBalance.accountId, schema.account.id),
+            eq(schema.accountBalance.companyId, companyId),
+          ),
+        )
+        .where(eq(schema.account.companyId, companyId))
+        .orderBy(schema.account.name);
+
+      return accounts;
+    });
+
+    return { ok: true, data: rows };
+  } catch (err: any) {
+    return {
+      ok: false,
+      error: err.message || "Failed to fetch accounts",
+      code: "ACCOUNTS_LOAD_FAILED",
+    };
+  }
+}
+
+/**
+ * Fetches godowns and stock items for inventory lines.
+ */
+export async function getInventoryMastersAction(): Promise<
+  ServerActionResult<{ stockItems: any[]; godowns: any[] }>
+> {
+  const authRes = await getTenantContext(false);
+  if (!authRes.ok)
+    return { ok: false, error: authRes.error, code: authRes.code };
+  const { companyId, userId } = authRes.ctx;
+
+  try {
+    const data = await withTenantTx(dbSql, companyId, userId, async (tx) => {
+      const items = await tx
+        .select({
+          id: schema.stockItem.id,
+          name: schema.stockItem.name,
+          baseUnit: schema.stockItem.baseUnit,
+          hsnSac: schema.stockItem.hsnSac,
+        })
+        .from(schema.stockItem)
+        .where(eq(schema.stockItem.companyId, companyId));
+
+      const godowns = await tx
+        .select({
+          id: schema.godown.id,
+          name: schema.godown.name,
+        })
+        .from(schema.godown)
+        .where(eq(schema.godown.companyId, companyId));
+
+      return { stockItems: items, godowns };
+    });
+
+    return { ok: true, data };
+  } catch (err: any) {
+    return {
+      ok: false,
+      error: err.message || "Failed to load inventory masters",
+      code: "INVENTORY_LOAD_FAILED",
+    };
+  }
+}
+
+/**
+ * Previews the ledger effect and period lock warnings before posting.
+ */
+export async function previewVoucherEffectsAction(
+  input: Omit<CreateVoucherInput, "companyId" | "userId">,
+): Promise<ServerActionResult<any>> {
+  const authRes = await getTenantContext(false);
+  if (!authRes.ok)
+    return { ok: false, error: authRes.error, code: authRes.code };
+  const { companyId, userId } = authRes.ctx;
+
+  try {
+    const preview = await withTenantTx(dbSql, companyId, userId, async (tx) => {
+      return previewVoucherLedgerEffects(tx, {
+        ...input,
+        companyId,
+        userId,
+      });
+    });
+
+    return { ok: true, data: preview };
+  } catch (err: any) {
+    return {
+      ok: false,
+      error: err.message || "Preview calculation failed",
+      code: "PREVIEW_FAILED",
+    };
+  }
+}
+
+/**
+ * Creates an autosaved or manual draft voucher.
+ */
+export async function createDraftVoucherAction(
+  input: Omit<CreateVoucherInput, "companyId" | "userId">,
+): Promise<ServerActionResult<any>> {
+  const authRes = await getTenantContext(true);
+  if (!authRes.ok)
+    return { ok: false, error: authRes.error, code: authRes.code };
+  const { companyId, userId } = authRes.ctx;
+
+  try {
+    const result = await withTenantTx(dbSql, companyId, userId, async (tx) => {
+      return createDraftVoucher(tx, {
+        ...input,
+        companyId,
+        userId,
+      });
+    });
+
+    return { ok: true, data: result };
+  } catch (err: any) {
+    return {
+      ok: false,
+      error: err.message || "Failed to create draft voucher",
+      code: "CREATE_DRAFT_FAILED",
+    };
+  }
+}
+
+/**
+ * Updates an existing draft voucher.
+ */
+export async function updateDraftVoucherAction(
+  voucherId: string,
+  input: Omit<CreateVoucherInput, "companyId" | "userId">,
+): Promise<ServerActionResult<any>> {
+  const authRes = await getTenantContext(true);
+  if (!authRes.ok)
+    return { ok: false, error: authRes.error, code: authRes.code };
+  const { companyId, userId } = authRes.ctx;
+
+  try {
+    const result = await withTenantTx(dbSql, companyId, userId, async (tx) => {
+      return updateDraftVoucher(tx, voucherId, {
+        ...input,
+        companyId,
+        userId,
+      });
+    });
+
+    return { ok: true, data: result };
+  } catch (err: any) {
+    return {
+      ok: false,
+      error: err.message || "Failed to update draft voucher",
+      code: "UPDATE_DRAFT_FAILED",
+    };
+  }
+}
+
+/**
+ * Posts a draft voucher or directly posts a balanced entry through the kernel.
+ */
+export async function postVoucherAction(
+  voucherId: string,
+): Promise<ServerActionResult<any>> {
+  const authRes = await getTenantContext(true);
+  if (!authRes.ok)
+    return { ok: false, error: authRes.error, code: authRes.code };
+  const { companyId, userId } = authRes.ctx;
+
+  try {
+    const posted = await withTenantTx(dbSql, companyId, userId, async (tx) => {
+      return postVoucher(tx, companyId, userId, voucherId);
+    });
+
+    return { ok: true, data: posted };
+  } catch (err: any) {
+    return {
+      ok: false,
+      error: err.message || "Failed to post voucher",
+      code: "POST_FAILED",
+    };
+  }
+}
+
+/**
+ * Reverses a posted voucher cleanly via a journal entry.
+ */
+export async function reverseVoucherAction(
+  voucherId: string,
+  narration?: string,
+): Promise<ServerActionResult<any>> {
+  const authRes = await getTenantContext(true);
+  if (!authRes.ok)
+    return { ok: false, error: authRes.error, code: authRes.code };
+  const { companyId, userId } = authRes.ctx;
+
+  try {
+    const res = await withTenantTx(dbSql, companyId, userId, async (tx) => {
+      return reverseVoucher(tx, companyId, userId, voucherId, narration);
+    });
+
+    return { ok: true, data: res };
+  } catch (err: any) {
+    return {
+      ok: false,
+      error: err.message || "Failed to reverse voucher",
+      code: "REVERSE_FAILED",
+    };
+  }
+}
+
+/**
+ * Atomically amends a posted voucher by reversing the old one and posting the amended one.
+ */
+export async function amendVoucherAction(
+  voucherId: string,
+  amendedInput: Omit<CreateVoucherInput, "companyId" | "userId">,
+): Promise<ServerActionResult<any>> {
+  const authRes = await getTenantContext(true);
+  if (!authRes.ok)
+    return { ok: false, error: authRes.error, code: authRes.code };
+  const { companyId, userId } = authRes.ctx;
+
+  try {
+    const amended = await withTenantTx(dbSql, companyId, userId, async (tx) => {
+      return amendVoucher(tx, companyId, userId, voucherId, {
+        ...amendedInput,
+        companyId,
+        userId,
+      });
+    });
+
+    return { ok: true, data: amended };
+  } catch (err: any) {
+    return {
+      ok: false,
+      error: err.message || "Failed to amend voucher",
+      code: "AMEND_FAILED",
+    };
+  }
+}

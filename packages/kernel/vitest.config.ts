@@ -67,6 +67,7 @@ export default defineConfig({
     ],
   },
   test: {
+    include: ["packages/kernel/src/__tests__/**/*.test.ts"],
     environment: "node",
     testTimeout: 120000,
     hookTimeout: 120000,
