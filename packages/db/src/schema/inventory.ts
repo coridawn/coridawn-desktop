@@ -28,6 +28,7 @@ export const unit = pgTable("unit", {
   conversion: numeric("conversion", { precision: 18, scale: 6 }),
   tallyGuid: text("tally_guid"),
   importJobId: uuid("import_job_id"),
+  seedSource: text("seed_source"), // 'product_default' for seeded units; null for user/imported units
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
@@ -225,6 +226,11 @@ export const voucherType = pgTable("voucher_type", {
   numberingPadding: integer("numbering_padding"),
   tallyGuid: text("tally_guid"),
   importJobId: uuid("import_job_id"),
+  abbreviation: text("abbreviation"),
+  numberingMethod: text("numbering_method").notNull().default("automatic"),
+  optionalByDefault: boolean("optional_by_default").notNull().default(false),
+  allowZeroValue: boolean("allow_zero_value").notNull().default(false),
+  restartOnFy: boolean("restart_on_fy").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

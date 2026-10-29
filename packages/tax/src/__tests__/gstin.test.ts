@@ -100,14 +100,27 @@ describe("GSTIN validation and Mod-36 checksum", () => {
     expect(derivePanFromGstin("2712345678901ZV")).toBeNull(); // invalid PAN structure
   });
 
-  it("includes all official CBIC state codes", () => {
-    expect(GST_STATES.length).toBeGreaterThanOrEqual(37);
+  it("includes all official CBIC state codes, including legacy code 25", () => {
+    expect(GST_STATES.length).toBeGreaterThanOrEqual(38);
     const codes = GST_STATES.map((s) => s.code);
     expect(codes).toContain("01"); // Jammu & Kashmir
     expect(codes).toContain("07"); // Delhi
+    expect(codes).toContain("25"); // Daman and Diu (legacy, accepted on import)
     expect(codes).toContain("27"); // Maharashtra
+    expect(codes).toContain("28"); // Andhra Pradesh (legacy, before bifurcation)
     expect(codes).toContain("29"); // Karnataka
+    expect(codes).toContain("37"); // Andhra Pradesh
     expect(codes).toContain("38"); // Ladakh
     expect(codes).toContain("97"); // Other Territory
+    // 99 is valid in a GSTIN pattern but is not a company state; intentionally absent.
+    expect(codes).not.toContain("99");
+  });
+
+  it("accepts GSTIN with legacy state code 25", () => {
+    const gstin = "25AAPFU0939F1Z" + calculateGstinChecksum("25AAPFU0939F1Z");
+    const result = validateGstin(gstin);
+    expect(result.valid).toBe(true);
+    expect(result.stateCode).toBe("25");
+    expect(result.stateName).toBe("Daman and Diu (legacy)");
   });
 });

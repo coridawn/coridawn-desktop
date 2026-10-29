@@ -26,8 +26,9 @@ export const accountGroup = pgTable("account_group", {
   description: text("description"),
   isPredefined: boolean("is_predefined").notNull().default(false),
   isPrimary: boolean("is_primary").notNull().default(false),
-  normalBalance: text("normal_balance"), // 'Dr' | 'Cr'
+  normalBalance: text("normal_balance"), // 'Dr' | 'Cr' | null for either-side groups
   sortOrder: integer("sort_order").notNull().default(0),
+  reservedKey: text("reserved_key"), // stable immutable key for predefined groups; null for user groups
   importJobId: uuid("import_job_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),

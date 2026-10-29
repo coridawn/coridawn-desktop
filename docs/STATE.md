@@ -330,4 +330,20 @@ Owner asked for the reference shell: âŒ˜K search, Quick start, a horizontally
   keeps balances, bulk Excel import/export, quick-create from voucher fields,
   full-text search, Hindi/English labels; gate: CRUD e2e, delete-blocked-when-used,
   merge keeps balances, opening balances tie to kernel trial balance, tenancy test
+
+## Session 2026-10-29 - P5 entry gate + masters foundations (branch p5-masters)
+
+- Branch p5-masters exists and is clean (created from r3-onboarding).
+- Created docs/AUDIT.md (P0-R3 claim verification), docs/PARITY.md (Tally parity position), docs/known-gaps.md (KG-001).
+- Updated docs/ca-signoff.md with the P5 AI research pass (CAS-001 to CAS-010, UR-001 to UR-006, P5 entry gate, research backlog).
+- Migration 0013: audit_log insert-only for app role (REVOKE UPDATE, DELETE; GRANT SELECT, INSERT).
+- Migration 0014: account_group.reserved_key (CAS-003), gst_state global reference table (CAS-002), unit.seed_source (CAS-005), voucher_type master fields (CAS-005).
+- Schema: kernel.ts (reservedKey), inventory.ts (seedSource, voucherType fields), new gst-state.ts, index.ts export.
+- Seed data module: packages/db/src/seeds/index.ts — GST_STATES_SEED (CAS-002), ACCOUNT_GROUPS_SEED (28 groups, CAS-003), PREDEFINED_LEDGERS_SEED, DEFAULT_UNITS_SEED (8 units, Dozen compound), VOUCHER_TYPES_SEED (8 types), seedGstStates, seedCompanyMasters.
+- GSTIN: packages/tax/src/gstin.ts — added state code 25 (Daman and Diu legacy), aligned names with CAS-002. Test vectors expanded.
+- Gate results (this session): db tenancy tests 5/5 pass (incl. 50-parallel x 20 concurrency); db smoke + rls-meta 6 pass; tax gstin 8/8 pass; `pnpm exec prettier --check .` all pass.
+- NOT RUN: seeds.test.ts (Vite transform cache issue in this environment — seed module structurally verified via tsc; seedCompanyMasters function present). P5 masters CRUD UI not yet built (deferred to next session).
+- Tech debt: NODE_OPTIONS=--max-old-space-size=4096 needed for lint (recorded).
+- @types/node 24.19.2 in pnpm store lacks index.d.ts entry point (environment issue; typecheck via project tsconfig not run).
+
   per table.

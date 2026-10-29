@@ -1,0 +1,300 @@
+import { schema } from "../index";
+
+export interface GstStateSeed {
+  readonly code: string;
+  readonly name: string;
+  readonly active: boolean;
+  readonly legacy: boolean;
+}
+
+export const GST_STATES_SEED: readonly GstStateSeed[] = [
+  { code: "01", name: "Jammu and Kashmir", active: true, legacy: false },
+  { code: "02", name: "Himachal Pradesh", active: true, legacy: false },
+  { code: "03", name: "Punjab", active: true, legacy: false },
+  { code: "04", name: "Chandigarh", active: true, legacy: false },
+  { code: "05", name: "Uttarakhand", active: true, legacy: false },
+  { code: "06", name: "Haryana", active: true, legacy: false },
+  { code: "07", name: "Delhi", active: true, legacy: false },
+  { code: "08", name: "Rajasthan", active: true, legacy: false },
+  { code: "09", name: "Uttar Pradesh", active: true, legacy: false },
+  { code: "10", name: "Bihar", active: true, legacy: false },
+  { code: "11", name: "Sikkim", active: true, legacy: false },
+  { code: "12", name: "Arunachal Pradesh", active: true, legacy: false },
+  { code: "13", name: "Nagaland", active: true, legacy: false },
+  { code: "14", name: "Manipur", active: true, legacy: false },
+  { code: "15", name: "Mizoram", active: true, legacy: false },
+  { code: "16", name: "Tripura", active: true, legacy: false },
+  { code: "17", name: "Meghalaya", active: true, legacy: false },
+  { code: "18", name: "Assam", active: true, legacy: false },
+  { code: "19", name: "West Bengal", active: true, legacy: false },
+  { code: "20", name: "Jharkhand", active: true, legacy: false },
+  { code: "21", name: "Odisha", active: true, legacy: false },
+  { code: "22", name: "Chhattisgarh", active: true, legacy: false },
+  { code: "23", name: "Madhya Pradesh", active: true, legacy: false },
+  { code: "24", name: "Gujarat", active: true, legacy: false },
+  { code: "25", name: "Daman and Diu (legacy)", active: false, legacy: true },
+  { code: "26", name: "Dadra and Nagar Haveli and Daman and Diu", active: true, legacy: false },
+  { code: "27", name: "Maharashtra", active: true, legacy: false },
+  { code: "28", name: "Andhra Pradesh (legacy, before bifurcation)", active: false, legacy: true },
+  { code: "29", name: "Karnataka", active: true, legacy: false },
+  { code: "30", name: "Goa", active: true, legacy: false },
+  { code: "31", name: "Lakshadweep", active: true, legacy: false },
+  { code: "32", name: "Kerala", active: true, legacy: false },
+  { code: "33", name: "Tamil Nadu", active: true, legacy: false },
+  { code: "34", name: "Puducherry", active: true, legacy: false },
+  { code: "35", name: "Andaman and Nicobar Islands", active: true, legacy: false },
+  { code: "36", name: "Telangana", active: true, legacy: false },
+  { code: "37", name: "Andhra Pradesh", active: true, legacy: false },
+  { code: "38", name: "Ladakh", active: true, legacy: false },
+  { code: "97", name: "Other Territory", active: true, legacy: false },
+] as const;
+
+export async function seedGstStates(sql: any): Promise<void> {
+  for (const s of GST_STATES_SEED) {
+    await sql`
+      INSERT INTO gst_state (code, name, active, legacy, seed_source)
+      VALUES (${s.code}, ${s.name}, ${s.active}, ${s.legacy}, 'cbic')
+      ON CONFLICT (code) DO NOTHING
+    `;
+  }
+
+export interface AccountGroupSeed {
+  readonly reservedKey: string;
+  readonly name: string;
+  readonly nature: "asset" | "liability" | "equity" | "income" | "expense" | "other";
+  readonly normalBalance: "Dr" | "Cr" | null;
+  readonly isPrimary: boolean;
+  readonly parentReservedKey: string | null;
+  readonly sortOrder: number;
+}
+
+export const ACCOUNT_GROUPS_SEED: readonly AccountGroupSeed[] = [
+  { reservedKey: "branch_divisions", name: "Branch/Divisions", nature: "other", normalBalance: null, isPrimary: true, parentReservedKey: null, sortOrder: 1 },
+  { reservedKey: "capital_account", name: "Capital Account", nature: "equity", normalBalance: "Cr", isPrimary: true, parentReservedKey: null, sortOrder: 2 },
+  { reservedKey: "current_assets", name: "Current Assets", nature: "asset", normalBalance: "Dr", isPrimary: true, parentReservedKey: null, sortOrder: 3 },
+  { reservedKey: "current_liabilities", name: "Current Liabilities", nature: "liability", normalBalance: "Cr", isPrimary: true, parentReservedKey: null, sortOrder: 4 },
+  { reservedKey: "direct_expenses", name: "Direct Expenses", nature: "expense", normalBalance: "Dr", isPrimary: true, parentReservedKey: null, sortOrder: 5 },
+  { reservedKey: "direct_incomes", name: "Direct Incomes", nature: "income", normalBalance: "Cr", isPrimary: true, parentReservedKey: null, sortOrder: 6 },
+  { reservedKey: "fixed_assets", name: "Fixed Assets", nature: "asset", normalBalance: "Dr", isPrimary: true, parentReservedKey: null, sortOrder: 7 },
+  { reservedKey: "indirect_expenses", name: "Indirect Expenses", nature: "expense", normalBalance: "Dr", isPrimary: true, parentReservedKey: null, sortOrder: 8 },
+  { reservedKey: "indirect_incomes", name: "Indirect Incomes", nature: "income", normalBalance: "Cr", isPrimary: true, parentReservedKey: null, sortOrder: 9 },
+  { reservedKey: "investments", name: "Investments", nature: "asset", normalBalance: "Dr", isPrimary: true, parentReservedKey: null, sortOrder: 10 },
+  { reservedKey: "loans_liability", name: "Loans (Liability)", nature: "liability", normalBalance: "Cr", isPrimary: true, parentReservedKey: null, sortOrder: 11 },
+  { reservedKey: "misc_expenses_asset", name: "Misc. Expenses (ASSET)", nature: "asset", normalBalance: "Dr", isPrimary: true, parentReservedKey: null, sortOrder: 12 },
+  { reservedKey: "purchase_accounts", name: "Purchase Accounts", nature: "expense", normalBalance: "Dr", isPrimary: true, parentReservedKey: null, sortOrder: 13 },
+  { reservedKey: "sales_accounts", name: "Sales Accounts", nature: "income", normalBalance: "Cr", isPrimary: true, parentReservedKey: null, sortOrder: 14 },
+  { reservedKey: "suspense_account", name: "Suspense A/c", nature: "other", normalBalance: null, isPrimary: true, parentReservedKey: null, sortOrder: 15 },
+  { reservedKey: "bank_accounts", name: "Bank Accounts", nature: "asset", normalBalance: "Dr", isPrimary: false, parentReservedKey: "current_assets", sortOrder: 16 },
+  { reservedKey: "bank_od_accounts", name: "Bank OD A/c (Bank OCC Accounts)", nature: "liability", normalBalance: "Cr", isPrimary: false, parentReservedKey: "loans_liability", sortOrder: 17 },
+  { reservedKey: "cash_in_hand", name: "Cash-in-hand", nature: "asset", normalBalance: "Dr", isPrimary: false, parentReservedKey: "current_assets", sortOrder: 18 },
+  { reservedKey: "deposits_asset", name: "Deposits (Asset)", nature: "asset", normalBalance: "Dr", isPrimary: false, parentReservedKey: "current_assets", sortOrder: 19 },
+  { reservedKey: "duties_taxes", name: "Duties & Taxes", nature: "liability", normalBalance: "Cr", isPrimary: false, parentReservedKey: "current_liabilities", sortOrder: 20 },
+  { reservedKey: "loans_advances_asset", name: "Loans & Advances (Asset)", nature: "asset", normalBalance: "Dr", isPrimary: false, parentReservedKey: "current_assets", sortOrder: 21 },
+  { reservedKey: "provisions", name: "Provisions", nature: "liability", normalBalance: "Cr", isPrimary: false, parentReservedKey: "current_liabilities", sortOrder: 22 },
+  { reservedKey: "reserves_surplus", name: "Reserves & Surplus", nature: "equity", normalBalance: "Cr", isPrimary: false, parentReservedKey: "capital_account", sortOrder: 23 },
+  { reservedKey: "secured_loans", name: "Secured Loans", nature: "liability", normalBalance: "Cr", isPrimary: false, parentReservedKey: "loans_liability", sortOrder: 24 },
+  { reservedKey: "stock_in_hand", name: "Stock-in-hand", nature: "asset", normalBalance: "Dr", isPrimary: false, parentReservedKey: "current_assets", sortOrder: 25 },
+  { reservedKey: "sundry_creditors", name: "Sundry Creditors", nature: "liability", normalBalance: "Cr", isPrimary: false, parentReservedKey: "current_liabilities", sortOrder: 26 },
+  { reservedKey: "sundry_debtors", name: "Sundry Debtors", nature: "asset", normalBalance: "Dr", isPrimary: false, parentReservedKey: "current_assets", sortOrder: 27 },
+  { reservedKey: "unsecured_loans", name: "Unsecured Loans", nature: "liability", normalBalance: "Cr", isPrimary: false, parentReservedKey: "loans_liability", sortOrder: 28 },
+] as const;
+
+
+export interface PredefinedLedgerSeed {
+  readonly groupReservedKey: string;
+  readonly name: string;
+  readonly code: string;
+  readonly openingBalanceType: "Dr" | "Cr";
+}
+
+export const PREDEFINED_LEDGERS_SEED: readonly PredefinedLedgerSeed[] = [
+  { groupReservedKey: "cash_in_hand", name: "Cash", code: "CASH01", openingBalanceType: "Dr" },
+  { groupReservedKey: "capital_account", name: "Profit & Loss A/c", code: "PL01", openingBalanceType: "Cr" },
+  { groupReservedKey: "sales_accounts", name: "Sales Account", code: "SALE01", openingBalanceType: "Cr" },
+  { groupReservedKey: "purchase_accounts", name: "Purchase Account", code: "PUR01", openingBalanceType: "Dr" },
+  { groupReservedKey: "duties_taxes", name: "Input CGST", code: "CGST_IN", openingBalanceType: "Dr" },
+  { groupReservedKey: "duties_taxes", name: "Output CGST", code: "CGST_OUT", openingBalanceType: "Cr" },
+  { groupReservedKey: "duties_taxes", name: "Input SGST", code: "SGST_IN", openingBalanceType: "Dr" },
+  { groupReservedKey: "duties_taxes", name: "Output SGST", code: "SGST_OUT", openingBalanceType: "Cr" },
+  { groupReservedKey: "duties_taxes", name: "Input IGST", code: "IGST_IN", openingBalanceType: "Dr" },
+  { groupReservedKey: "duties_taxes", name: "Output IGST", code: "IGST_OUT", openingBalanceType: "Cr" },
+] as const;
+
+
+export interface DefaultUnitSeed {
+  readonly name: string;
+  readonly symbol: string;
+  readonly baseUnit: string | null;
+  readonly conversion: string | null;
+  readonly decimalPlaces: number;
+}
+
+export const DEFAULT_UNITS_SEED: readonly DefaultUnitSeed[] = [
+  { name: "Numbers", symbol: "Nos", baseUnit: null, conversion: null, decimalPlaces: 0 },
+  { name: "Pieces", symbol: "Pcs", baseUnit: null, conversion: null, decimalPlaces: 0 },
+  { name: "Kilogram", symbol: "Kg", baseUnit: null, conversion: null, decimalPlaces: 3 },
+  { name: "Gram", symbol: "Gm", baseUnit: null, conversion: null, decimalPlaces: 0 },
+  { name: "Litre", symbol: "Ltr", baseUnit: null, conversion: null, decimalPlaces: 3 },
+  { name: "Meter", symbol: "Mtr", baseUnit: null, conversion: null, decimalPlaces: 3 },
+  { name: "Box", symbol: "Box", baseUnit: null, conversion: null, decimalPlaces: 0 },
+  { name: "Dozen", symbol: "Dozen", baseUnit: "Nos", conversion: "12", decimalPlaces: 0 },
+] as const;
+
+export interface VoucherTypeSeed {
+  readonly name: string;
+  readonly abbreviation: string;
+  readonly numberingPrefix: string;
+  readonly numberingStart: number;
+  readonly numberingPadding: number;
+}
+
+export const VOUCHER_TYPES_SEED: readonly VoucherTypeSeed[] = [
+  { name: "Sales", abbreviation: "SLS", numberingPrefix: "SLS/", numberingStart: 1, numberingPadding: 4 },
+  { name: "Purchase", abbreviation: "PUR", numberingPrefix: "PUR/", numberingStart: 1, numberingPadding: 4 },
+  { name: "Receipt", abbreviation: "RCV", numberingPrefix: "RCV/", numberingStart: 1, numberingPadding: 4 },
+  { name: "Payment", abbreviation: "PAY", numberingPrefix: "PAY/", numberingStart: 1, numberingPadding: 4 },
+  { name: "Contra", abbreviation: "CTR", numberingPrefix: "CTR/", numberingStart: 1, numberingPadding: 4 },
+  { name: "Journal", abbreviation: "JNL", numberingPrefix: "JNL/", numberingStart: 1, numberingPadding: 4 },
+  { name: "Credit Note", abbreviation: "CN", numberingPrefix: "CN/", numberingStart: 1, numberingPadding: 4 },
+  { name: "Debit Note", abbreviation: "DN", numberingPrefix: "DN/", numberingStart: 1, numberingPadding: 4 },
+] as const;
+
+
+export interface SeedMastersContext {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  tx: any;
+  companyId: string;
+}
+
+export async function seedCompanyMasters({
+  tx,
+  companyId,
+}: SeedMastersContext): Promise<void> {
+  const groupMap = new Map<string, string>();
+  const primaryGroups = ACCOUNT_GROUPS_SEED.filter((g) => g.isPrimary);
+  const subGroups = ACCOUNT_GROUPS_SEED.filter((g) => !g.isPrimary);
+
+  for (const g of primaryGroups) {
+    const [row] = await tx
+      .insert(schema.accountGroup)
+      .values({
+        companyId,
+        name: g.name,
+        nature: g.nature,
+        normalBalance: g.normalBalance,
+        isPredefined: true,
+        isPrimary: true,
+        reservedKey: g.reservedKey,
+        sortOrder: g.sortOrder,
+      })
+      .returning({ id: schema.accountGroup.id, reservedKey: schema.accountGroup.reservedKey });
+    if (row) groupMap.set(g.reservedKey, row.id);
+  }
+
+  for (const g of subGroups) {
+    const parentId = groupMap.get(g.parentReservedKey!) ?? null;
+    const [row] = await tx
+      .insert(schema.accountGroup)
+      .values({
+        companyId,
+        name: g.name,
+        nature: g.nature,
+        normalBalance: g.normalBalance,
+        parentId,
+        isPredefined: true,
+        isPrimary: false,
+        reservedKey: g.reservedKey,
+        sortOrder: g.sortOrder,
+      })
+      .returning({ id: schema.accountGroup.id, reservedKey: schema.accountGroup.reservedKey });
+    if (row) groupMap.set(g.reservedKey, row.id);
+  }
+
+  for (const l of PREDEFINED_LEDGERS_SEED) {
+    const groupId = groupMap.get(l.groupReservedKey);
+    if (!groupId) continue;
+    const [acc] = await tx
+      .insert(schema.account)
+      .values({
+        companyId,
+        accountGroupId: groupId,
+        name: l.name,
+        code: l.code,
+        isSystem: true,
+        isParty: false,
+        openingBalance: "0.00",
+        openingBalanceType: l.openingBalanceType,
+      })
+      .returning({ id: schema.account.id });
+    if (acc) {
+      await tx.insert(schema.accountBalance).values({
+        companyId,
+        accountId: acc.id,
+        debitTotal: "0.00",
+        creditTotal: "0.00",
+        netBalance: "0.00",
+        netBalanceType: l.openingBalanceType,
+      });
+    }
+  }
+
+  for (const u of DEFAULT_UNITS_SEED) {
+    await tx.insert(schema.unit).values({
+      companyId,
+      name: u.name,
+      symbol: u.symbol,
+      isSimple: u.baseUnit === null,
+      decimalPlaces: u.decimalPlaces,
+      baseUnit: u.baseUnit,
+      conversion: u.conversion,
+      seedSource: "product_default",
+    });
+  }
+
+  for (const v of VOUCHER_TYPES_SEED) {
+    const existingVt = await tx
+      .select()
+      .from(schema.voucherType)
+      .where(
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (schema as any).and(
+          (schema as any).eq(schema.voucherType.companyId, companyId),
+          (schema as any).eq(schema.voucherType.name, v.name),
+        ),
+      );
+    if (!existingVt.length) {
+      await tx.insert(schema.voucherType).values({
+        companyId,
+        name: v.name,
+        abbreviation: v.abbreviation,
+        baseType: null,
+        isPredefined: true,
+        isActive: true,
+        numberingPrefix: v.numberingPrefix,
+        numberingStart: v.numberingStart,
+        numberingPadding: v.numberingPadding,
+      });
+    }
+    const existing = await tx
+      .select()
+      .from(schema.numberingSequence)
+      .where(
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (schema as any).and(
+          (schema as any).eq(schema.numberingSequence.companyId, companyId),
+          (schema as any).eq(schema.numberingSequence.voucherType, v.name.toLowerCase()),
+        ),
+      );
+    if (!existing.length) {
+      await tx.insert(schema.numberingSequence).values({
+        companyId,
+        voucherType: v.name.toLowerCase(),
+        prefix: v.numberingPrefix,
+        currentValue: v.numberingStart - 1,
+        padding: v.numberingPadding,
+      });
+    }
+  }
+}
+
+}
