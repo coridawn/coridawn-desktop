@@ -1,5 +1,5 @@
 {
-  "skipped": "apps/accounts/src/__tests__/e2e/redirect-matrix.spec.ts has 5 unconditional test.skip() calls pending Better Auth integration and plan enforcement. Delete this entry once they run for real.",
-  "lint": "indisoftpro/no-mock-imports fires on the 5 remaining @/lib/mock imports (dashboard-view.tsx, (shell)/page.tsx, reports-index.tsx, setup-checklist.tsx, app-sidebar.tsx). Phase 0 replaces them with real data; delete this entry then.",
+  "skipped": "Two skips, both needing inputs this checkout cannot supply: (1) apps/accounts/src/__tests__/e2e/redirect-matrix.spec.ts has 5 unconditional test.skip() calls pending Better Auth integration and plan enforcement; (2) packages/kernel migration-dump-replay.test.ts is describe.skipIf(!dumpDir) because no real Tally dump is present and one must not be fabricated. Delete this entry when both run for real.",
+  "lint": "74 pre-existing errors in apps/app, all in code this sprint rewrites: 38 no-explicit-any, 16 no-raw-design-tokens (raw <button>/<table> outside packages/ui), 12 no-unused-vars, 5 indisoftpro/no-mock-imports, 3 react-hooks. Phase 0 clears the mock imports and the dashboard files; each lane clears the files it owns. Delete this entry when apps/app lints clean.",
   "e2e:crawl": "Route crawl is red for / and /dashboard because both still render mock data with no real loading or error states. Pack step 2 lists these two; delete this entry after Phase 0 step 6."
 }

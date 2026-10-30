@@ -11,6 +11,8 @@
  * handlers, and everything outside those two trees (packages/db CLI scripts, etc).
  */
 
+import { isGlobalIdentifier } from "./is-global-identifier.js";
+
 function inScope(filename) {
   const path = filename.replaceAll("\\", "/");
   if (!/\/(?:apps\/[^/]+\/src|packages\/ui)\//.test(path)) return false;
@@ -43,7 +45,7 @@ const rule = {
         if (property.type === "Identifier") method = property.name;
         else if (property.type === "Literal") method = String(property.value);
         if (method === null) return;
-        if (context.sourceCode.getScope(node).resolve(node.object) !== null)
+        if (!isGlobalIdentifier(context.sourceCode.getScope(node), "console"))
           return;
 
         context.report({

@@ -14,6 +14,8 @@
  * named `alert` do not trip the rule.
  */
 
+import { isGlobalIdentifier } from "./is-global-identifier.js";
+
 const DIALOGS = new Set(["alert", "confirm", "prompt"]);
 const GLOBAL_OBJECTS = new Set(["window", "globalThis", "self"]);
 
@@ -22,7 +24,7 @@ function isNativeDialog(callee, scope) {
   if (callee.type === "Identifier") {
     if (!DIALOGS.has(callee.name)) return false;
     // A local or imported binding shadows the global; only the global is banned.
-    return scope.resolve(callee) === null;
+    return isGlobalIdentifier(scope, callee.name);
   }
   if (callee.type === "MemberExpression") {
     if (callee.computed) return false;

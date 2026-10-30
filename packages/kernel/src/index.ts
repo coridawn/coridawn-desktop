@@ -58,23 +58,17 @@ export const voucherStockLineSchema = z.object({
   godownName: z.string().optional().nullable(),
   batchName: z.string().optional().nullable(),
   serialNumber: z.string().optional().nullable(),
-  quantity: z
-    .string()
-    .refine((val) => !isNaN(Number(val)) && Number(val) > 0, {
-      message: "Quantity must be a positive number string",
-    }),
+  quantity: z.string().refine((val) => !isNaN(Number(val)) && Number(val) > 0, {
+    message: "Quantity must be a positive number string",
+  }),
   billedQuantity: z.string().optional().nullable(),
   unitSymbol: z.string().optional().nullable(),
-  rate: z
-    .string()
-    .refine((val) => !isNaN(Number(val)) && Number(val) >= 0, {
-      message: "Rate must be a non-negative number string",
-    }),
-  amount: z
-    .string()
-    .refine((val) => !isNaN(Number(val)) && Number(val) >= 0, {
-      message: "Amount must be a non-negative number string",
-    }),
+  rate: z.string().refine((val) => !isNaN(Number(val)) && Number(val) >= 0, {
+    message: "Rate must be a non-negative number string",
+  }),
+  amount: z.string().refine((val) => !isNaN(Number(val)) && Number(val) >= 0, {
+    message: "Amount must be a non-negative number string",
+  }),
   discount: z.string().optional().default("0.00"),
   hsnSac: z.string().optional().nullable(),
   gstRate: z.string().optional().nullable(),
@@ -255,7 +249,7 @@ export async function previewVoucherLedgerEffects(
     const netDelta = debitDelta.minus(creditDelta);
     const projectedSigned = signedCurrent.plus(netDelta);
 
-    let projectedBalance = projectedSigned.abs().toFixed(2);
+    const projectedBalance = projectedSigned.abs().toFixed(2);
     let projectedBalanceType: "Dr" | "Cr" = "Dr";
     if (projectedSigned.isNegative()) {
       projectedBalanceType = "Cr";
@@ -338,11 +332,7 @@ export async function getNextVoucherNumber(
 /**
  * Validates that the transaction date is not within a locked period.
  */
-async function assertNotPeriodLocked(
-  tx: any,
-  companyId: string,
-  date: string,
-) {
+async function assertNotPeriodLocked(tx: any, companyId: string, date: string) {
   const locks = await tx
     .select()
     .from(schema.periodLock)
@@ -716,7 +706,11 @@ export async function postVoucher(
   }
 
   // Allocate gapless voucher number
-  const voucherNumber = await getNextVoucherNumber(tx, companyId, v.voucherType);
+  const voucherNumber = await getNextVoucherNumber(
+    tx,
+    companyId,
+    v.voucherType,
+  );
 
   // Update voucher status to posted
   const [updatedVoucher] = await tx
@@ -733,7 +727,10 @@ export async function postVoucher(
   // If not optional and not post-dated, update account balance projections
   if (!v.isOptional && !v.isPostDated && v.voucherType !== "memorandum") {
     // Aggregate delta per account to handle compound entries cleanly
-    const accountDeltas = new Map<string, { debit: Decimal; credit: Decimal }>();
+    const accountDeltas = new Map<
+      string,
+      { debit: Decimal; credit: Decimal }
+    >();
     for (const line of lines) {
       const cur = accountDeltas.get(line.accountId) || {
         debit: new Decimal(0),
@@ -796,10 +793,7 @@ export async function postVoucher(
 /**
  * Direct post helper: creates and posts a voucher atomically in one call.
  */
-export async function createAndPostVoucher(
-  tx: any,
-  input: CreateVoucherInput,
-) {
+export async function createAndPostVoucher(tx: any, input: CreateVoucherInput) {
   const { voucher } = await createDraftVoucher(tx, input);
   return postVoucher(tx, input.companyId, input.userId, voucher.id);
 }
@@ -879,7 +873,10 @@ export async function reverseVoucher(
   // Update account balance projections for reversal if original affected balances
   if (!v.isOptional && !v.isPostDated && v.voucherType !== "memorandum") {
     // Aggregate delta per account to handle compound entries cleanly
-    const accountDeltas = new Map<string, { debit: Decimal; credit: Decimal }>();
+    const accountDeltas = new Map<
+      string,
+      { debit: Decimal; credit: Decimal }
+    >();
     for (const line of revLines) {
       const cur = accountDeltas.get(line.accountId) || {
         debit: new Decimal(0),

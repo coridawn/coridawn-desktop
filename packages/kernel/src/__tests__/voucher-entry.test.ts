@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import Decimal from "decimal.js";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
+import { createSql, withTenantTx } from "@indisoftpro/db";
 import {
   VOUCHER_TYPES,
   previewVoucher,
@@ -10,7 +9,6 @@ import {
   postVoucher,
   reverseVoucher,
   amendVoucher,
-  getNextVoucherNumber,
   fromSingleEntry,
   type CreateVoucherInput,
 } from "../index";
@@ -143,7 +141,11 @@ describe("Voucher Entry & Kernel Accounting (P6)", () => {
   it("converts single-entry payment and receipt to balanced double-entry lines", () => {
     // Payment single entry
     const paymentLines = fromSingleEntry(bankAccountId, "payment", [
-      { accountId: supplierAccountId, amount: "4500.00", narration: "Invoice payment" },
+      {
+        accountId: supplierAccountId,
+        amount: "4500.00",
+        narration: "Invoice payment",
+      },
     ]);
     expect(paymentLines).toHaveLength(2);
     expect(paymentLines[0].accountId).toBe(bankAccountId);
@@ -187,21 +189,30 @@ describe("Voucher Entry & Kernel Accounting (P6)", () => {
       ],
     };
 
-    const preview = await withTenantTx(sql, testCompanyId, testUserId, async (tx) => {
-      return previewVoucherLedgerEffects(tx, input);
-    });
+    const preview = await withTenantTx(
+      sql,
+      testCompanyId,
+      testUserId,
+      async (tx) => {
+        return previewVoucherLedgerEffects(tx, input);
+      },
+    );
 
     expect(preview.isBalanced).toBe(true);
     expect(preview.ledgerEffects).toHaveLength(2);
 
-    const custEffect = preview.ledgerEffects!.find((e) => e.accountId === customerAccountId)!;
+    const custEffect = preview.ledgerEffects!.find(
+      (e) => e.accountId === customerAccountId,
+    )!;
     expect(custEffect.currentBalance).toBe("0.00");
     expect(custEffect.currentBalanceType).toBe("Dr");
     expect(custEffect.debitDelta).toBe("15000.00");
     expect(custEffect.projectedBalance).toBe("15000.00");
     expect(custEffect.projectedBalanceType).toBe("Dr");
 
-    const salesEffect = preview.ledgerEffects!.find((e) => e.accountId === salesAccountId)!;
+    const salesEffect = preview.ledgerEffects!.find(
+      (e) => e.accountId === salesAccountId,
+    )!;
     expect(salesEffect.creditDelta).toBe("15000.00");
     expect(salesEffect.projectedBalance).toBe("15000.00");
     expect(salesEffect.projectedBalanceType).toBe("Cr");
@@ -251,9 +262,14 @@ describe("Voucher Entry & Kernel Accounting (P6)", () => {
     };
 
     // 1. Create draft
-    const draftResult = await withTenantTx(sql, testCompanyId, testUserId, async (tx) => {
-      return createDraftVoucher(tx, draftInput);
-    });
+    const draftResult = await withTenantTx(
+      sql,
+      testCompanyId,
+      testUserId,
+      async (tx) => {
+        return createDraftVoucher(tx, draftInput);
+      },
+    );
 
     expect(draftResult.voucher.status).toBe("draft");
     expect(draftResult.voucher.voucherNumber).toBe("DRAFT");
@@ -268,16 +284,31 @@ describe("Voucher Entry & Kernel Accounting (P6)", () => {
     draftInput.stockLines![0].rate = "1400.00";
     draftInput.stockLines![0].amount = "14000.00";
 
-    const updatedDraft = await withTenantTx(sql, testCompanyId, testUserId, async (tx) => {
-      return updateDraftVoucher(tx, draftResult.voucher.id, draftInput);
-    });
+    const updatedDraft = await withTenantTx(
+      sql,
+      testCompanyId,
+      testUserId,
+      async (tx) => {
+        return updateDraftVoucher(tx, draftResult.voucher.id, draftInput);
+      },
+    );
     expect(updatedDraft.voucher.status).toBe("draft");
     expect(updatedDraft.voucher.totalAmount).toBe("14000.00");
 
     // 3. Post voucher
-    const posted = await withTenantTx(sql, testCompanyId, testUserId, async (tx) => {
-      return postVoucher(tx, testCompanyId, testUserId, draftResult.voucher.id);
-    });
+    const posted = await withTenantTx(
+      sql,
+      testCompanyId,
+      testUserId,
+      async (tx) => {
+        return postVoucher(
+          tx,
+          testCompanyId,
+          testUserId,
+          draftResult.voucher.id,
+        );
+      },
+    );
 
     expect(posted.status).toBe("posted");
     expect(posted.voucherNumber).toMatch(/^SAL-\d{5}$/);
@@ -379,10 +410,15 @@ describe("Voucher Entry & Kernel Accounting (P6)", () => {
       ],
     };
 
-    const posted = await withTenantTx(sql, testCompanyId, testUserId, async (tx) => {
-      const { voucher } = await createDraftVoucher(tx, input);
-      return postVoucher(tx, testCompanyId, testUserId, voucher.id);
-    });
+    const posted = await withTenantTx(
+      sql,
+      testCompanyId,
+      testUserId,
+      async (tx) => {
+        const { voucher } = await createDraftVoucher(tx, input);
+        return postVoucher(tx, testCompanyId, testUserId, voucher.id);
+      },
+    );
 
     const [balBeforeRev] = await sql`
       SELECT net_balance FROM account_balance
@@ -392,9 +428,20 @@ describe("Voucher Entry & Kernel Accounting (P6)", () => {
     expect(balBeforeRev.net_balance).toBe("48000.00");
 
     // 2. Reverse voucher
-    const revResult = await withTenantTx(sql, testCompanyId, testUserId, async (tx) => {
-      return reverseVoucher(tx, testCompanyId, testUserId, posted.id, "Payment cancelled by vendor request");
-    });
+    const revResult = await withTenantTx(
+      sql,
+      testCompanyId,
+      testUserId,
+      async (tx) => {
+        return reverseVoucher(
+          tx,
+          testCompanyId,
+          testUserId,
+          posted.id,
+          "Payment cancelled by vendor request",
+        );
+      },
+    );
 
     expect(revResult.reversalVoucher.status).toBe("posted");
     expect(revResult.reversalVoucher.referenceId).toBe(posted.id);
@@ -427,10 +474,15 @@ describe("Voucher Entry & Kernel Accounting (P6)", () => {
       ],
     };
 
-    const originalPosted = await withTenantTx(sql, testCompanyId, testUserId, async (tx) => {
-      const { voucher } = await createDraftVoucher(tx, input);
-      return postVoucher(tx, testCompanyId, testUserId, voucher.id);
-    });
+    const originalPosted = await withTenantTx(
+      sql,
+      testCompanyId,
+      testUserId,
+      async (tx) => {
+        const { voucher } = await createDraftVoucher(tx, input);
+        return postVoucher(tx, testCompanyId, testUserId, voucher.id);
+      },
+    );
 
     // 2. Amend to 3500
     const amendedInput: CreateVoucherInput = {
@@ -442,15 +494,27 @@ describe("Voucher Entry & Kernel Accounting (P6)", () => {
       ],
     };
 
-    const amendedVoucher = await withTenantTx(sql, testCompanyId, testUserId, async (tx) => {
-      return amendVoucher(tx, testCompanyId, testUserId, originalPosted.id, amendedInput);
-    });
+    const amendedVoucher = await withTenantTx(
+      sql,
+      testCompanyId,
+      testUserId,
+      async (tx) => {
+        return amendVoucher(
+          tx,
+          testCompanyId,
+          testUserId,
+          originalPosted.id,
+          amendedInput,
+        );
+      },
+    );
 
     expect(amendedVoucher.status).toBe("posted");
     expect(amendedVoucher.totalAmount).toBe("3500.00");
 
     // Original must be marked 'amended'
-    const [orig] = await sql`SELECT status FROM voucher WHERE id = ${originalPosted.id}`;
+    const [orig] =
+      await sql`SELECT status FROM voucher WHERE id = ${originalPosted.id}`;
     expect(orig.status).toBe("amended");
   });
 

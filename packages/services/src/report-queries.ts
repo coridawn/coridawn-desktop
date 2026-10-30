@@ -24,7 +24,6 @@ import {
   type StatementRow,
   type TopCustomerRow,
   type TrendPoint,
-  type TrialBalance,
   type TrialBalanceRow,
 } from "@indisoftpro/contracts";
 import { trendGranularity } from "./period";

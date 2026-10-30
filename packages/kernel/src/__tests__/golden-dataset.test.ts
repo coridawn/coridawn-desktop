@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import Decimal from "decimal.js";
-import { createSql, schema, withTenantTx, seedCompanyMasters } from "@indisoftpro/db";
+import { createSql, withTenantTx, seedCompanyMasters } from "@indisoftpro/db";
 import {
   createDraftVoucher,
   postVoucher,
@@ -43,7 +43,8 @@ describe("P6 Gate: Golden Dataset Accounting Tie-Out", () => {
     });
 
     // 3. Query seeded predefined ledgers
-    const [cashRow] = await sql`SELECT id FROM account WHERE company_id = ${companyId} AND name = 'Cash'`;
+    const [cashRow] =
+      await sql`SELECT id FROM account WHERE company_id = ${companyId} AND name = 'Cash'`;
     cashId = cashRow.id;
     // Set cash opening balance 25,000.00 Dr
     await sql`
@@ -54,30 +55,41 @@ describe("P6 Gate: Golden Dataset Accounting Tie-Out", () => {
       WHERE company_id = ${companyId} AND account_id = ${cashId}
     `;
 
-    const [salesRow] = await sql`SELECT id FROM account WHERE company_id = ${companyId} AND name = 'Sales Account'`;
+    const [salesRow] =
+      await sql`SELECT id FROM account WHERE company_id = ${companyId} AND name = 'Sales Account'`;
     salesAccId = salesRow.id;
 
-    const [purchaseRow] = await sql`SELECT id FROM account WHERE company_id = ${companyId} AND name = 'Purchase Account'`;
+    const [purchaseRow] =
+      await sql`SELECT id FROM account WHERE company_id = ${companyId} AND name = 'Purchase Account'`;
     purchaseAccId = purchaseRow.id;
 
-    const [inCgstRow] = await sql`SELECT id FROM account WHERE company_id = ${companyId} AND name = 'Input CGST'`;
+    const [inCgstRow] =
+      await sql`SELECT id FROM account WHERE company_id = ${companyId} AND name = 'Input CGST'`;
     inputCgstId = inCgstRow.id;
 
-    const [inSgstRow] = await sql`SELECT id FROM account WHERE company_id = ${companyId} AND name = 'Input SGST'`;
+    const [inSgstRow] =
+      await sql`SELECT id FROM account WHERE company_id = ${companyId} AND name = 'Input SGST'`;
     inputSgstId = inSgstRow.id;
 
-    const [outCgstRow] = await sql`SELECT id FROM account WHERE company_id = ${companyId} AND name = 'Output CGST'`;
+    const [outCgstRow] =
+      await sql`SELECT id FROM account WHERE company_id = ${companyId} AND name = 'Output CGST'`;
     outputCgstId = outCgstRow.id;
 
-    const [outSgstRow] = await sql`SELECT id FROM account WHERE company_id = ${companyId} AND name = 'Output SGST'`;
+    const [outSgstRow] =
+      await sql`SELECT id FROM account WHERE company_id = ${companyId} AND name = 'Output SGST'`;
     outputSgstId = outSgstRow.id;
 
     // 4. Create custom ledgers for the golden dataset
-    const [bankGrp] = await sql`SELECT id FROM account_group WHERE company_id = ${companyId} AND reserved_key = 'bank_accounts'`;
-    const [debtorGrp] = await sql`SELECT id FROM account_group WHERE company_id = ${companyId} AND reserved_key = 'sundry_debtors'`;
-    const [creditorGrp] = await sql`SELECT id FROM account_group WHERE company_id = ${companyId} AND reserved_key = 'sundry_creditors'`;
-    const [faGrp] = await sql`SELECT id FROM account_group WHERE company_id = ${companyId} AND reserved_key = 'fixed_assets'`;
-    const [expGrp] = await sql`SELECT id FROM account_group WHERE company_id = ${companyId} AND reserved_key = 'indirect_expenses'`;
+    const [bankGrp] =
+      await sql`SELECT id FROM account_group WHERE company_id = ${companyId} AND reserved_key = 'bank_accounts'`;
+    const [debtorGrp] =
+      await sql`SELECT id FROM account_group WHERE company_id = ${companyId} AND reserved_key = 'sundry_debtors'`;
+    const [creditorGrp] =
+      await sql`SELECT id FROM account_group WHERE company_id = ${companyId} AND reserved_key = 'sundry_creditors'`;
+    const [faGrp] =
+      await sql`SELECT id FROM account_group WHERE company_id = ${companyId} AND reserved_key = 'fixed_assets'`;
+    const [expGrp] =
+      await sql`SELECT id FROM account_group WHERE company_id = ${companyId} AND reserved_key = 'indirect_expenses'`;
 
     // SBI Bank with 1,00,000.00 Dr opening balance
     const [bankRow] = await sql`
@@ -351,10 +363,17 @@ describe("P6 Gate: Golden Dataset Accounting Tie-Out", () => {
     // Reversal of JOU-00001: Dr Office Equipment 2,500.00; Cr Depreciation 2,500.00
     // -------------------------------------------------------------------------
     const revResult = await withTenantTx(sql, companyId, userId, async (tx) => {
-      return reverseVoucher(tx, companyId, userId, v7.id, "Erroneous depreciation entry reversed");
+      return reverseVoucher(
+        tx,
+        companyId,
+        userId,
+        v7.id,
+        "Erroneous depreciation entry reversed",
+      );
     });
     expect(revResult.reversalVoucher.voucherNumber).toBe("JNL/0002");
-    const [origVoucher] = await sql`SELECT status FROM voucher WHERE id = ${v7.id}`;
+    const [origVoucher] =
+      await sql`SELECT status FROM voucher WHERE id = ${v7.id}`;
     expect(origVoucher.status).toBe("reversed");
 
     // =========================================================================
@@ -486,6 +505,8 @@ describe("P6 Gate: Golden Dataset Accounting Tie-Out", () => {
     expect(grandCreditTotal.toFixed(2)).toBe("133500.00");
 
     // Net posting difference (excluding opening balances 1,75,000) is exactly 0.00!
-    expect(grandDebitTotal.minus(grandCreditTotal).toFixed(2)).toBe("175000.00");
+    expect(grandDebitTotal.minus(grandCreditTotal).toFixed(2)).toBe(
+      "175000.00",
+    );
   });
 });
