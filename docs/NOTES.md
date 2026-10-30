@@ -78,3 +78,23 @@ Pinned versions and sources (accessed 27 Oct 2026):
 - Confusion in the codebase about which model to use
 
 Our existing model (`company` + `membership` with role field) already serves the same purpose and is the source of truth for our domain. We will continue using our own model and build plan/entitlement logic on top of it.
+
+### Wave 0 root dependencies
+
+Three devDependencies were added to the root `package.json`, all already resolved elsewhere in the workspace so no new version entered the lockfile:
+
+- `tsx@^4.23.15` — `scripts/seed-demo.ts` imports `packages/db`, `packages/kernel` and `packages/services` from TypeScript source. Node ESM cannot do that: it rejects directory imports (`./schema`) and does not strip types. tsx is the runner; it is not a build tool and nothing ships with it.
+- `decimal.js@10.6.0` — the seed generates money as decimal strings. Pinned to the exact version `packages/kernel` already uses so one Decimal implementation is in play.
+- `drizzle-orm@^0.45.4` — the seed needs `eq` for its lookups. Same version as `packages/db`.
+
+Nothing else was added. `scripts/gate.mjs`, `scripts/gen-modules.mjs`, `scripts/env.mjs` and `packages/db/scripts/migrate-lanes.mjs` use only `node:` builtins.
+
+### Environment: the pnpm shim on this machine
+
+`C:\Users\offic\AppData\Roaming\.shim\pnpm.exe` is an nvm-windows shim that fails with "pnpm is not installed for this Node.js version. Run: corepack enable" because `NVM_SYMLINK` is empty and nvm retired `corepack.exe` in the shim directory. The real binary works:
+
+```
+export PATH="/c/Users/offic/AppData/Roaming/nvm/v25.9.0:$PATH"
+```
+
+Every `pnpm ...` in this repo (including the nested call inside `pnpm db:migrate`) needs that on PATH. Fixing it permanently means repairing nvm's symlink or running `corepack enable` under node v25.9.0 — a machine-level change, deliberately not made from inside the repo.
