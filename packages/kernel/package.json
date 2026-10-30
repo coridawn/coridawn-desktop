@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Double-entry voucher kernel. The only module allowed to write vouchers.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts"
   },
   "scripts": {
     "lint": "eslint .",

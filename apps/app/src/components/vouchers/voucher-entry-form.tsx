@@ -11,8 +11,8 @@ import {
   type VoucherStockLineInput,
   type BillAllocationInput,
   type VoucherPreviewResult,
-  fromSingleEntry,
 } from "@indisoftpro/kernel";
+import { fromSingleEntry } from "@indisoftpro/kernel/client";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
@@ -475,9 +475,7 @@ export function VoucherEntryForm({
             type="button"
             size="sm"
             onClick={handleTriggerPreview}
-            disabled={
-              isPending || !isBalanced
-            }
+            disabled={isPending || !isBalanced}
             className="text-xs gap-1.5"
           >
             <CheckIcon className="size-4" />
