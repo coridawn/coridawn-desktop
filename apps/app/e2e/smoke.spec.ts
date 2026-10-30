@@ -49,17 +49,14 @@ test("hindi locale switches copy", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("accounts onboarding card steps forward", async ({ page }) => {
+test("accounts onboarding gates behind sign-in", async ({ page }) => {
   await page.goto("http://localhost:3001/onboarding");
+  // OnboardingCard renders the sign-in gate inline for an anonymous visitor;
+  // the Company details / Tax registration steps need a real session, which
+  // redirect-matrix.spec.ts covers once Better Auth is wired.
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Company details" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Skip for now" }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Next" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Tax registration" }),
+    page.getByRole("button", { name: "Sign in with email OTP" }),
   ).toBeVisible();
 });
 

@@ -13,6 +13,9 @@ const roots = [
 test("route crawl: every same-origin link responds without errors", async ({
   page,
 }) => {
+  // Up to 50 production pages against a real database; the 30s default budget
+  // expires before the walk finishes and hides which route actually failed.
+  test.setTimeout(180_000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => {
