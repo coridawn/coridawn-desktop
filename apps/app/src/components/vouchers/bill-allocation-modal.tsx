@@ -76,7 +76,9 @@ export function BillAllocationModal({
     value: any,
   ) => {
     const updated = [...rows];
-    updated[index] = { ...updated[index], [field]: value };
+    const current = updated[index];
+    if (!current) return;
+    updated[index] = { ...current, [field]: value };
     setRows(updated);
   };
 

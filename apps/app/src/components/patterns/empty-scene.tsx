@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   Empty,
@@ -14,11 +15,13 @@ export function EmptyScene({
   title,
   description,
   action,
+  actionHref,
 }: {
-  icon: React.FC<{ className?: string }>;
+  icon: React.ComponentType<React.SVGAttributes<SVGElement>>;
   title: string;
   description: string;
   action?: string;
+  actionHref?: string;
 }) {
   return (
     <Empty className="rounded-lg border border-dashed bg-card">
@@ -29,14 +32,22 @@ export function EmptyScene({
         <EmptyTitle>{title}</EmptyTitle>
         <EmptyDescription>{description}</EmptyDescription>
       </EmptyHeader>
-      {action && (
-        <EmptyContent>
-          <Button disabled size="sm">
-            <PlusIcon aria-hidden="true" />
-            {action}
-          </Button>
-        </EmptyContent>
-      )}
+      {action &&
+        (actionHref ? (
+          <EmptyContent>
+            <Button size="sm" render={<Link href={actionHref} />}>
+              <PlusIcon aria-hidden="true" />
+              {action}
+            </Button>
+          </EmptyContent>
+        ) : (
+          <EmptyContent>
+            <Button disabled size="sm">
+              <PlusIcon aria-hidden="true" />
+              {action}
+            </Button>
+          </EmptyContent>
+        ))}
     </Empty>
   );
 }

@@ -52,7 +52,9 @@ export function InventoryLinesTable({
     value: any,
   ) => {
     const updated = [...lines];
-    const line = { ...updated[index], [field]: value };
+    const current = updated[index];
+    if (!current) return;
+    const line = { ...current, [field]: value };
 
     // Auto-recalculate amount when quantity or rate changes
     if (field === "quantity" || field === "rate") {

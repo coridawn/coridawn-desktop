@@ -1,0 +1,329 @@
+# Indisoftpro UI Patterns
+
+This document describes the canonical UI patterns used across Indisoftpro. Every screen composes these patterns—no ad-hoc tables, forms, dialogs, selects, date inputs, or charts.
+
+## 1. Shell & Navigation
+
+### 1.1 App Frame
+**Component:** `AppFrame` (packages/ui/components/shell/app-frame.tsx)
+- **Sidebar**: Collapsible to icon rail (`Sidebar` from packages/ui)
+- **Header**: SceneHeader with star, QuickStart, AI toggle
+- **Inset**: `SidebarInset` with `p-2` canvas, `rounded-lg border bg-surface shadow-xs/5` panel
+
+### 1.2 Sidebar Navigation
+**Component:** `AppSidebar` (packages/ui/components/shell/app-sidebar.tsx)
+- **Tabs**: Apps / Reports / Chat (via `Tabs`)
+- **Groups**: Primary, Accounting, Starred (collapsible), See all reports
+- **Items**: `SidebarMenuButton` with `render={<Link />}` for navigation
+- **Starred**: `Collapsible` with `SidebarMenuAction` for quick-create
+- **Footer**: Collapse/Expand toggle (`Ctrl+B`), Notifications, Settings
+
+### 1.3 Account Menu (Company Switcher)
+**Component:** `AccountMenu` (packages/ui/components/shell/account-menu.tsx)
+- **Company**: Switcher submenu with search, role badge, checkmark, invite members, company settings
+- **Account**: Billing & usage (disabled "Soon"), Account settings (disabled "Soon")
+- **Profile**: User avatar/name/email, Sign in / Log out
+
+### 1.4 Command Palette
+**Component:** `CommandPalette` (packages/ui/components/shell/command-palette.tsx)
+- **Trigger**: `CommandDialogTrigger` with `Ctrl+K`
+- **Groups**: Starred / Pages / Accounting / Actions
+- **Items**: `CommandItem` with `CommandShortcut`, `onClick` navigation
+
+---
+
+## 2. Scene Layout
+
+### 2.1 SceneHeader
+**Component:** `SceneHeader` (packages/ui/components/shell/scene-header.tsx)
+```tsx
+<SceneHeader
+  icon={<GaugeIcon />}
+  title="Business overview"
+  description="Sales, purchases, cash and dues at a glance."
+  actions={<Button>New voucher</Button>}
+/>
+```
+- Icon (size-5, text-primary)
+- Title (font-semibold text-xl)
+- Optional description (text-sm)
+- Star button (SparklesIcon, icon-xs, ghost)
+- QuickStart popover (SetupChecklist)
+- Actions slot
+- AI assistant toggle (Tooltip + Button)
+
+### 2.2 FilterBar
+**Component:** `FilterBar` (packages/ui/components/patterns/filter-bar.tsx)
+```tsx
+<FilterBar
+  start={<Button>Refresh</Button>}
+  end={<Button>Filters <ChevronDownIcon /></Button>}
+/>
+```
+- Left slot (refresh, period selectors)
+- Right slot (filter button, SampleBadge)
+- Full-width on mobile, flex-row on desktop
+
+### 2.3 KpiTile
+**Component:** `KpiTile` (packages/ui/components/patterns/kpi-tile.tsx)
+```tsx
+<KpiTile label="Sales" value="1845000.00" prior="1520000.00" />
+```
+- Label, formatted value (formatINRCompact), prior period comparison
+- Trend indicator (up/down/neutral)
+
+### 2.4 ChartCard
+**Component:** `ChartCard` (packages/ui/components/patterns/chart-card.tsx)
+- Recharts line/bar/area via `packages/ui/components/ui/chart`
+- Config: series label + CSS var color (`--chart-1` through `--chart-5`)
+- Meta line (updated time, unit)
+- "Show details" expand → `Table` with same data
+
+### 2.5 RightRail
+**Component:** `RightRail` (packages/ui/components/patterns/right-rail.tsx)
+- Sticky aside on `xl:` with title + list of alerts/actions
+- SampleBadge at bottom
+
+### 2.6 EmptyScene
+**Component:** `EmptyScene` (packages/ui/components/patterns/empty-scene.tsx)
+```tsx
+<EmptyScene
+  icon={SettingsIcon}
+  title="Tax settings"
+  description="These settings arrive in a later phase."
+/>
+```
+- Icon, title, description, optional action button
+
+### 2.7 SampleBadge
+**Component:** `SampleBadge` (packages/ui/components/patterns/sample-badge.tsx)
+- `Badge variant="outline"` — "Sample data"
+
+---
+
+## 3. Data Display
+
+### 3.1 DataGrid (Primary List)
+**Component:** `DataGrid` (packages/ui/components/ui/data-grid.tsx)
+```tsx
+<DataGrid
+  data={rows}
+  columns={columnDefs}
+  density="comfortable"
+  showToolbar
+  showPagination
+  editable
+  enableRowSelection
+  enableRowExpansion
+  renderRowExpansion={...}
+  keyboardShortcuts
+  showShortcutsOverlay
+/>
+```
+**Features:**
+- TanStack Table v8 + TanStack Virtual
+- Toolbar: density, columns, filters, search, export
+- Inline edit (Enter/F2, Tab/Shift+Tab commit)
+- Copy/paste as TSV (Ctrl+C/Ctrl+V)
+- Fill down (Ctrl+D), fill right (Ctrl+R)
+- Undo/redo (Ctrl+Z / Ctrl+Shift+Z)
+- Row selection (checkbox, shift-click range)
+- Row expansion (renderRowExpansion)
+- Context menu (pin, filter, sort, hide)
+- Keyboard shortcuts overlay (Shift+?)
+- Virtualized for 100k+ rows
+- Server-side mode via `useServerSide` hook
+
+**ColumnDef Cell Types:**
+- `text`, `number`, `money`, `quantity`, `percent`, `date`, `datetime`
+- `enum` (select), `status` (badge), `gstRate`, `boolean`
+- `reference` (combobox), `tags`, `richtext`, `file`
+
+### 3.2 Table (Simple Read-Only)
+**Component:** `Table` (packages/ui/components/ui/table.tsx)
+- Head/Body/Row/Cell/Head components
+- Used for reports, static lists, tie-outs
+- No editing, no virtualization
+
+### 3.3 Card / CardPanel / CardHeader / CardTitle
+**Component:** `Card` family (packages/ui/components/ui/card.tsx)
+- Standard container for sections
+- `CardPanel` for padded content
+- `CardHeader` with title/description
+
+---
+
+## 4. Forms
+
+### 4.1 FormKit (Standard Form)
+**Package:** `@indisoftpro/form-kit`
+```tsx
+<Form onSubmit={handleSubmit}>
+  <Field name="name">
+    <FieldLabel>Party name</FieldLabel>
+    <Input placeholder="Sharma Traders" required />
+    <FieldDescription>As printed on the invoice.</FieldDescription>
+    <FieldError>Party name is required.</FieldError>
+  </Field>
+  <Field name="role">
+    <FieldLabel>Role</FieldLabel>
+    <Select defaultValue="customer" items={roles}>
+      <SelectTrigger><SelectValue /></SelectTrigger>
+      <SelectPopup>{roles.map(r => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}</SelectPopup>
+    </Select>
+  </Field>
+</Form>
+```
+**Components:**
+- `Form`, `Field`, `FieldLabel`, `FieldError`, `FieldDescription`
+- Layout: `FormPage`, `FormSection`, `FormColumns`, `FormTabs`, `FieldGroup`, `InlineHelp`, `AdvancedOptions`, `ActionBar`
+- Zod schema validation via `useForm` (react-hook-form)
+
+### 4.2 Input Variants
+- `Input` — text, email, search
+- `NumberField` — stepper with decrement/increment
+- `Combobox` — searchable select with custom items
+- `Autocomplete` — free-text with suggestions
+- `Select` — native select dropdown
+- `DatePicker` — custom dd/mm/yyyy (no native input)
+- `Checkbox`, `Switch`, `RadioGroup`, `CheckboxGroup`
+- `Textarea`, `OtpField`
+
+### 4.3 Drawer (Create/Edit)
+**Component:** `Drawer` (packages/ui/components/ui/drawer.tsx)
+```tsx
+<Drawer>
+  <DrawerTrigger render={<Button>New party</Button>} />
+  <DrawerPopup showBar>
+    <DrawerHeader><DrawerTitle>New party</DrawerTitle></DrawerHeader>
+    <DrawerPanel><Form>...</Form></DrawerPanel>
+    <DrawerFooter><Button>Save</Button></DrawerFooter>
+  </DrawerPopup>
+</Drawer>
+```
+- `showBar` for drag handle
+- Full height on mobile, 480px max-width on desktop
+- Focus trap, ESC to close
+
+### 4.4 Dialog (Confirm/Simple)
+**Component:** `Dialog` (packages/ui/components/ui/dialog.tsx)
+- Centered modal, `sm:max-w-sm` default
+- `DialogTrigger` with `render={<Button />}`
+
+### 4.5 Sheet (Details)
+**Component:** `Sheet` (packages/ui/components/ui/sheet.tsx)
+- Bottom sheet on mobile, side panel on desktop
+- Used for document details, voucher preview
+
+---
+
+## 5. Document Page (Record Detail)
+
+**Pattern:** `/[entity]/[id]` route
+- **Header**: SceneHeader with entity icon, name, star, actions
+- **Tabs**: Overview / Activity / Linked Documents / Attachments
+- **Overview**: FormKit in read-only mode (Field with readOnly Input)
+- **Activity**: `Table` with audit_log rows (user, action, before/after, timestamp)
+- **Linked Documents**: DataGrid of related vouchers, bills, allocations
+- **Attachments**: Gallery view of files with upload/delete
+
+---
+
+## 6. Overlays & Feedback
+
+### 6.1 Toast
+**Component:** `toastManager` + `ToastProvider` (packages/ui/components/ui/toast.tsx)
+```tsx
+toastManager.add({ title: "Saved", description: "Party created." })
+```
+
+### 6.2 Tooltip
+**Component:** `Tooltip` / `TooltipTrigger` / `TooltipPopup`
+- Hover/focus, `TooltipPopup` content
+
+### 6.3 Popover
+**Component:** `Popover` / `PopoverTrigger` / `PopoverPopup`
+- Click-triggered, `align="end"`, `className="w-80"`
+
+### 6.4 Menu / Context Menu
+**Component:** `Menu` / `MenuTrigger` / `MenuPopup` / `MenuItem` / `MenuSub` / `MenuSeparator`
+- Row actions (Open, Duplicate, Cancel)
+- Header actions (Export, Import, New)
+
+### 6.5 Progress / Meter
+- `Progress` — determinate bar (import progress)
+- `Meter` — semi-circle (GST returns filed)
+
+### 6.6 Skeleton
+**Component:** `Skeleton` (packages/ui/components/ui/skeleton.tsx)
+- Loading placeholders for cards, tables, lists
+
+---
+
+## 7. Icons
+
+**Package:** `@indisoftpro/ui/components/ui/icons`
+- **Stroke** → Hugeicons (`Stroke.*`): ActivityIcon, ChevronDownIcon, PlusIcon, etc.
+- **Filled/Duotone** → Phosphor (`Fill.*`): SparklesIcon, Loader2Icon, CheckCircle2Icon, AlertTriangleIcon
+- **Never** import `@hugeicons/*` or `@phosphor-icons/*` directly (lint rule: `no-direct-icon-imports`)
+- Size: 20px default, `strokeWidth={1.5}` for 14px text density
+
+---
+
+## 8. Theming & Tokens
+
+**File:** `packages/ui/src/styles/globals.css`
+- **Colors**: CSS variables only — `--background`, `--foreground`, `--card`, `--border`, `--primary`, `--muted`, `--accent`, `--success`, `--warning`, `--destructive`, `--chart-1`..`--chart-5`, `--surface`, `--ai`, `--ai-surface`, `--highlight`, `--avatar`
+- **Radius**: `--radius: 6px` → `rounded-lg` (6px), `rounded-md` (4px), `rounded-sm` (2px), `rounded-xs` (1px)
+- **Controls**: 32px height (comfortable), 28px (compact)
+- **Fonts**: Inter Variable, `font-sans`
+- **Indian grouping**: `formatINR` / `formatINRCompact` from `@indisoftpro/i18n` (lakh/crore)
+- **Dates**: ISO in storage, Asia/Kolkata, displayed dd/mm/yyyy
+
+**Never** use hex, arbitrary px, or raw color values in components.
+
+---
+
+## 9. Accessibility
+
+- Keyboard-only completion of every flow
+- Visible focus (`focus-visible:ring-2 focus-visible:ring-ring`)
+- Correct ARIA roles/labels (`aria-label`, `aria-labelledby`, `aria-describedby`)
+- Color never the only signal (icons + text)
+- axe-core clean on every route
+- WCAG 2.2 AA target
+
+---
+
+## 10. Import Boundaries (Lint-Enforced)
+
+| Library | Allowed In |
+|---------|------------|
+| `@tanstack/react-table` | `packages/ui/components/data-grid` only |
+| `@tanstack/react-virtual` | `packages/ui/components/data-grid` only |
+| `react-hook-form` | `packages/form-kit` only |
+| `zod` | `packages/form-kit`, `packages/entities`, API routes |
+| `recharts` | `packages/ui/components/ui/chart` only |
+| `@hugeicons/*` | `packages/ui/components/ui/icons.tsx` only |
+| `@phosphor-icons/*` | `packages/ui/components/ui/icons.tsx` only |
+| `decimal.js` | `packages/i18n`, `packages/tax`, `packages/kernel` |
+
+---
+
+## 11. Entity-Driven UI (packages/entities)
+
+Every entity definition drives:
+- **List**: DataGrid with `list.defaultColumns`, `list.defaultSort`, `views`
+- **Create/Edit**: FormKit from `form.sections` + `nestedForms`
+- **Document Page**: Tabs from `views` keys (list, tree, board, gallery, report)
+- **Search**: `search.fields` + fullText + transliteration
+- **Permissions**: `permissions.*` checked on every mutation
+- **Audit**: `audit.enabled` + `audit.sensitiveFields`
+- **Quick Create**: `quickCreate.fields` for on-the-go creation
+- **Duplicate Detection**: `duplicateDetection.fields` + fuzzy
+- **Merge**: `merge.strategy` + `merge.previewRequired`
+
+**Reference Entity:** Party (`packages/entities/src/party.ts`)
+- List: DataGrid with saved views, tree (by customerCategory), board (by role)
+- Create/Edit: Drawer + Page with nested forms (addresses, contacts, bankDetails)
+- Document Page: Overview (read-only form), Activity (audit), Linked Documents, Attachments

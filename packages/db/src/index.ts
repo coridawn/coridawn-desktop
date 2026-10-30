@@ -1,4 +1,4 @@
-import postgres from "postgres";
+import postgres, { type Sql } from "postgres";
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
@@ -15,7 +15,7 @@ const DEFAULT_DATABASE_URL =
   "postgres://indisoftpro:indisoftpro@localhost:54330/indisoftpro_test";
 
 declare global {
-  var __indisoftpro_sql_clients__: Map<string, postgres.Sql> | undefined;
+  var __indisoftpro_sql_clients__: Map<string, Sql> | undefined;
   var __indisoftpro_drizzle_dbs__:
     Map<string, PostgresJsDatabase<typeof schema>> | undefined;
 }
@@ -27,7 +27,7 @@ const dbMap = (globalThis.__indisoftpro_drizzle_dbs__ ??= new Map());
 /** Creates or retrieves a cached postgres.js client with proper date parsing for timestamps (OIDs 1114 and 1184). */
 export function createSql(
   url = process.env.DATABASE_URL ?? DEFAULT_DATABASE_URL,
-): postgres.Sql {
+): Sql {
   if (!url) throw new Error("DATABASE_URL is not set");
   let client = clientMap.get(url);
   if (!client) {

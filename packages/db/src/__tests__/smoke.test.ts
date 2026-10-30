@@ -17,11 +17,9 @@ describe.skipIf(!url)("db smoke", () => {
   });
 
   it("connects and round-trips numeric(18,2) as a string", async () => {
-    const [row] = await sql<
-      { amount: string }[]
-    >`select '1234567.89'::numeric(18,2) as amount`;
-    expect(row?.amount).toBe("1234567.89");
-    expect(typeof row?.amount).toBe("string");
+    const row = (await sql`select '1234567.89'::numeric(18,2) as amount`) as { amount: string }[];
+    expect(row[0]?.amount).toBe("1234567.89");
+    expect(typeof row[0]?.amount).toBe("string");
   });
 
   it("rejects unapproved database targets", () => {

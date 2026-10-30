@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { createSql, withTenantTx, validateDbTarget } from "../index";
 import { schema } from "../index";
+import type { Sql } from "postgres";
 
 const url = process.env.DATABASE_URL;
 
@@ -21,7 +22,7 @@ describe("tenancy and RLS", () => {
     appSql = createSql(`postgres://app:app@${hostname}:${port}${pathname}`);
 
     // Set user context in a transaction so FORCE RLS policies allow insertion on the same connection
-    await sql.begin(async (tx) => {
+    await sql.begin(async (tx: Sql) => {
       // Create 3 test companies; each belongs to a separate user for real cross-tenant isolation testing.
       const legals = ["Test Co Alpha", "Test Co Beta", "Test Co Gamma"];
       for (let i = 0; i < 3; i++) {
@@ -53,7 +54,7 @@ describe("tenancy and RLS", () => {
   it("set_config with is_local=true is transaction-local: reset after commit on same client", async () => {
     const companyId = companyIds[0]!;
 
-    await appSql.begin(async (tx) => {
+    await appSql.begin(async (tx: Sql) => {
       await tx`SELECT set_config('app.company_id', ${companyId}, true)`;
       const [cfg] =
         await tx`SELECT current_setting('app.company_id', true) as company_id`;
@@ -84,18 +85,16 @@ describe("tenancy and RLS", () => {
     const otherCompany = companyIds[1]!;
 
     // Under my company's context, my own company is visible.
-    await appSql.begin(async (tx) => {
+    await appSql.begin(async (tx: Sql) => {
       await tx`SELECT set_config('app.company_id', ${myCompany}, true)`;
       await tx`SELECT set_config('app.user_id', ${userId}, true)`;
-      const rows = await tx<
-        { legal_name: string }[]
-      >`SELECT * FROM company WHERE id = ${myCompany}`;
+      const rows = (await tx`SELECT * FROM company WHERE id = ${myCompany}`) as { legal_name: string }[];
       expect(rows).toHaveLength(1);
       expect(rows[0]?.legal_name).toBe("Test Co Alpha");
     });
 
     // Under my company's context, the other company is NOT visible (default-deny RLS).
-    await appSql.begin(async (tx) => {
+    await appSql.begin(async (tx: Sql) => {
       await tx`SELECT set_config('app.company_id', ${myCompany}, true)`;
       await tx`SELECT set_config('app.user_id', ${userId}, true)`;
       const rows = await tx`SELECT * FROM company WHERE id = ${otherCompany}`;
@@ -103,7 +102,7 @@ describe("tenancy and RLS", () => {
     });
 
     // And fiscal years of the other company are hidden too.
-    await appSql.begin(async (tx) => {
+    await appSql.begin(async (tx: Sql) => {
       await tx`SELECT set_config('app.company_id', ${myCompany}, true)`;
       await tx`SELECT set_config('app.user_id', ${userId}, true)`;
       const rows =
@@ -122,7 +121,7 @@ describe("tenancy and RLS", () => {
           const idx = i % companyIds.length;
           const companyId = companyIds[idx]!;
           const u = userIds[idx]!;
-          await appSql.begin(async (tx) => {
+          await appSql.begin(async (tx: Sql) => {
             await tx`SELECT set_config('app.company_id', ${companyId}, true)`;
             await tx`SELECT set_config('app.user_id', ${u}, true)`;
             const own =
@@ -145,7 +144,7 @@ describe("tenancy and RLS", () => {
     const companyB = companyIds[1]!;
 
     // Transaction 1: set context for company A transaction-locally and commit.
-    await appSql.begin(async (tx) => {
+    await appSql.begin(async (tx: Sql) => {
       await tx`SELECT set_config('app.company_id', ${companyA}, true)`;
       await tx`SELECT set_config('app.user_id', ${userId}, true)`;
     });

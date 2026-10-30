@@ -311,7 +311,9 @@ export function VoucherEntryForm({
     value: any,
   ) => {
     const updated = [...lines];
-    const line = { ...updated[index], [field]: value };
+    const current = updated[index];
+    if (!current) return;
+    const line = { ...current, [field]: value };
 
     if (field === "accountId") {
       const acc = accounts.find((a) => a.id === value);
@@ -474,7 +476,7 @@ export function VoucherEntryForm({
             size="sm"
             onClick={handleTriggerPreview}
             disabled={
-              isPending || (!isBalanced && voucherType !== "memorandum")
+              isPending || !isBalanced
             }
             className="text-xs gap-1.5"
           >

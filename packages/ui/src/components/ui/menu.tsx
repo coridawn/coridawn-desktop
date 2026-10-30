@@ -12,6 +12,8 @@ export const Menu: typeof MenuPrimitive.Root = MenuPrimitive.Root;
 
 export const MenuPortal: typeof MenuPrimitive.Portal = MenuPrimitive.Portal;
 
+export const MenuArrow: typeof MenuPrimitive.Arrow = MenuPrimitive.Arrow;
+
 export function MenuTrigger({
   className,
   children,
@@ -340,6 +342,7 @@ export {
   MenuPopup as DropdownMenuContent,
   MenuGroup as DropdownMenuGroup,
   MenuItem as DropdownMenuItem,
+  MenuArrow as DropdownMenuArrow,
   MenuCheckboxItem as DropdownMenuCheckboxItem,
   MenuRadioGroup as DropdownMenuRadioGroup,
   MenuRadioItem as DropdownMenuRadioItem,

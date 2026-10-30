@@ -35,7 +35,7 @@ export const billAllocationSchema = z.object({
   creditPeriodDays: z.number().int().nonnegative().optional().nullable(),
 });
 
-export type BillAllocationInput = z.infer<typeof billAllocationSchema>;
+export type BillAllocationInput = z.input<typeof billAllocationSchema>;
 
 export const costCentreAllocationSchema = z.object({
   id: z.string().uuid().optional(),
@@ -46,7 +46,7 @@ export const costCentreAllocationSchema = z.object({
   }),
 });
 
-export type CostCentreAllocationInput = z.infer<
+export type CostCentreAllocationInput = z.input<
   typeof costCentreAllocationSchema
 >;
 
@@ -82,7 +82,7 @@ export const voucherStockLineSchema = z.object({
   narration: z.string().optional().nullable(),
 });
 
-export type VoucherStockLineInput = z.infer<typeof voucherStockLineSchema>;
+export type VoucherStockLineInput = z.input<typeof voucherStockLineSchema>;
 
 export const voucherLineSchema = z.object({
   id: z.string().uuid().optional(),
@@ -104,7 +104,7 @@ export const voucherLineSchema = z.object({
     .default([]),
 });
 
-export type VoucherLineInput = z.infer<typeof voucherLineSchema>;
+export type VoucherLineInput = z.input<typeof voucherLineSchema>;
 
 export const createVoucherSchema = z.object({
   companyId: z.string().uuid(),
@@ -138,7 +138,7 @@ export const createVoucherSchema = z.object({
   stockLines: z.array(voucherStockLineSchema).optional().default([]),
 });
 
-export type CreateVoucherInput = z.infer<typeof createVoucherSchema>;
+export type CreateVoucherInput = z.input<typeof createVoucherSchema>;
 
 export interface LedgerEffect {
   accountId: string;
@@ -1048,8 +1048,8 @@ export function fromSingleEntry(
         debit: amt.toFixed(2),
         credit: "0.00",
         narration: p.narration,
-        billAllocations: p.billAllocations,
-        costCentreAllocations: p.costCentreAllocations,
+        billAllocations: p.billAllocations ?? [],
+        costCentreAllocations: p.costCentreAllocations ?? [],
       });
     } else if (voucherType === "receipt") {
       lines.push({
@@ -1057,8 +1057,8 @@ export function fromSingleEntry(
         debit: "0.00",
         credit: amt.toFixed(2),
         narration: p.narration,
-        billAllocations: p.billAllocations,
-        costCentreAllocations: p.costCentreAllocations,
+        billAllocations: p.billAllocations ?? [],
+        costCentreAllocations: p.costCentreAllocations ?? [],
       });
     } else if (voucherType === "contra") {
       lines.push({
@@ -1066,6 +1066,8 @@ export function fromSingleEntry(
         debit: "0.00",
         credit: amt.toFixed(2),
         narration: p.narration,
+        billAllocations: [],
+        costCentreAllocations: [],
       });
     } else {
       lines.push({
@@ -1073,6 +1075,8 @@ export function fromSingleEntry(
         debit: amt.toFixed(2),
         credit: "0.00",
         narration: p.narration,
+        billAllocations: [],
+        costCentreAllocations: [],
       });
     }
   }
@@ -1084,6 +1088,8 @@ export function fromSingleEntry(
       debit: "0.00",
       credit: totalAmount.toFixed(2),
       narration: "Header payment account",
+      billAllocations: [],
+      costCentreAllocations: [],
     });
   } else if (voucherType === "receipt") {
     lines.unshift({
@@ -1091,6 +1097,8 @@ export function fromSingleEntry(
       debit: totalAmount.toFixed(2),
       credit: "0.00",
       narration: "Header receipt account",
+      billAllocations: [],
+      costCentreAllocations: [],
     });
   } else if (voucherType === "contra") {
     lines.unshift({
@@ -1098,6 +1106,8 @@ export function fromSingleEntry(
       debit: totalAmount.toFixed(2),
       credit: "0.00",
       narration: "Header contra account",
+      billAllocations: [],
+      costCentreAllocations: [],
     });
   }
 

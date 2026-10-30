@@ -49,6 +49,17 @@ export interface CompactLabels {
   crore: string;
 }
 
+/** Grouped number with no currency symbol: "-12,34,567.50". */
+export function formatNumber(value: MoneyInput, decimals?: number): string {
+  const d = toDecimal(value);
+  const places = decimals ?? Math.max(0, d.dp() ?? 0);
+  const rounded = d.toDecimalPlaces(places, Decimal.ROUND_HALF_UP);
+  const negative = rounded.isNegative() && !rounded.isZero();
+  const [intPart, fracPart] = rounded.abs().toFixed(places).split(".");
+  const body = groupIndian(intPart ?? "0") + (fracPart ? `.${fracPart}` : "");
+  return `${negative ? "-" : ""}${body}`;
+}
+
 /** Compact lakh/crore notation: "₹1.25 L", "₹3.40 Cr". Below one lakh, uses formatINR. */
 export function formatINRCompact(
   value: MoneyInput,

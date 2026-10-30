@@ -80,6 +80,21 @@ import {
   ViewOffSlashIcon as ViewOffSlashData,
   Wallet,
   X,
+  ArrowUpDownIcon as ArrowUpDown,
+  AttachmentIcon as Paperclip,
+  CalculatorIcon as Calculator,
+  ClipboardIcon as Clipboard,
+  ColumnInsertIcon as Columns,
+  Delete02Icon as Trash,
+  Download01Icon as Download,
+  Edit01Icon as Edit,
+  EyeIcon as Eye,
+  Package01Icon as Package,
+  PinOffIcon as PinOff,
+  RedoIcon as Redo,
+  RupeeIcon as Rupee,
+  SquareArrowUpRightIcon as ExternalLink,
+  UndoIcon as Undo,
 } from "@hugeicons/core-free-icons";
 
 // Icon wrapper for Hugeicons icons
@@ -289,8 +304,55 @@ export const XIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={X} {...props} />
 );
 
+export const ArrowUpDownIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={ArrowUpDown} {...props} />
+);
+export const CalculatorIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Calculator} {...props} />
+);
+export const PasteIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Clipboard} {...props} />
+);
+export const ColumnsIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Columns} {...props} />
+);
+export const TrashIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Trash} {...props} />
+);
+export const DownloadIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Download} {...props} />
+);
+export const EditIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Edit} {...props} />
+);
+export const EyeIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Eye} {...props} />
+);
+export const PackageIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Package} {...props} />
+);
+export const UnpinIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={PinOff} {...props} />
+);
+export const RedoIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Redo} {...props} />
+);
+export const IndianRupeeIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Rupee} {...props} />
+);
+export const ExternalLinkIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={ExternalLink} {...props} />
+);
+export const UndoIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Undo} {...props} />
+);
+export const PaperclipIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Paperclip} {...props} />
+);
+
 // Phosphor icons for filled/duotone styles (used sparingly)
 export const CheckCircle2Icon = Phosphor.SealCheckIcon;
 export const SparklesIcon = Phosphor.SparkleIcon;
 export const Loader2Icon = Phosphor.SpinnerIcon;
 export const AlertTriangleIcon = Phosphor.WarningIcon;
+export { PasteIcon as ClipboardIcon };

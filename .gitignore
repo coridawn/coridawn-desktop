@@ -12,3 +12,12 @@ test-results
 playwright-report
 /artifacts/tmp
 .DS_Store
+
+.quarantine/
+
+# agent scratch artifacts
+.junie/
+hs_err_pid*.log
+tsc-errors*.txt
+typecheck_output.txt
+__pycache__/
