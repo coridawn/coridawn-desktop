@@ -1,0 +1,29 @@
+{
+  "name": "@indisoftpro/services",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Read-side services implementing @indisoftpro/contracts. Every query runs inside withTenantTx and reads posted kernel data only.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./reports": "./src/report-queries.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@indisoftpro/contracts": "workspace:*",
+    "@indisoftpro/db": "workspace:*",
+    "decimal.js": "10.6.0",
+    "drizzle-orm": "^0.45.4"
+  },
+  "devDependencies": {
+    "@indisoftpro/config": "workspace:*",
+    "@types/node": "^24.0.0",
+    "eslint": "10.13.0",
+    "typescript": "6.0.3",
+    "vitest": "5.0.5"
+  }
+}

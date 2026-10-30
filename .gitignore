@@ -21,3 +21,6 @@ hs_err_pid*.log
 tsc-errors*.txt
 typecheck_output.txt
 __pycache__/
+
+# gate output (known-red.json is committed on purpose)
+.gate/last.json

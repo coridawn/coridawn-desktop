@@ -10,6 +10,7 @@ import {
   ShoppingCartIcon,
   UsersIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { generatedNav } from "./modules.generated";
 
 export type NavItem = {
   href: string;
@@ -30,7 +31,7 @@ export const primaryNav: NavItem[] = [
   },
 ];
 
-export const accountingNav: NavItem[] = [
+const coreAccountingNav: NavItem[] = [
   {
     href: "/vouchers",
     label: "Vouchers",
@@ -69,6 +70,9 @@ export const accountingNav: NavItem[] = [
   },
   { href: "/reports", label: "Reports", icon: BarChart3Icon },
 ];
+
+/** Lane modules append their own entries; `pnpm gen:modules` owns that list. */
+export const accountingNav: NavItem[] = [...coreAccountingNav, ...generatedNav];
 
 export const starredNav: NavItem[] = [
   {

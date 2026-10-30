@@ -14,13 +14,21 @@
     "test:e2e": "pnpm --filter @indisoftpro/app test:e2e",
     "db:up": "docker compose up -d --wait postgres",
     "db:down": "docker compose down",
+    "db:migrate": "pnpm --filter @indisoftpro/db db:migrate && pnpm db:migrate:lanes",
+    "db:migrate:lanes": "node packages/db/scripts/migrate-lanes.mjs",
+    "gen:modules": "node scripts/gen-modules.mjs",
+    "seed:demo": "tsx scripts/seed-demo.ts",
+    "gate": "node scripts/gate.mjs",
     "sample:colours": "node scripts/sample-exact.mjs"
   },
   "devDependencies": {
     "@indisoftpro/config": "workspace:*",
+    "decimal.js": "10.6.0",
+    "drizzle-orm": "^0.45.4",
     "eslint": "10.13.0",
     "pngjs": "7.0.0",
     "prettier": "^3.9.10",
+    "tsx": "^4.23.15",
     "turbo": "2.11.10",
     "typescript": "6.0.3"
   },

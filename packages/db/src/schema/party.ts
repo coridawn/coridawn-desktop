@@ -4,7 +4,6 @@ import {
   timestamp,
   uuid,
   boolean,
-  integer,
   numeric,
   jsonb,
   primaryKey,
@@ -82,8 +81,7 @@ export const partyAddress = pgTable("party_address", {
   /** City */
   city: text("city"),
   /** State (FK to gst_state) */
-  stateCode: text("state_code")
-    .references(() => gstState.code),
+  stateCode: text("state_code").references(() => gstState.code),
   /** PIN code */
   pinCode: text("pin_code"),
   /** Country */
@@ -234,49 +232,61 @@ export const tag = pgTable("tag", {
 });
 
 /** Party - Tag many-to-many */
-export const partyTag = pgTable("party_tag", {
-  companyId: uuid("company_id")
-    .notNull()
-    .references(() => company.id, { onDelete: "cascade" }),
-  partyId: uuid("party_id")
-    .notNull()
-    .references(() => party.id, { onDelete: "cascade" }),
-  tagId: uuid("tag_id")
-    .notNull()
-    .references(() => tag.id, { onDelete: "cascade" }),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-}, (t) => ({
-  pk: primaryKey({ columns: [t.companyId, t.partyId, t.tagId] }),
-}));
+export const partyTag = pgTable(
+  "party_tag",
+  {
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    partyId: uuid("party_id")
+      .notNull()
+      .references(() => party.id, { onDelete: "cascade" }),
+    tagId: uuid("tag_id")
+      .notNull()
+      .references(() => tag.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.companyId, t.partyId, t.tagId] }),
+  }),
+);
 
 /** Account - Tag many-to-many (for cost centre applicability) */
-export const accountTag = pgTable("account_tag", {
-  companyId: uuid("company_id")
-    .notNull()
-    .references(() => company.id, { onDelete: "cascade" }),
-  accountId: uuid("account_id")
-    .notNull()
-    .references(() => account.id, { onDelete: "cascade" }),
-  tagId: uuid("tag_id")
-    .notNull()
-    .references(() => tag.id, { onDelete: "cascade" }),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-}, (t) => ({
-  pk: primaryKey({ columns: [t.companyId, t.accountId, t.tagId] }),
-}));
+export const accountTag = pgTable(
+  "account_tag",
+  {
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => account.id, { onDelete: "cascade" }),
+    tagId: uuid("tag_id")
+      .notNull()
+      .references(() => tag.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.companyId, t.accountId, t.tagId] }),
+  }),
+);
 
 /** Voucher - Tag many-to-many */
-export const voucherTag = pgTable("voucher_tag", {
-  companyId: uuid("company_id")
-    .notNull()
-    .references(() => company.id, { onDelete: "cascade" }),
-  voucherId: uuid("voucher_id")
-    .notNull()
-    .references(() => voucher.id, { onDelete: "cascade" }),
-  tagId: uuid("tag_id")
-    .notNull()
-    .references(() => tag.id, { onDelete: "cascade" }),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-}, (t) => ({
-  pk: primaryKey({ columns: [t.companyId, t.voucherId, t.tagId] }),
-}));
+export const voucherTag = pgTable(
+  "voucher_tag",
+  {
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    voucherId: uuid("voucher_id")
+      .notNull()
+      .references(() => voucher.id, { onDelete: "cascade" }),
+    tagId: uuid("tag_id")
+      .notNull()
+      .references(() => tag.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.companyId, t.voucherId, t.tagId] }),
+  }),
+);

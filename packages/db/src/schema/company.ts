@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 export const company = pgTable("company", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -19,6 +19,8 @@ export const company = pgTable("company", {
   logoUrl: text("logo_url"), // proxied/signed URL for stored logo
   logoSeed: text("logo_seed"), // stable seed for the GitHub-style identicon
   importSource: text("import_source"), // 'fresh' | 'tally_xml' | 'tally_bridge' | 'csv' — null = fresh
+  /** True only for the synthetic company from `pnpm seed:demo`; drives the Demo banner. */
+  isDemo: boolean("is_demo").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

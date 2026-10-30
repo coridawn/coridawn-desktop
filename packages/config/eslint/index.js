@@ -5,12 +5,18 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 import noRawDesignTokens from "./no-raw-design-tokens.js";
 import noDirectIconImports from "./no-direct-icon-imports.js";
+import noMockImports from "./no-mock-imports.js";
+import noNativeDialogs from "./no-native-dialogs.js";
+import noConsoleInProduct from "./no-console-in-product.js";
 
 export const indisoftproPlugin = {
   meta: { name: "indisoftpro" },
   rules: {
     "no-raw-design-tokens": noRawDesignTokens,
     "no-direct-icon-imports": noDirectIconImports,
+    "no-mock-imports": noMockImports,
+    "no-native-dialogs": noNativeDialogs,
+    "no-console-in-product": noConsoleInProduct,
   },
 };
 
@@ -24,6 +30,8 @@ export const ignores = {
     "**/next-env.d.ts",
     "**/playwright-report/**",
     "**/test-results/**",
+    "**/modules.generated.ts",
+    "**/.gate/**",
   ],
 };
 
@@ -38,6 +46,9 @@ export const base = tseslint.config(
     rules: {
       "indisoftpro/no-raw-design-tokens": "error",
       "indisoftpro/no-direct-icon-imports": "error",
+      "indisoftpro/no-mock-imports": "error",
+      "indisoftpro/no-native-dialogs": "error",
+      "indisoftpro/no-console-in-product": "error",
       "@typescript-eslint/no-unused-vars": [
         "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },

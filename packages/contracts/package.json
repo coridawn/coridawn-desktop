@@ -1,0 +1,29 @@
+{
+  "name": "@indisoftpro/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cross-lane contracts (TaxEngine, StockEngine, ReportQueries, EInvoiceProvider, NotificationSink, Clock) with no-op implementations so lanes can build in parallel.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./common": "./src/common.ts",
+    "./engines": "./src/engines.ts",
+    "./providers": "./src/providers.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "decimal.js": "10.6.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@indisoftpro/config": "workspace:*",
+    "@types/node": "^24.0.0",
+    "eslint": "10.13.0",
+    "typescript": "6.0.3",
+    "vitest": "5.0.5"
+  }
+}

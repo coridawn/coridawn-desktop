@@ -1,0 +1,5 @@
+{
+  "skipped": "apps/accounts/src/__tests__/e2e/redirect-matrix.spec.ts has 5 unconditional test.skip() calls pending Better Auth integration and plan enforcement. Delete this entry once they run for real.",
+  "lint": "indisoftpro/no-mock-imports fires on the 5 remaining @/lib/mock imports (dashboard-view.tsx, (shell)/page.tsx, reports-index.tsx, setup-checklist.tsx, app-sidebar.tsx). Phase 0 replaces them with real data; delete this entry then.",
+  "e2e:crawl": "Route crawl is red for / and /dashboard because both still render mock data with no real loading or error states. Pack step 2 lists these two; delete this entry after Phase 0 step 6."
+}
