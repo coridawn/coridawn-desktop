@@ -141,3 +141,27 @@ see `docs/NOTES.md`. The demo company is already seeded; `pnpm seed:demo` is ide
   services 23/23; `e2e:smoke` 5/5 and `e2e:crawl` PASS (12.1s, 34 routes).
 - Open: no e2e can sign in, so the report screens themselves are covered by typecheck, the crawl and the
   consistency test only. Registers, cash book and bill-wise ageing cap at 500 rows and say so.
+
+### Phase 3 — Lane B Items, stock, parties (`lane-b-stock`, merged `da6a533`)
+
+- Real items, units, godowns, item groups, stock overview (split by godown, low-stock, negative-stock
+  policy), count and transfer, and a party hub with ageing, credit limits, statement link, reminder
+  drafts and duplicate merge. New routes `/items`, `/items/[id]`, `/stock`, `/parties`,
+  `/parties/[id]`; `stock-summary` report now reads live valuation instead of the pending stub.
+- Migration `202610311305_lane-b-stock_stock-tables.sql` adds `stock_movement`, `stock_config` and
+  `message_draft` (all ENABLE + FORCE RLS, `tenant_isolation`), so this lane owns its tables.
+- Stock ledgers (Stock-in-hand, COGS, Stock opening, Stock differences) are auto-provisioned on first
+  use and cached in `stock_config`; every accounting row still goes through the kernel.
+- **Announced post-marker change**: `createTransactionService` lost its `stock` dependency — postings
+  now go through `services/stock/postings.ts`, which removed a circular dep and left 23 older tests green.
+- Tests: `stock-valuation.test.ts` (4 valuation cases + the stock-equals-books check) and
+  `stock-tenancy.test.ts` (one batched cross-company read/write denial over the three new tables,
+  through the non-BYPASSRLS app role). Services 29/29.
+- **Announced bug fix in Lane A files**: `bill-allocation-modal.tsx` and `inventory-lines-table.tsx`
+  were the last `lint` failures (raw table/button/input, `any`, setState-in-effect). Rebuilt on ui
+  Table/Select/Input/Money with the same props; app `lint` is now green, closing the Phase 0 KNOWN-RED.
+- UI coordination: `docs/ui/PATTERNS.md` and `docs/ui/COPY.md` still do not exist, so screens stayed on
+  hand-built markup; the components they need are itemised in the new `docs/ui-requests.md`. Banned copy
+  words swept out of every string this phase added.
+- Gate: typecheck (services + app), `format`, `modules`, lint, services 29/29, `e2e:smoke` 5/5.
+- Open: no e2e signs in, so the new screens are covered by typecheck and smoke only.
