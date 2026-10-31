@@ -113,5 +113,5 @@ be reset; no other destructive operations are authorized.
   Better Auth cookie-cache schema warnings still reproduce in passing browser runs (BUG-016).
 - Evidence: [`phase-2-gate.txt`](./evidence/baseline/phase-2-gate.txt) and the 70 PNGs in
   [`evidence/baseline/`](./evidence/baseline/).
-- Phase 2 changes are committed on `qa-hardening`; `qwen-wip` remains preserved and no push was
-  made.
+- Phase 2 is committed as `a079712` on `qa-hardening`; `qwen-wip` remains preserved and no push
+  was made.
