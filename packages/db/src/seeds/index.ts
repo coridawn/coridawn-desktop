@@ -410,6 +410,18 @@ export const PREDEFINED_LEDGERS_SEED: readonly PredefinedLedgerSeed[] = [
     code: "IGST_OUT",
     openingBalanceType: "Cr",
   },
+  {
+    groupReservedKey: "duties_taxes",
+    name: "Input Cess",
+    code: "CESS_IN",
+    openingBalanceType: "Dr",
+  },
+  {
+    groupReservedKey: "duties_taxes",
+    name: "Output Cess",
+    code: "CESS_OUT",
+    openingBalanceType: "Cr",
+  },
 ] as const;
 
 export interface DefaultUnitSeed {

@@ -120,3 +120,9 @@ Three workspace links were added, no new package from npm:
 - `packages/services` → `@indisoftpro/ai` — the executor, answer pipeline, chat, report, overlap
   and portfolio services import the shared `ToolName`, `Fact`, `Source` and template types. No
   cycle: `packages/ai` depends on nothing in `packages/services`.
+
+### Phase 5 dependencies
+
+- `apps/app` → `qrcode` + `@types/qrcode` — renders the mock e-invoice QR payload as a data URL on the voucher detail page. Deterministic sandbox value; no network call.
+- No new workspace package. Excel export is SpreadsheetML generated inline in `/gst/export`, so no spreadsheet dependency.
+- `packages/db` changed after the Wave 0 marker as a bug fix: `PREDEFINED_LEDGERS_SEED` gained Input/Output Cess, and `202610311800_lane-e-gst_cess-ledgers.sql` backfills them for existing companies (announced in RESUME).

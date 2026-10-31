@@ -8,8 +8,8 @@ import {
   type CreateVoucherInput,
   type VoucherLineInput,
 } from "@indisoftpro/kernel";
+import { createTaxEngine } from "@indisoftpro/tax";
 import {
-  noopTaxEngine,
   type IsoDate,
   type Money,
   type ReportScope,
@@ -18,6 +18,8 @@ import {
   type TaxResult,
 } from "@indisoftpro/contracts";
 import { purchaseContraInTx, recordStockMovementInTx } from "../stock/postings";
+import { recordGstDocument } from "../gst/documents";
+import { loadTaxRates } from "../gst/rates";
 import {
   buildFlowLines,
   type BookEffect,
@@ -87,6 +89,8 @@ export interface FlowSubmission {
   reference: string;
   dueDate: IsoDate | null;
   creditPeriodDays: number | null;
+  /** Prices in the lines already include GST. */
+  taxInclusive?: boolean;
   items: FlowLine[];
   journal: Array<{ accountId: string; debit: string; credit: string }>;
   amount: string;
@@ -173,7 +177,7 @@ function taxIsOutput(flow: EntryFlow): boolean {
 export function createTransactionService(deps?: {
   tax?: TaxEngine;
 }): TransactionService {
-  const taxEngine = deps?.tax ?? noopTaxEngine;
+  const injectedTax = deps?.tax;
 
   async function accounts(tx: Tx, companyId: string): Promise<FlowAccount[]> {
     const rows = await tx.execute<{
@@ -262,7 +266,12 @@ export function createTransactionService(deps?: {
       flow.voucherType === "debit_note"
         ? flow.voucherType
         : "sales";
-    return taxEngine.computeDocumentTax({
+    const engine =
+      injectedTax ??
+      createTaxEngine((companyId, ids) =>
+        loadTaxRates((query) => tx.execute(query), companyId, ids),
+      );
+    return engine.computeDocumentTax({
       companyId: scope.companyId,
       documentType,
       date: submission.date,
@@ -270,7 +279,7 @@ export function createTransactionService(deps?: {
         flow.party === "supplier" ? (party?.stateCode ?? null) : companyState,
       recipientStateCode:
         flow.party === "customer" ? (party?.stateCode ?? null) : companyState,
-      isTaxInclusive: false,
+      isTaxInclusive: submission.taxInclusive ?? false,
       lines: submission.items.map((item) => ({
         lineId: item.key,
         taxableValue: new Decimal(item.quantity || "0")
@@ -324,6 +333,9 @@ export function createTransactionService(deps?: {
       },
       items: submission.items,
       tax: taxComponents(tax, submission.flow),
+      netByLine: submission.flow.hasItems && tax.lines.length > 0
+        ? Object.fromEntries(tax.lines.map((line) => [line.lineId, line.taxableValue]))
+        : undefined,
       journal: submission.journal,
       amount: submission.amount,
       billName: submission.reference,
@@ -684,6 +696,27 @@ export function createTransactionService(deps?: {
             toVoucherInput(scope, submission, posting.lines, list),
           );
           await recordStock(tx, scope, voucher.id, submission);
+          if (
+            submission.flow.hasItems &&
+            (submission.flow.voucherType === "sales" ||
+              submission.flow.voucherType === "purchase" ||
+              submission.flow.voucherType === "credit_note" ||
+              submission.flow.voucherType === "debit_note")
+          ) {
+            await recordGstDocument(tx, scope, {
+              voucherId: voucher.id,
+              documentType: submission.flow.voucherType,
+              date: submission.date,
+              partyAccountId: submission.partyAccountId || null,
+              isTaxInclusive: submission.taxInclusive ?? false,
+              items: submission.items.map((item) => ({
+                key: item.key,
+                stockItemId: item.stockItemId,
+                quantity: item.quantity,
+              })),
+              tax,
+            });
+          }
           return {
             voucherId: voucher.id,
             voucherNumber: voucher.voucherNumber,

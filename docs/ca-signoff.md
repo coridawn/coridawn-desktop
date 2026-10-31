@@ -351,3 +351,13 @@ Branch `p5-masters` exists and is clean. Do these in order on that branch, commi
 
 - 2026-10-27: GSTIN checksum entry added (previous version).
 - 2026-10-29: Added AI-decision protocol, source grading, CAS-002 to CAS-010, UR-002 to UR-006, P5 entry gate, research backlog. Corrected GSTIN state-code range (added 99), downgraded GSTIN source claims to reflect that the cited URLs are portals rather than a specification, added independently computed test vectors.
+
+## 9. Lane E (GST + e-invoice) — engineering status, nothing approved
+
+- **GST rates**: seeded 0% and 18% rows are `dev_placeholder = true` and `verified = false`; every screen and the summary banner says "Rates not verified" until a human flips it in /gst/rates. Rate values and effective dates must be checked against CBIC notifications before any filing claim. Source URLs stored per row.
+- **E-invoice applicability threshold**: UNRESOLVED. Stored only as a manual owner setting (amount + source note) in /gst/settings; the app never infers the statutory threshold.
+- **E-way bill threshold / rules**: UNRESOLVED. Same manual setting; mock provider only.
+- **NIC e-invoice / e-way bill APIs**: UNRESOLVED. Schema, auth and IRN/QR response shapes are not implemented; `provider = "nic"` is a disabled skeleton.
+- **Cancellation windows** (24h e-invoice, 24h e-way bill): not enforced — mock cancels locally at any time.
+- **IRN + QR on PDF**: no PDF pipeline exists; the voucher detail page prints the browser view, which shows mock IRN and mock QR. Open item.
+- Mock IRN/ack/QR are deterministic sandbox values, visibly marked MOCK; nothing is filed with any government system.

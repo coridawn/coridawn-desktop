@@ -7,6 +7,7 @@ import {
 } from "@indisoftpro/services/transactions/flows";
 import { getFlowAccountsAction } from "../flow-actions";
 import { getInventoryMastersAction } from "../actions";
+import { getTaxRatesAction } from "../../gst/actions";
 import { EntryFlowForm } from "@/modules/transactions/entry-flow-form";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
@@ -75,9 +76,10 @@ export default async function NewVoucherPage({
     );
   }
 
-  const [accountsRes, inventoryRes] = await Promise.all([
+  const [accountsRes, inventoryRes, ratesRes] = await Promise.all([
     getFlowAccountsAction(),
     getInventoryMastersAction(),
+    getTaxRatesAction(),
   ]);
 
   if (!accountsRes.ok) {
@@ -100,6 +102,7 @@ export default async function NewVoucherPage({
       flow={flow}
       accounts={accountsRes.data}
       stockItems={inventoryRes.ok ? inventoryRes.data.stockItems : []}
+      taxRates={ratesRes.ok ? ratesRes.data : []}
     />
   );
 }

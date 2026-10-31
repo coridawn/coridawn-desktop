@@ -7,6 +7,7 @@ import {
   getInventoryMastersAction,
 } from "../actions";
 import { getTimelineAction } from "../flow-actions";
+import { getEInvoicePanelAction } from "../../gst/actions";
 import { VoucherEntryForm } from "@/components/vouchers/voucher-entry-form";
 import { VoucherDetailClient } from "./voucher-detail-client";
 
@@ -36,6 +37,11 @@ export default async function VoucherDetailPage({ params }: VoucherPageProps) {
   const stockItems = invRes.ok ? invRes.data.stockItems : [];
   const godowns = invRes.ok ? invRes.data.godowns : [];
   const timeline = timelineRes.ok ? timelineRes.data : [];
+  const panelRes =
+    voucher.voucherType === "sales" && voucher.status === "posted"
+      ? await getEInvoicePanelAction(id)
+      : null;
+  const taxDocuments = panelRes?.ok ? panelRes.data : null;
 
   // If voucher is a draft, render the entry form in draft editing mode
   if (voucher.status === "draft") {
@@ -71,6 +77,7 @@ export default async function VoucherDetailPage({ params }: VoucherPageProps) {
       stockItems={stockItems}
       godowns={godowns}
       timeline={timeline}
+      taxDocuments={taxDocuments}
     />
   );
 }

@@ -324,6 +324,11 @@ export interface BuildFlowArgs {
   items: FlowLine[];
   /** Tax components resolved by the caller through TaxEngine. */
   tax: TaxComponent[];
+  /**
+   * Taxable amount per line key. When prices already include GST the engine
+   * backs the tax out, and the value lines must carry that net amount.
+   */
+  netByLine?: Record<string, string>;
   /** Free debit/credit lines for Adjustment. */
   journal: Array<{ accountId: string; debit: string; credit: string }>;
   /** Amount for Money in / Money out / Transfer. */
@@ -449,7 +454,10 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
   let valueTotal = new Decimal(0);
   const bill = newBill();
   for (const item of items) {
-    const net = lineAmount(item);
+    const net =
+      args.netByLine && item.key in args.netByLine
+        ? new Decimal(args.netByLine[item.key]!)
+        : lineAmount(item);
     if (net.isZero()) continue;
     valueTotal = valueTotal.plus(net);
     push(

@@ -12,6 +12,10 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
+  "dependencies": {
+    "@indisoftpro/contracts": "workspace:*",
+    "decimal.js": "10.6.0"
+  },
   "devDependencies": {
     "@indisoftpro/config": "workspace:*",
     "@types/node": "^24.0.0",

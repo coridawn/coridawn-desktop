@@ -75,16 +75,27 @@ const CASH_GROUP_KEYS = ["cash_in_hand", "bank_accounts"];
 
 type SettleMode = "invoices" | "on_account" | "advance";
 
+export interface TaxRateOption {
+  id: string;
+  label: string;
+  rate: string;
+  cess: string;
+  verified: boolean;
+  devPlaceholder: boolean;
+}
+
 export interface EntryFlowFormProps {
   flow: EntryFlow;
   accounts: FlowAccount[];
   stockItems: InventoryMasters["stockItems"];
+  taxRates: TaxRateOption[];
 }
 
 export function EntryFlowForm({
   flow,
   accounts,
   stockItems,
+  taxRates,
 }: EntryFlowFormProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -125,6 +136,7 @@ export function EntryFlowForm({
   const [reference, setReference] = useState("");
   const [narration, setNarration] = useState("");
   const [amount, setAmount] = useState("0.00");
+  const [taxInclusive, setTaxInclusive] = useState(false);
   const [items, setItems] = useState<FlowLine[]>(() =>
     flow.hasItems ? [emptyLine(defaultLedger, "line-1")] : [],
   );
@@ -222,6 +234,7 @@ export function EntryFlowForm({
       reference,
       dueDate,
       creditPeriodDays: party?.creditPeriodDays ?? null,
+      taxInclusive,
       items,
       journal,
       amount: new Decimal(amount || "0").toFixed(2),
@@ -254,6 +267,7 @@ export function EntryFlowForm({
     reference,
     settleMode,
     stockItems,
+    taxInclusive,
     toAccountId,
   ]);
 
@@ -298,10 +312,12 @@ export function EntryFlowForm({
       new Decimal(0),
     );
     return {
-      taxable: taxable.toFixed(2),
+      taxable: flow.hasItems && preview ? preview.tax.taxableValue : taxable.toFixed(2),
       tax: tax.toFixed(2),
       grand: (flow.hasItems
-        ? taxable.plus(tax)
+        ? preview
+          ? new Decimal(preview.tax.grandTotal)
+          : taxable.plus(tax)
         : new Decimal(amount || "0")
       ).toFixed(2),
       allocated: allocationRows
@@ -576,22 +592,31 @@ export function EntryFlowForm({
             <h2 className="text-xs font-semibold uppercase tracking-wider">
               {flow.party === "supplier" ? "What you bought" : "What you sold"}
             </h2>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() =>
-                setItems((rows) => [
-                  ...rows,
-                  emptyLine(
-                    rows[rows.length - 1]?.accountId ?? defaultLedger,
-                    `line-${rows.length + 1}`,
-                  ),
-                ])
-              }
-            >
-              <PlusIcon className="size-3.5" aria-hidden="true" />
-              Add line
-            </Button>
+            <div className="flex items-center gap-3">
+              <Label className="flex items-center gap-2 text-xs font-normal text-muted-foreground">
+                Prices include GST
+                <Switch
+                  checked={taxInclusive}
+                  onCheckedChange={setTaxInclusive}
+                />
+              </Label>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  setItems((rows) => [
+                    ...rows,
+                    emptyLine(
+                      rows[rows.length - 1]?.accountId ?? defaultLedger,
+                      `line-${rows.length + 1}`,
+                    ),
+                  ])
+                }
+              >
+                <PlusIcon className="size-3.5" aria-hidden="true" />
+                Add line
+              </Button>
+            </div>
           </div>
           <Table>
             <TableHeader>
@@ -601,6 +626,7 @@ export function EntryFlowForm({
                 <TableHead className="w-20 text-right">Qty</TableHead>
                 <TableHead className="w-28 text-right">Rate</TableHead>
                 <TableHead className="w-28 text-right">Discount</TableHead>
+                <TableHead className="w-44">Tax</TableHead>
                 <TableHead className="w-28 text-right">Amount</TableHead>
                 <TableHead className="w-40">Ledger</TableHead>
                 <TableHead className="w-10" />
@@ -676,6 +702,42 @@ export function EntryFlowForm({
                       }
                       className="h-8 text-xs text-right font-mono"
                     />
+                  </TableCell>
+                  <TableCell>
+                    <Select
+                      value={line.taxRateId ?? "none"}
+                      onValueChange={(id) =>
+                        updateLine(line.key, {
+                          taxRateId: id === "none" ? null : id,
+                        })
+                      }
+                      items={[
+                        { value: "none", label: "No tax" },
+                        ...taxRates.map((rate) => ({
+                          value: rate.id,
+                          label: `${rate.label}${
+                            rate.verified && !rate.devPlaceholder
+                              ? ""
+                              : " (not verified)"
+                          }`,
+                        })),
+                      ]}
+                    >
+                      <SelectTrigger className="h-8 text-xs w-full">
+                        <SelectValue placeholder="No tax" />
+                      </SelectTrigger>
+                      <SelectPopup>
+                        <SelectItem value="none">No tax</SelectItem>
+                        {taxRates.map((rate) => (
+                          <SelectItem key={rate.id} value={rate.id}>
+                            {rate.label}
+                            {rate.verified && !rate.devPlaceholder
+                              ? ""
+                              : " (not verified)"}
+                          </SelectItem>
+                        ))}
+                      </SelectPopup>
+                    </Select>
                   </TableCell>
                   <TableCell className="text-right font-mono text-xs tabular-nums">
                     {formatINR(lineAmount(line).toFixed(2), { symbol: false })}

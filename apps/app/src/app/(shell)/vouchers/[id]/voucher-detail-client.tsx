@@ -30,6 +30,10 @@ import {
 } from "@indisoftpro/ui/components/ui/icons";
 import { VoucherEntryForm } from "@/components/vouchers/voucher-entry-form";
 import {
+  TaxDocumentsPanel,
+  type TaxDocumentsInitial,
+} from "@/modules/transactions/tax-documents-panel";
+import {
   reverseVoucherAction,
   type InventoryMasters,
   type VoucherAccountOption,
@@ -41,6 +45,7 @@ interface VoucherDetailClientProps extends VoucherDetail {
   stockItems: InventoryMasters["stockItems"];
   godowns: InventoryMasters["godowns"];
   timeline: TimelineEvent[];
+  taxDocuments: TaxDocumentsInitial | null;
 }
 
 type StatusVariant = "success" | "warning" | "destructive" | "secondary";
@@ -67,6 +72,7 @@ export function VoucherDetailClient({
   stockItems,
   godowns,
   timeline,
+  taxDocuments,
 }: VoucherDetailClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -391,6 +397,10 @@ export function VoucherDetailClient({
           </ol>
         )}
       </section>
+
+      {voucher.voucherType === "sales" && voucher.status === "posted" && taxDocuments && (
+        <TaxDocumentsPanel voucherId={voucher.id} initial={taxDocuments} />
+      )}
 
       <Dialog open={reverseModalOpen} onOpenChange={setReverseModalOpen}>
         <DialogPopup className="max-w-md">
