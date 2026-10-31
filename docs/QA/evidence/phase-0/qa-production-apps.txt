@@ -1,0 +1,11 @@
+Production QA app verification
+
+Environment: QA_MODE=1 with the checkout-owned hisab_qa database target.
+DATABASE_URL and QA credentials are intentionally not recorded.
+
+PASS pnpm --filter @indisoftpro/app build
+PASS pnpm --filter @indisoftpro/accounts build
+PASS @indisoftpro/app production server started on port 3300
+PASS @indisoftpro/accounts production server started on port 3301
+PASS HTTP GET http://127.0.0.1:3300/ — 200
+PASS HTTP GET http://127.0.0.1:3301/ — 200

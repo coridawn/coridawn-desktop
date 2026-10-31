@@ -23,7 +23,8 @@ absent.
    54321–54329 — neither may be touched or stopped).
 2. [x] Scripts `qa:up`, `qa:reset`, `qa:down`, `qa:doctor`. Guards refuse any `DATABASE_URL`
    whose database is not `hisab_qa` while `QA_MODE=1`.
-3. [ ] Start the production builds on 3300 (app) / 3301 (accounts) before browser testing.
+3. [x] Build both production apps and start them on 3300 (app) / 3301 (accounts); both root
+   endpoints returned HTTP 200.
 4. [x] `qa:doctor` checks Node, pnpm, Docker, ports 3000/3001/3200/3231/54340, DB connectivity,
    Chromium, migrations applied, FORCE RLS on every company table.
 5. [ ] Gate: `pnpm qa:reset && pnpm qa:doctor` green **twice in a row**, output saved to
@@ -75,6 +76,10 @@ until the PHASE 0 gate is cleared.
   The latest `qa:doctor` output is [qa-doctor.txt](./evidence/phase-0/qa-doctor.txt) and records
   Chromium, database connectivity, and FORCE RLS on all 55 company tables.
 - Targeted ESLint and `@indisoftpro/db` typecheck passed; QA target tests passed 5/5. Importing
-  Drizzle config with a non-QA URL in QA mode refused before connecting. `qa:reset` without
-  explicit authorization refused before mutation. The reset-twice gate and production app startup
-  remain NOT RUN.
+  Drizzle config with a non-QA URL in QA mode refused before connecting. Vitest configs now
+  prefer this checkout's QA DB when provisioned, while explicit URLs retain precedence.
+  `qa:reset` without explicit authorization refused before mutation.
+- Production builds for `@indisoftpro/app` and `@indisoftpro/accounts` passed; both were started
+  under QA mode on ports 3300/3301 and returned HTTP 200. See
+  [qa-production-apps.txt](./evidence/phase-0/qa-production-apps.txt). The reset-twice gate remains
+  NOT RUN; PHASE 1 must wait for that gate.

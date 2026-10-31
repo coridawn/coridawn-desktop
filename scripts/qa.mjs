@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
@@ -11,77 +11,58 @@ import { dirname, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import net from "node:net";
+import {
+  QA_DATABASE,
+  QA_ENV_FILE,
+  QA_PORT,
+  assertQaDatabaseUrl,
+  qaCheckoutId,
+  readQaSettings,
+} from "./qa-target.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const QA_DIR = resolve(ROOT, ".qa");
-const QA_ENV = resolve(QA_DIR, "qa.env");
+const QA_DIR = dirname(QA_ENV_FILE);
 const COMPOSE_FILE = resolve(ROOT, "docker-compose.qa.yml");
 const PROJECT = "hisab_qa";
-const CHECKOUT_ID = createHash("sha256")
-  .update(resolve(ROOT).toLowerCase())
-  .digest("hex")
-  .slice(0, 12);
+const CHECKOUT_ID = qaCheckoutId();
 const EXPECTED_QA_LABEL = "com.indisoftpro.qa.checkout";
 const command = process.argv[2];
 
-function parseEnvFile(contents) {
-  const values = {};
-  for (const raw of contents.split(/\r?\n/)) {
-    const line = raw.trim();
-    if (!line || line.startsWith("#")) continue;
-    const equals = line.indexOf("=");
-    if (equals > 0) values[line.slice(0, equals)] = line.slice(equals + 1);
-  }
-  return values;
-}
-
 function provisionQaEnv() {
   mkdirSync(QA_DIR, { recursive: true });
-  if (existsSync(QA_ENV)) {
-    const values = parseEnvFile(readFileSync(QA_ENV, "utf8"));
-    if (
-      values.QA_CHECKOUT_ID !== CHECKOUT_ID ||
-      !/^[a-f0-9]{64}$/.test(values.QA_POSTGRES_PASSWORD ?? "")
-    ) {
+  if (existsSync(QA_ENV_FILE)) {
+    if (!readQaSettings()) {
       throw new Error(
         "The local QA settings do not belong to this checkout or are invalid.",
       );
     }
-    return values;
+    return;
   }
 
-  const values = {
-    QA_CHECKOUT_ID: CHECKOUT_ID,
-    QA_POSTGRES_PASSWORD: randomBytes(32).toString("hex"),
-  };
   writeFileSync(
-    QA_ENV,
-    `QA_CHECKOUT_ID=${values.QA_CHECKOUT_ID}\nQA_POSTGRES_PASSWORD=${values.QA_POSTGRES_PASSWORD}\n`,
+    QA_ENV_FILE,
+    `QA_CHECKOUT_ID=${CHECKOUT_ID}\nQA_POSTGRES_PASSWORD=${randomBytes(32).toString("hex")}\n`,
     { mode: 0o600, flag: "wx" },
   );
-  return values;
 }
 
+/**
+ * Loads the gitignored local QA settings into this process and switches on QA_MODE, so
+ * every guard in packages/db and scripts/env.mjs applies from here on.
+ */
 function loadQaEnv({ create = false } = {}) {
   if (create) provisionQaEnv();
-  if (!existsSync(QA_ENV)) {
+  const settings = readQaSettings();
+  if (!settings) {
     throw new Error("Local QA settings are missing; run pnpm qa:up first.");
   }
-  const values = parseEnvFile(readFileSync(QA_ENV, "utf8"));
-  if (
-    values.QA_CHECKOUT_ID !== CHECKOUT_ID ||
-    !/^[a-f0-9]{64}$/.test(values.QA_POSTGRES_PASSWORD ?? "")
-  ) {
-    throw new Error(
-      "The local QA settings do not belong to this checkout or are invalid.",
-    );
-  }
-  process.env.QA_CHECKOUT_ID = values.QA_CHECKOUT_ID;
-  process.env.QA_POSTGRES_PASSWORD = values.QA_POSTGRES_PASSWORD;
+  process.env.QA_CHECKOUT_ID = settings.checkoutId;
+  process.env.QA_POSTGRES_PASSWORD = settings.password;
   process.env.QA_MODE = "1";
-  process.env.DATABASE_URL = `postgres://hisab_qa:${encodeURIComponent(values.QA_POSTGRES_PASSWORD)}@127.0.0.1:54340/hisab_qa`;
-  return values;
+  process.env.DATABASE_URL = settings.databaseUrl;
+  return settings;
 }
+
 
 function run(program, args, { capture = false } = {}) {
   const isPnpm = program === "pnpm";
@@ -111,7 +92,7 @@ function run(program, args, { capture = false } = {}) {
 }
 
 function compose(args, { capture = false } = {}) {
-  const envFile = QA_ENV.slice(ROOT.length + 1).replaceAll("\\", "/");
+  const envFile = QA_ENV_FILE.slice(ROOT.length + 1).replaceAll("\\", "/");
   return run(
     "docker",
     [
@@ -207,26 +188,6 @@ function assertOwnedStorage() {
   }
 }
 
-function installQaTarget() {
-  const values = loadQaEnv();
-  process.env.QA_MODE = "1";
-  process.env.DATABASE_URL = `postgres://hisab_qa:${encodeURIComponent(values.QA_POSTGRES_PASSWORD)}@127.0.0.1:54340/hisab_qa`;
-}
-
-function assertQaDatabase(url) {
-  const parsed = new URL(url);
-  const database = decodeURIComponent(parsed.pathname.replace(/^\/+/, ""));
-  if (
-    database !== "hisab_qa" ||
-    !["localhost", "127.0.0.1", "::1"].includes(parsed.hostname) ||
-    parsed.port !== "54340"
-  ) {
-    throw new Error(
-      "Refusing QA operation: expected localhost:54340/hisab_qa.",
-    );
-  }
-}
-
 async function qaUp() {
   loadQaEnv({ create: true });
   ownedContainerId();
@@ -254,6 +215,14 @@ async function qaUp() {
   console.log("QA PostgreSQL is healthy at localhost:54340 (database hisab_qa).");
 }
 
+/**
+ * Drops and recreates ONLY this checkout's `hisab_qa` database, inside the container this
+ * checkout owns. Safety is proven, not assumed: `loadQaEnv` refuses foreign settings,
+ * `assertQaDatabaseUrl` refuses any target that is not localhost:54340/hisab_qa, and both
+ * `ownedContainerId` and `assertOwnedStorage` (through `qaUp`) refuse a container, volume or
+ * network labelled to another checkout. The psql commands run inside that container and name
+ * the database literally, so no other database can be reached from here.
+ */
 async function qaReset() {
   if (process.env.QA_ALLOW_DATABASE_RESET !== "1") {
     throw new Error(
@@ -261,8 +230,11 @@ async function qaReset() {
     );
   }
   loadQaEnv();
-  assertQaDatabase(process.env.DATABASE_URL);
+  assertQaDatabaseUrl(process.env.DATABASE_URL);
   await qaUp();
+  console.log(
+    `Resetting the QA database "${QA_DATABASE}" in container hisab_qa_${CHECKOUT_ID}_postgres.`,
+  );
   compose([
     "exec",
     "--no-TTY",
@@ -291,7 +263,7 @@ async function qaReset() {
     "-c",
     "CREATE DATABASE hisab_qa OWNER hisab_qa",
   ]);
-  installQaTarget();
+  loadQaEnv();
   run("pnpm", ["--filter", "@indisoftpro/db", "db:migrate"]);
   run(process.execPath, ["packages/db/scripts/migrate-lanes.mjs"]);
   run("pnpm", ["exec", "tsx", "scripts/qa-seed.ts"]);
@@ -328,9 +300,21 @@ function probePort(port) {
   });
 }
 
+async function probeHttp(port) {
+  try {
+    const response = await fetch(`http://127.0.0.1:${port}/`, {
+      redirect: "manual",
+      signal: AbortSignal.timeout(2000),
+    });
+    return response.status >= 200 && response.status < 500;
+  } catch {
+    return false;
+  }
+}
+
 async function qaDoctor() {
-  installQaTarget();
-  assertQaDatabase(process.env.DATABASE_URL);
+  loadQaEnv();
+  assertQaDatabaseUrl(process.env.DATABASE_URL);
   const output = [];
   const report = (name, passed, detail = "") => {
     const line = `${passed ? "PASS" : "FAIL"} ${name}${detail ? ` — ${detail}` : ""}`;
@@ -379,10 +363,10 @@ async function qaDoctor() {
   record("Owned QA container", Boolean(containerId));
   assertOwnedStorage();
 
-  for (const port of [3000, 3001, 3200, 3231, 3300, 3301, 54340]) {
+  for (const port of [3000, 3001, 3200, 3231, 3300, 3301, Number(QA_PORT)]) {
     try {
       const free = await probePort(port);
-      if (port === 54340) {
+      if (port === Number(QA_PORT)) {
         record(
           `Port ${port}`,
           !free,
@@ -393,6 +377,17 @@ async function qaDoctor() {
           `Port ${port}`,
           true,
           free ? "free" : "in use by a non-QA development service (informational)",
+        );
+      } else if (port === 3300 || port === 3301) {
+        const responsive = await probeHttp(port);
+        record(
+          `Port ${port}`,
+          responsive || free,
+          responsive
+            ? "production app endpoint responds"
+            : free
+              ? "free; ready for the QA production app"
+              : "in use by a non-responsive service",
         );
       } else {
         record(

@@ -1,12 +1,12 @@
-2026-10-31T11:19:49.164Z
+2026-10-31T11:33:26.933Z
 PASS Node.js — 25.9.0
 PASS pnpm — 12.15.0
 PASS Docker engine — 29.9.2
 PASS Owned QA container
 PASS Port 3200 — free
 PASS Port 3231 — free
-PASS Port 3300 — free
-PASS Port 3301 — free
+PASS Port 3300 — free; ready for the QA production app
+PASS Port 3301 — free; ready for the QA production app
 PASS Port 54340 — QA listener present
 PASS Chromium — Playwright launched and closed headless Chromium
 PASS QA database connection — hisab_qa

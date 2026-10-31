@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { applyQaTestTarget, assertQaDatabaseUrl } from "./qa-target.mjs";
 
 const ROOT = resolve(import.meta.dirname, "..");
 
@@ -27,22 +28,18 @@ export function loadEnv() {
 export const DEFAULT_DATABASE_URL =
   "postgres://indisoftpro:indisoftpro@localhost:54330/indisoftpro_test";
 
-/** Local test database. Refuses to point at anything that is not localhost. */
+/**
+ * Local test database. A provisioned QA checkout always wins over the repo `.env`, so a
+ * test or script can never land on the shared development database by accident. An
+ * explicit DATABASE_URL still outranks both. Refuses any non-local host.
+ */
 export function databaseUrl() {
+  applyQaTestTarget();
   loadEnv();
   const url = process.env.DATABASE_URL ?? DEFAULT_DATABASE_URL;
   const parsed = new URL(url);
   if (process.env.QA_MODE === "1") {
-    const database = decodeURIComponent(parsed.pathname.replace(/^\/+/, ""));
-    const isLocal =
-      parsed.hostname === "localhost" ||
-      parsed.hostname === "127.0.0.1" ||
-      parsed.hostname === "::1";
-    if (database !== "hisab_qa" || !isLocal || parsed.port !== "54340") {
-      throw new Error(
-        'QA_MODE=1 requires DATABASE_URL to target localhost:54340/hisab_qa.',
-      );
-    }
+    assertQaDatabaseUrl(url);
     return url;
   }
 
