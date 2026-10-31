@@ -178,6 +178,10 @@ async function loadSums(
   companyId: string,
   bounds: { from?: IsoDate; to?: IsoDate },
 ) {
+  // An unbounded "everything before the period" window shifts to 0000-12-31,
+  // which Postgres rejects as a date; there is nothing before the epoch anyway.
+  if (bounds.to && bounds.to < "0001-01-01")
+    return new Map<string, { dr: Decimal; cr: Decimal }>();
   const conditions = [
     sql`v.company_id = ${companyId}`,
     sql`v.status = 'posted'`,

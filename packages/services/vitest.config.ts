@@ -19,7 +19,6 @@ export default defineConfig({
   test: {
     environment: "node",
     testTimeout: 20000,
-    // Lane C adds the reports consistency test; until then there is nothing to run.
     passWithNoTests: true,
   },
 });

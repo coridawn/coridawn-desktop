@@ -21,6 +21,7 @@
   },
   "devDependencies": {
     "@indisoftpro/config": "workspace:*",
+    "@indisoftpro/kernel": "workspace:*",
     "@types/node": "^24.0.0",
     "eslint": "10.13.0",
     "typescript": "6.0.3",

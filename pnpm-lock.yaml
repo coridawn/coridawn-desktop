@@ -317,6 +317,9 @@ importers:
       '@indisoftpro/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@indisoftpro/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@indisoftpro/db':
         specifier: workspace:*
         version: link:../../packages/db
@@ -329,6 +332,9 @@ importers:
       '@indisoftpro/kernel':
         specifier: workspace:*
         version: link:../../packages/kernel
+      '@indisoftpro/services':
+        specifier: workspace:*
+        version: link:../../packages/services
       '@indisoftpro/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -607,6 +613,9 @@ importers:
       '@indisoftpro/config':
         specifier: workspace:*
         version: link:../config
+      '@indisoftpro/kernel':
+        specifier: workspace:*
+        version: link:../kernel
       '@types/node':
         specifier: ^24.0.0
         version: 24.19.2
