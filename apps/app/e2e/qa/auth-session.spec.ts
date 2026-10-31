@@ -6,6 +6,8 @@ import {
   createAiChatStore,
   createAiReportStore,
 } from "@indisoftpro/services/ai";
+import { createPartyService } from "@indisoftpro/services/parties";
+import { createStockMasters } from "@indisoftpro/services/stock";
 import {
   accountsBaseUrl,
   appBaseUrl,
@@ -191,6 +193,19 @@ test.describe("auth, accounts, and sessions", () => {
         companyId: fixture.secondCompany.companyId,
         userId: fixture.secondOwner.userId,
       };
+      const parties = createPartyService();
+      const items = createStockMasters();
+      expect((await parties.getParty(scope, party.accountId)).party?.name).toBe(
+        privatePartyName,
+      );
+      expect(
+        (await parties.getParty(foreignScope, party.accountId)).party,
+      ).toBeNull();
+      expect(await items.getItem(scope, item.itemId)).toMatchObject({
+        id: item.itemId,
+        name: privateItemName,
+      });
+      expect(await items.getItem(foreignScope, item.itemId)).toBeNull();
       expect(await reportStore.share(foreignScope, report.id)).toBeNull();
       const share = await reportStore.share(scope, report.id);
       expect(share).not.toBeNull();
@@ -265,6 +280,11 @@ test.describe("auth, accounts, and sessions", () => {
       );
 
       const secondPage = await fixture.secondContext.newPage();
+      await secondPage.goto(`${appBaseUrl()}/vouchers`);
+      await expect(
+        secondPage.getByRole("heading", { name: "Entries", exact: true }),
+      ).toBeVisible();
+      await expect(secondPage.getByText(privateVoucherNarration)).toHaveCount(0);
       await expectForeignRecordNotFound(
         secondPage,
         `/parties/${party.accountId}`,

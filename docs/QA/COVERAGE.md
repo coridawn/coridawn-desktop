@@ -26,14 +26,17 @@ browser.
 | Foreign voucher URL returns 404 without entry data                 | `apps/app/e2e/qa/auth-session.spec.ts`                                                  | —                               | `evidence/phase-3-1/cross-user-voucher-denied.png` | BROWSER |
 | Foreign AI chat and saved-report URLs return 404                    | `apps/app/e2e/qa/auth-session.spec.ts`                                                  | `ai-assistant.test.ts`          | `evidence/phase-3-1/cross-user-chat-denied.png`; `evidence/phase-3-1/cross-user-report-denied.png` | BROWSER |
 | Foreign saved report cannot be shared; valid token is read-only and invalid token returns 404 | `apps/app/e2e/qa/auth-session.spec.ts` | `ai-assistant.test.ts` | `evidence/phase-3-1/public-shared-report.png` | BROWSER |
-| Direct/action API IDOR for party, item, entry, and chat records     | —                                                                                       | `tenancy.test.ts`               |                                                    | NOT RUN |
+| Foreign party/item scoped service reads hide owner records          | `apps/app/e2e/qa/auth-session.spec.ts`                                                  | —                               | `evidence/phase-3-1/cross-user-party-denied.png`; `evidence/phase-3-1/cross-user-item-denied.png` | BROWSER |
+| Foreign voucher URL and list omit entry data                        | `apps/app/e2e/qa/auth-session.spec.ts`                                                  | —                               | `evidence/phase-3-1/cross-user-voucher-denied.png` | BROWSER |
+| Direct JSON API IDOR for party, item, entry, and chat records        | —                                                                                       | —                               |                                                    | NOT RUN |
 | Test-only session harness: owner dashboard and viewer write denial | `apps/app/e2e/qa/sign-in-harness.spec.ts`                                               | —                               | `evidence/phase-1/owner-dashboard.png`             | BROWSER |
 
-The four Phase 3.1 browser tests pass in `evidence/phase-3-1/auth-session-test.txt`. The
-foreign AI chat and saved-report store lookups return no record for the other user's scope;
-a foreign share attempt returns no token, while an explicit valid token works as a read-only
-public capability. Direct/action API IDOR attempts for parties, items, entries, and chats remain
-unverified.
+The four Phase 3.1 browser tests pass in `evidence/phase-3-1/auth-session-test.txt`. Party and
+item service reads return owner data only in the owner's scope; foreign voucher listings omit
+the entry. Foreign AI chat and saved-report store lookups return no record for the other user's
+scope; a foreign share attempt returns no token, while an explicit valid token works as a
+read-only public capability. Direct JSON API IDOR attempts remain unverified; the app currently
+exposes no JSON API routes for party, item, voucher, or chat record reads.
 
 ## 3.2 Onboarding
 

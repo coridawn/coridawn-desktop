@@ -20,8 +20,8 @@ be reset; no other destructive operations are authorized.
 
 **PHASE 3.1 IN PROGRESS — auth, accounts, and sessions.** Four browser tests now cover
 cross-user company APIs and party, item, voucher, AI chat, and saved-report URLs. The
-cross-tenant matrix is still incomplete. Next, cover direct/action API access for party, item,
-entry, and chat records.
+cross-tenant matrix is still incomplete. Next, cover the remaining API/action surface for
+party, item, entry, and chat records, or explicitly document unavailable JSON endpoints.
 Do not proceed to Phase 3.2 until the 3.1 acceptance criteria in
 `docs/prompt-book/QA_HARDENING_PROMPT.md` are met or explicitly documented as blocked.
 
@@ -132,9 +132,13 @@ Do not proceed to Phase 3.2 until the 3.1 acceptance criteria in
   detail URLs return 404 without private names; foreign chat/report store lookups are empty.
   BUG-025 fixes voucher's streamed HTTP 200 by moving the loading fallback behind the tenant
   check while keeping page-local list/detail skeletons.
+- Party and item service read methods return owner records only for the owner scope; the foreign
+  voucher list also omits its private narration. The app currently exposes no JSON record-read
+  routes for parties, items, vouchers, or chats.
 - A foreign report share attempt returns no token; a valid owner-created link works as a
   read-only public report, and an invalid token returns 404.
 - All four tests pass in Chromium; screenshots and command output are recorded in
   [`auth-session-test.txt`](./evidence/phase-3-1/auth-session-test.txt).
-- Still unverified: direct/action API IDOR attempts for party/item/entry/chat records. The area
-  is not complete until these checks are covered or explicitly blocked.
+- Still unverified: direct JSON API IDOR attempts and server-action invocation checks
+  independent of the tested pages. The area is not complete until these checks are covered or
+  explicitly blocked.
