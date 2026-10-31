@@ -1,0 +1,61 @@
+# RESUME-QA — where the QA hardening run picks up
+
+Read this first. The **Next** block is the single source of truth for what to do now; the log
+under it is append-only, newest last. Updated after every phase and at least every 60 minutes.
+
+Authority for what exists: `docs/REALITY.md`. Authority for the target UI:
+`docs/QA/posthog-reference.md` (31 screenshots, read from the files). Bug ledger:
+`docs/QA/BUGS.md`. Cannot-do list: `docs/QA/BLOCKED.md`. Coverage matrix:
+`docs/QA/COVERAGE.md`.
+
+## Next
+
+**PHASE 0 — environment you can trust.** Branch `qa-hardening` (== `integration` at start).
+
+1. Dedicated compose project `hisab_qa`, own network, own volume, Postgres 17 on host port
+   54340 (confirmed free at triage; the dev DB is on 54330 and an unrelated supabase stack owns
+   54321–54329 — neither may be touched or stopped).
+2. Scripts `qa:up`, `qa:reset`, `qa:down`, `qa:doctor`. Guards must refuse any `DATABASE_URL`
+   whose database is not `hisab_qa` while `QA_MODE=1`.
+3. App under test = production build on 3300 (app) / 3301 (accounts).
+4. `qa:doctor` checks Node, pnpm, Docker, ports 3000/3001/3200/3231/54340, DB connectivity,
+   Chromium, migrations applied, FORCE RLS on every company table.
+5. Gate: `pnpm qa:reset && pnpm qa:doctor` green **twice in a row**, output saved to
+   `docs/QA/evidence/phase0/`.
+
+Then PHASE 1 (sign-in harness) — that is the blocker that hid every bug: BUG-015.
+
+### Open S0/S1
+
+- BUG-015 S1 — no e2e can sign in; all signed-in screens unverified in a browser.
+- BUG-005 S1 — hosted-model daily cap stored but not enforced.
+- BUG-007 S1 — `tenancy.test.ts` stress flake, once returned 0 rows; unexplained.
+- BUG-003 S1 — shell AI panel is a static placeholder.
+- BUG-008 S1→S2 — `docs/ui/PATTERNS.md` / `COPY.md` missing, so the overhaul has not happened.
+- S0 count: 0.
+
+### Evidence paths so far
+
+- `docs/QA/evidence/` — created, empty until PHASE 0 runs.
+
+## Log
+
+### START — 2026-10-31
+
+- Step 1: `docs/QA/RESUME-QA.md` did not exist → started at PHASE 0.
+- Step 2: read `REALITY.md`, `HANDOVER.md`, `RESUME.md`, `STATE.md` (skim), `ui-requests.md`,
+  `posthog-ui-spec.md`, `posthog-ai-ui-spec.md`, `ca-signoff.md` (headings). Inherited state:
+  `pnpm gate` 11/11 green with 2 KNOWN-RED (`lint`, `skipped`); **no browser evidence for any
+  signed-in screen**; S1–S20 stories all NOT RUN.
+- Step 3: opened all 31 files in `docs/reference/posthog/` and wrote
+  `docs/QA/posthog-reference.md` — per-screenshot layout notes, capture artefacts to exclude,
+  14 rules the screenshots establish, and the specific deltas they force on our build. Verified
+  one screenshot (121) line-by-line against the notes.
+- Step 4: branch `qa-hardening` already existed at `integration` (0 commits ahead) — reused, not
+  recreated. Created `docs/QA/{RESUME-QA,BUGS,BLOCKED,COVERAGE}.md` and `docs/QA/evidence/`.
+  Seeded BUGS.md with 15 inherited defects (0 S0, 5 S1, 8 S2, 3 S3).
+- Triage finding: `D:\tally-dump\v3` **does exist** on this machine, so the kernel
+  `describe.skipIf(!dumpDir)` skip is removable and the `.gate/known-red.json` "skipped" reason
+  is partly stale. Also `.gate/known-red.json` still describes 69 `apps/app` errors when the
+  current red is 87 in `packages/ui` — the recorded reason is wrong as well as the count
+  (BUG-001, BUG-002).

@@ -1,0 +1,15 @@
+2026-10-31T11:12:21.483Z
+PASS Node.js — 25.9.0
+PASS pnpm — 12.15.0
+PASS Docker engine — 29.9.2
+PASS Owned QA container
+PASS Port 3200 — free
+PASS Port 3231 — free
+PASS Port 3300 — free
+PASS Port 3301 — free
+PASS Port 54340 — QA listener present
+PASS Chromium — Playwright launched and closed headless Chromium
+PASS QA database connection — hisab_qa
+PASS Drizzle migrations — 15/15 applied
+PASS Lane migrations — 9/9 applied
+PASS Company-table RLS — 55 company tables; 0 without ENABLE + FORCE RLS

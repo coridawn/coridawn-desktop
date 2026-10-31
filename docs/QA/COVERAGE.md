@@ -1,0 +1,215 @@
+# COVERAGE — feature × test file × evidence
+
+Written 31 Oct 2026 (QA hardening, START step 4). This is the matrix PHASE 8 is judged on: a
+row counts only when the named browser test exists, is green, and leaves a screenshot or trace
+under `docs/QA/evidence/<phase>/`. Statuses: `BROWSER` (signed-in real-browser run proven),
+`UNIT` (service/kernel test only — not evidence of a working screen, per T1), `NOT RUN`,
+`BLOCKED` (points at a `BLOCKED.md` id).
+
+Everything below starts at `UNIT` or `NOT RUN`. That is the honest starting line; the V1
+sprint's "11/11 green" gate does not cover any of these rows in a browser.
+
+## 3.1 Auth, accounts, sessions
+
+| Feature | Browser test | Existing automated equivalent | Evidence | Status |
+|---------|--------------|-------------------------------|----------|--------|
+| Sign-in renders, unauthenticated gates | `e2e/qa/auth.spec.ts` | `smoke.spec.ts` (signed-out) | `evidence/3-1/` | NOT RUN |
+| `?next` preserved; tampered next ignored | `e2e/qa/auth.spec.ts` | — | | NOT RUN |
+| Sign-out on both apps | `e2e/qa/auth.spec.ts` | — | | NOT RUN |
+| Session revoke from another context | `e2e/qa/auth.spec.ts` | `auth.test.ts` (tables) | | UNIT |
+| Deactivated membership loses access immediately | `e2e/qa/auth.spec.ts` | — | | NOT RUN |
+| Company switcher changes active company server-side | `e2e/qa/auth.spec.ts` | — | | NOT RUN |
+| Two users cannot see each other's data (URL + API IDOR) | `e2e/qa/tenancy-idor.spec.ts` | `tenancy.test.ts` | | UNIT |
+
+## 3.2 Onboarding
+
+| Feature | Browser test | Existing automated equivalent | Status |
+|---------|--------------|-------------------------------|--------|
+| Start fresh → dashboard with real empty state | `e2e/qa/onboarding.spec.ts` | `onboarding-r3.test.ts` | UNIT |
+| Tally XML upload, valid | `e2e/qa/onboarding-files.spec.ts` | `onboarding-r3.test.ts` | UNIT |
+| CSV template upload | `e2e/qa/onboarding-files.spec.ts` | `onboarding-r3.test.ts` | UNIT |
+| Proprietary folder/zip rejected | `e2e/qa/onboarding-files.spec.ts` | `onboarding-r3.test.ts` | UNIT |
+| Oversize / wrong magic bytes | `e2e/qa/onboarding-files.spec.ts` | — | NOT RUN |
+| Malicious SVG logo, 1x1 PNG, huge PNG | `e2e/qa/onboarding-files.spec.ts` | sanitisation tests | UNIT |
+| GSTIN good / bad checksum / state mismatch / empty | `e2e/qa/onboarding.spec.ts` | `gstin.test.ts` | UNIT |
+| Every business type, FY start, books-begin date | `e2e/qa/onboarding.spec.ts` | — | NOT RUN |
+| Logo upload + identicon regenerate | `e2e/qa/onboarding.spec.ts` | identicon tests | UNIT |
+| Draft persistence on reload | `e2e/qa/onboarding.spec.ts` | — | NOT RUN |
+| Duplicate-submit safety, plan/company limit | `e2e/qa/onboarding.spec.ts` | — | NOT RUN |
+| Get-started checklist from REAL state | `e2e/qa/onboarding.spec.ts` | `dashboard-summary.test.ts` | UNIT |
+| Tally bridge pairing contract (simulated client) | `e2e/qa/bridge.spec.ts` | — | BLOCKED BLK-020 (live path) |
+
+## 3.3 Masters
+
+| Feature | Browser test | Status |
+|---------|--------------|--------|
+| 29 groups + predefined ledgers present | `e2e/qa/masters.spec.ts` | UNIT |
+| Create/edit/delete ledger; delete blocked when used | `e2e/qa/masters.spec.ts` | NOT RUN |
+| Merge keeps balances | `e2e/qa/masters.spec.ts` | NOT RUN |
+| Opening balances never auto-plugged; difference banner; suspense | `e2e/qa/masters.spec.ts` | NOT RUN |
+| Numbering series per FY; voucher types; units incl. compound | `e2e/qa/masters.spec.ts` | UNIT |
+| Fiscal years; period lock blocks post and edit | `e2e/qa/masters.spec.ts` | NOT RUN |
+
+## 3.4 Parties
+
+| Feature | Browser test | Status |
+|---------|--------------|--------|
+| Create/edit with GSTIN (valid, invalid, override + reason) | `e2e/qa/parties.spec.ts` | NOT RUN |
+| State, credit limit, terms | `e2e/qa/parties.spec.ts` | NOT RUN |
+| Duplicate detection and merge | `e2e/qa/parties.spec.ts` | UNIT |
+| Statement; ageing buckets | `e2e/qa/parties.spec.ts` | UNIT |
+| Reminder DRAFT never auto-sent | `e2e/qa/parties.spec.ts` | UNIT |
+| CSV/Excel import with bad-row report | `e2e/qa/parties.spec.ts` | NOT RUN |
+
+## 3.5 Items and stock
+
+| Feature | Browser test | Status |
+|---------|--------------|--------|
+| Item with HSN/SAC, unit, tax rate, opening stock | `e2e/qa/items.spec.ts` | NOT RUN |
+| Godowns; item groups; overview split by godown | `e2e/qa/items.spec.ts` | UNIT |
+| Low-stock; negative-stock policy; stock count; transfer | `e2e/qa/items.spec.ts` | UNIT |
+| Weighted-average across purchase/sale/return/transfer/count | `e2e/qa/items.spec.ts` | UNIT |
+| Stock report value EQUALS stock ledger in TB | `e2e/qa/items.spec.ts` | UNIT |
+| COGS posted; service items without stock | `e2e/qa/items.spec.ts` | NOT RUN |
+
+## 3.6 Transactions (8 flows + edges)
+
+| Feature | Browser test | Status |
+|---------|--------------|--------|
+| Add sale: cash, credit, partial, advance, on-account, discount, round-off | `e2e/qa/tx-sale.spec.ts` | UNIT |
+| GST same-state / other-state / inclusive / cess / zero-rated / exempt / B2B vs B2C | `e2e/qa/tx-sale.spec.ts` | UNIT |
+| With and without stock | `e2e/qa/tx-sale.spec.ts` | NOT RUN |
+| Add purchase incl. RCM flag and ITC | `e2e/qa/tx-purchase.spec.ts` | UNIT |
+| Money in / money out: invoice-wise settlement, over-allocation rejected, advance | `e2e/qa/tx-money.spec.ts` | UNIT |
+| Adjustment (unbalanced rejected); transfer (same account rejected) | `e2e/qa/tx-money.spec.ts` | UNIT |
+| Sale return; purchase return | `e2e/qa/tx-returns.spec.ts` | UNIT |
+| Draft → edit → post; cancel by reversal (number unchanged, linked); amend; duplicate | `e2e/qa/tx-lifecycle.spec.ts` | UNIT |
+| Print view; period-locked rejection | `e2e/qa/tx-lifecycle.spec.ts` | NOT RUN |
+| Permission matrix by role | `e2e/qa/role-matrix.spec.ts` | NOT RUN |
+| Concurrent posting from 2 contexts = gapless | `e2e/qa/tx-concurrency.spec.ts` | UNIT |
+| Unsaved-changes guard; keyboard-only Add sale; paste 100 Excel lines | `e2e/qa/tx-grid.spec.ts` | NOT RUN |
+
+## 3.7 Reports
+
+| Feature | Browser test | Status |
+|---------|--------------|--------|
+| Trial balance, P&L, balance sheet, ledger, day book | `e2e/qa/reports-core.spec.ts` | UNIT |
+| Cash and bank book; receivables; payables (ageing + bill-wise) | `e2e/qa/reports-money.spec.ts` | UNIT |
+| Sales and purchase registers; stock summary; GST reports | `e2e/qa/reports-registers.spec.ts` | UNIT |
+| Period selector (month/quarter/FY/custom/empty), compare, drill-down keeps filters | `e2e/qa/reports-core.spec.ts` | NOT RUN |
+| CSV export values equal on-screen values (parsed) | `e2e/qa/reports-export.spec.ts` | NOT RUN |
+| Print view; 500-row cap message; empty state | `e2e/qa/reports-core.spec.ts` | NOT RUN |
+| TB sums to zero; A = L + C + P; P&L profit = BS profit | `e2e/qa/reports-crosscheck.spec.ts` | UNIT |
+| Receivables = Σ customer balances = control account (and payables) | `e2e/qa/reports-crosscheck.spec.ts` | UNIT |
+| Day book total = Σ posted entries; dashboard KPIs = report totals to the paisa | `e2e/qa/reports-crosscheck.spec.ts` | UNIT |
+
+## 3.8 GST, e-invoice, e-way bill
+
+| Feature | Browser test | Status |
+|---------|--------------|--------|
+| Official sources fetched and cited (rates, INV-1 schema, AATO threshold, e-way rules, 16-char numbering, HSN digits) | `docs/ca-signoff.md` | BLOCKED BLK-010 until fetched |
+| Rate presets, owner-picked, "check with your accountant", never auto-applied | `e2e/qa/gst-rates.spec.ts` | NOT RUN |
+| 6+ golden invoices with exact decimals | `e2e/qa/gst-golden.spec.ts` | UNIT |
+| GSTIN vectors | `e2e/qa/gst-golden.spec.ts` | UNIT |
+| E-invoice JSON validates against the official schema (JSON-schema validator) | `e2e/qa/e-invoice.spec.ts` | BLOCKED BLK-001 (live) / schema pending |
+| Invalid payload → plain-English error naming the field | `e2e/qa/e-invoice.spec.ts` | NOT RUN |
+| E-way bill part A/B + vehicle-number validation | `e2e/qa/e-way.spec.ts` | UNIT |
+| GST summary equals ledger tax balances | `e2e/qa/gst-summary.spec.ts` | UNIT |
+| GSTR-1-style export (B2B, B2C, HSN summary, CDN) totals match | `e2e/qa/gst-export.spec.ts` | NOT RUN |
+| Mock generate → cancel → retry; MOCK badge everywhere an IRN/QR shows | `e2e/qa/e-invoice.spec.ts` | UNIT (BUG-014) |
+| NIC provider real HTTP client behind the interface, fixture/stub tested | unit + stub server | BLOCKED BLK-001 for live |
+
+## 3.9 AI assistant
+
+| Feature | Browser test | Status |
+|---------|--------------|--------|
+| Shell panel wired to the live assistant | `e2e/qa/ai-panel.spec.ts` | NOT RUN (BUG-003) |
+| 25 golden questions with exact figures + a drill-down link | `e2e/qa/ai-golden.spec.ts` | UNIT (partial) |
+| Digit guard: invented number replaced by template | unit, adversarial provider | NOT RUN |
+| Unanswerable / out-of-scope refused politely | `ai-assistant.test.ts` | UNIT |
+| Prompt injection via party/narration/item names changes nothing, leaks nothing | `e2e/qa/ai-injection.spec.ts` | NOT RUN |
+| AI creates DRAFTS only (no posted rows) | `e2e/qa/ai-draft-only.spec.ts` | UNIT |
+| Scope selector respects membership | `ai-tenancy.test.ts` | UNIT |
+| Saved reports render and print | `e2e/qa/ai-reports.spec.ts` | NOT RUN |
+| Share links expire, revocable, leak nothing | `e2e/qa/ai-share.spec.ts` | NOT RUN |
+| Chat history persists per user per company | `e2e/qa/ai-chat.spec.ts` | UNIT |
+| Per-company daily hosted cap enforced (count, block, reset at Asia/Kolkata) | unit + fake clock | NOT RUN (BUG-005) |
+| Consent gate before any hosted call | `e2e/qa/ai-consent.spec.ts` | UNIT |
+| Streaming / timeout / error states designed | `e2e/qa/ai-states.spec.ts` | NOT RUN |
+
+## 3.10 Automation
+
+| Feature | Browser test | Status |
+|---------|--------------|--------|
+| `POST /api/jobs/run` secret required, wrong secret 401, replay idempotent | `e2e/qa/jobs.spec.ts` | NOT RUN (BUG-013) |
+| Local jobs-runner script | script run | UNIT |
+| QStash signature path with a test key | unit | BLOCKED BLK-003 (live) |
+| Recurring entries: daily/weekly/monthly/custom, end date, holiday skip, draft vs auto-post, 31st, leap day, FY rollover | `e2e/qa/recurring.spec.ts` | UNIT |
+| Dead-letter and retry UI | `e2e/qa/jobs.spec.ts` | NOT RUN |
+| Reminder wording approval once; nothing sent without approval; "not configured" | `e2e/qa/reminders.spec.ts` | UNIT / BLOCKED BLK-002 |
+| Email against a local SMTP/Resend stub; WhatsApp = share link | `e2e/qa/reminders.spec.ts` | NOT RUN |
+| Notification centre unread counts; Activity filters; checklist from real state | `e2e/qa/notices.spec.ts` | NOT RUN |
+
+## 3.11 Banking
+
+| Feature | Browser test | Status |
+|---------|--------------|--------|
+| HDFC-style / SBI-style / ICICI-style fixtures, both date formats, split vs signed amounts, summary rows, separators, Dr/Cr | `e2e/qa/bank-import.spec.ts` | NOT RUN |
+| Mapping saved; bad rows reported; duplicate re-import ignored (row hash) | `e2e/qa/bank-import.spec.ts` | UNIT |
+| Match suggestions (exact amount, ±14 days, reference/party); confirm creates DRAFT only | `e2e/qa/bank-match.spec.ts` | UNIT |
+| Category rules taught; reconciliation difference; unmatched list | `e2e/qa/bank-match.spec.ts` | UNIT |
+| Reversal of a matched entry un-matches | `e2e/qa/bank-match.spec.ts` | NOT RUN |
+
+## 3.12 Tally import
+
+| Feature | Browser test | Status |
+|---------|--------------|--------|
+| Synthetic XML masters+vouchers incl. debit-negative convention | `e2e/qa/tally-import.spec.ts` | UNIT |
+| Re-run idempotent; quarantine reasons visible | `e2e/qa/tally-import.spec.ts` | UNIT |
+| Tie-out page matches kernel balances; commit owner-only; partial-failure resume | `e2e/qa/tally-import.spec.ts` | NOT RUN |
+| Real dump replay (`D:\tally-dump\v3`) | kernel test | UNIT (BLK-021 resolved) |
+
+## 3.13 Settings, team, roles
+
+| Feature | Browser test | Status |
+|---------|--------------|--------|
+| Company details, branding, numbering preview, tax | `e2e/qa/settings.spec.ts` | NOT RUN |
+| Team invite/accept/role change/remove | `e2e/qa/team.spec.ts` | NOT RUN |
+| Danger zone: delete-demo two-step | `e2e/qa/settings.spec.ts` | NOT RUN |
+| Simple vs advanced mode; notification prefs | `e2e/qa/settings.spec.ts` | NOT RUN |
+| Role matrix for every mutation (owner/accountant/staff/viewer) | `e2e/qa/role-matrix.spec.ts` | NOT RUN |
+
+## 3.14 Exports and print
+
+| Feature | Browser test | Status |
+|---------|--------------|--------|
+| Every CSV/Excel export opens and totals match | `e2e/qa/exports.spec.ts` | NOT RUN |
+| Print stylesheet: invoice, statement, every report (letterhead, page breaks, no sidebar) | `e2e/qa/print.spec.ts` | NOT RUN |
+| Real PDF with IRN QR + amount in words (Indian format), verified by text extractor | `e2e/qa/pdf.spec.ts` | NOT RUN (BUG-006) |
+| Indian digit grouping, ₹ symbol, dd/mm/yyyy everywhere | crawl + `e2e/qa/formatting.spec.ts` | UNIT |
+
+## Phase 4 (non-functional)
+
+| Area | Test | Status |
+|------|------|--------|
+| Authorisation guard on every server action/route (generated list) | `scripts/qa-coverage-gate.mjs` | NOT RUN |
+| IDOR on every `[id]` route | `e2e/qa/security-idor.spec.ts` | NOT RUN |
+| XSS/SQLi probes through every free-text field incl. print + AI rendering | `e2e/qa/security-injection.spec.ts` | NOT RUN |
+| CSV formula injection neutralised on export | unit | NOT RUN |
+| Security headers, secure cookies, CSRF, open redirect, rate limit | `e2e/qa/security-headers.spec.ts` | NOT RUN |
+| RLS meta-test: company_id ⇒ FORCE RLS + policy, non-BYPASSRLS role | `packages/db` meta test | UNIT |
+| 500 random valid entries ⇒ all invariants | property test | NOT RUN |
+| 20 parallel posts × 3 companies; double-click; network drop idempotency | `e2e/qa/concurrency.spec.ts` | NOT RUN |
+| Backup/restore drill + timings | `docs/QA/BACKUP-RESTORE.md` | NOT RUN |
+| Perf budget at 25k entries / 2k parties | `docs/QA/PERF.md` | NOT RUN |
+| axe on every route and state; keyboard-only flows; 3 viewports | crawl + `e2e/qa/a11y.spec.ts` | NOT RUN |
+| Structured logs, error boundary Copy details, health endpoint, RUNBOOK | manual + `e2e/qa/ops.spec.ts` | NOT RUN |
+
+## Phase 5 (UI)
+
+| Deliverable | Status |
+|-------------|--------|
+| `docs/ui/PATTERNS.md`, `docs/ui/COPY.md` | NOT RUN (BUG-008) |
+| `pnpm ui:shots` BEFORE/AFTER at 1440 and 390 | NOT RUN |
+| `pnpm ui:lint` | NOT RUN |
+| `docs/ui/REPORT.md` fidelity table | NOT RUN |
