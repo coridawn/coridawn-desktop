@@ -68,31 +68,20 @@ describe("formatINRCompact", () => {
     ["12345678900", "₹1,234.57 Cr"],
   ])("%s -> %s", (input, out) => expect(formatINRCompact(input)).toBe(out));
 
-  it("uses localised labels", () => {
-    const { money } = getMessages("hi");
-    expect(formatINRCompact("250000", money)).toBe("₹2.50 लाख");
-    expect(formatINRCompact("50000000", money)).toBe("₹5.00 करोड़");
+  it("uses the dictionary labels", () => {
+    const { money } = getMessages("en");
+    expect(formatINRCompact("250000", money)).toBe("₹2.50 L");
+    expect(formatINRCompact("50000000", money)).toBe("₹5.00 Cr");
   });
 });
 
 describe("i18n", () => {
-  it("translates en and hi with typed keys", () => {
+  it("translates typed keys", () => {
     expect(createTranslator("en")("nav.sales")).toBe("Sales");
-    expect(createTranslator("hi")("nav.sales")).toBe("बिक्री");
   });
 
   it("validates locales", () => {
-    expect(isLocale("hi")).toBe(true);
+    expect(isLocale("en")).toBe(true);
     expect(isLocale("fr")).toBe(false);
-  });
-
-  it("hi has every en key", () => {
-    const keys = (o: object, p = ""): string[] =>
-      Object.entries(o).flatMap(([k, v]) =>
-        typeof v === "string" ? [p + k] : keys(v as object, `${p}${k}.`),
-      );
-    expect(keys(getMessages("hi")).sort()).toEqual(
-      keys(getMessages("en")).sort(),
-    );
   });
 });

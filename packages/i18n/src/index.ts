@@ -1,11 +1,10 @@
 import { en, type Messages } from "./messages/en";
-import { hi } from "./messages/hi";
 
-export const locales = ["en", "hi"] as const;
+export const locales = ["en"] as const;
 export type Locale = (typeof locales)[number];
 export const defaultLocale: Locale = "en";
 
-const dictionaries: Record<Locale, Messages> = { en, hi };
+const dictionaries: Record<Locale, Messages> = { en };
 
 export function isLocale(value: unknown): value is Locale {
   return (
@@ -39,4 +38,5 @@ export function createTranslator(locale: Locale) {
 }
 
 export type { Messages };
+export { formatDate } from "./date";
 export { formatINR, formatINRCompact, formatNumber, groupIndian } from "./inr";
