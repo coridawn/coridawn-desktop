@@ -12,6 +12,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@indisoftpro/ai": "workspace:*",
     "@indisoftpro/auth": "workspace:*",
     "@indisoftpro/config": "workspace:*",
     "@indisoftpro/contracts": "workspace:*",

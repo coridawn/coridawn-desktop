@@ -3,5 +3,7 @@ export * from "./executor";
 export * from "./chat";
 export * from "./reports";
 export * from "./overlap";
+export * from "./portfolio";
+export * from "./config";
 export * from "./glossary";
 export * from "./answer";

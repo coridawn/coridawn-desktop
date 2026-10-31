@@ -311,6 +311,7 @@ export async function ask(input: AskInput): Promise<AskResult> {
     blocks,
     sources: dedupeSources(results.flatMap((result) => result.sources)),
     chips,
+    ...(draft ? { draft } : {}),
   };
   return {
     envelope: {

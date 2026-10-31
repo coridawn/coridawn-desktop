@@ -93,6 +93,8 @@ export type AnswerEnvelope = {
   blocks: InsightBlock[];
   sources: Source[];
   chips: Chip[];
+  /** Set when the answer produced a draft entry; it has never been posted. */
+  draft?: { voucherId: string };
   /** Set when the answer was refused, so the UI can explain why. */
   reason?: string;
 };

@@ -311,6 +311,9 @@ importers:
 
   apps/app:
     dependencies:
+      '@indisoftpro/ai':
+        specifier: workspace:*
+        version: link:../../packages/ai
       '@indisoftpro/auth':
         specifier: workspace:*
         version: link:../../packages/auth

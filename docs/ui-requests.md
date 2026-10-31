@@ -19,3 +19,6 @@ need a pass to delete the local `Field`/`Stat`/`Detail` helpers and take the
 exported ones. Data contracts, props and services are already final.
 
 | ui (packages/ui) | everywhere | `DataGrid` forwards a ref its render function never accepts, so `DataGridRef` (`refresh`, `getTable`, `getSelectedRows`) is always null and React logs a dev-only warning | drop the `forwardRef` or add the `ref` parameter |
+
+| D | assistant, saved reports | the shell `AiPanel` should render the real assistant (same screen as `/assistant`) instead of the static placeholder; needs an `AssistantChat` component with a compact prop | static `components/shell/ai-panel.tsx` |
+| D | portfolio, saved reports | `StatStrip` for combined totals and a `Document` print layout | four local `Total` cards; `ReportDocument` in `modules/ai/report-document.tsx` |

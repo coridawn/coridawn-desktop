@@ -111,3 +111,12 @@ Three workspace links were added, no new package from npm:
 - `packages/services` → `@indisoftpro/kernel` (devDependency) — `dashboard-summary.test.ts` seeds
   its own company by posting vouchers, and posting is kernel-only. The kernel does not depend on
   services, so there is no cycle; it is a devDependency because no shipped code imports it.
+
+### Phase 4 dependencies
+
+- `packages/ai` → `zod@^4.6.7` — validates the plan JSON a model returns (`parsePlan`), so a
+  hosted provider cannot smuggle an unknown tool or argument shape into the executor. Same
+  major already resolved elsewhere in the workspace.
+- `packages/services` → `@indisoftpro/ai` — the executor, answer pipeline, chat, report, overlap
+  and portfolio services import the shared `ToolName`, `Fact`, `Source` and template types. No
+  cycle: `packages/ai` depends on nothing in `packages/services`.
