@@ -1,0 +1,78 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Button } from "@indisoftpro/ui/components/ui/button";
+import { BellIcon, ClockIcon } from "@indisoftpro/ui/components/ui/icons";
+import { EmptyScene } from "@/components/patterns/empty-scene";
+import { TenantBlocked } from "@/components/patterns/tenant-blocked";
+import { SceneHeader } from "@/components/shell/scene-header";
+import { AutomationScreen } from "@/modules/automation/automation-screen";
+import { resolveTenant } from "@/lib/tenant-context";
+import { getAccountsForVoucherAction } from "../vouchers/actions";
+import { getAutomationOverviewAction } from "./actions";
+
+export const metadata = {
+  title: "Automation — Indisoftpro",
+} satisfies Metadata;
+
+export default async function AutomationPage() {
+  const header = (
+    <SceneHeader
+      description="Repeat entries, remind customers about dues, and see what ran and when. Every reminder waits for you."
+      icon={<ClockIcon aria-hidden="true" className="size-5 text-chart-1" />}
+      title="Automation"
+      actions={
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            render={<Link href="/notifications" />}
+          >
+            <BellIcon aria-hidden="true" className="size-3.5" />
+            Notices
+          </Button>
+          <Button variant="ghost" size="sm" render={<Link href="/activity" />}>
+            Activity
+          </Button>
+        </div>
+      }
+    />
+  );
+
+  const resolution = await resolveTenant();
+  if (!resolution.ok) {
+    return (
+      <main className="flex flex-col gap-6 p-6">
+        {header}
+        <TenantBlocked block={resolution.block} />
+      </main>
+    );
+  }
+
+  const [overview, accounts] = await Promise.all([
+    getAutomationOverviewAction(),
+    getAccountsForVoucherAction(),
+  ]);
+
+  if (!overview.ok) {
+    return (
+      <main className="flex flex-col gap-6 p-6">
+        {header}
+        <EmptyScene
+          description={overview.error}
+          icon={ClockIcon}
+          title="Automation could not be read"
+        />
+      </main>
+    );
+  }
+
+  return (
+    <main className="flex flex-col gap-6 p-6">
+      {header}
+      <AutomationScreen
+        accounts={accounts.ok ? accounts.data : []}
+        overview={overview.data}
+      />
+    </main>
+  );
+}

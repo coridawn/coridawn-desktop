@@ -9,3 +9,5 @@ export * from "./kernel";
 export * from "./plan";
 export * from "./import";
 export * from "./inventory";
+export * from "./automation";
+export * from "./bank";

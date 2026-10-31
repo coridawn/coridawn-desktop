@@ -1,6 +1,7 @@
 "use client";
 
 import type { Observation } from "@indisoftpro/contracts";
+import type { ChecklistItem } from "@indisoftpro/services/automation";
 import { formatDate } from "@indisoftpro/i18n";
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
@@ -22,6 +23,7 @@ import {
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
+import { SetupChecklistCard } from "./setup-checklist-card";
 import {
   Table,
   TableBody,
@@ -77,10 +79,12 @@ export function DashboardView({
   data,
   selection,
   isDemo,
+  checklist,
 }: {
   data: DashboardData;
   selection: PeriodSelection;
   isDemo: boolean;
+  checklist?: ChecklistItem[];
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -128,6 +132,7 @@ export function DashboardView({
       />
 
       {isDemo && <DemoBanner />}
+      {checklist && <SetupChecklistCard items={checklist} />}
 
       <FilterBar
         end={

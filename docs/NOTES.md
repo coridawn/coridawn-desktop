@@ -126,3 +126,11 @@ Three workspace links were added, no new package from npm:
 - `apps/app` → `qrcode` + `@types/qrcode` — renders the mock e-invoice QR payload as a data URL on the voucher detail page. Deterministic sandbox value; no network call.
 - No new workspace package. Excel export is SpreadsheetML generated inline in `/gst/export`, so no spreadsheet dependency.
 - `packages/db` changed after the Wave 0 marker as a bug fix: `PREDEFINED_LEDGERS_SEED` gained Input/Output Cess, and `202610311800_lane-e-gst_cess-ledgers.sql` backfills them for existing companies (announced in RESUME).
+
+### Phase 6 dependencies and wiring
+
+- `packages/services` → `read-excel-file@^9` — reads `.xlsx` statements into rows without a spreadsheet engine; CSV is parsed in-house (RFC 4180). No other new dependency.
+- New env names (no values committed): `JOB_RUNNER_SECRET`, `JOB_RUNNER_URL`, `JOB_RUNNER_DATABASE_URL`, `QSTASH_TOKEN`, `QSTASH_URL`, `QSTASH_CURRENT_SIGNING_KEY`, `RESEND_API_KEY`, `REMINDER_FROM_EMAIL`.
+- `apps/app/scripts/jobs-runner.mjs` polls every minute in development; production can point QStash at `POST /api/jobs/run`.
+- New lane module registrations (`pnpm gen:modules`): `automation` adds `/automation` to the sidebar and palette; `bank` adds palette entries for `/banking`. The existing `/banking` sidebar entry now resolves to the new screen.
+- `packages/db` changed after the Wave 0 marker as announced schema work: two lane-F migrations add the automation and bank tables plus reminder approval columns (see RESUME).

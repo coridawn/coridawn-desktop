@@ -361,3 +361,11 @@ Branch `p5-masters` exists and is clean. Do these in order on that branch, commi
 - **Cancellation windows** (24h e-invoice, 24h e-way bill): not enforced — mock cancels locally at any time.
 - **IRN + QR on PDF**: no PDF pipeline exists; the voucher detail page prints the browser view, which shows mock IRN and mock QR. Open item.
 - Mock IRN/ack/QR are deterministic sandbox values, visibly marked MOCK; nothing is filed with any government system.
+
+## 10. Lane F (automation + bank import) — engineering status, nothing approved
+
+- **Reminder wording**: templates are owner-entered or the built-in plain-English text; each rule's wording must be approved once by the owner before any send. Nothing is auto-sent. `{invoice}`, `{amount}` and `{party}` are replaced from real book data; no statutory wording is claimed.
+- **GST due-date notices**: not seeded. There is no official due-date table in the app; any GST reminder rule is owner-entered text and is not a filing or payment claim. UNRESOLVED which dates apply per state/return type.
+- **Bank matching**: suggestions use exact amount, a ±14-day window and reference/party text. A match only becomes a draft entry after the owner confirms; nothing posts automatically. Matching is not a reconciliation certificate.
+- **Recurring entries**: runs create a draft (or post if the owner explicitly chose that) through the kernel. The app never invents amounts, rates or dates; the schedule only repeats what the owner entered.
+- **Job runner**: an authenticated endpoint with a shared secret or a verified QStash signature; no provider or secret is configured in docs. Dead runs are listed and retried by hand.

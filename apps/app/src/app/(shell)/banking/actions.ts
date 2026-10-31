@@ -1,0 +1,294 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import type { Period, ReportScope } from "@indisoftpro/contracts";
+import {
+  createBankService,
+  type BankAccountInput,
+  type BankAccountRow,
+  type BankMapping,
+  type BankReconciliation,
+  type BankRow,
+  type MatchSuggestion,
+  type PreviewResult,
+} from "@indisoftpro/services/bank";
+import type { Tenant } from "@/lib/tenant-context";
+import { reportScope, resolveTenant } from "@/lib/tenant-context";
+import type { ServerActionResult } from "../vouchers/actions";
+
+const bank = createBankService();
+
+const BLOCK_MESSAGES: Record<
+  "signed-out" | "no-company" | "not-a-member",
+  string
+> = {
+  "signed-out": "You are signed out. Sign in to continue.",
+  "no-company": "No company is attached to this account.",
+  "not-a-member": "You are not a member of this company.",
+};
+
+type Gate =
+  | { ok: true; tenant: Tenant; scope: ReportScope }
+  | { ok: false; error: string; code: string };
+
+function periodOf(): Period {
+  const today = new Date().toISOString().slice(0, 10);
+  return { key: "custom", from: today, to: today };
+}
+
+async function gate(write: boolean): Promise<Gate> {
+  const resolved = await resolveTenant();
+  if (!resolved.ok) {
+    return {
+      ok: false,
+      error: BLOCK_MESSAGES[resolved.block],
+      code: resolved.block.toUpperCase(),
+    };
+  }
+  if (write && resolved.tenant.role === "viewer") {
+    return {
+      ok: false,
+      error: "View-only role cannot change bank records.",
+      code: "ROLE_FORBIDDEN",
+    };
+  }
+  return {
+    ok: true,
+    tenant: resolved.tenant,
+    scope: reportScope(resolved.tenant, periodOf()),
+  };
+}
+
+function failure(error: unknown, fallback: string, code: string) {
+  return {
+    ok: false as const,
+    error: error instanceof Error ? error.message : fallback,
+    code,
+  };
+}
+
+export type BankOverview = {
+  accounts: BankAccountRow[];
+  rows: BankRow[];
+  reconciliation: BankReconciliation[];
+  canWrite: boolean;
+};
+
+export async function getBankOverviewAction(): Promise<
+  ServerActionResult<BankOverview>
+> {
+  const access = await gate(false);
+  if (!access.ok) return access;
+  try {
+    const [accounts, rows, reconciliation] = await Promise.all([
+      bank.listAccounts(access.scope),
+      bank.listRows(access.scope),
+      bank.reconciliation(access.scope),
+    ]);
+    return {
+      ok: true,
+      data: {
+        accounts,
+        rows,
+        reconciliation,
+        canWrite: access.tenant.role !== "viewer",
+      },
+    };
+  } catch (error) {
+    return failure(error, "Bank data could not be read.", "READ_FAILED");
+  }
+}
+
+export async function createBankAccountAction(
+  input: BankAccountInput,
+): Promise<ServerActionResult<{ id: string }>> {
+  const access = await gate(true);
+  if (!access.ok) return access;
+  try {
+    const data = await bank.createAccount(access.scope, input);
+    revalidatePath("/banking");
+    return { ok: true, data };
+  } catch (error) {
+    return failure(
+      error,
+      "The bank account could not be saved.",
+      "CREATE_FAILED",
+    );
+  }
+}
+
+type UploadInput = { name: string; text?: string; base64?: string };
+
+function fileData(file: UploadInput): string | Buffer {
+  if (file.base64) return Buffer.from(file.base64, "base64");
+  if (typeof file.text === "string") return file.text;
+  throw new Error("Choose a file first.");
+}
+
+export async function previewStatementAction(
+  accountId: string,
+  file: UploadInput,
+  mapping?: BankMapping,
+): Promise<ServerActionResult<PreviewResult & { mapping: BankMapping }>> {
+  const access = await gate(false);
+  if (!access.ok) return access;
+  try {
+    const data = await bank.preview(
+      access.scope,
+      accountId,
+      {
+        name: file.name,
+        data: fileData(file),
+      },
+      mapping,
+    );
+    return { ok: true, data };
+  } catch (error) {
+    return failure(error, "The file could not be read.", "PREVIEW_FAILED");
+  }
+}
+
+export async function importStatementAction(
+  accountId: string,
+  file: UploadInput,
+  mapping: BankMapping,
+): Promise<
+  ServerActionResult<{
+    inserted: number;
+    skipped: number;
+    problems: PreviewResult["problems"];
+  }>
+> {
+  const access = await gate(true);
+  if (!access.ok) return access;
+  try {
+    const data = await bank.importStatement(
+      access.scope,
+      accountId,
+      { name: file.name, data: fileData(file) },
+      mapping,
+    );
+    revalidatePath("/banking");
+    return {
+      ok: true,
+      data: {
+        inserted: data.inserted,
+        skipped: data.skipped,
+        problems: data.problems,
+      },
+    };
+  } catch (error) {
+    return failure(
+      error,
+      "The statement could not be imported.",
+      "IMPORT_FAILED",
+    );
+  }
+}
+
+export async function suggestMatchesAction(
+  rowId: string,
+): Promise<ServerActionResult<MatchSuggestion[]>> {
+  const access = await gate(false);
+  if (!access.ok) return access;
+  try {
+    return { ok: true, data: await bank.suggest(access.scope, rowId) };
+  } catch (error) {
+    return failure(error, "Matches could not be read.", "READ_FAILED");
+  }
+}
+
+export async function confirmMatchAction(
+  rowId: string,
+  voucherId: string,
+): Promise<ServerActionResult<{ voucherId: string; voucherNumber: string }>> {
+  const access = await gate(true);
+  if (!access.ok) return access;
+  try {
+    const data = await bank.confirmMatch(access.scope, rowId, voucherId);
+    revalidatePath("/banking");
+    return { ok: true, data };
+  } catch (error) {
+    return failure(error, "The match could not be confirmed.", "MATCH_FAILED");
+  }
+}
+
+export async function rejectMatchAction(
+  rowId: string,
+  voucherId: string,
+): Promise<ServerActionResult<null>> {
+  const access = await gate(true);
+  if (!access.ok) return access;
+  try {
+    await bank.rejectMatch(access.scope, rowId, voucherId);
+    revalidatePath("/banking");
+    return { ok: true, data: null };
+  } catch (error) {
+    return failure(
+      error,
+      "The suggestion could not be rejected.",
+      "UPDATE_FAILED",
+    );
+  }
+}
+
+export async function ignoreBankRowAction(
+  rowId: string,
+): Promise<ServerActionResult<null>> {
+  const access = await gate(true);
+  if (!access.ok) return access;
+  try {
+    await bank.ignoreRow(access.scope, rowId);
+    revalidatePath("/banking");
+    return { ok: true, data: null };
+  } catch (error) {
+    return failure(error, "The line could not be ignored.", "UPDATE_FAILED");
+  }
+}
+
+export async function bankCategorySuggestionAction(
+  rowId: string,
+): Promise<
+  ServerActionResult<{ accountId: string; accountName: string } | null>
+> {
+  const access = await gate(false);
+  if (!access.ok) return access;
+  try {
+    return {
+      ok: true,
+      data: await bank.categorySuggestion(access.scope, rowId),
+    };
+  } catch (error) {
+    return failure(error, "Categories could not be read.", "READ_FAILED");
+  }
+}
+
+export async function teachBankRuleAction(
+  pattern: string,
+  accountId: string,
+): Promise<ServerActionResult<{ id: string }>> {
+  const access = await gate(true);
+  if (!access.ok) return access;
+  try {
+    const data = await bank.teachRule(access.scope, pattern, accountId);
+    revalidatePath("/banking");
+    return { ok: true, data };
+  } catch (error) {
+    return failure(error, "The rule could not be saved.", "CREATE_FAILED");
+  }
+}
+
+export async function setBankCategoryAction(
+  rowId: string,
+  accountId: string,
+): Promise<ServerActionResult<null>> {
+  const access = await gate(true);
+  if (!access.ok) return access;
+  try {
+    await bank.setCategory(access.scope, rowId, accountId);
+    revalidatePath("/banking");
+    return { ok: true, data: null };
+  } catch (error) {
+    return failure(error, "The category could not be set.", "UPDATE_FAILED");
+  }
+}

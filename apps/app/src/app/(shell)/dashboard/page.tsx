@@ -4,6 +4,7 @@ import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { loadDashboard, parsePeriodSelection } from "@/lib/dashboard-data";
 import { resolveTenant } from "@/lib/tenant-context";
+import { getSetupChecklistAction } from "../automation/actions";
 import { DashboardView } from "./dashboard-view";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -42,9 +43,11 @@ export default async function DashboardPage({
     to: first(params.to),
   });
   const data = await loadDashboard(resolution.tenant, selection);
+  const checklist = await getSetupChecklistAction();
 
   return (
     <DashboardView
+      checklist={checklist.ok ? checklist.data : undefined}
       data={data}
       isDemo={resolution.tenant.isDemo}
       selection={selection}
