@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { getVouchersAction } from "./actions";
 import {
   EntriesGrid,
   type EntryRow,
 } from "@/modules/transactions/entries-grid";
+import VouchersListLoading from "./vouchers-list-loading";
 
 export const metadata: Metadata = {
   title: "Entries — Indisoftpro",
@@ -18,9 +20,7 @@ interface VouchersPageProps {
   }>;
 }
 
-export default async function VouchersPage({
-  searchParams,
-}: VouchersPageProps) {
+async function VouchersListContent({ searchParams }: VouchersPageProps) {
   const params = await searchParams;
   const res = await getVouchersAction({
     voucherType: params.type,
@@ -55,5 +55,13 @@ export default async function VouchersPage({
     <main className="p-6 max-w-7xl mx-auto w-full">
       <EntriesGrid rows={rows} />
     </main>
+  );
+}
+
+export default function VouchersPage({ searchParams }: VouchersPageProps) {
+  return (
+    <Suspense fallback={<VouchersListLoading />}>
+      <VouchersListContent searchParams={searchParams} />
+    </Suspense>
   );
 }

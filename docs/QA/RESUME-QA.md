@@ -18,9 +18,10 @@ be reset; no other destructive operations are authorized.
 **PHASE 2 COMPLETE — signed-in baseline sweep.** See
 [`BASELINE.md`](./BASELINE.md) and its crawl and gate evidence.
 
-**PHASE 3.1 IN PROGRESS — auth, accounts, and sessions.** Four browser tests pass, but the
-cross-tenant matrix is incomplete. Next, cover direct/API access for entries, AI chats, saved
-reports, and shares, plus party/item API attempts.
+**PHASE 3.1 IN PROGRESS — auth, accounts, and sessions.** Four browser tests now cover
+cross-user company APIs and party, item, voucher, AI chat, and saved-report URLs. The
+cross-tenant matrix is still incomplete. Next, cover direct/action API access for party, item,
+entry, and chat records.
 Do not proceed to Phase 3.2 until the 3.1 acceptance criteria in
 `docs/prompt-book/QA_HARDENING_PROMPT.md` are met or explicitly documented as blocked.
 
@@ -127,7 +128,13 @@ Do not proceed to Phase 3.2 until the 3.1 acceptance criteria in
 - Probed foreign party and item detail URLs using synthetic company-owned records. Both now
   return 404 without exposing their names. BUG-024 was fixed by checking the party's company
   before requesting its ledger.
+- Expanded the foreign-record checks to vouchers, AI chats, and saved reports. All five foreign
+  detail URLs return 404 without private names; foreign chat/report store lookups are empty.
+  BUG-025 fixes voucher's streamed HTTP 200 by moving the loading fallback behind the tenant
+  check while keeping page-local list/detail skeletons.
+- A foreign report share attempt returns no token; a valid owner-created link works as a
+  read-only public report, and an invalid token returns 404.
 - All four tests pass in Chromium; screenshots and command output are recorded in
   [`auth-session-test.txt`](./evidence/phase-3-1/auth-session-test.txt).
-- Still unverified: direct/API IDOR attempts for parties/items, entries, AI chats, saved reports,
-  and shares. The area is not complete and should not be marked so until these checks are covered.
+- Still unverified: direct/action API IDOR attempts for party/item/entry/chat records. The area
+  is not complete until these checks are covered or explicitly blocked.

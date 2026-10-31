@@ -304,7 +304,10 @@ describe("chats and saved reports", () => {
       .find((fact) => fact.key === "f_sales");
     expect(sales?.value).toBe("1750.00");
 
-    const { token } = await savedReports.share(alpha.scope, created.id);
+    const sharedLink = await savedReports.share(alpha.scope, created.id);
+    expect(sharedLink).not.toBeNull();
+    if (!sharedLink) throw new Error("The owner's report could not be shared.");
+    const { token } = sharedLink;
     const shared = await savedReports.getShared(token);
     expect(shared?.name).toBe("April at a glance");
     expect(shared?.blocks.length).toBe(6);

@@ -1,7 +1,7 @@
 import { Card, CardPanel } from "@indisoftpro/ui/components/ui/card";
 import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
 
-export default function VouchersLoading() {
+export default function VouchersListLoading() {
   return (
     <main aria-busy="true" className="flex flex-col gap-4 p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">

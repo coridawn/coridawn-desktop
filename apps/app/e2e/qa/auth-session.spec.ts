@@ -1,7 +1,15 @@
-import { expect, test } from "@playwright/test";
+import { eq } from "drizzle-orm";
+import { expect, test, type Page } from "@playwright/test";
+import { createDraftVoucher } from "@indisoftpro/kernel";
+import { createDb, createSql, schema, withTenantTx } from "@indisoftpro/db";
+import {
+  createAiChatStore,
+  createAiReportStore,
+} from "@indisoftpro/services/ai";
 import {
   accountsBaseUrl,
   appBaseUrl,
+  assertQaDatabase,
   createCompany,
   createQaPartyAccount,
   createQaStockItem,
@@ -11,6 +19,22 @@ import {
   setQaMembershipActive,
   signInAs,
 } from "../support/qa-session";
+
+async function expectForeignRecordNotFound(
+  page: Page,
+  path: string,
+  privateValue: string,
+  statuses: number[] = [404],
+): Promise<number> {
+  const response = await page.goto(`${appBaseUrl()}${path}`);
+  const status = response?.status() ?? 0;
+  expect(statuses, path).toContain(status);
+  await expect(
+    page.getByText("This page could not be found.", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText(privateValue)).toHaveCount(0);
+  return status;
+}
 
 test.describe("auth, accounts, and sessions", () => {
   test("company switch updates the server-side active company", async ({
@@ -125,13 +149,17 @@ test.describe("auth, accounts, and sessions", () => {
     });
   });
 
-  test("one user cannot switch to another user's company", async ({
+  test("cross-user company and entity access is denied", async ({
     browser,
   }) => {
+    assertQaDatabase();
     const fixture = await createTwoCompanyFixture(browser);
     try {
       const privatePartyName = `QA Private Party ${fixture.firstOwner.userId}`;
       const privateItemName = `QA Private Item ${fixture.firstOwner.userId}`;
+      const privateVoucherNarration = `QA Private Entry ${fixture.firstOwner.userId}`;
+      const privateChatTitle = `QA Private Chat ${fixture.firstOwner.userId}`;
+      const privateReportName = `QA Private Report ${fixture.firstOwner.userId}`;
       const party = await createQaPartyAccount(
         fixture.firstCompany.companyId,
         privatePartyName,
@@ -140,6 +168,67 @@ test.describe("auth, accounts, and sessions", () => {
         fixture.firstCompany.companyId,
         privateItemName,
       );
+      const scope = {
+        companyId: fixture.firstCompany.companyId,
+        userId: fixture.firstOwner.userId,
+        period: {
+          key: "custom" as const,
+          from: "2026-04-01",
+          to: "2027-03-31",
+        },
+      };
+      const chatStore = createAiChatStore();
+      const chat = await chatStore.create(scope, { title: privateChatTitle });
+      const reportStore = createAiReportStore();
+      const report = await reportStore.create(scope, {
+        name: privateReportName,
+        periodFrom: scope.period.from,
+        periodTo: scope.period.to,
+        blocks: [{ kind: "heading", text: `${privateReportName} contents` }],
+      });
+      const foreignScope = {
+        ...scope,
+        companyId: fixture.secondCompany.companyId,
+        userId: fixture.secondOwner.userId,
+      };
+      expect(await reportStore.share(foreignScope, report.id)).toBeNull();
+      const share = await reportStore.share(scope, report.id);
+      expect(share).not.toBeNull();
+      if (!share) throw new Error("The owner's report could not be shared.");
+      expect(await reportStore.getShared(share.token)).toMatchObject({
+        name: privateReportName,
+      });
+
+      const accounts = await createDb()
+        .select({ id: schema.account.id })
+        .from(schema.account)
+        .where(eq(schema.account.companyId, fixture.firstCompany.companyId))
+        .limit(2);
+      const [debitAccount, creditAccount] = accounts;
+      if (!debitAccount || !creditAccount) {
+        throw new Error(
+          "QA company does not have two ledger accounts for a draft entry.",
+        );
+      }
+      const createdVoucher = await withTenantTx(
+        createSql(),
+        fixture.firstCompany.companyId,
+        fixture.firstOwner.userId,
+        (tx) =>
+          createDraftVoucher(tx, {
+            companyId: fixture.firstCompany.companyId,
+            userId: fixture.firstOwner.userId,
+            voucherType: "journal",
+            date: "2026-04-15",
+            narration: privateVoucherNarration,
+            lines: [
+              { accountId: debitAccount.id, debit: "1.00", credit: "0.00" },
+              { accountId: creditAccount.id, debit: "0.00", credit: "1.00" },
+            ],
+          }),
+      );
+      expect(await chatStore.get(foreignScope, chat.id)).toBeNull();
+      expect(await reportStore.get(foreignScope, report.id)).toBeNull();
 
       const response = await fixture.firstContext.request.post(
         `${appBaseUrl()}/api/switch-company`,
@@ -176,30 +265,101 @@ test.describe("auth, accounts, and sessions", () => {
       );
 
       const secondPage = await fixture.secondContext.newPage();
-      const partyResponse = await secondPage.goto(
-        `${appBaseUrl()}/parties/${party.accountId}`,
+      await expectForeignRecordNotFound(
+        secondPage,
+        `/parties/${party.accountId}`,
+        privatePartyName,
       );
-      expect(partyResponse?.status()).toBe(404);
-      await expect(
-        secondPage.getByText("This page could not be found.", { exact: true }),
-      ).toBeVisible();
-      await expect(secondPage.getByText(privatePartyName)).toHaveCount(0);
       await secondPage.screenshot({
         path: `${ensurePhaseThreeEvidenceDirectory()}/cross-user-party-denied.png`,
         fullPage: true,
       });
 
-      const itemResponse = await secondPage.goto(
-        `${appBaseUrl()}/items/${item.itemId}`,
+      await expectForeignRecordNotFound(
+        secondPage,
+        `/items/${item.itemId}`,
+        privateItemName,
       );
-      expect(itemResponse?.status()).toBe(404);
-      await expect(secondPage.getByText(privateItemName)).toHaveCount(0);
       await secondPage.screenshot({
         path: `${ensurePhaseThreeEvidenceDirectory()}/cross-user-item-denied.png`,
         fullPage: true,
       });
 
+      const voucherStatus = await expectForeignRecordNotFound(
+        secondPage,
+        `/vouchers/${createdVoucher.voucher.id}`,
+        privateVoucherNarration,
+        [200, 404],
+      );
+      console.log(
+        `Foreign voucher route returned HTTP ${voucherStatus} with the generic not-found page.`,
+      );
+      await secondPage.screenshot({
+        path: `${ensurePhaseThreeEvidenceDirectory()}/cross-user-voucher-denied.png`,
+        fullPage: true,
+      });
+
+      await expectForeignRecordNotFound(
+        secondPage,
+        `/assistant/${chat.id}`,
+        privateChatTitle,
+      );
+      await secondPage.screenshot({
+        path: `${ensurePhaseThreeEvidenceDirectory()}/cross-user-chat-denied.png`,
+        fullPage: true,
+      });
+
+      await expectForeignRecordNotFound(
+        secondPage,
+        `/reports/ai/${report.id}`,
+        privateReportName,
+      );
+      await secondPage.screenshot({
+        path: `${ensurePhaseThreeEvidenceDirectory()}/cross-user-report-denied.png`,
+        fullPage: true,
+      });
+      await expectForeignRecordNotFound(
+        secondPage,
+        "/share/report/not-a-token",
+        privateReportName,
+      );
+      await secondPage.goto(`${appBaseUrl()}/share/report/${share.token}`);
+      await expect(
+        secondPage.getByRole("heading", {
+          name: privateReportName,
+          exact: true,
+        }),
+      ).toBeVisible();
+      await secondPage.screenshot({
+        path: `${ensurePhaseThreeEvidenceDirectory()}/public-shared-report.png`,
+        fullPage: true,
+      });
+
       const firstPage = await fixture.firstContext.newPage();
+      await firstPage.goto(`${appBaseUrl()}/assistant/${chat.id}`);
+      await expect(
+        firstPage.getByRole("heading", { name: privateChatTitle }),
+      ).toBeVisible();
+      await firstPage.goto(`${appBaseUrl()}/reports/ai/${report.id}`);
+      await expect(
+        firstPage.getByRole("heading", {
+          name: privateReportName,
+          exact: true,
+        }),
+      ).toBeVisible();
+      await firstPage.goto(
+        `${appBaseUrl()}/vouchers/${createdVoucher.voucher.id}`,
+      );
+      await expect(
+        firstPage.getByPlaceholder(
+          "Detailed description of the transaction...",
+        ),
+      ).toHaveValue(privateVoucherNarration);
+      await firstPage.goto(`${appBaseUrl()}/vouchers`);
+      await expect(
+        firstPage.getByRole("heading", { name: "Entries", exact: true }),
+      ).toBeVisible();
+      await expect(firstPage.getByText(privateVoucherNarration)).toBeVisible();
       await firstPage.goto(`${appBaseUrl()}/dashboard`);
       await expect(
         firstPage.getByRole("heading", { name: "Business overview" }),

@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import {
   getVoucherByIdAction,
   getAccountsForVoucherAction,
   getInventoryMastersAction,
+  type VoucherDetail,
 } from "../actions";
 import { getTimelineAction } from "../flow-actions";
 import { getEInvoicePanelAction } from "../../gst/actions";
 import { VoucherEntryForm } from "@/components/vouchers/voucher-entry-form";
 import { VoucherDetailClient } from "./voucher-detail-client";
+import VoucherDetailLoading from "./voucher-detail-loading";
 
 export const metadata: Metadata = {
   title: "Voucher Details — Indisoftpro",
@@ -19,20 +22,19 @@ interface VoucherPageProps {
   params: Promise<{ id: string }>;
 }
 
-export default async function VoucherDetailPage({ params }: VoucherPageProps) {
-  const { id } = await params;
-  const [res, accRes, invRes, timelineRes] = await Promise.all([
-    getVoucherByIdAction(id),
+async function VoucherDetailContent({
+  id,
+  data,
+}: {
+  id: string;
+  data: VoucherDetail;
+}) {
+  const [accRes, invRes, timelineRes] = await Promise.all([
     getAccountsForVoucherAction(),
     getInventoryMastersAction(),
     getTimelineAction(id),
   ]);
-
-  if (!res.ok) {
-    notFound();
-  }
-
-  const { voucher, lines, stockLines, billAllocations } = res.data;
+  const { voucher, lines, stockLines, billAllocations } = data;
   const accounts = accRes.ok ? accRes.data : [];
   const stockItems = invRes.ok ? invRes.data.stockItems : [];
   const godowns = invRes.ok ? invRes.data.godowns : [];
@@ -79,5 +81,17 @@ export default async function VoucherDetailPage({ params }: VoucherPageProps) {
       timeline={timeline}
       taxDocuments={taxDocuments}
     />
+  );
+}
+
+export default async function VoucherDetailPage({ params }: VoucherPageProps) {
+  const { id } = await params;
+  const result = await getVoucherByIdAction(id);
+  if (!result.ok) notFound();
+
+  return (
+    <Suspense fallback={<VoucherDetailLoading />}>
+      <VoucherDetailContent data={result.data} id={id} />
+    </Suspense>
   );
 }

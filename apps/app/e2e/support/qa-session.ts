@@ -22,7 +22,7 @@ const phaseThreeEvidenceDir = resolve(
   "../../docs/QA/evidence/phase-3-1",
 );
 
-function assertQaDatabase(): void {
+export function assertQaDatabase(): void {
   if (process.env.QA_MODE !== "1" || !process.env.DATABASE_URL) {
     throw new Error("QA database access requires QA_MODE=1 and DATABASE_URL.");
   }

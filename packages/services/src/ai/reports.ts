@@ -183,7 +183,7 @@ export interface AiReportStore {
   list(scope: ReportScope): Promise<ReportSummary[]>;
   get(scope: ReportScope, reportId: string): Promise<SavedReport | null>;
   refresh(scope: ReportScope, reportId: string): Promise<SavedReport | null>;
-  share(scope: ReportScope, reportId: string): Promise<{ token: string }>;
+  share(scope: ReportScope, reportId: string): Promise<{ token: string } | null>;
   getShared(token: string): Promise<SavedReport | null>;
   remove(scope: ReportScope, reportId: string): Promise<void>;
 }
@@ -311,12 +311,14 @@ export function createAiReportStore(): AiReportStore {
 
     async share(scope, reportId) {
       const token = randomBytes(16).toString("hex");
-      await withTenantTx(client, scope.companyId, scope.userId, (tx) =>
+      const updated = await withTenantTx(client, scope.companyId, scope.userId, (tx) =>
         tx.execute(sql`
           UPDATE ai_report SET share_token = ${token}, updated_at = NOW()
           WHERE id = ${reportId}::uuid AND company_id = ${scope.companyId}::uuid
-            AND user_id = ${scope.userId}`),
+            AND user_id = ${scope.userId}
+          RETURNING id`),
       );
+      if (updated.length === 0) return null;
       return { token };
     },
 

@@ -116,6 +116,7 @@ export async function shareAiReportAction(reportId: string): Promise<ReportActio
   if (!gate.ok) return { ok: false, error: gate.error };
   try {
     const shared = await store.share(gate.scope, reportId);
+    if (!shared) return { ok: false, error: "That report is not available." };
     revalidatePath(`/reports/ai/${reportId}`);
     return { ok: true, id: reportId, token: shared.token };
   } catch (error) {
