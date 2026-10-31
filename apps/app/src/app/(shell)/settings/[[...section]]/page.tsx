@@ -8,7 +8,8 @@ import {
 } from "@indisoftpro/ui/components/ui/icons";
 import { notFound } from "next/navigation";
 import { EmptyScene } from "@/components/patterns/empty-scene";
-import { SampleBadge } from "@/components/patterns/sample-badge";
+import { TenantBlocked } from "@/components/patterns/tenant-blocked";
+import { resolveTenant } from "@/lib/tenant-context";
 import { SettingsTree, settingsSections } from "./settings-tree";
 
 function ReadonlyField({
@@ -52,13 +53,14 @@ export default async function SettingsPage({
     .flatMap((g) => g.items)
     .find((i) => i.id === id);
   if (!item || (section?.length ?? 0) > 1) notFound();
+  const resolution = id === "general" ? await resolveTenant() : null;
   return (
     <main className="flex flex-col gap-6 p-6 lg:flex-row">
       <SettingsTree active={id} />
       <div className="flex max-w-3xl flex-1 flex-col gap-6">
         <h1 className="font-semibold text-2xl">Settings - {item.label}</h1>
         {id === "general" ? (
-          <>
+          resolution?.ok ? (
             <section className="flex flex-col gap-3">
               <h2 className="flex items-center gap-2 font-semibold text-lg">
                 Company ID{" "}
@@ -66,7 +68,6 @@ export default async function SettingsPage({
                   aria-hidden="true"
                   className="size-4 text-muted-foreground"
                 />
-                <SampleBadge />
               </h2>
               <p className="text-sm">
                 Identifiers used by integrations and support for this company.
@@ -74,22 +75,24 @@ export default async function SettingsPage({
               <ReadonlyField
                 hint="Share this with support when asking for help."
                 label="Company ID"
-                value="cmp_7f3a9c2e41"
+                value={resolution.tenant.companyId}
               />
               <div className="grid gap-3 md:grid-cols-2">
                 <ReadonlyField
                   hint="Shown on invoices and reports."
                   label="Company name"
-                  value="Sharma Traders"
+                  value={resolution.tenant.companyName}
                 />
                 <ReadonlyField
-                  hint="Where your data is stored."
-                  label="Data region"
-                  value="Sample region"
+                  hint="What you are allowed to do in this company."
+                  label="Your role"
+                  value={resolution.tenant.role}
                 />
               </div>
             </section>
-          </>
+          ) : (
+            <TenantBlocked block={resolution?.block ?? "signed-out"} />
+          )
         ) : (
           <EmptyScene
             description="These settings arrive in a later phase."

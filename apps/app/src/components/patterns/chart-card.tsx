@@ -34,7 +34,6 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { SampleBadge } from "./sample-badge";
 
 type Row = Record<string, string | number>;
 
@@ -67,70 +66,77 @@ export function ChartCard({
           )}
         </div>
         <div className="ms-auto flex items-center gap-2">
-          <SampleBadge />
-          <Button
-            aria-pressed={details}
-            onClick={() => setDetails((d) => !d)}
-            size="sm"
-            variant="chunky"
-          >
-            <TableIcon aria-hidden="true" />
-            {details ? "Hide details" : "Show details"}
-          </Button>
+          {data.length > 0 && (
+            <Button
+              aria-pressed={details}
+              onClick={() => setDetails((d) => !d)}
+              size="sm"
+              variant="chunky"
+            >
+              <TableIcon aria-hidden="true" />
+              {details ? "Hide details" : "Show details"}
+            </Button>
+          )}
         </div>
       </CardHeader>
       <CardPanel className="flex flex-col gap-4">
-        <ChartContainer className="aspect-auto h-64 w-full" config={config}>
-          {kind === "area" ? (
-            <AreaChart
-              accessibilityLayer
-              data={data}
-              margin={{ left: 0, right: 8 }}
-            >
-              <CartesianGrid vertical={false} />
-              <XAxis
-                axisLine={false}
-                dataKey={xKey}
-                tickLine={false}
-                tickMargin={8}
-              />
-              <YAxis axisLine={false} tickLine={false} width={32} />
-              <ChartTooltip content={<ChartTooltipContent />} />
-              {keys.map((k, i) => (
-                <Area
-                  dataKey={k}
-                  fill={`var(--color-${k})`}
-                  fillOpacity={i === 0 ? 0.08 : 0}
-                  key={k}
-                  stroke={`var(--color-${k})`}
-                  strokeWidth={2}
-                  type="monotone"
+        {data.length === 0 ? (
+          <p className="flex h-64 items-center justify-center text-center text-muted-foreground text-sm">
+            No entries in this period.
+          </p>
+        ) : (
+          <ChartContainer className="aspect-auto h-64 w-full" config={config}>
+            {kind === "area" ? (
+              <AreaChart
+                accessibilityLayer
+                data={data}
+                margin={{ left: 0, right: 8 }}
+              >
+                <CartesianGrid vertical={false} />
+                <XAxis
+                  axisLine={false}
+                  dataKey={xKey}
+                  tickLine={false}
+                  tickMargin={8}
                 />
-              ))}
-              <ChartLegend content={<ChartLegendContent />} />
-            </AreaChart>
-          ) : (
-            <BarChart accessibilityLayer data={data}>
-              <CartesianGrid vertical={false} />
-              <XAxis
-                axisLine={false}
-                dataKey={xKey}
-                tickLine={false}
-                tickMargin={8}
-              />
-              <ChartTooltip content={<ChartTooltipContent />} />
-              {keys.map((k) => (
-                <Bar
-                  dataKey={k}
-                  fill={`var(--color-${k})`}
-                  key={k}
-                  radius={4}
+                <YAxis axisLine={false} tickLine={false} width={32} />
+                <ChartTooltip content={<ChartTooltipContent />} />
+                {keys.map((k, i) => (
+                  <Area
+                    dataKey={k}
+                    fill={`var(--color-${k})`}
+                    fillOpacity={i === 0 ? 0.08 : 0}
+                    key={k}
+                    stroke={`var(--color-${k})`}
+                    strokeWidth={2}
+                    type="monotone"
+                  />
+                ))}
+                <ChartLegend content={<ChartLegendContent />} />
+              </AreaChart>
+            ) : (
+              <BarChart accessibilityLayer data={data}>
+                <CartesianGrid vertical={false} />
+                <XAxis
+                  axisLine={false}
+                  dataKey={xKey}
+                  tickLine={false}
+                  tickMargin={8}
                 />
-              ))}
-            </BarChart>
-          )}
-        </ChartContainer>
-        {details && (
+                <ChartTooltip content={<ChartTooltipContent />} />
+                {keys.map((k) => (
+                  <Bar
+                    dataKey={k}
+                    fill={`var(--color-${k})`}
+                    key={k}
+                    radius={4}
+                  />
+                ))}
+              </BarChart>
+            )}
+          </ChartContainer>
+        )}
+        {details && data.length > 0 && (
           <Table>
             <TableHeader>
               <TableRow>

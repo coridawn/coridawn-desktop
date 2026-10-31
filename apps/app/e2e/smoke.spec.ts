@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-test("shell: home, sidebar, command palette, AI panel, sample data", async ({
+test("shell: home, sidebar, command palette, AI panel, quick start", async ({
   page,
 }) => {
   await page.goto("http://localhost:3000/");
-  await expect(page.getByRole("heading", { name: "Hello Asha" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Hello/ })).toBeVisible();
 
   // The sidebar resizes horizontally and collapses to an icon rail.
   await expect(
@@ -19,34 +19,39 @@ test("shell: home, sidebar, command palette, AI panel, sample data", async ({
     page.getByRole("button", { name: "Collapse sidebar" }),
   ).toBeVisible();
 
-  // Quick start checklist opens as a popover.
+  // The command palette reaches the reports index.
   await page.keyboard.press("Control+k");
   await page
     .getByPlaceholder("Search pages, reports and actions…")
     .fill("reports");
   await page.getByRole("option", { name: "Reports Accounting" }).click();
-  await expect(page).toHaveURL(/\/reports$/);
-  await page.getByRole("checkbox", { name: "Select Day book" }).click();
-  await expect(page.getByText("1 selected")).toBeVisible();
+  await expect(page).toHaveURL(/\/reports$/, { timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: "Reports" })).toBeVisible();
+
   await page.getByRole("button", { name: "AI assistant" }).click();
   await expect(
     page.getByRole("complementary", { name: "AI assistant" }),
   ).toBeVisible();
-  await page.goto("http://localhost:3000/dashboard");
-  await expect(page.getByText("₹18.45 L")).toBeVisible();
+
+  // Quick start links to screens that exist.
   await page.getByRole("button", { name: /Quick start/ }).click();
   await expect(page.getByText("Set up your books")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Show details" }).first().click();
-  await expect(page.getByRole("cell", { name: "Mon" })).toBeVisible();
-  await expect(page.getByText("Sample data").first()).toBeVisible();
+  await page.getByRole("link", { name: "Add your first entry" }).click();
+  await expect(page).toHaveURL(/\/vouchers\/new$/, { timeout: 15_000 });
 });
 
-test("hindi locale switches copy", async ({ page }) => {
+test("dashboard asks a signed-out visitor to sign in", async ({ page }) => {
+  await page.goto("http://localhost:3000/dashboard");
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(page.getByText("Sign in to open your books")).toBeVisible();
+  // No figure is rendered for a visitor with no company.
+  await expect(page.getByText("Money in bank and cash")).toHaveCount(0);
+});
+
+test("copy stays English whatever lang is asked for", async ({ page }) => {
   await page.goto("http://localhost:3000/?lang=hi");
-  await expect(
-    page.getByRole("heading", { name: "नमस्ते Asha" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Hello/ })).toBeVisible();
+  await expect(page.locator("main[lang]")).toHaveAttribute("lang", "en");
 });
 
 test("accounts onboarding gates behind sign-in", async ({ page }) => {

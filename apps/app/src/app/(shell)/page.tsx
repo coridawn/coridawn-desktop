@@ -1,4 +1,4 @@
-import { createTranslator, isLocale, type Locale } from "@indisoftpro/i18n";
+import { createTranslator } from "@indisoftpro/i18n";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Kbd } from "@indisoftpro/ui/components/ui/kbd";
@@ -16,13 +16,8 @@ import {
   WalletIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import Link from "next/link";
-import { InfoBanner } from "@/components/patterns/info-banner";
-import { SampleBadge } from "@/components/patterns/sample-badge";
-import { mockUser } from "@/lib/mock";
+import { resolveUser } from "@/lib/tenant-context";
 import { cn } from "@indisoftpro/ui/lib/utils";
-
-const accountsUrl =
-  process.env.NEXT_PUBLIC_ACCOUNTS_URL ?? "http://localhost:3001";
 
 const chips = [
   { label: "Sales invoice", icon: ReceiptIcon, cls: "text-chart-1" },
@@ -54,34 +49,15 @@ const asks = [
   },
 ];
 
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ lang?: string }>;
-}) {
-  const { lang } = await searchParams;
-  const locale: Locale = isLocale(lang) ? lang : "en";
-  const t = createTranslator(locale);
+export default async function HomePage() {
+  const user = await resolveUser();
+  const t = createTranslator("en");
   return (
-    <main className="flex flex-col gap-8 p-4" lang={locale}>
-      <InfoBanner
-        action={
-          <Button
-            render={<a href={`${accountsUrl}/onboarding`} />}
-            size="sm"
-            variant="chunky"
-          >
-            Go to onboarding
-          </Button>
-        }
-      >
-        Your books have no vouchers yet. Finish onboarding or import your Tally
-        masters to get things moving.
-      </InfoBanner>
+    <main className="flex flex-col gap-8 p-4" lang="en">
       <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-5">
         <WalletIcon aria-hidden="true" className="size-10 text-primary" />
         <h1 className="font-semibold text-3xl">
-          {t("common.hello")} {mockUser.name}
+          {t("common.hello")} {user?.name ?? "there"}
         </h1>
         <div className="flex w-full items-start gap-3 rounded-lg border border-ai/40 bg-ai-surface px-4 py-3 text-sm">
           <SparklesIcon
@@ -140,9 +116,7 @@ export default async function HomePage({
         </section>
         <section className="flex flex-col gap-3">
           <SectionLabel className="flex items-center gap-1.5">
-            <PinIcon aria-hidden="true" className="size-3.5" /> Pinned
-            dashboards
-            <SampleBadge />
+            <PinIcon aria-hidden="true" className="size-3.5" /> Dashboards
           </SectionLabel>
           <Link
             className="flex items-center gap-2 text-sm hover:underline"

@@ -14,7 +14,7 @@ const suggestions = [
 
 // Static shell: the AiProvider is wired in a later phase. AI may only create drafts.
 export function AiPanel() {
-  const { open, setOpen } = useAiPanel();
+  const { open, preset, setOpen } = useAiPanel();
   if (!open) return null;
   return (
     <aside
@@ -52,10 +52,17 @@ export function AiPanel() {
         </p>
       </div>
       <div className="flex flex-col gap-2 border-t p-3">
+        {preset && (
+          <p className="text-muted-foreground text-xs">
+            This question is queued. The assistant is not connected yet, so it
+            cannot answer.
+          </p>
+        )}
         <Textarea
           aria-label="Ask the AI assistant"
           disabled
           placeholder="Ask a question or describe a voucher…"
+          value={preset ?? ""}
         />
         <div className="flex flex-wrap gap-1.5">
           {suggestions.map((s) => (

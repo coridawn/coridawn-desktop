@@ -6,14 +6,22 @@ import {
 } from "@indisoftpro/ui/components/ui/sidebar";
 import { ToastProvider } from "@indisoftpro/ui/components/ui/toast";
 import { TooltipProvider } from "@indisoftpro/ui/components/ui/tooltip";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { AiPanel } from "./ai-panel";
 import { AiPanelContext } from "./ai-panel-context";
 import { AppSidebar } from "./app-sidebar";
 
 export function AppFrame({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
-  const ai = useMemo(() => ({ open, setOpen }), [open]);
+  const [preset, setPreset] = useState<string | null>(null);
+  const ask = useCallback((question: string) => {
+    setPreset(question);
+    setOpen(true);
+  }, []);
+  const ai = useMemo(
+    () => ({ ask, open, preset, setOpen }),
+    [ask, open, preset],
+  );
   return (
     <TooltipProvider>
       <ToastProvider>

@@ -36,7 +36,7 @@ import { cn } from "@indisoftpro/ui/lib/utils";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { reports } from "@/lib/mock";
+import { reportCatalogue } from "@/lib/report-catalogue";
 import { AccountMenu } from "./account-menu";
 import { CommandPalette } from "./command-palette";
 import { accountingNav, type NavItem, primaryNav, starredNav } from "./nav";
@@ -181,7 +181,7 @@ export function AppSidebar() {
           <SidebarGroup>
             <SidebarGroupLabel>Reports</SidebarGroupLabel>
             <SidebarMenu>
-              {reports.map((report) => (
+              {reportCatalogue.map((report) => (
                 <SidebarMenuItem key={report.id}>
                   <SidebarMenuButton
                     aria-label={report.name}

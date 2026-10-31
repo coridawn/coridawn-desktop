@@ -8,116 +8,77 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@indisoftpro/ui/components/ui/popover";
-import {
-  Progress,
-  ProgressIndicator,
-  ProgressTrack,
-} from "@indisoftpro/ui/components/ui/progress";
-import {
-  CheckCircle2Icon,
-  CircleIcon,
-  LockIcon,
-  RocketIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { RocketIcon, SparklesIcon } from "@indisoftpro/ui/components/ui/icons";
 import Link from "next/link";
 import { useState } from "react";
-import { checklist } from "@/lib/mock";
 import { useAiPanel } from "../shell/ai-panel-context";
 
-const tryMore = [
-  { href: "/reports", label: "Explore saved reports" },
-  { href: "/banking", label: "Reconcile a bank statement" },
-  { ai: true, label: "Draft an invoice with the AI assistant" },
+const setup = [
+  { href: "/vouchers/new", label: "Add your first entry" },
+  { href: "/settings/books", label: "Enter opening balances" },
+  { href: "/settings/general", label: "Check your company details" },
 ] as const;
 
-function ChecklistRow({ label, done }: { label: string; done: boolean }) {
+const tryMore = [
+  { href: "/reports", label: "Open your reports" },
+  { href: "/banking", label: "Reconcile a bank statement" },
+  { href: "/items", label: "Add the items you sell" },
+] as const;
+
+function ActionRow({
+  href,
+  label,
+  onClick,
+}: {
+  href: string;
+  label: string;
+  onClick: () => void;
+}) {
   return (
-    <li className="flex items-center gap-2 rounded-sm px-2 py-1.5 text-sm">
-      {done ? (
-        <CheckCircle2Icon
-          aria-hidden="true"
-          className="size-4 shrink-0 text-success"
-        />
-      ) : (
-        <CircleIcon
+    <li>
+      <Link
+        className="flex items-center gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-accent"
+        href={href}
+        onClick={onClick}
+      >
+        <RocketIcon
           aria-hidden="true"
           className="size-4 shrink-0 text-muted-foreground"
         />
-      )}
-      <span className={cn(done && "text-muted-foreground line-through")}>
         {label}
-      </span>
-    </li>
-  );
-}
-
-function LockedRow({ label }: { label: string }) {
-  return (
-    <li
-      aria-disabled="true"
-      className="flex items-center gap-2 rounded-sm px-2 py-1.5 text-muted-foreground text-sm"
-    >
-      <LockIcon aria-hidden="true" className="size-4 shrink-0" />
-      <span>{label}</span>
-      <span className="ms-auto shrink-0 whitespace-nowrap text-muted-foreground/72 text-xs">
-        After setup
-      </span>
+      </Link>
     </li>
   );
 }
 
 /**
- * Quick start checklist popover, modelled on the reference app's setup panel:
- * progress in the header, grouped steps, locked follow-ups and a skip action.
+ * Quick start popover: the real places to begin, with no invented progress.
+ * Completion is not tracked yet, so nothing here claims a step is done.
  */
 export function SetupChecklist() {
   const { setOpen: setAiOpen } = useAiPanel();
-  const [skipped, setSkipped] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const [open, setOpen] = useState(false);
 
-  if (skipped) return null;
+  if (hidden) return null;
 
-  const done = checklist.filter((step) => step.done).length;
-  const total = checklist.length;
-  const remaining = total - done;
-  const allDone = remaining === 0;
-
-  const skipAll = () => {
-    setOpen(false);
-    setSkipped(true);
-  };
+  const close = () => setOpen(false);
 
   return (
     <Popover onOpenChange={setOpen} open={open}>
       <PopoverTrigger render={<Button size="sm" variant="chunky" />}>
         <RocketIcon aria-hidden="true" />
         Quick start
-        {!allDone && (
-          <span className="flex size-4 items-center justify-center rounded-full bg-warning font-semibold text-white text-xs">
-            {remaining}
-          </span>
-        )}
       </PopoverTrigger>
       <PopoverPopup align="end" className="w-80">
         <div className="-mx-4 -my-4 flex flex-col">
-          <div className="flex flex-col gap-2 border-b px-4 pt-3 pb-3">
+          <div className="flex flex-col gap-1 border-b px-4 pt-3 pb-3">
             <div className="flex items-center gap-2">
               <RocketIcon aria-hidden="true" className="size-4" />
               <PopoverTitle className="text-sm">Quick start</PopoverTitle>
-              <span className="ms-auto text-muted-foreground text-xs tabular-nums">
-                {done}/{total}
-              </span>
             </div>
-            <Progress aria-label="Setup progress" value={(done / total) * 100}>
-              <ProgressTrack className="h-1">
-                <ProgressIndicator />
-              </ProgressTrack>
-            </Progress>
             <PopoverDescription className="text-muted-foreground text-xs">
-              {allDone
-                ? "Your books are set up."
-                : `${remaining} steps left to finish setup.`}
+              Shortcuts into the screens you need first.
             </PopoverDescription>
           </div>
 
@@ -127,11 +88,12 @@ export function SetupChecklist() {
                 Set up your books
               </h3>
               <ul>
-                {checklist.map((step) => (
-                  <ChecklistRow
-                    done={step.done}
-                    key={step.label}
-                    label={step.label}
+                {setup.map((item) => (
+                  <ActionRow
+                    href={item.href}
+                    key={item.label}
+                    label={item.label}
+                    onClick={close}
                   />
                 ))}
               </ul>
@@ -142,55 +104,45 @@ export function SetupChecklist() {
                 Try more
               </h3>
               <ul>
-                {tryMore.map((item) =>
-                  allDone ? (
-                    <li key={item.label}>
-                      {"ai" in item ? (
-                        <Button
-                          className="h-auto w-full justify-start gap-2 px-2 py-1.5 font-normal"
-                          onClick={() => {
-                            setOpen(false);
-                            setAiOpen(true);
-                          }}
-                          size="sm"
-                          variant="ghost"
-                        >
-                          <RocketIcon
-                            aria-hidden="true"
-                            className="size-4 shrink-0 text-muted-foreground"
-                          />
-                          {item.label}
-                        </Button>
-                      ) : (
-                        <Link
-                          className="flex items-center gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-accent"
-                          href={item.href}
-                          onClick={() => setOpen(false)}
-                        >
-                          <RocketIcon
-                            aria-hidden="true"
-                            className="size-4 shrink-0 text-muted-foreground"
-                          />
-                          {item.label}
-                        </Link>
-                      )}
-                    </li>
-                  ) : (
-                    <LockedRow key={item.label} label={item.label} />
-                  ),
-                )}
+                {tryMore.map((item) => (
+                  <ActionRow
+                    href={item.href}
+                    key={item.label}
+                    label={item.label}
+                    onClick={close}
+                  />
+                ))}
+                <li>
+                  <Button
+                    className="h-auto w-full justify-start gap-2 px-2 py-1.5 font-normal"
+                    onClick={() => {
+                      close();
+                      setAiOpen(true);
+                    }}
+                    size="sm"
+                    variant="ghost"
+                  >
+                    <SparklesIcon
+                      aria-hidden="true"
+                      className="size-4 shrink-0 text-muted-foreground"
+                    />
+                    Ask the AI assistant
+                  </Button>
+                </li>
               </ul>
             </section>
           </div>
 
-          <div className="flex items-center justify-between gap-2 border-t px-4 py-2">
-            <span className="text-muted-foreground text-xs">
-              {allDone
-                ? "All steps complete"
-                : `${remaining} of ${total} steps open`}
-            </span>
-            <Button onClick={skipAll} size="xs" variant="ghost">
-              Skip all
+          <div className="flex items-center justify-end gap-2 border-t px-4 py-2">
+            <Button
+              onClick={() => {
+                close();
+                setHidden(true);
+              }}
+              size="xs"
+              variant="ghost"
+            >
+              Hide
             </Button>
           </div>
         </div>
