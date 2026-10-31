@@ -2,7 +2,7 @@
 
 ## Current phase
 
-V13 sprint — Phase 0 (Wave 0 leftovers, branch `w0-finish`) — **complete** (2026-10-31): dashboard rebuilt on real data through `packages/services`, all mock data deleted, product is English only, `getDashboardSummary` date-underflow bug fixed, dashboard figures tied out to independent SQL. Gate 9/9 + 3/3 green, 2 KNOWN-RED (`lint` 69 in the vouchers area, `skipped` 2). Next: Phase 1, Lane A Transactions on `lane-a-transactions`. `docs/RESUME.md` is the authority on what to do now.
+V13 sprint — Phase 1 (Lane A Transactions, branch `lane-a-transactions`) — **complete** (2026-10-31): the eight entry flows post through `packages/services/src/transactions` and the kernel only, with live book-effect preview, invoice-wise settlement, drafts that post in place, the entries list on the ReUI Data Grid and a document page with history and print CSS. 17 new golden/settlement/numbering tests pass, `format` and `typecheck` green, `e2e:smoke` 5/5. `packages/ui`'s DataGrid was unimportable and is fixed. Next: Phase 2, Lane C Reports on `lane-c-reports`. `docs/RESUME.md` is the authority on what to do now.
 
 Earlier in the v13 sprint: Wave 0 core and Wave 0 build/e2e — `packages/contracts`, `packages/services`, `scripts/gate.mjs` (11 stages), `scripts/seed-demo.ts`, four silent breakages fixed (unapplied migrations 0013/0014, 21 tables with no RLS, a kernel vitest `include` that matched nothing, `postgres.js` returning `date` as JS `Date`). See `docs/REALITY.md`, which is the authority on what exists.
 

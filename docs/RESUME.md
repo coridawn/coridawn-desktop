@@ -91,3 +91,32 @@ see `docs/NOTES.md`. The demo company is already seeded; `pnpm seed:demo` is ide
   and **3/3 green in 9.7s** (`test:db,test:tenancy`), 2 KNOWN-RED (`lint` 69, `skipped`).
 - Open: no e2e can sign in, so the signed-in dashboard and Delete-demo are unverified in a browser.
   Phase 7 must build a session-seeding helper before its eight stories.
+
+### Phase 1 — Lane A Transactions, branch `lane-a-transactions` — 2026-10-31
+
+- Eight entry flows (`packages/services/src/transactions/flows.ts`) + `createTransactionService()`
+  (`.../transactions/index.ts`): guided form → `previewFlow` → `saveFlowDraft` / `postFlow`, kernel-only
+  writes, decimal strings throughout, invoice-wise settlement (partial / full / advance / on account) with
+  over-allocation rejected, and a `getTimeline` read off `audit_log`. No new tables, so the batched
+  cross-company denial test is N/A for this phase.
+- UI: `/vouchers/new` flow chooser + `modules/transactions/entry-flow-form.tsx` (line-items grid, due date
+  from payment terms, live "What this does to your books" with an Accounting toggle, create-party dialog),
+  entries list on the Data Grid (`entries-grid.tsx`, `vouchers-list-client.tsx` deleted), document page with
+  history + print CSS (`@media print` in `globals.css`, `print:` variants in `app-frame.tsx`).
+- **Announced post-marker bug fix** in `packages/ui`: `data-grid.tsx` self-imported through
+  `@indisoftpro/ui/components/data-grid/*` specifiers missing from the exports map and its default export
+  was not generic — the grid had never been consumable. Added the export entry, made the internal
+  specifiers relative, exported a generic `DataGridComponent`, moved two ref writes out of render.
+  Voucher tables also dropped raw `<table>`/`<button>` for the ui components; `keyboard-shortcuts-bar.tsx`
+  deleted (keyboard shortcuts are CUT).
+- **Announced test fix**: the dashboard tie-out's "independent SQL" had no `company_id` filter and only
+  passed because `createSql()` runs as the owner with RLS bypassed. It broke the moment another company
+  had cash postings. Now scoped explicitly.
+- Tests (budget only): `packages/services/src/__tests__/entry-flows.test.ts` — 17 tests, one golden posting
+  per flow with exact debits/credits, unbalanced-adjustment and same-account-transfer rejections,
+  settlement partial/full/over-advance/on-account, and 10 parallel posts getting 10 consecutive numbers.
+- Gate (narrow): `format` PASS (21 changed files), typecheck `services` + `ui` + `app` clean, lint clean on
+  every changed file (`ui` keeps 2 pre-existing warnings), services 22/22 pass, `e2e:smoke` 5/5 PASS.
+  Full `pnpm gate` is due at the CHECKPOINT after Phase 3.
+- Open: no e2e can sign in, so the flows, grid and print output are verified by typecheck + unit tests only.
+  Lane A ships with the noop tax engine — GST lines arrive in Lane E, stock lines in Lane B.
