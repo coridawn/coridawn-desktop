@@ -12,7 +12,7 @@ function assertQaDatabaseUrl(url: string): void {
     parsed.hostname === "::1";
   if (database !== "hisab_qa" || !isLocal || parsed.port !== "54340") {
     throw new Error(
-      'QA_MODE=1 requires DATABASE_URL to target localhost:54340/hisab_qa.',
+      "QA_MODE=1 requires DATABASE_URL to target localhost:54340/hisab_qa.",
     );
   }
 }

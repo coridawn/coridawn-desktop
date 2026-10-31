@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, join } from "node:path";
 import { sql } from "drizzle-orm";
 import {
@@ -68,8 +68,14 @@ async function rows<T>(tx: Tx, query: ReturnType<typeof sql>): Promise<T[]> {
   return (await tx.execute(query)) as unknown as T[];
 }
 
-describe.skipIf(!dumpDir)("live Tally dump replay", () => {
+describe("live Tally dump replay", () => {
   beforeAll(async () => {
+    if (!dumpDir || !existsSync(dumpDir)) {
+      throw new Error(
+        "Set TALLY_DUMP_DIR to an existing real Tally dump directory; run `pnpm --filter @indisoftpro/kernel test:tally-dump`.",
+      );
+    }
+
     validateDbTarget(url);
     sqlClient = createSql(url);
     appSql = createSql(url!.replace(/\/\/[^:]+:[^@]+@/, "//app:app@"));
@@ -148,19 +154,13 @@ describe.skipIf(!dumpDir)("live Tally dump replay", () => {
     console.log(
       `vouchers: committed ${run.vouchers.committed} quarantined ${run.vouchers.quarantined}`,
     );
-    for (const control of run.controls) {
-      console.log(
-        `${control.name}: source ${control.source} imported ${control.imported} diff ${control.difference} -> ${control.status}`,
-      );
-    }
+    for (const control of run.controls)
+      console.log(`${control.name}: ${control.status}`);
     const summary = await withTenantTx(appSql, companyId, owner, (tx) =>
       getImportSummary(tx, jobId),
     );
-    for (const row of summary.quarantine.slice(0, 20)) {
-      console.log(
-        `quarantine ${row.entity} ${row.sourceName}: ${row.reasonCode} ${row.reasonDetail}`,
-      );
-    }
+    for (const row of summary.quarantine.slice(0, 20))
+      console.log(`quarantine ${row.entity}: ${row.reasonCode}`);
 
     const staging = await withTenantTx(appSql, companyId, owner, async (tx) =>
       rows<{ entity: string; status: string; n: number }>(

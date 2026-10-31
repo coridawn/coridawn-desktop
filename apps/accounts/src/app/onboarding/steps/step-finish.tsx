@@ -141,6 +141,13 @@ export function StepFinish({
       const result = await res.json();
 
       if (!res.ok) {
+        if (
+          result.code === "ENTITLEMENT_LIMIT_EXCEEDED" &&
+          typeof result.redirectUrl === "string"
+        ) {
+          window.location.href = result.redirectUrl;
+          return;
+        }
         setErrorDetails({
           message: result.error || "Failed to create company.",
           code: result.code || "UNKNOWN_ERROR",

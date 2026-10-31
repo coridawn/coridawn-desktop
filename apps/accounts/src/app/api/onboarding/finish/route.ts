@@ -128,8 +128,18 @@ export async function POST(req: Request) {
     await assertEntitlement(session.user.id);
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Plan limit reached";
+    const companyLimitReached =
+      message.startsWith("Company limit reached.") &&
+      process.env.NODE_ENV === "production";
     return NextResponse.json(
-      { error: message, code: "ENTITLEMENT_LIMIT_EXCEEDED", requestId },
+      {
+        error: message,
+        code: "ENTITLEMENT_LIMIT_EXCEEDED",
+        requestId,
+        ...(companyLimitReached && {
+          redirectUrl: appUrl("/billing?reason=company_limit"),
+        }),
+      },
       { status: 403 },
     );
   }

@@ -3,11 +3,11 @@
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { authClient } from "@indisoftpro/auth/client";
 
-export function SignInForm() {
+export function SignInForm({ callbackURL }: { callbackURL: string }) {
   const handleGoogleSignIn = async () => {
     await authClient.signIn.social({
       provider: "google",
-      callbackURL: "/onboarding",
+      callbackURL,
     });
   };
 

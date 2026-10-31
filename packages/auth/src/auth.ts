@@ -43,14 +43,17 @@ export const auth = betterAuth({
   },
   advanced: {
     cookiePrefix: "indisoftpro",
-    useSecureCookies: process.env.NODE_ENV === "production",
+    useSecureCookies:
+      process.env.NODE_ENV === "production" && process.env.QA_MODE !== "1",
     crossSubDomainCookies: {
-      enabled: process.env.NODE_ENV === "production",
+      enabled:
+        process.env.NODE_ENV === "production" && process.env.QA_MODE !== "1",
       // In production, set to parent domain (e.g., "indisoftpro.com")
       // In development (localhost), cookies work across ports without domain setting
-      ...(process.env.NODE_ENV === "production" && {
-        domain: process.env.COOKIE_DOMAIN,
-      }),
+      ...(process.env.NODE_ENV === "production" &&
+        process.env.QA_MODE !== "1" && {
+          domain: process.env.COOKIE_DOMAIN,
+        }),
     },
   },
 });

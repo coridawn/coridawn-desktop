@@ -11,7 +11,8 @@
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run --exclude src/__tests__/migration-dump-replay.test.ts",
+    "test:tally-dump": "vitest run src/__tests__/migration-dump-replay.test.ts"
   },
   "dependencies": {
     "@indisoftpro/db": "workspace:*",

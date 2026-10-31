@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
+  appendFileSync,
   readFileSync,
   readdirSync,
   writeFileSync,
@@ -31,9 +32,17 @@ const command = process.argv[2];
 function provisionQaEnv() {
   mkdirSync(QA_DIR, { recursive: true });
   if (existsSync(QA_ENV_FILE)) {
-    if (!readQaSettings()) {
+    const settings = readQaSettings();
+    if (!settings) {
       throw new Error(
         "The local QA settings do not belong to this checkout or are invalid.",
+      );
+    }
+    if (!settings.sessionSecret) {
+      appendFileSync(
+        QA_ENV_FILE,
+        `QA_SESSION_SECRET=${randomBytes(32).toString("hex")}\n`,
+        { mode: 0o600 },
       );
     }
     return;
@@ -41,7 +50,7 @@ function provisionQaEnv() {
 
   writeFileSync(
     QA_ENV_FILE,
-    `QA_CHECKOUT_ID=${CHECKOUT_ID}\nQA_POSTGRES_PASSWORD=${randomBytes(32).toString("hex")}\n`,
+    `QA_CHECKOUT_ID=${CHECKOUT_ID}\nQA_POSTGRES_PASSWORD=${randomBytes(32).toString("hex")}\nQA_SESSION_SECRET=${randomBytes(32).toString("hex")}\n`,
     { mode: 0o600, flag: "wx" },
   );
 }
@@ -58,20 +67,26 @@ function loadQaEnv({ create = false } = {}) {
   }
   process.env.QA_CHECKOUT_ID = settings.checkoutId;
   process.env.QA_POSTGRES_PASSWORD = settings.password;
+  if (!settings.sessionSecret) {
+    throw new Error(
+      "The local QA session secret is missing; run pnpm qa:up again.",
+    );
+  }
+  process.env.QA_SESSION_SECRET = settings.sessionSecret;
+  process.env.BETTER_AUTH_SECRET = settings.sessionSecret;
   process.env.QA_MODE = "1";
   process.env.DATABASE_URL = settings.databaseUrl;
   return settings;
 }
 
-
 function run(program, args, { capture = false } = {}) {
   const isPnpm = program === "pnpm";
   const isWindowsPnpm = isPnpm && process.platform === "win32";
-  const executable = isWindowsPnpm
-    ? process.env.npm_execpath
-    : program;
+  const executable = isWindowsPnpm ? process.env.npm_execpath : program;
   if (isWindowsPnpm && !executable) {
-    throw new Error("Run QA commands through pnpm so its executable path is available.");
+    throw new Error(
+      "Run QA commands through pnpm so its executable path is available.",
+    );
   }
   const result = spawnSync(executable, args, {
     cwd: ROOT,
@@ -181,9 +196,7 @@ function assertOwnedStorage() {
       result.stderr &&
       !/(no such (volume|network)|not found)/i.test(result.stderr)
     ) {
-      throw new Error(
-        `Could not inspect QA ${kind}: ${result.stderr.trim()}`,
-      );
+      throw new Error(`Could not inspect QA ${kind}: ${result.stderr.trim()}`);
     }
   }
 }
@@ -212,7 +225,9 @@ async function qaUp() {
     "-c",
     "DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'indisoftpro') THEN CREATE ROLE indisoftpro; END IF; END $$",
   ]);
-  console.log("QA PostgreSQL is healthy at localhost:54340 (database hisab_qa).");
+  console.log(
+    "QA PostgreSQL is healthy at localhost:54340 (database hisab_qa).",
+  );
 }
 
 /**
@@ -279,11 +294,15 @@ async function qaDown() {
   }
   assertOwnedStorage();
   compose(["down"]);
-  console.log("QA PostgreSQL stopped; its checkout-owned volume was preserved.");
+  console.log(
+    "QA PostgreSQL stopped; its checkout-owned volume was preserved.",
+  );
 }
 
 function check(name, passed, detail = "") {
-  console.log(`${passed ? "PASS" : "FAIL"} ${name}${detail ? ` — ${detail}` : ""}`);
+  console.log(
+    `${passed ? "PASS" : "FAIL"} ${name}${detail ? ` — ${detail}` : ""}`,
+  );
   return passed;
 }
 
@@ -376,7 +395,9 @@ async function qaDoctor() {
         check(
           `Port ${port}`,
           true,
-          free ? "free" : "in use by a non-QA development service (informational)",
+          free
+            ? "free"
+            : "in use by a non-QA development service (informational)",
         );
       } else if (port === 3300 || port === 3301) {
         const responsive = await probeHttp(port);
@@ -410,7 +431,11 @@ async function qaDoctor() {
     const { chromium } = appRequire("@playwright/test");
     const browser = await chromium.launch({ headless: true });
     await browser.close();
-    record("Chromium", true, "Playwright launched and closed headless Chromium");
+    record(
+      "Chromium",
+      true,
+      "Playwright launched and closed headless Chromium",
+    );
   } catch (error) {
     record(
       "Chromium",

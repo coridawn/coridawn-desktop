@@ -1,67 +1,139 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import {
+  appBaseUrl,
+  createCompany,
+  signInAs,
+} from "../../../../app/e2e/support/qa-session";
+
+const app = appBaseUrl();
+const accounts = process.env.E2E_ACCOUNTS_URL ?? "http://localhost:3301";
 
 test.describe("Redirect matrix", () => {
-  test("signed out, any app URL -> accounts sign-in with ?next= preserved -> back to same URL after sign-in", async ({
+  test("signed out app visit redirects to sign-in and preserves ?next=", async ({
     page,
   }) => {
-    // Navigate to app URL while signed out
-    await page.goto("http://localhost:3000/dashboard");
-    // Should redirect to sign-in with next parameter
-    await expect(page).toHaveURL(/\/sign-in/);
-    const url = page.url();
-    expect(url).toContain("next=%2Fdashboard");
+    await page.goto(`${app}/dashboard`);
+    const url = new URL(page.url());
+    expect(url.origin).toBe(accounts);
+    expect(url.pathname).toBe("/sign-in");
+    expect(url.searchParams.get("next")).toBe("/dashboard");
   });
 
-  test("signed in, zero companies -> onboarding", async () => {
-    // TODO: Implement after Better Auth integration is complete
-    // 1. Sign in as user with no companies
-    // 2. Navigate to app
-    // 3. Should redirect to onboarding
-    test.skip(true, "Requires full Better Auth integration");
+  test("signed in with no companies is sent to onboarding", async ({
+    page,
+  }) => {
+    await signInAs(page.context(), { role: "owner" });
+    await page.goto(`${app}/dashboard`);
+    await expect(page).toHaveURL(`${accounts}/onboarding`);
+    await expect(
+      page.getByRole("heading", { name: "How would you like to start?" }),
+    ).toBeVisible();
   });
 
-  test("signed in, has companies -> app, last active company", async () => {
-    // TODO: Implement after Better Auth integration is complete
-    // 1. Sign in as user with companies
-    // 2. Navigate to app
-    // 3. Should land in app with active company set
-    test.skip(true, "Requires full Better Auth integration");
+  test("signed in with a company opens that company's dashboard", async ({
+    page,
+  }) => {
+    await signInAs(page.context(), { role: "owner" });
+    const company = await createCompany(page.context().request);
+    await page.goto(`${app}/dashboard`);
+    await expect(
+      page.getByRole("heading", { name: "Business overview" }),
+    ).toBeVisible();
+
+    const sessionResponse = await page
+      .context()
+      .request.get(`${accounts}/api/auth/get-session`);
+    expect(sessionResponse.ok()).toBeTruthy();
+    const sessionBody: unknown = await sessionResponse.json();
+    expect(sessionBody).toMatchObject({
+      session: { activeCompanyId: company.companyId },
+    });
   });
 
-  test("New company (below limit) -> onboarding?mode=new -> NEW company is active after completion", async () => {
-    // TODO: Implement after plan enforcement is complete
-    // 1. Sign in as user below company limit
-    // 2. Click "New company"
-    // 3. Complete onboarding
-    // 4. Should land in NEW company, not first company
-    test.skip(true, "Requires plan enforcement and onboarding completion");
+  test("new company below the limit becomes the active company", async ({
+    page,
+  }) => {
+    await signInAs(page.context(), { role: "owner" });
+    await page.goto(`${accounts}/onboarding?mode=new`);
+    await expect(
+      page.getByRole("heading", { name: "How would you like to start?" }),
+    ).toBeVisible();
+
+    const company = await createCompany(page.context().request, {
+      businessType: "sole_proprietorship",
+    });
+    const sessionResponse = await page
+      .context()
+      .request.get(`${accounts}/api/auth/get-session`);
+    const sessionBody: unknown = await sessionResponse.json();
+    expect(sessionBody).toMatchObject({
+      session: { activeCompanyId: company.companyId },
+    });
+
+    await page.goto(`${app}/dashboard`);
+    await expect(
+      page.getByRole("heading", { name: "Business overview" }),
+    ).toBeVisible();
   });
 
-  test("New company (at limit) -> app billing page with reason=company_limit", async () => {
-    // TODO: Implement after plan enforcement is complete
-    // 1. Sign in as user at company limit
-    // 2. Click "New company"
-    // 3. Should redirect to billing page with reason=company_limit
-    test.skip(true, "Requires plan enforcement");
+  test("company creation at the free-plan limit opens billing", async ({
+    page,
+  }) => {
+    await signInAs(page.context(), { role: "owner" });
+    await createCompany(page.context().request);
+
+    await page.goto(`${accounts}/onboarding?mode=new`);
+    await page.getByText("Start fresh").click();
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page
+      .getByPlaceholder("Acme Technologies Pvt Ltd")
+      .fill("QA Limited Company");
+    await page.getByRole("button", { name: "Next" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Company Logo & Branding" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Review & Finish" }).click();
+    await expect(page.getByText("Ready to Launch")).toBeVisible();
+    await page.getByRole("button", { name: "Launch Company" }).click();
+    await expect(page).toHaveURL(`${app}/billing?reason=company_limit`);
+    await expect(
+      page.getByRole("heading", { name: "Company limit reached" }),
+    ).toBeVisible();
   });
 
-  test("sign out -> accounts sign-in on every app", async () => {
-    // TODO: Implement after Better Auth integration is complete
-    // 1. Sign in to app
-    // 2. Sign out
-    // 3. Try to access app
-    // 4. Should redirect to accounts sign-in
-    test.skip(true, "Requires full Better Auth integration");
+  test("sign-out removes app access", async ({ page }) => {
+    await signInAs(page.context(), { role: "owner" });
+    await createCompany(page.context().request);
+    await page.goto(`${app}/dashboard`);
+    await expect(
+      page.getByRole("heading", { name: "Business overview" }),
+    ).toBeVisible();
+
+    await page.goto(`${accounts}/logout`);
+    await expect(page).toHaveURL(`${accounts}/`);
+    await page.goto(`${app}/dashboard`);
+    const url = new URL(page.url());
+    expect(url.pathname).toBe("/sign-in");
+    expect(url.searchParams.get("next")).toBe("/dashboard");
   });
 
   test("tampered next=https://evil.example is ignored", async ({ page }) => {
-    // Navigate with malicious next parameter
-    await page.goto("http://localhost:3001/sign-in?next=https://evil.example");
-    // The redirect should ignore the malicious URL
-    // Should stay on sign-in or redirect to safe default
-    await expect(page).toHaveURL(/\/sign-in/);
-    // Verify the evil URL is not in the current URL
-    const url = page.url();
-    expect(url).not.toContain("evil.example");
+    await page.goto(`${accounts}/sign-in?next=https://evil.example`);
+    const url = new URL(page.url());
+    expect(url.origin).toBe(accounts);
+    expect(url.pathname).toBe("/sign-in");
+    expect(url.searchParams.has("next")).toBe(false);
+    expect(url.href).not.toContain("evil.example");
+  });
+
+  test("test-only session routes are absent from production builds", async ({
+    page,
+  }) => {
+    for (const origin of [app, accounts]) {
+      const response = await page.request.post(`${origin}/api/_qa/session`, {
+        data: { name: "must not create a production session" },
+      });
+      expect(response.status()).toBe(404);
+    }
   });
 });

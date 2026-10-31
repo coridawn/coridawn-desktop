@@ -1,11 +1,15 @@
 import { defineConfig, devices } from "@playwright/test";
+import { applyQaTestTarget } from "../../scripts/qa-target.mjs";
 
-// Own ports, so a `next dev` left running from another checkout on 3000/3001
-// cannot be mistaken for the build under test.
-const appPort = process.env.E2E_APP_PORT ?? "3200";
-const accountsPort = process.env.E2E_ACCOUNTS_PORT ?? "3231";
+applyQaTestTarget();
+
+// Keep browser tests on the isolated production-build ports, away from developer servers.
+const appPort = process.env.E2E_APP_PORT ?? "3300";
+const accountsPort = process.env.E2E_ACCOUNTS_PORT ?? "3301";
 process.env.E2E_APP_URL = `http://localhost:${appPort}`;
 process.env.E2E_ACCOUNTS_URL = `http://localhost:${accountsPort}`;
+process.env.APP_URL = process.env.E2E_APP_URL;
+process.env.ACCOUNTS_URL = process.env.E2E_ACCOUNTS_URL;
 
 // Runs against production builds: `pnpm build` first.
 export default defineConfig({
@@ -30,14 +34,22 @@ export default defineConfig({
   webServer: [
     {
       command: `pnpm exec next start --port ${appPort}`,
-      url: process.env.E2E_APP_URL,
-      env: { ENABLE_DEV_UI: "1" },
+      url: `${process.env.E2E_APP_URL}/api/auth/get-session`,
+      env: {
+        ACCOUNTS_URL: process.env.E2E_ACCOUNTS_URL,
+        APP_URL: process.env.E2E_APP_URL,
+        ENABLE_DEV_UI: "1",
+      },
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },
     {
       command: `pnpm --filter @indisoftpro/accounts exec next start --port ${accountsPort}`,
       url: process.env.E2E_ACCOUNTS_URL,
+      env: {
+        ACCOUNTS_URL: process.env.E2E_ACCOUNTS_URL,
+        APP_URL: process.env.E2E_APP_URL,
+      },
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },

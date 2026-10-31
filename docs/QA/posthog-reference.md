@@ -100,7 +100,7 @@ right ("All types", "Tags", "Created by", a "Favorites" heart toggle). Table = o
 (checkbox, NAME, TAGS, CREATED BY, CREATED, LAST MODIFIED ↓, LAST VIEWED); rows ~76–80 px
 because each name cell is bold ~16 px plus a two-line muted description; empty cells are an
 em-dash; every row ends in a kebab. No pagination text visible — the list runs off the frame.
-Numbers are not right-aligned here; this is a *record* table, not a money table.
+Numbers are not right-aligned here; this is a _record_ table, not a money table.
 
 **135 — same table, one row selected.** An extra ~48 px **bulk-action strip appears between the
 filter row and the table**, right-aligned, and the table shifts down. Selection is expressed in
@@ -326,8 +326,8 @@ icon actions, and the composer pinned to the panel's bottom edge with its violet
    waiting says so in one centred grey line with a keyboard chip (139). Nothing screams.
 10. **AI is a right-docked column, not a modal.** ~410–650 px, full height, preceded by a thin
     icon tab strip with rotated labels and a close X. Inside: centred mark + big question heading
-    + italic tagline + composer card (violet ring, controls on the card's bottom row) + one muted
-    disclaimer line + a swap-able chip slot.
+    - italic tagline + composer card (violet ring, controls on the card's bottom row) + one muted
+      disclaimer line + a swap-able chip slot.
 11. **Reasoning is narrated, not blocked.** "Thought ▸" rows, single-line tool rows with green
     checks, a collapsible "Planning (4/5)" with orange check circles and "(in progress)". The
     composer's placeholder is the status line ("Thinking…"), and the send button becomes a stop

@@ -20,6 +20,10 @@
     "./entitlement": {
       "types": "./src/entitlement.ts",
       "default": "./src/entitlement.ts"
+    },
+    "./testing/session": {
+      "types": "./src/testing/session.ts",
+      "default": "./src/testing/session.ts"
     }
   },
   "scripts": {
@@ -27,17 +31,18 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@better-auth/drizzle-adapter": "^1.7.12",
     "@indisoftpro/config": "workspace:*",
     "@indisoftpro/db": "workspace:*",
-    "@better-auth/drizzle-adapter": "^1.7.12",
     "better-auth": "^1.7.12",
+    "better-call": "^1.4.4",
     "drizzle-orm": "^0.45.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
-    "typescript": "^6.0.3",
     "next": "16.4.3",
+    "typescript": "^6.0.3",
     "vitest": "^5.0.5"
   }
 }

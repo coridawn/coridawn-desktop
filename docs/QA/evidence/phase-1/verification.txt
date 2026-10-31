@@ -1,0 +1,42 @@
+Phase 1 verification
+Date: 2026-10-31
+Branch: qa-hardening
+
+PASS: node scripts/gate.mjs '--only=test:unit,e2e:smoke,e2e:crawl'
+      4/4 stages green in 185.1s:
+      workspace tests, app smoke (5/5), route crawl (1/1), skipped detector
+      (0 skipped, 0 todo, 0 placeholders).
+      The workspace stage ran 10 Turbo tasks successfully; services passed
+      12/12 files and 61/61 tests with file parallelism disabled.
+
+PASS: node scripts/gate.mjs --only=format
+      Changed-file formatting gate.
+
+PASS: pnpm --filter @indisoftpro/accounts test:e2e
+      9/9 browser tests.
+
+PASS: pnpm --filter @indisoftpro/app test:e2e
+      8/8 browser tests.
+
+PASS: $env:TALLY_DUMP_DIR='D:\tally-dump\v3'; pnpm --filter @indisoftpro/kernel test:tally-dump
+      1/1 real dump replay test.
+
+PASS: pnpm qa:bundle-check
+      No QA-only route or secret markers in production bundles.
+
+PASS: pnpm exec turbo run typecheck --filter=@indisoftpro/auth --filter=@indisoftpro/kernel
+      --filter=@indisoftpro/app --filter=@indisoftpro/accounts --filter=@indisoftpro/services
+      13/13 tasks.
+
+PASS: pnpm exec turbo run lint --filter=@indisoftpro/app --filter=@indisoftpro/accounts
+      --filter=@indisoftpro/kernel --filter=@indisoftpro/auth
+      3/3 lint tasks.
+
+PASS: pnpm --filter @indisoftpro/app build
+PASS: pnpm --filter @indisoftpro/accounts build
+      QA production app start and HTTP 200 evidence is in ../phase-0/qa-production-apps.txt.
+
+OPEN: Authenticated runs emit Better Auth cookie-cache schema warnings.
+      Sessions and browser tests pass; the invalid payload field is not confirmed.
+
+NOT RUN: full repository gate; the baseline sweep is Phase 2.

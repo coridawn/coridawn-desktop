@@ -1,11 +1,14 @@
 import { expect, test } from "@playwright/test";
+import { createCompany, signInAs } from "./support/qa-session";
 
-const app = process.env.E2E_APP_URL ?? "http://localhost:3000";
-const accounts = process.env.E2E_ACCOUNTS_URL ?? "http://localhost:3001";
+const app = process.env.E2E_APP_URL ?? "http://localhost:3300";
+const accounts = process.env.E2E_ACCOUNTS_URL ?? "http://localhost:3301";
 
 test("shell: home, sidebar, command palette, AI panel, quick start", async ({
   page,
 }) => {
+  await signInAs(page.context(), { role: "owner", name: "QA Smoke Owner" });
+  await createCompany(page.context().request);
   await page.goto(`${app}/`);
   await expect(page.getByRole("heading", { name: /^Hello/ })).toBeVisible();
 
@@ -45,13 +48,14 @@ test("shell: home, sidebar, command palette, AI panel, quick start", async ({
 
 test("dashboard asks a signed-out visitor to sign in", async ({ page }) => {
   await page.goto(`${app}/dashboard`);
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
-  await expect(page.getByText("Sign in to open your books")).toBeVisible();
-  // No figure is rendered for a visitor with no company.
-  await expect(page.getByText("Money in bank and cash")).toHaveCount(0);
+  const url = new URL(page.url());
+  expect(url.pathname).toBe("/sign-in");
+  expect(url.searchParams.get("next")).toBe("/dashboard");
 });
 
 test("copy stays English whatever lang is asked for", async ({ page }) => {
+  await signInAs(page.context(), { role: "owner", name: "QA Locale Owner" });
+  await createCompany(page.context().request);
   await page.goto(`${app}/?lang=hi`);
   await expect(page.getByRole("heading", { name: /^Hello/ })).toBeVisible();
   await expect(page.locator("main[lang]")).toHaveAttribute("lang", "en");
@@ -59,9 +63,7 @@ test("copy stays English whatever lang is asked for", async ({ page }) => {
 
 test("accounts onboarding gates behind sign-in", async ({ page }) => {
   await page.goto(`${accounts}/onboarding`);
-  // OnboardingCard renders the sign-in gate inline for an anonymous visitor;
-  // the Company details / Tax registration steps need a real session, which
-  // redirect-matrix.spec.ts covers once Better Auth is wired.
+  // The account onboarding card keeps its sign-in gate visible for anonymous visitors.
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Sign in with email OTP" }),
@@ -69,6 +71,8 @@ test("accounts onboarding gates behind sign-in", async ({ page }) => {
 });
 
 test("dev gallery renders and toast works", async ({ page }) => {
+  await signInAs(page.context(), { role: "owner", name: "QA Gallery Owner" });
+  await createCompany(page.context().request);
   await page.goto(`${app}/dev/ui`);
   await expect(page.getByRole("heading", { name: "UI gallery" })).toBeVisible();
   await page.getByRole("button", { name: "Toast" }).click();

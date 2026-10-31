@@ -28,6 +28,7 @@ import { createConnection } from "node:net";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { databaseUrl, loadEnv } from "./env.mjs";
+import { applyQaTestTarget } from "./qa-target.mjs";
 
 const ROOT = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 const GATE_DIR = join(ROOT, ".gate");
@@ -35,6 +36,7 @@ const LAST_FILE = join(GATE_DIR, "last.json");
 const KNOWN_RED_FILE = join(GATE_DIR, "known-red.json");
 const TAIL_LINES = 20;
 
+applyQaTestTarget();
 loadEnv();
 
 // DEP0190 fires because Windows needs shell:true to run pnpm.cmd; the warning is
@@ -85,9 +87,16 @@ const STAGES = [
   },
   {
     id: "test:unit",
-    title: "unit tests (no database)",
+    title: "workspace tests (excluding dedicated DB suite)",
     cmd: "pnpm",
-    args: ["exec", "turbo", "run", "test", "--filter=!@indisoftpro/db"],
+    args: [
+      "exec",
+      "turbo",
+      "run",
+      "test",
+      "--filter=!@indisoftpro/db",
+      "--concurrency=1",
+    ],
     countsSkipped: true,
   },
   {

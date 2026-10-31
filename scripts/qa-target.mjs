@@ -49,13 +49,16 @@ export function readQaSettings() {
   }
   if (
     values.QA_CHECKOUT_ID !== qaCheckoutId() ||
-    !/^[a-f0-9]{64}$/.test(values.QA_POSTGRES_PASSWORD ?? "")
+    !/^[a-f0-9]{64}$/.test(values.QA_POSTGRES_PASSWORD ?? "") ||
+    (values.QA_SESSION_SECRET !== undefined &&
+      !/^[a-f0-9]{64}$/.test(values.QA_SESSION_SECRET))
   ) {
     return null;
   }
   return {
     checkoutId: values.QA_CHECKOUT_ID,
     password: values.QA_POSTGRES_PASSWORD,
+    sessionSecret: values.QA_SESSION_SECRET ?? null,
     databaseUrl: `postgres://${QA_DATABASE}:${encodeURIComponent(values.QA_POSTGRES_PASSWORD)}@127.0.0.1:${QA_PORT}/${QA_DATABASE}`,
   };
 }
@@ -100,11 +103,28 @@ export function assertQaDatabaseUrl(url) {
 export function applyQaTestTarget(env = process.env) {
   if (env.DATABASE_URL) {
     if (env.QA_MODE === "1") assertQaDatabaseUrl(env.DATABASE_URL);
+    const settings = readQaSettings();
+    if (settings) {
+      if (!isQaDatabaseUrl(env.DATABASE_URL)) {
+        throw new Error(
+          "Tests cannot use an explicit DATABASE_URL outside this checkout's isolated QA database.",
+        );
+      }
+      env.QA_MODE = "1";
+      if (settings.sessionSecret) {
+        env.QA_SESSION_SECRET = settings.sessionSecret;
+        env.BETTER_AUTH_SECRET = settings.sessionSecret;
+      }
+    }
     return "explicit";
   }
   const settings = readQaSettings();
   if (!settings) return "none";
   env.DATABASE_URL = settings.databaseUrl;
   env.QA_MODE = "1";
+  if (settings.sessionSecret) {
+    env.QA_SESSION_SECRET = settings.sessionSecret;
+    env.BETTER_AUTH_SECRET = settings.sessionSecret;
+  }
   return "qa";
 }

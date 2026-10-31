@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-const app = process.env.E2E_APP_URL ?? "http://localhost:3000";
-const accounts = process.env.E2E_ACCOUNTS_URL ?? "http://localhost:3001";
+const app = process.env.E2E_APP_URL ?? "http://localhost:3300";
+const accounts = process.env.E2E_ACCOUNTS_URL ?? "http://localhost:3301";
 
 const roots = [
   `${app}/`,
