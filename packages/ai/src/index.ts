@@ -1,3 +1,8 @@
-// AiProvider abstraction (Vercel AI SDK + Gemini). AI produces drafts and suggestions only.
-// Placeholder until its phase; intentionally exports nothing functional.
-export const packageName = "@indisoftpro/ai";
+// The assistant's own code: intent matching, tool contracts, the digit rule and
+// the provider ladder. No arithmetic happens in here — the model picks a tool,
+// the server runs it, and a formatter fills the sentence.
+export * from "./types";
+export * from "./tools";
+export * from "./intent";
+export * from "./guard";
+export * from "./provider";
