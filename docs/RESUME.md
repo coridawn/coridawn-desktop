@@ -5,21 +5,19 @@ it is append-only history, newest last.
 
 ## Next
 
-**Phase 1 — Lane A Transactions, branch `lane-a-transactions`.** Wave 0 and Phase 0 are done and
-marked (`docs/.w0-core-done`, `docs/.w0-done`). Read only the `### Lane A` block of
-`docs/prompt-book/v13.md` plus the master rules in its section 4.
+**Phase 3 — Lane B Items, stock and parties, branch `lane-b-stock`.** Phases 0-2 are merged into
+`integration`. Read only the `### Lane B` block of `docs/prompt-book/v13.md` plus the master rules in
+its section 4.
 
-MUST items, trimmed by the CUT LINES: 8 entry flows (Add sale, Add purchase, Money in, Money out,
-Adjustment, Cash and bank transfer, Sale return, Purchase return), kernel posting, invoice-wise
-settlement (partial / advance / on account), draft → post, cancel by reversal, gapless numbering, the
-entries list on the ReUI data grid with filters and sort, and the document page with timeline and
-print CSS. Skip keyboard shortcuts, share links and duplicate warnings. The P6 voucher UI in
-`apps/app/src/app/(shell)/vouchers/` already exists and carries all 69 known-red lint errors — Lane A
-rewrites it, so clearing them is in scope.
+MUST items, trimmed by the CUT LINES: items, units (CAS-007), godowns, item groups, StockEngine
+weighted-average with COGS, stock overview / count / transfer, and the party hub with ageing and
+statement. Skip batch, serial, imports and barcode. `stock-summary` on `/reports` is a standing empty
+state waiting for this lane.
 
-Test budget: one golden posting test per entry type with exact decimals and debits = credits; a few
-settlement and numbering cases with 10 (not 50) parallel posts; one batched cross-company denial test
-for any new table. No component tests, no snapshots, no broad e2e.
+Test budget: 4 valuation cases plus one stock-equals-ledger check, one batched cross-company denial
+test for the new tables. No component tests, no snapshots.
+
+**CHECKPOINT:** run the full `pnpm gate` at the end of this phase.
 
 Lane worktrees, from pack section 3.2 — each lane agent works only inside its own worktree, rebases
 on `integration`, and only the Integrator merges:
@@ -120,3 +118,26 @@ see `docs/NOTES.md`. The demo company is already seeded; `pnpm seed:demo` is ide
   Full `pnpm gate` is due at the CHECKPOINT after Phase 3.
 - Open: no e2e can sign in, so the flows, grid and print output are verified by typecheck + unit tests only.
   Lane A ships with the noop tax engine — GST lines arrive in Lane E, stock lines in Lane B.
+
+### Phase 2 — Lane C Reports (`lane-c-reports`, merged `ffbc253`)
+
+- Real data now backs 11 report ids: trial balance, P&L, balance sheet, day book, ledger, cash and bank
+  book, receivables, payables (ageing 0-30/31-60/61-90/90+ plus bill-wise), sales and purchase registers,
+  and a `stock-summary` empty state waiting for Lane B. Period selector, compare, accounting view,
+  drill-down links that keep the filters, collapsible grouping, CSV with exact decimals and print
+  letterhead. Hub is grouped with favourites and recently viewed.
+- New `packages/services/src/reports/registers.ts` (`createRegisterQueries`): document registers,
+  cash/bank book and bill-wise outstanding. `ReportQueries` had no voucher-row or per-bill read, and the
+  CUT LINES keep those in Lane C.
+- **Announced post-marker bug fix** in `packages/services/src/report-queries.ts`: `getBalanceSheet`
+  added expense closings to profit instead of subtracting them, so assets and liabilities differed by
+  twice the expense total. Found by the new consistency test; services suite still 23/23.
+- **Announced reuse**: exported `BILL_COLUMNS`, `BILL_STILL_OPEN`, `BILL_DUE_AT`, `daysLate`,
+  `bucketFor` so registers.ts uses the same bill and ageing rules as the reports already shipped.
+- Post-marker app fix: `entries-grid.tsx` no longer passes `error`/`onRetry` to DataGrid — the grid's
+  error state renders a `<div>` inside `<tbody>`, which broke hydration on `/vouchers` signed out and
+  failed the route crawl. The message now shows above the grid with its own retry.
+- Gate: `format`, `modules`, typecheck (`services` + `app`) clean; lint clean on every changed file;
+  services 23/23; `e2e:smoke` 5/5 and `e2e:crawl` PASS (12.1s, 34 routes).
+- Open: no e2e can sign in, so the report screens themselves are covered by typecheck, the crawl and the
+  consistency test only. Registers, cash book and bill-wise ageing cap at 500 rows and say so.
