@@ -1,11 +1,29 @@
 "use client";
 
-import React from "react";
 import Decimal from "decimal.js";
 import { type VoucherStockLineInput } from "@indisoftpro/kernel";
 import { Button } from "@indisoftpro/ui/components/ui/button";
+import {
+  PlusIcon,
+  XIcon,
+} from "@indisoftpro/ui/components/ui/icons";
 import { Input } from "@indisoftpro/ui/components/ui/input";
-import { PlusIcon, XIcon } from "@indisoftpro/ui/components/ui/icons";
+import { Money } from "@indisoftpro/ui/components/ui/money";
+import {
+  Select,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
+} from "@indisoftpro/ui/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@indisoftpro/ui/components/ui/table";
 
 interface InventoryLinesTableProps {
   lines: VoucherStockLineInput[];
@@ -25,222 +43,200 @@ export function InventoryLinesTable({
   stockItems,
   godowns,
 }: InventoryLinesTableProps) {
-  const addLine = () => {
-    onChange([
-      ...lines,
-      {
-        stockItemId: stockItems[0]?.id || null,
-        stockItemName: stockItems[0]?.name || "",
-        godownId: godowns[0]?.id || null,
-        godownName: godowns[0]?.name || null,
-        quantity: "1.0000",
-        rate: "0.00",
-        amount: "0.00",
-        unitSymbol: stockItems[0]?.baseUnit || "Nos",
-        hsnSac: stockItems[0]?.hsnSac || null,
-      },
-    ]);
-  };
+  const firstItem = stockItems[0];
+  const firstGodown = godowns[0];
 
-  const removeLine = (index: number) => {
-    onChange(lines.filter((_, i) => i !== index));
-  };
+  const total = lines.reduce(
+    (sum, line) => sum.plus(new Decimal(line.amount || 0)),
+    new Decimal(0),
+  );
 
-  const updateLine = (
-    index: number,
-    field: keyof VoucherStockLineInput,
-    value: any,
-  ) => {
-    const updated = [...lines];
-    const current = updated[index];
+  function update(index: number, patch: Partial<VoucherStockLineInput>): void {
+    const current = lines[index];
     if (!current) return;
-    const line = { ...current, [field]: value };
+    let line: VoucherStockLineInput = { ...current, ...patch };
 
-    // Auto-recalculate amount when quantity or rate changes
-    if (field === "quantity" || field === "rate") {
-      try {
-        const qty = new Decimal(
-          field === "quantity" ? value || 0 : line.quantity || 0,
-        );
-        const rate = new Decimal(
-          field === "rate" ? value || 0 : line.rate || 0,
-        );
-        line.amount = qty.times(rate).toFixed(2);
-      } catch {
-        // keep old amount
+    if (patch.quantity !== undefined || patch.rate !== undefined) {
+      const quantity = new Decimal(line.quantity || 0);
+      const rate = new Decimal(line.rate || 0);
+      line = { ...line, amount: quantity.times(rate).toFixed(2) };
+    }
+
+    if (patch.stockItemId !== undefined) {
+      const item = stockItems.find((row) => row.id === patch.stockItemId);
+      if (item) {
+        line = {
+          ...line,
+          stockItemName: item.name,
+          unitSymbol: item.baseUnit,
+          hsnSac: item.hsnSac,
+        };
       }
     }
 
-    if (field === "stockItemId") {
-      const it = stockItems.find((s) => s.id === value);
-      if (it) {
-        line.stockItemName = it.name;
-        line.unitSymbol = it.baseUnit;
-        line.hsnSac = it.hsnSac;
-      }
+    if (patch.godownId !== undefined) {
+      const godown = godowns.find((row) => row.id === patch.godownId);
+      if (godown) line = { ...line, godownName: godown.name };
     }
 
-    if (field === "godownId") {
-      const gd = godowns.find((g) => g.id === value);
-      if (gd) {
-        line.godownName = gd.name;
-      }
-    }
-
-    updated[index] = line;
-    onChange(updated);
-  };
-
-  const totalInventoryAmount = lines.reduce((sum, l) => {
-    try {
-      return sum.plus(new Decimal(l.amount || 0));
-    } catch {
-      return sum;
-    }
-  }, new Decimal(0));
+    onChange(lines.map((row, i) => (i === index ? line : row)));
+  }
 
   return (
-    <div className="space-y-3 rounded-lg border bg-card p-4">
-      <div className="flex items-center justify-between">
+    <div className="flex flex-col gap-3 rounded-lg border border-input bg-card p-4">
+      <div className="flex items-center justify-between gap-4">
         <div>
-          <h4 className="text-xs font-semibold text-foreground uppercase tracking-wider">
-            Item Allocations & Inventory
+          <h4 className="text-xs font-medium uppercase tracking-wide text-foreground">
+            Items in this entry
           </h4>
-          <p className="text-[11px] text-muted-foreground">
-            Track godown movements, batches, serials and itemized quantities
+          <p className="text-xs text-muted-foreground">
+            Pick the item and the godown it moves from.
           </p>
         </div>
-        <div className="text-right">
-          <span className="text-xs text-muted-foreground mr-2">
-            Total Items Value:
-          </span>
-          <span className="text-sm font-bold font-mono text-foreground">
-            ₹{totalInventoryAmount.toFixed(2)}
-          </span>
-        </div>
+        <span className="text-sm font-medium">
+          <Money value={total.toFixed(2)} tabular />
+        </span>
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full text-xs border-collapse">
-          <thead>
-            <tr className="border-b text-muted-foreground text-left">
-              <th className="pb-2 font-medium">Stock Item</th>
-              <th className="pb-2 font-medium w-36">Godown / Location</th>
-              <th className="pb-2 font-medium w-28">Batch / Serial</th>
-              <th className="pb-2 font-medium w-24 text-right">Qty</th>
-              <th className="pb-2 font-medium w-16">Unit</th>
-              <th className="pb-2 font-medium w-24 text-right">Rate (₹)</th>
-              <th className="pb-2 font-medium w-28 text-right">Amount (₹)</th>
-              <th className="pb-2 w-8"></th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {lines.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={8}
-                  className="py-6 text-center text-xs text-muted-foreground"
+      <Table variant="card">
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-44">Item</TableHead>
+            <TableHead className="w-36">Godown</TableHead>
+            <TableHead className="w-32">Batch or serial</TableHead>
+            <TableHead className="w-24 text-end">Quantity</TableHead>
+            <TableHead className="w-16">Unit</TableHead>
+            <TableHead className="w-28 text-end">Rate</TableHead>
+            <TableHead className="w-32 text-end">Value</TableHead>
+            <TableHead className="w-10" />
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {lines.length === 0 && (
+            <TableRow>
+              <TableCell className="text-muted-foreground" colSpan={8}>
+                No items yet. Add a line to track stock for this entry.
+              </TableCell>
+            </TableRow>
+          )}
+          {lines.map((line, index) => (
+            <TableRow key={line.id ?? index}>
+              <TableCell>
+                <Select
+                  items={stockItems.map((item) => ({
+                    value: item.id,
+                    label: item.name,
+                  }))}
+                  onValueChange={(value) =>
+                    update(index, { stockItemId: value ?? null })
+                  }
+                  value={line.stockItemId ?? ""}
                 >
-                  No inventory lines added. Click "Add Item Line" below to
-                  attach stock movement.
-                </td>
-              </tr>
-            ) : (
-              lines.map((line, idx) => (
-                <tr key={idx} className="hover:bg-muted/40 transition-colors">
-                  <td className="py-2 pr-2">
-                    <select
-                      value={line.stockItemId || ""}
-                      onChange={(e) =>
-                        updateLine(idx, "stockItemId", e.target.value)
-                      }
-                      className="w-full rounded border bg-background px-2 py-1 text-xs"
-                    >
-                      <option value="">Select Item...</option>
-                      {stockItems.map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.name}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td className="py-2 pr-2">
-                    <select
-                      value={line.godownId || ""}
-                      onChange={(e) =>
-                        updateLine(idx, "godownId", e.target.value)
-                      }
-                      className="w-full rounded border bg-background px-2 py-1 text-xs"
-                    >
-                      <option value="">Main Location</option>
-                      {godowns.map((gd) => (
-                        <option key={gd.id} value={gd.id}>
-                          {gd.name}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td className="py-2 pr-2">
-                    <Input
-                      value={line.batchName || line.serialNumber || ""}
-                      onChange={(e) =>
-                        updateLine(idx, "batchName", e.target.value)
-                      }
-                      placeholder="Batch/SN"
-                      className="h-7 text-xs"
-                    />
-                  </td>
-                  <td className="py-2 pr-2">
-                    <Input
-                      type="number"
-                      step="0.0001"
-                      value={line.quantity}
-                      onChange={(e) =>
-                        updateLine(idx, "quantity", e.target.value)
-                      }
-                      className="h-7 text-xs text-right font-mono"
-                    />
-                  </td>
-                  <td className="py-2 pr-2 text-muted-foreground font-mono">
-                    {line.unitSymbol || "Nos"}
-                  </td>
-                  <td className="py-2 pr-2">
-                    <Input
-                      type="number"
-                      step="0.01"
-                      value={line.rate}
-                      onChange={(e) => updateLine(idx, "rate", e.target.value)}
-                      className="h-7 text-xs text-right font-mono"
-                    />
-                  </td>
-                  <td className="py-2 pr-2 text-right font-mono font-medium text-foreground">
-                    ₹{line.amount}
-                  </td>
-                  <td className="py-2 text-center">
-                    <button
-                      type="button"
-                      onClick={() => removeLine(idx)}
-                      className="text-muted-foreground hover:text-destructive p-1 rounded"
-                    >
-                      <XIcon className="size-3.5" />
-                    </button>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Choose an item" />
+                  </SelectTrigger>
+                  <SelectPopup>
+                    {stockItems.map((item) => (
+                      <SelectItem key={item.id} value={item.id}>
+                        {item.name}
+                      </SelectItem>
+                    ))}
+                  </SelectPopup>
+                </Select>
+              </TableCell>
+              <TableCell>
+                <Select
+                  items={godowns.map((godown) => ({
+                    value: godown.id,
+                    label: godown.name,
+                  }))}
+                  onValueChange={(value) =>
+                    update(index, { godownId: value ?? null })
+                  }
+                  value={line.godownId ?? ""}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Main godown" />
+                  </SelectTrigger>
+                  <SelectPopup>
+                    {godowns.map((godown) => (
+                      <SelectItem key={godown.id} value={godown.id}>
+                        {godown.name}
+                      </SelectItem>
+                    ))}
+                  </SelectPopup>
+                </Select>
+              </TableCell>
+              <TableCell>
+                <Input
+                  aria-label="Batch or serial"
+                  onChange={(event) => update(index, { batchName: event.target.value })}
+                  placeholder="Batch or serial"
+                  value={line.batchName ?? line.serialNumber ?? ""}
+                />
+              </TableCell>
+              <TableCell className="text-end">
+                <Input
+                  aria-label="Quantity"
+                  className="text-end"
+                  inputMode="decimal"
+                  onChange={(event) => update(index, { quantity: event.target.value })}
+                  value={line.quantity}
+                />
+              </TableCell>
+              <TableCell className="text-muted-foreground">
+                {line.unitSymbol ?? "Nos"}
+              </TableCell>
+              <TableCell className="text-end">
+                <Input
+                  aria-label="Rate"
+                  className="text-end"
+                  inputMode="decimal"
+                  onChange={(event) => update(index, { rate: event.target.value })}
+                  value={line.rate}
+                />
+              </TableCell>
+              <TableCell className="text-end">
+                <Money value={line.amount} tabular />
+              </TableCell>
+              <TableCell>
+                <Button
+                  aria-label="Remove this item"
+                  onClick={() => onChange(lines.filter((_, i) => i !== index))}
+                  size="icon-xs"
+                  variant="ghost"
+                >
+                  <XIcon aria-hidden="true" />
+                </Button>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
 
       <Button
-        type="button"
-        variant="outline"
+        className="self-start"
+        onClick={() =>
+          onChange([
+            ...lines,
+            {
+              stockItemId: firstItem?.id ?? null,
+              stockItemName: firstItem?.name ?? "",
+              godownId: firstGodown?.id ?? null,
+              godownName: firstGodown?.name ?? null,
+              quantity: "1.0000",
+              rate: "0.00",
+              amount: "0.00",
+              unitSymbol: firstItem?.baseUnit ?? "Nos",
+              hsnSac: firstItem?.hsnSac ?? null,
+            },
+          ])
+        }
         size="sm"
-        onClick={addLine}
-        className="text-xs h-7 gap-1"
+        variant="outline"
       >
-        <PlusIcon className="size-3.5" />
-        <span>Add Item Line</span>
+        <PlusIcon aria-hidden="true" />
+        Add an item
       </Button>
     </div>
   );

@@ -1,20 +1,39 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { useState } from "react";
 import Decimal from "decimal.js";
 import { type BillAllocationInput } from "@indisoftpro/kernel";
+import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   Dialog,
-  DialogPopup,
-  DialogHeader,
-  DialogTitle,
   DialogFooter,
+  DialogHeader,
+  DialogPopup,
+  DialogTitle,
 } from "@indisoftpro/ui/components/ui/dialog";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import {
+  PlusIcon,
+  XIcon,
+} from "@indisoftpro/ui/components/ui/icons";
 import { Input } from "@indisoftpro/ui/components/ui/input";
-import { PlusIcon, XIcon } from "@indisoftpro/ui/components/ui/icons";
+import { Money } from "@indisoftpro/ui/components/ui/money";
+import {
+  Select,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
+} from "@indisoftpro/ui/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@indisoftpro/ui/components/ui/table";
 
-interface BillAllocationModalProps {
+export interface BillAllocationModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   ledgerName: string;
@@ -23,6 +42,45 @@ interface BillAllocationModalProps {
   onSave: (allocations: BillAllocationInput[]) => void;
 }
 
+const BILL_TYPES: { value: BillAllocationInput["billType"]; label: string }[] = [
+  { value: "new_ref", label: "New bill" },
+  { value: "against_ref", label: "Against a bill" },
+  { value: "advance", label: "Advance" },
+  { value: "on_account", label: "On account" },
+];
+
+function referenceName(): string {
+  const now = new Date();
+  const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(
+    now.getDate(),
+  ).padStart(2, "0")}`;
+  return `REF-${stamp}`;
+}
+
+function startingRows(
+  allocations: BillAllocationInput[],
+  expectedAmount: string,
+): BillAllocationRow[] {
+  if (allocations.length > 0) return allocations.map((bill) => ({ ...bill }));
+  const amount = new Decimal(expectedAmount || 0).gt(0)
+    ? expectedAmount
+    : "0.00";
+  return [
+    {
+      billType: "new_ref",
+      billName: referenceName(),
+      amount,
+      creditPeriodDays: 30,
+    },
+  ];
+}
+
+type BillAllocationRow = BillAllocationInput & { id?: string };
+
+/**
+ * Remounted whenever the dialog opens or the amount it is splitting changes,
+ * which is how the form starts from the saved bills without an effect.
+ */
 export function BillAllocationModal({
   open,
   onOpenChange,
@@ -31,221 +89,199 @@ export function BillAllocationModal({
   allocations,
   onSave,
 }: BillAllocationModalProps) {
-  const [rows, setRows] = useState<BillAllocationInput[]>([]);
-
-  useEffect(() => {
-    if (open) {
-      if (allocations && allocations.length > 0) {
-        setRows([...allocations]);
-      } else {
-        // Pre-populate single row with expected amount
-        setRows([
-          {
-            billType: "new_ref",
-            billName: `REF-${new Date().toISOString().slice(2, 10).replace(/-/g, "")}`,
-            amount:
-              expectedAmount && Number(expectedAmount) > 0
-                ? expectedAmount
-                : "0.00",
-            creditPeriodDays: 30,
-          },
-        ]);
-      }
-    }
-  }, [open, allocations, expectedAmount]);
-
-  const addRow = () => {
-    setRows([
-      ...rows,
-      {
-        billType: "against_ref",
-        billName: "",
-        amount: "0.00",
-        creditPeriodDays: 30,
-      },
-    ]);
-  };
-
-  const removeRow = (index: number) => {
-    setRows(rows.filter((_, i) => i !== index));
-  };
-
-  const updateRow = (
-    index: number,
-    field: keyof BillAllocationInput,
-    value: any,
-  ) => {
-    const updated = [...rows];
-    const current = updated[index];
-    if (!current) return;
-    updated[index] = { ...current, [field]: value };
-    setRows(updated);
-  };
-
-  const totalAllocated = rows.reduce((sum, r) => {
-    try {
-      return sum.plus(new Decimal(r.amount || 0));
-    } catch {
-      return sum;
-    }
-  }, new Decimal(0));
-
-  const expectedDec = new Decimal(expectedAmount || 0);
-  const diff = expectedDec.minus(totalAllocated);
-  const isMatch = diff.isZero();
-
-  const handleSave = () => {
-    // Filter out rows with zero or empty amounts
-    const validRows = rows.filter(
-      (r) => Number(r.amount) > 0 && r.billName.trim().length > 0,
-    );
-    onSave(validRows);
-    onOpenChange(false);
-  };
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogPopup className="max-w-xl">
-        <DialogHeader>
-          <DialogTitle>Bill-wise Allocation: {ledgerName}</DialogTitle>
-          <div className="flex items-center justify-between text-xs text-muted-foreground pt-1">
-            <span>
-              Voucher Line Amount:{" "}
-              <strong className="text-foreground">₹{expectedAmount}</strong>
-            </span>
-            <span>
-              Allocated:{" "}
-              <strong
-                className={isMatch ? "text-emerald-600" : "text-amber-600"}
-              >
-                ₹{totalAllocated.toFixed(2)}
-              </strong>
-            </span>
-            {!isMatch && (
-              <span className="text-destructive font-medium">
-                Diff: ₹{diff.toFixed(2)}
-              </span>
-            )}
-          </div>
-        </DialogHeader>
-
-        <div className="p-6 pt-2 space-y-3 max-h-[60vh] overflow-y-auto">
-          <table className="w-full text-xs border-collapse">
-            <thead>
-              <tr className="border-b text-muted-foreground text-left">
-                <th className="pb-2 font-medium w-32">Type of Ref</th>
-                <th className="pb-2 font-medium">Name / Ref No.</th>
-                <th className="pb-2 font-medium w-20">Cr Days</th>
-                <th className="pb-2 font-medium w-28 text-right">Amount (₹)</th>
-                <th className="pb-2 w-8"></th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {rows.map((row, idx) => (
-                <tr key={idx} className="hover:bg-muted/50">
-                  <td className="py-2 pr-2">
-                    <select
-                      value={row.billType}
-                      onChange={(e) =>
-                        updateRow(idx, "billType", e.target.value)
-                      }
-                      className="w-full rounded border bg-background px-2 py-1 text-xs"
-                    >
-                      <option value="new_ref">New Ref</option>
-                      <option value="against_ref">Agst Ref</option>
-                      <option value="advance">Advance</option>
-                      <option value="on_account">On Account</option>
-                    </select>
-                  </td>
-                  <td className="py-2 pr-2">
-                    <Input
-                      value={row.billName}
-                      onChange={(e) =>
-                        updateRow(idx, "billName", e.target.value)
-                      }
-                      placeholder="e.g. INV-2026-001"
-                      className="h-7 text-xs"
-                    />
-                  </td>
-                  <td className="py-2 pr-2">
-                    <Input
-                      type="number"
-                      value={row.creditPeriodDays ?? ""}
-                      onChange={(e) =>
-                        updateRow(
-                          idx,
-                          "creditPeriodDays",
-                          e.target.value ? parseInt(e.target.value, 10) : null,
-                        )
-                      }
-                      placeholder="Days"
-                      className="h-7 text-xs"
-                    />
-                  </td>
-                  <td className="py-2 pr-2">
-                    <Input
-                      type="number"
-                      step="0.01"
-                      value={row.amount}
-                      onChange={(e) => updateRow(idx, "amount", e.target.value)}
-                      placeholder="0.00"
-                      className="h-7 text-xs text-right font-mono"
-                    />
-                  </td>
-                  <td className="py-2 text-center">
-                    <button
-                      type="button"
-                      onClick={() => removeRow(idx)}
-                      className="text-muted-foreground hover:text-destructive p-1 rounded"
-                      title="Remove allocation line"
-                    >
-                      <XIcon className="size-3.5" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          <div className="pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={addRow}
-              className="text-xs h-7 gap-1"
-            >
-              <PlusIcon className="size-3.5" />
-              <span>Add Bill Line</span>
-            </Button>
-          </div>
-        </div>
-
-        <DialogFooter className="flex justify-between items-center sm:justify-between">
-          <div className="text-xs text-muted-foreground">
-            {isMatch ? (
-              <span className="text-emerald-600 font-medium">
-                ✓ Fully allocated
-              </span>
-            ) : (
-              <span>Balance will remain as On Account</span>
-            )}
-          </div>
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => onOpenChange(false)}
-            >
-              Cancel
-            </Button>
-            <Button type="button" size="sm" onClick={handleSave}>
-              Apply Allocation
-            </Button>
-          </div>
-        </DialogFooter>
+      <DialogPopup className="max-w-2xl">
+        {open && (
+          <AllocationForm
+            expectedAmount={expectedAmount}
+            ledgerName={ledgerName}
+            onClose={() => onOpenChange(false)}
+            onSave={onSave}
+            rows={startingRows(allocations, expectedAmount)}
+          />
+        )}
       </DialogPopup>
     </Dialog>
+  );
+}
+
+function AllocationForm({
+  rows: initialRows,
+  ledgerName,
+  expectedAmount,
+  onSave,
+  onClose,
+}: {
+  rows: BillAllocationRow[];
+  ledgerName: string;
+  expectedAmount: string;
+  onSave: (allocations: BillAllocationInput[]) => void;
+  onClose: () => void;
+}) {
+  const [rows, setRows] = useState<BillAllocationRow[]>(initialRows);
+
+  const expected = new Decimal(expectedAmount || 0);
+  const allocated = rows.reduce(
+    (sum, row) => sum.plus(new Decimal(row.amount || 0)),
+    new Decimal(0),
+  );
+  const remaining = expected.minus(allocated);
+
+  function update(index: number, patch: Partial<BillAllocationRow>): void {
+    setRows(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+  }
+
+  function save(): void {
+    onSave(
+      rows.filter(
+        (row) => new Decimal(row.amount || 0).gt(0) && row.billName.trim() !== "",
+      ),
+    );
+    onClose();
+  }
+
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>Bill-wise detail for {ledgerName}</DialogTitle>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-xs text-muted-foreground">
+          <span>
+            This entry is <Money className="text-foreground" value={expected.toFixed(2)} tabular />
+          </span>
+          <span>
+            Covered <Money className="text-foreground" value={allocated.toFixed(2)} tabular />
+          </span>
+          {!remaining.isZero() && (
+            <span className={remaining.isNeg() ? "text-destructive" : "text-warning"}>
+              Left over <Money value={remaining.toFixed(2)} parentheses tabular />
+            </span>
+          )}
+        </div>
+      </DialogHeader>
+
+      <div className="flex flex-col gap-3 overflow-y-auto p-6 pt-2">
+        <Table variant="card">
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-40">Reference type</TableHead>
+              <TableHead>Bill name or number</TableHead>
+              <TableHead className="w-24">Credit days</TableHead>
+              <TableHead className="w-32 text-end">Amount</TableHead>
+              <TableHead className="w-10" />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((row, index) => (
+              <TableRow key={row.id ?? index}>
+                <TableCell>
+                  <Select
+                    items={BILL_TYPES.map((type) => ({
+                      value: type.value,
+                      label: type.label,
+                    }))}
+                    onValueChange={(value) =>
+                      update(index, {
+                        billType: (value as BillAllocationRow["billType"]) ?? "new_ref",
+                      })
+                    }
+                    value={row.billType}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectPopup>
+                      {BILL_TYPES.map((type) => (
+                        <SelectItem key={type.value} value={type.value}>
+                          {type.label}
+                        </SelectItem>
+                      ))}
+                    </SelectPopup>
+                  </Select>
+                </TableCell>
+                <TableCell>
+                  <Input
+                    aria-label="Bill name or number"
+                    onChange={(event) => update(index, { billName: event.target.value })}
+                    placeholder="For example INV-2026-001"
+                    value={row.billName}
+                  />
+                </TableCell>
+                <TableCell>
+                  <Input
+                    aria-label="Credit days"
+                    className="text-end"
+                    inputMode="numeric"
+                    onChange={(event) =>
+                      update(index, {
+                        creditPeriodDays: event.target.value
+                          ? Number.parseInt(event.target.value, 10)
+                          : null,
+                      })
+                    }
+                    placeholder="Days"
+                    value={row.creditPeriodDays ?? ""}
+                  />
+                </TableCell>
+                <TableCell className="text-end">
+                  <Input
+                    aria-label="Amount"
+                    className="text-end"
+                    inputMode="decimal"
+                    onChange={(event) => update(index, { amount: event.target.value })}
+                    placeholder="0.00"
+                    value={row.amount}
+                  />
+                </TableCell>
+                <TableCell>
+                  <Button
+                    aria-label="Remove this bill"
+                    onClick={() => setRows(rows.filter((_, i) => i !== index))}
+                    size="icon-xs"
+                    variant="ghost"
+                  >
+                    <XIcon aria-hidden="true" />
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+
+        <Button
+          className="self-start"
+          onClick={() =>
+            setRows([
+              ...rows,
+              {
+                billType: "against_ref",
+                billName: "",
+                amount: "0.00",
+                creditPeriodDays: 30,
+              },
+            ])
+          }
+          size="sm"
+          variant="outline"
+        >
+          <PlusIcon aria-hidden="true" />
+          Add a bill
+        </Button>
+      </div>
+
+      <DialogFooter>
+        <span className="me-auto text-xs text-muted-foreground">
+          {remaining.isZero()
+            ? "Every rupee is tied to a bill."
+            : "Anything left over stays on account."}
+        </span>
+        <Button onClick={onClose} size="sm" variant="outline">
+          Cancel
+        </Button>
+        <Button onClick={save} size="sm">
+          Save bills
+        </Button>
+      </DialogFooter>
+    </>
   );
 }
