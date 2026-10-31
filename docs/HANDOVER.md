@@ -1,0 +1,216 @@
+# HANDOVER — V1 sprint end state (31 Oct 2026)
+
+This is the operational handover for the V1 build produced by the 13-hour sprint
+(`docs/prompt-book/v13.md`). It says how to run everything, what is real, what is
+mock, what is still UNRESOLVED by statute, and what moves to V2.
+
+Authoritative status per area: `docs/REALITY.md` (audit) and `docs/STATE.md`
+(running log). Statutory status: `docs/ca-signoff.md`.
+
+## 1. How to run everything
+
+Prerequisites: Node 24, pnpm, Docker Desktop, Chromium for Playwright.
+
+```bash
+pnpm install
+pnpm db:up                       # Postgres 17 on localhost:54330 (docker compose)
+pnpm --filter @indisoftpro/db db:migrate   # drizzle journal
+node packages/db/scripts/migrate-lanes.mjs # lane SQL after the journal
+pnpm seed:demo                   # synthetic demo company + masters (idempotent)
+pnpm dev                         # app :3000, accounts :3001
+```
+
+`pnpm db:migrate` wraps the two commands above; on some Windows/corepack setups the
+nested pnpm call fails ("pnpm is not installed for this Node.js version"), in which
+case run the two lines directly as shown.
+
+Environment (names only, never commit values): `DATABASE_URL`, `APP_URL`,
+`ACCOUNTS_URL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_ACCOUNTS_URL`,
+`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `COOKIE_DOMAIN` (production),
+`GEMINI_API_KEY`, `GEMINI_MODEL` (optional), `QSTASH_TOKEN`, `QSTASH_URL`,
+`QSTASH_CURRENT_SIGNING_KEY` (optional),
+`JOB_RUNNER_SECRET`, `JOB_RUNNER_URL`, `JOB_RUNNER_DATABASE_URL`,
+`RESEND_API_KEY`, `REMINDER_FROM_EMAIL` (optional).
+
+Verification:
+
+```bash
+pnpm gate                        # format (changed files), modules, typecheck, lint,
+                                 # unit, db, tenancy, build, smoke e2e, crawl e2e
+pnpm test:e2e                    # needs production builds (playwright webServer does them)
+```
+
+Scheduled work has two interchangeable drivers:
+
+```bash
+# development / single machine
+JOB_RUNNER_SECRET=... node apps/app/scripts/jobs-runner.mjs
+
+# production: POST /api/jobs/run with that bearer secret on a QStash schedule
+# (packages/services/src/automation/qstash.ts registers the schedule when configured)
+```
+
+## 2. What is real
+
+- Auth (Better Auth, Google OAuth), companies, membership roles
+  (owner/accountant/staff/viewer), company switcher, onboarding, RLS on every
+  company table with a non-BYPASSRLS app role (`withTenantTx` on every query).
+- Kernel: 12 voucher types, gapless numbering, drafts → posted, reverse/amend,
+  bill allocations, stock lines. All accounting writes go through
+  `packages/kernel`; AI cannot write anything except drafts.
+- Masters: 29 account groups, predefined ledgers, units, voucher types,
+  numbering sequences, fiscal years (April–March).
+- Transactions: sales, purchases, credit/debit notes, payments, receipts,
+  contra, journal; bill-wise outstanding; cancellation via reversal.
+- Items, stock (weighted average valuation, godowns, stock journal, reorder),
+  parties hub (customers/suppliers, GSTIN, state, balances).
+- Reports: trial balance, P&L, balance sheet, ledger, day book, cash/bank,
+  receivables, payables, sales register, purchase register, stock summary.
+- GST: GSTIN validation/checksum, owner-entered rates only, CGST/SGST/IGST/cess
+  split, HSN/SAC on items; e-invoice/e-way bill via a provider interface.
+- AI assistant: answers through `AiProvider`; hosted Gemini only with owner
+  consent and `GEMINI_API_KEY`; otherwise a deterministic rule provider. AI
+  creates drafts and saved reports, never posts, never computes totals itself.
+- Automation: job table + dead-letter retry, recurring entries (daily/weekly/
+  monthly/custom dates), reminder rules with one-time owner approval before any
+  send, notification centre, activity log, setup checklist from real state.
+- Bank: accounts, CSV/Excel import with column mapping, dedupe, exact-amount
+  match suggestions (±14 days, reference/party), draft-only confirmations,
+  category rules, reconciliation difference.
+- Tally import: XML parse → staged review → commit, with import-centre tie-out.
+- UI: PostHog-token design system, Base UI/coss components, HugeIcons (stroke) and
+  Lucide (filled) via the shared icon barrel, English only, dd/mm/yyyy, INR.
+
+## 3. What is mock, opt-in or absent
+
+- **E-invoice and e-way bill**: mock provider only; every generated IRN/QR is
+  labelled MOCK. The NIC provider is a disabled skeleton (`provider = "nic"`).
+  Nothing is filed with any portal.
+- **PDF**: generated in-browser for print/save only; no server PDF pipeline.
+- **Messaging**: reminder email needs `RESEND_API_KEY` and
+  `REMINDER_FROM_EMAIL`; without them the rule runs but sending reports
+  "not configured". Nothing is sent without explicit owner approval.
+- **Scheduler**: QStash is optional; the local runner is the supported dev path.
+- **AI hosted model**: off unless the owner consents and a key is configured;
+  daily hosted-model cap is stored but not enforced.
+- **Plans, entitlements and Cashfree billing**: not built (V2 P24).
+- **Tally native data folders / proprietary formats**: unreadable by design
+  (UR-001); XML/Excel/CSV import only.
+- **Mobile app / PWA offline**: not built (V2).
+
+## 4. UNRESOLVED statutory items (see `docs/ca-signoff.md`)
+
+1. UR-001 proprietary desktop formats and native Tally data folders — unsupported.
+2. UR-002 full Tally voucher-type list — only confirmed names seeded; no payroll/
+   job-work/attendance types.
+3. UR-003 GST registration types and non-standard identifiers — constrained list,
+   warning plus recorded override for unknown formats.
+4. UR-004 tax rates, HSN/SAC mapping, e-invoice and e-way bill thresholds — the
+   app stores no default rate and never infers a threshold; all owner-entered.
+5. UR-005 FY, retention and backup citations — 1 April default implemented; no
+   retention period stated anywhere.
+6. UR-006 opening-balance differences — never auto-plugged; visible banner and a
+   deliberate suspense option.
+7. Statutory invoice serial-number rules — gapless kernel numbering is the only
+   supported method for posted sales/purchase/credit/debit notes.
+8. GST due-date notices — not seeded; reminder dates are owner-entered text, not
+   a filing or payment claim.
+9. NIC e-invoice/e-way bill APIs — not implemented.
+
+No status in `docs/ca-signoff.md` is above AI-VERIFIED. Nothing is
+CA/CMA-reviewed or production-approved.
+
+## 5. V2 backlog, mapped to v12.1 phases
+
+- **P12 Make**: recipes/BOM, production orders, shop-floor tasks, job work,
+  production costing.
+- **P14 Budgets**: budgets, cost analysis, group-of-companies reporting.
+- **P15 Assets**: fixed-asset register, depreciation, disposal.
+- **P16 Projects**: projects, job costing, time and expenses.
+- **P17 Quality**: optional quality module (inspection, rejects).
+- **P19 TDS/TCS**: sections, thresholds, challans, returns — needs statutory
+  sign-off before any rate is stored.
+- **P24 Plans**: plans, entitlements, Cashfree subscriptions and billing.
+- **P25 Migration hardening**: heavier Tally/Excel/ERPNext migration, dump replay,
+  reconciliation tooling.
+- **P26 Launch/hardening**: full quality gates, backups/restore, print/PDF/Excel
+  exports, PWA/mobile app, monitorability, hosted-model cap enforcement.
+- Also deferred: real e-invoice/e-way bill providers (NIC/IRP), server-side PDF,
+  GST return filing, payment reconciliation feeds, richer workflow approvals.
+
+## 6. Exact steps for the human CA/CMA review
+
+1. Read `docs/ca-signoff.md` end to end; start at section 1 (UNRESOLVED) and
+   section 2 (AI-VERIFIED, CAS-001…CAS-010).
+2. For each CAS item, open the cited source and confirm: GSTIN structure and
+   checksum; state codes; FY dates; GST rate treatment; HSN/SAC handling;
+   opening-balance rule; numbering.
+3. Check the tax behaviour in a real company: same-state sale (CGST+SGST) vs
+   other-state (IGST), credit note reversal, purchase ITC, cess where entered.
+   Nothing auto-fills a rate — confirm that is acceptable for launch.
+4. Decide the UNRESOLVED items: e-invoice and e-way bill thresholds, GST due
+   dates, invoice serial-number rules, retention periods, TDS/TCS scope.
+5. Record the review in `docs/ca-signoff.md` with reviewer name, date and the
+   exact scope reviewed; move items from AI-VERIFIED to CA/CMA-REVIEWED only
+   after the review, and to PRODUCTION-APPROVED only at launch sign-off.
+6. Re-run the tax and kernel suites after any rule change:
+   `pnpm --filter @indisoftpro/tax test`,
+   `pnpm --filter @indisoftpro/kernel test`,
+   `pnpm --filter @indisoftpro/services test`.
+
+## 7. Verification record for this handover
+
+`pnpm gate` on branch `final-check` (31 Oct 2026): **11/11 stages green in 148.7s**.
+Build app+accounts 58.2s; smoke e2e 5/5; route crawl 1/1. Two KNOWN-RED entries
+recorded by the gate: lint (inherited rule set) and the skipped-test detector
+(5 unconditional `test.skip` placeholders in the accounts redirect matrix plus the
+conditional Tally dump replay). Format stage skipped: no changed files beyond the
+`.gitattributes` pin. The deterministic demo seed was run against the freshly
+migrated database and its trial balance nets to zero (`debits = credits =
+1,753,812.89`).
+
+### S1–S20 browser story pass — NOT RUN
+
+The stories require a signed-in browser. Sign-in is Google OAuth only
+(`emailAndPassword.enabled: false`) and this checkout has no session-seeding
+helper, so a Playwright run cannot get past the sign-in wall; automating a real
+Google account login is not something we do. Every story is therefore recorded
+NOT RUN in a browser, with its automated equivalent listed. Evidence commands are
+in section 1.
+
+| # | Story | Browser | Automated equivalent |
+|---|-------|---------|----------------------|
+| S1 | sign up, create company with GSTIN/logo, empty dashboard | NOT RUN | `smoke.spec.ts` (signed-out gates); `onboarding-r3.test.ts` |
+| S2 | second company, switch, no data crossing | NOT RUN | `tenancy.test.ts`, `*-tenancy.test.ts` |
+| S3 | import a Tally file, review, tie-out | NOT RUN | `migration-parse/import.test.ts`, kernel golden dataset |
+| S4 | item with opening stock; add customer | NOT RUN | `stock-valuation.test.ts`, `entry-flows.test.ts` |
+| S5 | same-state sale with GST | NOT RUN | `engine.test.ts` (tax), `voucher-entry.test.ts` |
+| S6 | other-state sale with IGST | NOT RUN | `engine.test.ts` (tax) |
+| S7 | part payment, outstanding drops | NOT RUN | `kernel.test.ts` (bill allocations) |
+| S8 | purchase and supplier payment | NOT RUN | `entry-flows.test.ts` |
+| S9 | sale return | NOT RUN | `kernel.test.ts`, `voucher-entry.test.ts` |
+| S10 | cancel entry, reversal, numbering unchanged | NOT RUN | `kernel.test.ts` (reverse/gapless numbering) |
+| S11 | open every report | NOT RUN | `reports-consistency.test.ts`, `gst-summary.test.ts` |
+| S12 | dashboard equals account balances check | NOT RUN | `dashboard-summary.test.ts` |
+| S13 | ask assistant, save/export a report | NOT RUN | `ai-assistant.test.ts`, `ai-engine.test.ts` |
+| S14 | unanswerable question gets a refusal | NOT RUN | `ai-assistant.test.ts` |
+| S15 | all-companies scope, overlaps | NOT RUN | `ai-tenancy.test.ts` |
+| S16 | mock e-invoice shows mock IRN/QR | NOT RUN | `engine.test.ts` (mock provider) |
+| S17 | import bank statement, confirm matches | NOT RUN | `bank-import.test.ts` |
+| S18 | recurring sale → runner → draft | NOT RUN | `automation-jobs.test.ts` |
+| S19 | reminder draft not sent without approval | NOT RUN | `automation-jobs.test.ts` (approval gate) |
+| S20 | revoke session elsewhere | NOT RUN | `auth.test.ts` (session tables) |
+
+### Hunt results
+
+No mock imports or sample badges outside the demo company; no native
+`alert`/`confirm`/`prompt`; no product `console.log`; no Devanagari text in code;
+no CA-approval claim in product copy or code (the phrase appears only in the
+sign-off policy text). Money math is decimal.js; the only `parseFloat` calls are
+display formatting in the UI data grid. Server queries run inside `withTenantTx`
+except the documented owner-level job discovery. Known UI deltas (owned by the UI
+workstream, recorded in `docs/ui-requests.md`): local `Field`/`Stat`/`Detail`
+helpers in some Lane B screens, hand-built stock banner instead of
+`CalloutBanner`, `EmptyScene` where a filtered-empty state is wanted,
+`MoneyFilterRow` not yet adopted, the `DataGrid` forwardRef dev warning, and the
+shell AI panel still static rather than the live assistant.

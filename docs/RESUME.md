@@ -196,3 +196,12 @@ see `docs/NOTES.md`. The demo company is already seeded; `pnpm seed:demo` is ide
 - Route rename: /banking now serves the bank screen (the sidebar entry already pointed there); lane modules registered with gen:modules.
 - Gates: services typecheck/lint, app typecheck/lint, both production builds; Lane F tests 7/7; smoke 5/5; crawl PASS; checkpoint `pnpm gate` 11/11 green (lint known-red pre-existing).
 - Open: QStash/Resend not configured (env names only); GST due-date notices owner-entered/UNRESOLVED; no e2e sign-in, so screens covered by typecheck, crawl and smoke only.
+
+## Phase 7 — Final check (verifier) — done 2026-10-31
+- `pnpm gate` on final-check: 11/11 stages green in 148.7s; build 58.2s; smoke 5/5; crawl 1/1; lint and skipped-test detector KNOWN-RED as before; format skipped (no changed files).
+- Fresh DB: docker compose postgres healthy on :54330, drizzle journal + 9 lane migrations applied, `pnpm seed:demo` balanced (1,753,812.89 Dr = Cr).
+- Hunt clean: no mock imports/sample badges, no native dialogs, no product console.log, no Hindi/Hinglish, no CA-approval claims; money stays decimal.js.
+- S1–S20 browser stories NOT RUN: Google-OAuth-only sign-in and no session-seeding helper; automated equivalents per story recorded in docs/HANDOVER.md.
+- Added .gitattributes pinning modules.generated.ts to LF (modules gate stability).
+- Wrote docs/HANDOVER.md: run steps, real vs mock, UNRESOLVED items, V2 backlog (P12/P14/P15/P16/P17/P19/P24/P25/P26/mobile), CA review steps.
+- Open: no e2e sign-in harness; host daily AI cap stored not enforced; QStash/Resend unconfigured; NIC e-invoice providers disabled.

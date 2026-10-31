@@ -412,3 +412,19 @@ Owner asked for the reference shell: âŒ˜K search, Quick start, a horizontally
   vouchers area Lane A rewrites; `skipped` — 2 tests needing inputs this checkout cannot supply).
 - Open: no e2e spec can sign in, so the signed-in dashboard and Delete-demo are unverified in a
   browser. Phase 7 needs a Better Auth session-seeding helper.
+
+## Phase 7 — final check (2026-10-31)
+
+- Branch `final-check` from `integration`; verifier pass, time-boxed.
+- `pnpm gate` green: 11/11 stages in 148.7s (build 58.2s, smoke 5/5, crawl 1/1); lint and
+  skipped-test detector remain KNOWN-RED; format skipped because only `.gitattributes` changed.
+- Database rebuilt from scratch: compose Postgres :54330, drizzle journal, 9 lane migrations,
+  demo seed balanced at 1,753,812.89 Dr = Cr.
+- S1–S20 browser stories NOT RUN: Google OAuth only, no session-seeding helper; per-story
+  automated equivalents and the full table are in docs/HANDOVER.md.
+- Wrote docs/HANDOVER.md (run steps, real vs mock, UNRESOLVED items, V2 backlog, CA review steps).
+- Hunt clean: no mock imports, sample badges, native dialogs, product console.log, Hindi/Hinglish
+  or CA-approval claims; money remains decimal.js. UI deltas remain those listed in
+  docs/ui-requests.md (UI workstream owns them).
+- Open for V2: e2e session-seeding harness, hosted AI daily cap enforcement, QStash/Resend
+  configuration, NIC e-invoice providers, plans/billing, mobile/PWA.
