@@ -7,7 +7,7 @@ import type {
   BrowserContext,
 } from "@playwright/test";
 import { createDb, schema } from "@indisoftpro/db";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import {
   createQaSession,
   type QaMembershipRole,
@@ -17,6 +17,26 @@ import {
 const appUrl = process.env.E2E_APP_URL ?? "http://localhost:3300";
 const accountsUrl = process.env.E2E_ACCOUNTS_URL ?? "http://localhost:3301";
 const evidenceDir = resolve(process.cwd(), "../../docs/QA/evidence/phase-1");
+const phaseThreeEvidenceDir = resolve(
+  process.cwd(),
+  "../../docs/QA/evidence/phase-3-1",
+);
+
+function assertQaDatabase(): void {
+  if (process.env.QA_MODE !== "1" || !process.env.DATABASE_URL) {
+    throw new Error("QA database access requires QA_MODE=1 and DATABASE_URL.");
+  }
+  const database = new URL(process.env.DATABASE_URL);
+  if (
+    database.pathname.replace(/^\/+/, "") !== "hisab_qa" ||
+    database.port !== "54340" ||
+    !["localhost", "127.0.0.1", "::1"].includes(database.hostname)
+  ) {
+    throw new Error(
+      "QA fixture writes only permit the isolated hisab_qa database.",
+    );
+  }
+}
 
 function sessionSecret(): string {
   const secret = process.env.QA_SESSION_SECRET;
@@ -106,19 +126,7 @@ export async function createCompany(
 }
 
 export async function resetCompany(companyId: string): Promise<void> {
-  if (process.env.QA_MODE !== "1" || !process.env.DATABASE_URL) {
-    throw new Error("Company cleanup is restricted to QA_MODE=1.");
-  }
-  const database = new URL(process.env.DATABASE_URL);
-  if (
-    database.pathname.replace(/^\/+/, "") !== "hisab_qa" ||
-    database.port !== "54340" ||
-    !["localhost", "127.0.0.1", "::1"].includes(database.hostname)
-  ) {
-    throw new Error(
-      "Company cleanup only permits the isolated hisab_qa database.",
-    );
-  }
+  assertQaDatabase();
   const db = createDb();
   const deleted = await db
     .delete(schema.company)
@@ -127,6 +135,102 @@ export async function resetCompany(companyId: string): Promise<void> {
   if (deleted.length !== 1) {
     throw new Error(
       `Expected to delete company ${companyId}; deleted ${deleted.length}.`,
+    );
+  }
+}
+
+export async function createQaCompanyMembership(
+  userId: string,
+  options: { legalName?: string; role?: QaMembershipRole } = {},
+): Promise<{ companyId: string; legalName: string }> {
+  assertQaDatabase();
+  const db = createDb();
+  const legalName = options.legalName ?? `QA Company ${randomUUID()}`;
+  const [company] = await db
+    .insert(schema.company)
+    .values({ legalName, ownerUserId: userId })
+    .returning({ id: schema.company.id });
+  if (!company) throw new Error("QA company fixture insert returned no row.");
+
+  const databaseRole: Record<QaMembershipRole, string> = {
+    owner: "owner",
+    accountant: "admin",
+    staff: "member",
+    viewer: "viewer",
+  };
+  await db.insert(schema.membership).values({
+    companyId: company.id,
+    userId,
+    role: databaseRole[options.role ?? "owner"],
+    isActive: true,
+  });
+  return { companyId: company.id, legalName };
+}
+
+export async function createQaPartyAccount(
+  companyId: string,
+  name: string,
+): Promise<{ accountId: string }> {
+  assertQaDatabase();
+  const db = createDb();
+  const [group] = await db
+    .select({ id: schema.accountGroup.id })
+    .from(schema.accountGroup)
+    .where(eq(schema.accountGroup.companyId, companyId))
+    .limit(1);
+  if (!group) {
+    throw new Error(
+      `No account group exists for QA company ${companyId}; create its chart of accounts first.`,
+    );
+  }
+  const [account] = await db
+    .insert(schema.account)
+    .values({
+      companyId,
+      accountGroupId: group.id,
+      name,
+      isParty: true,
+      partyType: "debtor",
+    })
+    .returning({ id: schema.account.id });
+  if (!account) throw new Error("QA party fixture insert returned no row.");
+  return { accountId: account.id };
+}
+
+export async function createQaStockItem(
+  companyId: string,
+  name: string,
+): Promise<{ itemId: string }> {
+  assertQaDatabase();
+  const db = createDb();
+  const [item] = await db
+    .insert(schema.stockItem)
+    .values({ companyId, name })
+    .returning({ id: schema.stockItem.id });
+  if (!item) throw new Error("QA item fixture insert returned no row.");
+  return { itemId: item.id };
+}
+
+export async function setQaMembershipActive(
+  userId: string,
+  companyId: string,
+  isActive: boolean,
+): Promise<void> {
+  assertQaDatabase();
+  const db = createDb();
+  const updated = await db
+    .update(schema.membership)
+    .set({ isActive })
+    .where(
+      and(
+        eq(schema.membership.userId, userId),
+        eq(schema.membership.companyId, companyId),
+      ),
+    )
+    .returning({ id: schema.membership.id });
+  if (updated.length !== 1) {
+    throw new Error(
+      `Expected to update one QA membership; updated ${updated.length}.`,
     );
   }
 }
@@ -160,7 +264,16 @@ export function appBaseUrl(): string {
   return appUrl;
 }
 
+export function accountsBaseUrl(): string {
+  return accountsUrl;
+}
+
 export function ensurePhaseOneEvidenceDirectory(): string {
   mkdirSync(evidenceDir, { recursive: true });
   return evidenceDir;
+}
+
+export function ensurePhaseThreeEvidenceDirectory(): string {
+  mkdirSync(phaseThreeEvidenceDir, { recursive: true });
+  return phaseThreeEvidenceDir;
 }

@@ -263,18 +263,20 @@ export function createPartyService(): PartyService {
 
     async getParty(scope, accountId, options) {
       const asOf = options?.asOf ?? scope.period.to;
-      const [rows, owed, ledger] = await Promise.all([
-        profiles(scope),
+      const rows = await profiles(scope);
+      const row = rows.find((r) => r.id === accountId);
+      if (!row) {
+        return { party: null, entries: [], balanceCleared: true };
+      }
+
+      const [owed, ledger] = await Promise.all([
         outstandingBy(scope, asOf),
         reports.getLedger(
           { ...scope, period: { ...scope.period, to: asOf } },
           accountId,
         ),
       ]);
-      const row = rows.find((r) => r.id === accountId);
-      const party: PartyRow | null = row
-        ? toPartyRow(row, owed.get(accountId))
-        : null;
+      const party = toPartyRow(row, owed.get(accountId));
       return {
         party,
         entries: ledger.rows

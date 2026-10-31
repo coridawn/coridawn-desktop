@@ -18,8 +18,11 @@ be reset; no other destructive operations are authorized.
 **PHASE 2 COMPLETE — signed-in baseline sweep.** See
 [`BASELINE.md`](./BASELINE.md) and its crawl and gate evidence.
 
-**Next: PHASE 3 — functional test program.** Start with 3.1 Auth, accounts, and sessions in
-`docs/prompt-book/QA_HARDENING_PROMPT.md`.
+**PHASE 3.1 IN PROGRESS — auth, accounts, and sessions.** Four browser tests pass, but the
+cross-tenant matrix is incomplete. Next, cover direct/API access for entries, AI chats, saved
+reports, and shares, plus party/item API attempts.
+Do not proceed to Phase 3.2 until the 3.1 acceptance criteria in
+`docs/prompt-book/QA_HARDENING_PROMPT.md` are met or explicitly documented as blocked.
 
 ### Open S0/S1
 
@@ -35,6 +38,7 @@ be reset; no other destructive operations are authorized.
   app build/start and endpoint verification.
 - `docs/QA/evidence/phase-1/` — owner dashboard screenshot and Phase 1 verification summary.
 - `docs/QA/evidence/baseline/` — 70 route screenshots, crawl JSON, and full Phase 2 gate output.
+- `docs/QA/evidence/phase-3-1/` — auth/session tests and cross-tenant access screenshots.
 
 ## Log
 
@@ -115,3 +119,15 @@ be reset; no other destructive operations are authorized.
   [`evidence/baseline/`](./evidence/baseline/).
 - Phase 2 is committed as `a079712` on `qa-hardening`; `qwen-wip` remains preserved and no push
   was made.
+
+### PHASE 3.1 — in progress
+
+- Added real-browser checks for server-persisted company switching, cross-context session
+  revocation, inactive membership denial, and cross-user company/API isolation.
+- Probed foreign party and item detail URLs using synthetic company-owned records. Both now
+  return 404 without exposing their names. BUG-024 was fixed by checking the party's company
+  before requesting its ledger.
+- All four tests pass in Chromium; screenshots and command output are recorded in
+  [`auth-session-test.txt`](./evidence/phase-3-1/auth-session-test.txt).
+- Still unverified: direct/API IDOR attempts for parties/items, entries, AI chats, saved reports,
+  and shares. The area is not complete and should not be marked so until these checks are covered.

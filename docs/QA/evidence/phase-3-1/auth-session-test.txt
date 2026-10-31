@@ -1,0 +1,29 @@
+Build command:
+pnpm exec node scripts/gate.mjs --only=build
+
+Build result: 1/1 stage passed (91.7s), both QA app builds.
+
+Command:
+pnpm --filter @indisoftpro/app exec playwright test e2e/qa/auth-session.spec.ts
+
+Result: 4 passed (55.3s), Chromium, one worker.
+The QA run also logged the expected missing Google OAuth configuration warning and the
+known Better Auth cookie-cache schema warning (BUG-016).
+
+Passing browser assertions:
+- Company switch persists the new active company in the authenticated session.
+- Signing out from another browser context revokes the shared session.
+- An inactive membership cannot open the dashboard or switch into the company.
+- A user cannot switch to another user's company; both memberships APIs omit the foreign company.
+- A foreign party URL returns 404 with no party name.
+- A foreign item URL returns 404 and does not expose the item name.
+
+Screenshots:
+- company-switch.png
+- revoked-session.png
+- inactive-membership.png
+- cross-user-company-denied.png
+- cross-user-party-denied.png
+- cross-user-item-denied.png
+
+Direct party/item API attempts and other entity IDOR surfaces are not covered by this run.

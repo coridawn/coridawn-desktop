@@ -6,21 +6,29 @@ under `docs/QA/evidence/<phase>/`. Statuses: `BROWSER` (signed-in real-browser r
 `UNIT` (service/kernel test only — not evidence of a working screen, per T1), `NOT RUN`,
 `BLOCKED` (points at a `BLOCKED.md` id).
 
-Rows below reflect the browser proof completed in Phase 1 plus existing unit coverage. The V1
-sprint's "11/11 green" gate did not cover signed-in screens in a browser.
+Rows below reflect browser proof completed in Phases 1–2 and current Phase 3.1 work, plus
+existing unit coverage. The V1 sprint's "11/11 green" gate did not cover signed-in screens in a
+browser.
 
 ## 3.1 Auth, accounts, sessions
 
-| Feature                                                            | Browser test                                                                            | Existing automated equivalent | Evidence                               | Status  |
-| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | ----------------------------- | -------------------------------------- | ------- |
-| Sign-in renders, unauthenticated gates                             | `apps/accounts/src/__tests__/e2e/redirect-matrix.spec.ts`; `apps/app/e2e/smoke.spec.ts` | signed-out smoke              | `evidence/phase-1/`                    | BROWSER |
-| `?next` preserved; tampered next ignored                           | `apps/accounts/src/__tests__/e2e/redirect-matrix.spec.ts`                               | —                             | `evidence/phase-1/`                    | BROWSER |
-| Sign-out removes app access                                        | `apps/accounts/src/__tests__/e2e/redirect-matrix.spec.ts`                               | —                             | `evidence/phase-1/`                    | BROWSER |
-| Session revoke from another context                                | `e2e/qa/auth.spec.ts`                                                                   | `auth.test.ts` (tables)       |                                        | UNIT    |
-| Deactivated membership loses access immediately                    | `e2e/qa/auth.spec.ts`                                                                   | —                             |                                        | NOT RUN |
-| Company switcher changes active company server-side                | `e2e/qa/auth.spec.ts`                                                                   | —                             |                                        | NOT RUN |
-| Two users cannot see each other's data (URL + API IDOR)            | `e2e/qa/tenancy-idor.spec.ts`                                                           | `tenancy.test.ts`             |                                        | UNIT    |
-| Test-only session harness: owner dashboard and viewer write denial | `apps/app/e2e/qa/sign-in-harness.spec.ts`                                               | —                             | `evidence/phase-1/owner-dashboard.png` | BROWSER |
+| Feature                                                            | Browser test                                                                            | Existing automated equivalent   | Evidence                                           | Status  |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | ------------------------------- | -------------------------------------------------- | ------- |
+| Sign-in renders, unauthenticated gates                             | `apps/accounts/src/__tests__/e2e/redirect-matrix.spec.ts`; `apps/app/e2e/smoke.spec.ts` | signed-out smoke                | `evidence/phase-1/`                                | BROWSER |
+| `?next` preserved; tampered next ignored                           | `apps/accounts/src/__tests__/e2e/redirect-matrix.spec.ts`                               | —                               | `evidence/phase-1/`                                | BROWSER |
+| Sign-out removes app access                                        | `apps/accounts/src/__tests__/e2e/redirect-matrix.spec.ts`                               | —                               | `evidence/phase-1/`                                | BROWSER |
+| Session revoke from another browser context                        | `apps/app/e2e/qa/auth-session.spec.ts`                                                  | `auth.test.ts` (session tables) | `evidence/phase-3-1/revoked-session.png`           | BROWSER |
+| Deactivated membership immediately blocks company access           | `apps/app/e2e/qa/auth-session.spec.ts`                                                  | `auth.test.ts`                  | `evidence/phase-3-1/inactive-membership.png`       | BROWSER |
+| Company switch updates server-side active company                  | `apps/app/e2e/qa/auth-session.spec.ts`                                                  | —                               | `evidence/phase-3-1/company-switch.png`            | BROWSER |
+| Another user’s company ID is rejected by switch/membership APIs    | `apps/app/e2e/qa/auth-session.spec.ts`                                                  | `tenancy.test.ts`               | `evidence/phase-3-1/cross-user-company-denied.png` | BROWSER |
+| Foreign party URL displays a safe error without party data         | `apps/app/e2e/qa/auth-session.spec.ts`                                                  | —                               | `evidence/phase-3-1/cross-user-party-denied.png`   | BROWSER |
+| Foreign item URL returns 404 without item data                     | `apps/app/e2e/qa/auth-session.spec.ts`                                                  | —                               | `evidence/phase-3-1/cross-user-item-denied.png`    | BROWSER |
+| Other entity URL/API IDOR (entries, AI chats, reports, shares)     | —                                                                                       | `tenancy.test.ts`               |                                                    | NOT RUN |
+| Test-only session harness: owner dashboard and viewer write denial | `apps/app/e2e/qa/sign-in-harness.spec.ts`                                               | —                               | `evidence/phase-1/owner-dashboard.png`             | BROWSER |
+
+The Phase 3.1 browser checks pass in `evidence/phase-3-1/auth-session-test.txt`.
+Direct party/item APIs and IDOR checks for entries, AI chats, saved reports, and shares
+remain unverified.
 
 ## 3.2 Onboarding
 
