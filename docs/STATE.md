@@ -2,7 +2,11 @@
 
 ## Current phase
 
-P6 — Voucher entry (branch p6-vouchers) — **complete** (2026-10-29): kernel accounting engine for 12 voucher types, gapless sequence numbering, bill & cost centre allocations, inventory lines, draft autosave, preview before post, atomic posting, reverse and amend; golden dataset ties out to exact hand-derived ledger balances; keyboard-first UI with Tally F4–F9 shortcuts; Day Book register with filters; loading, error, and empty states. All 48 kernel tests pass (1 skipped: Tally dump replay without directory). Prettier formatted and committed. Tree clean. Branch: p6-vouchers.
+V13 sprint — Phase 0 (Wave 0 leftovers, branch `w0-finish`) — **complete** (2026-10-31): dashboard rebuilt on real data through `packages/services`, all mock data deleted, product is English only, `getDashboardSummary` date-underflow bug fixed, dashboard figures tied out to independent SQL. Gate 9/9 + 3/3 green, 2 KNOWN-RED (`lint` 69 in the vouchers area, `skipped` 2). Next: Phase 1, Lane A Transactions on `lane-a-transactions`. `docs/RESUME.md` is the authority on what to do now.
+
+Earlier in the v13 sprint: Wave 0 core and Wave 0 build/e2e — `packages/contracts`, `packages/services`, `scripts/gate.mjs` (11 stages), `scripts/seed-demo.ts`, four silent breakages fixed (unapplied migrations 0013/0014, 21 tables with no RLS, a kernel vitest `include` that matched nothing, `postgres.js` returning `date` as JS `Date`). See `docs/REALITY.md`, which is the authority on what exists.
+
+Prior to v13: P6 — Voucher entry (branch p6-vouchers) — **complete** (2026-10-29): kernel accounting engine for 12 voucher types, gapless sequence numbering, bill & cost centre allocations, inventory lines, draft autosave, preview before post, atomic posting, reverse and amend; golden dataset ties out to exact hand-derived ledger balances; keyboard-first UI with Tally F4–F9 shortcuts; Day Book register with filters; loading, error, and empty states. All 48 kernel tests pass (1 skipped: Tally dump replay without directory). Prettier formatted and committed. Tree clean. Branch: p6-vouchers.
 
 Previous phases: P5 entry gate on p5-masters, R3 complete on r3-onboarding, R2 complete on r2-icons, R1 complete on r0-audit, P3 complete on p3-auth, P2 complete on p2-db, P1 complete on p1-shell, P0 complete on p0-design-system.
 
@@ -255,7 +259,7 @@ Owner asked for the reference shell: âŒ˜K search, Quick start, a horizontally
 
 ## Next
 
-- P4: Kernel (voucher writes) - implement packages/kernel with ledger validation, money handling with decimal.js, voucher creation/update API.
+- See `docs/RESUME.md` — it is the single source of truth for the current v13 phase. The P0–P6 logs below are append-only history and still describe the `hi` locale, `?lang=hi` and `src/lib/mock.ts`; all three were removed in Phase 0 and none of those lines is current.
 
 ## Blockers
 
@@ -381,5 +385,30 @@ Owner asked for the reference shell: âŒ˜K search, Quick start, a horizontally
   - Prettier: all modified and newly created files formatted cleanly.
   - Working tree: clean.
 
-
   per table.
+
+## Session 2026-10-31 - v13 Phase 0, Wave 0 leftovers (branch w0-finish)
+
+- Dashboard on real data: `(shell)/dashboard/page.tsx` resolves the tenant, `src/lib/dashboard-data.ts`
+  loads through `createReportQueries()`, `dashboard-view.tsx` renders the filter bar, 6 KPI tiles with
+  Explain actions, 3 charts, Top-5 customers / Overdue invoices / Recent entries, and a rule-based
+  "Things to look at" rail. Empty company shows real zeros plus a Get-started card.
+- Deleted `apps/app/src/lib/mock.ts` and `components/patterns/sample-badge.tsx`; no product route
+  renders fixture data. `components/patterns/tenant-blocked.tsx` renders the real signed-out,
+  no-company and not-a-member states. `Demo company` banner with a two-step Delete-demo server action
+  that is owner-only and can only match a row with `is_demo`.
+- English only: `packages/i18n/src/messages/hi.ts` deleted, `locales = ["en"]`, `?lang=` handling and
+  the language switchers removed, `formatDate` (dd/mm/yyyy) added. `docs/i18n.md` rewritten.
+- Bug fix (announced, post-marker) in `packages/services/src/report-queries.ts`: the opening-balance
+  bound `shiftDay("0001-01-01", -1)` produced `0000-12-31`, which Postgres rejects, so
+  `getDashboardSummary` threw on every call. Now short-circuits to an empty `Map` before the epoch.
+- `packages/services/src/__tests__/dashboard-summary.test.ts`: 5 tests, kernel-posted vouchers in a
+  fixed April window, every KPI tied to independent SQL (sales 10000.00, receivables 6000.00,
+  payables 3000.00, cash 2500.00, expense 4500.00, profit 5500.00), zeros for an empty company, and a
+  second company that sees none of it.
+- `apps/app/e2e/smoke.spec.ts` rewritten (5 tests) and `playwright.config.ts` pinned to `workers: 1`,
+  `timeout: 90_000`, `navigationTimeout: 60_000`.
+- Gate: 9/9 green in 101.8s and 3/3 green in 9.7s, 2 KNOWN-RED (`lint` — 69 errors, all in the
+  vouchers area Lane A rewrites; `skipped` — 2 tests needing inputs this checkout cannot supply).
+- Open: no e2e spec can sign in, so the signed-in dashboard and Delete-demo are unverified in a
+  browser. Phase 7 needs a Better Auth session-seeding helper.

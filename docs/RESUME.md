@@ -5,28 +5,35 @@ it is append-only history, newest last.
 
 ## Next
 
-**Phase 0 — Wave 0 leftovers, branch `w0-finish`.** Wave 0 core is done and marked
-(`docs/.w0-core-done`). Steps left, from section 5 of `docs/Indisoftpro_v13_12h_sprint_pack.md`:
+**Phase 1 — Lane A Transactions, branch `lane-a-transactions`.** Wave 0 and Phase 0 are done and
+marked (`docs/.w0-core-done`, `docs/.w0-done`). Read only the `### Lane A` block of
+`docs/prompt-book/v13.md` plus the master rules in its section 4.
 
-1. `git switch integration && git switch -c w0-finish`.
-2. Rebuild the dashboard on real data: `apps/app/src/app/(shell)/dashboard/dashboard-view.tsx` and
-   `(shell)/page.tsx` currently import `@/lib/mock`. Use `createReportQueries()` from
-   `@indisoftpro/services` with a `ReportScope` of `{ companyId, userId, period }` — every method
-   already runs inside `withTenantTx`, so do not open a second transaction around it.
-   `getDashboardSummary` must be called outside any tenant transaction: it fans out to
-   `outstandingReport`, which opens its own.
-3. Remove the other three `@/lib/mock` importers (`reports/reports-index.tsx`,
-   `components/patterns/setup-checklist.tsx`, `components/shell/app-sidebar.tsx`), then delete
-   `apps/app/src/lib/mock.ts` and the `lint` entry in `.gate/known-red.json`.
-4. English only: delete `packages/i18n/src/messages/hi.ts`, drop `hi` from the locale list, remove
-   `?lang=hi` handling and the language switchers.
-5. Dashboard layout per pack step 6 and `docs/posthog-ui-spec.md`; empty company shows zeros plus a
-   real "Get started" state, never mock data.
-6. Tests (budget only): dashboard figures equal an independent SQL computation for the demo company;
-   a second company never sees the demo company's numbers.
-7. Rewrite the `e2e/smoke.spec.ts` shell test, which still asserts the mock copy (`Hello Asha`,
-   `₹18.45 L`, `Sample data`) and will go red the moment the dashboard goes real. The `e2e:crawl`
-   allowance is already gone from `.gate/known-red.json` — the crawl is green.
+MUST items, trimmed by the CUT LINES: 8 entry flows (Add sale, Add purchase, Money in, Money out,
+Adjustment, Cash and bank transfer, Sale return, Purchase return), kernel posting, invoice-wise
+settlement (partial / advance / on account), draft → post, cancel by reversal, gapless numbering, the
+entries list on the ReUI data grid with filters and sort, and the document page with timeline and
+print CSS. Skip keyboard shortcuts, share links and duplicate warnings. The P6 voucher UI in
+`apps/app/src/app/(shell)/vouchers/` already exists and carries all 69 known-red lint errors — Lane A
+rewrites it, so clearing them is in scope.
+
+Test budget: one golden posting test per entry type with exact decimals and debits = credits; a few
+settlement and numbering cases with 10 (not 50) parallel posts; one batched cross-company denial test
+for any new table. No component tests, no snapshots, no broad e2e.
+
+Lane worktrees, from pack section 3.2 — each lane agent works only inside its own worktree, rebases
+on `integration`, and only the Integrator merges:
+
+```text
+git worktree add ../wt-a lane-a-transactions
+git worktree add ../wt-b lane-b-stock
+git worktree add ../wt-c lane-c-reports
+# later: lane-d-ai, lane-e-gst, lane-f-automation
+```
+
+This checkout runs the phases linearly on one worktree instead (`git switch -c <branch>` from
+`integration`, merge `--no-ff` back at the end of each phase), so the commands above are the
+reference layout rather than what was used.
 
 Environment note: `pnpm` needs `export PATH="/c/Users/offic/AppData/Roaming/nvm/v25.9.0:$PATH"` —
 see `docs/NOTES.md`. The demo company is already seeded; `pnpm seed:demo` is idempotent,
@@ -59,3 +66,28 @@ see `docs/NOTES.md`. The demo company is already seeded; `pnpm seed:demo` is ide
 - Full gate: **11/11 stages green in 111.6s, 2 KNOWN-RED (`lint`, `skipped`)** — both documented in
   `.gate/known-red.json` with reasons and removal conditions. Wave 0 core done condition met.
 - Wrote `docs/posthog-ai-ui-spec.md` (pack Appendix A, verbatim) for Lane D.
+
+### Phase 0 — Wave 0 leftovers, branch `w0-finish` — 2026-10-31
+
+- Dashboard rebuilt on real data: server page → `resolveTenant()` → `src/lib/dashboard-data.ts` →
+  `createReportQueries()`; filter bar, 6 KPI tiles with Explain, 3 charts, 3 tables, observations
+  rail, Get-started card, `Demo company` banner with a two-step Delete. `mock.ts` and
+  `sample-badge.tsx` deleted; `TenantBlocked` renders the real signed-out / no-company / not-a-member
+  states. `/reports/<id>` placeholder added so no tile 404s before Lane C.
+- English only: `messages/hi.ts` deleted, `locales = ["en"]`, `?lang=` and the switchers removed,
+  `formatDate` (dd/mm/yyyy) added, `docs/i18n.md` rewritten.
+- **Announced post-marker bug fix** in `packages/services/src/report-queries.ts`: `loadSums` computed
+  the opening-balance bound as `shiftDay("0001-01-01", -1)` = `0000-12-31`, which Postgres rejects, so
+  `getDashboardSummary` threw on every call. It now short-circuits to an empty `Map` before the epoch.
+- `packages/services/src/__tests__/dashboard-summary.test.ts` (5 tests) posts through the kernel into
+  a purpose-built company over a fixed April window and ties every KPI to independent SQL: sales
+  10000.00, receivables 6000.00, payables 3000.00, cash 2500.00, expense 4500.00 (the seeded purchase
+  group has `nature = 'expense'`), profit 5500.00; empty company returns zeros; a second company sees
+  none of it. The demo company was not used — its window moves with the wall clock.
+- Smoke suite rewritten (5 tests, no mock copy) and `playwright.config.ts` pinned to `workers: 1`
+  with a 90s timeout: six parallel Chromium workers against two production servers starved the
+  machine and every `goto` timed out.
+- Gate: **9/9 green in 101.8s** (`format,modules,typecheck,lint,test:unit,build,e2e:smoke,e2e:crawl`)
+  and **3/3 green in 9.7s** (`test:db,test:tenancy`), 2 KNOWN-RED (`lint` 69, `skipped`).
+- Open: no e2e can sign in, so the signed-in dashboard and Delete-demo are unverified in a browser.
+  Phase 7 must build a session-seeding helper before its eight stories.

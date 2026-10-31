@@ -98,3 +98,16 @@ export PATH="/c/Users/offic/AppData/Roaming/nvm/v25.9.0:$PATH"
 ```
 
 Every `pnpm ...` in this repo (including the nested call inside `pnpm db:migrate`) needs that on PATH. Fixing it permanently means repairing nvm's symlink or running `corepack enable` under node v25.9.0 — a machine-level change, deliberately not made from inside the repo.
+
+### Phase 0 dependencies
+
+Three workspace links were added, no new package from npm:
+
+- `apps/app` → `@indisoftpro/contracts` — the dashboard imports the `Period`, `Kpi`, `Observation`
+  and `ReportScope` types instead of redeclaring them. Type-only, so it never reaches the client
+  bundle.
+- `apps/app` → `@indisoftpro/services` — `(shell)/dashboard/page.tsx` calls
+  `createReportQueries()` through `src/lib/dashboard-data.ts`.
+- `packages/services` → `@indisoftpro/kernel` (devDependency) — `dashboard-summary.test.ts` seeds
+  its own company by posting vouchers, and posting is kernel-only. The kernel does not depend on
+  services, so there is no cycle; it is a devDependency because no shipped code imports it.
