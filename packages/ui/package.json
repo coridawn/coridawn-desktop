@@ -6,6 +6,7 @@
   "exports": {
     "./globals.css": "./src/styles/globals.css",
     "./postcss.config": "./postcss.config.mjs",
+    "./components/data-grid": "./src/components/data-grid/index.ts",
     "./components/*": "./src/components/*.tsx",
     "./components/ui/icons/duotone": "./src/components/ui/icons/duotone.tsx",
     "./lib/*": "./src/lib/*.ts",

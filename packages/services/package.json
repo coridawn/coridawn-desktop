@@ -3,10 +3,12 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Read-side services implementing @indisoftpro/contracts. Every query runs inside withTenantTx and reads posted kernel data only.",
+  "description": "Read-side services implementing @indisoftpro/contracts, plus the Lane A transaction flows. Every query runs inside withTenantTx; every accounting row is written by packages/kernel.",
   "exports": {
     ".": "./src/index.ts",
-    "./reports": "./src/report-queries.ts"
+    "./reports": "./src/report-queries.ts",
+    "./transactions": "./src/transactions/index.ts",
+    "./transactions/flows": "./src/transactions/flows.ts"
   },
   "scripts": {
     "lint": "eslint .",
@@ -16,12 +18,12 @@
   "dependencies": {
     "@indisoftpro/contracts": "workspace:*",
     "@indisoftpro/db": "workspace:*",
+    "@indisoftpro/kernel": "workspace:*",
     "decimal.js": "10.6.0",
     "drizzle-orm": "^0.45.4"
   },
   "devDependencies": {
     "@indisoftpro/config": "workspace:*",
-    "@indisoftpro/kernel": "workspace:*",
     "@types/node": "^24.0.0",
     "eslint": "10.13.0",
     "typescript": "6.0.3",

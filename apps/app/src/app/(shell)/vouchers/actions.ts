@@ -11,12 +11,45 @@ import {
   reverseVoucher,
   amendVoucher,
   previewVoucherLedgerEffects,
-  createVoucherSchema,
   type CreateVoucherInput,
-  type VoucherType,
+  type VoucherPreviewResult,
 } from "@indisoftpro/kernel";
 
 const dbSql = createSql();
+
+type DraftResult = Awaited<ReturnType<typeof createDraftVoucher>>;
+type PostResult = Awaited<ReturnType<typeof postVoucher>>;
+type ReverseResult = Awaited<ReturnType<typeof reverseVoucher>>;
+type AmendResult = Awaited<ReturnType<typeof amendVoucher>>;
+
+type VoucherRow = typeof schema.voucher.$inferSelect;
+type VoucherLineRow = typeof schema.voucherLine.$inferSelect;
+type VoucherStockLineRow = typeof schema.voucherStockLine.$inferSelect;
+type BillAllocationRow = typeof schema.billAllocation.$inferSelect;
+type StockItemOption = {
+  id: typeof schema.stockItem.$inferSelect.id;
+  name: typeof schema.stockItem.$inferSelect.name;
+  baseUnit: typeof schema.stockItem.$inferSelect.baseUnit;
+  hsnSac: typeof schema.stockItem.$inferSelect.hsnSac;
+};
+type GodownOption = { id: string; name: string };
+
+export type VoucherDetail = {
+  voucher: VoucherRow;
+  lines: VoucherLineRow[];
+  stockLines: VoucherStockLineRow[];
+  billAllocations: BillAllocationRow[];
+};
+
+export type InventoryMasters = {
+  stockItems: StockItemOption[];
+  godowns: GodownOption[];
+};
+
+/** Postgres and Better Auth throw differently; both must reach the user as text. */
+function messageOf(err: unknown, fallback: string): string {
+  return err instanceof Error && err.message ? err.message : fallback;
+}
 
 export type ServerActionResult<T> =
   | { ok: true; data: T }
@@ -98,7 +131,9 @@ export async function getVouchersAction(params?: {
   toDate?: string;
   page?: number;
   pageSize?: number;
-}): Promise<ServerActionResult<{ vouchers: any[]; totalCount: number }>> {
+}): Promise<
+  ServerActionResult<{ vouchers: VoucherRow[]; totalCount: number }>
+> {
   const authRes = await getTenantContext(false);
   if (!authRes.ok)
     return { ok: false, error: authRes.error, code: authRes.code };
@@ -147,10 +182,10 @@ export async function getVouchersAction(params?: {
     });
 
     return { ok: true, data: res };
-  } catch (err: any) {
+  } catch (err) {
     return {
       ok: false,
-      error: err.message || "Failed to fetch vouchers",
+      error: messageOf(err, "Failed to fetch vouchers"),
       code: "QUERY_FAILED",
     };
   }
@@ -161,14 +196,7 @@ export async function getVouchersAction(params?: {
  */
 export async function getVoucherByIdAction(
   voucherId: string,
-): Promise<
-  ServerActionResult<{
-    voucher: any;
-    lines: any[];
-    stockLines: any[];
-    billAllocations: any[];
-  }>
-> {
+): Promise<ServerActionResult<VoucherDetail>> {
   const authRes = await getTenantContext(false);
   if (!authRes.ok)
     return { ok: false, error: authRes.error, code: authRes.code };
@@ -209,29 +237,32 @@ export async function getVoucherByIdAction(
     });
 
     return { ok: true, data };
-  } catch (err: any) {
+  } catch (err) {
     return {
       ok: false,
-      error: err.message || "Failed to load voucher details",
+      error: messageOf(err, "Failed to load voucher details"),
       code: "NOT_FOUND",
     };
   }
 }
 
 /**
+ * Ledger picker entries: every active account with its running balance.
+ */
+export type VoucherAccountOption = {
+  id: string;
+  name: string;
+  isParty: boolean;
+  partyType: string | null;
+  balance: string;
+  balanceType: string;
+};
+
+/**
  * Fetches active accounts for ledger autocomplete with their current balances.
  */
 export async function getAccountsForVoucherAction(): Promise<
-  ServerActionResult<
-    Array<{
-      id: string;
-      name: string;
-      isParty: boolean;
-      partyType: string | null;
-      balance: string;
-      balanceType: string;
-    }>
-  >
+  ServerActionResult<VoucherAccountOption[]>
 > {
   const authRes = await getTenantContext(false);
   if (!authRes.ok)
@@ -264,10 +295,10 @@ export async function getAccountsForVoucherAction(): Promise<
     });
 
     return { ok: true, data: rows };
-  } catch (err: any) {
+  } catch (err) {
     return {
       ok: false,
-      error: err.message || "Failed to fetch accounts",
+      error: messageOf(err, "Failed to fetch accounts"),
       code: "ACCOUNTS_LOAD_FAILED",
     };
   }
@@ -277,7 +308,7 @@ export async function getAccountsForVoucherAction(): Promise<
  * Fetches godowns and stock items for inventory lines.
  */
 export async function getInventoryMastersAction(): Promise<
-  ServerActionResult<{ stockItems: any[]; godowns: any[] }>
+  ServerActionResult<InventoryMasters>
 > {
   const authRes = await getTenantContext(false);
   if (!authRes.ok)
@@ -308,10 +339,10 @@ export async function getInventoryMastersAction(): Promise<
     });
 
     return { ok: true, data };
-  } catch (err: any) {
+  } catch (err) {
     return {
       ok: false,
-      error: err.message || "Failed to load inventory masters",
+      error: messageOf(err, "Failed to load inventory masters"),
       code: "INVENTORY_LOAD_FAILED",
     };
   }
@@ -322,7 +353,7 @@ export async function getInventoryMastersAction(): Promise<
  */
 export async function previewVoucherEffectsAction(
   input: Omit<CreateVoucherInput, "companyId" | "userId">,
-): Promise<ServerActionResult<any>> {
+): Promise<ServerActionResult<VoucherPreviewResult>> {
   const authRes = await getTenantContext(false);
   if (!authRes.ok)
     return { ok: false, error: authRes.error, code: authRes.code };
@@ -338,10 +369,10 @@ export async function previewVoucherEffectsAction(
     });
 
     return { ok: true, data: preview };
-  } catch (err: any) {
+  } catch (err) {
     return {
       ok: false,
-      error: err.message || "Preview calculation failed",
+      error: messageOf(err, "Preview calculation failed"),
       code: "PREVIEW_FAILED",
     };
   }
@@ -352,7 +383,7 @@ export async function previewVoucherEffectsAction(
  */
 export async function createDraftVoucherAction(
   input: Omit<CreateVoucherInput, "companyId" | "userId">,
-): Promise<ServerActionResult<any>> {
+): Promise<ServerActionResult<DraftResult>> {
   const authRes = await getTenantContext(true);
   if (!authRes.ok)
     return { ok: false, error: authRes.error, code: authRes.code };
@@ -368,10 +399,10 @@ export async function createDraftVoucherAction(
     });
 
     return { ok: true, data: result };
-  } catch (err: any) {
+  } catch (err) {
     return {
       ok: false,
-      error: err.message || "Failed to create draft voucher",
+      error: messageOf(err, "Failed to create draft voucher"),
       code: "CREATE_DRAFT_FAILED",
     };
   }
@@ -383,7 +414,7 @@ export async function createDraftVoucherAction(
 export async function updateDraftVoucherAction(
   voucherId: string,
   input: Omit<CreateVoucherInput, "companyId" | "userId">,
-): Promise<ServerActionResult<any>> {
+): Promise<ServerActionResult<DraftResult>> {
   const authRes = await getTenantContext(true);
   if (!authRes.ok)
     return { ok: false, error: authRes.error, code: authRes.code };
@@ -399,10 +430,10 @@ export async function updateDraftVoucherAction(
     });
 
     return { ok: true, data: result };
-  } catch (err: any) {
+  } catch (err) {
     return {
       ok: false,
-      error: err.message || "Failed to update draft voucher",
+      error: messageOf(err, "Failed to update draft voucher"),
       code: "UPDATE_DRAFT_FAILED",
     };
   }
@@ -413,7 +444,7 @@ export async function updateDraftVoucherAction(
  */
 export async function postVoucherAction(
   voucherId: string,
-): Promise<ServerActionResult<any>> {
+): Promise<ServerActionResult<PostResult>> {
   const authRes = await getTenantContext(true);
   if (!authRes.ok)
     return { ok: false, error: authRes.error, code: authRes.code };
@@ -425,10 +456,10 @@ export async function postVoucherAction(
     });
 
     return { ok: true, data: posted };
-  } catch (err: any) {
+  } catch (err) {
     return {
       ok: false,
-      error: err.message || "Failed to post voucher",
+      error: messageOf(err, "Failed to post voucher"),
       code: "POST_FAILED",
     };
   }
@@ -440,7 +471,7 @@ export async function postVoucherAction(
 export async function reverseVoucherAction(
   voucherId: string,
   narration?: string,
-): Promise<ServerActionResult<any>> {
+): Promise<ServerActionResult<ReverseResult>> {
   const authRes = await getTenantContext(true);
   if (!authRes.ok)
     return { ok: false, error: authRes.error, code: authRes.code };
@@ -452,10 +483,10 @@ export async function reverseVoucherAction(
     });
 
     return { ok: true, data: res };
-  } catch (err: any) {
+  } catch (err) {
     return {
       ok: false,
-      error: err.message || "Failed to reverse voucher",
+      error: messageOf(err, "Failed to reverse voucher"),
       code: "REVERSE_FAILED",
     };
   }
@@ -467,7 +498,7 @@ export async function reverseVoucherAction(
 export async function amendVoucherAction(
   voucherId: string,
   amendedInput: Omit<CreateVoucherInput, "companyId" | "userId">,
-): Promise<ServerActionResult<any>> {
+): Promise<ServerActionResult<AmendResult>> {
   const authRes = await getTenantContext(true);
   if (!authRes.ok)
     return { ok: false, error: authRes.error, code: authRes.code };
@@ -483,10 +514,10 @@ export async function amendVoucherAction(
     });
 
     return { ok: true, data: amended };
-  } catch (err: any) {
+  } catch (err) {
     return {
       ok: false,
-      error: err.message || "Failed to amend voucher",
+      error: messageOf(err, "Failed to amend voucher"),
       code: "AMEND_FAILED",
     };
   }

@@ -1,0 +1,440 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import { sql } from "drizzle-orm";
+import Decimal from "decimal.js";
+import type { Period, ReportScope } from "@indisoftpro/contracts";
+import { createSql, seedCompanyMasters, withTenantTx } from "@indisoftpro/db";
+import { ENTRY_FLOWS, type EntryFlow } from "../transactions/flows";
+import {
+  createTransactionService,
+  type FlowSubmission,
+} from "../transactions/index";
+
+const client = createSql();
+const service = createTransactionService();
+const userId = "entry_flows_tester";
+const stamp = Date.now();
+
+/** Fixed window so the numbering series never moves with the wall clock. */
+const period: Period = { key: "custom", from: "2026-04-01", to: "2026-04-30" };
+
+let companyId: string;
+let scope: ReportScope;
+/** Ledger name → id, taken from the same picker the UI uses. */
+let id: Record<string, string>;
+
+function flowOf(name: string): EntryFlow {
+  const flow = ENTRY_FLOWS.find((f) => f.id === name);
+  if (!flow) throw new Error(`Unknown flow ${name}`);
+  return flow;
+}
+
+function submit(
+  flowName: string,
+  over: Partial<FlowSubmission> = {},
+): FlowSubmission {
+  const flow = flowOf(flowName);
+  return {
+    flow,
+    partyAccountId:
+      flow.party === "supplier" ? id["Zenith Suppliers"] : id["Acme Corp"],
+    cashAccountId: id["Cash"],
+    toAccountId: id["HDFC Current"],
+    date: "2026-04-12",
+    narration: null,
+    reference: "",
+    dueDate: null,
+    creditPeriodDays: null,
+    items: [],
+    journal: [],
+    amount: "0.00",
+    allocations: [],
+    stock: [],
+    ...over,
+  };
+}
+
+/** "Ledger|debit|credit" for every stored line, sorted so order cannot matter. */
+async function storedLines(voucherId: string): Promise<string[]> {
+  const rows = await withTenantTx(client, companyId, userId, (tx) =>
+    tx.execute<{ name: string; debit: string; credit: string }>(sql`
+      SELECT a.name, l.debit::text, l.credit::text
+      FROM voucher_line l
+      JOIN account a ON a.id = l.account_id
+      WHERE l.voucher_id = ${voucherId}
+    `),
+  );
+  return rows.map((r) => `${r.name}|${r.debit}|${r.credit}`).sort();
+}
+
+function sides(lines: string[]): { debit: string; credit: string } {
+  let debit = new Decimal(0);
+  let credit = new Decimal(0);
+  for (const line of lines) {
+    const [, d = "0", c = "0"] = line.split("|");
+    debit = debit.plus(d);
+    credit = credit.plus(c);
+  }
+  return { debit: debit.toFixed(2), credit: credit.toFixed(2) };
+}
+
+/** Posts a flow and asserts the exact ledger effect, to the paisa. */
+async function golden(
+  flowName: string,
+  over: Partial<FlowSubmission>,
+  expected: string[],
+): Promise<string> {
+  const posted = await service.postFlow(scope, submit(flowName, over));
+  const lines = await storedLines(posted.voucherId);
+  expect(lines).toEqual([...expected].sort());
+  const balance = sides(lines);
+  expect(balance.debit).toBe(balance.credit);
+  return posted.voucherId;
+}
+
+beforeAll(async () => {
+  const created = (await client`
+    INSERT INTO company (legal_name, owner_user_id, books_begin_date, created_at, updated_at)
+    VALUES (${`Entry Flows Traders ${stamp}`}, ${userId}, '2026-04-01', NOW(), NOW())
+    RETURNING id`) as { id: string }[];
+  companyId = created[0]!.id;
+  scope = { companyId, userId, period };
+  await withTenantTx(client, companyId, userId, (tx) =>
+    seedCompanyMasters({ tx, companyId }),
+  );
+
+  await service.createParty(scope, { name: "Acme Corp", partyType: "debtor" });
+  await service.createParty(scope, {
+    name: "Zenith Suppliers",
+    partyType: "creditor",
+  });
+  await withTenantTx(client, companyId, userId, async (tx) => {
+    await tx.execute(sql`
+      INSERT INTO account (company_id, account_group_id, name, is_party)
+      SELECT ${companyId},
+             (SELECT id FROM account_group WHERE company_id = ${companyId} AND reserved_key = 'bank_accounts'),
+             'HDFC Current',
+             false
+    `);
+  });
+
+  const list = await service.listAccounts(scope);
+  id = Object.fromEntries(list.map((account) => [account.name, account.id]));
+});
+
+describe("golden postings", () => {
+  it("posts a sale as Dr customer, Cr sales", async () => {
+    await golden(
+      "sale",
+      {
+        reference: "INV-G1",
+        items: [
+          {
+            key: "l1",
+            accountId: id["Sales Account"],
+            description: "Goods",
+            quantity: "10",
+            rate: "100.00",
+            discount: "0.00",
+            stockItemId: null,
+            taxRateId: null,
+          },
+        ],
+      },
+      ["Acme Corp|1000.00|0.00", "Sales Account|0.00|1000.00"],
+    );
+  });
+
+  it("posts a purchase as Dr purchases, Cr supplier", async () => {
+    await golden(
+      "purchase",
+      {
+        reference: "BILL-G1",
+        items: [
+          {
+            key: "l1",
+            accountId: id["Purchase Account"],
+            description: "Stock",
+            quantity: "4",
+            rate: "250.00",
+            discount: "10.00",
+            stockItemId: null,
+            taxRateId: null,
+          },
+        ],
+      },
+      ["Purchase Account|990.00|0.00", "Zenith Suppliers|0.00|990.00"],
+    );
+  });
+
+  it("posts money in as Dr cash, Cr customer", async () => {
+    await golden("money-in", { amount: "400.00", reference: "RCPT-G1" }, [
+      "Acme Corp|0.00|400.00",
+      "Cash|400.00|0.00",
+    ]);
+  });
+
+  it("posts money out as Dr supplier, Cr cash", async () => {
+    await golden("money-out", { amount: "300.00", reference: "PAY-G1" }, [
+      "Cash|0.00|300.00",
+      "Zenith Suppliers|300.00|0.00",
+    ]);
+  });
+
+  it("posts an adjustment with the free lines it was given", async () => {
+    await golden(
+      "adjustment",
+      {
+        reference: "ADJ-G1",
+        journal: [
+          {
+            accountId: id["Purchase Account"],
+            debit: "150.00",
+            credit: "0.00",
+          },
+          { accountId: id["Sales Account"], debit: "0.00", credit: "150.00" },
+        ],
+      },
+      ["Purchase Account|150.00|0.00", "Sales Account|0.00|150.00"],
+    );
+  });
+
+  it("rejects an adjustment whose lines do not balance", async () => {
+    await expect(
+      service.postFlow(scope, {
+        ...submit("adjustment", {
+          reference: "ADJ-BAD",
+          journal: [
+            {
+              accountId: id["Purchase Account"],
+              debit: "100.00",
+              credit: "0.00",
+            },
+            { accountId: id["Sales Account"], debit: "0.00", credit: "90.00" },
+          ],
+        }),
+      }),
+    ).rejects.toThrow(/balance/i);
+  });
+
+  it("posts a transfer as Dr destination, Cr source", async () => {
+    await golden("transfer", { amount: "500.00", reference: "TRF-G1" }, [
+      "Cash|0.00|500.00",
+      "HDFC Current|500.00|0.00",
+    ]);
+  });
+
+  it("rejects a transfer between the same account", async () => {
+    await expect(
+      service.postFlow(
+        scope,
+        submit("transfer", { amount: "100.00", toAccountId: id["Cash"] }),
+      ),
+    ).rejects.toThrow(/different accounts/i);
+  });
+
+  it("posts a sale return as Dr sales, Cr customer", async () => {
+    await golden(
+      "sale-return",
+      {
+        reference: "CRN-G1",
+        items: [
+          {
+            key: "l1",
+            accountId: id["Sales Account"],
+            description: "Returned",
+            quantity: "2",
+            rate: "100.00",
+            discount: "0.00",
+            stockItemId: null,
+            taxRateId: null,
+          },
+        ],
+      },
+      ["Acme Corp|0.00|200.00", "Sales Account|200.00|0.00"],
+    );
+  });
+
+  it("posts a purchase return as Dr supplier, Cr purchases", async () => {
+    await golden(
+      "purchase-return",
+      {
+        reference: "DBN-G1",
+        items: [
+          {
+            key: "l1",
+            accountId: id["Purchase Account"],
+            description: "Returned",
+            quantity: "1",
+            rate: "150.00",
+            discount: "0.00",
+            stockItemId: null,
+            taxRateId: null,
+          },
+        ],
+      },
+      ["Purchase Account|0.00|150.00", "Zenith Suppliers|150.00|0.00"],
+    );
+  });
+});
+
+describe("invoice-wise settlement", () => {
+  const bill = "INV-S1";
+  let saleId: string;
+
+  beforeAll(async () => {
+    saleId = await golden(
+      "sale",
+      {
+        reference: bill,
+        items: [
+          {
+            key: "l1",
+            accountId: id["Sales Account"],
+            description: "Goods",
+            quantity: "10",
+            rate: "100.00",
+            discount: "0.00",
+            stockItemId: null,
+            taxRateId: null,
+          },
+        ],
+      },
+      ["Acme Corp|1000.00|0.00", "Sales Account|0.00|1000.00"],
+    );
+  });
+
+  it("lists the raised bill as fully outstanding", async () => {
+    const open = await service.listOpenBills(scope, id["Acme Corp"]);
+    const raised = open.find((b) => b.billName === bill);
+    expect(raised).toBeDefined();
+    expect(raised?.outstanding).toBe("1000.00");
+    expect(raised?.voucherId).toBe(saleId);
+  });
+
+  it("settles partially and leaves the remainder open", async () => {
+    await golden(
+      "money-in",
+      {
+        amount: "400.00",
+        reference: "RCPT-S1",
+        allocations: [
+          { billType: "against_ref", billName: bill, amount: "400.00" },
+        ],
+      },
+      ["Acme Corp|0.00|400.00", "Cash|400.00|0.00"],
+    );
+    const open = await service.listOpenBills(scope, id["Acme Corp"]);
+    expect(open.find((b) => b.billName === bill)?.outstanding).toBe("600.00");
+  });
+
+  it("settles the remainder and closes the bill", async () => {
+    await golden(
+      "money-in",
+      {
+        amount: "600.00",
+        reference: "RCPT-S2",
+        allocations: [
+          { billType: "against_ref", billName: bill, amount: "600.00" },
+        ],
+      },
+      ["Acme Corp|0.00|600.00", "Cash|600.00|0.00"],
+    );
+    const open = await service.listOpenBills(scope, id["Acme Corp"]);
+    expect(open.find((b) => b.billName === bill)).toBeUndefined();
+  });
+
+  it("rejects settling more than the bill owes", async () => {
+    await service.postFlow(
+      scope,
+      submit("sale", {
+        reference: "INV-S2",
+        items: [
+          {
+            key: "l1",
+            accountId: id["Sales Account"],
+            description: "Goods",
+            quantity: "1",
+            rate: "500.00",
+            discount: "0.00",
+            stockItemId: null,
+            taxRateId: null,
+          },
+        ],
+      }),
+    );
+    await expect(
+      service.postFlow(
+        scope,
+        submit("money-in", {
+          amount: "700.00",
+          reference: "RCPT-S3",
+          allocations: [
+            { billType: "against_ref", billName: "INV-S2", amount: "700.00" },
+          ],
+        }),
+      ),
+    ).rejects.toThrow(/cannot be settled/i);
+  });
+
+  it("posts an advance without touching any open bill", async () => {
+    const before = await service.listOpenBills(scope, id["Acme Corp"]);
+    await golden(
+      "money-in",
+      {
+        amount: "250.00",
+        reference: "ADV-S1",
+        allocations: [
+          { billType: "advance", billName: "ADV-S1", amount: "250.00" },
+        ],
+      },
+      ["Acme Corp|0.00|250.00", "Cash|250.00|0.00"],
+    );
+    const after = await service.listOpenBills(scope, id["Acme Corp"]);
+    expect(after.map((b) => b.billName)).toEqual(before.map((b) => b.billName));
+  });
+
+  it("posts on account with no allocation at all", async () => {
+    await golden("money-in", { amount: "120.00", reference: "OA-S1" }, [
+      "Acme Corp|0.00|120.00",
+      "Cash|120.00|0.00",
+    ]);
+  });
+});
+
+describe("gapless numbering", () => {
+  it("gives ten parallel posts ten consecutive numbers", async () => {
+    const rows = await withTenantTx(client, companyId, userId, (tx) =>
+      tx.execute<{ n: string }>(sql`
+        SELECT COUNT(*)::text AS n FROM voucher
+        WHERE company_id = ${companyId} AND voucher_type = 'sales'
+      `),
+    );
+    const before = Number(rows[0]?.n ?? "0");
+
+    const line = {
+      key: "l1",
+      accountId: id["Sales Account"],
+      description: "Goods",
+      quantity: "1",
+      rate: "100.00",
+      discount: "0.00",
+      stockItemId: null,
+      taxRateId: null,
+    };
+    const posted = await Promise.all(
+      Array.from({ length: 10 }, (_, index) =>
+        service.postFlow(
+          scope,
+          submit("sale", { reference: `INV-C${index}`, items: [line] }),
+        ),
+      ),
+    );
+
+    const numbers = posted.map((p) => p.voucherNumber);
+    expect(new Set(numbers).size).toBe(10);
+
+    const sequence = numbers.map((n) => Number(n.match(/(\d+)$/)?.[1] ?? "0"));
+    expect(Math.max(...sequence) - Math.min(...sequence)).toBe(9);
+    expect(Math.max(...sequence)).toBe(before + 10);
+  });
+});

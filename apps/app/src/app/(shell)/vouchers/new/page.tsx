@@ -1,44 +1,105 @@
 import type { Metadata } from "next";
-import { VoucherEntryForm } from "@/components/vouchers/voucher-entry-form";
+import Link from "next/link";
+import { notFound } from "next/navigation";
 import {
-  getAccountsForVoucherAction,
-  getInventoryMastersAction,
-} from "../actions";
+  ENTRY_FLOWS,
+  isFlowId,
+} from "@indisoftpro/services/transactions/flows";
+import { getFlowAccountsAction } from "../flow-actions";
+import { getInventoryMastersAction } from "../actions";
+import { EntryFlowForm } from "@/modules/transactions/entry-flow-form";
+import { Button } from "@indisoftpro/ui/components/ui/button";
+import {
+  ArrowRightIcon,
+  ReceiptIcon,
+} from "@indisoftpro/ui/components/ui/icons";
 
 export const metadata: Metadata = {
-  title: "New Voucher Entry — Indisoftpro",
+  title: "Add entry — Indisoftpro",
 };
 
-export default async function NewVoucherPage() {
-  const [accRes, invRes] = await Promise.all([
-    getAccountsForVoucherAction(),
-    getInventoryMastersAction(),
-  ]);
+interface NewVoucherPageProps {
+  searchParams: Promise<{ flow?: string }>;
+}
 
-  if (!accRes.ok) {
+export default async function NewVoucherPage({
+  searchParams,
+}: NewVoucherPageProps) {
+  const params = await searchParams;
+
+  if (params.flow && !isFlowId(params.flow)) notFound();
+
+  const flow = ENTRY_FLOWS.find((f) => f.id === params.flow);
+
+  if (!flow) {
     return (
-      <div className="p-8 text-center">
-        <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-6 max-w-md mx-auto">
-          <h3 className="font-semibold text-destructive">
-            Failed to Load Chart of Accounts
-          </h3>
-          <p className="text-xs text-muted-foreground mt-2">{accRes.error}</p>
+      <main className="flex flex-col gap-5 p-6 max-w-5xl mx-auto w-full">
+        <div>
+          <h1 className="text-xl font-bold tracking-tight text-foreground">
+            What happened?
+          </h1>
+          <p className="text-xs text-muted-foreground mt-1">
+            Pick the event. Each one asks a few plain questions and posts the
+            double entry for you.
+          </p>
         </div>
-      </div>
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {ENTRY_FLOWS.map((choice) => (
+            <li key={choice.id}>
+              <Button
+                variant="outline"
+                className="h-auto w-full justify-start gap-3 p-4 text-left"
+                render={<Link href={`/vouchers/new?flow=${choice.id}`} />}
+              >
+                <ReceiptIcon
+                  className="size-5 shrink-0 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <span className="flex flex-col gap-1">
+                  <span className="text-sm font-semibold text-foreground">
+                    {choice.label}
+                  </span>
+                  <span className="text-xs font-normal text-muted-foreground">
+                    {choice.hint}
+                  </span>
+                </span>
+                <ArrowRightIcon
+                  className="ml-auto size-4 shrink-0 text-muted-foreground"
+                  aria-hidden="true"
+                />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </main>
     );
   }
 
-  const accounts = accRes.data;
-  const stockItems = invRes.ok ? invRes.data.stockItems : [];
-  const godowns = invRes.ok ? invRes.data.godowns : [];
+  const [accountsRes, inventoryRes] = await Promise.all([
+    getFlowAccountsAction(),
+    getInventoryMastersAction(),
+  ]);
+
+  if (!accountsRes.ok) {
+    return (
+      <main className="p-8">
+        <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-6 max-w-md mx-auto">
+          <h2 className="text-sm font-semibold text-destructive">
+            Your ledgers could not be loaded
+          </h2>
+          <p className="text-xs text-muted-foreground mt-2">
+            {accountsRes.error}
+          </p>
+        </div>
+      </main>
+    );
+  }
 
   return (
-    <main className="flex-1 flex flex-col">
-      <VoucherEntryForm
-        accounts={accounts}
-        stockItems={stockItems}
-        godowns={godowns}
-      />
-    </main>
+    <EntryFlowForm
+      flow={flow}
+      accounts={accountsRes.data}
+      stockItems={inventoryRes.ok ? inventoryRes.data.stockItems : []}
+    />
   );
 }

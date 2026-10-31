@@ -6,8 +6,7 @@ import {
   getAccountsForVoucherAction,
   getInventoryMastersAction,
 } from "../actions";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { getTimelineAction } from "../flow-actions";
 import { VoucherEntryForm } from "@/components/vouchers/voucher-entry-form";
 import { VoucherDetailClient } from "./voucher-detail-client";
 
@@ -21,10 +20,11 @@ interface VoucherPageProps {
 
 export default async function VoucherDetailPage({ params }: VoucherPageProps) {
   const { id } = await params;
-  const [res, accRes, invRes] = await Promise.all([
+  const [res, accRes, invRes, timelineRes] = await Promise.all([
     getVoucherByIdAction(id),
     getAccountsForVoucherAction(),
     getInventoryMastersAction(),
+    getTimelineAction(id),
   ]);
 
   if (!res.ok) {
@@ -35,6 +35,7 @@ export default async function VoucherDetailPage({ params }: VoucherPageProps) {
   const accounts = accRes.ok ? accRes.data : [];
   const stockItems = invRes.ok ? invRes.data.stockItems : [];
   const godowns = invRes.ok ? invRes.data.godowns : [];
+  const timeline = timelineRes.ok ? timelineRes.data : [];
 
   // If voucher is a draft, render the entry form in draft editing mode
   if (voucher.status === "draft") {
@@ -46,7 +47,7 @@ export default async function VoucherDetailPage({ params }: VoucherPageProps) {
             ledger.
           </span>
           <Link href="/vouchers" className="underline font-medium">
-            Back to Day Book
+            Back to entries
           </Link>
         </div>
         <VoucherEntryForm
@@ -69,6 +70,7 @@ export default async function VoucherDetailPage({ params }: VoucherPageProps) {
       accounts={accounts}
       stockItems={stockItems}
       godowns={godowns}
+      timeline={timeline}
     />
   );
 }

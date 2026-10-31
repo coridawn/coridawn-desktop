@@ -1,0 +1,771 @@
+import { sql } from "drizzle-orm";
+import Decimal from "decimal.js";
+import { createDb, createSql, withTenantTx } from "@indisoftpro/db";
+import {
+  createAndPostVoucher,
+  createDraftVoucher,
+  updateDraftVoucher,
+  type CreateVoucherInput,
+  type VoucherLineInput,
+} from "@indisoftpro/kernel";
+import {
+  noopStockEngine,
+  noopTaxEngine,
+  type IsoDate,
+  type Money,
+  type ReportScope,
+  type StockEngine,
+  type StockMovement,
+  type TaxEngine,
+  type TaxResult,
+} from "@indisoftpro/contracts";
+import {
+  buildFlowLines,
+  type BookEffect,
+  isBalanced,
+  type BuildFlowArgs,
+  type EntryFlow,
+  type FlowLine,
+  type TaxComponent,
+} from "./flows";
+
+type Tx = ReturnType<typeof createDb>;
+
+const pgClient = createSql();
+
+export interface FlowAccount {
+  id: string;
+  name: string;
+  isParty: boolean;
+  partyType: string | null;
+  reservedKey: string | null;
+  nature: string | null;
+  balance: Money;
+  balanceType: string;
+  creditPeriodDays: number | null;
+  stateCode: string | null;
+  gstin: string | null;
+}
+
+export interface OpenBill {
+  billName: string;
+  voucherId: string;
+  voucherNumber: string;
+  voucherDate: IsoDate;
+  dueDate: IsoDate | null;
+  billed: Money;
+  settled: Money;
+  outstanding: Money;
+}
+
+export interface TimelineEvent {
+  at: string;
+  label: string;
+  voucherId: string | null;
+  voucherNumber: string | null;
+  amount: Money | null;
+}
+
+export interface NewParty {
+  name: string;
+  partyType: "debtor" | "creditor";
+  gstin?: string | null;
+  stateCode?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  creditPeriodDays?: number | null;
+}
+
+/** Everything the guided form sends. The tenant comes from the scope, never the body. */
+export interface FlowSubmission {
+  flow: EntryFlow;
+  partyAccountId: string;
+  cashAccountId: string;
+  toAccountId: string;
+  date: IsoDate;
+  narration: string | null;
+  /** Invoice or bill reference. Required when the flow raises a bill. */
+  reference: string;
+  dueDate: IsoDate | null;
+  creditPeriodDays: number | null;
+  items: FlowLine[];
+  journal: Array<{ accountId: string; debit: string; credit: string }>;
+  amount: string;
+  allocations: Array<{
+    billType: "against_ref" | "advance" | "on_account";
+    billName: string;
+    amount: string;
+  }>;
+  /** Stock rows, only sent when the company has inventory on. */
+  stock: Array<{
+    stockItemId: string;
+    stockItemName: string;
+    godownId: string | null;
+    godownName: string | null;
+    quantity: string;
+    unitSymbol: string | null;
+    rate: string;
+    amount: string;
+    direction: "in" | "out";
+  }>;
+}
+
+export interface PostedFlow {
+  voucherId: string;
+  voucherNumber: string;
+  total: Money;
+  /** True when any tax rate used was a placeholder the CA has not signed off. */
+  hasUnverifiedRates: boolean;
+  unresolved: string[];
+}
+
+/** What the same entry would do to the books, computed without writing anything. */
+export interface FlowPreview {
+  effects: BookEffect[];
+  lines: VoucherLineInput[];
+  total: Money;
+  tax: TaxResult;
+}
+
+export interface TransactionService {
+  listAccounts(scope: ReportScope): Promise<FlowAccount[]>;
+  listOpenBills(
+    scope: ReportScope,
+    partyAccountId: string,
+  ): Promise<OpenBill[]>;
+  createParty(
+    scope: ReportScope,
+    party: NewParty,
+  ): Promise<{ id: string; name: string }>;
+  computeTax(
+    scope: ReportScope,
+    submission: FlowSubmission,
+  ): Promise<TaxResult>;
+  previewFlow(
+    scope: ReportScope,
+    submission: FlowSubmission,
+  ): Promise<FlowPreview>;
+  postFlow(scope: ReportScope, submission: FlowSubmission): Promise<PostedFlow>;
+  saveFlowDraft(
+    scope: ReportScope,
+    submission: FlowSubmission,
+    voucherId?: string,
+  ): Promise<{ voucherId: string }>;
+  getTimeline(scope: ReportScope, voucherId: string): Promise<TimelineEvent[]>;
+}
+
+const CASH_KEYS = ["cash_in_hand", "bank_accounts"];
+
+const TAX_LEDGER_NAMES: Record<
+  "cgst" | "sgst" | "igst" | "cess",
+  { output: string; input: string }
+> = {
+  cgst: { output: "Output CGST", input: "Input CGST" },
+  sgst: { output: "Output SGST", input: "Input SGST" },
+  igst: { output: "Output IGST", input: "Input IGST" },
+  cess: { output: "Output Cess", input: "Input Cess" },
+};
+
+/** A sale collects output tax; a purchase claims input tax. Returns invert both. */
+function taxIsOutput(flow: EntryFlow): boolean {
+  return flow.id === "sale" || flow.id === "purchase-return";
+}
+
+export function createTransactionService(deps?: {
+  tax?: TaxEngine;
+  stock?: StockEngine;
+}): TransactionService {
+  const taxEngine = deps?.tax ?? noopTaxEngine;
+  const stockEngine = deps?.stock ?? noopStockEngine;
+
+  async function accounts(tx: Tx, companyId: string): Promise<FlowAccount[]> {
+    const rows = await tx.execute<{
+      id: string;
+      name: string;
+      is_party: boolean;
+      party_type: string | null;
+      reserved_key: string | null;
+      nature: string | null;
+      balance: string;
+      balance_type: string;
+      credit_period_days: number | null;
+      state_code: string | null;
+      gstin: string | null;
+    }>(sql`
+      SELECT a.id,
+             a.name,
+             a.is_party,
+             a.party_type,
+             g.reserved_key,
+             g.nature,
+             COALESCE(b.net_balance, a.opening_balance, 0)::text AS balance,
+             COALESCE(b.net_balance_type, a.opening_balance_type, 'Dr') AS balance_type,
+             a.credit_period_days,
+             a.state_code,
+             a.gstin
+      FROM account a
+      LEFT JOIN account_group g ON g.id = a.account_group_id
+      LEFT JOIN account_balance b ON b.account_id = a.id AND b.company_id = a.company_id
+      WHERE a.company_id = ${companyId}
+      ORDER BY a.name
+    `);
+    return rows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      isParty: r.is_party,
+      partyType: r.party_type,
+      reservedKey: r.reserved_key,
+      nature: r.nature,
+      balance: new Decimal(r.balance).toFixed(2),
+      balanceType: r.balance_type,
+      creditPeriodDays: r.credit_period_days,
+      stateCode: r.state_code,
+      gstin: r.gstin,
+    }));
+  }
+
+  function nameMap(list: FlowAccount[]): Record<string, string> {
+    return Object.fromEntries(list.map((a) => [a.id, a.name]));
+  }
+
+  /**
+   * The four item flows are the only ones TaxEngine is asked about. The engine
+   * reads tax_rate; nothing here ever supplies a rate of its own.
+   */
+  async function computeTaxFor(
+    tx: Tx,
+    scope: ReportScope,
+    submission: FlowSubmission,
+    list: FlowAccount[],
+  ): Promise<TaxResult> {
+    const { flow } = submission;
+    if (!flow.hasItems) {
+      return {
+        lines: [],
+        taxableValue: "0.00",
+        cgst: "0.00",
+        sgst: "0.00",
+        igst: "0.00",
+        cess: "0.00",
+        roundOff: "0.00",
+        grandTotal: "0.00",
+        hasUnverifiedRates: false,
+        unresolved: [],
+      };
+    }
+    const party = list.find((a) => a.id === submission.partyAccountId);
+    const rows = await tx.execute<{ state_code: string | null }>(sql`
+      SELECT state_code FROM company WHERE id = ${scope.companyId} LIMIT 1
+    `);
+    const companyState = rows[0]?.state_code ?? null;
+    const documentType =
+      flow.voucherType === "sales" ||
+      flow.voucherType === "purchase" ||
+      flow.voucherType === "credit_note" ||
+      flow.voucherType === "debit_note"
+        ? flow.voucherType
+        : "sales";
+    return taxEngine.computeDocumentTax({
+      companyId: scope.companyId,
+      documentType,
+      date: submission.date,
+      supplierStateCode:
+        flow.party === "supplier" ? (party?.stateCode ?? null) : companyState,
+      recipientStateCode:
+        flow.party === "customer" ? (party?.stateCode ?? null) : companyState,
+      isTaxInclusive: false,
+      lines: submission.items.map((item) => ({
+        lineId: item.key,
+        taxableValue: new Decimal(item.quantity || "0")
+          .times(item.rate || "0")
+          .minus(item.discount || "0")
+          .toFixed(2),
+        taxRateId: item.taxRateId,
+      })),
+      roundOffTo: null,
+    });
+  }
+
+  function taxComponents(result: TaxResult, flow: EntryFlow): TaxComponent[] {
+    const output = taxIsOutput(flow);
+    const parts: Array<["cgst" | "sgst" | "igst" | "cess", string]> = [
+      ["cgst", result.cgst],
+      ["sgst", result.sgst],
+      ["igst", result.igst],
+      ["cess", result.cess],
+    ];
+    return parts
+      .filter(([, amount]) => !new Decimal(amount).isZero())
+      .map(([key, amount]) => ({
+        accountName: output
+          ? TAX_LEDGER_NAMES[key].output
+          : TAX_LEDGER_NAMES[key].input,
+        amount,
+      }));
+  }
+
+  function buildArgs(
+    scope: ReportScope,
+    submission: FlowSubmission,
+    list: FlowAccount[],
+    tax: TaxResult,
+  ): BuildFlowArgs {
+    const names = nameMap(list);
+    const party = list.find((a) => a.id === submission.partyAccountId);
+    const cash = list.find((a) => a.id === submission.cashAccountId);
+    const to = list.find((a) => a.id === submission.toAccountId);
+    return {
+      flow: submission.flow,
+      accounts: {
+        partyAccountId: submission.partyAccountId,
+        partyName: party?.name ?? submission.flow.party,
+        cashAccountId: submission.cashAccountId,
+        cashAccountName: cash?.name ?? "",
+        toAccountId: submission.toAccountId,
+        toAccountName: to?.name ?? "",
+        names,
+      },
+      items: submission.items,
+      tax: taxComponents(tax, submission.flow),
+      journal: submission.journal,
+      amount: submission.amount,
+      billName: submission.reference,
+      dueDate: submission.dueDate,
+      creditPeriodDays: submission.creditPeriodDays,
+      allocations: submission.allocations.map((a) => ({
+        billType: a.billType,
+        billName: a.billName,
+        amount: a.amount,
+        dueDate: null,
+        creditPeriodDays: null,
+      })),
+      narration: submission.narration,
+    };
+  }
+
+  function toVoucherInput(
+    scope: ReportScope,
+    submission: FlowSubmission,
+    lines: VoucherLineInput[],
+    list: FlowAccount[],
+  ): CreateVoucherInput {
+    const partyName =
+      list.find((a) => a.id === submission.partyAccountId)?.name ?? null;
+    return {
+      companyId: scope.companyId,
+      userId: scope.userId,
+      voucherType: submission.flow.voucherType,
+      date: submission.date,
+      narration: submission.narration,
+      partyName,
+      referenceNo: submission.reference || null,
+      isInvoice: submission.flow.createsBill,
+      lines,
+      stockLines: submission.stock.map((s) => ({
+        stockItemId: s.stockItemId,
+        stockItemName: s.stockItemName,
+        godownId: s.godownId,
+        godownName: s.godownName,
+        quantity: s.quantity,
+        billedQuantity: s.quantity,
+        unitSymbol: s.unitSymbol,
+        rate: s.rate,
+        amount: s.amount,
+        discount: "0.00",
+      })),
+    };
+  }
+
+  /**
+   * Over-allocation is rejected here because the kernel does not check it: a
+   * receipt may not settle more than a bill still owes.
+   */
+  async function assertAllocationsCovered(
+    tx: Tx,
+    scope: ReportScope,
+    submission: FlowSubmission,
+  ): Promise<void> {
+    const against = submission.allocations.filter(
+      (a) => a.billType === "against_ref",
+    );
+    if (against.length === 0) return;
+    const open = await openBills(
+      tx,
+      scope.companyId,
+      submission.partyAccountId,
+    );
+    const byName = new Map(open.map((b) => [b.billName, b]));
+    const requested = new Map<string, Decimal>();
+    for (const allocation of against) {
+      const amount = new Decimal(allocation.amount || "0");
+      if (amount.lte(0)) {
+        throw new Error("A settlement amount must be greater than zero.");
+      }
+      const bill = byName.get(allocation.billName);
+      if (!bill) {
+        throw new Error(
+          `No open bill "${allocation.billName}" for this party. It may already be settled.`,
+        );
+      }
+      requested.set(
+        allocation.billName,
+        (requested.get(allocation.billName) ?? new Decimal(0)).plus(amount),
+      );
+    }
+    for (const [billName, amount] of requested) {
+      const outstanding = new Decimal(byName.get(billName)!.outstanding);
+      if (amount.greaterThan(outstanding)) {
+        throw new Error(
+          `"${billName}" has only ${outstanding.toFixed(2)} outstanding, so ${amount.toFixed(2)} cannot be settled against it.`,
+        );
+      }
+    }
+    const total = against.reduce(
+      (sum, a) => sum.plus(a.amount || "0"),
+      new Decimal(0),
+    );
+    const rest = submission.allocations
+      .filter((a) => a.billType !== "against_ref")
+      .reduce((sum, a) => sum.plus(a.amount || "0"), new Decimal(0));
+    if (!total.plus(rest).equals(new Decimal(submission.amount || "0"))) {
+      throw new Error(
+        "The allocations must add up to the amount received or paid.",
+      );
+    }
+  }
+
+  async function openBills(
+    tx: Tx,
+    companyId: string,
+    partyAccountId: string,
+  ): Promise<OpenBill[]> {
+    const rows = await tx.execute<{
+      bill_name: string;
+      voucher_id: string;
+      voucher_number: string;
+      voucher_date: string;
+      due_date: string | null;
+      billed: string;
+      settled: string;
+      outstanding: string;
+    }>(sql`
+      SELECT ba.bill_name,
+             (array_agg(ba.voucher_id ORDER BY v.date, v.voucher_number)
+                FILTER (WHERE ba.bill_type = 'new_ref'))[1] AS voucher_id,
+             (array_agg(v.voucher_number ORDER BY v.date, v.voucher_number)
+                FILTER (WHERE ba.bill_type = 'new_ref'))[1] AS voucher_number,
+             MIN(v.date)::text AS voucher_date,
+             MIN(COALESCE(ba.due_date, v.date))::text AS due_date,
+             SUM(CASE WHEN ba.bill_type = 'new_ref' THEN ba.amount ELSE 0 END)::text AS billed,
+             SUM(CASE WHEN ba.bill_type = 'against_ref' THEN ba.amount ELSE 0 END)::text AS settled,
+             (SUM(CASE WHEN ba.bill_type = 'new_ref' THEN ba.amount ELSE 0 END)
+              - SUM(CASE WHEN ba.bill_type = 'against_ref' THEN ba.amount ELSE 0 END))::text AS outstanding
+      FROM bill_allocation ba
+      JOIN voucher v ON v.id = ba.voucher_id
+      JOIN voucher_line vl ON vl.id = ba.voucher_line_id
+      WHERE ba.company_id = ${companyId}
+        AND vl.account_id = ${partyAccountId}
+        AND v.status = 'posted'
+      GROUP BY ba.bill_name
+      HAVING SUM(CASE WHEN ba.bill_type = 'new_ref' THEN ba.amount ELSE 0 END)
+             - SUM(CASE WHEN ba.bill_type = 'against_ref' THEN ba.amount ELSE 0 END) > 0
+      ORDER BY MIN(COALESCE(ba.due_date, v.date)), ba.bill_name
+    `);
+    return rows.map((r) => ({
+      billName: r.bill_name,
+      voucherId: r.voucher_id,
+      voucherNumber: r.voucher_number,
+      voucherDate: r.voucher_date,
+      dueDate: r.due_date,
+      billed: new Decimal(r.billed).toFixed(2),
+      settled: new Decimal(r.settled).toFixed(2),
+      outstanding: new Decimal(r.outstanding).toFixed(2),
+    }));
+  }
+
+  /** Records stock through the contract, in the same transaction as the posting. */
+  async function recordStock(
+    tx: Tx,
+    scope: ReportScope,
+    voucherId: string,
+    submission: FlowSubmission,
+  ): Promise<void> {
+    if (submission.stock.length === 0) return;
+    const rows = await tx.execute<{ id: string; stock_item_id: string | null }>(
+      sql`
+        SELECT id, stock_item_id FROM voucher_stock_line
+        WHERE company_id = ${scope.companyId} AND voucher_id = ${voucherId}
+        ORDER BY id
+      `,
+    );
+    for (const [index, row] of rows.entries()) {
+      const source = submission.stock[index];
+      if (!source || !row.stock_item_id) continue;
+      const movement: StockMovement = {
+        companyId: scope.companyId,
+        stockItemId: row.stock_item_id,
+        godownId: source.godownId,
+        voucherId,
+        voucherLineId: null,
+        direction: source.direction,
+        quantity: source.quantity,
+        rate: source.rate,
+        amount: source.amount,
+        date: submission.date,
+        idempotencyKey: `${voucherId}:${row.id}`,
+      };
+      await stockEngine.recordMovement(movement);
+    }
+  }
+
+  function assertSubmittable(
+    submission: FlowSubmission,
+    list: FlowAccount[],
+  ): void {
+    const { flow } = submission;
+    if (flow.party !== "none" && !submission.partyAccountId) {
+      throw new Error("Choose a party first.");
+    }
+    if (flow.cash !== "none" && !submission.cashAccountId) {
+      throw new Error("Choose the cash or bank account.");
+    }
+    if (flow.id === "transfer") {
+      if (!submission.toAccountId)
+        throw new Error("Choose the account moving to.");
+      if (submission.toAccountId === submission.cashAccountId) {
+        throw new Error("Pick two different accounts for a transfer.");
+      }
+    }
+    if (flow.createsBill && !submission.reference.trim()) {
+      throw new Error(
+        flow.party === "supplier"
+          ? "Enter the supplier's bill number so you can settle it later."
+          : "Enter an invoice number so you can settle it later.",
+      );
+    }
+    if (flow.party !== "none") {
+      const party = list.find((a) => a.id === submission.partyAccountId);
+      const expected = flow.party === "customer" ? "debtor" : "creditor";
+      if (party && party.partyType && party.partyType !== expected) {
+        throw new Error(`${party.name} is not a ${expected} in your books.`);
+      }
+    }
+    if (flow.cash !== "none" && submission.cashAccountId) {
+      const cash = list.find((a) => a.id === submission.cashAccountId);
+      if (cash && cash.reservedKey && !CASH_KEYS.includes(cash.reservedKey)) {
+        throw new Error(`${cash.name} is not a cash or bank account.`);
+      }
+    }
+  }
+
+  return {
+    async listAccounts(scope) {
+      return withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
+        accounts(tx, scope.companyId),
+      );
+    },
+
+    async listOpenBills(scope, partyAccountId) {
+      return withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
+        openBills(tx, scope.companyId, partyAccountId),
+      );
+    },
+
+    async createParty(scope, party) {
+      const name = party.name.trim();
+      if (!name) throw new Error("Enter the party's name.");
+      return withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          const groupKey =
+            party.partyType === "debtor"
+              ? "sundry_debtors"
+              : "sundry_creditors";
+          const groups = await tx.execute<{ id: string }>(sql`
+          SELECT id FROM account_group
+          WHERE company_id = ${scope.companyId} AND reserved_key = ${groupKey}
+          LIMIT 1
+        `);
+          const groupId = groups[0]?.id;
+          if (!groupId) {
+            throw new Error(
+              `This company has no ${groupKey.replace("_", " ")} group. Seed the masters first.`,
+            );
+          }
+          const existing = await tx.execute<{ id: string }>(sql`
+          SELECT id FROM account
+          WHERE company_id = ${scope.companyId} AND lower(name) = lower(${name})
+          LIMIT 1
+        `);
+          if (existing[0]) {
+            throw new Error(`"${name}" is already in your books.`);
+          }
+          const inserted = await tx.execute<{ id: string }>(sql`
+          INSERT INTO account (
+            company_id, account_group_id, name, is_party, party_type,
+            gstin, state_code, phone, email, credit_period_days, bill_wise_enabled
+          ) VALUES (
+            ${scope.companyId}, ${groupId}, ${name}, true, ${party.partyType},
+            ${party.gstin ?? null}, ${party.stateCode ?? null},
+            ${party.phone ?? null}, ${party.email ?? null},
+            ${party.creditPeriodDays ?? null}, true
+          )
+          RETURNING id
+        `);
+          return { id: inserted[0]!.id, name };
+        },
+      );
+    },
+
+    async computeTax(scope, submission) {
+      return withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          const list = await accounts(tx, scope.companyId);
+          return computeTaxFor(tx, scope, submission, list);
+        },
+      );
+    },
+
+    async previewFlow(scope, submission) {
+      return withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          const list = await accounts(tx, scope.companyId);
+          const tax = await computeTaxFor(tx, scope, submission, list);
+          const posting = buildFlowLines(
+            buildArgs(scope, submission, list, tax),
+          );
+          return {
+            effects: posting.effect,
+            lines: posting.lines,
+            total: posting.total,
+            tax,
+          };
+        },
+      );
+    },
+
+    async postFlow(scope, submission) {
+      const list = await withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        (tx) => accounts(tx, scope.companyId),
+      );
+      assertSubmittable(submission, list);
+
+      return withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          const tax = await computeTaxFor(tx, scope, submission, list);
+          await assertAllocationsCovered(tx, scope, submission);
+          const posting = buildFlowLines(
+            buildArgs(scope, submission, list, tax),
+          );
+          if (!isBalanced(posting.lines)) {
+            throw new Error(
+              "This entry does not balance. Check the amounts on each line.",
+            );
+          }
+          const voucher = await createAndPostVoucher(
+            tx,
+            toVoucherInput(scope, submission, posting.lines, list),
+          );
+          await recordStock(tx, scope, voucher.id, submission);
+          return {
+            voucherId: voucher.id,
+            voucherNumber: voucher.voucherNumber,
+            total: posting.total,
+            hasUnverifiedRates: tax.hasUnverifiedRates,
+            unresolved: tax.unresolved,
+          };
+        },
+      );
+    },
+
+    async saveFlowDraft(scope, submission, voucherId) {
+      const list = await withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        (tx) => accounts(tx, scope.companyId),
+      );
+      return withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          const tax = await computeTaxFor(tx, scope, submission, list);
+          const posting = buildFlowLines(
+            buildArgs(scope, submission, list, tax),
+          );
+          const input = toVoucherInput(scope, submission, posting.lines, list);
+          if (voucherId) {
+            await updateDraftVoucher(tx, voucherId, input);
+            return { voucherId };
+          }
+          const created = await createDraftVoucher(tx, input);
+          return { voucherId: created.voucher.id };
+        },
+      );
+    },
+
+    async getTimeline(scope, voucherId) {
+      return withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          const rows = await tx.execute<{
+            created_at: string;
+            action: string;
+            voucher_number: string | null;
+            total_amount: string | null;
+            linked_id: string | null;
+          }>(sql`
+          SELECT al.created_at::text AS created_at,
+                 al.action,
+                 v.voucher_number,
+                 v.total_amount::text,
+                 al.entity_id AS linked_id
+          FROM audit_log al
+          LEFT JOIN voucher v ON v.id = al.entity_id AND al.entity_type = 'voucher'
+          WHERE al.company_id = ${scope.companyId}
+            AND al.entity_type = 'voucher'
+            AND (al.entity_id = ${voucherId}
+                 OR al.changes->>'reversalOf' = ${voucherId}
+                 OR al.changes->>'originalVoucherId' = ${voucherId})
+          ORDER BY al.created_at, al.id
+        `);
+          return rows.map((r) => ({
+            at: r.created_at,
+            label: TIMELINE_LABELS[r.action] ?? r.action,
+            voucherId: r.linked_id,
+            voucherNumber: r.voucher_number,
+            amount:
+              r.total_amount === null
+                ? null
+                : new Decimal(r.total_amount).toFixed(2),
+          }));
+        },
+      );
+    },
+  };
+}
+
+const TIMELINE_LABELS: Record<string, string> = {
+  CREATE_VOUCHER_DRAFT: "Saved as a draft",
+  UPDATE_VOUCHER_DRAFT: "Draft updated",
+  POST_VOUCHER: "Posted to your books",
+  REVERSE_VOUCHER: "Cancelled by reversal",
+  AMEND_VOUCHER: "Amended",
+};

@@ -9,22 +9,32 @@ import {
   type CreateVoucherInput,
   type VoucherLineInput,
   type VoucherStockLineInput,
-  type BillAllocationInput,
   type VoucherPreviewResult,
 } from "@indisoftpro/kernel";
-import { fromSingleEntry } from "@indisoftpro/kernel/client";
+import {
+  VOUCHER_TYPES,
+  fromSingleEntry,
+  type BillAllocationInput,
+} from "@indisoftpro/kernel/client";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@indisoftpro/ui/components/ui/table";
 import {
   CheckIcon,
   PlusIcon,
   XIcon,
   ClockIcon,
-  CalendarIcon,
   AlertTriangleIcon,
 } from "@indisoftpro/ui/components/ui/icons";
-import { KeyboardShortcutsBar } from "./keyboard-shortcuts-bar";
 import { BillAllocationModal } from "./bill-allocation-modal";
 import { InventoryLinesTable } from "./inventory-lines-table";
 import { VoucherPreviewModal } from "./voucher-preview-modal";
@@ -33,6 +43,8 @@ import {
   createDraftVoucherAction,
   updateDraftVoucherAction,
   postVoucherAction,
+  type VoucherDetail,
+  type InventoryMasters,
 } from "@/app/(shell)/vouchers/actions";
 
 interface AccountOption {
@@ -45,10 +57,10 @@ interface AccountOption {
 }
 
 interface VoucherEntryFormProps {
-  initialVoucher?: any;
+  initialVoucher?: VoucherDetail;
   accounts: AccountOption[];
-  stockItems?: any[];
-  godowns?: any[];
+  stockItems?: InventoryMasters["stockItems"];
+  godowns?: InventoryMasters["godowns"];
 }
 
 const INVENTORY_VOUCHER_TYPES = new Set<VoucherType>([
@@ -61,6 +73,63 @@ const INVENTORY_VOUCHER_TYPES = new Set<VoucherType>([
   "stock_journal",
 ]);
 
+/**
+ * The database stores voucher_type and bill_type as plain text, so a stored
+ * voucher has to be re-checked before it can drive typed form state.
+ */
+const ALL_VOUCHER_TYPES: readonly string[] = VOUCHER_TYPES;
+const BILL_TYPES: readonly string[] = [
+  "new_ref",
+  "against_ref",
+  "advance",
+  "on_account",
+];
+
+function asVoucherType(value: string | null | undefined): VoucherType {
+  return value && ALL_VOUCHER_TYPES.includes(value)
+    ? (value as VoucherType)
+    : "sales";
+}
+
+function asBillAllocations(
+  rows: VoucherDetail["billAllocations"],
+): BillAllocationInput[] {
+  return rows
+    .filter((b) => b.billType !== null && BILL_TYPES.includes(b.billType))
+    .map((b) => ({
+      id: b.id,
+      billType: b.billType as BillAllocationInput["billType"],
+      billName: b.billName,
+      amount: b.amount,
+      dueDate: b.dueDate,
+      creditPeriodDays: b.creditPeriodDays,
+    }));
+}
+
+function asStockLines(
+  rows: VoucherDetail["stockLines"],
+): VoucherStockLineInput[] {
+  return rows.map((s) => ({
+    id: s.id,
+    stockItemId: s.stockItemId,
+    stockItemName: s.stockItemName,
+    godownId: s.godownId,
+    godownName: s.godownName,
+    batchName: s.batchName,
+    serialNumber: s.serialNumber,
+    quantity: s.quantity,
+    billedQuantity: s.billedQuantity,
+    unitSymbol: s.unitSymbol,
+    rate: s.rate,
+    amount: s.amount,
+    discount: s.discount,
+    hsnSac: s.hsnSac,
+    gstRate: s.gstRate,
+    isDeemedPositive: s.isDeemedPositive ?? undefined,
+    narration: s.narration,
+  }));
+}
+
 export function VoucherEntryForm({
   initialVoucher,
   accounts,
@@ -71,8 +140,8 @@ export function VoucherEntryForm({
   const [isPending, startTransition] = useTransition();
 
   // Core state
-  const [voucherType, setVoucherType] = useState<VoucherType>(
-    initialVoucher?.voucher?.voucherType || "sales",
+  const [voucherType, setVoucherType] = useState<VoucherType>(() =>
+    asVoucherType(initialVoucher?.voucher?.voucherType),
   );
   const [date, setDate] = useState<string>(
     initialVoucher?.voucher?.date || new Date().toISOString().slice(0, 10),
@@ -83,10 +152,10 @@ export function VoucherEntryForm({
   const [referenceNo, setReferenceNo] = useState<string>(
     initialVoucher?.voucher?.referenceNo || "",
   );
-  const [isOptional, setIsOptional] = useState<boolean>(
+  const [isOptional] = useState<boolean>(
     initialVoucher?.voucher?.isOptional || false,
   );
-  const [isPostDated, setIsPostDated] = useState<boolean>(
+  const [isPostDated] = useState<boolean>(
     initialVoucher?.voucher?.isPostDated || false,
   );
   const [effectiveDate, setEffectiveDate] = useState<string>(
@@ -94,44 +163,48 @@ export function VoucherEntryForm({
   );
 
   // Single-entry mode toggle
-  const [isSingleEntry, setIsSingleEntry] = useState<boolean>(false);
+  const [isSingleEntry] = useState<boolean>(false);
   const [sourceAccountId, setSourceAccountId] = useState<string>(
     accounts[0]?.id || "",
   );
 
   // Double-entry lines
-  const [lines, setLines] = useState<VoucherLineInput[]>(() => {
-    if (initialVoucher?.lines && initialVoucher.lines.length > 0) {
-      return initialVoucher.lines.map((l: any) => ({
-        accountId: l.accountId,
-        debit: l.debit || "0.00",
-        credit: l.credit || "0.00",
-        narration: l.narration || "",
-        ledgerName: l.ledgerName || "",
-        billAllocations: initialVoucher.billAllocations?.filter(
-          (b: any) => b.voucherLineId === l.id,
-        ),
-      }));
-    }
-    return [
-      {
-        accountId: accounts[0]?.id || "",
-        debit: "0.00",
-        credit: "0.00",
-        ledgerName: accounts[0]?.name || "",
-      },
-      {
-        accountId: accounts[1]?.id || "",
-        debit: "0.00",
-        credit: "0.00",
-        ledgerName: accounts[1]?.name || "",
-      },
-    ];
-  });
+  const [lines, setLines] = useState<VoucherLineInput[]>(
+    (): VoucherLineInput[] => {
+      if (initialVoucher?.lines && initialVoucher.lines.length > 0) {
+        return initialVoucher.lines.map((l) => ({
+          accountId: l.accountId,
+          debit: l.debit || "0.00",
+          credit: l.credit || "0.00",
+          narration: l.narration || "",
+          ledgerName: l.ledgerName || "",
+          billAllocations: asBillAllocations(
+            initialVoucher.billAllocations?.filter(
+              (b) => b.voucherLineId === l.id,
+            ) ?? [],
+          ),
+        }));
+      }
+      return [
+        {
+          accountId: accounts[0]?.id || "",
+          debit: "0.00",
+          credit: "0.00",
+          ledgerName: accounts[0]?.name || "",
+        },
+        {
+          accountId: accounts[1]?.id || "",
+          debit: "0.00",
+          credit: "0.00",
+          ledgerName: accounts[1]?.name || "",
+        },
+      ];
+    },
+  );
 
   // Stock lines
-  const [stockLines, setStockLines] = useState<VoucherStockLineInput[]>(
-    initialVoucher?.stockLines || [],
+  const [stockLines, setStockLines] = useState<VoucherStockLineInput[]>(() =>
+    asStockLines(initialVoucher?.stockLines ?? []),
   );
 
   // Bill allocation modal state
@@ -235,56 +308,6 @@ export function VoucherEntryForm({
     return () => clearTimeout(timer);
   }, [buildPayload, voucherType]);
 
-  // Global Keyboard Navigation (Tally muscle-memory)
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Do not trigger if inside input typing Alt/Ctrl shortcuts
-      if (e.key === "F4") {
-        e.preventDefault();
-        setVoucherType("contra");
-      } else if (e.key === "F5") {
-        e.preventDefault();
-        setVoucherType("payment");
-      } else if (e.key === "F6") {
-        e.preventDefault();
-        setVoucherType("receipt");
-      } else if (e.key === "F7") {
-        e.preventDefault();
-        setVoucherType("journal");
-      } else if (e.key === "F8") {
-        e.preventDefault();
-        setVoucherType("sales");
-      } else if (e.key === "F9") {
-        e.preventDefault();
-        setVoucherType("purchase");
-      } else if (e.ctrlKey && e.key.toLowerCase() === "h") {
-        e.preventDefault();
-        setIsSingleEntry((prev) => !prev);
-      } else if (e.ctrlKey && e.key.toLowerCase() === "l") {
-        e.preventDefault();
-        setIsOptional((prev) => !prev);
-      } else if (e.ctrlKey && e.key.toLowerCase() === "t") {
-        e.preventDefault();
-        setIsPostDated((prev) => !prev);
-      } else if (
-        (e.ctrlKey && e.key === "Enter") ||
-        (e.altKey && e.key.toLowerCase() === "a")
-      ) {
-        e.preventDefault();
-        handleTriggerPreview();
-      } else if (e.ctrlKey && e.key.toLowerCase() === "p") {
-        e.preventDefault();
-        handleTriggerPreview();
-      } else if (e.ctrlKey && e.key.toLowerCase() === "s") {
-        e.preventDefault();
-        handleSaveDraft();
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  });
-
   // Action: Add line
   const addLine = () => {
     setLines([
@@ -308,7 +331,7 @@ export function VoucherEntryForm({
   const updateLine = (
     index: number,
     field: keyof VoucherLineInput,
-    value: any,
+    value: VoucherLineInput[keyof VoucherLineInput],
   ) => {
     const updated = [...lines];
     const current = updated[index];
@@ -573,36 +596,41 @@ export function VoucherEntryForm({
             </span>
           </div>
 
-          <table className="w-full text-xs border-collapse">
-            <thead>
-              <tr className="border-b text-muted-foreground bg-muted/20 text-left">
-                <th className="py-2.5 px-3 font-medium w-20">Dr / Cr</th>
-                <th className="py-2.5 px-3 font-medium">
+          <Table className="w-full text-xs border-collapse">
+            <TableHeader>
+              <TableRow className="border-b text-muted-foreground bg-muted/20 text-left">
+                <TableHead className="py-2.5 px-3 font-medium w-20">
+                  Dr / Cr
+                </TableHead>
+                <TableHead className="py-2.5 px-3 font-medium">
                   Particulars (Ledger Account)
-                </th>
-                <th className="py-2.5 px-3 font-medium w-36 text-right">
+                </TableHead>
+                <TableHead className="py-2.5 px-3 font-medium w-36 text-right">
                   Debit (₹)
-                </th>
-                <th className="py-2.5 px-3 font-medium w-36 text-right">
+                </TableHead>
+                <TableHead className="py-2.5 px-3 font-medium w-36 text-right">
                   Credit (₹)
-                </th>
-                <th className="py-2.5 px-3 font-medium w-48">
+                </TableHead>
+                <TableHead className="py-2.5 px-3 font-medium w-48">
                   Line Narration / Bill Allocation
-                </th>
-                <th className="py-2.5 px-2 w-8"></th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
+                </TableHead>
+                <TableHead className="py-2.5 px-2 w-8"></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y">
               {lines.map((line, idx) => {
-                const isDebit =
-                  Number(line.debit) > 0 || Number(line.credit) === 0;
                 const hasBills =
                   line.billAllocations && line.billAllocations.length > 0;
                 return (
-                  <tr key={idx} className="hover:bg-muted/30 transition-colors">
-                    <td className="py-2 px-3">
-                      <button
+                  <TableRow
+                    key={idx}
+                    className="hover:bg-muted/30 transition-colors"
+                  >
+                    <TableCell className="py-2 px-3">
+                      <Button
                         type="button"
+                        variant="outline"
+                        size="sm"
                         onClick={() => {
                           if (Number(line.debit) > 0) {
                             updateLine(idx, "credit", line.debit);
@@ -612,17 +640,13 @@ export function VoucherEntryForm({
                             updateLine(idx, "credit", "0.00");
                           }
                         }}
-                        className={`px-2 py-0.5 rounded text-xs font-bold font-mono ${
-                          Number(line.debit) > 0
-                            ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                            : "bg-blue-500/10 text-blue-700 dark:text-blue-400"
-                        }`}
+                        className="h-6 px-2 font-mono text-xs font-bold"
                       >
                         {Number(line.debit) > 0 ? "Dr" : "Cr"}
-                      </button>
-                    </td>
+                      </Button>
+                    </TableCell>
 
-                    <td className="py-2 px-3">
+                    <TableCell className="py-2 px-3">
                       <select
                         value={line.accountId}
                         onChange={(e) =>
@@ -636,9 +660,9 @@ export function VoucherEntryForm({
                           </option>
                         ))}
                       </select>
-                    </td>
+                    </TableCell>
 
-                    <td className="py-2 px-3">
+                    <TableCell className="py-2 px-3">
                       <Input
                         type="number"
                         step="0.01"
@@ -649,9 +673,9 @@ export function VoucherEntryForm({
                         placeholder="0.00"
                         className="h-7 text-xs text-right font-mono"
                       />
-                    </td>
+                    </TableCell>
 
-                    <td className="py-2 px-3">
+                    <TableCell className="py-2 px-3">
                       <Input
                         type="number"
                         step="0.01"
@@ -662,9 +686,9 @@ export function VoucherEntryForm({
                         placeholder="0.00"
                         className="h-7 text-xs text-right font-mono"
                       />
-                    </td>
+                    </TableCell>
 
-                    <td className="py-2 px-3 flex items-center gap-2">
+                    <TableCell className="py-2 px-3 flex items-center gap-2">
                       <Input
                         value={line.narration || ""}
                         onChange={(e) =>
@@ -684,26 +708,28 @@ export function VoucherEntryForm({
                           ? `Bills (${line.billAllocations?.length})`
                           : "Bills"}
                       </Button>
-                    </td>
+                    </TableCell>
 
-                    <td className="py-2 px-2 text-center">
+                    <TableCell className="py-2 px-2 text-center">
                       {lines.length > 2 && (
-                        <button
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="icon"
                           onClick={() => removeLine(idx)}
-                          className="text-muted-foreground hover:text-destructive p-1 rounded"
+                          className="size-7 text-muted-foreground hover:text-destructive"
                         >
                           <XIcon className="size-3.5" />
-                        </button>
+                        </Button>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-            <tfoot className="bg-muted/40 border-t font-semibold">
-              <tr>
-                <td colSpan={2} className="py-2.5 px-3">
+            </TableBody>
+            <TableFooter className="bg-muted/40 border-t font-semibold">
+              <TableRow>
+                <TableCell colSpan={2} className="py-2.5 px-3">
                   <Button
                     type="button"
                     variant="outline"
@@ -714,14 +740,14 @@ export function VoucherEntryForm({
                     <PlusIcon className="size-3.5" />
                     <span>Add Ledger Line</span>
                   </Button>
-                </td>
-                <td className="py-2.5 px-3 text-right font-mono text-emerald-600 dark:text-emerald-400">
+                </TableCell>
+                <TableCell className="py-2.5 px-3 text-right font-mono text-emerald-600 dark:text-emerald-400">
                   ₹{totalDebit.toFixed(2)}
-                </td>
-                <td className="py-2.5 px-3 text-right font-mono text-blue-600 dark:text-blue-400">
+                </TableCell>
+                <TableCell className="py-2.5 px-3 text-right font-mono text-blue-600 dark:text-blue-400">
                   ₹{totalCredit.toFixed(2)}
-                </td>
-                <td colSpan={2} className="py-2.5 px-3 text-right">
+                </TableCell>
+                <TableCell colSpan={2} className="py-2.5 px-3 text-right">
                   {isBalanced ? (
                     <span className="inline-flex items-center gap-1 text-emerald-600 font-medium">
                       <CheckIcon className="size-3.5" /> Balanced
@@ -731,10 +757,10 @@ export function VoucherEntryForm({
                       Difference: ₹{difference.toFixed(2)}
                     </span>
                   )}
-                </td>
-              </tr>
-            </tfoot>
-          </table>
+                </TableCell>
+              </TableRow>
+            </TableFooter>
+          </Table>
         </div>
 
         {/* Inventory Lines Table (if applicable) */}
@@ -790,14 +816,6 @@ export function VoucherEntryForm({
         voucherDate={date}
         onConfirmPost={handleConfirmPost}
         isPosting={isPending}
-      />
-
-      {/* Bottom Sticky Keyboard Shortcuts Bar */}
-      <KeyboardShortcutsBar
-        currentType={voucherType}
-        onSelectType={setVoucherType}
-        isSingleEntry={isSingleEntry}
-        onToggleMode={() => setIsSingleEntry((prev) => !prev)}
       />
     </div>
   );

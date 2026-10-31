@@ -2,7 +2,6 @@ import {
   ActivityIcon,
   BarChart3Icon,
   BoxesIcon,
-  FileTextIcon,
   GaugeIcon,
   HomeIcon,
   LandmarkIcon,
@@ -32,12 +31,6 @@ export const primaryNav: NavItem[] = [
 ];
 
 const coreAccountingNav: NavItem[] = [
-  {
-    href: "/vouchers",
-    label: "Vouchers",
-    icon: FileTextIcon,
-    description: "Day book, voucher entry and ledger register.",
-  },
   {
     href: "/sales",
     label: "Sales",

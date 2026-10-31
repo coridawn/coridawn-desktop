@@ -1,0 +1,536 @@
+import Decimal from "decimal.js";
+import {
+  type BillAllocationInput,
+  type VoucherLineInput,
+  type VoucherType,
+} from "@indisoftpro/kernel/client";
+
+/**
+ * The eight money events a small business records, in the owner's words. Each
+ * one maps to a kernel voucher type; the mapping lives here so the form, the
+ * Add menu and the command palette can never disagree about what a flow posts.
+ */
+export const FLOW_IDS = [
+  "sale",
+  "purchase",
+  "money-in",
+  "money-out",
+  "adjustment",
+  "transfer",
+  "sale-return",
+  "purchase-return",
+] as const;
+
+export type FlowId = (typeof FLOW_IDS)[number];
+
+export interface EntryFlow {
+  id: FlowId;
+  /** What the Add menu says. */
+  label: string;
+  /** What the entries list and the document header say. */
+  noun: string;
+  voucherType: VoucherType;
+  /** The question the form asks first, in plain words. */
+  prompt: string;
+  party: "customer" | "supplier" | "none";
+  /** Which way money moves through a cash or bank account, if at all. */
+  cash: "in" | "out" | "none";
+  /** Creates a new bill reference the party can be settled against later. */
+  createsBill: boolean;
+  /** Allocates against bills that are already open. */
+  settlesBills: boolean;
+  /** Has an editable line-items grid rather than free debit/credit lines. */
+  hasItems: boolean;
+  hint: string;
+}
+
+export const ENTRY_FLOWS: readonly EntryFlow[] = [
+  {
+    id: "sale",
+    label: "Add sale",
+    noun: "Sale",
+    voucherType: "sales",
+    prompt: "Who did you sell to?",
+    party: "customer",
+    cash: "none",
+    createsBill: true,
+    settlesBills: false,
+    hasItems: true,
+    hint: "The customer owes you the total until they pay.",
+  },
+  {
+    id: "purchase",
+    label: "Add purchase",
+    noun: "Purchase",
+    voucherType: "purchase",
+    prompt: "Who did you buy from?",
+    party: "supplier",
+    cash: "none",
+    createsBill: true,
+    settlesBills: false,
+    hasItems: true,
+    hint: "You owe the supplier the total until you pay.",
+  },
+  {
+    id: "money-in",
+    label: "Money in",
+    noun: "Receipt",
+    voucherType: "receipt",
+    prompt: "Who paid you?",
+    party: "customer",
+    cash: "in",
+    createsBill: false,
+    settlesBills: true,
+    hasItems: false,
+    hint: "Settle an open sale, take an advance, or leave it on account.",
+  },
+  {
+    id: "money-out",
+    label: "Money out",
+    noun: "Payment",
+    voucherType: "payment",
+    prompt: "Who did you pay?",
+    party: "supplier",
+    cash: "out",
+    createsBill: false,
+    settlesBills: true,
+    hasItems: false,
+    hint: "Settle an open purchase, pay an advance, or leave it on account.",
+  },
+  {
+    id: "adjustment",
+    label: "Adjustment",
+    noun: "Adjustment",
+    voucherType: "journal",
+    prompt: "What needs correcting?",
+    party: "none",
+    cash: "none",
+    createsBill: false,
+    settlesBills: false,
+    hasItems: false,
+    hint: "Free debit and credit lines. They must balance before you can post.",
+  },
+  {
+    id: "transfer",
+    label: "Cash and bank transfer",
+    noun: "Transfer",
+    voucherType: "contra",
+    prompt: "Where is the money moving from and to?",
+    party: "none",
+    cash: "out",
+    createsBill: false,
+    settlesBills: false,
+    hasItems: false,
+    hint: "Between your own cash and bank accounts. No party, no income.",
+  },
+  {
+    id: "sale-return",
+    label: "Sale return",
+    noun: "Sale return",
+    voucherType: "credit_note",
+    prompt: "Which customer is returning goods?",
+    party: "customer",
+    cash: "none",
+    createsBill: true,
+    settlesBills: false,
+    hasItems: true,
+    hint: "Reduces what the customer owes and reduces your sales.",
+  },
+  {
+    id: "purchase-return",
+    label: "Purchase return",
+    noun: "Purchase return",
+    voucherType: "debit_note",
+    prompt: "Which supplier are you returning goods to?",
+    party: "supplier",
+    cash: "none",
+    createsBill: true,
+    settlesBills: false,
+    hasItems: true,
+    hint: "Reduces what you owe and reduces your purchases.",
+  },
+] as const;
+
+export function flowById(id: string | undefined): EntryFlow {
+  return ENTRY_FLOWS.find((f) => f.id === id) ?? ENTRY_FLOWS[0]!;
+}
+
+export function isFlowId(value: string): value is FlowId {
+  return (FLOW_IDS as readonly string[]).includes(value);
+}
+
+/** One row of the line-items grid. Money is a decimal string throughout. */
+export interface FlowLine {
+  key: string;
+  /** The income or expense ledger this row lands in. */
+  accountId: string;
+  description: string;
+  quantity: string;
+  rate: string;
+  /** Discount as an amount, not a percentage, so totals stay exact. */
+  discount: string;
+  stockItemId: string | null;
+  taxRateId: string | null;
+}
+
+export function emptyLine(accountId: string, key: string): FlowLine {
+  return {
+    key,
+    accountId,
+    description: "",
+    quantity: "1",
+    rate: "0.00",
+    discount: "0.00",
+    stockItemId: null,
+    taxRateId: null,
+  };
+}
+
+/** Quantity × rate − discount, never through a float. */
+export function lineAmount(line: FlowLine): Decimal {
+  const quantity = new Decimal(line.quantity || "0");
+  const rate = new Decimal(line.rate || "0");
+  const discount = new Decimal(line.discount || "0");
+  return quantity.times(rate).minus(discount);
+}
+
+export interface TaxComponent {
+  /** Ledger name in the company's books, e.g. "Output CGST". */
+  accountName: string;
+  amount: string;
+}
+
+export interface FlowPosting {
+  lines: VoucherLineInput[];
+  total: string;
+  /** Plain-language effect, one entry per ledger touched. */
+  effect: BookEffect[];
+}
+
+export interface BookEffect {
+  ledgerName: string;
+  side: "debit" | "credit";
+  amount: string;
+  meaning: string;
+}
+
+export interface FlowAccounts {
+  partyAccountId: string;
+  partyName: string;
+  /** Cash or bank account for Money in / Money out / Transfer. */
+  cashAccountId: string;
+  cashAccountName: string;
+  /** Destination account for a transfer. */
+  toAccountId: string;
+  toAccountName: string;
+  names: Record<string, string>;
+}
+
+const MEANING: Record<string, { debit: string; credit: string }> = {
+  "sale:party": {
+    debit: "owes you this much more",
+    credit: "owes you this much less",
+  },
+  "sale:value": { debit: "reduces your sales", credit: "increases your sales" },
+  "sale:tax": {
+    debit: "reduces tax you collected",
+    credit: "is tax you collected and owe the government",
+  },
+  "purchase:party": {
+    debit: "is owed this much less by you",
+    credit: "is owed this much more by you",
+  },
+  "purchase:value": {
+    debit: "increases your purchases",
+    credit: "reduces your purchases",
+  },
+  "purchase:tax": {
+    debit: "is tax you paid and can claim back",
+    credit: "reduces tax you can claim back",
+  },
+  "money-in:party": {
+    debit: "owes you this much more",
+    credit: "owes you this much less",
+  },
+  "money-in:cash": {
+    debit: "receives the money",
+    credit: "pays the money out",
+  },
+  "money-out:party": {
+    debit: "is owed this much less by you",
+    credit: "is owed this much more by you",
+  },
+  "money-out:cash": {
+    debit: "receives the money",
+    credit: "pays the money out",
+  },
+  "transfer:cash": {
+    debit: "receives the money",
+    credit: "pays the money out",
+  },
+  "sale-return:party": {
+    debit: "owes you this much more",
+    credit: "owes you this much less",
+  },
+  "sale-return:value": {
+    debit: "reduces your sales",
+    credit: "increases your sales",
+  },
+  "sale-return:tax": {
+    debit: "reduces tax you collected",
+    credit: "is tax you collected and owe the government",
+  },
+  "purchase-return:party": {
+    debit: "is owed this much less by you",
+    credit: "is owed this much more by you",
+  },
+  "purchase-return:value": {
+    debit: "increases your purchases",
+    credit: "reduces your purchases",
+  },
+  "purchase-return:tax": {
+    debit: "is tax you paid and can claim back",
+    credit: "reduces tax you can claim back",
+  },
+  "adjustment:other": {
+    debit: "is debited",
+    credit: "is credited",
+  },
+};
+
+function meaningFor(
+  flow: EntryFlow,
+  role: "party" | "cash" | "value" | "tax" | "other",
+  side: "debit" | "credit",
+): string {
+  const key = role === "other" ? "adjustment:other" : `${flow.id}:${role}`;
+  const entry = MEANING[key] ?? MEANING["adjustment:other"]!;
+  return entry[side];
+}
+
+/**
+ * A sale debits the customer; a sale return credits them back. A purchase
+ * credits the supplier; a purchase return debits them. The value and tax lines
+ * always sit on the opposite side.
+ */
+function partyIsDebit(flow: EntryFlow): boolean {
+  return flow.id === "sale" || flow.id === "purchase-return";
+}
+
+export interface BuildFlowArgs {
+  flow: EntryFlow;
+  accounts: FlowAccounts;
+  /** Line items for the four flows that have a grid. */
+  items: FlowLine[];
+  /** Tax components resolved by the caller through TaxEngine. */
+  tax: TaxComponent[];
+  /** Free debit/credit lines for Adjustment. */
+  journal: Array<{ accountId: string; debit: string; credit: string }>;
+  /** Amount for Money in / Money out / Transfer. */
+  amount: string;
+  /** Bill reference for flows that create one; the voucher number when blank. */
+  billName: string;
+  dueDate: string | null;
+  creditPeriodDays: number | null;
+  /** Settlement allocations for Money in / Money out. */
+  allocations: BillAllocationInput[];
+  narration: string | null;
+}
+
+/**
+ * Turns a guided flow into balanced kernel lines. Every amount is a decimal
+ * string; the party line is the sum of the value lines plus tax, so the entry
+ * balances by construction rather than by a rounding fudge.
+ */
+export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
+  const { flow, accounts, items, tax, journal, amount, allocations } = args;
+  const lines: VoucherLineInput[] = [];
+  const effect: BookEffect[] = [];
+
+  const push = (
+    accountId: string,
+    debit: Decimal,
+    credit: Decimal,
+    role: "party" | "cash" | "value" | "tax" | "other",
+    billAllocations: BillAllocationInput[] = [],
+    lineNarration: string | null = null,
+  ) => {
+    if (debit.isZero() && credit.isZero()) return;
+    const side = debit.greaterThan(0) ? "debit" : "credit";
+    const value = side === "debit" ? debit : credit;
+    lines.push({
+      accountId,
+      debit: debit.toFixed(2),
+      credit: credit.toFixed(2),
+      ledgerName: accounts.names[accountId] ?? "",
+      narration: lineNarration,
+      billAllocations,
+    });
+    effect.push({
+      ledgerName: accounts.names[accountId] ?? "Unknown ledger",
+      side,
+      amount: value.toFixed(2),
+      meaning: meaningFor(flow, role, side),
+    });
+  };
+
+  const newBill = (): BillAllocationInput[] =>
+    flow.createsBill && args.billName
+      ? [
+          {
+            billType: "new_ref",
+            billName: args.billName,
+            amount: "0.00",
+            dueDate: args.dueDate,
+            creditPeriodDays: args.creditPeriodDays,
+          },
+        ]
+      : [];
+
+  if (flow.id === "adjustment") {
+    for (const row of journal) {
+      push(
+        row.accountId,
+        new Decimal(row.debit || "0"),
+        new Decimal(row.credit || "0"),
+        "other",
+        [],
+        args.narration,
+      );
+    }
+    return finish(lines, effect);
+  }
+
+  if (flow.id === "transfer") {
+    const value = new Decimal(amount || "0");
+    push(
+      accounts.toAccountId,
+      value,
+      new Decimal(0),
+      "cash",
+      [],
+      args.narration,
+    );
+    push(
+      accounts.cashAccountId,
+      new Decimal(0),
+      value,
+      "cash",
+      [],
+      args.narration,
+    );
+    return finish(lines, effect);
+  }
+
+  if (flow.settlesBills) {
+    const value = new Decimal(amount || "0");
+    const cashDebit = flow.cash === "in";
+    push(
+      accounts.cashAccountId,
+      cashDebit ? value : new Decimal(0),
+      cashDebit ? new Decimal(0) : value,
+      "cash",
+      [],
+      args.narration,
+    );
+    push(
+      accounts.partyAccountId,
+      cashDebit ? new Decimal(0) : value,
+      cashDebit ? value : new Decimal(0),
+      "party",
+      allocations,
+      args.narration,
+    );
+    return finish(lines, effect);
+  }
+
+  // Sale, purchase and their returns: value lines, then tax, then the party.
+  const debitValue = !partyIsDebit(flow);
+  let valueTotal = new Decimal(0);
+  const bill = newBill();
+  for (const item of items) {
+    const net = lineAmount(item);
+    if (net.isZero()) continue;
+    valueTotal = valueTotal.plus(net);
+    push(
+      item.accountId,
+      debitValue ? net : new Decimal(0),
+      debitValue ? new Decimal(0) : net,
+      "value",
+      [],
+      item.description || args.narration,
+    );
+  }
+
+  let taxTotal = new Decimal(0);
+  for (const component of tax) {
+    const value = new Decimal(component.amount || "0");
+    if (value.isZero()) continue;
+    const id = accountIdByName(accounts.names, component.accountName);
+    if (id === null) continue;
+    taxTotal = taxTotal.plus(value);
+    push(
+      id,
+      debitValue ? value : new Decimal(0),
+      debitValue ? new Decimal(0) : value,
+      "tax",
+    );
+  }
+
+  const total = valueTotal.plus(taxTotal);
+  if (bill.length > 0) bill[0]!.amount = total.toFixed(2);
+  const partyDebit = partyIsDebit(flow);
+  push(
+    accounts.partyAccountId,
+    partyDebit ? total : new Decimal(0),
+    partyDebit ? new Decimal(0) : total,
+    "party",
+    bill,
+    args.narration,
+  );
+
+  return finish(lines, effect, total);
+}
+
+function accountIdByName(
+  names: Record<string, string>,
+  name: string,
+): string | null {
+  for (const [id, ledgerName] of Object.entries(names)) {
+    if (ledgerName === name) return id;
+  }
+  return null;
+}
+
+function finish(
+  lines: VoucherLineInput[],
+  effect: BookEffect[],
+  total?: Decimal,
+): FlowPosting {
+  const debit = lines.reduce((sum, l) => sum.plus(l.debit), new Decimal(0));
+  return {
+    lines,
+    total: (total ?? debit).toFixed(2),
+    effect,
+  };
+}
+
+/** True when the entry can be posted: at least one line and debits equal credits. */
+export function isBalanced(lines: VoucherLineInput[]): boolean {
+  let debit = new Decimal(0);
+  let credit = new Decimal(0);
+  for (const line of lines) {
+    debit = debit.plus(line.debit || "0");
+    credit = credit.plus(line.credit || "0");
+  }
+  return debit.greaterThan(0) && debit.equals(credit);
+}
+
+/** dd/mm/yyyy plus N days, computed on the ISO string so no timezone can shift it. */
+export function dueDateFrom(date: string, days: number | null): string | null {
+  if (days === null || days < 0) return null;
+  const parsed = new Date(`${date}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return null;
+  parsed.setUTCDate(parsed.getUTCDate() + days);
+  return parsed.toISOString().slice(0, 10);
+}

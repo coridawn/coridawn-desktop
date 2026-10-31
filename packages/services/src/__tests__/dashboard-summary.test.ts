@@ -226,9 +226,11 @@ describe("getDashboardSummary ties out to independent SQL", () => {
             FROM voucher_line vl
             JOIN voucher v ON v.id = vl.voucher_id
             WHERE vl.account_id = a.id AND v.status = 'posted'
+              AND v.company_id = ${companyId}
               AND v.date <= ${period.to}
           ) m ON TRUE
-          WHERE g.reserved_key IN ('cash_in_hand', 'bank_accounts')`);
+          WHERE a.company_id = ${companyId}
+            AND g.reserved_key IN ('cash_in_hand', 'bank_accounts')`);
 
         const flow = (nature: string, sign: "dr" | "cr") =>
           tx.execute<{ amount: string }>(sql`
@@ -240,6 +242,7 @@ describe("getDashboardSummary ties out to independent SQL", () => {
             JOIN account acc ON acc.id = vl.account_id
             JOIN account_group g ON g.id = acc.account_group_id
             WHERE v.status = 'posted'
+              AND v.company_id = ${companyId}
               AND v.date BETWEEN ${period.from} AND ${period.to}
               AND g.nature = ${nature}`);
 
@@ -250,6 +253,7 @@ describe("getDashboardSummary ties out to independent SQL", () => {
           JOIN account acc ON acc.id = vl.account_id
           JOIN account_group g ON g.id = acc.account_group_id
           WHERE v.status = 'posted'
+            AND v.company_id = ${companyId}
             AND v.date BETWEEN ${period.from} AND ${period.to}
             AND g.reserved_key = 'sales_accounts'`);
 

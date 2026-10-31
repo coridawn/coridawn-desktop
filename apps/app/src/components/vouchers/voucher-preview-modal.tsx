@@ -12,6 +12,15 @@ import {
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@indisoftpro/ui/components/ui/table";
+import {
   AlertTriangleIcon,
   CheckIcon,
 } from "@indisoftpro/ui/components/ui/icons";
@@ -70,30 +79,33 @@ export function VoucherPreviewModal({
           )}
 
           <div className="rounded-lg border overflow-hidden">
-            <table className="w-full text-xs border-collapse">
-              <thead className="bg-muted/60 text-muted-foreground border-b">
-                <tr>
-                  <th className="py-2.5 px-3 text-left font-medium">
+            <Table className="w-full text-xs border-collapse">
+              <TableHeader className="bg-muted/60 text-muted-foreground border-b">
+                <TableRow>
+                  <TableHead className="py-2.5 px-3 text-left font-medium">
                     Ledger Account
-                  </th>
-                  <th className="py-2.5 px-3 text-right font-medium">
+                  </TableHead>
+                  <TableHead className="py-2.5 px-3 text-right font-medium">
                     Current Bal
-                  </th>
-                  <th className="py-2.5 px-3 text-right font-medium text-foreground">
+                  </TableHead>
+                  <TableHead className="py-2.5 px-3 text-right font-medium text-foreground">
                     Debit Delta
-                  </th>
-                  <th className="py-2.5 px-3 text-right font-medium text-foreground">
+                  </TableHead>
+                  <TableHead className="py-2.5 px-3 text-right font-medium text-foreground">
                     Credit Delta
-                  </th>
-                  <th className="py-2.5 px-3 text-right font-medium font-semibold text-foreground">
+                  </TableHead>
+                  <TableHead className="py-2.5 px-3 text-right font-medium font-semibold text-foreground">
                     Projected Bal
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y">
                 {preview.ledgerEffects?.map((effect, idx) => (
-                  <tr key={idx} className="hover:bg-muted/30 transition-colors">
-                    <td className="py-2.5 px-3">
+                  <TableRow
+                    key={idx}
+                    className="hover:bg-muted/30 transition-colors"
+                  >
+                    <TableCell className="py-2.5 px-3">
                       <div className="font-medium text-foreground">
                         {effect.ledgerName}
                       </div>
@@ -102,11 +114,11 @@ export function VoucherPreviewModal({
                           {effect.billAllocationsCount} bill allocation(s)
                         </span>
                       )}
-                    </td>
-                    <td className="py-2.5 px-3 text-right font-mono text-muted-foreground">
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3 text-right font-mono text-muted-foreground">
                       ₹{effect.currentBalance} {effect.currentBalanceType}
-                    </td>
-                    <td className="py-2.5 px-3 text-right font-mono font-medium">
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3 text-right font-mono font-medium">
                       {Number(effect.debitDelta) > 0 ? (
                         <span className="text-emerald-600 dark:text-emerald-400">
                           ₹{effect.debitDelta}
@@ -114,8 +126,8 @@ export function VoucherPreviewModal({
                       ) : (
                         <span className="text-muted-foreground/40">—</span>
                       )}
-                    </td>
-                    <td className="py-2.5 px-3 text-right font-mono font-medium">
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3 text-right font-mono font-medium">
                       {Number(effect.creditDelta) > 0 ? (
                         <span className="text-blue-600 dark:text-blue-400">
                           ₹{effect.creditDelta}
@@ -123,24 +135,26 @@ export function VoucherPreviewModal({
                       ) : (
                         <span className="text-muted-foreground/40">—</span>
                       )}
-                    </td>
-                    <td className="py-2.5 px-3 text-right font-mono font-bold text-foreground">
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3 text-right font-mono font-bold text-foreground">
                       ₹{effect.projectedBalance} {effect.projectedBalanceType}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-              <tfoot className="bg-muted/40 border-t font-semibold">
-                <tr>
-                  <td className="py-2.5 px-3 text-foreground">Total Entry</td>
-                  <td className="py-2.5 px-3"></td>
-                  <td className="py-2.5 px-3 text-right font-mono text-emerald-600 dark:text-emerald-400">
+              </TableBody>
+              <TableFooter className="bg-muted/40 border-t font-semibold">
+                <TableRow>
+                  <TableCell className="py-2.5 px-3 text-foreground">
+                    Total Entry
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3"></TableCell>
+                  <TableCell className="py-2.5 px-3 text-right font-mono text-emerald-600 dark:text-emerald-400">
                     ₹{preview.totalDebit}
-                  </td>
-                  <td className="py-2.5 px-3 text-right font-mono text-blue-600 dark:text-blue-400">
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 text-right font-mono text-blue-600 dark:text-blue-400">
                     ₹{preview.totalCredit}
-                  </td>
-                  <td className="py-2.5 px-3 text-right">
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 text-right">
                     {preview.isBalanced ? (
                       <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600 font-medium">
                         <CheckIcon className="size-3" /> Balanced
@@ -150,10 +164,10 @@ export function VoucherPreviewModal({
                         Diff: ₹{preview.difference}
                       </span>
                     )}
-                  </td>
-                </tr>
-              </tfoot>
-            </table>
+                  </TableCell>
+                </TableRow>
+              </TableFooter>
+            </Table>
           </div>
 
           <div className="text-[11px] text-muted-foreground leading-relaxed">

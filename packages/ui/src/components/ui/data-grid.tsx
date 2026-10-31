@@ -102,36 +102,30 @@ import type {
   ColumnDataType,
   AggregateFunction,
   DataGridToolbarConfig,
-} from "@indisoftpro/ui/components/data-grid/types";
-import {
-  DEFAULT_ROW_HEIGHT,
-  DEFAULT_LOADING_ROWS,
-} from "@indisoftpro/ui/components/data-grid/types";
-import { copyAsTsv } from "@indisoftpro/ui/components/data-grid/export";
+} from "../data-grid/types";
+import { DEFAULT_ROW_HEIGHT, DEFAULT_LOADING_ROWS } from "../data-grid/types";
+import { copyAsTsv } from "../data-grid/export";
 import {
   getCellRenderer,
   getCellEditor,
   getCellTypeFromDataType,
-} from "@indisoftpro/ui/components/data-grid/cell-types";
-import { useVirtualization } from "@indisoftpro/ui/components/data-grid/hooks/useVirtualization";
+} from "../data-grid/cell-types";
+import { useVirtualization } from "../data-grid/hooks/useVirtualization";
 import {
   useKeyboardNavigation,
   rangeSelectionUtils,
-} from "@indisoftpro/ui/components/data-grid/hooks/useKeyboardNavigation";
+} from "../data-grid/hooks/useKeyboardNavigation";
 import {
   useInlineEdit,
   type InlineEditState,
-} from "@indisoftpro/ui/components/data-grid/hooks/useInlineEdit";
-import {
-  useUndoRedo,
-  type EditAction,
-} from "@indisoftpro/ui/components/data-grid/hooks/useUndoRedo";
-import { useServerSide } from "@indisoftpro/ui/components/data-grid/hooks/useServerSide";
+} from "../data-grid/hooks/useInlineEdit";
+import { useUndoRedo, type EditAction } from "../data-grid/hooks/useUndoRedo";
+import { useServerSide } from "../data-grid/hooks/useServerSide";
 import {
   KeyboardShortcutsOverlay,
   DEFAULT_DATAGRID_SHORTCUTS,
-} from "@indisoftpro/ui/components/data-grid/components/KeyboardShortcutsOverlay";
-import { parseTsv } from "@indisoftpro/ui/components/data-grid/utils/export";
+} from "../data-grid/components/KeyboardShortcutsOverlay";
+import { parseTsv } from "../data-grid/utils/export";
 
 // ============================================================================
 // Constants
@@ -263,8 +257,12 @@ function ColumnResizeHandle({
     document.removeEventListener("mouseup", handleMouseUpRef.current);
   }, []);
 
-  handleMouseMoveRef.current = handleMouseMove;
-  handleMouseUpRef.current = handleMouseUp;
+  // Assigning these in an effect keeps the refs out of the render path; the
+  // handlers are only ever read from a DOM event, which fires after this runs.
+  useEffect(() => {
+    handleMouseMoveRef.current = handleMouseMove;
+    handleMouseUpRef.current = handleMouseUp;
+  }, [handleMouseMove, handleMouseUp]);
 
   const handleMouseDown = useCallback(
     (e: React.MouseEvent) => {
@@ -3020,4 +3018,13 @@ const DataGrid = forwardRef<
 
 DataGrid.displayName = "DataGrid";
 
-export default DataGrid;
+/**
+ * The implementation is written against Record<string, unknown> because
+ * forwardRef cannot carry a type parameter. This export makes the grid generic
+ * for callers, which is what every list and report needs.
+ */
+export type DataGridComponent = <TData extends Record<string, unknown>>(
+  props: DataGridComponentProps<TData> & { ref?: React.Ref<DataGridRef> },
+) => React.ReactElement;
+
+export default DataGrid as unknown as DataGridComponent;

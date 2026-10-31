@@ -603,6 +603,9 @@ importers:
       '@indisoftpro/db':
         specifier: workspace:*
         version: link:../db
+      '@indisoftpro/kernel':
+        specifier: workspace:*
+        version: link:../kernel
       decimal.js:
         specifier: 10.6.0
         version: 10.6.0
@@ -613,9 +616,6 @@ importers:
       '@indisoftpro/config':
         specifier: workspace:*
         version: link:../config
-      '@indisoftpro/kernel':
-        specifier: workspace:*
-        version: link:../kernel
       '@types/node':
         specifier: ^24.0.0
         version: 24.19.2
