@@ -1,0 +1,19 @@
+qa:doctor run 2; exit 0
+PASS Node.js — 25.9.0
+PASS pnpm — 12.15.0
+PASS Docker engine — 29.9.2
+PASS Owned QA container
+PASS Port 3000 — free
+PASS Port 3001 — free
+PASS Port 3200 — free
+PASS Port 3231 — free
+PASS Port 3300 — free; ready for the QA production app
+PASS Port 3301 — free; ready for the QA production app
+PASS Port 54340 — QA listener present
+PASS Chromium — Playwright launched and closed headless Chromium
+PASS QA database connection — hisab_qa
+PASS Drizzle migrations — 15/15 applied
+PASS Lane migrations — 9/9 applied
+PASS Company-table RLS — 55 company tables; 0 without ENABLE + FORCE RLS
+Doctor output saved to docs/QA/evidence/phase-0/qa-doctor.txt
+$ node scripts/qa.mjs doctor

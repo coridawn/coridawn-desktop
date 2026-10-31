@@ -35,4 +35,3 @@ described as working.
 | id | Blocked item | Exact thing needed | Current safe behaviour | Unblocks |
 |----|--------------|--------------------|------------------------|----------|
 | BLK-030 | Backup/restore drill on a scratch database | Permission to create and drop a database **other than** `hisab_qa` (the scratch restore target). The rule forbids destructive commands outside the QA project | The drill is designed and scripted; it runs only against a scratch DB inside the `hisab_qa` compose project, which `qa:reset` owns, so no outside database is touched | 4.2 |
-| BLK-031 | PHASE 0 reset-twice gate | Explicit authorization to run `QA_ALLOW_DATABASE_RESET=1` and drop/recreate only this checkout's `hisab_qa` database | `qa:reset` refuses without authorization; migrations and seeds were applied without dropping data. No reset has been run | 0 |

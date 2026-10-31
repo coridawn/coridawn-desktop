@@ -1,0 +1,333 @@
+Authorized qa:reset run 2; exit 0
+DO
+QA PostgreSQL is healthy at localhost:54340 (database hisab_qa).
+Resetting the QA database "hisab_qa" in container hisab_qa_aaa3275cdcbf_postgres.
+DROP DATABASE
+CREATE DATABASE
+No config path provided, using default 'drizzle.config.ts'
+Reading config file 'D:\indisoftpro\packages\db\drizzle.config.ts'
+Using 'postgres' driver for database querying
+[⣷] applying migrations...[2K[1G[⣯] applying migrations...[2K[1G[⣟] applying migrations...[2K[1G[⡿] applying migrations...{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'role "indisoftpro" has already been granted membership in role "app" by role "hisab_qa"',
+  file: 'user.c',
+  line: '1888',
+  routine: 'AddRoleMems'
+}
+[2K[1G[⢿] applying migrations...[2K[1G[⣻] applying migrations...[2K[1G[⣽] applying migrations...{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'function get_import_job_by_token(uuid,text) does not exist, skipping',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+[2K[1G[⣷] applying migrations...[2K[1G[⣯] applying migrations...[2K[1G[⣟] applying migrations...[2K[1G[⡿] applying migrations...{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "account_group_tenant" for relation "account_group" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS account_group_tenant ON account_group"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "account_tenant" for relation "account" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS account_tenant ON account"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "numbering_sequence_tenant" for relation "numbering_sequence" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS numbering_sequence_tenant ON numbering_sequence"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "period_lock_tenant" for relation "period_lock" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS period_lock_tenant ON period_lock"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "voucher_tenant" for relation "voucher" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS voucher_tenant ON voucher"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "voucher_line_tenant" for relation "voucher_line" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS voucher_line_tenant ON voucher_line"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "account_balance_tenant" for relation "account_balance" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS account_balance_tenant ON account_balance"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+[2K[1G[⢿] applying migrations...{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "unit_tenant" for relation "unit" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS unit_tenant ON unit"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "stock_group_tenant" for relation "stock_group" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS stock_group_tenant ON stock_group"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "stock_category_tenant" for relation "stock_category" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS stock_category_tenant ON stock_category"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "godown_tenant" for relation "godown" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS godown_tenant ON godown"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "stock_item_tenant" for relation "stock_item" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS stock_item_tenant ON stock_item"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "stock_opening_tenant" for relation "stock_opening" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS stock_opening_tenant ON stock_opening"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "price_list_tenant" for relation "price_list" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS price_list_tenant ON price_list"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "price_list_line_tenant" for relation "price_list_line" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS price_list_line_tenant ON price_list_line"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "cost_centre_tenant" for relation "cost_centre" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS cost_centre_tenant ON cost_centre"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "currency_master_tenant" for relation "currency_master" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS currency_master_tenant ON currency_master"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "voucher_type_tenant" for relation "voucher_type" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS voucher_type_tenant ON voucher_type"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "account_opening_bill_tenant" for relation "account_opening_bill" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS account_opening_bill_tenant ON account_opening_bill"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "bill_allocation_tenant" for relation "bill_allocation" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS bill_allocation_tenant ON bill_allocation"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "cost_centre_allocation_tenant" for relation "cost_centre_allocation" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS cost_centre_allocation_tenant ON cost_centre_allocation"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "voucher_stock_line_tenant" for relation "voucher_stock_line" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS voucher_stock_line_tenant ON voucher_stock_line"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "voucher_tax_line_tenant" for relation "voucher_tax_line" does not exist, skipping',
+  where: 'SQL statement "DROP POLICY IF EXISTS voucher_tax_line_tenant ON voucher_tax_line"\n' +
+    'PL/pgSQL function inline_code_block line 16 at EXECUTE',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "import_artifact_user" for relation "import_artifact" does not exist, skipping',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "import_staging_user" for relation "import_staging" does not exist, skipping',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "import_stage_progress_user" for relation "import_stage_progress" does not exist, skipping',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '00000',
+  message: 'policy "import_reconciliation_user" for relation "import_reconciliation" does not exist, skipping',
+  file: 'dropcmds.c',
+  line: '523',
+  routine: 'does_not_exist_skipping'
+}
+[2K[1G[⣻] applying migrations...[2K[1G[✓] migrations applied successfully!applied 202610302114_w0_rls-all-company-tables.sql
+applied 202610302115_w0_company-is-demo.sql
+applied 202610311305_lane-b-stock_stock-tables.sql
+applied 202610311500_lane-d-ai_chat-tables.sql
+applied 202610311600_lane-d-ai_share-lookup.sql
+applied 202610311700_lane-e-gst_tax-tables.sql
+applied 202610311800_lane-e-gst_cess-ledgers.sql
+applied 202610311900_lane-f-automation_bank-tables.sql
+applied 202610312000_lane-f-automation_reminder-approval.sql
+applied 9 lane migration(s), 9 known
+Global GST state reference data seeded.
+QA database reset, migrated, and global reference data seeded.
+$ node scripts/qa.mjs reset
+ Container hisab_qa_aaa3275cdcbf_postgres Running 
+ Container hisab_qa_aaa3275cdcbf_postgres Waiting 
+ Container hisab_qa_aaa3275cdcbf_postgres Healthy 
+$ drizzle-kit migrate

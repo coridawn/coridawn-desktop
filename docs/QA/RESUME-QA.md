@@ -12,11 +12,9 @@ Authority for what exists: `docs/REALITY.md`. Authority for the target UI:
 
 **PHASE 0 — environment you can trust.** Branch `qa-hardening` (== `integration` at start).
 
-**Status: BLOCKED on the destructive reset gate.** The checkout-owned QA Postgres is running,
-the database guards and scripts are in place, migrations and reference seeding were applied
-without dropping data, and the latest `qa:doctor` run passed. No database reset has been run. The
-prompt prohibits destructive commands; the explicit `QA_ALLOW_DATABASE_RESET=1` authorization is
-absent.
+**PHASE 0 COMPLETE.** The user explicitly authorized dropping/recreating only this checkout's
+`hisab_qa` database inside its own compose project on port 54340. All other destructive operations
+remain prohibited.
 
 1. [x] Dedicated compose project `hisab_qa`, own network, own volume, Postgres 17 on host port
    54340 (confirmed free at triage; the dev DB is on 54330 and an unrelated supabase stack owns
@@ -27,11 +25,11 @@ absent.
    endpoints returned HTTP 200.
 4. [x] `qa:doctor` checks Node, pnpm, Docker, ports 3000/3001/3200/3231/54340, DB connectivity,
    Chromium, migrations applied, FORCE RLS on every company table.
-5. [ ] Gate: `pnpm qa:reset && pnpm qa:doctor` green **twice in a row**, output saved to
-   `docs/QA/evidence/phase-0/`. Do not run until explicitly authorized.
+5. [x] `pnpm qa:reset && pnpm qa:doctor` green twice consecutively. Reset output:
+   [run 1](./evidence/phase-0/qa-reset-run-1.txt), [run 2](./evidence/phase-0/qa-reset-run-2.txt).
+   Doctor output: [run 1](./evidence/phase-0/qa-doctor-run-1.txt), [run 2](./evidence/phase-0/qa-doctor-run-2.txt).
 
-Then PHASE 1 (sign-in harness) — that is the blocker that hid every bug: BUG-015. Do not start it
-until the PHASE 0 gate is cleared.
+**Next: PHASE 1 — test-only sign-in harness (BUG-015).**
 
 ### Open S0/S1
 
@@ -44,7 +42,8 @@ until the PHASE 0 gate is cleared.
 
 ### Evidence paths so far
 
-- `docs/QA/evidence/` — created, empty until PHASE 0 runs.
+- `docs/QA/evidence/phase-0/` — reset and doctor outputs for both successful gate runs; production
+  app build/start and endpoint verification.
 
 ## Log
 
@@ -81,5 +80,11 @@ until the PHASE 0 gate is cleared.
   `qa:reset` without explicit authorization refused before mutation.
 - Production builds for `@indisoftpro/app` and `@indisoftpro/accounts` passed; both were started
   under QA mode on ports 3300/3301 and returned HTTP 200. See
-  [qa-production-apps.txt](./evidence/phase-0/qa-production-apps.txt). The reset-twice gate remains
-  NOT RUN; PHASE 1 must wait for that gate.
+  [qa-production-apps.txt](./evidence/phase-0/qa-production-apps.txt).
+- After explicit authorization, `qa:reset` followed by `qa:doctor` passed twice consecutively.
+  Both reset outputs and doctor reports are linked above. BLK-031 is cleared; Phase 1 can proceed.
+
+### PHASE 1 — in progress
+
+- Reviewed the preserved `qwen-wip` stash with `git stash show -p`; the stash remains intact.
+- Porting only the Phase 1 e2e base-URL/port changes. Other stashed edits remain unapplied.
