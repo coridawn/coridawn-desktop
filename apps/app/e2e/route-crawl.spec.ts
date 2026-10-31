@@ -1,13 +1,16 @@
 import { expect, test } from "@playwright/test";
 
+const app = process.env.E2E_APP_URL ?? "http://localhost:3000";
+const accounts = process.env.E2E_ACCOUNTS_URL ?? "http://localhost:3001";
+
 const roots = [
-  "http://localhost:3000/",
-  "http://localhost:3000/dashboard",
-  "http://localhost:3000/reports",
-  "http://localhost:3000/settings",
-  "http://localhost:3001/",
-  "http://localhost:3001/onboarding",
-  "http://localhost:3000/dev/ui",
+  `${app}/`,
+  `${app}/dashboard`,
+  `${app}/reports`,
+  `${app}/settings`,
+  `${accounts}/`,
+  `${accounts}/onboarding`,
+  `${app}/dev/ui`,
 ];
 
 test("route crawl: every same-origin link responds without errors", async ({
@@ -17,9 +20,12 @@ test("route crawl: every same-origin link responds without errors", async ({
   // expires before the walk finishes and hides which route actually failed.
   test.setTimeout(180_000);
   const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
+  let current = roots[0] ?? "";
+  const record = (message: string) =>
+    errors.push(`${current}\n  ${message.split("\n")[0]}`);
+  page.on("pageerror", (e) => record(e.message));
   page.on("console", (m) => {
-    if (m.type() === "error") errors.push(m.text());
+    if (m.type() === "error") record(m.text());
   });
   const seen = new Set<string>();
   const queue = [...roots];
@@ -27,6 +33,7 @@ test("route crawl: every same-origin link responds without errors", async ({
     const url = queue.shift()!;
     if (seen.has(url)) continue;
     seen.add(url);
+    current = url;
     const res = await page.goto(url);
     expect(res?.status(), url).toBeLessThan(400);
     const origin = new URL(url).origin;

@@ -158,10 +158,14 @@ see `docs/NOTES.md`. The demo company is already seeded; `pnpm seed:demo` is ide
   `stock-tenancy.test.ts` (one batched cross-company read/write denial over the three new tables,
   through the non-BYPASSRLS app role). Services 29/29.
 - **Announced bug fix in Lane A files**: `bill-allocation-modal.tsx` and `inventory-lines-table.tsx`
-  were the last `lint` failures (raw table/button/input, `any`, setState-in-effect). Rebuilt on ui
-  Table/Select/Input/Money with the same props; app `lint` is now green, closing the Phase 0 KNOWN-RED.
+  were the last `lint` failures outside `packages/ui` (raw table/button/input, `any`, setState-in-effect).
+  Rebuilt on ui Table/Select/Input/Money with the same props, so both apps lint clean. Repo `lint` stays
+  red on 87 errors that are all inside `packages/ui`, which the UI agent owns — filed in `docs/ui-requests.md`.
 - UI coordination: `docs/ui/PATTERNS.md` and `docs/ui/COPY.md` still do not exist, so screens stayed on
   hand-built markup; the components they need are itemised in the new `docs/ui-requests.md`. Banned copy
   words swept out of every string this phase added.
-- Gate: typecheck (services + app), `format`, `modules`, lint, services 29/29, `e2e:smoke` 5/5.
+- Checkpoint gate: modules, typecheck, `test:unit`, `test:db`, `test:tenancy`, `build` all pass; `lint`
+  known-red (`packages/ui` only); services 29/29; `e2e:smoke` 5/5 and `e2e:crawl` PASS.
+  The first crawl run tested the UI agent's `next dev` on :3000 — see
+  `docs/incidents/2026-10-31-route-crawl-shared-port-3000.md`; Playwright now owns ports 3200/3231.
 - Open: no e2e signs in, so the new screens are covered by typecheck and smoke only.

@@ -1,9 +1,12 @@
 import { expect, test } from "@playwright/test";
 
+const app = process.env.E2E_APP_URL ?? "http://localhost:3000";
+const accounts = process.env.E2E_ACCOUNTS_URL ?? "http://localhost:3001";
+
 test("shell: home, sidebar, command palette, AI panel, quick start", async ({
   page,
 }) => {
-  await page.goto("http://localhost:3000/");
+  await page.goto(`${app}/`);
   await expect(page.getByRole("heading", { name: /^Hello/ })).toBeVisible();
 
   // The sidebar resizes horizontally and collapses to an icon rail.
@@ -41,7 +44,7 @@ test("shell: home, sidebar, command palette, AI panel, quick start", async ({
 });
 
 test("dashboard asks a signed-out visitor to sign in", async ({ page }) => {
-  await page.goto("http://localhost:3000/dashboard");
+  await page.goto(`${app}/dashboard`);
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   await expect(page.getByText("Sign in to open your books")).toBeVisible();
   // No figure is rendered for a visitor with no company.
@@ -49,13 +52,13 @@ test("dashboard asks a signed-out visitor to sign in", async ({ page }) => {
 });
 
 test("copy stays English whatever lang is asked for", async ({ page }) => {
-  await page.goto("http://localhost:3000/?lang=hi");
+  await page.goto(`${app}/?lang=hi`);
   await expect(page.getByRole("heading", { name: /^Hello/ })).toBeVisible();
   await expect(page.locator("main[lang]")).toHaveAttribute("lang", "en");
 });
 
 test("accounts onboarding gates behind sign-in", async ({ page }) => {
-  await page.goto("http://localhost:3001/onboarding");
+  await page.goto(`${accounts}/onboarding`);
   // OnboardingCard renders the sign-in gate inline for an anonymous visitor;
   // the Company details / Tax registration steps need a real session, which
   // redirect-matrix.spec.ts covers once Better Auth is wired.
@@ -66,7 +69,7 @@ test("accounts onboarding gates behind sign-in", async ({ page }) => {
 });
 
 test("dev gallery renders and toast works", async ({ page }) => {
-  await page.goto("http://localhost:3000/dev/ui");
+  await page.goto(`${app}/dev/ui`);
   await expect(page.getByRole("heading", { name: "UI gallery" })).toBeVisible();
   await page.getByRole("button", { name: "Toast" }).click();
   await expect(page.getByText("Voucher saved")).toBeVisible();
