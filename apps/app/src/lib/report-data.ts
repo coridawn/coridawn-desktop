@@ -9,6 +9,7 @@ import {
 } from "@indisoftpro/contracts";
 import { createReportQueries, resolvePeriod } from "@indisoftpro/services";
 import { createRegisterQueries } from "@indisoftpro/services/reports/registers";
+import { createStockValuation } from "@indisoftpro/services/stock";
 import { formatDate, formatINR } from "@indisoftpro/i18n";
 import { identiconDataUri } from "@indisoftpro/identicon";
 import { reportScope, type Tenant } from "./tenant-context";
@@ -94,6 +95,7 @@ export type ReportParams = {
 const DASH = "–";
 const reports = createReportQueries();
 const registers = createRegisterQueries();
+const stock = createStockValuation();
 
 const money = (value: string) => formatINR(value, { symbol: false });
 const zero = (value: string) => new Decimal(value).isZero();
@@ -207,6 +209,54 @@ async function build(
   notice: string | null;
   total: Decimal | null;
 }> {
+  if (report === "stock-summary") {
+    const values = await stock.listStockValues(scope, {
+      asOf: scope.period.to,
+    });
+    const value = values.reduce((sum, row) => sum.plus(row.value), new Decimal(0));
+    return {
+      grids: [
+        {
+          caption: `Stock as at ${formatDate(scope.period.to)}`,
+          columns: [
+            col("Item"),
+            col("Unit"),
+            num("Quantity"),
+            num("Average rate"),
+            num("Value"),
+          ],
+          rows: values.map((row) => ({
+            id: row.stockItemId,
+            cells: [
+              { text: row.stockItemName, href: `/items/${row.stockItemId}` },
+              { text: row.unitSymbol ?? "", muted: !row.unitSymbol },
+              { text: row.quantity, value: row.quantity },
+              amount(row.valuationRate),
+              amount(row.value),
+            ],
+          })),
+          footer: [
+            { text: `${values.length} items`, strong: true },
+            { text: "" },
+            { text: "" },
+            { text: "" },
+            total(value.toFixed(2)),
+          ],
+        },
+      ],
+      stats: [
+        { label: "Items", value: String(values.length) },
+        { label: "Stock value", value: money(value.toFixed(2)) },
+        {
+          label: "Below reorder level",
+          value: String(values.filter((row) => row.isLowStock).length),
+        },
+      ],
+      notice: null,
+      total: value,
+    };
+  }
+
   if (report === "trial-balance") {
     const tb = await reports.getTrialBalance(scope, scope.period.to);
     const columns = accountingView
@@ -771,32 +821,6 @@ export async function loadReport(
   const accountingView = ACCOUNTING_VIEWS.has(params.report)
     ? params.view !== "simple"
     : false;
-
-  if (params.report === "stock-summary") {
-    return {
-      ok: true,
-      page: {
-        ledgers: [],
-        selectedLedgerId: null,
-        letterhead: null,
-        model: {
-          id: params.report,
-          name: title,
-          description: summary,
-          period,
-          grids: [],
-          stats: [],
-          notice: null,
-          hasAccountingView: false,
-          accountingView: false,
-          pending:
-            "Items, godowns and stock valuation arrive with the stock phase.",
-          csvName: "stock-summary",
-          empty: true,
-        },
-      },
-    };
-  }
 
   const ledgers = await listLedgers(tenant);
   const idsByName = new Map(ledgers.map((row) => [row.name, row.id] as const));

@@ -606,6 +606,9 @@ importers:
       '@indisoftpro/kernel':
         specifier: workspace:*
         version: link:../kernel
+      '@indisoftpro/tax':
+        specifier: workspace:*
+        version: link:../tax
       decimal.js:
         specifier: 10.6.0
         version: 10.6.0

@@ -9,16 +9,15 @@ import {
   type VoucherLineInput,
 } from "@indisoftpro/kernel";
 import {
-  noopStockEngine,
   noopTaxEngine,
   type IsoDate,
   type Money,
   type ReportScope,
-  type StockEngine,
   type StockMovement,
   type TaxEngine,
   type TaxResult,
 } from "@indisoftpro/contracts";
+import { purchaseContraInTx, recordStockMovementInTx } from "../stock/postings";
 import {
   buildFlowLines,
   type BookEffect,
@@ -173,10 +172,8 @@ function taxIsOutput(flow: EntryFlow): boolean {
 
 export function createTransactionService(deps?: {
   tax?: TaxEngine;
-  stock?: StockEngine;
 }): TransactionService {
   const taxEngine = deps?.tax ?? noopTaxEngine;
-  const stockEngine = deps?.stock ?? noopStockEngine;
 
   async function accounts(tx: Tx, companyId: string): Promise<FlowAccount[]> {
     const rows = await tx.execute<{
@@ -514,7 +511,13 @@ export function createTransactionService(deps?: {
         date: submission.date,
         idempotencyKey: `${voucherId}:${row.id}`,
       };
-      await stockEngine.recordMovement(movement);
+      await recordStockMovementInTx(tx, scope, movement, {
+        purchaseAccountId:
+          movement.direction === "in"
+            ? await purchaseContraInTx(tx, scope.companyId, voucherId)
+            : null,
+        itemLabel: source.stockItemName,
+      });
     }
   }
 

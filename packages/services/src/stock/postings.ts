@@ -1,0 +1,577 @@
+import { randomUUID } from "node:crypto";
+import { sql } from "drizzle-orm";
+import Decimal from "decimal.js";
+import { createDb, createSql, withTenantTx } from "@indisoftpro/db";
+import { createAndPostVoucher } from "@indisoftpro/kernel";
+import type {
+  IsoDate,
+  Money,
+  Quantity,
+  ReportScope,
+  StockMovement,
+  StockEngine,
+} from "@indisoftpro/contracts";
+import { levelAtInTx } from "./valuation";
+import { createStockValuation } from "./valuation";
+
+const pgClient = createSql();
+
+type Tx = ReturnType<typeof createDb>;
+
+/** Ledger accounts the perpetual stock posting needs, created on first use. */
+const STOCK_LEDGERS = [
+  {
+    key: "stock_account_id",
+    name: "Stock-in-hand",
+    group: "stock_in_hand",
+  },
+  { key: "cogs_account_id", name: "Cost of goods sold", group: "direct_expenses" },
+  { key: "opening_account_id", name: "Stock opening", group: "capital_account" },
+  {
+    key: "difference_account_id",
+    name: "Stock differences",
+    group: "indirect_expenses",
+  },
+] as const;
+
+function money(value: Decimal): Money {
+  return value.toFixed(2) as Money;
+}
+
+interface Provisioned {
+  stockAccountId: string;
+  cogsAccountId: string;
+  openingAccountId: string;
+  differenceAccountId: string;
+  negativeStock: "block" | "warn" | "allow";
+}
+
+type Row = {
+  company_id: string;
+  stock_account_id: string | null;
+  cogs_account_id: string | null;
+  opening_account_id: string | null;
+  difference_account_id: string | null;
+  negative_stock: "block" | "warn" | "allow";
+}
+
+async function provision(tx: Tx, scope: ReportScope): Promise<Provisioned> {
+  const existing = await tx.execute<Row>(sql`
+    SELECT company_id, stock_account_id, cogs_account_id, opening_account_id,
+           difference_account_id, negative_stock
+    FROM stock_config
+    WHERE company_id = ${scope.companyId}::uuid
+    LIMIT 1
+  `);
+  const found = existing[0];
+  if (
+    found?.stock_account_id &&
+    found.cogs_account_id &&
+    found.opening_account_id &&
+    found.difference_account_id
+  ) {
+    return {
+      stockAccountId: found.stock_account_id,
+      cogsAccountId: found.cogs_account_id,
+      openingAccountId: found.opening_account_id,
+      differenceAccountId: found.difference_account_id,
+      negativeStock: found.negative_stock,
+    };
+  }
+
+  const ids: Partial<Record<(typeof STOCK_LEDGERS)[number]["key"], string>> = {};
+  for (const ledger of STOCK_LEDGERS) {
+    const group = await tx.execute<{ id: string }>(sql`
+      SELECT id FROM account_group
+      WHERE company_id = ${scope.companyId}::uuid AND reserved_key = ${ledger.group}
+      LIMIT 1
+    `);
+    const groupId = group[0]?.id;
+    if (!groupId) {
+      throw new Error(
+        `The ${ledger.group} account group is missing, so stock cannot be posted.`,
+      );
+    }
+    const named = await tx.execute<{ id: string }>(sql`
+      SELECT id FROM account
+      WHERE company_id = ${scope.companyId}::uuid AND name = ${ledger.name}
+      LIMIT 1
+    `);
+    if (named[0]) {
+      ids[ledger.key] = named[0].id;
+      continue;
+    }
+    const created = await tx.execute<{ id: string }>(sql`
+      INSERT INTO account (company_id, account_group_id, name, is_system, is_predefined)
+      VALUES (${scope.companyId}::uuid, ${groupId}::uuid, ${ledger.name},
+              true, false)
+      RETURNING id
+    `);
+    const row = created[0];
+    if (!row) throw new Error(`${ledger.name} could not be created.`);
+    ids[ledger.key] = row.id;
+  }
+
+  const stockAccountId = ids.stock_account_id;
+  const cogsAccountId = ids.cogs_account_id;
+  const openingAccountId = ids.opening_account_id;
+  const differenceAccountId = ids.difference_account_id;
+  if (
+    !stockAccountId ||
+    !cogsAccountId ||
+    !openingAccountId ||
+    !differenceAccountId
+  ) {
+    throw new Error("The stock ledgers could not be provisioned.");
+  }
+
+  await tx.execute(sql`
+    INSERT INTO stock_config (company_id, stock_account_id, cogs_account_id,
+                              opening_account_id, difference_account_id)
+    VALUES (${scope.companyId}::uuid, ${stockAccountId}::uuid,
+            ${cogsAccountId}::uuid, ${openingAccountId}::uuid,
+            ${differenceAccountId}::uuid)
+    ON CONFLICT (company_id) DO UPDATE
+      SET stock_account_id = EXCLUDED.stock_account_id,
+          cogs_account_id = EXCLUDED.cogs_account_id,
+          opening_account_id = EXCLUDED.opening_account_id,
+          difference_account_id = EXCLUDED.difference_account_id,
+          updated_at = NOW()
+  `);
+
+  return {
+    stockAccountId,
+    cogsAccountId,
+    openingAccountId,
+    differenceAccountId,
+    negativeStock: found?.negative_stock ?? "warn",
+  };
+}
+
+/** Every stock ledger effect is an ordinary journal posted through the kernel. */
+async function postStockJournal(
+  tx: Tx,
+  scope: ReportScope,
+  date: IsoDate,
+  debitAccountId: string,
+  creditAccountId: string,
+  amount: Money,
+  narration: string,
+): Promise<string> {
+  if (new Decimal(amount).isZero()) return "";
+  const voucher = await createAndPostVoucher(tx, {
+    companyId: scope.companyId,
+    userId: scope.userId,
+    voucherType: "journal",
+    date,
+    narration,
+    isInvoice: false,
+    lines: [
+      { accountId: debitAccountId, debit: amount, credit: "0.00", narration },
+      { accountId: creditAccountId, debit: "0.00", credit: amount, narration },
+    ],
+  });
+  return voucher.voucherNumber;
+}
+
+interface MovementSeed {
+  stockItemId: string;
+  godownId: string | null;
+  direction: "in" | "out";
+  kind: "document" | "opening" | "transfer" | "count";
+  quantity: Quantity;
+  /** Rate the movement is recorded at; issues are re-priced by the caller. */
+  rate: string;
+  value: Money;
+  occurredOn: IsoDate;
+  voucherId: string | null;
+  idempotencyKey: string;
+}
+
+async function insertMovement(
+  tx: Tx,
+  companyId: string,
+  seed: MovementSeed,
+): Promise<boolean> {
+  const inserted = await tx.execute<{ id: string }>(sql`
+    INSERT INTO stock_movement (company_id, stock_item_id, godown_id, direction,
+                                kind, quantity, rate, value, occurred_on,
+                                voucher_id, idempotency_key)
+    VALUES (${companyId}::uuid, ${seed.stockItemId}::uuid,
+            ${seed.godownId ? sql`${seed.godownId}::uuid` : sql`NULL`},
+            ${seed.direction}, ${seed.kind}, ${seed.quantity}::numeric,
+            ${seed.rate}::numeric, ${seed.value}::numeric, ${seed.occurredOn},
+            ${seed.voucherId ? sql`${seed.voucherId}::uuid` : sql`NULL`},
+            ${seed.idempotencyKey})
+    ON CONFLICT (company_id, idempotency_key) DO NOTHING
+    RETURNING id
+  `);
+  return inserted.length > 0;
+}
+
+/**
+ * Cost of an issue: the weighted-average rate of the godown being drawn from.
+ * An item that is already out of stock has no average, so its standard cost is
+ * used — that is the only rate on the master that means "what this costs us".
+ */
+async function issueRate(
+  tx: Tx,
+  companyId: string,
+  stockItemId: string,
+  godownId: string | null,
+  occurredOn: IsoDate,
+): Promise<{ rate: Decimal; quantity: Decimal }> {
+  const level = await levelAtInTx(
+    tx,
+    companyId,
+    stockItemId,
+    godownId,
+    occurredOn,
+  );
+  if (level.quantity.gt(0)) {
+    return { rate: level.value.div(level.quantity), quantity: level.quantity };
+  }
+  const item = await tx.execute<{ standard_cost: string | null }>(sql`
+    SELECT standard_cost::text FROM stock_item
+    WHERE company_id = ${companyId}::uuid AND id = ${stockItemId}::uuid
+    LIMIT 1
+  `);
+  return {
+    rate: new Decimal(item[0]?.standard_cost ?? "0"),
+    quantity: level.quantity,
+  };
+}
+
+/**
+ * Records one movement and its ledger effect inside the caller's transaction.
+ * The document path (a sale or a purchase being posted) uses this so the
+ * movement, the journal and the voucher commit or roll back together.
+ */
+export async function recordStockMovementInTx(
+  tx: Tx,
+  scope: ReportScope,
+  movement: StockMovement,
+  options?: { purchaseAccountId?: string | null; itemLabel?: string },
+): Promise<void> {
+  const config = await provision(tx, scope);
+  const quantity = new Decimal(movement.quantity);
+  const label = options?.itemLabel ?? "item";
+
+  if (movement.direction === "out") {
+    const { rate, quantity: available } = await issueRate(
+      tx,
+      scope.companyId,
+      movement.stockItemId,
+      movement.godownId,
+      movement.date,
+    );
+    if (config.negativeStock === "block" && available.lt(quantity)) {
+      throw new Error(
+        `Only ${available.toFixed(4)} in stock and negative stock is blocked for this company.`,
+      );
+    }
+    const value = money(rate.times(quantity));
+    const inserted = await insertMovement(tx, scope.companyId, {
+      stockItemId: movement.stockItemId,
+      godownId: movement.godownId,
+      direction: "out",
+      kind: "document",
+      quantity: movement.quantity,
+      rate: rate.toFixed(4),
+      value,
+      occurredOn: movement.date,
+      voucherId: movement.voucherId,
+      idempotencyKey: movement.idempotencyKey,
+    });
+    if (!inserted) return;
+    await postStockJournal(
+      tx,
+      scope,
+      movement.date,
+      config.cogsAccountId,
+      config.stockAccountId,
+      value,
+      `Cost of goods sold — ${label}`,
+    );
+    return;
+  }
+
+  const value = money(new Decimal(movement.amount));
+  const rate = quantity.isZero()
+    ? new Decimal(0)
+    : new Decimal(value).div(quantity);
+  const inserted = await insertMovement(tx, scope.companyId, {
+    stockItemId: movement.stockItemId,
+    godownId: movement.godownId,
+    direction: "in",
+    kind: "document",
+    quantity: movement.quantity,
+    rate: rate.toFixed(4),
+    value,
+    occurredOn: movement.date,
+    voucherId: movement.voucherId,
+    idempotencyKey: movement.idempotencyKey,
+  });
+  if (!inserted) return;
+  const contra = options?.purchaseAccountId;
+  if (!contra) {
+    throw new Error(
+      "This purchase entry has no purchase account, so its stock cost cannot be posted.",
+    );
+  }
+  await postStockJournal(
+    tx,
+    scope,
+    movement.date,
+    config.stockAccountId,
+    contra,
+    value,
+    `Stock received — ${label}`,
+  );
+}
+
+/**
+ * Resolves the purchase account the cost is transferred out of: the voucher line
+ * that sits under a purchase-account group.
+ */
+export async function purchaseContraInTx(
+  tx: Tx,
+  companyId: string,
+  voucherId: string,
+): Promise<string | null> {
+  const rows = await tx.execute<{ account_id: string }>(sql`
+    SELECT vl.account_id
+    FROM voucher_line vl
+      JOIN account a ON a.id = vl.account_id
+      JOIN account_group g ON g.id = a.account_group_id
+    WHERE vl.company_id = ${companyId}::uuid
+      AND vl.voucher_id = ${voucherId}::uuid
+      AND g.reserved_key = 'purchase_accounts'
+    ORDER BY vl.debit DESC
+    LIMIT 1
+  `);
+  return rows[0]?.account_id ?? null;
+}
+
+/** Opening stock on the item master: a movement plus its ledger effect. */
+export async function postOpeningStock(
+  scope: ReportScope,
+  input: {
+    stockItemId: string;
+    godownId: string | null;
+    quantity: Quantity;
+    rate: string;
+    date: IsoDate;
+    itemLabel: string;
+  },
+): Promise<void> {
+  if (new Decimal(input.quantity).lte(0)) return;
+  const value = money(new Decimal(input.quantity).times(input.rate));
+  await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    const config = await provision(tx, scope);
+    const inserted = await insertMovement(tx, scope.companyId, {
+      stockItemId: input.stockItemId,
+      godownId: input.godownId,
+      direction: "in",
+      kind: "opening",
+      quantity: input.quantity,
+      rate: input.rate,
+      value,
+      occurredOn: input.date,
+      voucherId: null,
+      idempotencyKey: `opening:${input.stockItemId}:${input.godownId ?? "primary"}`,
+    });
+    if (!inserted) return;
+    await postStockJournal(
+      tx,
+      scope,
+      input.date,
+      config.stockAccountId,
+      config.openingAccountId,
+      value,
+      `Opening stock — ${input.itemLabel}`,
+    );
+  });
+}
+
+/** Move stock between godowns. Value is conserved, so no ledger effect. */
+export async function transferStock(
+  scope: ReportScope,
+  input: {
+    stockItemId: string;
+    fromGodownId: string;
+    toGodownId: string;
+    quantity: Quantity;
+    date: IsoDate;
+    itemLabel: string;
+  },
+): Promise<{ movedValue: Money }> {
+  const quantity = new Decimal(input.quantity);
+  if (quantity.lte(0)) throw new Error("Enter the quantity to move.");
+  if (input.fromGodownId === input.toGodownId) {
+    throw new Error("Pick two different godowns.");
+  }
+  return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    const { rate, quantity: available } = await issueRate(
+      tx,
+      scope.companyId,
+      input.stockItemId,
+      input.fromGodownId,
+      input.date,
+    );
+    const config = await provision(tx, scope);
+    if (config.negativeStock === "block" && available.lt(quantity)) {
+      throw new Error(
+        `Only ${available.toFixed(4)} in that godown and negative stock is blocked.`,
+      );
+    }
+    const value = money(rate.times(quantity));
+    const key = `transfer:${randomUUID()}`;
+    await insertMovement(tx, scope.companyId, {
+      stockItemId: input.stockItemId,
+      godownId: input.fromGodownId,
+      direction: "out",
+      kind: "transfer",
+      quantity: input.quantity,
+      rate: rate.toFixed(4),
+      value,
+      occurredOn: input.date,
+      voucherId: null,
+      idempotencyKey: `${key}:out`,
+    });
+    await insertMovement(tx, scope.companyId, {
+      stockItemId: input.stockItemId,
+      godownId: input.toGodownId,
+      direction: "in",
+      kind: "transfer",
+      quantity: input.quantity,
+      rate: rate.toFixed(4),
+      value,
+      occurredOn: input.date,
+      voucherId: null,
+      idempotencyKey: `${key}:in`,
+    });
+    return { movedValue: value };
+  });
+}
+
+/**
+ * "Count stock": the difference between the counted quantity and the booked
+ * quantity is posted as a movement, and the value of that difference moves
+ * between stock-in-hand and the stock-differences account.
+ */
+export async function postStockCount(
+  scope: ReportScope,
+  input: {
+    stockItemId: string;
+    godownId: string | null;
+    countedQuantity: Quantity;
+    date: IsoDate;
+    itemLabel: string;
+  },
+): Promise<{ booked: Quantity; difference: Quantity; postedValue: Money }> {
+  const counted = new Decimal(input.countedQuantity);
+  return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    const level = await levelAtInTx(
+      tx,
+      scope.companyId,
+      input.stockItemId,
+      input.godownId,
+      input.date,
+    );
+    const difference = counted.minus(level.quantity);
+    if (difference.isZero()) {
+      return {
+        booked: level.quantity.toFixed(4) as Quantity,
+        difference: "0.0000" as Quantity,
+        postedValue: "0.00" as Money,
+      };
+    }
+    const config = await provision(tx, scope);
+    const rate = level.quantity.gt(0)
+      ? level.value.div(level.quantity)
+      : new Decimal(0);
+    const value = money(rate.times(difference.abs()));
+    const key = `count:${input.stockItemId}:${input.godownId ?? "primary"}:${input.date}`;
+    await insertMovement(tx, scope.companyId, {
+      stockItemId: input.stockItemId,
+      godownId: input.godownId,
+      direction: difference.gt(0) ? "in" : "out",
+      kind: "count",
+      quantity: difference.abs().toFixed(4) as Quantity,
+      rate: rate.toFixed(4),
+      value,
+      occurredOn: input.date,
+      voucherId: null,
+      idempotencyKey: key,
+    });
+    if (difference.gt(0)) {
+      await postStockJournal(
+        tx,
+        scope,
+        input.date,
+        config.stockAccountId,
+        config.differenceAccountId,
+        value,
+        `Stock found on count — ${input.itemLabel}`,
+      );
+    } else {
+      await postStockJournal(
+        tx,
+        scope,
+        input.date,
+        config.differenceAccountId,
+        config.stockAccountId,
+        value,
+        `Stock short on count — ${input.itemLabel}`,
+      );
+    }
+    return {
+      booked: level.quantity.toFixed(4) as Quantity,
+      difference: difference.toFixed(4) as Quantity,
+      postedValue: value,
+    };
+  });
+}
+
+/**
+ * The contract implementation. Movements recorded from outside the entry
+ * posting open their own tenant transaction; the entry path calls
+ * `recordStockMovementInTx` so it shares the voucher's transaction.
+ */
+export function createStockEngine(): StockEngine {
+  const valuation = createStockValuation();
+  return {
+    async recordMovement(movement) {
+      const scope: ReportScope = {
+        companyId: movement.companyId,
+        userId: "stock-engine",
+        period: { key: "custom", from: movement.date, to: movement.date },
+      };
+      await withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
+        recordStockMovementInTx(tx, scope, movement),
+      );
+    },
+    async getLevels(query) {
+      return valuation.getLevels(
+        {
+          companyId: query.companyId,
+          userId: "stock-engine",
+          period: {
+            key: "custom",
+            from: (query.asOf ?? "1900-01-01") as IsoDate,
+            to: (query.asOf ?? "1900-01-01") as IsoDate,
+          },
+        },
+        {
+          asOf: query.asOf,
+          stockItemIds: query.stockItemIds,
+          godownId: query.godownId,
+          splitByGodown: query.godownId !== undefined,
+        },
+      );
+    },
+  };
+}
+
+export { provision as ensureStockAccounts };

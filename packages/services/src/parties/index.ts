@@ -1,0 +1,514 @@
+import { sql } from "drizzle-orm";
+import Decimal from "decimal.js";
+import { createDb, createSql, withTenantTx } from "@indisoftpro/db";
+import { validateGstin } from "@indisoftpro/tax";
+import type {
+  AgeingBucket,
+  IsoDate,
+  Money,
+  OutstandingRow,
+  ReportScope,
+} from "@indisoftpro/contracts";
+import { createReportQueries } from "../report-queries";
+
+const pgClient = createSql();
+const reports = createReportQueries();
+
+type Tx = ReturnType<typeof createDb>;
+
+export type PartySide = "debtor" | "creditor";
+
+const BUCKETS: AgeingBucket[] = [
+  "current",
+  "days_1_30",
+  "days_31_60",
+  "days_61_90",
+  "over_90",
+];
+
+const EMPTY_BUCKETS: Record<AgeingBucket, Money> = {
+  current: "0.00",
+  days_1_30: "0.00",
+  days_31_60: "0.00",
+  days_61_90: "0.00",
+  over_90: "0.00",
+};
+
+export type PartyRow = {
+  accountId: string;
+  name: string;
+  side: PartySide;
+  gstin: string | null;
+  stateCode: string | null;
+  email: string | null;
+  phone: string | null;
+  address: string | null;
+  contactPerson: string | null;
+  bankName: string | null;
+  bankAccountNumber: string | null;
+  bankIfsc: string | null;
+  creditLimit: Money | null;
+  creditPeriodDays: number | null;
+  notes: string | null;
+  /** What is still owed (debtor) or owing (creditor) at the query date. */
+  outstanding: Money;
+  overdue: Money;
+  buckets: Record<AgeingBucket, Money>;
+  openBillCount: number;
+  lastEntryDate: IsoDate | null;
+}
+
+export interface PartyProfile {
+  party: PartyRow | null;
+  /** Documents and money movements through this ledger, newest first. */
+  entries: Array<{
+    voucherId: string;
+    voucherNumber: string;
+    voucherType: string;
+    date: IsoDate;
+    narration: string | null;
+    debit: Money;
+    credit: Money;
+    balance: Money;
+    balanceType: "Dr" | "Cr";
+  }>;
+  /** Total still owed on this side of the books. */
+  balanceCleared: boolean;
+}
+
+export interface PartyInput {
+  name?: string;
+  gstin?: string | null;
+  stateCode?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  address?: string | null;
+  contactPerson?: string | null;
+  bankName?: string | null;
+  bankAccountNumber?: string | null;
+  bankIfsc?: string | null;
+  bankBranch?: string | null;
+  creditLimit?: string | null;
+  creditPeriodDays?: number | null;
+  notes?: string | null;
+}
+
+export type ReminderDraft = {
+  id: string;
+  partyAccountId: string;
+  partyName: string;
+  channel: "whatsapp" | "email" | "sms";
+  subject: string | null;
+  body: string;
+  amountDue: Money | null;
+  createdAt: string;
+}
+
+type PartySqlRow = {
+  id: string;
+  name: string;
+  party_type: string | null;
+  gstin: string | null;
+  state_code: string | null;
+  email: string | null;
+  phone: string | null;
+  address: string | null;
+  contact_person: string | null;
+  bank_name: string | null;
+  bank_account_number: string | null;
+  bank_ifsc: string | null;
+  credit_limit: string | null;
+  credit_period_days: number | null;
+  description: string | null;
+}
+
+/** Reads a row back from `RETURNING` without leaving an unchecked index. */
+function one<T>(rows: T[], what: string): T {
+  const row = rows[0];
+  if (!row) throw new Error(`${what} could not be saved.`);
+  return row;
+}
+
+async function audit(
+  tx: Tx,
+  scope: ReportScope,
+  entry: {
+    action: "create" | "update" | "delete" | "inactivate";
+    entityId: string;
+    changes: Record<string, unknown>;
+    entityType?: string;
+  },
+): Promise<void> {
+  await tx.execute(sql`
+    INSERT INTO audit_log (company_id, user_id, action, entity_type, entity_id, changes)
+    VALUES (${scope.companyId}::uuid, ${scope.userId}, ${entry.action},
+            ${entry.entityType ?? "party"}, ${entry.entityId},
+            ${JSON.stringify(entry.changes)}::jsonb)
+  `);
+}
+
+/**
+ * Party master data lives on the ledger itself (`account.is_party`), which is
+ * what the vouchers and the ageing reports already key on. The richer `party*`
+ * tables stay unused rather than becoming a second copy of the same facts.
+ */
+export interface PartyService {
+  listParties(
+    scope: ReportScope,
+    options?: { side?: PartySide; search?: string; asOf?: IsoDate },
+  ): Promise<PartyRow[]>;
+  getParty(
+    scope: ReportScope,
+    accountId: string,
+    options?: { asOf?: IsoDate },
+  ): Promise<PartyProfile>;
+  updateParty(
+    scope: ReportScope,
+    accountId: string,
+    input: PartyInput,
+  ): Promise<PartyRow>;
+  /** Never sends anything: the reminder is a draft the owner has to approve. */
+  createReminderDraft(
+    scope: ReportScope,
+    input: {
+      partyAccountId: string;
+      channel: ReminderDraft["channel"];
+      subject?: string | null;
+      body: string;
+    },
+  ): Promise<ReminderDraft>;
+  listReminderDrafts(
+    scope: ReportScope,
+    accountId?: string,
+  ): Promise<ReminderDraft[]>;
+  mergeParties(
+    scope: ReportScope,
+    input: { keepAccountId: string; mergeAccountId: string },
+  ): Promise<{ movedBills: number }>;
+}
+
+export function createPartyService(): PartyService {
+  async function profiles(
+    scope: ReportScope,
+    options?: { side?: PartySide; search?: string },
+  ): Promise<PartySqlRow[]> {
+    return withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
+      tx.execute<PartySqlRow>(sql`
+        SELECT a.id, a.name, a.party_type, a.gstin, a.state_code, a.email,
+               a.phone, a.address, a.contact_person, a.bank_name,
+               a.bank_account_number, a.bank_ifsc, a.credit_limit::text,
+               a.credit_period_days, a.description
+        FROM account a
+        WHERE a.company_id = ${scope.companyId}::uuid
+          AND a.is_party
+          AND a.party_type IS NOT NULL
+          ${options?.side ? sql`AND a.party_type = ${options.side}` : sql``}
+          ${
+            options?.search
+              ? sql`AND LOWER(a.name) LIKE ${`%${options.search.toLowerCase()}%`}`
+              : sql``
+          }
+        ORDER BY a.name
+      `),
+    );
+  }
+
+  async function outstandingBy(
+    scope: ReportScope,
+    asOf: IsoDate,
+  ): Promise<Map<string, OutstandingRow>> {
+    const map = new Map<string, OutstandingRow>();
+    const [receivable, payable] = await Promise.all([
+      reports.getReceivables(scope, asOf),
+      reports.getPayables(scope, asOf),
+    ]);
+    for (const report of [receivable, payable]) {
+      for (const row of report.rows) map.set(row.accountId, row);
+    }
+    return map;
+  }
+
+  function toPartyRow(row: PartySqlRow, seen: OutstandingRow | undefined): PartyRow {
+    return {
+      accountId: row.id,
+      name: row.name,
+      side: row.party_type === "creditor" ? "creditor" : "debtor",
+      gstin: row.gstin,
+      stateCode: row.state_code,
+      email: row.email,
+      phone: row.phone,
+      address: row.address,
+      contactPerson: row.contact_person,
+      bankName: row.bank_name,
+      bankAccountNumber: row.bank_account_number,
+      bankIfsc: row.bank_ifsc,
+      creditLimit: (row.credit_limit as Money | null) ?? null,
+      creditPeriodDays: row.credit_period_days,
+      notes: row.description,
+      outstanding: seen?.totalDue ?? ("0.00" as Money),
+      overdue: seen?.overdue ?? ("0.00" as Money),
+      buckets: seen ? seen.buckets : { ...EMPTY_BUCKETS },
+      openBillCount: seen?.openBillCount ?? 0,
+      lastEntryDate: seen?.lastEntryDate ?? null,
+    };
+  }
+
+  return {
+    async listParties(scope, options) {
+      const asOf = options?.asOf ?? scope.period.to;
+      const rows = await profiles(scope, options);
+      const owed = await outstandingBy(scope, asOf);
+      return rows.map((row) => toPartyRow(row, owed.get(row.id)));
+    },
+
+    async getParty(scope, accountId, options) {
+      const asOf = options?.asOf ?? scope.period.to;
+      const [rows, owed, ledger] = await Promise.all([
+        profiles(scope),
+        outstandingBy(scope, asOf),
+        reports.getLedger(
+          { ...scope, period: { ...scope.period, to: asOf } },
+          accountId,
+        ),
+      ]);
+      const row = rows.find((r) => r.id === accountId);
+      const party: PartyRow | null = row
+        ? toPartyRow(row, owed.get(accountId))
+        : null;
+      return {
+        party,
+        entries: ledger.rows
+          .map((line) => ({
+            voucherId: line.voucherId,
+            voucherNumber: line.voucherNumber,
+            voucherType: line.voucherType,
+            date: line.date,
+            narration: line.narration,
+            debit: line.debit,
+            credit: line.credit,
+            balance: line.balance,
+            balanceType: line.balanceType,
+          }))
+          .reverse(),
+        balanceCleared: new Decimal(ledger.closingBalance).isZero(),
+      };
+    },
+
+    async updateParty(scope, accountId, input) {
+      const current = await profiles(scope);
+      const row = current.find((r) => r.id === accountId);
+      if (!row) throw new Error("This party no longer exists.");
+      if (input.gstin) {
+        const check = validateGstin(input.gstin);
+        if (!check.valid) {
+          throw new Error(check.reason ?? "This GSTIN is not valid.");
+        }
+      }
+      const name = input.name?.trim() || row.name;
+      const creditLimit = input.creditLimit
+        ? new Decimal(input.creditLimit).toFixed(2)
+        : null;
+      if (creditLimit && new Decimal(creditLimit).lt(0)) {
+        throw new Error("A credit limit cannot be negative.");
+      }
+      await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+        await tx.execute(sql`
+          UPDATE account SET
+            name = ${name},
+            gstin = ${input.gstin?.toUpperCase() ?? null},
+            state_code = ${input.stateCode ?? row.state_code},
+            email = ${input.email ?? row.email},
+            phone = ${input.phone ?? row.phone},
+            address = ${input.address ?? row.address},
+            contact_person = ${input.contactPerson ?? row.contact_person},
+            bank_name = ${input.bankName ?? row.bank_name},
+            bank_account_number = ${input.bankAccountNumber ?? row.bank_account_number},
+            bank_ifsc = ${input.bankIfsc ?? row.bank_ifsc},
+            credit_limit = ${
+              input.creditLimit === undefined
+                ? sql`credit_limit`
+                : creditLimit
+                  ? sql`${creditLimit}::numeric`
+                  : sql`NULL`
+            },
+            credit_period_days = ${
+              input.creditPeriodDays === undefined
+                ? sql`credit_period_days`
+                : sql`${input.creditPeriodDays}`
+            },
+            description = ${input.notes ?? row.description},
+            updated_at = NOW()
+          WHERE company_id = ${scope.companyId}::uuid AND id = ${accountId}::uuid
+        `);
+        await audit(tx, scope, {
+          action: "update",
+          entityId: accountId,
+          changes: { before: { name: row.name }, after: { name } },
+        });
+      });
+      const parties = await this.listParties(scope);
+      const saved = parties.find((p) => p.accountId === accountId);
+      if (!saved) throw new Error("The party could not be read back.");
+      return saved;
+    },
+
+    async createReminderDraft(scope, input) {
+      const body = input.body.trim();
+      if (!body) throw new Error("Write the reminder first.");
+      const parties = await this.listParties(scope);
+      const party = parties.find((p) => p.accountId === input.partyAccountId);
+      if (!party) throw new Error("Choose the party to remind.");
+      const row = await withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          const created = await tx.execute<{
+            id: string;
+            created_at: string;
+          }>(sql`
+            INSERT INTO message_draft (company_id, party_account_id, channel,
+                                       subject, body, amount_due, created_by)
+            VALUES (${scope.companyId}::uuid, ${input.partyAccountId}::uuid,
+                    ${input.channel}, ${input.subject ?? null}, ${body},
+                    ${party.outstanding}::numeric, ${scope.userId})
+            RETURNING id, created_at::text
+          `);
+          await audit(tx, scope, {
+            action: "create",
+            entityId: one(created, "The reminder").id,
+            entityType: "message_draft",
+            changes: { after: { party: party.name, channel: input.channel } },
+          });
+          return {
+            id: one(created, "The reminder").id,
+            createdAt: one(created, "The reminder").created_at,
+          };
+        },
+      );
+      return {
+        id: row.id,
+        partyAccountId: party.accountId,
+        partyName: party.name,
+        channel: input.channel,
+        subject: input.subject ?? null,
+        body,
+        amountDue: party.outstanding,
+        createdAt: row.createdAt,
+      };
+    },
+
+    async listReminderDrafts(scope, accountId) {
+      return withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
+        tx.execute<ReminderDraft>(sql`
+          SELECT d.id, d.party_account_id AS "partyAccountId", a.name AS "partyName",
+                 d.channel, d.subject, d.body, d.amount_due::text AS "amountDue",
+                 d.created_at::text AS "createdAt"
+          FROM message_draft d
+            JOIN account a ON a.id = d.party_account_id
+          WHERE d.company_id = ${scope.companyId}::uuid
+            ${accountId ? sql`AND d.party_account_id = ${accountId}::uuid` : sql``}
+          ORDER BY d.created_at DESC
+        `),
+      );
+    },
+
+    async mergeParties(scope, input) {
+      const { keepAccountId, mergeAccountId } = input;
+      if (keepAccountId === mergeAccountId) {
+        throw new Error("Pick two different parties to merge.");
+      }
+      const side = await withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        (tx) =>
+          tx.execute<{
+            keep_id: string;
+            merge_id: string;
+            keep_type: string | null;
+            merge_type: string | null;
+            posted: number;
+          }>(sql`
+            SELECT keep.id AS keep_id, dup.id AS merge_id,
+                   keep.party_type AS keep_type, dup.party_type AS merge_type,
+                   (SELECT COUNT(*) FROM voucher_line vl
+                     WHERE vl.company_id = dup.company_id
+                       AND vl.account_id = dup.id)::int AS posted
+            FROM account keep, account dup
+            WHERE keep.company_id = ${scope.companyId}::uuid
+              AND dup.company_id = ${scope.companyId}::uuid
+              AND keep.id = ${keepAccountId}::uuid
+              AND dup.id = ${mergeAccountId}::uuid
+              AND keep.is_party AND dup.is_party
+          `),
+      );
+      const found = side[0];
+      if (!found) throw new Error("Both parties must exist in this company.");
+      if (found.keep_type !== found.merge_type) {
+        throw new Error(
+          "A customer and a supplier cannot be merged into one ledger.",
+        );
+      }
+      if ((found.posted ?? 0) > 0) {
+        throw new Error(
+          "This party already has entries, so merging would rewrite the books. Reverse or re-point them first.",
+        );
+      }
+      const moved = await withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          const bills = await tx.execute<{ id: string }>(sql`
+            UPDATE account_opening_bill
+            SET account_id = ${keepAccountId}::uuid
+            WHERE company_id = ${scope.companyId}::uuid
+              AND account_id = ${mergeAccountId}::uuid
+            RETURNING id
+          `);
+          /** Keep whatever the survivor is missing instead of overwriting it. */
+          await tx.execute(sql`
+            UPDATE account keep
+            SET gstin = COALESCE(keep.gstin, dup.gstin),
+                state_code = COALESCE(keep.state_code, dup.state_code),
+                email = COALESCE(keep.email, dup.email),
+                phone = COALESCE(keep.phone, dup.phone),
+                address = COALESCE(keep.address, dup.address),
+                contact_person = COALESCE(keep.contact_person, dup.contact_person),
+                bank_name = COALESCE(keep.bank_name, dup.bank_name),
+                bank_account_number = COALESCE(keep.bank_account_number, dup.bank_account_number),
+                bank_ifsc = COALESCE(keep.bank_ifsc, dup.bank_ifsc),
+                credit_limit = COALESCE(keep.credit_limit, dup.credit_limit),
+                credit_period_days = COALESCE(keep.credit_period_days, dup.credit_period_days),
+                description = COALESCE(keep.description, dup.description),
+                updated_at = NOW()
+            FROM account dup
+            WHERE keep.id = ${keepAccountId}::uuid AND dup.id = ${mergeAccountId}::uuid
+              AND keep.company_id = ${scope.companyId}::uuid
+              AND dup.company_id = ${scope.companyId}::uuid
+          `);
+          await tx.execute(sql`
+            DELETE FROM account WHERE company_id = ${scope.companyId}::uuid
+              AND id = ${mergeAccountId}::uuid
+          `);
+          await audit(tx, scope, {
+            action: "update",
+            entityId: keepAccountId,
+            changes: { mergedInto: keepAccountId, removed: mergeAccountId },
+          });
+          return bills.length;
+        },
+      );
+      return { movedBills: moved };
+    },
+  };
+}
+
+export { BUCKETS as PARTY_BUCKETS };
+
+/**
+ * The one GSTIN module (CAS-001), re-exported so a screen validates through the
+ * same code the save uses instead of depending on the tax package directly.
+ */
+export { validateGstin } from "@indisoftpro/tax";

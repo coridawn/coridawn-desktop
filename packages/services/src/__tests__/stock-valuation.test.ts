@@ -1,0 +1,226 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import Decimal from "decimal.js";
+import type { Period, ReportScope, StockLevel } from "@indisoftpro/contracts";
+import {
+  createSql,
+  seedCompanyMasters,
+  withTenantTx,
+} from "@indisoftpro/db";
+import { ENTRY_FLOWS, type EntryFlow } from "../transactions/flows";
+import {
+  createTransactionService,
+  type FlowSubmission,
+} from "../transactions/index";
+import { transferStock } from "../stock/postings";
+import { createStockMasters } from "../stock/masters";
+import { createStockValuation } from "../stock/valuation";
+
+const client = createSql();
+const masters = createStockMasters();
+const valuation = createStockValuation();
+const service = createTransactionService();
+const userId = "stock_tester";
+const stamp = Date.now();
+
+const period: Period = { key: "custom", from: "2026-04-01", to: "2026-04-30" };
+const AS_OF = "2026-04-30";
+
+let scope: ReportScope;
+let boltId = "";
+let unitId = "";
+let mainId = "";
+let depotId = "";
+let id: Record<string, string> = {};
+
+function flowOf(name: string): EntryFlow {
+  const flow = ENTRY_FLOWS.find((f) => f.id === name);
+  if (!flow) throw new Error(`Unknown flow ${name}`);
+  return flow;
+}
+
+function submit(
+  flowName: string,
+  over: Partial<FlowSubmission> = {},
+): FlowSubmission {
+  const flow = flowOf(flowName);
+  return {
+    flow,
+    partyAccountId:
+      flow.party === "supplier" ? id["Zenith Suppliers"] : id["Acme Corp"],
+    cashAccountId: id["Cash"],
+    toAccountId: id["Cash"],
+    date: "2026-04-10",
+    narration: null,
+    reference: "",
+    dueDate: null,
+    creditPeriodDays: null,
+    items: [],
+    journal: [],
+    amount: "0.00",
+    allocations: [],
+    stock: [],
+    ...over,
+  };
+}
+
+/** A stock row on an entry: value is quantity × rate within the paisa. */
+function stockRow(
+  quantity: string,
+  rate: string,
+  direction: "in" | "out",
+  godownId: string = mainId,
+) {
+  return {
+    stockItemId: boltId,
+    stockItemName: "Steel Bolt",
+    godownId,
+    godownName: godownId === depotId ? "Depot Godown" : "Main Godown",
+    quantity,
+    unitSymbol: "Nos",
+    rate,
+    amount: new Decimal(quantity).times(rate).toFixed(2),
+    direction,
+  };
+}
+
+async function level(godownId?: string): Promise<StockLevel> {
+  const rows = await valuation.getLevels(scope, {
+    asOf: AS_OF,
+    stockItemIds: [boltId],
+    godownId,
+  });
+  const row = rows[0];
+  if (!row) throw new Error("The test item has no stock level.");
+  return row;
+}
+
+function shape(row: StockLevel): string[] {
+  return [row.quantity, row.value, row.valuationRate];
+}
+
+beforeAll(async () => {
+  const created = (await client`
+    INSERT INTO company (legal_name, owner_user_id, books_begin_date, created_at, updated_at)
+    VALUES (${`Stock Valuation Traders ${stamp}`}, ${userId}, '2026-04-01', NOW(), NOW())
+    RETURNING id`) as { id: string }[];
+  const companyId = created[0]!.id;
+  scope = { companyId, userId, period };
+  await withTenantTx(client, companyId, userId, (tx) =>
+    seedCompanyMasters({ tx, companyId }),
+  );
+
+  unitId = (
+    await masters.createUnit(scope, {
+      name: "Numbers",
+      symbol: "Nos",
+      isSimple: true,
+    })
+  ).id;
+  mainId = (await masters.createGodown(scope, { name: "Main Godown" })).id;
+  depotId = (await masters.createGodown(scope, { name: "Depot Godown" })).id;
+
+  await service.createParty(scope, { name: "Acme Corp", partyType: "debtor" });
+  await service.createParty(scope, {
+    name: "Zenith Suppliers",
+    partyType: "creditor",
+  });
+  const accounts = await service.listAccounts(scope);
+  id = Object.fromEntries(accounts.map((a) => [a.name, a.id]));
+});
+
+describe("weighted-average valuation", () => {
+  it("values opening stock at quantity times rate", async () => {
+    const item = await masters.createItem(scope, {
+      name: "Steel Bolt",
+      unitId,
+      godownId: mainId,
+      openingQuantity: "100",
+      openingRate: "45.50",
+      openingDate: "2026-04-01",
+    });
+    boltId = item.id;
+
+    expect(shape(await level())).toEqual(["100.0000", "4550.00", "45.50"]);
+  });
+
+  it("averages a second purchase lot into the rate", async () => {
+    await service.postFlow(
+      scope,
+      submit("purchase", {
+        reference: "PB-1",
+        items: [
+          {
+            key: "l1",
+            accountId: id["Purchase Account"],
+            description: "Steel Bolt",
+            quantity: "100",
+            rate: "55.00",
+            discount: "0.00",
+            stockItemId: boltId,
+            taxRateId: null,
+          },
+        ],
+        stock: [stockRow("100", "55.00", "in")],
+      }),
+    );
+
+    expect(shape(await level())).toEqual(["200.0000", "10050.00", "50.25"]);
+  });
+
+  it("issues stock at the weighted-average cost", async () => {
+    await service.postFlow(
+      scope,
+      submit("sale", {
+        reference: "SV-1",
+        items: [
+          {
+            key: "l1",
+            accountId: id["Sales Account"],
+            description: "Steel Bolt",
+            quantity: "50",
+            rate: "120.00",
+            discount: "0.00",
+            stockItemId: boltId,
+            taxRateId: null,
+          },
+        ],
+        stock: [stockRow("50", "50.25", "out")],
+      }),
+    );
+
+    expect(shape(await level())).toEqual(["150.0000", "7537.50", "50.25"]);
+  });
+
+  it("moves stock between godowns without changing its value", async () => {
+    const before = await level();
+
+    await transferStock(scope, {
+      stockItemId: boltId,
+      fromGodownId: mainId,
+      toGodownId: depotId,
+      quantity: "50",
+      date: "2026-04-20",
+      itemLabel: "Steel Bolt",
+    });
+
+    const rows = await valuation.getLevels(scope, {
+      asOf: AS_OF,
+      stockItemIds: [boltId],
+      splitByGodown: true,
+    });
+    const byGodown = Object.fromEntries(rows.map((r) => [r.godownId, r]));
+    expect(byGodown[mainId]?.quantity).toBe("100.0000");
+    expect(byGodown[depotId]?.value).toBe("2512.50");
+    const total = rows.reduce((sum, r) => sum.plus(r.value), new Decimal(0));
+    expect(total.toFixed(2)).toBe(before.value);
+  });
+
+  it("keeps stock value equal to the inventory ledger balance", async () => {
+    const report = await valuation.reconcile(scope, { asOf: AS_OF });
+
+    expect(report.stockValue).toBe("7537.50");
+    expect(report.ledgerBalance).toBe("7537.50");
+    expect(report.difference).toBe("0.00");
+    expect(report.isBalanced).toBe(true);
+  });
+});
