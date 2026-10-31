@@ -201,11 +201,28 @@ test.describe("auth, accounts, and sessions", () => {
       expect(
         (await parties.getParty(foreignScope, party.accountId)).party,
       ).toBeNull();
+      await expect(
+        parties.updateParty(foreignScope, party.accountId, {
+          name: "Foreign party overwrite",
+        }),
+      ).rejects.toThrow("This party no longer exists.");
       expect(await items.getItem(scope, item.itemId)).toMatchObject({
         id: item.itemId,
         name: privateItemName,
       });
       expect(await items.getItem(foreignScope, item.itemId)).toBeNull();
+      await expect(
+        items.updateItem(foreignScope, item.itemId, {
+          name: "Foreign item overwrite",
+        }),
+      ).rejects.toThrow("This item no longer exists.");
+      expect((await parties.getParty(scope, party.accountId)).party?.name).toBe(
+        privatePartyName,
+      );
+      expect(await items.getItem(scope, item.itemId)).toMatchObject({
+        id: item.itemId,
+        name: privateItemName,
+      });
       expect(await reportStore.share(foreignScope, report.id)).toBeNull();
       const share = await reportStore.share(scope, report.id);
       expect(share).not.toBeNull();

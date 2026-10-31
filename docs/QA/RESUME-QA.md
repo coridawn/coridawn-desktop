@@ -132,13 +132,15 @@ Do not proceed to Phase 3.2 until the 3.1 acceptance criteria in
   detail URLs return 404 without private names; foreign chat/report store lookups are empty.
   BUG-025 fixes voucher's streamed HTTP 200 by moving the loading fallback behind the tenant
   check while keeping page-local list/detail skeletons.
-- Party and item service read methods return owner records only for the owner scope; the foreign
-  voucher list also omits its private narration. The app currently exposes no JSON record-read
-  routes for parties, items, vouchers, or chats.
+- Party and item service read methods return owner records only for the owner scope; foreign
+  update calls are rejected without changing owner data. The foreign voucher list also omits its
+  private narration. The app currently exposes no JSON record-read routes for parties, items,
+  vouchers, or chats.
 - A foreign report share attempt returns no token; a valid owner-created link works as a
   read-only public report, and an invalid token returns 404.
 - All four tests pass in Chromium; screenshots and command output are recorded in
   [`auth-session-test.txt`](./evidence/phase-3-1/auth-session-test.txt).
 - Still unverified: direct JSON API IDOR attempts and server-action invocation checks
-  independent of the tested pages. The area is not complete until these checks are covered or
-  explicitly blocked.
+  independent of the tested pages. No JSON read endpoints exist for these records; direct
+  server-action protocol probes remain outstanding. The area is not complete until these checks
+  are covered or explicitly blocked.

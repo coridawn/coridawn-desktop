@@ -6,7 +6,7 @@ Build result: 1/1 stage passed (61.0s), both QA app builds.
 Browser command:
 pnpm --filter @indisoftpro/app test:e2e -- e2e/qa/auth-session.spec.ts
 
-Browser result: 4 passed (34.1s), Chromium, one worker.
+Browser result: 4 passed (33.9s), Chromium, one worker.
 The QA run also logged the expected missing Google OAuth configuration warning and the
 known Better Auth cookie-cache schema warning (BUG-016).
 
@@ -24,8 +24,9 @@ Passing browser assertions:
 - A user cannot switch to another user's company; both memberships APIs omit the foreign company.
 - Foreign party, item, voucher, AI chat, and saved-report URLs return 404 without their private data.
 - Foreign-scope AI chat and saved-report store lookups return no record.
-- Party and item service reads return owner records only under the owner scope; a foreign
-  voucher list omits the private narration.
+- Party and item service reads return owner records only under the owner scope; foreign update
+  calls are rejected and owner data remains unchanged. A foreign voucher list omits the private
+  narration.
 - A foreign report cannot be shared; a valid owner-created share token opens the read-only public
   report, while an invalid token returns 404.
 - The owner can still open their AI chat, saved report, draft voucher, and dashboard.
@@ -46,6 +47,6 @@ Screenshots:
 - cross-user-report-denied.png
 - public-shared-report.png
 
-NOT RUN: direct JSON API IDOR attempts and server-action invocation checks independent of the
+NOT RUN: direct JSON API IDOR attempts and server-action protocol invocation independent of the
 tested pages. The app currently exposes no JSON record-read routes for parties, items, vouchers,
 or chats.
