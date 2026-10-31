@@ -178,3 +178,11 @@ see `docs/NOTES.md`. The demo company is already seeded; `pnpm seed:demo` is ide
 - Typecheck app/services/ai clean; app lint clean; smoke 5/5 and route crawl PASS on ports 3200/3231.
 - Open: hosted model is consent-gated and off; the per-company daily cap is stored but not enforced yet.
 - Hermes: `ai_tool_call.output` holds decimal strings in JSON, never numeric columns.
+
+## Phase 5 — Lane E (GST + e-invoice) — done 2026-10-31
+- TaxEngine in packages/tax; rates only from tax_rate, intra/inter, cess, inclusive/exclusive, discounts, round-off, RCM flag.
+- GST summary + /gst, /gst/rates, /gst/settings, /gst/e-invoices, CSV/Excel export from /gst/export.
+- Mock e-invoice (deterministic IRN/ack/QR, MOCK badge, cancel reason, bulk retry) and mock e-way bill.
+- Verified: services typecheck+lint, tax typecheck+lint, app typecheck+lint, both production builds, 42 phase tests, smoke (5) and route crawl pass.
+- Bug fix after marker: packages/db seeds Input/Output Cess + migration 202610311800 backfill (announced here as required).
+- Open: PDF IRN+QR (browser print only), NIC providers disabled/UNRESOLVED, statutory thresholds manual/UNRESOLVED, e-invoice cancel window not enforced.
