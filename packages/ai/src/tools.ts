@@ -2,9 +2,7 @@ import { z } from "zod";
 
 import { TOOL_NAMES, type ToolName, type ToolPlan } from "./types";
 
-const date = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be YYYY-MM-DD");
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be YYYY-MM-DD");
 
 const period = { from: date, to: date };
 
@@ -52,8 +50,12 @@ export const TOOL_INPUTS: Record<ToolName, z.ZodType<object>> = {
     kind: z.enum(["sale", "purchase"]),
     party: z.string().min(1).max(120),
     item: z.string().min(1).max(120).optional(),
-    quantity: z.string().regex(/^\d{1,15}(\.\d{1,4})?$/, "Quantity must be plain digits"),
-    rate: z.string().regex(/^\d{1,15}(\.\d{1,2})?$/, "Rate must be plain digits"),
+    quantity: z
+      .string()
+      .regex(/^\d{1,15}(\.\d{1,4})?$/, "Quantity must be plain digits"),
+    rate: z
+      .string()
+      .regex(/^\d{1,15}(\.\d{1,2})?$/, "Rate must be plain digits"),
     date,
   }),
 };
@@ -88,14 +90,20 @@ export function parsePlan(value: unknown): ParsedPlan | null {
   return null;
 }
 
-function validate(tool: ToolName, input: Record<string, unknown>): ParsedPlan | null {
+function validate(
+  tool: ToolName,
+  input: Record<string, unknown>,
+): ParsedPlan | null {
   const schema = TOOL_INPUTS[tool];
   const parsed = schema.safeParse(input);
   if (!parsed.success) return null;
   return { tool, input: parsed.data as Record<string, unknown> };
 }
 
-export function toolPlan(tool: ToolName, input: Record<string, unknown>): ToolPlan {
+export function toolPlan(
+  tool: ToolName,
+  input: Record<string, unknown>,
+): ToolPlan {
   return { tool, input };
 }
 

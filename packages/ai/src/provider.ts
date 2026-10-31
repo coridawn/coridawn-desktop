@@ -75,9 +75,7 @@ export function hostedProvider(config: HostedConfig): AiProvider {
             method: "POST",
             headers: { "content-type": "application/json" },
             body: JSON.stringify({
-              contents: [
-                { role: "user", parts: [{ text: request.question }] },
-              ],
+              contents: [{ role: "user", parts: [{ text: request.question }] }],
               generationConfig: {
                 responseMimeType: "application/json",
                 temperature: 0,

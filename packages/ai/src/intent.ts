@@ -105,12 +105,18 @@ export function resolvePeriod(text: string, ctx: IntentContext): Period {
     const { from } = quarterWindow(today);
     return { from: iso(from), to: ctx.today, label: "This quarter" };
   }
-  if (/\bthis year\b|\bthis financial year\b|\bthis fy\b|\bcurrent fy\b/.test(q)) {
+  if (
+    /\bthis year\b|\bthis financial year\b|\bthis fy\b|\bcurrent fy\b/.test(q)
+  ) {
     const { from } = fyWindow(today);
     return { from: iso(from), to: ctx.today, label: "This financial year" };
   }
-  if (/\blast year\b|\blast financial year\b|\bprevious fy\b|\blast fy\b/.test(q)) {
-    const { from, to } = fyWindow(shift(new Date(today.getFullYear() - 1, today.getMonth(), 1), 0));
+  if (
+    /\blast year\b|\blast financial year\b|\bprevious fy\b|\blast fy\b/.test(q)
+  ) {
+    const { from, to } = fyWindow(
+      shift(new Date(today.getFullYear() - 1, today.getMonth(), 1), 0),
+    );
     return { from: iso(from), to: iso(to), label: "Last financial year" };
   }
 
@@ -120,10 +126,13 @@ export function resolvePeriod(text: string, ctx: IntentContext): Period {
 
 function asOf(text: string, ctx: IntentContext): string {
   const q = clean(text);
-  const date = q.match(/\b(?:on|as at|as on|as of)\s+(\d{1,2}\/\d{1,2}\/\d{4}|\d{4}-\d{2}-\d{2})/);
+  const date = q.match(
+    /\b(?:on|as at|as on|as of)\s+(\d{1,2}\/\d{1,2}\/\d{4}|\d{4}-\d{2}-\d{2})/,
+  );
   if (date) return isoOrDash(date[1] ?? "") ?? ctx.today;
   if (/\btoday\b/.test(q)) return ctx.today;
-  if (/\byesterday\b/.test(q)) return iso(shift(new Date(`${ctx.today}T00:00:00`), -1));
+  if (/\byesterday\b/.test(q))
+    return iso(shift(new Date(`${ctx.today}T00:00:00`), -1));
   return ctx.today;
 }
 
@@ -143,8 +152,16 @@ function has(q: string, ...words: string[]): boolean {
 function chips(plans: ToolPlan[], period: Period, scope: string): Chip[] {
   const first = plans[0];
   const rows: Chip[] = [
-    { kind: "intent", label: labelFor(first?.tool), value: first?.tool ?? "get_summary" },
-    { kind: "scope", label: scope, value: scope === "All my companies" ? "all" : "company" },
+    {
+      kind: "intent",
+      label: labelFor(first?.tool),
+      value: first?.tool ?? "get_summary",
+    },
+    {
+      kind: "scope",
+      label: scope,
+      value: scope === "All my companies" ? "all" : "company",
+    },
   ];
   if (needsPeriod(first?.tool)) {
     rows.push({
@@ -214,10 +231,15 @@ function limitFor(text: string): number {
   return 5;
 }
 
-function metric(text: string): "sales" | "expenses" | "profit" | "receivables" | "payables" {  const q = clean(text);
-  if (has(q, "expense", "expenses", "spend", "spending", "cost")) return "expenses";
+function metric(
+  text: string,
+): "sales" | "expenses" | "profit" | "receivables" | "payables" {
+  const q = clean(text);
+  if (has(q, "expense", "expenses", "spend", "spending", "cost"))
+    return "expenses";
   if (has(q, "profit", "loss", "margin", "earnings")) return "profit";
-  if (has(q, "owe", "receivable", "customer", "customers")) return "receivables";
+  if (has(q, "owe", "receivable", "customer", "customers"))
+    return "receivables";
   if (has(q, "payable", "supplier", "suppliers", "vendor")) return "payables";
   return "sales";
 }
@@ -237,10 +259,19 @@ export function matchQuestion(
   if (q.length === 0) return null;
   const period = resolvePeriod(question, ctx);
   const plans: ToolPlan[] = [];
-  const scopeLabel = options?.scope === "all" ? "All my companies" : "This company";
+  const scopeLabel =
+    options?.scope === "all" ? "All my companies" : "This company";
 
   if (
-    has(q, "all my companies", "portfolio", "every company", "across companies", "group wise", "group-wise") ||
+    has(
+      q,
+      "all my companies",
+      "portfolio",
+      "every company",
+      "across companies",
+      "group wise",
+      "group-wise",
+    ) ||
     /\bcompanies\b/.test(q)
   ) {
     plans.push({ tool: "portfolio_summary", input: {} });
@@ -254,9 +285,19 @@ export function matchQuestion(
   }
 
   if (
-    has(q, "balance sheet", "own and owe", "net worth", "what do we own", "financial position")
+    has(
+      q,
+      "balance sheet",
+      "own and owe",
+      "net worth",
+      "what do we own",
+      "financial position",
+    )
   ) {
-    plans.push({ tool: "get_balance_sheet", input: { asOf: asOf(question, ctx) } });
+    plans.push({
+      tool: "get_balance_sheet",
+      input: { asOf: asOf(question, ctx) },
+    });
     return { plans, chips: chips(plans, period, scopeLabel) };
   }
 
@@ -286,15 +327,37 @@ export function matchQuestion(
       : has(q, "both", "all overdue")
         ? "both"
         : "owed_to_us";
-    plans.push({ tool: "list_overdue", input: { side, asOf: asOf(question, ctx) } });
+    plans.push({
+      tool: "list_overdue",
+      input: { side, asOf: asOf(question, ctx) },
+    });
     return { plans, chips: chips(plans, period, scopeLabel) };
   }
 
   if (
-    has(q, "owe", "owes", "receivable", "outstanding", "to collect", "to receive", "due to us") ||
-    (has(q, "customer", "customers") && has(q, "balance", "balances", "due", "outstanding"))
+    has(
+      q,
+      "owe",
+      "owes",
+      "receivable",
+      "outstanding",
+      "to collect",
+      "to receive",
+      "due to us",
+    ) ||
+    (has(q, "customer", "customers") &&
+      has(q, "balance", "balances", "due", "outstanding"))
   ) {
-    const ours = has(q, "we owe", "us owe", "payable", "supplier", "suppliers", "vendor", "payments to make");
+    const ours = has(
+      q,
+      "we owe",
+      "us owe",
+      "payable",
+      "supplier",
+      "suppliers",
+      "vendor",
+      "payments to make",
+    );
     plans.push({
       tool: ours ? "get_payables" : "get_receivables",
       input: { ...period, limit: limitFor(question) },
@@ -303,26 +366,62 @@ export function matchQuestion(
   }
 
   if (
-    has(q, "stock", "inventory", "reorder", "godown", "out of stock", "low on") ||
+    has(
+      q,
+      "stock",
+      "inventory",
+      "reorder",
+      "godown",
+      "out of stock",
+      "low on",
+    ) ||
     (has(q, "items", "item") && has(q, "low", "short", "run out", "left"))
   ) {
     if (has(q, "low", "reorder", "run out", "out of stock", "short")) {
       plans.push({ tool: "get_low_stock", input: {} });
     } else {
       const name = captureName(question);
-      plans.push({ tool: "get_stock_levels", input: name ? { item: name } : {} });
+      plans.push({
+        tool: "get_stock_levels",
+        input: name ? { item: name } : {},
+      });
     }
     return { plans, chips: chips(plans, period, scopeLabel) };
   }
 
-  if (has(q, "profit", "loss", "p&l", "income and expenditure", "earning", "margin")) {
-    plans.push({ tool: "get_profit_and_loss", input: { from: period.from, to: period.to } });
+  if (
+    has(
+      q,
+      "profit",
+      "loss",
+      "p&l",
+      "income and expenditure",
+      "earning",
+      "margin",
+    )
+  ) {
+    plans.push({
+      tool: "get_profit_and_loss",
+      input: { from: period.from, to: period.to },
+    });
     return { plans, chips: chips(plans, period, scopeLabel) };
   }
 
-  if (has(q, "statement", "ledger", "account detail", "account details of", "transactions of")) {
+  if (
+    has(
+      q,
+      "statement",
+      "ledger",
+      "account detail",
+      "account details of",
+      "transactions of",
+    )
+  ) {
     const name = captureName(question);
-    plans.push({ tool: "get_ledger", input: name ? { ...period, party: name } : period });
+    plans.push({
+      tool: "get_ledger",
+      input: name ? { ...period, party: name } : period,
+    });
     return { plans, chips: chips(plans, period, scopeLabel) };
   }
 
@@ -335,7 +434,8 @@ export function matchQuestion(
   }
 
   if (has(q, "hsn", "sac", "item code", "rate of item", "price of")) {
-    const name = captureName(question) ?? question.replace(/[^A-Za-z0-9 .-]/g, "").trim();
+    const name =
+      captureName(question) ?? question.replace(/[^A-Za-z0-9 .-]/g, "").trim();
     if (name) {
       plans.push({ tool: "find_item", input: { name } });
       return { plans, chips: chips(plans, period, scopeLabel) };
@@ -343,27 +443,62 @@ export function matchQuestion(
   }
 
   if (has(q, "sales", "sold", "revenue", "turnover", "billing", "invoiced")) {
-    plans.push({ tool: "get_sales", input: { from: period.from, to: period.to } });
+    plans.push({
+      tool: "get_sales",
+      input: { from: period.from, to: period.to },
+    });
     if (has(q, "expense", "profit")) {
       plans.push(
         has(q, "expense")
-          ? { tool: "get_expenses", input: { from: period.from, to: period.to } }
-          : { tool: "get_profit_and_loss", input: { from: period.from, to: period.to } },
+          ? {
+              tool: "get_expenses",
+              input: { from: period.from, to: period.to },
+            }
+          : {
+              tool: "get_profit_and_loss",
+              input: { from: period.from, to: period.to },
+            },
       );
     }
     return { plans, chips: chips(plans, period, scopeLabel) };
   }
 
-  if (has(q, "expense", "expenses", "spend", "spending", "purchase cost", "paid out")) {
-    plans.push({ tool: "get_expenses", input: { from: period.from, to: period.to } });
+  if (
+    has(
+      q,
+      "expense",
+      "expenses",
+      "spend",
+      "spending",
+      "purchase cost",
+      "paid out",
+    )
+  ) {
+    plans.push({
+      tool: "get_expenses",
+      input: { from: period.from, to: period.to },
+    });
     return { plans, chips: chips(plans, period, scopeLabel) };
   }
 
   if (
-    has(q, "summary", "how", "going", "doing", "business", "position", "health", "cash") &&
+    has(
+      q,
+      "summary",
+      "how",
+      "going",
+      "doing",
+      "business",
+      "position",
+      "health",
+      "cash",
+    ) &&
     !has(q, "who", "which", "much do i have")
   ) {
-    plans.push({ tool: "get_summary", input: { from: period.from, to: period.to } });
+    plans.push({
+      tool: "get_summary",
+      input: { from: period.from, to: period.to },
+    });
     return { plans, chips: chips(plans, period, scopeLabel) };
   }
 
@@ -375,7 +510,10 @@ function previousWindow(period: Period): Period {
     (new Date(`${period.to}T00:00:00`).getTime() -
       new Date(`${period.from}T00:00:00`).getTime()) /
     86_400_000;
-  const from = shift(new Date(`${period.from}T00:00:00`), -Math.round(span) - 1);
+  const from = shift(
+    new Date(`${period.from}T00:00:00`),
+    -Math.round(span) - 1,
+  );
   const to = shift(new Date(`${period.from}T00:00:00`), -1);
   return { from: iso(from), to: iso(to), label: "Previous period" };
 }
@@ -386,7 +524,17 @@ function previousWindow(period: Period): Period {
  */
 function draftEntry(text: string, ctx: IntentContext): ToolPlan | null {
   const q = clean(text);
-  if (!has(q, "draft", "prepare", "make an entry", "create a bill", "raise a bill")) return null;
+  if (
+    !has(
+      q,
+      "draft",
+      "prepare",
+      "make an entry",
+      "create a bill",
+      "raise a bill",
+    )
+  )
+    return null;
   const kind = has(q, "purchase", "purchased", "bought") ? "purchase" : "sale";
   const amount = text.match(
     /(\d+(?:\.\d{1,4})?)\s*(?:[A-Za-z]{1,6}\s+)?(?:of\s+)?([A-Za-z][\w-]*(?:\s+[A-Za-z][\w-]*){0,3})?\s*(?:at|@)\s*(\d+(?:\.\d{1,2})?)/,
