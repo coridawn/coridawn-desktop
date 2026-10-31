@@ -1,7 +1,15 @@
 "use client";
 
+import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Card } from "@indisoftpro/ui/components/ui/card";
 import { Input } from "@indisoftpro/ui/components/ui/input";
+import {
+  BarChart3Icon,
+  SearchIcon,
+  StarIcon,
+  TableIcon,
+  TrendingUpIcon,
+} from "@indisoftpro/ui/components/ui/icons";
 import {
   Table,
   TableBody,
@@ -10,16 +18,66 @@ import {
   TableHeader,
   TableRow,
 } from "@indisoftpro/ui/components/ui/table";
-import {
-  BarChart3Icon,
-  SearchIcon,
-  TableIcon,
-  TrendingUpIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { SceneHeader } from "@/components/shell/scene-header";
-import { type ReportDefinition, reportCatalogue } from "@/lib/report-catalogue";
+import {
+  reportCatalogue,
+  reportGroups,
+  type ReportDefinition,
+} from "@/lib/report-catalogue";
+
+const FAVOURITES = "indisoftpro:report-favourites";
+const RECENT = "indisoftpro:report-recent";
+const SYNC = "indisoftpro:local-store";
+const EMPTY: string[] = [];
+
+const cache = new Map<string, { raw: string | null; ids: string[] }>();
+
+/**
+ * Favourites and recently viewed are per person on this device, so they live in
+ * the browser. A stored snapshot keeps useSyncExternalStore honest: the same
+ * array comes back until the raw value changes, and the server snapshot is the
+ * empty list, so nothing hydrates a star the visitor has not earned yet.
+ */
+function readIds(key: string): string[] {
+  const raw = window.localStorage.getItem(key);
+  const hit = cache.get(key);
+  if (hit && hit.raw === raw) return hit.ids;
+  let ids: string[] = [];
+  try {
+    const parsed: unknown = JSON.parse(raw ?? "[]");
+    if (Array.isArray(parsed))
+      ids = parsed.filter((id) => typeof id === "string");
+  } catch {
+    ids = [];
+  }
+  cache.set(key, { raw, ids });
+  return ids;
+}
+
+function writeIds(key: string, ids: string[]) {
+  window.localStorage.setItem(key, JSON.stringify(ids));
+  window.dispatchEvent(new Event(SYNC));
+}
+
+function subscribe(onChange: () => void) {
+  const handler = () => onChange();
+  window.addEventListener("storage", handler);
+  window.addEventListener(SYNC, handler);
+  return () => {
+    window.removeEventListener("storage", handler);
+    window.removeEventListener(SYNC, handler);
+  };
+}
+
+function useStoredIds(key: string): string[] {
+  return useSyncExternalStore(
+    subscribe,
+    () => readIds(key),
+    () => EMPTY,
+  );
+}
 
 const kindIcon = {
   trend: TrendingUpIcon,
@@ -27,9 +85,108 @@ const kindIcon = {
   bar: BarChart3Icon,
 } as const;
 
+function ReportTable({
+  rows,
+  query,
+  favourites,
+  recent,
+  onToggleFavourite,
+  onOpen,
+  emptyLabel,
+}: {
+  rows: ReportDefinition[];
+  query: string;
+  favourites: string[];
+  recent: string[];
+  onToggleFavourite: (id: string) => void;
+  onOpen: (id: string) => void;
+  emptyLabel?: string;
+}) {
+  return (
+    <Card className="py-0">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-px" />
+            <TableHead>Report</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.length === 0 ? (
+            <TableRow>
+              <TableCell
+                className="text-muted-foreground py-6 text-center"
+                colSpan={2}
+              >
+                {emptyLabel ?? `No report matches “${query}”.`}
+              </TableCell>
+            </TableRow>
+          ) : (
+            rows.map((r) => {
+              const Icon = kindIcon[r.kind];
+              const isFavourite = favourites.includes(r.id);
+              return (
+                <TableRow key={r.id}>
+                  <TableCell>
+                    <Button
+                      aria-label={
+                        isFavourite
+                          ? `Remove ${r.name} from favourites`
+                          : `Add ${r.name} to favourites`
+                      }
+                      aria-pressed={isFavourite}
+                      className={
+                        isFavourite ? "text-warning" : "text-muted-foreground"
+                      }
+                      onClick={() => onToggleFavourite(r.id)}
+                      size="icon-xs"
+                      variant="ghost"
+                    >
+                      <StarIcon aria-hidden="true" />
+                    </Button>
+                  </TableCell>
+                  <TableCell className="whitespace-normal">
+                    <div className="flex items-start gap-3">
+                      <Icon
+                        aria-hidden="true"
+                        className="size-5 shrink-0 text-chart-1"
+                      />
+                      <div>
+                        <Link
+                          className="font-semibold hover:underline"
+                          href={`/reports/${r.id}`}
+                          onClick={() => onOpen(r.id)}
+                        >
+                          {r.name}
+                        </Link>
+                        <p className="text-muted-foreground text-xs">
+                          {r.description}
+                          {recent.includes(r.id) && (
+                            <span className="text-muted-foreground/70">
+                              {" "}
+                              · recently viewed
+                            </span>
+                          )}
+                        </p>
+                      </div>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              );
+            })
+          )}
+        </TableBody>
+      </Table>
+    </Card>
+  );
+}
+
 export function ReportsIndex() {
   const [query, setQuery] = useState("");
-  const rows = useMemo(() => {
+  const favourites = useStoredIds(FAVOURITES);
+  const recent = useStoredIds(RECENT);
+
+  const matches = useMemo(() => {
     const needle = query.trim().toLowerCase();
     if (!needle) return reportCatalogue;
     return reportCatalogue.filter(
@@ -38,6 +195,44 @@ export function ReportsIndex() {
         r.description.toLowerCase().includes(needle),
     );
   }, [query]);
+
+  const byId = useMemo(
+    () => new Map(reportCatalogue.map((r) => [r.id, r] as const)),
+    [],
+  );
+
+  const toggleFavourite = (id: string) => {
+    writeIds(
+      FAVOURITES,
+      favourites.includes(id)
+        ? favourites.filter((entry) => entry !== id)
+        : [...favourites, id],
+    );
+  };
+
+  const openReport = (id: string) => {
+    writeIds(
+      RECENT,
+      [id, ...recent.filter((entry) => entry !== id)].slice(0, 5),
+    );
+  };
+
+  const pinned = favourites
+    .map((id) => byId.get(id))
+    .filter((r): r is ReportDefinition => Boolean(r))
+    .filter((r) => matches.some((entry) => entry.id === r.id));
+  const visited = recent
+    .map((id) => byId.get(id))
+    .filter((r): r is ReportDefinition => Boolean(r))
+    .filter((r) => matches.some((entry) => entry.id === r.id));
+
+  const shared = {
+    query,
+    favourites,
+    recent,
+    onToggleFavourite: toggleFavourite,
+    onOpen: openReport,
+  };
 
   return (
     <main className="flex flex-col gap-4 px-5 py-4">
@@ -61,53 +256,37 @@ export function ReportsIndex() {
           value={query}
         />
       </div>
-      <Card className="py-0">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-px" />
-              <TableHead>Report</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  className="text-muted-foreground py-6 text-center"
-                  colSpan={2}
-                >
-                  No report matches “{query}”.
-                </TableCell>
-              </TableRow>
-            ) : (
-              rows.map((r) => {
-                const Icon = kindIcon[r.kind];
-                return (
-                  <TableRow key={r.id}>
-                    <TableCell>
-                      <Icon
-                        aria-hidden="true"
-                        className="size-5 text-chart-1"
-                      />
-                    </TableCell>
-                    <TableCell className="whitespace-normal">
-                      <Link
-                        className="font-semibold hover:underline"
-                        href={`/reports/${r.id}`}
-                      >
-                        {r.name}
-                      </Link>
-                      <p className="text-muted-foreground text-xs">
-                        {r.description}
-                      </p>
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
-        </Table>
-      </Card>
+
+      {pinned.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="px-1 font-medium text-sm">Favourites</h2>
+          <ReportTable
+            rows={pinned}
+            emptyLabel="No favourites yet."
+            {...shared}
+          />
+        </section>
+      )}
+      {visited.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="px-1 font-medium text-sm">Recently viewed</h2>
+          <ReportTable
+            rows={visited}
+            emptyLabel="Nothing viewed yet."
+            {...shared}
+          />
+        </section>
+      )}
+
+      {reportGroups.map((group) => (
+        <section className="flex flex-col gap-2" key={group}>
+          <h2 className="px-1 font-medium text-sm">{group}</h2>
+          <ReportTable
+            rows={matches.filter((r) => r.group === group)}
+            {...shared}
+          />
+        </section>
+      ))}
     </main>
   );
 }

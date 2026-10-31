@@ -1,0 +1,540 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import { Avatar, AvatarImage } from "@indisoftpro/ui/components/ui/avatar";
+import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Card, CardPanel } from "@indisoftpro/ui/components/ui/card";
+import {
+  DownloadIcon,
+  FileTextIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  BarChart3Icon,
+} from "@indisoftpro/ui/components/ui/icons";
+import { Input } from "@indisoftpro/ui/components/ui/input";
+import { Label } from "@indisoftpro/ui/components/ui/label";
+import {
+  Menu,
+  MenuItem,
+  MenuPopup,
+  MenuTrigger,
+} from "@indisoftpro/ui/components/ui/menu";
+import {
+  Select,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
+} from "@indisoftpro/ui/components/ui/select";
+import { Switch } from "@indisoftpro/ui/components/ui/switch";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@indisoftpro/ui/components/ui/table";
+import { EmptyScene } from "@/components/patterns/empty-scene";
+import { InfoBanner } from "@/components/patterns/info-banner";
+import { FilterBar } from "@/components/patterns/filter-bar";
+import { SceneHeader } from "@/components/shell/scene-header";
+import type { PeriodSelection } from "@/lib/dashboard-data";
+import type {
+  Letterhead,
+  ReportCell,
+  ReportGrid,
+  ReportModel,
+  ReportPage,
+} from "@/lib/report-data";
+import { formatDate } from "@indisoftpro/i18n";
+
+const PERIOD_LABELS = {
+  this_month: "This month",
+  last_30_days: "Last 30 days",
+  this_fy: "This financial year",
+  custom: "Custom range",
+} as const;
+
+const DASH = "–";
+
+/** CSV keeps the exact decimal behind a cell, never its grouping. */
+function cellValue(cell: ReportCell): string {
+  const raw = cell.value ?? cell.text;
+  if (raw === DASH) return "";
+  return /[",\n]/.test(raw) ? `"${raw.replaceAll('"', '""')}"` : raw;
+}
+
+function buildCsv(model: ReportModel): string {
+  const lines: string[] = [
+    `${model.name},From ${model.period.from},To ${model.period.to}`,
+    "",
+  ];
+  for (const grid of model.grids) {
+    if (grid.rows.length === 0) continue;
+    lines.push(grid.caption);
+    lines.push(
+      grid.columns
+        .map((column) => cellValue({ text: column.header }))
+        .join(","),
+    );
+    for (const row of grid.rows) {
+      const prefix = row.group ? [cellValue({ text: row.group })] : [];
+      lines.push([...prefix, ...row.cells.map(cellValue)].join(","));
+    }
+    if (grid.footer) lines.push(grid.footer.map(cellValue).join(","));
+    lines.push("");
+  }
+  return lines.join("\n");
+}
+
+function download(model: ReportModel) {
+  const blob = new Blob([buildCsv(model)], {
+    type: "text/csv;charset=utf-8",
+  });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = `${model.csvName}.csv`;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+
+function ExportMenu({ model }: { model: ReportModel }) {
+  return (
+    <Menu>
+      <MenuTrigger
+        render={
+          <Button size="sm" variant="outline">
+            Export
+          </Button>
+        }
+      />
+      <MenuPopup align="end" className="w-56">
+        <MenuItem onClick={() => download(model)}>
+          <DownloadIcon
+            aria-hidden="true"
+            className="size-4 text-muted-foreground"
+          />
+          Download CSV
+        </MenuItem>
+        <MenuItem onClick={() => window.print()}>
+          <FileTextIcon
+            aria-hidden="true"
+            className="size-4 text-muted-foreground"
+          />
+          Print or save as PDF
+        </MenuItem>
+      </MenuPopup>
+    </Menu>
+  );
+}
+
+function LetterheadBlock({
+  letterhead,
+  model,
+}: {
+  letterhead: Letterhead | null;
+  model: ReportModel;
+}) {
+  if (!letterhead) return null;
+  return (
+    <header className="hidden items-center gap-3 border-b pb-3 print:flex">
+      {letterhead.logoSrc && (
+        <Avatar className="size-8 rounded border">
+          <AvatarImage alt="" src={letterhead.logoSrc} />
+        </Avatar>
+      )}
+      <div>
+        <p className="font-semibold">{letterhead.name}</p>
+        {letterhead.address && (
+          <p className="text-muted-foreground text-xs">{letterhead.address}</p>
+        )}
+        {letterhead.gstin && (
+          <p className="text-muted-foreground text-xs">
+            GSTIN {letterhead.gstin}
+          </p>
+        )}
+      </div>
+      <div className="ms-auto text-end">
+        <p className="font-semibold">{model.name}</p>
+        <p className="text-muted-foreground text-xs">
+          {formatDate(model.period.from)} to {formatDate(model.period.to)}
+        </p>
+      </div>
+    </header>
+  );
+}
+
+function cellClass(
+  columns: ReportGrid["columns"],
+  index: number,
+  cell: ReportCell,
+): string {
+  return [
+    columns[index]?.numeric ? "text-end tabular-nums" : undefined,
+    cell.muted ? "text-muted-foreground" : undefined,
+    cell.strong ? "font-medium" : undefined,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+function GridRow({
+  columns,
+  row,
+}: {
+  columns: ReportGrid["columns"];
+  row: ReportGrid["rows"][number];
+}) {
+  return (
+    <TableRow>
+      {row.cells.map((cell, index) => (
+        <TableCell className={cellClass(columns, index, cell)} key={index}>
+          {cell.href ? (
+            <Link className="hover:underline" href={cell.href}>
+              {cell.text}
+            </Link>
+          ) : (
+            cell.text
+          )}
+        </TableCell>
+      ))}
+    </TableRow>
+  );
+}
+
+function GridTable({ grid }: { grid: ReportGrid }) {
+  const groups = useMemo(() => {
+    if (!grid.rows.some((row) => row.group)) return null;
+    const seen: string[] = [];
+    for (const row of grid.rows) {
+      const name = row.group ?? "";
+      if (!seen.includes(name)) seen.push(name);
+    }
+    return seen;
+  }, [grid]);
+  const [closed, setClosed] = useState<Record<string, boolean>>({});
+
+  if (grid.rows.length === 0 && !grid.footer) return null;
+  const span = grid.columns.length;
+  const allClosed = groups?.every((name) => closed[name] === true) ?? false;
+
+  return (
+    <Card className="py-0">
+      <div className="flex flex-wrap items-center gap-2 px-4 py-3">
+        <h2 className="font-medium text-sm">{grid.caption}</h2>
+        {grid.note && (
+          <p className="text-muted-foreground text-xs">{grid.note}</p>
+        )}
+        {groups && (
+          <Button
+            className="ms-auto"
+            onClick={() =>
+              setClosed(
+                allClosed
+                  ? {}
+                  : Object.fromEntries(groups.map((name) => [name, true])),
+              )
+            }
+            size="xs"
+            variant="ghost"
+          >
+            {allClosed ? "Expand all" : "Collapse all"}
+          </Button>
+        )}
+      </div>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            {grid.columns.map((column) => (
+              <TableHead
+                className={column.numeric ? "text-end" : undefined}
+                key={column.header}
+              >
+                {column.header}
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {groups
+            ? groups.map((name) => {
+                const rows = grid.rows.filter(
+                  (row) => (row.group ?? "") === name,
+                );
+                const isClosed = closed[name] === true;
+                return [
+                  <TableRow key={name}>
+                    <TableCell colSpan={span} className="bg-muted/40">
+                      <Button
+                        aria-expanded={!isClosed}
+                        className="w-full justify-start px-0"
+                        onClick={() =>
+                          setClosed((current) => ({
+                            ...current,
+                            [name]: !isClosed,
+                          }))
+                        }
+                        size="xs"
+                        variant="ghost"
+                      >
+                        {isClosed ? (
+                          <ChevronRightIcon
+                            aria-hidden="true"
+                            className="size-4"
+                          />
+                        ) : (
+                          <ChevronDownIcon
+                            aria-hidden="true"
+                            className="size-4"
+                          />
+                        )}
+                        {name}
+                        <span className="text-muted-foreground">
+                          {rows.length}
+                        </span>
+                      </Button>
+                    </TableCell>
+                  </TableRow>,
+                  ...(isClosed
+                    ? []
+                    : rows.map((row) => (
+                        <GridRow
+                          columns={grid.columns}
+                          key={row.id}
+                          row={row}
+                        />
+                      ))),
+                ];
+              })
+            : grid.rows.map((row) => (
+                <GridRow columns={grid.columns} key={row.id} row={row} />
+              ))}
+        </TableBody>
+        {grid.footer && (
+          <TableFooter>
+            <TableRow>
+              {grid.footer.map((cell, index) => (
+                <TableCell
+                  className={cellClass(grid.columns, index, cell)}
+                  key={index}
+                >
+                  {cell.text}
+                </TableCell>
+              ))}
+            </TableRow>
+          </TableFooter>
+        )}
+      </Table>
+    </Card>
+  );
+}
+
+export function ReportView({
+  page,
+  selection,
+}: {
+  page: ReportPage;
+  selection: PeriodSelection;
+}) {
+  const { model, ledgers, selectedLedgerId, letterhead } = page;
+  const router = useRouter();
+  const pathname = usePathname();
+
+  const push = (
+    next: Partial<
+      PeriodSelection & { view: "accounting" | "simple"; account: string }
+    >,
+  ) => {
+    const merged = {
+      key: selection.key,
+      compare: selection.compare,
+      custom: selection.custom,
+      view: model.accountingView
+        ? ("accounting" as const)
+        : ("simple" as const),
+      account: selectedLedgerId ?? "",
+      ...next,
+    };
+    const params = new URLSearchParams({
+      period: merged.key,
+      compare: merged.compare ? "1" : "0",
+    });
+    if (merged.key === "custom" && merged.custom) {
+      params.set("from", merged.custom.from);
+      params.set("to", merged.custom.to);
+    }
+    if (merged.view === "simple") params.set("view", "simple");
+    if (merged.account) params.set("account", merged.account);
+    router.replace(`${pathname}?${params.toString()}`);
+  };
+
+  const range = `${formatDate(model.period.from)} to ${formatDate(model.period.to)}`;
+
+  return (
+    <main className="flex flex-col gap-4 p-6 print:max-w-none print:p-0">
+      <SceneHeader
+        actions={<ExportMenu model={model} />}
+        description={range}
+        icon={
+          <BarChart3Icon aria-hidden="true" className="size-5 text-chart-1" />
+        }
+        title={model.name}
+      />
+      <LetterheadBlock letterhead={letterhead} model={model} />
+
+      <div className="print:hidden">
+        <FilterBar
+          end={
+            <>
+              {model.hasAccountingView && (
+                <div className="flex items-center gap-2">
+                  <Switch
+                    aria-label="Accounting view"
+                    checked={model.accountingView}
+                    onCheckedChange={(value) =>
+                      push({ view: value ? "accounting" : "simple" })
+                    }
+                  />
+                  <Label className="text-muted-foreground text-xs">
+                    Accounting view
+                  </Label>
+                </div>
+              )}
+              <div className="flex items-center gap-2">
+                <Switch
+                  aria-label="Compare to previous period"
+                  checked={selection.compare}
+                  onCheckedChange={(compare) => push({ compare })}
+                />
+                <Label className="text-muted-foreground text-xs">
+                  Compare to previous period
+                </Label>
+              </div>
+            </>
+          }
+          start={
+            <>
+              <Select
+                onValueChange={(key) => {
+                  if (key) push({ key: key as PeriodSelection["key"] });
+                }}
+                value={selection.key}
+              >
+                <SelectTrigger aria-label="Period" className="w-48" size="sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  {Object.entries(PERIOD_LABELS).map(([key, label]) => (
+                    <SelectItem key={key} value={key}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectPopup>
+              </Select>
+              {selection.key === "custom" && (
+                <div className="flex items-center gap-2">
+                  <Input
+                    aria-label="From date"
+                    className="w-40"
+                    onChange={(event) =>
+                      push({
+                        custom: {
+                          from: event.target.value,
+                          to: selection.custom?.to ?? model.period.to,
+                        },
+                      })
+                    }
+                    type="date"
+                    value={selection.custom?.from ?? model.period.from}
+                  />
+                  <Input
+                    aria-label="To date"
+                    className="w-40"
+                    onChange={(event) =>
+                      push({
+                        custom: {
+                          from: selection.custom?.from ?? model.period.from,
+                          to: event.target.value,
+                        },
+                      })
+                    }
+                    type="date"
+                    value={selection.custom?.to ?? model.period.to}
+                  />
+                </div>
+              )}
+              {ledgers.length > 0 && (
+                <Select
+                  onValueChange={(account) => {
+                    if (account) push({ account });
+                  }}
+                  value={selectedLedgerId ?? undefined}
+                >
+                  <SelectTrigger
+                    aria-label="Account"
+                    className="w-56"
+                    size="sm"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectPopup>
+                    {ledgers.map((ledger) => (
+                      <SelectItem key={ledger.id} value={ledger.id}>
+                        {ledger.name}
+                      </SelectItem>
+                    ))}
+                  </SelectPopup>
+                </Select>
+              )}
+            </>
+          }
+        />
+      </div>
+
+      {model.notice && <InfoBanner>{model.notice}</InfoBanner>}
+
+      {model.pending ? (
+        <EmptyScene
+          description={model.pending}
+          icon={BarChart3Icon}
+          title={`${model.name} is not built yet`}
+        />
+      ) : model.empty ? (
+        <EmptyScene
+          description={`Nothing was posted between ${range}. Change the period, or record an entry.`}
+          icon={BarChart3Icon}
+          title="No figures for this period"
+          action="Add an entry"
+          actionHref="/vouchers/new"
+        />
+      ) : (
+        <div className="flex flex-col gap-4">
+          {model.stats.length > 0 && (
+            <div className="flex flex-wrap gap-2 print:hidden">
+              {model.stats.map((stat) => (
+                <Card key={stat.label}>
+                  <CardPanel className="flex flex-col gap-1 px-4 py-3">
+                    <span className="text-muted-foreground text-xs">
+                      {stat.label}
+                    </span>
+                    <span className="font-semibold tabular-nums">
+                      {stat.value}
+                    </span>
+                  </CardPanel>
+                </Card>
+              ))}
+            </div>
+          )}
+          {model.grids.map((grid) => (
+            <GridTable key={grid.caption} grid={grid} />
+          ))}
+        </div>
+      )}
+    </main>
+  );
+}

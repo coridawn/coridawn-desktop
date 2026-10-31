@@ -90,7 +90,7 @@ type BillRow = {
  * new_ref rows, so the originating voucher is the earliest of those — Postgres
  * has no min(uuid), hence the ordered array_agg.
  */
-const BILL_COLUMNS = sql`
+export const BILL_COLUMNS = sql`
   (array_agg(ba.voucher_id ORDER BY v.date, v.voucher_number)
      FILTER (WHERE ba.bill_type = 'new_ref'))[1] AS voucher_id,
   (array_agg(v.voucher_number ORDER BY v.date, v.voucher_number)
@@ -102,11 +102,11 @@ const BILL_COLUMNS = sql`
   SUM(CASE WHEN ba.bill_type = 'new_ref' THEN ba.amount ELSE 0 END)
     - SUM(CASE WHEN ba.bill_type = 'against_ref' THEN ba.amount ELSE 0 END) AS outstanding`;
 
-const BILL_STILL_OPEN = sql`
+export const BILL_STILL_OPEN = sql`
   SUM(CASE WHEN ba.bill_type = 'new_ref' THEN ba.amount ELSE 0 END)
     - SUM(CASE WHEN ba.bill_type = 'against_ref' THEN ba.amount ELSE 0 END) > 0`;
 
-const BILL_DUE_AT = sql`MIN(COALESCE(ba.due_date, v.date))`;
+export const BILL_DUE_AT = sql`MIN(COALESCE(ba.due_date, v.date))`;
 
 type CountRow = { n: number };
 
@@ -251,14 +251,14 @@ function shiftDay(date: IsoDate, days: number): IsoDate {
   return d.toISOString().slice(0, 10);
 }
 
-function daysLate(dueDate: IsoDate, asOf: IsoDate): number {
+export function daysLate(dueDate: IsoDate, asOf: IsoDate): number {
   return Math.round(
     (Date.parse(`${asOf}T00:00:00Z`) - Date.parse(`${dueDate}T00:00:00Z`)) /
       86_400_000,
   );
 }
 
-function bucketFor(late: number): AgeingBucket {
+export function bucketFor(late: number): AgeingBucket {
   if (late <= 0) return "current";
   if (late <= 30) return "days_1_30";
   if (late <= 60) return "days_31_60";
@@ -691,10 +691,13 @@ export function createReportQueries(): ReportQueries {
               amount: money(closing.abs()),
             });
             totalLiabilities = totalLiabilities.minus(closing);
-          } else if (t.account.nature === "income") {
+          } else if (
+            t.account.nature === "income" ||
+            t.account.nature === "expense"
+          ) {
+            // Both P&L natures feed profit as the negative of their signed
+            // closing balance: income closes Cr, expenses close Dr.
             profit = profit.minus(closing);
-          } else if (t.account.nature === "expense") {
-            profit = profit.plus(closing);
           }
         }
 

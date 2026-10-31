@@ -148,12 +148,24 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
         <AddEntryMenu />
       </div>
 
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+          <Button
+            className="ms-2"
+            onClick={() => startTransition(() => router.refresh())}
+            size="xs"
+            variant="ghost"
+          >
+            Try again
+          </Button>
+        </p>
+      )}
+
       <DataGrid
         data={rows}
         columns={columns}
         loading={busy}
-        error={error ?? null}
-        onRetry={() => startTransition(() => router.refresh())}
         ariaLabel="Accounting entries"
         enableGlobalSearch
         enableColumnFilters

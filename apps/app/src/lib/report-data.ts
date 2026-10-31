@@ -1,0 +1,910 @@
+import Decimal from "decimal.js";
+import { asc, eq } from "drizzle-orm";
+import { createSql, schema, withTenantTx } from "@indisoftpro/db";
+import {
+  systemClock,
+  type AgeingBucket,
+  type Period,
+  type ReportScope,
+} from "@indisoftpro/contracts";
+import { createReportQueries, resolvePeriod } from "@indisoftpro/services";
+import { createRegisterQueries } from "@indisoftpro/services/reports/registers";
+import { formatDate, formatINR } from "@indisoftpro/i18n";
+import { identiconDataUri } from "@indisoftpro/identicon";
+import { reportScope, type Tenant } from "./tenant-context";
+import { reportCatalogue } from "./report-catalogue";
+import type { PeriodSelection } from "./dashboard-data";
+
+const dbSql = createSql();
+
+/** One cell of a report grid. Money is already a display string. */
+export type ReportCell = {
+  text: string;
+  /** Exact decimal or count, so CSV never carries a display grouping. */
+  value?: string;
+  /** Drill-down: the entry itself, or the ledger behind this number. */
+  href?: string;
+  strong?: boolean;
+  muted?: boolean;
+};
+
+export type ReportRow = {
+  id: string;
+  /** Set on grouped grids; the grid renders a collapsible header per group. */
+  group?: string;
+  cells: ReportCell[];
+};
+
+export type ReportColumn = { header: string; numeric?: boolean };
+
+export type ReportGrid = {
+  caption: string;
+  columns: ReportColumn[];
+  rows: ReportRow[];
+  footer?: ReportCell[];
+  note?: string;
+};
+
+export type ReportStat = { label: string; value: string };
+
+export type ReportModel = {
+  id: string;
+  name: string;
+  description: string;
+  period: Period;
+  grids: ReportGrid[];
+  stats: ReportStat[];
+  /** Amber banner: the books do not balance, or a page was truncated. */
+  notice: string | null;
+  /** Reports where a Dr/Cr split is meaningful; others hide the toggle. */
+  hasAccountingView: boolean;
+  accountingView: boolean;
+  /** Set while the report depends on a lane that has not landed yet. */
+  pending: string | null;
+  csvName: string;
+  empty: boolean;
+};
+
+export type LedgerOption = { id: string; name: string };
+
+export type Letterhead = {
+  name: string;
+  logoSrc: string | null;
+  address: string | null;
+  gstin: string | null;
+};
+
+export type ReportPage = {
+  model: ReportModel;
+  ledgers: LedgerOption[];
+  selectedLedgerId: string | null;
+  letterhead: Letterhead | null;
+};
+
+export type ReportLoad =
+  { ok: true; page: ReportPage } | { ok: false; message: string };
+
+/** Filters a report page carries in the URL. */
+export type ReportParams = {
+  report: string;
+  view?: string;
+  account?: string;
+};
+
+const DASH = "–";
+const reports = createReportQueries();
+const registers = createRegisterQueries();
+
+const money = (value: string) => formatINR(value, { symbol: false });
+const zero = (value: string) => new Decimal(value).isZero();
+
+/** A Dr or Cr column: blank-looking rather than a wall of zeros. */
+function side(value: string): ReportCell {
+  return zero(value)
+    ? { text: DASH, muted: true }
+    : { text: money(value), value };
+}
+
+/** One signed column: "12,500 Cr" instead of two Dr/Cr columns. */
+function signed(dr: string, cr: string): ReportCell {
+  const net = new Decimal(dr).minus(cr);
+  if (net.isZero()) return { text: DASH, muted: true };
+  return {
+    text: `${money(net.abs().toFixed(2))} ${net.isNegative() ? "Cr" : "Dr"}`,
+    value: net.toFixed(2),
+  };
+}
+
+const amount = (value: string): ReportCell => ({ text: money(value), value });
+const total = (value: string): ReportCell => ({
+  text: money(value),
+  strong: true,
+  value,
+});
+
+const num = (header: string): ReportColumn => ({ header, numeric: true });
+const col = (header: string): ReportColumn => ({ header });
+
+/** Reports that read the same in both views never show the toggle. */
+const ACCOUNTING_VIEWS = new Set([
+  "trial-balance",
+  "ledger",
+  "day-book",
+  "cash-bank",
+]);
+
+/** Reports whose period total can be compared with the previous period. */
+const COMPARABLE = new Set([
+  "sales-register",
+  "purchase-register",
+  "day-book",
+  "profit-loss",
+  "cash-bank",
+]);
+
+const BUCKETS: { key: AgeingBucket; header: string }[] = [
+  { key: "current", header: "Not due" },
+  { key: "days_1_30", header: "1–30" },
+  { key: "days_31_60", header: "31–60" },
+  { key: "days_61_90", header: "61–90" },
+  { key: "over_90", header: "90+" },
+];
+
+async function listLedgers(tenant: Tenant): Promise<LedgerOption[]> {
+  return withTenantTx(dbSql, tenant.companyId, tenant.userId, async (tx) => {
+    const rows = await tx
+      .select({ id: schema.account.id, name: schema.account.name })
+      .from(schema.account)
+      .where(eq(schema.account.companyId, tenant.companyId))
+      .orderBy(asc(schema.account.name));
+    return rows;
+  });
+}
+
+async function loadLetterhead(tenant: Tenant): Promise<Letterhead | null> {
+  return withTenantTx(dbSql, tenant.companyId, tenant.userId, async (tx) => {
+    const rows = await tx
+      .select({
+        legalName: schema.company.legalName,
+        tradeName: schema.company.tradeName,
+        address: schema.company.address,
+        gstin: schema.company.gstin,
+        logoUrl: schema.company.logoUrl,
+        logoSeed: schema.company.logoSeed,
+      })
+      .from(schema.company)
+      .where(eq(schema.company.id, tenant.companyId));
+    const company = rows[0];
+    if (!company) return null;
+    return {
+      name: company.tradeName || company.legalName,
+      // Same rule as the account switcher: a stable identicon until a real
+      // logo is uploaded, so the printed letterhead is never blank.
+      logoSrc:
+        company.logoUrl ??
+        identiconDataUri(company.logoSeed || company.legalName, { size: 64 }),
+      address: company.address,
+      gstin: company.gstin,
+    };
+  });
+}
+
+/**
+ * Builds one report for one scope. `idsByName` lets a statement line that only
+ * carries a name still offer a drill-down into that account's ledger.
+ */
+async function build(
+  report: string,
+  scope: ReportScope,
+  accountingView: boolean,
+  accountId: string,
+  idsByName: Map<string, string>,
+  ledgerHref: (id: string) => string,
+  entryHref: (id: string) => string,
+): Promise<{
+  grids: ReportGrid[];
+  stats: ReportStat[];
+  notice: string | null;
+  total: Decimal | null;
+}> {
+  if (report === "trial-balance") {
+    const tb = await reports.getTrialBalance(scope, scope.period.to);
+    const columns = accountingView
+      ? [
+          col("Account"),
+          col("Group"),
+          num("Opening Dr"),
+          num("Opening Cr"),
+          num("Period Dr"),
+          num("Period Cr"),
+          num("Closing Dr"),
+          num("Closing Cr"),
+        ]
+      : [col("Account"), col("Group"), num("Opening"), num("Balance")];
+    const rows = tb.rows.map((row) => ({
+      id: row.accountId,
+      group: row.groupName,
+      cells: accountingView
+        ? [
+            { text: row.accountName, href: ledgerHref(row.accountId) },
+            { text: row.groupName, muted: true },
+            side(row.openingDr),
+            side(row.openingCr),
+            side(row.periodDr),
+            side(row.periodCr),
+            side(row.closingDr),
+            side(row.closingCr),
+          ]
+        : [
+            { text: row.accountName, href: ledgerHref(row.accountId) },
+            { text: row.groupName, muted: true },
+            signed(row.openingDr, row.openingCr),
+            signed(row.closingDr, row.closingCr),
+          ],
+    }));
+    const footer = accountingView
+      ? [
+          { text: "Total", strong: true },
+          { text: "" },
+          { text: "" },
+          { text: "" },
+          { text: "" },
+          { text: "" },
+          total(tb.totalDebit),
+          total(tb.totalCredit),
+        ]
+      : undefined;
+    return {
+      grids: [{ caption: "Trial balance", columns, rows, footer }],
+      stats: [
+        { label: "Ledgers", value: String(tb.rows.length) },
+        { label: "Total", value: money(tb.totalDebit) },
+      ],
+      notice: tb.isBalanced
+        ? null
+        : "Debits and credits do not match, so a posted entry is out of balance.",
+      total: new Decimal(tb.totalDebit),
+    };
+  }
+
+  if (report === "profit-loss") {
+    const pnl = await reports.getProfitAndLoss(scope);
+    const grid = (
+      caption: string,
+      rows: typeof pnl.income,
+      sum: string,
+    ): ReportGrid => ({
+      caption,
+      columns: [col("Particular"), num("Amount")],
+      rows: rows.map((row, index) => ({
+        id: `${caption}-${index}`,
+        cells: [
+          {
+            text: row.accountName,
+            href: idsByName.get(row.accountName)
+              ? ledgerHref(idsByName.get(row.accountName) ?? "")
+              : undefined,
+          },
+          amount(row.amount),
+        ],
+      })),
+      footer: [{ text: `Total ${caption}`, strong: true }, total(sum)],
+    });
+    return {
+      grids: [
+        grid("Income", pnl.income, pnl.totalIncome),
+        grid("Expenses", pnl.expenses, pnl.totalExpenses),
+      ],
+      stats: [
+        { label: "Income", value: money(pnl.totalIncome) },
+        { label: "Expenses", value: money(pnl.totalExpenses) },
+        {
+          label: pnl.netProfitType === "Dr" ? "Net loss" : "Net profit",
+          value: money(pnl.netProfit),
+        },
+      ],
+      notice: null,
+      total: new Decimal(pnl.totalIncome).minus(pnl.totalExpenses),
+    };
+  }
+
+  if (report === "balance-sheet") {
+    const bs = await reports.getBalanceSheet(scope, scope.period.to);
+    const grid = (
+      caption: string,
+      rows: typeof bs.assets,
+      sum: string,
+    ): ReportGrid => ({
+      caption,
+      columns: [col("Particular"), num("Balance")],
+      rows: rows.map((row, index) => ({
+        id: `${caption}-${index}`,
+        cells: [
+          {
+            text: row.accountName,
+            href: idsByName.get(row.accountName)
+              ? ledgerHref(idsByName.get(row.accountName) ?? "")
+              : undefined,
+          },
+          amount(row.amount),
+        ],
+      })),
+      footer: [{ text: `Total ${caption}`, strong: true }, total(sum)],
+    });
+    return {
+      grids: [
+        grid("Assets", bs.assets, bs.totalAssets),
+        grid("Liabilities and capital", bs.liabilities, bs.totalLiabilities),
+      ],
+      stats: [
+        { label: "Assets", value: money(bs.totalAssets) },
+        { label: "Liabilities and capital", value: money(bs.totalLiabilities) },
+      ],
+      notice: bs.isBalanced
+        ? null
+        : "Assets and liabilities plus capital disagree — check the latest posted entries.",
+      total: null,
+    };
+  }
+
+  if (report === "ledger") {
+    const ledger = await reports.getLedger(scope, accountId);
+    const columns = accountingView
+      ? [
+          col("Date"),
+          col("Voucher"),
+          col("Type"),
+          col("Narration"),
+          num("Debit"),
+          num("Credit"),
+          num("Balance"),
+        ]
+      : [
+          col("Date"),
+          col("Voucher"),
+          col("Type"),
+          col("Narration"),
+          num("Amount"),
+          num("Balance"),
+        ];
+    const head: ReportRow = {
+      id: "opening",
+      cells: [
+        { text: formatDate(ledger.from), muted: true },
+        { text: "" },
+        { text: "" },
+        { text: "Opening balance", strong: true },
+        ...(accountingView
+          ? [{ text: "" }, { text: "" }]
+          : [{ text: DASH, muted: true }]),
+        {
+          text: `${money(ledger.openingBalance)} ${ledger.openingBalanceType}`,
+          strong: true,
+        },
+      ],
+    };
+    const rows = ledger.rows.map((row) => {
+      const net = new Decimal(row.debit).minus(row.credit);
+      const balanceCell = {
+        text: `${money(row.balance)} ${row.balanceType}`,
+        muted: row.isReversal,
+      };
+      return {
+        id: `${row.voucherId}-${row.date}`,
+        cells: [
+          { text: formatDate(row.date) },
+          { text: row.voucherNumber, href: entryHref(row.voucherId) },
+          { text: row.voucherType, muted: true },
+          { text: row.narration ?? "", muted: !row.narration },
+          ...(accountingView
+            ? [side(row.debit), side(row.credit)]
+            : [
+                net.isZero()
+                  ? { text: DASH, muted: true }
+                  : {
+                      text: `${money(net.abs().toFixed(2))} ${net.isNegative() ? "Cr" : "Dr"}`,
+                    },
+              ]),
+          balanceCell,
+        ],
+      };
+    });
+    return {
+      grids: [
+        {
+          caption: ledger.accountName,
+          columns,
+          rows: [head, ...rows],
+          footer: [
+            { text: "Total", strong: true },
+            { text: "" },
+            { text: "" },
+            { text: "" },
+            ...(accountingView
+              ? [total(ledger.totalDebit), total(ledger.totalCredit)]
+              : [{ text: DASH, muted: true }]),
+            {
+              text: `${money(ledger.closingBalance)} ${ledger.closingBalanceType}`,
+              strong: true,
+            },
+          ],
+        },
+      ],
+      stats: [
+        { label: "Account", value: ledger.accountName },
+        { label: "Entries", value: String(ledger.rows.length) },
+        { label: "Closing balance", value: money(ledger.closingBalance) },
+      ],
+      notice: null,
+      total: null,
+    };
+  }
+
+  if (report === "day-book") {
+    const rows = await reports.getDayBook(scope);
+    const columns = accountingView
+      ? [
+          col("Date"),
+          col("Voucher"),
+          col("Type"),
+          col("Party"),
+          col("Narration"),
+          num("Debit"),
+          num("Credit"),
+        ]
+      : [
+          col("Date"),
+          col("Voucher"),
+          col("Type"),
+          col("Party"),
+          col("Narration"),
+          num("Amount"),
+        ];
+    let dr = new Decimal(0);
+    let cr = new Decimal(0);
+    const body = rows.map((row) => {
+      dr = dr.plus(row.totalDebit);
+      cr = cr.plus(row.totalCredit);
+      const partyLine = row.lines.find(
+        (line) => row.partyName && line.accountName === row.partyName,
+      );
+      return {
+        id: row.voucherId,
+        cells: [
+          { text: formatDate(row.date) },
+          { text: row.voucherNumber, href: entryHref(row.voucherId) },
+          { text: row.voucherType, muted: true },
+          {
+            text: row.partyName ?? "",
+            href: partyLine ? ledgerHref(partyLine.accountId) : undefined,
+            muted: !row.partyName,
+          },
+          { text: row.narration ?? "", muted: !row.narration },
+          ...(accountingView
+            ? [side(row.totalDebit), side(row.totalCredit)]
+            : [amount(row.totalDebit)]),
+        ],
+      };
+    });
+    return {
+      grids: [
+        {
+          caption: "Entries",
+          columns,
+          rows: body,
+          footer: [
+            { text: "" },
+            { text: `${rows.length} vouchers`, strong: true },
+            { text: "" },
+            { text: "" },
+            { text: "" },
+            ...(accountingView
+              ? [total(dr.toFixed(2)), total(cr.toFixed(2))]
+              : [total(dr.toFixed(2))]),
+          ],
+        },
+      ],
+      stats: [
+        { label: "Vouchers", value: String(rows.length) },
+        { label: "Total", value: money(dr.toFixed(2)) },
+      ],
+      notice: null,
+      total: dr,
+    };
+  }
+
+  if (report === "cash-bank") {
+    const cash = await registers.listCashBook(scope, "cash");
+    const bank = await registers.listCashBook(scope, "bank");
+    const columns = [
+      col("Date"),
+      col("Voucher"),
+      col("Ledger"),
+      col("Party"),
+      num("Money in"),
+      num("Money out"),
+      num("Balance"),
+    ];
+    const grid = (caption: string, book: typeof cash): ReportGrid => ({
+      caption,
+      columns,
+      rows: book.rows.map((row) => ({
+        id: `${row.voucherId}-${row.accountName}`,
+        cells: [
+          { text: formatDate(row.date) },
+          { text: row.voucherNumber, href: entryHref(row.voucherId) },
+          { text: row.accountName },
+          { text: row.partyName ?? "", muted: !row.partyName },
+          side(row.inflow),
+          side(row.outflow),
+          { text: `${money(row.balance)} ${row.balanceType}` },
+        ],
+      })),
+      footer: [
+        { text: "" },
+        { text: "Total", strong: true },
+        { text: "" },
+        { text: "" },
+        total(book.totalInflow),
+        total(book.totalOutflow),
+        {
+          text: `${money(book.closing)} ${book.closingType}`,
+          strong: true,
+        },
+      ],
+      note: book.truncated
+        ? `Showing the first ${book.rows.length} movements in this period.`
+        : undefined,
+    });
+    return {
+      grids: [grid("Cash book", cash), grid("Bank book", bank)],
+      stats: [
+        {
+          label: "Cash at close",
+          value: `${money(cash.closing)} ${cash.closingType}`,
+        },
+        {
+          label: "Bank at close",
+          value: `${money(bank.closing)} ${bank.closingType}`,
+        },
+      ],
+      notice: null,
+      total: new Decimal(cash.totalInflow)
+        .minus(cash.totalOutflow)
+        .plus(bank.totalInflow)
+        .minus(bank.totalOutflow),
+    };
+  }
+
+  if (report === "receivables" || report === "payables") {
+    const asOf = scope.period.to;
+    const sideOfIt = report === "receivables" ? "debtor" : "creditor";
+    const outstanding =
+      report === "receivables"
+        ? await reports.getReceivables(scope, asOf)
+        : await reports.getPayables(scope, asOf);
+    const bills = await registers.listBillOutstanding(scope, sideOfIt, asOf);
+    const caption = report === "receivables" ? "By customer" : "By supplier";
+    const billGrid: ReportGrid = {
+      caption: "Bill-wise detail",
+      columns: [
+        col("Bill"),
+        col("Party"),
+        col("Voucher"),
+        col("Date"),
+        col("Due"),
+        num("Billed value"),
+        num("Settled"),
+        num("Outstanding"),
+        num("Age (days)"),
+      ],
+      rows: bills.rows.map((bill) => ({
+        id: `${bill.accountId}-${bill.billName}`,
+        cells: [
+          { text: bill.billName },
+          {
+            text: bill.partyName,
+            href: ledgerHref(bill.accountId),
+          },
+          {
+            text: bill.voucherNumber,
+            href: entryHref(bill.voucherId),
+          },
+          { text: formatDate(bill.billDate) },
+          {
+            text: bill.dueDate ? formatDate(bill.dueDate) : DASH,
+            muted: !bill.dueDate,
+          },
+          amount(bill.billed),
+          side(bill.settled),
+          amount(bill.outstanding),
+          {
+            text: bill.daysLate > 0 ? String(bill.daysLate) : DASH,
+            muted: bill.daysLate <= 0,
+          },
+        ],
+      })),
+      footer: [
+        { text: "" },
+        { text: `${bills.rows.length} open bills`, strong: true },
+        { text: "" },
+        { text: "" },
+        { text: "" },
+        { text: "" },
+        { text: "" },
+        total(bills.total),
+        { text: "" },
+      ],
+      note: bills.truncated
+        ? `Showing the first ${bills.rows.length} open bills.`
+        : undefined,
+    };
+    return {
+      grids: [
+        {
+          caption,
+          columns: [
+            col("Party"),
+            num("Total due"),
+            num("Overdue"),
+            ...BUCKETS.map((bucket) => num(bucket.header)),
+            num("Open bills"),
+            col("Last entry"),
+          ],
+          rows: outstanding.rows.map((row) => ({
+            id: row.accountId,
+            cells: [
+              { text: row.partyName, href: ledgerHref(row.accountId) },
+              amount(row.totalDue),
+              side(row.overdue),
+              ...BUCKETS.map((bucket) => side(row.buckets[bucket.key])),
+              { text: String(row.openBillCount) },
+              {
+                text: row.lastEntryDate ? formatDate(row.lastEntryDate) : DASH,
+                muted: !row.lastEntryDate,
+              },
+            ],
+          })),
+          footer: [
+            { text: "Total", strong: true },
+            total(outstanding.total),
+            { text: "" },
+            ...BUCKETS.map((bucket) => {
+              const row = outstanding.ageing.find(
+                (a) => a.bucket === bucket.key,
+              );
+              return { text: row ? money(row.amount) : DASH, strong: true };
+            }),
+            { text: "" },
+            { text: "" },
+          ],
+        },
+        billGrid,
+      ],
+      stats: [
+        { label: "Outstanding", value: money(outstanding.total) },
+        { label: "Parties", value: String(outstanding.rows.length) },
+        { label: "Open bills", value: String(bills.rows.length) },
+      ],
+      notice: bills.truncated ? "Some open bills are not on this page." : null,
+      total: null,
+    };
+  }
+
+  const kind = report === "sales-register" ? "sales" : "purchase";
+  const register = await registers.listDocumentRegister(scope, kind);
+  return {
+    grids: [
+      {
+        caption: kind === "sales" ? "Sales register" : "Purchase register",
+        columns: [
+          col("Date"),
+          col("Voucher"),
+          col("Party"),
+          col("Reference"),
+          col("Narration"),
+          num("Amount"),
+        ],
+        rows: register.rows.map((row) => ({
+          id: row.voucherId,
+          cells: [
+            { text: formatDate(row.date) },
+            { text: row.voucherNumber, href: entryHref(row.voucherId) },
+            { text: row.partyName ?? "", muted: !row.partyName },
+            { text: row.reference ?? "", muted: !row.reference },
+            { text: row.narration ?? "", muted: !row.narration },
+            amount(row.amount),
+          ],
+        })),
+        footer: [
+          { text: "" },
+          { text: `${register.entryCount} documents`, strong: true },
+          { text: "" },
+          { text: "" },
+          { text: "" },
+          total(register.total),
+        ],
+        note: register.truncated
+          ? `Showing the first ${register.rows.length} of ${register.entryCount} documents.`
+          : undefined,
+      },
+    ],
+    stats: [
+      { label: "Documents", value: String(register.entryCount) },
+      { label: "Total", value: money(register.total) },
+    ],
+    notice: null,
+    total: new Decimal(register.total),
+  };
+}
+
+function previousPeriod(period: Period): Period | null {
+  if (!period.compareFrom || !period.compareTo) return null;
+  return {
+    key: "custom",
+    from: period.compareFrom,
+    to: period.compareTo,
+    compareFrom: null,
+    compareTo: null,
+  };
+}
+
+/**
+ * Loads everything one report page shows. Every query opens its own tenant
+ * transaction, so nothing here may be wrapped in one.
+ */
+export async function loadReport(
+  tenant: Tenant,
+  selection: PeriodSelection,
+  params: ReportParams,
+): Promise<ReportLoad> {
+  const period = resolvePeriod(systemClock, selection.key, {
+    compare: selection.compare,
+    custom: selection.custom,
+  });
+  const scope = reportScope(tenant, period);
+  const definition = reportCatalogue.find(
+    (entry) => entry.id === params.report,
+  );
+  const title = definition?.name ?? "Report";
+  const summary = definition?.description ?? "";
+  const accountingView = ACCOUNTING_VIEWS.has(params.report)
+    ? params.view !== "simple"
+    : false;
+
+  if (params.report === "stock-summary") {
+    return {
+      ok: true,
+      page: {
+        ledgers: [],
+        selectedLedgerId: null,
+        letterhead: null,
+        model: {
+          id: params.report,
+          name: title,
+          description: summary,
+          period,
+          grids: [],
+          stats: [],
+          notice: null,
+          hasAccountingView: false,
+          accountingView: false,
+          pending:
+            "Items, godowns and stock valuation arrive with the stock phase.",
+          csvName: "stock-summary",
+          empty: true,
+        },
+      },
+    };
+  }
+
+  const ledgers = await listLedgers(tenant);
+  const idsByName = new Map(ledgers.map((row) => [row.name, row.id] as const));
+  const ids = new Set(ledgers.map((row) => row.id));
+  // An unknown account in the URL falls back to the first ledger rather than a
+  // blank screen, because the picker always offers one.
+  const selectedLedgerId =
+    params.account && ids.has(params.account)
+      ? params.account
+      : (ledgers[0]?.id ?? null);
+  if (params.report === "ledger" && !selectedLedgerId) {
+    return {
+      ok: true,
+      page: {
+        ledgers,
+        selectedLedgerId: null,
+        letterhead: null,
+        model: {
+          id: params.report,
+          name: title,
+          description: summary,
+          period,
+          grids: [],
+          stats: [],
+          notice: null,
+          hasAccountingView: true,
+          accountingView,
+          pending: "Add a ledger account before you can read its ledger.",
+          csvName: "ledger",
+          empty: true,
+        },
+      },
+    };
+  }
+
+  const query = new URLSearchParams();
+  query.set("period", selection.key);
+  if (selection.custom) {
+    query.set("from", selection.custom.from);
+    query.set("to", selection.custom.to);
+  }
+  if (selection.compare) query.set("compare", "1");
+  if (!accountingView) query.set("view", "simple");
+  const suffix = query.toString();
+
+  const ledgerHref = (id: string) => `/reports/ledger?${suffix}&account=${id}`;
+  const entryHref = (id: string) => `/vouchers/${id}`;
+
+  const accountId = selectedLedgerId ?? "";
+  const built = await build(
+    params.report,
+    scope,
+    accountingView,
+    accountId,
+    idsByName,
+    ledgerHref,
+    entryHref,
+  );
+
+  const stats = built.stats;
+  if (COMPARABLE.has(params.report) && built.total) {
+    const compareWith = previousPeriod(period);
+    if (compareWith) {
+      const earlier = await build(
+        params.report,
+        reportScope(tenant, compareWith),
+        accountingView,
+        accountId,
+        idsByName,
+        ledgerHref,
+        entryHref,
+      );
+      const before = earlier.total ?? new Decimal(0);
+      const change = before.isZero()
+        ? null
+        : built.total.minus(before).div(before.abs()).mul(100).toFixed(2);
+      stats.push(
+        {
+          label: `Previous ${formatDate(compareWith.from)}–${formatDate(compareWith.to)}`,
+          value: money(before.toFixed(2)),
+        },
+        {
+          label: "Change",
+          value: change === null ? DASH : `${change}%`,
+        },
+      );
+    }
+  }
+
+  const rowsTotal = built.grids.reduce(
+    (sum, grid) => sum + grid.rows.length,
+    0,
+  );
+  const model: ReportModel = {
+    id: params.report,
+    name: title,
+    description: summary,
+    period,
+    grids: built.grids,
+    stats,
+    notice: built.notice,
+    hasAccountingView: ACCOUNTING_VIEWS.has(params.report),
+    accountingView,
+    pending: null,
+    csvName: `${params.report}-${period.from}_${period.to}`,
+    empty: rowsTotal === 0,
+  };
+
+  const letterhead = await loadLetterhead(tenant);
+  return { ok: true, page: { model, ledgers, selectedLedgerId, letterhead } };
+}
