@@ -2,14 +2,33 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Config } from "drizzle-kit";
 
-/**
- * drizzle-kit does not load .env, and the value must never be printed, so read
- * DATABASE_URL out of the repo-root .env here. An explicit env var still wins.
- */
+function assertQaDatabaseUrl(url: string): void {
+  if (process.env.QA_MODE !== "1") return;
+  const parsed = new URL(url);
+  const database = decodeURIComponent(parsed.pathname.replace(/^\/+/, ""));
+  const isLocal =
+    parsed.hostname === "localhost" ||
+    parsed.hostname === "127.0.0.1" ||
+    parsed.hostname === "::1";
+  if (database !== "hisab_qa" || !isLocal || parsed.port !== "54340") {
+    throw new Error(
+      'QA_MODE=1 requires DATABASE_URL to target localhost:54340/hisab_qa.',
+    );
+  }
+}
+
 function databaseUrl(): string {
-  if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
+  if (process.env.DATABASE_URL) {
+    assertQaDatabaseUrl(process.env.DATABASE_URL);
+    return process.env.DATABASE_URL;
+  }
   const path = resolve(process.cwd(), "../../.env");
   if (!existsSync(path)) {
+    if (process.env.QA_MODE === "1") {
+      throw new Error(
+        "QA_MODE=1 requires an explicit DATABASE_URL for hisab_qa.",
+      );
+    }
     return "postgres://indisoftpro:indisoftpro@localhost:54330/indisoftpro_test";
   }
   const line = readFileSync(path, "utf8")
@@ -20,14 +39,17 @@ function databaseUrl(): string {
     .trim()
     .replace(/^["']|["']$/g, "");
   if (!value) throw new Error("DATABASE_URL is not set in .env");
+  assertQaDatabaseUrl(value);
   return value;
 }
+
+const url = databaseUrl();
 
 export default {
   schema: "./src/schema",
   out: "./drizzle",
   dialect: "postgresql",
   dbCredentials: {
-    url: databaseUrl(),
+    url,
   },
 } satisfies Config;

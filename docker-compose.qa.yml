@@ -1,0 +1,33 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: hisab_qa_${QA_CHECKOUT_ID:?Run pnpm qa:up to provision local QA settings}_postgres
+    labels:
+      com.indisoftpro.qa.checkout: ${QA_CHECKOUT_ID:?Run pnpm qa:up to provision local QA settings}
+    environment:
+      POSTGRES_USER: hisab_qa
+      POSTGRES_PASSWORD: ${QA_POSTGRES_PASSWORD:?Run pnpm qa:up to provision local QA settings}
+      POSTGRES_DB: hisab_qa
+    ports:
+      - "127.0.0.1:54340:5432"
+    volumes:
+      - qa-postgres-data:/var/lib/postgresql/data
+    networks:
+      - qa
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hisab_qa -d hisab_qa"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  qa-postgres-data:
+    name: hisab_qa_${QA_CHECKOUT_ID:?Run pnpm qa:up to provision local QA settings}_postgres_data
+    labels:
+      com.indisoftpro.qa.checkout: ${QA_CHECKOUT_ID:?Run pnpm qa:up to provision local QA settings}
+
+networks:
+  qa:
+    name: hisab_qa_${QA_CHECKOUT_ID:?Run pnpm qa:up to provision local QA settings}_network
+    labels:
+      com.indisoftpro.qa.checkout: ${QA_CHECKOUT_ID:?Run pnpm qa:up to provision local QA settings}

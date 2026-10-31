@@ -12,18 +12,24 @@ Authority for what exists: `docs/REALITY.md`. Authority for the target UI:
 
 **PHASE 0 — environment you can trust.** Branch `qa-hardening` (== `integration` at start).
 
-1. Dedicated compose project `hisab_qa`, own network, own volume, Postgres 17 on host port
+**Status: BLOCKED on the destructive reset gate.** The checkout-owned QA Postgres is running,
+the database guards and scripts are in place, migrations and reference seeding were applied
+without dropping data, and the latest `qa:doctor` run passed. No database reset has been run. The prompt
+prohibits destructive commands; the explicit `QA_ALLOW_DATABASE_RESET=1` authorization is absent.
+
+1. [x] Dedicated compose project `hisab_qa`, own network, own volume, Postgres 17 on host port
    54340 (confirmed free at triage; the dev DB is on 54330 and an unrelated supabase stack owns
    54321–54329 — neither may be touched or stopped).
-2. Scripts `qa:up`, `qa:reset`, `qa:down`, `qa:doctor`. Guards must refuse any `DATABASE_URL`
+2. [x] Scripts `qa:up`, `qa:reset`, `qa:down`, `qa:doctor`. Guards refuse any `DATABASE_URL`
    whose database is not `hisab_qa` while `QA_MODE=1`.
-3. App under test = production build on 3300 (app) / 3301 (accounts).
-4. `qa:doctor` checks Node, pnpm, Docker, ports 3000/3001/3200/3231/54340, DB connectivity,
+3. [ ] Start the production builds on 3300 (app) / 3301 (accounts) before browser testing.
+4. [x] `qa:doctor` checks Node, pnpm, Docker, ports 3000/3001/3200/3231/54340, DB connectivity,
    Chromium, migrations applied, FORCE RLS on every company table.
-5. Gate: `pnpm qa:reset && pnpm qa:doctor` green **twice in a row**, output saved to
-   `docs/QA/evidence/phase0/`.
+5. [ ] Gate: `pnpm qa:reset && pnpm qa:doctor` green **twice in a row**, output saved to
+   `docs/QA/evidence/phase-0/`. Do not run until explicitly authorized.
 
-Then PHASE 1 (sign-in harness) — that is the blocker that hid every bug: BUG-015.
+Then PHASE 1 (sign-in harness) — that is the blocker that hid every bug: BUG-015. Do not start it
+until the PHASE 0 gate is cleared.
 
 ### Open S0/S1
 
@@ -59,3 +65,14 @@ Then PHASE 1 (sign-in harness) — that is the blocker that hid every bug: BUG-0
   is partly stale. Also `.gate/known-red.json` still describes 69 `apps/app` errors when the
   current red is 87 in `packages/ui` — the recorded reason is wrong as well as the count
   (BUG-001, BUG-002).
+
+### PHASE 0 — safe setup progress
+
+- Added the checkout-owned `hisab_qa` Postgres 17 stack on `127.0.0.1:54340`, lifecycle/doctor
+  scripts, QA-mode target guards, and idempotent GST state reference seeding.
+- Applied 15 Drizzle migrations and 9 lane migrations without dropping/recreating the database.
+  The latest `qa:doctor` output is [qa-doctor.txt](./evidence/phase-0/qa-doctor.txt) and records Chromium,
+  database connectivity, and FORCE RLS on all 55 company tables.
+- QA target tests passed 5/5; `@indisoftpro/db` typecheck passed. `qa:reset` without explicit
+  authorization refused before mutation. The reset-twice gate and production app startup remain
+  NOT RUN.

@@ -31,7 +31,22 @@ export const DEFAULT_DATABASE_URL =
 export function databaseUrl() {
   loadEnv();
   const url = process.env.DATABASE_URL ?? DEFAULT_DATABASE_URL;
-  const host = new URL(url).hostname;
+  const parsed = new URL(url);
+  if (process.env.QA_MODE === "1") {
+    const database = decodeURIComponent(parsed.pathname.replace(/^\/+/, ""));
+    const isLocal =
+      parsed.hostname === "localhost" ||
+      parsed.hostname === "127.0.0.1" ||
+      parsed.hostname === "::1";
+    if (database !== "hisab_qa" || !isLocal || parsed.port !== "54340") {
+      throw new Error(
+        'QA_MODE=1 requires DATABASE_URL to target localhost:54340/hisab_qa.',
+      );
+    }
+    return url;
+  }
+
+  const host = parsed.hostname;
   if (host !== "localhost" && host !== "127.0.0.1" && host !== "::1") {
     throw new Error(
       `Refusing to run against non-local host "${host}". Set DATABASE_URL to the local test database.`,

@@ -29,6 +29,7 @@ export function createSql(
   url = process.env.DATABASE_URL ?? DEFAULT_DATABASE_URL,
 ): Sql {
   if (!url) throw new Error("DATABASE_URL is not set");
+  if (process.env.QA_MODE === "1") assertQaDatabaseUrl(url);
   let client = clientMap.get(url);
   if (!client) {
     client = postgres(url, {
@@ -75,6 +76,10 @@ export function validateDbTarget(
   url = process.env.DATABASE_URL ?? DEFAULT_DATABASE_URL,
 ): void {
   if (!url) throw new Error("DATABASE_URL is not set");
+  if (process.env.QA_MODE === "1") {
+    assertQaDatabaseUrl(url);
+    return;
+  }
 
   // Allow Docker (localhost or 127.0.0.1 on non-standard ports)
   const urlObj = new URL(url);
@@ -93,6 +98,20 @@ export function validateDbTarget(
   throw new Error(
     "DATABASE_URL must point to Docker or an allowlisted dev project. Refusing to connect to unapproved target.",
   );
+}
+
+function assertQaDatabaseUrl(url: string): void {
+  const parsed = new URL(url);
+  const database = decodeURIComponent(parsed.pathname.replace(/^\/+/, ""));
+  const isLocal =
+    parsed.hostname === "localhost" ||
+    parsed.hostname === "127.0.0.1" ||
+    parsed.hostname === "::1";
+  if (database !== "hisab_qa" || !isLocal || parsed.port !== "54340") {
+    throw new Error(
+      'QA_MODE=1 requires DATABASE_URL to target localhost:54340/hisab_qa.',
+    );
+  }
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */

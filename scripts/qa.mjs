@@ -1,0 +1,541 @@
+import { createHash, randomBytes } from "node:crypto";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, resolve } from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import net from "node:net";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const QA_DIR = resolve(ROOT, ".qa");
+const QA_ENV = resolve(QA_DIR, "qa.env");
+const COMPOSE_FILE = resolve(ROOT, "docker-compose.qa.yml");
+const PROJECT = "hisab_qa";
+const CHECKOUT_ID = createHash("sha256")
+  .update(resolve(ROOT).toLowerCase())
+  .digest("hex")
+  .slice(0, 12);
+const EXPECTED_QA_LABEL = "com.indisoftpro.qa.checkout";
+const command = process.argv[2];
+
+function parseEnvFile(contents) {
+  const values = {};
+  for (const raw of contents.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith("#")) continue;
+    const equals = line.indexOf("=");
+    if (equals > 0) values[line.slice(0, equals)] = line.slice(equals + 1);
+  }
+  return values;
+}
+
+function provisionQaEnv() {
+  mkdirSync(QA_DIR, { recursive: true });
+  if (existsSync(QA_ENV)) {
+    const values = parseEnvFile(readFileSync(QA_ENV, "utf8"));
+    if (
+      values.QA_CHECKOUT_ID !== CHECKOUT_ID ||
+      !/^[a-f0-9]{64}$/.test(values.QA_POSTGRES_PASSWORD ?? "")
+    ) {
+      throw new Error(
+        "The local QA settings do not belong to this checkout or are invalid.",
+      );
+    }
+    return values;
+  }
+
+  const values = {
+    QA_CHECKOUT_ID: CHECKOUT_ID,
+    QA_POSTGRES_PASSWORD: randomBytes(32).toString("hex"),
+  };
+  writeFileSync(
+    QA_ENV,
+    `QA_CHECKOUT_ID=${values.QA_CHECKOUT_ID}\nQA_POSTGRES_PASSWORD=${values.QA_POSTGRES_PASSWORD}\n`,
+    { mode: 0o600, flag: "wx" },
+  );
+  return values;
+}
+
+function loadQaEnv({ create = false } = {}) {
+  if (create) provisionQaEnv();
+  if (!existsSync(QA_ENV)) {
+    throw new Error("Local QA settings are missing; run pnpm qa:up first.");
+  }
+  const values = parseEnvFile(readFileSync(QA_ENV, "utf8"));
+  if (
+    values.QA_CHECKOUT_ID !== CHECKOUT_ID ||
+    !/^[a-f0-9]{64}$/.test(values.QA_POSTGRES_PASSWORD ?? "")
+  ) {
+    throw new Error(
+      "The local QA settings do not belong to this checkout or are invalid.",
+    );
+  }
+  process.env.QA_CHECKOUT_ID = values.QA_CHECKOUT_ID;
+  process.env.QA_POSTGRES_PASSWORD = values.QA_POSTGRES_PASSWORD;
+  process.env.QA_MODE = "1";
+  process.env.DATABASE_URL = `postgres://hisab_qa:${encodeURIComponent(values.QA_POSTGRES_PASSWORD)}@127.0.0.1:54340/hisab_qa`;
+  return values;
+}
+
+function run(program, args, { capture = false } = {}) {
+  const isPnpm = program === "pnpm";
+  const isWindowsPnpm = isPnpm && process.platform === "win32";
+  const executable = isWindowsPnpm
+    ? process.env.npm_execpath
+    : program;
+  if (isWindowsPnpm && !executable) {
+    throw new Error("Run QA commands through pnpm so its executable path is available.");
+  }
+  const result = spawnSync(executable, args, {
+    cwd: ROOT,
+    encoding: "utf8",
+    stdio: capture ? "pipe" : "inherit",
+    env: process.env,
+  });
+  if (result.error) {
+    throw new Error(`Could not run ${program}: ${result.error.message}`);
+  }
+  if (result.status !== 0) {
+    const detail = capture ? (result.stderr || result.stdout || "").trim() : "";
+    throw new Error(
+      `${program} exited with status ${result.status}${detail ? `: ${detail}` : ""}`,
+    );
+  }
+  return capture ? result.stdout.trim() : "";
+}
+
+function compose(args, { capture = false } = {}) {
+  const envFile = QA_ENV.slice(ROOT.length + 1).replaceAll("\\", "/");
+  return run(
+    "docker",
+    [
+      "compose",
+      "-p",
+      PROJECT,
+      "--env-file",
+      envFile,
+      "-f",
+      "docker-compose.qa.yml",
+      ...args,
+    ],
+    { capture },
+  );
+}
+
+function normalizePath(value) {
+  return resolve(value).replaceAll("\\", "/").toLowerCase();
+}
+
+function ownedContainerId() {
+  const ids = compose(["ps", "--all", "--quiet", "postgres"], {
+    capture: true,
+  })
+    .split(/\r?\n/)
+    .filter(Boolean);
+  if (ids.length > 1) {
+    throw new Error("Multiple QA PostgreSQL containers use the same project.");
+  }
+  if (ids.length === 0) return null;
+
+  const rawLabels = run(
+    "docker",
+    ["inspect", "--format", "{{json .Config.Labels}}", ids[0]],
+    { capture: true },
+  );
+  const labels = JSON.parse(rawLabels);
+  const workdir = labels["com.docker.compose.project.working_dir"];
+  const configFiles = labels["com.docker.compose.project.config_files"] ?? "";
+  if (
+    labels["com.docker.compose.project"] !== PROJECT ||
+    labels[EXPECTED_QA_LABEL] !== CHECKOUT_ID ||
+    !workdir ||
+    normalizePath(workdir) !== normalizePath(ROOT) ||
+    !configFiles
+      .split(",")
+      .some((file) => normalizePath(file) === normalizePath(COMPOSE_FILE))
+  ) {
+    throw new Error(
+      "Refusing to reuse or stop a QA container created by another checkout.",
+    );
+  }
+  return ids[0];
+}
+
+function assertOwnedStorage() {
+  const suffix = `${CHECKOUT_ID}`;
+  for (const [kind, name, args] of [
+    [
+      "volume",
+      `hisab_qa_${suffix}_postgres_data`,
+      ["volume", "inspect", "--format", "{{json .Labels}}"],
+    ],
+    [
+      "network",
+      `hisab_qa_${suffix}_network`,
+      ["network", "inspect", "--format", "{{json .Labels}}"],
+    ],
+  ]) {
+    const result = spawnSync("docker", [...args, name], {
+      cwd: ROOT,
+      encoding: "utf8",
+      stdio: "pipe",
+      env: process.env,
+    });
+    if (result.status === 0) {
+      const labels = JSON.parse(result.stdout.trim());
+      if (labels?.[EXPECTED_QA_LABEL] !== CHECKOUT_ID) {
+        throw new Error(
+          `Refusing to reuse ${kind} "${name}" owned by another checkout.`,
+        );
+      }
+    } else if (result.error) {
+      throw new Error(`Could not inspect QA ${kind}: ${result.error.message}`);
+    } else if (
+      result.stderr &&
+      !/(no such (volume|network)|not found)/i.test(result.stderr)
+    ) {
+      throw new Error(
+        `Could not inspect QA ${kind}: ${result.stderr.trim()}`,
+      );
+    }
+  }
+}
+
+function installQaTarget() {
+  const values = loadQaEnv();
+  process.env.QA_MODE = "1";
+  process.env.DATABASE_URL = `postgres://hisab_qa:${encodeURIComponent(values.QA_POSTGRES_PASSWORD)}@127.0.0.1:54340/hisab_qa`;
+}
+
+function assertQaDatabase(url) {
+  const parsed = new URL(url);
+  const database = decodeURIComponent(parsed.pathname.replace(/^\/+/, ""));
+  if (
+    database !== "hisab_qa" ||
+    !["localhost", "127.0.0.1", "::1"].includes(parsed.hostname) ||
+    parsed.port !== "54340"
+  ) {
+    throw new Error(
+      "Refusing QA operation: expected localhost:54340/hisab_qa.",
+    );
+  }
+}
+
+async function qaUp() {
+  loadQaEnv({ create: true });
+  ownedContainerId();
+  assertOwnedStorage();
+  compose(["up", "--detach", "--wait", "postgres"]);
+  if (!ownedContainerId()) {
+    throw new Error("QA PostgreSQL did not create its expected container.");
+  }
+  assertOwnedStorage();
+  // The RLS migration grants the app role to this local test role.
+  compose([
+    "exec",
+    "--no-TTY",
+    "postgres",
+    "psql",
+    "-v",
+    "ON_ERROR_STOP=1",
+    "-U",
+    "hisab_qa",
+    "-d",
+    "postgres",
+    "-c",
+    "DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'indisoftpro') THEN CREATE ROLE indisoftpro; END IF; END $$",
+  ]);
+  console.log("QA PostgreSQL is healthy at localhost:54340 (database hisab_qa).");
+}
+
+async function qaReset() {
+  if (process.env.QA_ALLOW_DATABASE_RESET !== "1") {
+    throw new Error(
+      "Database reset is destructive and was not authorized. Set QA_ALLOW_DATABASE_RESET=1 only after confirming the isolated hisab_qa database may be dropped and recreated.",
+    );
+  }
+  loadQaEnv();
+  assertQaDatabase(process.env.DATABASE_URL);
+  await qaUp();
+  compose([
+    "exec",
+    "--no-TTY",
+    "postgres",
+    "psql",
+    "-v",
+    "ON_ERROR_STOP=1",
+    "-U",
+    "hisab_qa",
+    "-d",
+    "postgres",
+    "-c",
+    "DROP DATABASE IF EXISTS hisab_qa WITH (FORCE)",
+  ]);
+  compose([
+    "exec",
+    "--no-TTY",
+    "postgres",
+    "psql",
+    "-v",
+    "ON_ERROR_STOP=1",
+    "-U",
+    "hisab_qa",
+    "-d",
+    "postgres",
+    "-c",
+    "CREATE DATABASE hisab_qa OWNER hisab_qa",
+  ]);
+  installQaTarget();
+  run("pnpm", ["--filter", "@indisoftpro/db", "db:migrate"]);
+  run(process.execPath, ["packages/db/scripts/migrate-lanes.mjs"]);
+  run("pnpm", ["exec", "tsx", "scripts/qa-seed.ts"]);
+  console.log("QA database reset, migrated, and global reference data seeded.");
+}
+
+async function qaDown() {
+  loadQaEnv();
+  const id = ownedContainerId();
+  if (!id) {
+    console.log("No QA PostgreSQL container exists for this checkout.");
+    return;
+  }
+  assertOwnedStorage();
+  compose(["down"]);
+  console.log("QA PostgreSQL stopped; its checkout-owned volume was preserved.");
+}
+
+function check(name, passed, detail = "") {
+  console.log(`${passed ? "PASS" : "FAIL"} ${name}${detail ? ` — ${detail}` : ""}`);
+  return passed;
+}
+
+function probePort(port) {
+  return new Promise((resolveProbe, rejectProbe) => {
+    const server = net.createServer();
+    server.once("error", (error) => {
+      if (error.code === "EADDRINUSE") resolveProbe(false);
+      else rejectProbe(error);
+    });
+    server.listen(port, "127.0.0.1", () => {
+      server.close(() => resolveProbe(true));
+    });
+  });
+}
+
+async function qaDoctor() {
+  installQaTarget();
+  assertQaDatabase(process.env.DATABASE_URL);
+  const output = [];
+  const report = (name, passed, detail = "") => {
+    const line = `${passed ? "PASS" : "FAIL"} ${name}${detail ? ` — ${detail}` : ""}`;
+    output.push(line);
+    return check(name, passed, detail);
+  };
+  let failed = false;
+  const record = (name, passed, detail = "") => {
+    if (!report(name, passed, detail)) failed = true;
+  };
+
+  const nodeMajor = Number(process.versions.node.split(".")[0]);
+  record("Node.js", nodeMajor >= 22, process.versions.node);
+
+  try {
+    const expectedPnpm = JSON.parse(
+      readFileSync(resolve(ROOT, "package.json"), "utf8"),
+    ).packageManager;
+    const actualPnpm = run("pnpm", ["--version"], { capture: true });
+    const expectedVersion = expectedPnpm?.replace(/^pnpm@/, "");
+    record("pnpm", actualPnpm === expectedVersion, actualPnpm);
+  } catch (error) {
+    record(
+      "pnpm",
+      false,
+      error instanceof Error ? error.message : String(error),
+    );
+  }
+
+  try {
+    const dockerVersion = run(
+      "docker",
+      ["version", "--format", "{{.Server.Version}}"],
+      { capture: true },
+    );
+    record("Docker engine", dockerVersion.length > 0, dockerVersion);
+  } catch (error) {
+    record(
+      "Docker engine",
+      false,
+      error instanceof Error ? error.message : String(error),
+    );
+  }
+
+  const containerId = ownedContainerId();
+  record("Owned QA container", Boolean(containerId));
+  assertOwnedStorage();
+
+  for (const port of [3000, 3001, 3200, 3231, 3300, 3301, 54340]) {
+    try {
+      const free = await probePort(port);
+      if (port === 54340) {
+        record(
+          `Port ${port}`,
+          !free,
+          free ? "expected QA database listener" : "QA listener present",
+        );
+      } else if (port === 3000 || port === 3001) {
+        check(
+          `Port ${port}`,
+          true,
+          free ? "free" : "in use by a non-QA development service (informational)",
+        );
+      } else {
+        record(
+          `Port ${port}`,
+          free,
+          free ? "free" : "in use; QA app/test services need this port",
+        );
+      }
+    } catch (error) {
+      record(
+        `Port ${port}`,
+        false,
+        error instanceof Error ? error.message : String(error),
+      );
+    }
+  }
+
+  try {
+    const appRequire = createRequire(resolve(ROOT, "apps/app/package.json"));
+    const { chromium } = appRequire("@playwright/test");
+    const browser = await chromium.launch({ headless: true });
+    await browser.close();
+    record("Chromium", true, "Playwright launched and closed headless Chromium");
+  } catch (error) {
+    record(
+      "Chromium",
+      false,
+      error instanceof Error ? error.message : String(error),
+    );
+  }
+
+  const dbRequire = createRequire(resolve(ROOT, "packages/db/package.json"));
+  const postgres = dbRequire("postgres");
+  const sql = postgres(process.env.DATABASE_URL, {
+    max: 1,
+    connect_timeout: 5,
+    idle_timeout: 1,
+    onnotice: () => {},
+  });
+  try {
+    const connection = await sql`SELECT current_database() AS database`;
+    const database = connection[0]?.database;
+    record(
+      "QA database connection",
+      database === "hisab_qa",
+      database ?? "no database name returned",
+    );
+
+    const journal = JSON.parse(
+      readFileSync(
+        resolve(ROOT, "packages/db/drizzle/meta/_journal.json"),
+        "utf8",
+      ),
+    );
+    const drizzleTable = await sql`
+      SELECT to_regclass('drizzle.__drizzle_migrations') IS NOT NULL AS present
+    `;
+    let drizzleApplied = 0;
+    if (drizzleTable[0]?.present) {
+      const rows = await sql`
+        SELECT count(*)::int AS count FROM drizzle.__drizzle_migrations
+      `;
+      drizzleApplied = rows[0]?.count ?? 0;
+    }
+    record(
+      "Drizzle migrations",
+      drizzleApplied === journal.entries.length,
+      `${drizzleApplied}/${journal.entries.length} applied`,
+    );
+
+    const laneMigrations = readdirSync(
+      resolve(ROOT, "packages/db/migrations"),
+    ).filter((file) => file.endsWith(".sql")).length;
+    const laneTable = await sql`
+      SELECT to_regclass('public.lane_migration') IS NOT NULL AS present
+    `;
+    let laneApplied = 0;
+    if (laneTable[0]?.present) {
+      const rows = await sql`
+        SELECT count(*)::int AS count FROM lane_migration
+      `;
+      laneApplied = rows[0]?.count ?? 0;
+    }
+    record(
+      "Lane migrations",
+      laneApplied === laneMigrations,
+      `${laneApplied}/${laneMigrations} applied`,
+    );
+
+    const rlsRows = await sql`
+      SELECT n.nspname AS schema_name, c.relname AS table_name,
+             c.relrowsecurity AS rls_enabled,
+             c.relforcerowsecurity AS rls_forced
+      FROM pg_class c
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = 'public'
+        AND c.relkind IN ('r', 'p')
+        AND EXISTS (
+          SELECT 1
+          FROM information_schema.columns col
+          WHERE col.table_schema = n.nspname
+            AND col.table_name = c.relname
+            AND col.column_name = 'company_id'
+        )
+      ORDER BY c.relname
+    `;
+    const unprotected = rlsRows
+      .filter((row) => !row.rls_enabled || !row.rls_forced)
+      .map((row) => row.table_name);
+    record(
+      "Company-table RLS",
+      rlsRows.length > 0 && unprotected.length === 0,
+      `${rlsRows.length} company tables; ${unprotected.length} without ENABLE + FORCE RLS${unprotected.length ? `: ${unprotected.join(", ")}` : ""}`,
+    );
+  } catch (error) {
+    record(
+      "QA database checks",
+      false,
+      error instanceof Error ? error.message : String(error),
+    );
+  } finally {
+    await sql.end();
+  }
+
+  const evidenceDir = resolve(ROOT, "docs/QA/evidence/phase-0");
+  mkdirSync(evidenceDir, { recursive: true });
+  writeFileSync(
+    resolve(evidenceDir, "qa-doctor.txt"),
+    `${new Date().toISOString()}\n${output.join("\n")}\n`,
+  );
+  console.log(`Doctor output saved to docs/QA/evidence/phase-0/qa-doctor.txt`);
+  if (failed) process.exitCode = 1;
+}
+
+const handlers = {
+  up: qaUp,
+  reset: qaReset,
+  down: qaDown,
+  doctor: qaDoctor,
+};
+
+if (!(command in handlers)) {
+  throw new Error("Usage: node scripts/qa.mjs <up|reset|down|doctor>");
+}
+
+await handlers[command]();
