@@ -14,8 +14,9 @@ Authority for what exists: `docs/REALITY.md`. Authority for the target UI:
 
 **Status: BLOCKED on the destructive reset gate.** The checkout-owned QA Postgres is running,
 the database guards and scripts are in place, migrations and reference seeding were applied
-without dropping data, and the latest `qa:doctor` run passed. No database reset has been run. The prompt
-prohibits destructive commands; the explicit `QA_ALLOW_DATABASE_RESET=1` authorization is absent.
+without dropping data, and the latest `qa:doctor` run passed. No database reset has been run. The
+prompt prohibits destructive commands; the explicit `QA_ALLOW_DATABASE_RESET=1` authorization is
+absent.
 
 1. [x] Dedicated compose project `hisab_qa`, own network, own volume, Postgres 17 on host port
    54340 (confirmed free at triage; the dev DB is on 54330 and an unrelated supabase stack owns
@@ -71,8 +72,9 @@ until the PHASE 0 gate is cleared.
 - Added the checkout-owned `hisab_qa` Postgres 17 stack on `127.0.0.1:54340`, lifecycle/doctor
   scripts, QA-mode target guards, and idempotent GST state reference seeding.
 - Applied 15 Drizzle migrations and 9 lane migrations without dropping/recreating the database.
-  The latest `qa:doctor` output is [qa-doctor.txt](./evidence/phase-0/qa-doctor.txt) and records Chromium,
-  database connectivity, and FORCE RLS on all 55 company tables.
-- QA target tests passed 5/5; `@indisoftpro/db` typecheck passed. `qa:reset` without explicit
-  authorization refused before mutation. The reset-twice gate and production app startup remain
-  NOT RUN.
+  The latest `qa:doctor` output is [qa-doctor.txt](./evidence/phase-0/qa-doctor.txt) and records
+  Chromium, database connectivity, and FORCE RLS on all 55 company tables.
+- Targeted ESLint and `@indisoftpro/db` typecheck passed; QA target tests passed 5/5. Importing
+  Drizzle config with a non-QA URL in QA mode refused before connecting. `qa:reset` without
+  explicit authorization refused before mutation. The reset-twice gate and production app startup
+  remain NOT RUN.
