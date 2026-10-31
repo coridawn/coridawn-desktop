@@ -169,3 +169,12 @@ see `docs/NOTES.md`. The demo company is already seeded; `pnpm seed:demo` is ide
   The first crawl run tested the UI agent's `next dev` on :3000 — see
   `docs/incidents/2026-10-31-route-crawl-shared-port-3000.md`; Playwright now owns ports 3200/3231.
 - Open: no e2e signs in, so the new screens are covered by typecheck and smoke only.
+## Phase 4 — Lane D AI (lane-d-ai)
+- Assistant chat/history, portfolio with overlaps, saved reports (template or question), share links,
+  print-to-PDF; model never computes numbers, drafts only, all-companies reads per tenant.
+- Services: 10/10 AI tests (9 assistant + 1 batched cross-company denial over 7 ai_* tables).
+- Migrations: `202610311500_lane-d-ai_chat-tables`, `202610311600_lane-d-ai_share-lookup` (SECURITY
+  DEFINER returns only company_id/user_id for a share token).
+- Typecheck app/services/ai clean; app lint clean; smoke 5/5 and route crawl PASS on ports 3200/3231.
+- Open: hosted model is consent-gated and off; the per-company daily cap is stored but not enforced yet.
+- Hermes: `ai_tool_call.output` holds decimal strings in JSON, never numeric columns.
