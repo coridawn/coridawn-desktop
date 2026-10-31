@@ -186,3 +186,13 @@ see `docs/NOTES.md`. The demo company is already seeded; `pnpm seed:demo` is ide
 - Verified: services typecheck+lint, tax typecheck+lint, app typecheck+lint, both production builds, 42 phase tests, smoke (5) and route crawl pass.
 - Bug fix after marker: packages/db seeds Input/Output Cess + migration 202610311800 backfill (announced here as required).
 - Open: PDF IRN+QR (browser print only), NIC providers disabled/UNRESOLVED, statutory thresholds manual/UNRESOLVED, e-invoice cancel window not enforced.
+
+## Phase 6 — Lane F (automation + bank import) — done 2026-10-31
+- Jobs: scheduled_job/job_run, secured POST /api/jobs/run (shared secret or verified QStash signature), local jobs-runner.mjs, idempotent per due date, dead-run retry.
+- Recurring entries via kernel (draft by default, post only by owner choice); reminder rules need one-time wording approval and every send is manual; WhatsApp returns a share link.
+- Notices centre, real Activity audit viewer with filters, setup checklist from real state (dashboard, hides when done).
+- Bank: CSV/Excel import with saved mapping, preview problems, row-hash dedupe, rule-based match suggestions, owner-confirmed drafts, taught category rules, per-account reconciliation.
+- Schema after marker (announced): migrations 202610311900 and 202610312000 add 10 tables + reminder approval columns; applied with db:migrate:lanes.
+- Route rename: /banking now serves the bank screen (the sidebar entry already pointed there); lane modules registered with gen:modules.
+- Gates: services typecheck/lint, app typecheck/lint, both production builds; Lane F tests 7/7; smoke 5/5; crawl PASS; checkpoint `pnpm gate` 11/11 green (lint known-red pre-existing).
+- Open: QStash/Resend not configured (env names only); GST due-date notices owner-entered/UNRESOLVED; no e2e sign-in, so screens covered by typecheck, crawl and smoke only.
