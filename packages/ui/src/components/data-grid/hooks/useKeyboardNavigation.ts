@@ -6,7 +6,11 @@
  */
 
 import { useCallback, useRef, useEffect, useState } from "react";
-import type { CellFocusState, RangeSelectionState, KeyboardShortcut } from "../types";
+import type {
+  CellFocusState,
+  RangeSelectionState,
+  KeyboardShortcut,
+} from "../types";
 import { DEFAULT_KEYBOARD_SHORTCUTS } from "../types";
 
 export interface KeyboardNavigationOptions {
@@ -93,7 +97,7 @@ function getNextEditableCell(
   startRow: number,
   startCol: number,
   direction: "right" | "left" | "down" | "up",
-  isCellEditable: (rowId: string, columnId: string) => boolean
+  isCellEditable: (rowId: string, columnId: string) => boolean,
 ): { rowId: string; columnId: string } | null {
   let row = startRow;
   let col = startCol;
@@ -153,367 +157,421 @@ export function useKeyboardNavigation({
   pasteSelection,
   fillDown,
   fillRight,
-  clearSelection,
   undo,
   redo,
   selectAll,
   showShortcutsOverlay,
-  getCellValue,
   setCellValue,
   isCellEditable,
-  totalRowCount,
-  totalColumnCount,
 }: KeyboardNavigationOptions): KeyboardNavigationResult {
   const [shortcuts] = useState<KeyboardShortcut[]>(DEFAULT_KEYBOARD_SHORTCUTS);
   const isSelectingRef = useRef(false);
-  const selectionAnchorRef = useRef<{ rowId: string; columnId: string } | null>(null);
+  const selectionAnchorRef = useRef<{ rowId: string; columnId: string } | null>(
+    null,
+  );
 
   // Focus a cell
-  const focusCell = useCallback((rowId: string, columnId: string, isEditing = false) => {
-    const rowIndex = findRowIndex(rowIds, rowId);
-    const colIndex = findColumnIndex(columnIds, columnId);
+  const focusCell = useCallback(
+    (rowId: string, columnId: string, isEditing = false) => {
+      const rowIndex = findRowIndex(rowIds, rowId);
+      const colIndex = findColumnIndex(columnIds, columnId);
 
-    if (rowIndex === -1 || colIndex === -1) return;
+      if (rowIndex === -1 || colIndex === -1) return;
 
-    setCellFocus({
-      rowId,
-      columnId,
-      isEditing,
-    });
-  }, [rowIds, columnIds, setCellFocus]);
+      setCellFocus({
+        rowId,
+        columnId,
+        isEditing,
+      });
+    },
+    [rowIds, columnIds, setCellFocus],
+  );
 
   // Handle keydown
-  const onKeyDown = useCallback((e: React.KeyboardEvent) => {
-    const { rowId, columnId } = cellFocus;
-    if (!rowId || !columnId) return;
+  const onKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      const { rowId, columnId } = cellFocus;
+      if (!rowId || !columnId) return;
 
-    const rowIndex = findRowIndex(rowIds, rowId);
-    const colIndex = findColumnIndex(columnIds, columnId);
+      const rowIndex = findRowIndex(rowIds, rowId);
+      const colIndex = findColumnIndex(columnIds, columnId);
 
-    if (rowIndex === -1 || colIndex === -1) return;
+      if (rowIndex === -1 || colIndex === -1) return;
 
-    const isCtrl = e.ctrlKey || e.metaKey;
-    const isShift = e.shiftKey;
-    const isAlt = e.altKey;
+      const isCtrl = e.ctrlKey || e.metaKey;
+      const isShift = e.shiftKey;
+      const isAlt = e.altKey;
 
-    // If editing, handle editor keys first
-    if (isEditing) {
+      // If editing, handle editor keys first
+      if (isEditing) {
+        switch (e.key) {
+          case "Enter":
+            if (!isShift) {
+              e.preventDefault();
+              commitEdit();
+              // Move down
+              const nextRow = getNextEditableCell(
+                rowIds,
+                columnIds,
+                rowIndex,
+                colIndex,
+                "down",
+                isCellEditable,
+              );
+              if (nextRow) {
+                focusCell(nextRow.rowId, nextRow.columnId, true);
+              }
+            } else {
+              // Shift+Enter = commit and move up
+              e.preventDefault();
+              commitEdit();
+              const prevRow = getNextEditableCell(
+                rowIds,
+                columnIds,
+                rowIndex,
+                colIndex,
+                "up",
+                isCellEditable,
+              );
+              if (prevRow) {
+                focusCell(prevRow.rowId, prevRow.columnId, true);
+              }
+            }
+            return;
+          case "Tab":
+            e.preventDefault();
+            commitEdit();
+            if (isShift) {
+              // Move left
+              const prevCell = getNextEditableCell(
+                rowIds,
+                columnIds,
+                rowIndex,
+                colIndex,
+                "left",
+                isCellEditable,
+              );
+              if (prevCell) {
+                focusCell(prevCell.rowId, prevCell.columnId, true);
+              }
+            } else {
+              // Move right
+              const nextCell = getNextEditableCell(
+                rowIds,
+                columnIds,
+                rowIndex,
+                colIndex,
+                "right",
+                isCellEditable,
+              );
+              if (nextCell) {
+                focusCell(nextCell.rowId, nextCell.columnId, true);
+              }
+            }
+            return;
+          case "Escape":
+            e.preventDefault();
+            cancelEdit();
+            return;
+        }
+        // Allow typing in editor
+        return;
+      }
+
+      // Navigation keys (when not editing)
       switch (e.key) {
-        case "Enter":
-          if (!isShift) {
-            e.preventDefault();
-            commitEdit();
-            // Move down
-            const nextRow = getNextEditableCell(rowIds, columnIds, rowIndex, colIndex, "down", isCellEditable);
-            if (nextRow) {
-              focusCell(nextRow.rowId, nextRow.columnId, true);
-            }
-          } else {
-            // Shift+Enter = commit and move up
-            e.preventDefault();
-            commitEdit();
-            const prevRow = getNextEditableCell(rowIds, columnIds, rowIndex, colIndex, "up", isCellEditable);
-            if (prevRow) {
-              focusCell(prevRow.rowId, prevRow.columnId, true);
-            }
-          }
-          return;
-        case "Tab":
+        case "ArrowRight":
           e.preventDefault();
-          commitEdit();
           if (isShift) {
-            // Move left
-            const prevCell = getNextEditableCell(rowIds, columnIds, rowIndex, colIndex, "left", isCellEditable);
-            if (prevCell) {
-              focusCell(prevCell.rowId, prevCell.columnId, true);
-            }
+            // Extend range selection
+            const nextCol = Math.min(colIndex + 1, columnIds.length - 1);
+            const newEndColumnId = columnIds[nextCol]!;
+            setRangeSelection({
+              ...rangeSelection,
+              endRowId: rowId,
+              endColumnId: newEndColumnId,
+            });
+          } else if (isCtrl) {
+            // Move to last column
+            focusCell(rowId, columnIds[columnIds.length - 1]!);
           } else {
             // Move right
-            const nextCell = getNextEditableCell(rowIds, columnIds, rowIndex, colIndex, "right", isCellEditable);
-            if (nextCell) {
-              focusCell(nextCell.rowId, nextCell.columnId, true);
+            const nextCol = Math.min(colIndex + 1, columnIds.length - 1);
+            focusCell(rowId, columnIds[nextCol]!);
+          }
+          return;
+
+        case "ArrowLeft":
+          e.preventDefault();
+          if (isShift) {
+            const prevCol = Math.max(colIndex - 1, 0);
+            const newEndColumnId = columnIds[prevCol]!;
+            setRangeSelection({
+              ...rangeSelection,
+              endRowId: rowId,
+              endColumnId: newEndColumnId,
+            });
+          } else if (isCtrl) {
+            focusCell(rowId, columnIds[0]!);
+          } else {
+            const prevCol = Math.max(colIndex - 1, 0);
+            focusCell(rowId, columnIds[prevCol]!);
+          }
+          return;
+
+        case "ArrowDown":
+          e.preventDefault();
+          if (isShift) {
+            const nextRow = Math.min(rowIndex + 1, rowIds.length - 1);
+            const newEndRowId = rowIds[nextRow]!;
+            setRangeSelection({
+              ...rangeSelection,
+              endRowId: newEndRowId,
+              endColumnId: columnId,
+            });
+          } else if (isCtrl) {
+            // Move to last row
+            focusCell(rowIds[rowIds.length - 1]!, columnId);
+          } else {
+            const nextRow = Math.min(rowIndex + 1, rowIds.length - 1);
+            focusCell(rowIds[nextRow]!, columnId);
+          }
+          return;
+
+        case "ArrowUp":
+          e.preventDefault();
+          if (isShift) {
+            const prevRow = Math.max(rowIndex - 1, 0);
+            const newEndRowId = rowIds[prevRow]!;
+            setRangeSelection({
+              ...rangeSelection,
+              endRowId: newEndRowId,
+              endColumnId: columnId,
+            });
+          } else if (isCtrl) {
+            focusCell(rowIds[0]!, columnId);
+          } else {
+            const prevRow = Math.max(rowIndex - 1, 0);
+            focusCell(rowIds[prevRow]!, columnId);
+          }
+          return;
+
+        case "Home":
+          e.preventDefault();
+          if (isCtrl) {
+            // Ctrl+Home = first cell
+            focusCell(rowIds[0]!, columnIds[0]!);
+          } else if (isShift) {
+            setRangeSelection({
+              ...rangeSelection,
+              endRowId: rowId,
+              endColumnId: columnIds[0]!,
+            });
+          } else {
+            // Home = first column in row
+            focusCell(rowId, columnIds[0]!);
+          }
+          return;
+
+        case "End":
+          e.preventDefault();
+          if (isCtrl) {
+            // Ctrl+End = last cell
+            focusCell(
+              rowIds[rowIds.length - 1]!,
+              columnIds[columnIds.length - 1]!,
+            );
+          } else if (isShift) {
+            setRangeSelection({
+              ...rangeSelection,
+              endRowId: rowId,
+              endColumnId: columnIds[columnIds.length - 1]!,
+            });
+          } else {
+            focusCell(rowId, columnIds[columnIds.length - 1]!);
+          }
+          return;
+
+        case "PageDown":
+          e.preventDefault();
+          // Page down - move by visible rows (approximate 20 rows)
+          {
+            const pageSize = 20;
+            const nextRow = Math.min(rowIndex + pageSize, rowIds.length - 1);
+            focusCell(rowIds[nextRow]!, columnId);
+          }
+          return;
+
+        case "PageUp":
+          e.preventDefault();
+          {
+            const pageSize = 20;
+            const prevRow = Math.max(rowIndex - pageSize, 0);
+            focusCell(rowIds[prevRow]!, columnId);
+          }
+          return;
+
+        case "Enter":
+        case "F2":
+          e.preventDefault();
+          if (editable && isCellEditable(rowId, columnId)) {
+            startEdit(rowId, columnId);
+          }
+          return;
+
+        case "Delete":
+        case "Backspace":
+          e.preventDefault();
+          if (editable && isCellEditable(rowId, columnId)) {
+            setCellValue(rowId, columnId, "");
+            commitEdit();
+          }
+          return;
+
+        case "d":
+          if (isCtrl && !isShift) {
+            e.preventDefault();
+            fillDown();
+          }
+          return;
+
+        case "r":
+          if (isCtrl && !isShift) {
+            e.preventDefault();
+            fillRight();
+          }
+          return;
+
+        case "z":
+          if (isCtrl && !isShift) {
+            e.preventDefault();
+            undo();
+          } else if (isCtrl && isShift) {
+            e.preventDefault();
+            redo();
+          }
+          return;
+
+        case "c":
+          if (isCtrl) {
+            e.preventDefault();
+            copySelection();
+          }
+          return;
+
+        case "v":
+          if (isCtrl) {
+            e.preventDefault();
+            pasteSelection();
+          }
+          return;
+
+        case "a":
+          if (isCtrl) {
+            e.preventDefault();
+            selectAll();
+          }
+          return;
+
+        case "?":
+          if (isShift) {
+            e.preventDefault();
+            showShortcutsOverlay();
+          }
+          return;
+
+        default:
+          // Typing in a cell starts editing
+          if (
+            editable &&
+            !isEditing &&
+            e.key.length === 1 &&
+            !isCtrl &&
+            !isAlt
+          ) {
+            if (isCellEditable(rowId, columnId)) {
+              startEdit(rowId, columnId);
+              // The editor will handle the character input
             }
           }
-          return;
-        case "Escape":
-          e.preventDefault();
-          cancelEdit();
-          return;
       }
-      // Allow typing in editor
-      return;
-    }
-
-    // Navigation keys (when not editing)
-    switch (e.key) {
-      case "ArrowRight":
-        e.preventDefault();
-        if (isShift) {
-          // Extend range selection
-          const nextCol = Math.min(colIndex + 1, columnIds.length - 1);
-          const newEndColumnId = columnIds[nextCol]!;
-          setRangeSelection({
-            ...rangeSelection,
-            endRowId: rowId,
-            endColumnId: newEndColumnId,
-          });
-        } else if (isCtrl) {
-          // Move to last column
-          focusCell(rowId, columnIds[columnIds.length - 1]!);
-        } else {
-          // Move right
-          const nextCol = Math.min(colIndex + 1, columnIds.length - 1);
-          focusCell(rowId, columnIds[nextCol]!);
-        }
-        return;
-
-      case "ArrowLeft":
-        e.preventDefault();
-        if (isShift) {
-          const prevCol = Math.max(colIndex - 1, 0);
-          const newEndColumnId = columnIds[prevCol]!;
-          setRangeSelection({
-            ...rangeSelection,
-            endRowId: rowId,
-            endColumnId: newEndColumnId,
-          });
-        } else if (isCtrl) {
-          focusCell(rowId, columnIds[0]!);
-        } else {
-          const prevCol = Math.max(colIndex - 1, 0);
-          focusCell(rowId, columnIds[prevCol]!);
-        }
-        return;
-
-      case "ArrowDown":
-        e.preventDefault();
-        if (isShift) {
-          const nextRow = Math.min(rowIndex + 1, rowIds.length - 1);
-          const newEndRowId = rowIds[nextRow]!;
-          setRangeSelection({
-            ...rangeSelection,
-            endRowId: newEndRowId,
-            endColumnId: columnId,
-          });
-        } else if (isCtrl) {
-          // Move to last row
-          focusCell(rowIds[rowIds.length - 1]!, columnId);
-        } else {
-          const nextRow = Math.min(rowIndex + 1, rowIds.length - 1);
-          focusCell(rowIds[nextRow]!, columnId);
-        }
-        return;
-
-      case "ArrowUp":
-        e.preventDefault();
-        if (isShift) {
-          const prevRow = Math.max(rowIndex - 1, 0);
-          const newEndRowId = rowIds[prevRow]!;
-          setRangeSelection({
-            ...rangeSelection,
-            endRowId: newEndRowId,
-            endColumnId: columnId,
-          });
-        } else if (isCtrl) {
-          focusCell(rowIds[0]!, columnId);
-        } else {
-          const prevRow = Math.max(rowIndex - 1, 0);
-          focusCell(rowIds[prevRow]!, columnId);
-        }
-        return;
-
-      case "Home":
-        e.preventDefault();
-        if (isCtrl) {
-          // Ctrl+Home = first cell
-          focusCell(rowIds[0]!, columnIds[0]!);
-        } else if (isShift) {
-          setRangeSelection({
-            ...rangeSelection,
-            endRowId: rowId,
-            endColumnId: columnIds[0]!,
-          });
-        } else {
-          // Home = first column in row
-          focusCell(rowId, columnIds[0]!);
-        }
-        return;
-
-      case "End":
-        e.preventDefault();
-        if (isCtrl) {
-          // Ctrl+End = last cell
-          focusCell(rowIds[rowIds.length - 1]!, columnIds[columnIds.length - 1]!);
-        } else if (isShift) {
-          setRangeSelection({
-            ...rangeSelection,
-            endRowId: rowId,
-            endColumnId: columnIds[columnIds.length - 1]!,
-          });
-        } else {
-          focusCell(rowId, columnIds[columnIds.length - 1]!);
-        }
-        return;
-
-      case "PageDown":
-        e.preventDefault();
-        // Page down - move by visible rows (approximate 20 rows)
-        {
-          const pageSize = 20;
-          const nextRow = Math.min(rowIndex + pageSize, rowIds.length - 1);
-          focusCell(rowIds[nextRow]!, columnId);
-        }
-        return;
-
-      case "PageUp":
-        e.preventDefault();
-        {
-          const pageSize = 20;
-          const prevRow = Math.max(rowIndex - pageSize, 0);
-          focusCell(rowIds[prevRow]!, columnId);
-        }
-        return;
-
-      case "Enter":
-      case "F2":
-        e.preventDefault();
-        if (editable && isCellEditable(rowId, columnId)) {
-          startEdit(rowId, columnId);
-        }
-        return;
-
-      case "Delete":
-      case "Backspace":
-        e.preventDefault();
-        if (editable && isCellEditable(rowId, columnId)) {
-          setCellValue(rowId, columnId, "");
-          commitEdit();
-        }
-        return;
-
-      case "d":
-        if (isCtrl && !isShift) {
-          e.preventDefault();
-          fillDown();
-        }
-        return;
-
-      case "r":
-        if (isCtrl && !isShift) {
-          e.preventDefault();
-          fillRight();
-        }
-        return;
-
-      case "z":
-        if (isCtrl && !isShift) {
-          e.preventDefault();
-          undo();
-        } else if (isCtrl && isShift) {
-          e.preventDefault();
-          redo();
-        }
-        return;
-
-      case "c":
-        if (isCtrl) {
-          e.preventDefault();
-          copySelection();
-        }
-        return;
-
-      case "v":
-        if (isCtrl) {
-          e.preventDefault();
-          pasteSelection();
-        }
-        return;
-
-      case "a":
-        if (isCtrl) {
-          e.preventDefault();
-          selectAll();
-        }
-        return;
-
-      case "?":
-        if (isShift) {
-          e.preventDefault();
-          showShortcutsOverlay();
-        }
-        return;
-
-      default:
-        // Typing in a cell starts editing
-        if (editable && !isEditing && e.key.length === 1 && !isCtrl && !isAlt) {
-          if (isCellEditable(rowId, columnId)) {
-            startEdit(rowId, columnId);
-            // The editor will handle the character input
-          }
-        }
-    }
-  }, [
-    cellFocus,
-    rowIds,
-    columnIds,
-    isEditing,
-    editable,
-    isCellEditable,
-    rangeSelection,
-    setRangeSelection,
-    focusCell,
-    startEdit,
-    commitEdit,
-    cancelEdit,
-    copySelection,
-    pasteSelection,
-    fillDown,
-    fillRight,
-    undo,
-    redo,
-    selectAll,
-    showShortcutsOverlay,
-    setCellValue,
-  ]);
+    },
+    [
+      cellFocus,
+      rowIds,
+      columnIds,
+      isEditing,
+      editable,
+      isCellEditable,
+      rangeSelection,
+      setRangeSelection,
+      focusCell,
+      startEdit,
+      commitEdit,
+      cancelEdit,
+      copySelection,
+      pasteSelection,
+      fillDown,
+      fillRight,
+      undo,
+      redo,
+      selectAll,
+      showShortcutsOverlay,
+      setCellValue,
+    ],
+  );
 
   // Handle cell focus (click or programmatic)
-  const onCellFocus = useCallback((rowId: string, columnId: string) => {
-    focusCell(rowId, columnId, false);
-  }, [focusCell]);
+  const onCellFocus = useCallback(
+    (rowId: string, columnId: string) => {
+      focusCell(rowId, columnId, false);
+    },
+    [focusCell],
+  );
 
   // Handle mouse down for range selection
-  const onCellMouseDown = useCallback((rowId: string, columnId: string, shiftKey: boolean) => {
-    if (shiftKey && rangeSelection.startRowId) {
-      // Extend selection from anchor
-      setRangeSelection({
-        ...rangeSelection,
-        endRowId: rowId,
-        endColumnId: columnId,
-      });
-    } else {
-      // Start new selection
-      selectionAnchorRef.current = { rowId, columnId };
-      setRangeSelection({
-        startRowId: rowId,
-        startColumnId: columnId,
-        endRowId: rowId,
-        endColumnId: columnId,
-      });
-      isSelectingRef.current = true;
-    }
-    focusCell(rowId, columnId, false);
-  }, [rangeSelection, setRangeSelection, focusCell]);
+  const onCellMouseDown = useCallback(
+    (rowId: string, columnId: string, shiftKey: boolean) => {
+      if (shiftKey && rangeSelection.startRowId) {
+        // Extend selection from anchor
+        setRangeSelection({
+          ...rangeSelection,
+          endRowId: rowId,
+          endColumnId: columnId,
+        });
+      } else {
+        // Start new selection
+        selectionAnchorRef.current = { rowId, columnId };
+        setRangeSelection({
+          startRowId: rowId,
+          startColumnId: columnId,
+          endRowId: rowId,
+          endColumnId: columnId,
+        });
+        isSelectingRef.current = true;
+      }
+      focusCell(rowId, columnId, false);
+    },
+    [rangeSelection, setRangeSelection, focusCell],
+  );
 
   // Handle mouse enter for drag selection
-  const onCellMouseEnter = useCallback((rowId: string, columnId: string, buttons: number) => {
-    if (buttons === 1 && isSelectingRef.current && selectionAnchorRef.current) {
-      setRangeSelection({
-        ...rangeSelection,
-        endRowId: rowId,
-        endColumnId: columnId,
-      });
-    }
-  }, [rangeSelection, setRangeSelection]);
+  const onCellMouseEnter = useCallback(
+    (rowId: string, columnId: string, buttons: number) => {
+      if (
+        buttons === 1 &&
+        isSelectingRef.current &&
+        selectionAnchorRef.current
+      ) {
+        setRangeSelection({
+          ...rangeSelection,
+          endRowId: rowId,
+          endColumnId: columnId,
+        });
+      }
+    },
+    [rangeSelection, setRangeSelection],
+  );
 
   // Cleanup on mouse up
   useEffect(() => {
@@ -546,7 +604,7 @@ export interface RangeSelectionUtils {
   getRangeCells: (
     range: RangeSelectionState,
     rowIds: string[],
-    columnIds: string[]
+    columnIds: string[],
   ) => Array<{ rowId: string; columnId: string }>;
 
   /** Check if a cell is in the range */
@@ -555,27 +613,37 @@ export interface RangeSelectionUtils {
     rowId: string,
     columnId: string,
     rowIds: string[],
-    columnIds: string[]
+    columnIds: string[],
   ) => boolean;
 
   /** Get range bounds */
   getRangeBounds: (
     range: RangeSelectionState,
     rowIds: string[],
-    columnIds: string[]
-  ) => { startRow: number; endRow: number; startCol: number; endCol: number } | null;
+    columnIds: string[],
+  ) => {
+    startRow: number;
+    endRow: number;
+    startCol: number;
+    endCol: number;
+  } | null;
 
   /** Expand range to include row/column headers */
   expandRangeToHeaders: (
     range: RangeSelectionState,
     rowIds: string[],
-    columnIds: string[]
+    columnIds: string[],
   ) => RangeSelectionState;
 }
 
 export const rangeSelectionUtils: RangeSelectionUtils = {
   getRangeCells(range, rowIds, columnIds) {
-    if (!range.startRowId || !range.startColumnId || !range.endRowId || !range.endColumnId) {
+    if (
+      !range.startRowId ||
+      !range.startColumnId ||
+      !range.endRowId ||
+      !range.endColumnId
+    ) {
       return [];
     }
 
@@ -604,11 +672,16 @@ export const rangeSelectionUtils: RangeSelectionUtils = {
 
   isCellInRange(range, rowId, columnId, rowIds, columnIds) {
     const cells = this.getRangeCells(range, rowIds, columnIds);
-    return cells.some(c => c.rowId === rowId && c.columnId === columnId);
+    return cells.some((c) => c.rowId === rowId && c.columnId === columnId);
   },
 
   getRangeBounds(range, rowIds, columnIds) {
-    if (!range.startRowId || !range.startColumnId || !range.endRowId || !range.endColumnId) {
+    if (
+      !range.startRowId ||
+      !range.startColumnId ||
+      !range.endRowId ||
+      !range.endColumnId
+    ) {
       return null;
     }
 
@@ -629,8 +702,8 @@ export const rangeSelectionUtils: RangeSelectionUtils = {
     };
   },
 
-  expandRangeToHeaders(range, rowIds, columnIds) {
+  expandRangeToHeaders(_range, _rowIds, _columnIds) {
     // For future: select entire rows/columns when header clicked
-    return range;
+    return _range;
   },
 };

@@ -5,8 +5,7 @@
  * Each cell type has a renderer (for display) and an editor (for inline editing).
  */
 
-import React, { useState, useRef, useEffect, useCallback } from "react";
-import { formatINR, formatINRCompact } from "@indisoftpro/i18n";
+import React, { useState, useRef, useEffect } from "react";
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
 import {
@@ -21,35 +20,17 @@ import {
   PopoverTrigger,
   PopoverContent,
 } from "@indisoftpro/ui/components/ui/popover";
-import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
-import {
-  Combobox,
-  ComboboxInput,
-  ComboboxPopup,
-  ComboboxList,
-  ComboboxItem,
-  ComboboxEmpty,
-} from "@indisoftpro/ui/components/ui/combobox";
 import { Calendar } from "@indisoftpro/ui/components/ui/calendar";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import {
-  CheckIcon,
-  ChevronDownIcon,
-  ChevronUpIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
   XIcon,
   PlusIcon,
   ExternalLinkIcon,
-  UserIcon,
   PaperclipIcon,
   StarIcon,
-  AlertTriangleIcon,
   TrendingUpIcon,
-  PackageIcon,
-  IndianRupeeIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import type {
   CellRendererProps,
@@ -112,6 +93,10 @@ function formatDateTime(value: unknown): string {
   return `${formatDate(date)}, ${date.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`;
 }
 
+function formatDateInputValue(value: unknown): string {
+  return toDate(value)?.toISOString().split("T")[0] ?? "";
+}
+
 function formatNumber(value: unknown, decimals = 2): string {
   const num = toNumber(value);
   if (num === null) return "";
@@ -133,7 +118,12 @@ function formatPercent(value: unknown): string {
   return `${num.toFixed(2)}%`;
 }
 
-function getStatusVariant(value: unknown, variants?: Record<string, string>): string {
+type BadgeVariant = NonNullable<React.ComponentProps<typeof Badge>["variant"]>;
+
+function getStatusVariant(
+  value: unknown,
+  variants?: Record<string, BadgeVariant>,
+): BadgeVariant {
   if (!variants) return "default";
   return variants[toString(value)] ?? "default";
 }
@@ -142,24 +132,38 @@ function getStatusVariant(value: unknown, variants?: Record<string, string>): st
 // Cell Renderers
 // ============================================================================
 
-const renderers: Record<CellType, (props: CellRendererProps) => React.ReactNode> = {
+const renderers: Record<
+  CellType,
+  (props: CellRendererProps) => React.ReactNode
+> = {
   text: ({ value }) => String(value ?? ""),
 
   longText: ({ value }) => (
-    <div className="max-w-xs truncate tooltip-trigger" title={String(value ?? "")}>
+    <div
+      className="max-w-xs truncate tooltip-trigger"
+      title={String(value ?? "")}
+    >
       {String(value ?? "")}
     </div>
   ),
 
   number: ({ value, column }) => {
     const decimals = column.cellTypeConfig?.decimalPlaces ?? 2;
-    return <span className="tabular-nums text-right">{formatNumber(value, decimals)}</span>;
+    return (
+      <span className="tabular-nums text-right">
+        {formatNumber(value, decimals)}
+      </span>
+    );
   },
 
   money: ({ value, column }) => {
     const currency = column.cellTypeConfig?.currency ?? "INR";
     const symbol = currency === "INR" ? "₹" : currency;
-    return <span className="tabular-nums text-right">{formatCurrency(value, symbol)}</span>;
+    return (
+      <span className="tabular-nums text-right">
+        {formatCurrency(value, symbol)}
+      </span>
+    );
   },
 
   quantity: ({ value, column }) => {
@@ -167,7 +171,9 @@ const renderers: Record<CellType, (props: CellRendererProps) => React.ReactNode>
     const decimals = column.cellTypeConfig?.decimalPlaces ?? 3;
     const formatted = formatNumber(value, decimals);
     return unit ? (
-      <span className="tabular-nums text-right">{formatted} <span className="text-muted-foreground ml-1">{unit}</span></span>
+      <span className="tabular-nums text-right">
+        {formatted} <span className="text-muted-foreground ml-1">{unit}</span>
+      </span>
     ) : (
       <span className="tabular-nums text-right">{formatted}</span>
     );
@@ -177,9 +183,7 @@ const renderers: Record<CellType, (props: CellRendererProps) => React.ReactNode>
     <span className="tabular-nums text-right">{formatPercent(value)}</span>
   ),
 
-  date: ({ value }) => (
-    <span className="text-center">{formatDate(value)}</span>
-  ),
+  date: ({ value }) => <span className="text-center">{formatDate(value)}</span>,
 
   dateTime: ({ value }) => (
     <span className="text-center">{formatDateTime(value)}</span>
@@ -196,16 +200,26 @@ const renderers: Record<CellType, (props: CellRendererProps) => React.ReactNode>
   ),
 
   status: ({ value, column }) => {
-    const variant = getStatusVariant(String(value ?? ""), column.statusVariants as Record<string, string>);
+    const variant = getStatusVariant(
+      String(value ?? ""),
+      column.statusVariants,
+    );
     return (
-      <Badge variant={variant as any} className="inline-flex">
-        {String(value ?? "").charAt(0).toUpperCase() + String(value ?? "").slice(1)}
+      <Badge variant={variant} className="inline-flex">
+        {String(value ?? "")
+          .charAt(0)
+          .toUpperCase() + String(value ?? "").slice(1)}
       </Badge>
     );
   },
 
   tags: ({ value }) => {
-    const tags = Array.isArray(value) ? value : String(value ?? "").split(",").map(s => s.trim()).filter(Boolean);
+    const tags = Array.isArray(value)
+      ? value
+      : String(value ?? "")
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
     return (
       <div className="flex flex-wrap gap-1">
         {tags.map((tag, i) => (
@@ -218,10 +232,16 @@ const renderers: Record<CellType, (props: CellRendererProps) => React.ReactNode>
   },
 
   reference: ({ value, column }) => {
-    const label = column.cellTypeConfig?.referenceEntity ? `${column.cellTypeConfig.referenceEntity}: ` : "";
+    const label = column.cellTypeConfig?.referenceEntity
+      ? `${column.cellTypeConfig.referenceEntity}: `
+      : "";
     return (
-      <span className="inline-flex items-center gap-1 text-primary hover:underline cursor-pointer" title="Click to open">
-        {label}{String(value ?? "")}
+      <span
+        className="inline-flex items-center gap-1 text-primary hover:underline cursor-pointer"
+        title="Click to open"
+      >
+        {label}
+        {String(value ?? "")}
         <ExternalLinkIcon className="h-3 w-3 opacity-50" />
       </span>
     );
@@ -229,12 +249,28 @@ const renderers: Record<CellType, (props: CellRendererProps) => React.ReactNode>
 
   avatar: ({ value }) => {
     const name = String(value ?? "");
-    const initials = name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2);
-    const colors = ["bg-chart-1", "bg-chart-2", "bg-chart-3", "bg-chart-4", "bg-chart-5"];
+    const initials = name
+      .split(" ")
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2);
+    const colors = [
+      "bg-chart-1",
+      "bg-chart-2",
+      "bg-chart-3",
+      "bg-chart-4",
+      "bg-chart-5",
+    ];
     const color = colors[name.length % colors.length];
     return (
       <div className="flex items-center gap-2">
-        <div className={cn("w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium text-white", color)}>
+        <div
+          className={cn(
+            "w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium text-white",
+            color,
+          )}
+        >
           {initials}
         </div>
         <span>{name}</span>
@@ -243,7 +279,9 @@ const renderers: Record<CellType, (props: CellRendererProps) => React.ReactNode>
   },
 
   attachment: ({ value }) => {
-    const count = Array.isArray(value) ? value.length : parseInt(String(value ?? "0"), 10);
+    const count = Array.isArray(value)
+      ? value.length
+      : parseInt(String(value ?? "0"), 10);
     return (
       <div className="flex items-center gap-1 text-muted-foreground">
         <PaperclipIcon className="h-4 w-4" />
@@ -253,20 +291,25 @@ const renderers: Record<CellType, (props: CellRendererProps) => React.ReactNode>
   },
 
   progress: ({ value, column }) => {
-    const num = typeof value === "string" ? parseFloat(value) : (value as number);
+    const num =
+      typeof value === "string" ? parseFloat(value) : (value as number);
     const min = column.cellTypeConfig?.min ?? 0;
     const max = column.cellTypeConfig?.max ?? 100;
-    const percentage = Math.max(0, Math.min(100, ((num - min) / (max - min)) * 100));
+    const percentage = Math.max(
+      0,
+      Math.min(100, ((num - min) / (max - min)) * 100),
+    );
     return (
       <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
-        <div className="h-full bg-primary transition-all duration-300" style={{ width: `${percentage}%` }} />
+        <div
+          className="h-full bg-primary transition-all duration-300"
+          style={{ width: `${percentage}%` }}
+        />
       </div>
     );
   },
 
-  sparkline: ({ value, column }) => {
-    const dataKey = column.cellTypeConfig?.sparklineData;
-    // Simplified - would need actual data array
+  sparkline: () => {
     return (
       <div className="w-24 h-8 relative" title="Sparkline">
         <TrendingUpIcon className="h-4 w-4 text-muted-foreground" />
@@ -275,14 +318,18 @@ const renderers: Record<CellType, (props: CellRendererProps) => React.ReactNode>
   },
 
   rating: ({ value }) => {
-    const num = typeof value === "string" ? parseFloat(value) : (value as number);
+    const num =
+      typeof value === "string" ? parseFloat(value) : (value as number);
     const stars = Math.round(Math.max(0, Math.min(5, num)));
     return (
       <div className="flex items-center gap-0.5">
         {Array.from({ length: 5 }).map((_, i) => (
           <StarIcon
             key={i}
-            className={cn("h-4 w-4", i < stars ? "fill-current text-chart-4" : "text-muted-foreground")}
+            className={cn(
+              "h-4 w-4",
+              i < stars ? "fill-current text-chart-4" : "text-muted-foreground",
+            )}
           />
         ))}
       </div>
@@ -290,10 +337,16 @@ const renderers: Record<CellType, (props: CellRendererProps) => React.ReactNode>
   },
 
   drCrBalance: ({ value }) => {
-    const num = typeof value === "string" ? parseFloat(value) : (value as number);
+    const num =
+      typeof value === "string" ? parseFloat(value) : (value as number);
     const isDr = num >= 0;
     return (
-      <span className={cn("tabular-nums font-medium", isDr ? "text-success" : "text-destructive")}>
+      <span
+        className={cn(
+          "tabular-nums font-medium",
+          isDr ? "text-success" : "text-destructive",
+        )}
+      >
         {formatCurrency(Math.abs(num))} {isDr ? "Dr" : "Cr"}
       </span>
     );
@@ -315,7 +368,8 @@ const renderers: Record<CellType, (props: CellRendererProps) => React.ReactNode>
   },
 
   stockLevel: ({ value, column }) => {
-    const num = typeof value === "string" ? parseFloat(value) : (value as number);
+    const num =
+      typeof value === "string" ? parseFloat(value) : (value as number);
     const min = column.cellTypeConfig?.min ?? 0;
     const max = column.cellTypeConfig?.max ?? 100;
     const percentage = Math.max(0, Math.min(100, (num / max) * 100));
@@ -324,11 +378,19 @@ const renderers: Record<CellType, (props: CellRendererProps) => React.ReactNode>
       <div className="flex items-center gap-2">
         <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
           <div
-            className={cn("h-full transition-all duration-300", isLow ? "bg-destructive" : "bg-primary")}
+            className={cn(
+              "h-full transition-all duration-300",
+              isLow ? "bg-destructive" : "bg-primary",
+            )}
             style={{ width: `${percentage}%` }}
           />
         </div>
-        <span className={cn("tabular-nums text-xs", isLow ? "text-destructive" : "")}>
+        <span
+          className={cn(
+            "tabular-nums text-xs",
+            isLow ? "text-destructive" : "",
+          )}
+        >
           {formatNumber(num, 0)}
         </span>
       </div>
@@ -346,7 +408,14 @@ const renderers: Record<CellType, (props: CellRendererProps) => React.ReactNode>
 
   custom: ({ value, column }) => {
     if (column.cellRenderer) {
-      return column.cellRenderer({ value, row: {} as any, column: column as any, isEditing: false, isSelected: false, isFocused: false });
+      return column.cellRenderer({
+        value,
+        row: {},
+        column,
+        isEditing: false,
+        isSelected: false,
+        isFocused: false,
+      });
     }
     return String(value ?? "");
   },
@@ -356,7 +425,15 @@ const renderers: Record<CellType, (props: CellRendererProps) => React.ReactNode>
 // Cell Editors
 // ============================================================================
 
-function TextEditor({ value, onChange, onCommit, onCancel, row, column, isFocused }: CellEditorProps) {
+function TextEditor({
+  value,
+  onChange,
+  onCommit,
+  onCancel,
+  row: _row,
+  column: _column,
+  isFocused: _isFocused,
+}: CellEditorProps) {
   const ref = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -389,7 +466,15 @@ function TextEditor({ value, onChange, onCommit, onCancel, row, column, isFocuse
   );
 }
 
-function LongTextEditor({ value, onChange, onCommit, onCancel, row, column, isFocused }: CellEditorProps) {
+function LongTextEditor({
+  value,
+  onChange,
+  onCommit,
+  onCancel,
+  row: _row,
+  column: _column,
+  isFocused: _isFocused,
+}: CellEditorProps) {
   const ref = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -420,7 +505,15 @@ function LongTextEditor({ value, onChange, onCommit, onCancel, row, column, isFo
   );
 }
 
-function NumberEditor({ value, onChange, onCommit, onCancel, row, column, isFocused }: CellEditorProps) {
+function NumberEditor({
+  value,
+  onChange,
+  onCommit,
+  onCancel,
+  row: _row,
+  column,
+  isFocused: _isFocused,
+}: CellEditorProps) {
   const ref = useRef<HTMLInputElement>(null);
   const [localValue, setLocalValue] = useState(String(value ?? ""));
   const decimals = column?.cellTypeConfig?.decimalPlaces ?? 2;
@@ -490,34 +583,92 @@ function NumberEditor({ value, onChange, onCommit, onCancel, row, column, isFocu
   );
 }
 
-function MoneyEditor({ value, onChange, onCommit, onCancel, row, column, isFocused }: CellEditorProps) {
+function MoneyEditor({
+  value,
+  onChange,
+  onCommit,
+  onCancel,
+  row,
+  column,
+  isFocused,
+}: CellEditorProps) {
   // Similar to NumberEditor but with currency symbol
-  return <NumberEditor value={value} onChange={onChange} onCommit={onCommit} onCancel={onCancel} row={row} column={column} isFocused={isFocused} />;
+  return (
+    <NumberEditor
+      value={value}
+      onChange={onChange}
+      onCommit={onCommit}
+      onCancel={onCancel}
+      row={row}
+      column={column}
+      isFocused={isFocused}
+    />
+  );
 }
 
-function QuantityEditor({ value, onChange, onCommit, onCancel, row, column, isFocused }: CellEditorProps) {
-  return <NumberEditor value={value} onChange={onChange} onCommit={onCommit} onCancel={onCancel} row={row} column={column} isFocused={isFocused} />;
+function QuantityEditor({
+  value,
+  onChange,
+  onCommit,
+  onCancel,
+  row,
+  column,
+  isFocused,
+}: CellEditorProps) {
+  return (
+    <NumberEditor
+      value={value}
+      onChange={onChange}
+      onCommit={onCommit}
+      onCancel={onCancel}
+      row={row}
+      column={column}
+      isFocused={isFocused}
+    />
+  );
 }
 
-function PercentEditor({ value, onChange, onCommit, onCancel, row, column, isFocused }: CellEditorProps) {
-  return <NumberEditor value={value} onChange={onChange} onCommit={onCommit} onCancel={onCancel} row={row} column={column} isFocused={isFocused} />;
+function PercentEditor({
+  value,
+  onChange,
+  onCommit,
+  onCancel,
+  row,
+  column,
+  isFocused,
+}: CellEditorProps) {
+  return (
+    <NumberEditor
+      value={value}
+      onChange={onChange}
+      onCommit={onCommit}
+      onCancel={onCancel}
+      row={row}
+      column={column}
+      isFocused={isFocused}
+    />
+  );
 }
 
-function DateEditor({ value, onChange, onCommit, onCancel, row, column, isFocused }: CellEditorProps) {
+function DateEditor({
+  value,
+  onChange,
+  onCommit,
+  onCancel,
+  row: _row,
+  column: _column,
+  isFocused: _isFocused,
+}: CellEditorProps) {
   const ref = useRef<HTMLInputElement>(null);
-  const [localValue, setLocalValue] = useState("");
+  const [inputState, setInputState] = useState(() => ({
+    source: value,
+    text: formatDateInputValue(value),
+  }));
+  const localValue =
+    inputState.source === value ? inputState.text : formatDateInputValue(value);
+  const updateLocalValue = (text: string) =>
+    setInputState({ source: value, text });
   const [showCalendar, setShowCalendar] = useState(false);
-
-  useEffect(() => {
-    if (value) {
-      const date = new Date(String(value));
-      if (!isNaN(date.getTime())) {
-        const isoString = date.toISOString();
-        const datePart = isoString.split("T")[0];
-        if (datePart) setLocalValue(datePart);
-      }
-    }
-  }, [value]);
 
   useEffect(() => {
     ref.current?.focus();
@@ -542,7 +693,7 @@ function DateEditor({ value, onChange, onCommit, onCancel, row, column, isFocuse
     const isoString = date.toISOString();
     const datePart = isoString.split("T")[0];
     if (datePart) {
-      setLocalValue(datePart);
+      updateLocalValue(datePart);
       onChange(datePart);
     }
     onCommit();
@@ -551,26 +702,30 @@ function DateEditor({ value, onChange, onCommit, onCancel, row, column, isFocuse
 
   return (
     <Popover open={showCalendar} onOpenChange={setShowCalendar}>
-      <PopoverTrigger render={<Input
-        ref={ref}
-        value={localValue}
-        onChange={(e) => setLocalValue(e.target.value)}
-        onKeyDown={handleKeyDown}
-        onFocus={() => setShowCalendar(true)}
-        onBlur={(e) => {
-          // Delay to allow calendar click
-          setTimeout(() => {
-            if (!e.currentTarget.contains(e.relatedTarget as Node)) {
-              if (localValue) {
-                onChange(localValue);
-              }
-              onCommit();
-            }
-          }, 100);
-        }}
-        className="w-full h-full bg-transparent border-0 focus:ring-0 text-sm"
-        placeholder="dd/mm/yyyy"
-      />} />
+      <PopoverTrigger
+        render={
+          <Input
+            ref={ref}
+            value={localValue}
+            onChange={(e) => updateLocalValue(e.target.value)}
+            onKeyDown={handleKeyDown}
+            onFocus={() => setShowCalendar(true)}
+            onBlur={(e) => {
+              // Delay to allow calendar click
+              setTimeout(() => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                  if (localValue) {
+                    onChange(localValue);
+                  }
+                  onCommit();
+                }
+              }, 100);
+            }}
+            className="w-full h-full bg-transparent border-0 focus:ring-0 text-sm"
+            placeholder="dd/mm/yyyy"
+          />
+        }
+      />
       <PopoverContent className="p-2" side="bottom" align="start">
         <Calendar
           mode="single"
@@ -583,12 +738,38 @@ function DateEditor({ value, onChange, onCommit, onCancel, row, column, isFocuse
   );
 }
 
-function DateTimeEditor({ value, onChange, onCommit, onCancel, row, column, isFocused }: CellEditorProps) {
+function DateTimeEditor({
+  value,
+  onChange,
+  onCommit,
+  onCancel,
+  row,
+  column,
+  isFocused,
+}: CellEditorProps) {
   // For now, use date editor with time input
-  return <DateEditor value={value} onChange={onChange} onCommit={onCommit} onCancel={onCancel} row={row} column={column} isFocused={isFocused} />;
+  return (
+    <DateEditor
+      value={value}
+      onChange={onChange}
+      onCommit={onCommit}
+      onCancel={onCancel}
+      row={row}
+      column={column}
+      isFocused={isFocused}
+    />
+  );
 }
 
-function BooleanEditor({ value, onChange, onCommit, onCancel, row, column, isFocused }: CellEditorProps) {
+function BooleanEditor({
+  value,
+  onChange,
+  onCommit,
+  onCancel,
+  row: _row,
+  column: _column,
+  isFocused: _isFocused,
+}: CellEditorProps) {
   const ref = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -623,7 +804,15 @@ function BooleanEditor({ value, onChange, onCommit, onCancel, row, column, isFoc
   );
 }
 
-function StatusEditor({ value, onChange, onCommit, onCancel, row, column, isFocused }: CellEditorProps) {
+function StatusEditor({
+  value,
+  onChange,
+  onCommit,
+  onCancel,
+  row: _row,
+  column,
+  isFocused: _isFocused,
+}: CellEditorProps) {
   const ref = useRef<HTMLButtonElement>(null);
   const variants = column?.statusVariants ?? {};
   const options = Object.entries(variants).map(([key]) => key);
@@ -644,7 +833,12 @@ function StatusEditor({ value, onChange, onCommit, onCancel, row, column, isFocu
 
   return (
     <Select value={String(value ?? "")} onValueChange={onChange}>
-      <SelectTrigger ref={ref} onKeyDown={handleKeyDown} onBlur={onCommit} className="w-full h-full">
+      <SelectTrigger
+        ref={ref}
+        onKeyDown={handleKeyDown}
+        onBlur={onCommit}
+        className="w-full h-full"
+      >
         <SelectValue placeholder="Select status" />
       </SelectTrigger>
       <SelectContent>
@@ -658,11 +852,22 @@ function StatusEditor({ value, onChange, onCommit, onCancel, row, column, isFocu
   );
 }
 
-function TagsEditor({ value, onChange, onCommit, onCancel, row, column, isFocused }: CellEditorProps) {
+function TagsEditor({
+  value,
+  onChange,
+  onCommit,
+  onCancel,
+  row: _row,
+  column: _column,
+  isFocused: _isFocused,
+}: CellEditorProps) {
   const ref = useRef<HTMLInputElement>(null);
   const [tags, setTags] = useState<string[]>(() => {
     if (Array.isArray(value)) return value;
-    return String(value ?? "").split(",").map(s => s.trim()).filter(Boolean);
+    return String(value ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
   });
   const [inputValue, setInputValue] = useState("");
 
@@ -681,7 +886,7 @@ function TagsEditor({ value, onChange, onCommit, onCancel, row, column, isFocuse
   };
 
   const removeTag = (tag: string) => {
-    const newTags = tags.filter(t => t !== tag);
+    const newTags = tags.filter((t) => t !== tag);
     setTags(newTags);
     onChange(newTags);
   };
@@ -713,7 +918,11 @@ function TagsEditor({ value, onChange, onCommit, onCancel, row, column, isFocuse
       {tags.map((tag) => (
         <Badge key={tag} variant="secondary" className="gap-1">
           {tag}
-          <button type="button" onClick={() => removeTag(tag)} className="ml-1 p-0 hover:opacity-70">
+          <button
+            type="button"
+            onClick={() => removeTag(tag)}
+            className="ml-1 p-0 hover:opacity-70"
+          >
             <XIcon className="h-3 w-3" />
           </button>
         </Badge>
@@ -731,7 +940,15 @@ function TagsEditor({ value, onChange, onCommit, onCancel, row, column, isFocuse
   );
 }
 
-function ReferenceEditor({ value, onChange, onCommit, onCancel, row, column, isFocused }: CellEditorProps) {
+function ReferenceEditor({
+  value,
+  onChange,
+  onCommit,
+  onCancel,
+  row: _row,
+  column,
+  isFocused: _isFocused,
+}: CellEditorProps) {
   const ref = useRef<HTMLInputElement>(null);
   const entity = column?.cellTypeConfig?.referenceEntity;
   const allowCreate = column?.cellTypeConfig?.allowCreate;
@@ -751,8 +968,8 @@ function ReferenceEditor({ value, onChange, onCommit, onCancel, row, column, isF
     ref.current?.select();
   }, []);
 
-  const filteredOptions = mockOptions.filter(opt =>
-    opt.label.toLowerCase().includes(searchValue.toLowerCase())
+  const filteredOptions = mockOptions.filter((opt) =>
+    opt.label.toLowerCase().includes(searchValue.toLowerCase()),
   );
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -810,37 +1027,84 @@ function ReferenceEditor({ value, onChange, onCommit, onCancel, row, column, isF
               {opt.label}
             </button>
           ))}
-          {allowCreate && searchValue && !filteredOptions.some(o => o.label === searchValue) && (
-            <button
-              onClick={() => {
-                onChange(searchValue);
-                onCommit();
-                setShowDropdown(false);
-              }}
-              className="w-full px-3 py-2 text-left text-sm text-primary hover:bg-accent flex items-center gap-2"
-            >
-              <PlusIcon className="h-3 w-3" />
-              Create "{searchValue}"
-            </button>
-          )}
+          {allowCreate &&
+            searchValue &&
+            !filteredOptions.some((o) => o.label === searchValue) && (
+              <button
+                onClick={() => {
+                  onChange(searchValue);
+                  onCommit();
+                  setShowDropdown(false);
+                }}
+                className="w-full px-3 py-2 text-left text-sm text-primary hover:bg-accent flex items-center gap-2"
+              >
+                <PlusIcon className="h-3 w-3" />
+                Create "{searchValue}"
+              </button>
+            )}
         </div>
       )}
     </div>
   );
 }
 
-function AvatarEditor({ value, onChange, onCommit, onCancel, row, column, isFocused }: CellEditorProps) {
-  return <TextEditor value={value} onChange={onChange} onCommit={onCommit} onCancel={onCancel} row={row} column={column} isFocused={isFocused} />;
+function AvatarEditor({
+  value,
+  onChange,
+  onCommit,
+  onCancel,
+  row,
+  column,
+  isFocused,
+}: CellEditorProps) {
+  return (
+    <TextEditor
+      value={value}
+      onChange={onChange}
+      onCommit={onCommit}
+      onCancel={onCancel}
+      row={row}
+      column={column}
+      isFocused={isFocused}
+    />
+  );
 }
 
-function ProgressEditor({ value, onChange, onCommit, onCancel, row, column, isFocused }: CellEditorProps) {
-  return <NumberEditor value={value} onChange={onChange} onCommit={onCommit} onCancel={onCancel} row={row} column={column} isFocused={isFocused} />;
+function ProgressEditor({
+  value,
+  onChange,
+  onCommit,
+  onCancel,
+  row,
+  column,
+  isFocused,
+}: CellEditorProps) {
+  return (
+    <NumberEditor
+      value={value}
+      onChange={onChange}
+      onCommit={onCommit}
+      onCancel={onCancel}
+      row={row}
+      column={column}
+      isFocused={isFocused}
+    />
+  );
 }
 
-function RatingEditor({ value, onChange, onCommit, onCancel, row, column, isFocused }: CellEditorProps) {
+function RatingEditor({
+  value,
+  onChange,
+  onCommit,
+  onCancel,
+  row: _row,
+  column: _column,
+  isFocused: _isFocused,
+}: CellEditorProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [rating, setRating] = useState(() => {
-    const num = typeof value === "string" ? parseFloat(value) : (value as number);
+    const num =
+      typeof value === "string" ? parseFloat(value) : (value as number);
     return Math.round(Math.max(0, Math.min(5, num)));
   });
 
@@ -851,10 +1115,10 @@ function RatingEditor({ value, onChange, onCommit, onCancel, row, column, isFocu
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowRight") {
       e.preventDefault();
-      setRating(r => Math.min(5, r + 1));
+      setRating((r) => Math.min(5, r + 1));
     } else if (e.key === "ArrowLeft") {
       e.preventDefault();
-      setRating(r => Math.max(0, r - 1));
+      setRating((r) => Math.max(0, r - 1));
     } else if (e.key === "Enter" || e.key === "Tab") {
       e.preventDefault();
       onChange(rating);
@@ -886,7 +1150,10 @@ function RatingEditor({ value, onChange, onCommit, onCancel, row, column, isFocu
             onChange(i + 1);
             onCommit();
           }}
-          className={cn("p-0.5", i < rating ? "text-chart-4" : "text-muted-foreground")}
+          className={cn(
+            "p-0.5",
+            i < rating ? "text-chart-4" : "text-muted-foreground",
+          )}
         >
           <StarIcon className="h-5 w-5" />
         </button>
@@ -896,11 +1163,37 @@ function RatingEditor({ value, onChange, onCommit, onCancel, row, column, isFocu
 }
 
 // Custom editors would be provided by the user
-function CustomEditor({ value, onChange, onCommit, onCancel, row, column, isFocused }: CellEditorProps) {
+function CustomEditor({
+  value,
+  onChange,
+  onCommit,
+  onCancel,
+  row,
+  column,
+  isFocused,
+}: CellEditorProps) {
   if (column?.cellEditor) {
-    return column.cellEditor({ value, row, column, onChange, onCommit, onCancel, isFocused });
+    return column.cellEditor({
+      value,
+      row,
+      column,
+      onChange,
+      onCommit,
+      onCancel,
+      isFocused,
+    });
   }
-  return <TextEditor value={value} onChange={onChange} onCommit={onCommit} onCancel={onCancel} row={row} column={column} isFocused={isFocused} />;
+  return (
+    <TextEditor
+      value={value}
+      onChange={onChange}
+      onCommit={onCommit}
+      onCancel={onCancel}
+      row={row}
+      column={column}
+      isFocused={isFocused}
+    />
+  );
 }
 
 const editors: Record<CellType, (props: CellEditorProps) => React.ReactNode> = {
@@ -917,14 +1210,14 @@ const editors: Record<CellType, (props: CellEditorProps) => React.ReactNode> = {
   tags: TagsEditor,
   reference: ReferenceEditor,
   avatar: AvatarEditor,
-  attachment: (props) => null, // Not editable
+  attachment: () => null, // Not editable
   progress: ProgressEditor,
-  sparkline: (props) => null, // Not editable
+  sparkline: () => null, // Not editable
   rating: RatingEditor,
-  drCrBalance: (props) => null, // Not editable - computed
-  ageingBucket: (props) => null, // Not editable - computed
-  stockLevel: (props) => null, // Not editable - computed
-  gstRate: (props) => null, // Not editable - computed
+  drCrBalance: () => null, // Not editable - computed
+  ageingBucket: () => null, // Not editable - computed
+  stockLevel: () => null, // Not editable - computed
+  gstRate: () => null, // Not editable - computed
   custom: CustomEditor,
 };
 
@@ -942,11 +1235,15 @@ Object.keys(renderers).forEach((type) => {
   };
 });
 
-export function getCellRenderer(type: CellType): (props: CellRendererProps) => React.ReactNode {
+export function getCellRenderer(
+  type: CellType,
+): (props: CellRendererProps) => React.ReactNode {
   return renderers[type] ?? renderers.text;
 }
 
-export function getCellEditor(type: CellType): (props: CellEditorProps) => React.ReactNode | null {
+export function getCellEditor(
+  type: CellType,
+): (props: CellEditorProps) => React.ReactNode | null {
   return editors[type] ?? editors.text;
 }
 

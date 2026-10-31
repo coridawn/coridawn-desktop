@@ -374,13 +374,10 @@ function HeaderCell({
     e.dataTransfer.dropEffect = "move";
   }, []);
 
-  const handleDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
-      // Handled at table level via onColumnOrderChange on the TableHead wrapper
-    },
-    [id],
-  );
+  const handleDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    // Handled at table level via onColumnOrderChange on the TableHead wrapper
+  }, []);
 
   const sortLabel = useMemo(() => {
     if (isSorted === "asc") return "Sorted ascending";

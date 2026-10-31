@@ -6,7 +6,7 @@
  */
 
 import { useVirtualizer, type ReactVirtualizer } from "@tanstack/react-virtual";
-import { useRef, useEffect, useMemo, useCallback } from "react";
+import { useMemo, useCallback } from "react";
 
 export interface VirtualizationOptions {
   /** Total number of rows */
@@ -37,17 +37,27 @@ export interface VirtualizationResult {
   /** Column virtualizer instance */
   columnVirtualizer: ReactVirtualizer<HTMLElement, Element> | null;
   /** Virtual row items */
-  virtualRows: ReturnType<ReactVirtualizer<HTMLElement, Element>["getVirtualItems"]>;
+  virtualRows: ReturnType<
+    ReactVirtualizer<HTMLElement, Element>["getVirtualItems"]
+  >;
   /** Virtual column items */
-  virtualColumns: ReturnType<ReactVirtualizer<HTMLElement, Element>["getVirtualItems"]>;
+  virtualColumns: ReturnType<
+    ReactVirtualizer<HTMLElement, Element>["getVirtualItems"]
+  >;
   /** Total height of all rows */
   totalRowHeight: number;
   /** Total width of all columns */
   totalColumnWidth: number;
   /** Scroll to row index */
-  scrollToRow: (index: number, align?: "start" | "center" | "end" | "auto") => void;
+  scrollToRow: (
+    index: number,
+    align?: "start" | "center" | "end" | "auto",
+  ) => void;
   /** Scroll to column index */
-  scrollToColumn: (index: number, align?: "start" | "center" | "end" | "auto") => void;
+  scrollToColumn: (
+    index: number,
+    align?: "start" | "center" | "end" | "auto",
+  ) => void;
   /** Measure row height */
   measureRow: (index: number) => void;
   /** Measure column width */
@@ -73,7 +83,8 @@ export function useVirtualization({
     estimateSize: () => rowHeight,
     overscan: rowOverscan,
     enabled: virtualizeRows && rowCount > 50, // Only virtualize for larger datasets
-    measureElement: (element: Element | null) => (element as HTMLElement)?.offsetHeight ?? rowHeight,
+    measureElement: (element: Element | null) =>
+      (element as HTMLElement)?.offsetHeight ?? rowHeight,
   });
 
   // Column virtualizer
@@ -84,7 +95,8 @@ export function useVirtualization({
     overscan: columnOverscan,
     horizontal: true,
     enabled: virtualizeColumns && columnCount > 20,
-    measureElement: (element: Element | null) => (element as HTMLElement)?.offsetWidth ?? columnWidth,
+    measureElement: (element: Element | null) =>
+      (element as HTMLElement)?.offsetWidth ?? columnWidth,
   });
 
   // Get virtual items
@@ -96,43 +108,49 @@ export function useVirtualization({
   const totalColumnWidth = columnVirtualizer.getTotalSize();
 
   // Scroll to row
-  const scrollToRow = useCallback((
-    index: number,
-    align: "start" | "center" | "end" | "auto" = "auto"
-  ) => {
-    rowVirtualizer.scrollToIndex(index, { align });
-  }, [rowVirtualizer]);
+  const scrollToRow = useCallback(
+    (index: number, align: "start" | "center" | "end" | "auto" = "auto") => {
+      rowVirtualizer.scrollToIndex(index, { align });
+    },
+    [rowVirtualizer],
+  );
 
   // Scroll to column
-  const scrollToColumn = useCallback((
-    index: number,
-    align: "start" | "center" | "end" | "auto" = "auto"
-  ) => {
-    columnVirtualizer.scrollToIndex(index, { align });
-  }, [columnVirtualizer]);
+  const scrollToColumn = useCallback(
+    (index: number, align: "start" | "center" | "end" | "auto" = "auto") => {
+      columnVirtualizer.scrollToIndex(index, { align });
+    },
+    [columnVirtualizer],
+  );
 
   // Measure functions
-  const measureRow = useCallback((index: number) => {
-    const virtualItems = rowVirtualizer.getVirtualItems();
-    const virtualItem = virtualItems.find(item => item.index === index);
-    if (virtualItem) {
-      const element = rowVirtualizer.elementsCache.get(virtualItem.key);
-      if (element) {
-        rowVirtualizer.measureElement(element);
+  const measureRow = useCallback(
+    (index: number) => {
+      const virtualItems = rowVirtualizer.getVirtualItems();
+      const virtualItem = virtualItems.find((item) => item.index === index);
+      if (virtualItem) {
+        const element = rowVirtualizer.elementsCache.get(virtualItem.key);
+        if (element) {
+          rowVirtualizer.measureElement(element);
+        }
       }
-    }
-  }, [rowVirtualizer]);
+    },
+    [rowVirtualizer],
+  );
 
-  const measureColumn = useCallback((index: number) => {
-    const virtualItems = columnVirtualizer.getVirtualItems();
-    const virtualItem = virtualItems.find(item => item.index === index);
-    if (virtualItem) {
-      const element = columnVirtualizer.elementsCache.get(virtualItem.key);
-      if (element) {
-        columnVirtualizer.measureElement(element);
+  const measureColumn = useCallback(
+    (index: number) => {
+      const virtualItems = columnVirtualizer.getVirtualItems();
+      const virtualItem = virtualItems.find((item) => item.index === index);
+      if (virtualItem) {
+        const element = columnVirtualizer.elementsCache.get(virtualItem.key);
+        if (element) {
+          columnVirtualizer.measureElement(element);
+        }
       }
-    }
-  }, [columnVirtualizer]);
+    },
+    [columnVirtualizer],
+  );
 
   return {
     rowVirtualizer: virtualizeRows ? rowVirtualizer : null,
@@ -190,35 +208,39 @@ export interface FixedColumnVirtualizationResult {
 export function useFixedColumnVirtualization({
   leftPinnedCount,
   rightPinnedCount,
-  totalColumnCount,
   columnWidths,
   columnOrder,
-  containerWidth,
   scrollLeft,
 }: FixedColumnVirtualizationOptions): FixedColumnVirtualizationResult {
   const leftPinnedColumns = useMemo(
     () => columnOrder.slice(0, leftPinnedCount),
-    [columnOrder, leftPinnedCount]
+    [columnOrder, leftPinnedCount],
   );
 
   const rightPinnedColumns = useMemo(
     () => columnOrder.slice(-rightPinnedCount),
-    [columnOrder, rightPinnedCount]
+    [columnOrder, rightPinnedCount],
   );
 
   const centerColumns = useMemo(
-    () => columnOrder.slice(leftPinnedCount, columnOrder.length - rightPinnedCount),
-    [columnOrder, leftPinnedCount, rightPinnedCount]
+    () =>
+      columnOrder.slice(leftPinnedCount, columnOrder.length - rightPinnedCount),
+    [columnOrder, leftPinnedCount, rightPinnedCount],
   );
 
   const leftPinnedWidth = useMemo(
-    () => leftPinnedColumns.reduce((sum, id) => sum + (columnWidths[id] ?? 120), 0),
-    [leftPinnedColumns, columnWidths]
+    () =>
+      leftPinnedColumns.reduce((sum, id) => sum + (columnWidths[id] ?? 120), 0),
+    [leftPinnedColumns, columnWidths],
   );
 
   const rightPinnedWidth = useMemo(
-    () => rightPinnedColumns.reduce((sum, id) => sum + (columnWidths[id] ?? 120), 0),
-    [rightPinnedColumns, columnWidths]
+    () =>
+      rightPinnedColumns.reduce(
+        (sum, id) => sum + (columnWidths[id] ?? 120),
+        0,
+      ),
+    [rightPinnedColumns, columnWidths],
   );
 
   // Calculate which center columns are visible based on scroll position

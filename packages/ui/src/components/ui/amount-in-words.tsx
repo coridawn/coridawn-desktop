@@ -7,10 +7,10 @@ import { Decimal } from "decimal.js";
  * Convert a number to Indian words (Rupees and Paise)
  * Handles lakhs and crores properly
  */
-export function amountToWordsINR(amount: string): string {
+export function amountToWordsINR(amount: string, showCurrency = true): string {
   const num = new Decimal(amount);
 
-  if (num.isZero()) return "Zero Rupees Only";
+  if (num.isZero()) return showCurrency ? "Zero Rupees Only" : "Zero Only";
 
   const isNegative = num.isNegative();
   const absNum = num.abs();
@@ -25,10 +25,11 @@ export function amountToWordsINR(amount: string): string {
 
   let result = "";
   if (isNegative) result += "Minus ";
-  result += `${rupeesWords} Rupees`;
+  result += rupeesWords;
+  if (showCurrency) result += " Rupees";
 
   if (paise > 0) {
-    result += ` and ${paiseWords} Paise`;
+    result += ` and ${paiseWords}${showCurrency ? " Paise" : ""}`;
   }
 
   result += " Only";
@@ -42,13 +43,39 @@ function numberToIndianWords(num: number): string {
   if (num === 0) return "Zero";
 
   const ones = [
-    "", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine",
-    "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen",
-    "Seventeen", "Eighteen", "Nineteen"
+    "",
+    "One",
+    "Two",
+    "Three",
+    "Four",
+    "Five",
+    "Six",
+    "Seven",
+    "Eight",
+    "Nine",
+    "Ten",
+    "Eleven",
+    "Twelve",
+    "Thirteen",
+    "Fourteen",
+    "Fifteen",
+    "Sixteen",
+    "Seventeen",
+    "Eighteen",
+    "Nineteen",
   ];
 
   const tens = [
-    "", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"
+    "",
+    "",
+    "Twenty",
+    "Thirty",
+    "Forty",
+    "Fifty",
+    "Sixty",
+    "Seventy",
+    "Eighty",
+    "Ninety",
   ];
 
   function convertHundreds(n: number): string {
@@ -61,7 +88,9 @@ function numberToIndianWords(num: number): string {
     }
     const hundred = Math.floor(n / 100);
     const rest = n % 100;
-    return ones[hundred] + " Hundred" + (rest > 0 ? " " + convertHundreds(rest) : "");
+    return (
+      ones[hundred] + " Hundred" + (rest > 0 ? " " + convertHundreds(rest) : "")
+    );
   }
 
   let result = "";
@@ -103,13 +132,39 @@ function numberToIndianWords(num: number): string {
  */
 function numberToWords(num: number): string {
   const ones = [
-    "", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine",
-    "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen",
-    "Seventeen", "Eighteen", "Nineteen"
+    "",
+    "One",
+    "Two",
+    "Three",
+    "Four",
+    "Five",
+    "Six",
+    "Seven",
+    "Eight",
+    "Nine",
+    "Ten",
+    "Eleven",
+    "Twelve",
+    "Thirteen",
+    "Fourteen",
+    "Fifteen",
+    "Sixteen",
+    "Seventeen",
+    "Eighteen",
+    "Nineteen",
   ];
 
   const tens = [
-    "", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"
+    "",
+    "",
+    "Twenty",
+    "Thirty",
+    "Forty",
+    "Fifty",
+    "Sixty",
+    "Seventy",
+    "Eighty",
+    "Ninety",
   ];
 
   if (num < 20) return ones[num] ?? "";
@@ -148,13 +203,10 @@ export function AmountInWords({
   const num = new Decimal(value);
   const isNegative = num.isNegative();
 
-  let words = "";
-  if (currency === "INR") {
-    words = amountToWordsINR(value);
-  } else {
-    words = `${numberToIndianWords(Math.abs(num.toNumber()))} ${currency}`;
-    if (isNegative) words = `Minus ${words}`;
-  }
+  const words =
+    currency === "INR"
+      ? amountToWordsINR(value, showCurrency)
+      : `${numberToIndianWords(Math.abs(num.toNumber()))} ${currency}`;
 
   return (
     <div className={cn("font-medium", className)} style={{ maxWidth }}>
@@ -163,11 +215,13 @@ export function AmountInWords({
           ₹ {new Decimal(value).abs().toFixed(2)}
         </div>
       )}
-      <p className={cn(
-        "text-sm leading-relaxed",
-        "break-words",
-        isNegative && "text-destructive"
-      )}>
+      <p
+        className={cn(
+          "text-sm leading-relaxed",
+          "break-words",
+          isNegative && "text-destructive",
+        )}
+      >
         {words}
       </p>
     </div>
@@ -188,14 +242,14 @@ export function AmountInWordsCompact({
   className?: string;
   maxWidth?: string;
 }) {
-  const words = currency === "INR" ? amountToWordsINR(value) : numberToIndianWords(Math.abs(new Decimal(value).toNumber()));
+  const words =
+    currency === "INR"
+      ? amountToWordsINR(value)
+      : numberToIndianWords(Math.abs(new Decimal(value).toNumber()));
 
   return (
     <span
-      className={cn(
-        "text-sm font-medium truncate block",
-        className
-      )}
+      className={cn("text-sm font-medium truncate block", className)}
       style={{ maxWidth }}
       title={words}
     >

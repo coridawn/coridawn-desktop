@@ -5,8 +5,14 @@
  * Handles cursor pagination, infinite scroll, and query compilation.
  */
 
-import { useState, useCallback, useEffect, useRef, useMemo } from "react";
-import type { GridQuery, GridResult, FilterClause, SortItem, GroupResult } from "../types";
+import { useState, useCallback, useEffect, useRef } from "react";
+import type {
+  GridQuery,
+  GridResult,
+  FilterClause,
+  SortItem,
+  GroupResult,
+} from "../types";
 
 export interface UseServerSideOptions<TData> {
   /** Fetch function */
@@ -119,61 +125,67 @@ export function useServerSide<TData>({
   const isFetchingRef = useRef(false);
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  const buildQuery = useCallback((
-    cursor: string | null = null,
-    limit: number = currentPageSize
-  ): GridQuery => ({
-    entity,
-    view,
-    filters,
-    sort,
-    group,
-    search,
-    columns,
-    cursor,
-    limit,
-  }), [entity, view, filters, sort, group, search, columns, currentPageSize]);
+  const buildQuery = useCallback(
+    (
+      cursor: string | null = null,
+      limit: number = currentPageSize,
+    ): GridQuery => ({
+      entity,
+      view,
+      filters,
+      sort,
+      group,
+      search,
+      columns,
+      cursor,
+      limit,
+    }),
+    [entity, view, filters, sort, group, search, columns, currentPageSize],
+  );
 
-  const executeFetch = useCallback(async (query: GridQuery, isAppend = false) => {
-    // Cancel previous request
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
-
-    abortControllerRef.current = new AbortController();
-    isFetchingRef.current = true;
-    setLoading(true);
-    setError(null);
-
-    try {
-      const result = await fetchData(query);
-
-      if (abortControllerRef.current.signal.aborted) return;
-
-      if (isAppend) {
-        setData(prev => [...prev, ...result.rows]);
-      } else {
-        setData(result.rows);
+  const executeFetch = useCallback(
+    async (query: GridQuery, isAppend = false) => {
+      // Cancel previous request
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
       }
 
-      setTotal(result.total);
-      setTotalEstimated(result.totalEstimated);
-      setAggregates(result.aggregates);
-      setGroups(result.groups);
-      setNextCursor(result.nextCursor);
+      abortControllerRef.current = new AbortController();
+      isFetchingRef.current = true;
+      setLoading(true);
+      setError(null);
 
-    } catch (err) {
-      if (abortControllerRef.current.signal.aborted) return;
+      try {
+        const result = await fetchData(query);
 
-      const errorMessage = err instanceof Error ? err.message : "Failed to fetch data";
-      setError(errorMessage);
-    } finally {
-      if (!abortControllerRef.current?.signal.aborted) {
-        isFetchingRef.current = false;
-        setLoading(false);
+        if (abortControllerRef.current.signal.aborted) return;
+
+        if (isAppend) {
+          setData((prev) => [...prev, ...result.rows]);
+        } else {
+          setData(result.rows);
+        }
+
+        setTotal(result.total);
+        setTotalEstimated(result.totalEstimated);
+        setAggregates(result.aggregates);
+        setGroups(result.groups);
+        setNextCursor(result.nextCursor);
+      } catch (err) {
+        if (abortControllerRef.current.signal.aborted) return;
+
+        const errorMessage =
+          err instanceof Error ? err.message : "Failed to fetch data";
+        setError(errorMessage);
+      } finally {
+        if (!abortControllerRef.current?.signal.aborted) {
+          isFetchingRef.current = false;
+          setLoading(false);
+        }
       }
-    }
-  }, [fetchData, currentPageSize]);
+    },
+    [fetchData],
+  );
 
   const fetchFirstPage = useCallback(async () => {
     setPageIndex(0);
@@ -186,7 +198,7 @@ export function useServerSide<TData>({
 
     const query = buildQuery(nextCursor, currentPageSize);
     await executeFetch(query, true);
-    setPageIndex(prev => prev + 1);
+    setPageIndex((prev) => prev + 1);
   }, [nextCursor, buildQuery, currentPageSize, executeFetch]);
 
   const fetchPreviousPage = useCallback(async () => {
@@ -206,18 +218,23 @@ export function useServerSide<TData>({
 
   // Auto-fetch on mount and when query changes
   useEffect(() => {
-    if (autoFetch) {
-      fetchFirstPage();
-    }
-  }, []); // Only on mount - query changes trigger via setter functions
+    if (!autoFetch) return;
+    const timer = setTimeout(() => {
+      void fetchFirstPage();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [autoFetch, fetchFirstPage]);
 
   // Handle page size change
-  const handlePageSizeChange = useCallback((newPageSize: number) => {
-    setCurrentPageSize(newPageSize);
-    setPageIndex(0);
-    const query = buildQuery(null, newPageSize);
-    executeFetch(query, false);
-  }, [buildQuery, executeFetch]);
+  const handlePageSizeChange = useCallback(
+    (newPageSize: number) => {
+      setCurrentPageSize(newPageSize);
+      setPageIndex(0);
+      const query = buildQuery(null, newPageSize);
+      executeFetch(query, false);
+    },
+    [buildQuery, executeFetch],
+  );
 
   // Cleanup on unmount
   useEffect(() => {
@@ -298,7 +315,12 @@ export function useInfiniteScroll<TData>({
     observerRef.current = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
-        if (entry && entry.isIntersecting && serverSide.hasMore && !serverSide.loading) {
+        if (
+          entry &&
+          entry.isIntersecting &&
+          serverSide.hasMore &&
+          !serverSide.loading
+        ) {
           serverSide.fetchNextPage();
         }
       },
@@ -306,7 +328,7 @@ export function useInfiniteScroll<TData>({
         root: container,
         rootMargin: `${threshold}px`,
         threshold: 0,
-      }
+      },
     );
 
     observerRef.current.observe(sentinel);

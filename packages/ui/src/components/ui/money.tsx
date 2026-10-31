@@ -52,7 +52,7 @@ export function Money({
           "text-muted-foreground",
           alignRight && "text-right",
           tabular && "font-mono tabular-nums",
-          className
+          className,
         )}
       >
         —
@@ -82,7 +82,7 @@ export function Money({
         alignRight && "text-right",
         tabular && "font-mono tabular-nums",
         isNegative && !parentheses && "text-destructive",
-        className
+        className,
       )}
       title={compact ? formatINR(absValue) : undefined}
     >
@@ -112,11 +112,14 @@ export function MoneyInput({
   required?: boolean;
   error?: string;
 }) {
-  const [displayValue, setDisplayValue] = React.useState(value);
-
-  React.useEffect(() => {
-    setDisplayValue(value);
-  }, [value]);
+  const [displayState, setDisplayState] = React.useState(() => ({
+    source: value,
+    text: value,
+  }));
+  const displayValue =
+    displayState.source === value ? displayState.text : value;
+  const updateDisplayValue = (text: string) =>
+    setDisplayState({ source: value, text });
 
   const parseShorthand = (input: string): string => {
     const trimmed = input.trim().toUpperCase();
@@ -146,7 +149,7 @@ export function MoneyInput({
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value;
     const parsed = parseShorthand(raw);
-    setDisplayValue(raw);
+    updateDisplayValue(raw);
     onChange(parsed);
   };
 
@@ -154,7 +157,7 @@ export function MoneyInput({
     // On blur, format the display value properly
     const parsed = parseShorthand(displayValue);
     const formatted = formatINR(parsed);
-    setDisplayValue(formatted);
+    updateDisplayValue(formatted);
   };
 
   return (
@@ -178,7 +181,7 @@ export function MoneyInput({
           "disabled:opacity-50 disabled:cursor-not-allowed",
           "placeholder:text-muted-foreground/50",
           error && "border-destructive focus-visible:ring-destructive",
-          className
+          className,
         )}
         {...props}
       />

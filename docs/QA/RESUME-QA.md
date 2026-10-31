@@ -10,33 +10,23 @@ Authority for what exists: `docs/REALITY.md`. Authority for the target UI:
 
 ## Next
 
-**PHASE 0 COMPLETE.** The user explicitly authorized dropping/recreating only this checkout's
-`hisab_qa` database inside its own compose project on port 54340. All other destructive operations
-remain prohibited.
-
-1. [x] Dedicated compose project `hisab_qa`, own network, own volume, Postgres 17 on host port
-       54340 (confirmed free at triage; the dev DB is on 54330 and an unrelated supabase stack owns
-       54321–54329 — neither may be touched or stopped).
-2. [x] Scripts `qa:up`, `qa:reset`, `qa:down`, `qa:doctor`. Guards refuse any `DATABASE_URL`
-       whose database is not `hisab_qa` while `QA_MODE=1`.
-3. [x] Build both production apps and start them on 3300 (app) / 3301 (accounts); both root
-       endpoints returned HTTP 200.
-4. [x] `qa:doctor` checks Node, pnpm, Docker, ports 3000/3001/3200/3231/54340, DB connectivity,
-       Chromium, migrations applied, FORCE RLS on every company table.
-5. [x] `pnpm qa:reset && pnpm qa:doctor` green twice consecutively. Reset output:
-       [run 1](./evidence/phase-0/qa-reset-run-1.txt), [run 2](./evidence/phase-0/qa-reset-run-2.txt).
-       Doctor output: [run 1](./evidence/phase-0/qa-doctor-run-1.txt), [run 2](./evidence/phase-0/qa-doctor-run-2.txt).
+**PHASE 0 COMPLETE.** Only the authorized checkout-owned `hisab_qa` database on port 54340 may
+be reset; no other destructive operations are authorized.
 
 **PHASE 1 COMPLETE — test-only sign-in harness.**
 
-**Next: PHASE 2 — baseline sweep.** Do not begin it until Phase 1 is committed.
+**PHASE 2 COMPLETE — signed-in baseline sweep.** See
+[`BASELINE.md`](./BASELINE.md) and its crawl and gate evidence.
+
+**Next: PHASE 3 — functional test program.** Start with 3.1 Auth, accounts, and sessions in
+`docs/prompt-book/QA_HARDENING_PROMPT.md`.
 
 ### Open S0/S1
 
+- BUG-003 S1 — shell AI panel is a static placeholder.
 - BUG-005 S1 — hosted-model daily cap stored but not enforced.
 - BUG-007 S1 — `tenancy.test.ts` stress flake, once returned 0 rows; unexplained.
-- BUG-003 S1 — shell AI panel is a static placeholder.
-- BUG-008 S1→S2 — `docs/ui/PATTERNS.md` / `COPY.md` missing, so the overhaul has not happened.
+- BUG-020 S1 — accessible names and form/button labels missing or mismatched.
 - S0 count: 0.
 
 ### Evidence paths so far
@@ -44,6 +34,7 @@ remain prohibited.
 - `docs/QA/evidence/phase-0/` — reset and doctor outputs for both successful gate runs; production
   app build/start and endpoint verification.
 - `docs/QA/evidence/phase-1/` — owner dashboard screenshot and Phase 1 verification summary.
+- `docs/QA/evidence/baseline/` — 70 route screenshots, crawl JSON, and full Phase 2 gate output.
 
 ## Log
 
@@ -103,3 +94,24 @@ remain prohibited.
   in passing authenticated browser runs. The invalid field is not confirmed; see BUG-016.
 - Evidence and commands are recorded in [verification.txt](./evidence/phase-1/verification.txt).
 - `qwen-wip` remains preserved at `stash@{0}`. Phase 1 changes are committed on `qa-hardening`.
+
+### PHASE 2 — complete
+
+- Fixed all 87 existing `packages/ui` lint errors without disabling rules; removed the stale lint
+  KNOWN-RED entry. The complete `pnpm gate` passed 11/11 stages with zero skipped, todo, or
+  placeholder tests.
+- Added the filesystem-driven signed-in crawl with axe checks at 1440x900 and 390x844. It covered
+  35 source pages at both sizes, captured 70 screenshots, and wrote per-page results to
+  [`crawl-results.json`](./evidence/baseline/crawl-results.json).
+- The checkout has no demo-company seed; each viewport used a fresh empty QA company created via
+  onboarding. Four synthetic missing-record probes return expected 404s; all are documented in
+  [`BASELINE.md`](./BASELINE.md).
+- Fixed the QA build's accounts origin: the root `.env` pointed at port 3001, so the 3301 logout
+  flow failed. `pnpm gate` now builds with the E2E accounts origin and the crawl asserts logout
+  produces no browser or network errors.
+- Recorded all remaining axe, naming, content, and raw-value findings as BUG-018–BUG-023.
+  Better Auth cookie-cache schema warnings still reproduce in passing browser runs (BUG-016).
+- Evidence: [`phase-2-gate.txt`](./evidence/baseline/phase-2-gate.txt) and the 70 PNGs in
+  [`evidence/baseline/`](./evidence/baseline/).
+- Phase 2 changes are committed on `qa-hardening`; `qwen-wip` remains preserved and no push was
+  made.

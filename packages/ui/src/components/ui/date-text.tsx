@@ -4,12 +4,12 @@ import { format as formatDate } from "date-fns";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
 export type DateFormat =
-  | "short"      // DD/MM/YYYY
-  | "long"       // DD MMM YYYY
-  | "full"       // DD MMMM YYYY
-  | "withDay"    // EEE, DD MMM YYYY
-  | "iso"        // YYYY-MM-DD
-  | "fiscal"     // FY YYYY-YY (for financial year)
+  | "short" // DD/MM/YYYY
+  | "long" // DD MMM YYYY
+  | "full" // DD MMMM YYYY
+  | "withDay" // EEE, DD MMM YYYY
+  | "iso" // YYYY-MM-DD
+  | "fiscal" // FY YYYY-YY (for financial year)
   | "monthYear"; // MMM YYYY
 
 export interface DateTextProps {
@@ -55,7 +55,9 @@ export function DateText({
   const date = typeof value === "string" ? new Date(value) : value;
 
   if (isNaN(date.getTime())) {
-    return <span className={cn("text-destructive", className)}>Invalid date</span>;
+    return (
+      <span className={cn("text-destructive", className)}>Invalid date</span>
+    );
   }
 
   // Handle relative time
@@ -66,17 +68,26 @@ export function DateText({
     const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
     const diffMinutes = Math.floor(diffMs / (1000 * 60));
 
-    let relativeText = "";
-    if (diffMinutes < 1) relativeText = "Just now";
-    else if (diffMinutes < 60) relativeText = `${diffMinutes}m ago`;
-    else if (diffHours < 24) relativeText = `${diffHours}h ago`;
-    else if (diffDays < 7) relativeText = `${diffDays}d ago`;
-    else if (diffDays < 30) relativeText = `${Math.floor(diffDays / 7)}w ago`;
-    else if (diffDays < 365) relativeText = `${Math.floor(diffDays / 30)}mo ago`;
-    else relativeText = `${Math.floor(diffDays / 365)}y ago`;
+    const relativeText =
+      diffMinutes < 1
+        ? "Just now"
+        : diffMinutes < 60
+          ? `${diffMinutes}m ago`
+          : diffHours < 24
+            ? `${diffHours}h ago`
+            : diffDays < 7
+              ? `${diffDays}d ago`
+              : diffDays < 30
+                ? `${Math.floor(diffDays / 7)}w ago`
+                : diffDays < 365
+                  ? `${Math.floor(diffDays / 30)}mo ago`
+                  : `${Math.floor(diffDays / 365)}y ago`;
 
     return (
-      <span className={cn("text-muted-foreground", className)} title={formatDate(date, "dd MMM yyyy")}>
+      <span
+        className={cn("text-muted-foreground", className)}
+        title={formatDate(date, "dd MMM yyyy")}
+      >
         {relativeText}
       </span>
     );
@@ -91,9 +102,7 @@ export function DateText({
     const fyText = `FY ${fyStart}-${String(fyEnd).slice(-2)}`;
 
     return (
-      <span className={cn("font-mono tabular-nums", className)}>
-        {fyText}
-      </span>
+      <span className={cn("font-mono tabular-nums", className)}>{fyText}</span>
     );
   }
 
@@ -145,8 +154,9 @@ export function DateRangeText({
   const formatStr = formatMap[format];
 
   // If same month/year, show compact
-  const sameMonth = startDate.getMonth() === endDate.getMonth() &&
-                    startDate.getFullYear() === endDate.getFullYear();
+  const sameMonth =
+    startDate.getMonth() === endDate.getMonth() &&
+    startDate.getFullYear() === endDate.getFullYear();
 
   if (sameMonth && format !== "iso" && format !== "fiscal") {
     const dayFormat = (date: Date) => formatDate(date, "dd");
@@ -160,7 +170,9 @@ export function DateRangeText({
 
   return (
     <span className={cn("font-mono tabular-nums", className)}>
-      {formatDate(startDate, formatStr)}{separator}{formatDate(endDate, formatStr)}
+      {formatDate(startDate, formatStr)}
+      {separator}
+      {formatDate(endDate, formatStr)}
     </span>
   );
 }

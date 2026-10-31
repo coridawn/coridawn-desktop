@@ -5,8 +5,7 @@
  * Provides quick actions on right-click.
  */
 
-import React, { useEffect, useRef, useState, useCallback } from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import React, { useEffect, useState, useCallback } from "react";
 import {
   Menu,
   MenuTrigger,
@@ -31,11 +30,9 @@ import {
   TrashIcon,
   PlusIcon,
   EyeIcon,
-  DownloadIcon,
   FilterIcon,
   ColumnsIcon,
   PinIcon,
-  UnpinIcon,
   ArrowUpDownIcon,
   CalculatorIcon,
   UndoIcon,
@@ -144,10 +141,13 @@ export function DataGridContextMenu({
 }: ContextMenuProps) {
   const [subMenuOpen, setSubMenuOpen] = useState<string | null>(null);
 
-  const handleAction = useCallback((action: () => void | Promise<void>) => {
-    onClose();
-    action();
-  }, [onClose]);
+  const handleAction = useCallback(
+    (action: () => void | Promise<void>) => {
+      onClose();
+      action();
+    },
+    [onClose],
+  );
 
   // Handle click outside
   useEffect(() => {
@@ -173,11 +173,7 @@ export function DataGridContextMenu({
   return (
     <Menu open={open} onOpenChange={onClose}>
       <MenuTrigger ref={triggerRef} />
-      <MenuPopup
-        className="w-56 min-w-[220px]"
-        sideOffset={4}
-        alignOffset={-4}
-      >
+      <MenuPopup className="w-56 min-w-[220px]" sideOffset={4} alignOffset={-4}>
         {/* Cell/Row Actions */}
         {(hasCellContext || hasRowContext) && (
           <>
@@ -195,7 +191,10 @@ export function DataGridContextMenu({
 
               {hasCellContext && isEditing && (
                 <>
-                  <MenuItem onSelect={() => handleAction(() => onPaste?.())} disabled={!onPaste}>
+                  <MenuItem
+                    onSelect={() => handleAction(() => onPaste?.())}
+                    disabled={!onPaste}
+                  >
                     <PasteIcon className="h-4 w-4" />
                     Paste
                     <MenuShortcut>Ctrl+V</MenuShortcut>
@@ -210,7 +209,9 @@ export function DataGridContextMenu({
                     <EyeIcon className="h-4 w-4" />
                     View row
                   </MenuItem>
-                  <MenuItem onSelect={() => handleAction(() => onDuplicate?.())}>
+                  <MenuItem
+                    onSelect={() => handleAction(() => onDuplicate?.())}
+                  >
                     <PlusIcon className="h-4 w-4" />
                     Duplicate row
                   </MenuItem>
@@ -234,7 +235,10 @@ export function DataGridContextMenu({
             {/* Selection actions */}
             {hasSelection && (
               <MenuGroup>
-                <MenuItem onSelect={() => handleAction(() => onCopy?.())} disabled={!onCopy}>
+                <MenuItem
+                  onSelect={() => handleAction(() => onCopy?.())}
+                  disabled={!onCopy}
+                >
                   <CopyIcon className="h-4 w-4" />
                   Copy selection
                   <MenuShortcut>Ctrl+C</MenuShortcut>
@@ -246,21 +250,29 @@ export function DataGridContextMenu({
                     <MenuShortcut>Ctrl+V</MenuShortcut>
                   </MenuItem>
                 )}
-                {selectedRange && selectedRange.startRowId && selectedRange.startColumnId && selectedRange.endRowId && selectedRange.endColumnId && (
-                  <>
-                    <MenuSeparator />
-                    <MenuItem onSelect={() => handleAction(() => onFillDown?.())}>
-                      <ArrowUpDownIcon className="h-4 w-4" />
-                      Fill down
-                      <MenuShortcut>Ctrl+D</MenuShortcut>
-                    </MenuItem>
-                    <MenuItem onSelect={() => handleAction(() => onFillRight?.())}>
-                      <ArrowUpDownIcon className="h-4 w-4 rotate-90" />
-                      Fill right
-                      <MenuShortcut>Ctrl+R</MenuShortcut>
-                    </MenuItem>
-                  </>
-                )}
+                {selectedRange &&
+                  selectedRange.startRowId &&
+                  selectedRange.startColumnId &&
+                  selectedRange.endRowId &&
+                  selectedRange.endColumnId && (
+                    <>
+                      <MenuSeparator />
+                      <MenuItem
+                        onSelect={() => handleAction(() => onFillDown?.())}
+                      >
+                        <ArrowUpDownIcon className="h-4 w-4" />
+                        Fill down
+                        <MenuShortcut>Ctrl+D</MenuShortcut>
+                      </MenuItem>
+                      <MenuItem
+                        onSelect={() => handleAction(() => onFillRight?.())}
+                      >
+                        <ArrowUpDownIcon className="h-4 w-4 rotate-90" />
+                        Fill right
+                        <MenuShortcut>Ctrl+R</MenuShortcut>
+                      </MenuItem>
+                    </>
+                  )}
               </MenuGroup>
             )}
 
@@ -322,23 +334,32 @@ export function DataGridContextMenu({
                     Filter this column
                   </MenuItem>
                   <MenuSeparator />
-                  <MenuSub open={subMenuOpen === "pin"} onOpenChange={(open: boolean) => setSubMenuOpen(open ? "pin" : null)}>
+                  <MenuSub
+                    open={subMenuOpen === "pin"}
+                    onOpenChange={(open: boolean) =>
+                      setSubMenuOpen(open ? "pin" : null)
+                    }
+                  >
                     <MenuSubTrigger>
                       <PinIcon className="h-4 w-4" />
                       Pin column
                       <MenuArrow />
                     </MenuSubTrigger>
                     <MenuSubPopup>
-                      <MenuRadioGroup value={columnPinned ?? "none"} onValueChange={(value) => { handleAction(() => { if (value === "none") onUnpin?.(columnId); else if (value === "left") onPinLeft?.(columnId); else if (value === "right") onPinRight?.(columnId); }); setSubMenuOpen(null); }}>
-                        <MenuRadioItem value="none">
-                          None
-                        </MenuRadioItem>
-                        <MenuRadioItem value="left">
-                          Pin left
-                        </MenuRadioItem>
-                        <MenuRadioItem value="right">
-                          Pin right
-                        </MenuRadioItem>
+                      <MenuRadioGroup
+                        value={columnPinned ?? "none"}
+                        onValueChange={(value) => {
+                          handleAction(() => {
+                            if (value === "none") onUnpin?.(columnId);
+                            else if (value === "left") onPinLeft?.(columnId);
+                            else if (value === "right") onPinRight?.(columnId);
+                          });
+                          setSubMenuOpen(null);
+                        }}
+                      >
+                        <MenuRadioItem value="none">None</MenuRadioItem>
+                        <MenuRadioItem value="left">Pin left</MenuRadioItem>
+                        <MenuRadioItem value="right">Pin right</MenuRadioItem>
                       </MenuRadioGroup>
                     </MenuSubPopup>
                   </MenuSub>
@@ -350,7 +371,9 @@ export function DataGridContextMenu({
                     Auto-size column
                   </MenuItem>
                   <MenuItem
-                    onSelect={() => handleAction(() => onHideColumn?.(columnId))}
+                    onSelect={() =>
+                      handleAction(() => onHideColumn?.(columnId))
+                    }
                     disabled={!onHideColumn}
                   >
                     <EyeIcon className="h-4 w-4" />
@@ -368,13 +391,17 @@ export function DataGridContextMenu({
             <MenuGroup>
               <MenuCheckboxItem
                 checked={showGridlines}
-                onCheckedChange={(checked: boolean) => handleAction(() => onToggleGridlines?.(checked))}
+                onCheckedChange={(checked: boolean) =>
+                  handleAction(() => onToggleGridlines?.(checked))
+                }
               >
                 Show gridlines
               </MenuCheckboxItem>
               <MenuCheckboxItem
                 checked={showZebra}
-                onCheckedChange={(checked: boolean) => handleAction(() => onToggleZebra?.(checked))}
+                onCheckedChange={(checked: boolean) =>
+                  handleAction(() => onToggleZebra?.(checked))
+                }
               >
                 Zebra striping
               </MenuCheckboxItem>
@@ -389,12 +416,18 @@ export function DataGridContextMenu({
               <PlusIcon className="h-4 w-4" />
               Add new row
             </MenuItem>
-            <MenuItem onSelect={() => handleAction(() => onUndo?.())} disabled={!canUndo}>
+            <MenuItem
+              onSelect={() => handleAction(() => onUndo?.())}
+              disabled={!canUndo}
+            >
               <UndoIcon className="h-4 w-4" />
               Undo
               <MenuShortcut>Ctrl+Z</MenuShortcut>
             </MenuItem>
-            <MenuItem onSelect={() => handleAction(() => onRedo?.())} disabled={!canRedo}>
+            <MenuItem
+              onSelect={() => handleAction(() => onRedo?.())}
+              disabled={!canRedo}
+            >
               <RedoIcon className="h-4 w-4" />
               Redo
               <MenuShortcut>Ctrl+Shift+Z</MenuShortcut>

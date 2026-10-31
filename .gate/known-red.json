@@ -1,3 +1,1 @@
-{
-  "lint": "69 pre-existing errors in apps/app, every one inside the vouchers area that Lane A rewrites: 38 no-explicit-any, 16 no-raw-design-tokens (raw <button>/<table> outside packages/ui), 12 no-unused-vars, 3 react-hooks. Phase 0 cleared the 5 indisoftpro/no-mock-imports by deleting apps/app/src/lib/mock.ts. Lane A clears the rest. Delete this entry when apps/app lints clean."
-}
+{}

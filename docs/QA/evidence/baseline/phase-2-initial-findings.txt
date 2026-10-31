@@ -1,0 +1,16 @@
+Phase 2 pre-fix findings, captured from the initial gate/crawl runs
+2026-10-31
+
+Initial lint finding:
+- 87 ESLint errors were reported in packages/ui.
+- .gate/known-red.json described an older 69-error apps/app vouchers finding.
+
+Initial signed-in logout finding:
+- Route: apps/accounts/src/app/logout/page.tsx
+- Viewports: desktop-1440x900 and mobile-390x844
+- The accounts page was served from localhost:3301 but its sign-out request used
+  http://localhost:3001/api/auth/sign-out.
+- The browser reported a failed fetch/page error on both viewports.
+
+The final full-gate output and regenerated crawl results are recorded in
+phase-2-gate.txt and crawl-results.json.

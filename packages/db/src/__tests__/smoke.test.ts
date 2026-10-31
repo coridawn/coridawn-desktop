@@ -17,7 +17,9 @@ describe.skipIf(!url)("db smoke", () => {
   });
 
   it("connects and round-trips numeric(18,2) as a string", async () => {
-    const row = (await sql`select '1234567.89'::numeric(18,2) as amount`) as { amount: string }[];
+    const row = (await sql`select '1234567.89'::numeric(18,2) as amount`) as {
+      amount: string;
+    }[];
     expect(row[0]?.amount).toBe("1234567.89");
     expect(typeof row[0]?.amount).toBe("string");
   });
@@ -26,7 +28,9 @@ describe.skipIf(!url)("db smoke", () => {
     expect(() =>
       validateDbTarget("postgres://user:pass@prod.example.com:5432/db"),
     ).toThrow(
-      "DATABASE_URL must point to Docker or an allowlisted dev project",
+      process.env.QA_MODE === "1"
+        ? "QA_MODE=1 requires DATABASE_URL"
+        : "DATABASE_URL must point to Docker or an allowlisted dev project",
     );
   });
 });

@@ -5,8 +5,7 @@
  * Opened with ? key, lists all available shortcuts.
  */
 
-import React, { useEffect, useState } from "react";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import React, { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -42,30 +41,49 @@ export function KeyboardShortcutsOverlay({
   const [search, setSearch] = useState("");
 
   // Filter shortcuts based on search
-  const filteredShortcuts = shortcuts.filter(s =>
-    s.action.toLowerCase().includes(search.toLowerCase()) ||
-    s.description.toLowerCase().includes(search.toLowerCase()) ||
-    s.key.toLowerCase().includes(search.toLowerCase())
+  const filteredShortcuts = shortcuts.filter(
+    (s) =>
+      s.action.toLowerCase().includes(search.toLowerCase()) ||
+      s.description.toLowerCase().includes(search.toLowerCase()) ||
+      s.key.toLowerCase().includes(search.toLowerCase()),
   );
 
   // Group shortcuts by category
   const groups = {
-    Navigation: filteredShortcuts.filter(s =>
-      ["moveUp", "moveDown", "moveLeft", "moveRight", "moveToStart", "moveToEnd",
-       "moveToFirstRow", "moveToLastRow", "pageUp", "pageDown"].includes(s.action)
+    Navigation: filteredShortcuts.filter((s) =>
+      [
+        "moveUp",
+        "moveDown",
+        "moveLeft",
+        "moveRight",
+        "moveToStart",
+        "moveToEnd",
+        "moveToFirstRow",
+        "moveToLastRow",
+        "pageUp",
+        "pageDown",
+      ].includes(s.action),
     ),
-    Editing: filteredShortcuts.filter(s =>
-      ["startEdit", "cancelEdit", "commitAndMoveRight", "commitAndMoveLeft",
-       "commitAndMoveDown", "clearCell", "fillDown", "fillRight"].includes(s.action)
+    Editing: filteredShortcuts.filter((s) =>
+      [
+        "startEdit",
+        "cancelEdit",
+        "commitAndMoveRight",
+        "commitAndMoveLeft",
+        "commitAndMoveDown",
+        "clearCell",
+        "fillDown",
+        "fillRight",
+      ].includes(s.action),
     ),
-    "Clipboard & History": filteredShortcuts.filter(s =>
-      ["copy", "paste", "undo", "redo"].includes(s.action)
+    "Clipboard & History": filteredShortcuts.filter((s) =>
+      ["copy", "paste", "undo", "redo"].includes(s.action),
     ),
-    Selection: filteredShortcuts.filter(s =>
-      ["selectAll"].includes(s.action)
+    Selection: filteredShortcuts.filter((s) =>
+      ["selectAll"].includes(s.action),
     ),
-    Other: filteredShortcuts.filter(s =>
-      ["showShortcuts"].includes(s.action)
+    Other: filteredShortcuts.filter((s) =>
+      ["showShortcuts"].includes(s.action),
     ),
   };
 
@@ -83,7 +101,8 @@ export function KeyboardShortcutsOverlay({
     }
 
     const key = shortcut.key;
-    const displayKey = key === " " ? "Space" : key.length === 1 ? key.toUpperCase() : key;
+    const displayKey =
+      key === " " ? "Space" : key.length === 1 ? key.toUpperCase() : key;
     keys.push(<Kbd key="main">{displayKey}</Kbd>);
 
     return <KbdGroup>{keys}</KbdGroup>;
@@ -142,7 +161,9 @@ export function KeyboardShortcutsOverlay({
                       <div className="flex items-center gap-2 text-right pr-2 text-sm text-muted-foreground">
                         {formatKey(shortcut)}
                       </div>
-                      <div className="text-sm text-foreground">{shortcut.description}</div>
+                      <div className="text-sm text-foreground">
+                        {shortcut.description}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -164,8 +185,18 @@ export const DEFAULT_DATAGRID_SHORTCUTS: KeyboardShortcut[] = [
   { key: "→", action: "moveRight", description: "Move right" },
   { key: "Home", action: "moveToStart", description: "Move to row start" },
   { key: "End", action: "moveToEnd", description: "Move to row end" },
-  { key: "Home", ctrl: true, action: "moveToFirstRow", description: "Move to first row" },
-  { key: "End", ctrl: true, action: "moveToLastRow", description: "Move to last row" },
+  {
+    key: "Home",
+    ctrl: true,
+    action: "moveToFirstRow",
+    description: "Move to first row",
+  },
+  {
+    key: "End",
+    ctrl: true,
+    action: "moveToLastRow",
+    description: "Move to last row",
+  },
   { key: "PageUp", action: "pageUp", description: "Page up" },
   { key: "PageDown", action: "pageDown", description: "Page down" },
 
@@ -173,9 +204,23 @@ export const DEFAULT_DATAGRID_SHORTCUTS: KeyboardShortcut[] = [
   { key: "Enter", action: "startEdit", description: "Start editing" },
   { key: "F2", action: "startEdit", description: "Start editing" },
   { key: "Escape", action: "cancelEdit", description: "Cancel editing" },
-  { key: "Tab", action: "commitAndMoveRight", description: "Commit and move right" },
-  { key: "Tab", shift: true, action: "commitAndMoveLeft", description: "Commit and move left" },
-  { key: "Enter", shift: true, action: "commitAndMoveDown", description: "Commit and move down" },
+  {
+    key: "Tab",
+    action: "commitAndMoveRight",
+    description: "Commit and move right",
+  },
+  {
+    key: "Tab",
+    shift: true,
+    action: "commitAndMoveLeft",
+    description: "Commit and move left",
+  },
+  {
+    key: "Enter",
+    shift: true,
+    action: "commitAndMoveDown",
+    description: "Commit and move down",
+  },
   { key: "Delete", action: "clearCell", description: "Clear cell" },
   { key: "d", ctrl: true, action: "fillDown", description: "Fill down" },
   { key: "r", ctrl: true, action: "fillRight", description: "Fill right" },
@@ -190,5 +235,10 @@ export const DEFAULT_DATAGRID_SHORTCUTS: KeyboardShortcut[] = [
   { key: "a", ctrl: true, action: "selectAll", description: "Select all" },
 
   // Other
-  { key: "?", shift: true, action: "showShortcuts", description: "Show shortcuts" },
+  {
+    key: "?",
+    shift: true,
+    action: "showShortcuts",
+    description: "Show shortcuts",
+  },
 ];

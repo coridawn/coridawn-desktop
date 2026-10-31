@@ -6,7 +6,7 @@
  * Server-side streaming for large exports.
  */
 
-import { toCsv, downloadCsv, copyAsTsv, sanitizeCsvCell } from "../export";
+import { sanitizeCsvCell } from "../export";
 
 export interface ExportOptions {
   /** File name without extension */
@@ -29,14 +29,18 @@ export interface ExportOptions {
 export function toCsvSafe(
   headers: string[],
   rows: Record<string, unknown>[],
-  options: ExportOptions = {}
+  options: ExportOptions = {},
 ): string {
   const { separator = ",", includeHeaders = true } = options;
 
   const sanitizeAndEscape = (value: unknown): string => {
     const sanitized = sanitizeCsvCell(value);
     // Escape for CSV
-    const needsQuoting = sanitized.includes(separator) || sanitized.includes('"') || sanitized.includes("\n") || sanitized.includes("\r");
+    const needsQuoting =
+      sanitized.includes(separator) ||
+      sanitized.includes('"') ||
+      sanitized.includes("\n") ||
+      sanitized.includes("\r");
     if (needsQuoting) {
       return `"${sanitized.replace(/"/g, '""')}"`;
     }
@@ -46,11 +50,15 @@ export function toCsvSafe(
   const lines: string[] = [];
 
   if (includeHeaders) {
-    lines.push(headers.map(h => sanitizeAndEscape(h)).join(separator));
+    lines.push(headers.map((h) => sanitizeAndEscape(h)).join(separator));
   }
 
   for (const row of rows) {
-    lines.push(headers.map(header => sanitizeAndEscape(row[header] ?? "")).join(separator));
+    lines.push(
+      headers
+        .map((header) => sanitizeAndEscape(row[header] ?? ""))
+        .join(separator),
+    );
   }
 
   return lines.join("\n");
@@ -78,7 +86,7 @@ export function downloadCsvFile(content: string, fileName: string): void {
 export function exportToCsv(
   headers: string[],
   rows: Record<string, unknown>[],
-  options: ExportOptions = {}
+  options: ExportOptions = {},
 ): void {
   const fileName = options.fileName ?? "export";
   const csv = toCsvSafe(headers, rows, options);
@@ -91,7 +99,7 @@ export function exportToCsv(
 export function exportToTsv(
   headers: string[],
   rows: Record<string, unknown>[],
-  options: ExportOptions = {}
+  options: ExportOptions = {},
 ): string {
   return toCsvSafe(headers, rows, { ...options, separator: "\t" });
 }
@@ -101,7 +109,7 @@ export function exportToTsv(
  */
 export async function copyToClipboard(
   headers: string[],
-  rows: Record<string, unknown>[]
+  rows: Record<string, unknown>[],
 ): Promise<void> {
   const tsv = exportToTsv(headers, rows);
   if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -126,15 +134,18 @@ export async function copyToClipboard(
 /**
  * Parse TSV from clipboard
  */
-export function parseTsv(tsv: string): { headers: string[]; rows: Record<string, unknown>[] } {
+export function parseTsv(tsv: string): {
+  headers: string[];
+  rows: Record<string, unknown>[];
+} {
   const lines = tsv.trim().split("\n");
   if (lines.length === 0) return { headers: [], rows: [] };
 
   const firstLine = lines[0];
   if (!firstLine) return { headers: [], rows: [] };
 
-  const headers = firstLine.split("\t").map(h => h.trim());
-  const rows = lines.slice(1).map(line => {
+  const headers = firstLine.split("\t").map((h) => h.trim());
+  const rows = lines.slice(1).map((line) => {
     const values = line.split("\t");
     const row: Record<string, unknown> = {};
     headers.forEach((header, i) => {
@@ -159,7 +170,7 @@ export function validatePasteData(
   headers: string[],
   rows: Record<string, unknown>[],
   columnTypes: Record<string, string>,
-  validators?: Record<string, (value: unknown) => string | null>
+  validators?: Record<string, (value: unknown) => string | null>,
 ): PasteValidationResult {
   const errors: Array<{ row: number; column: string; message: string }> = [];
   const validRows: Record<string, unknown>[] = [];
@@ -168,16 +179,21 @@ export function validatePasteData(
     const validRow: Record<string, unknown> = {};
     let rowValid = true;
 
-    headers.forEach(header => {
+    headers.forEach((header) => {
       const value = row[header];
       const type = columnTypes[header];
       const validator = validators?.[header];
 
       // Type validation
       if (type === "number" || type === "currency" || type === "percent") {
-        const num = typeof value === "string" ? parseFloat(value) : (value as number);
+        const num =
+          typeof value === "string" ? parseFloat(value) : (value as number);
         if (isNaN(num)) {
-          errors.push({ row: rowIndex, column: header, message: `Expected number, got "${value}"` });
+          errors.push({
+            row: rowIndex,
+            column: header,
+            message: `Expected number, got "${value}"`,
+          });
           rowValid = false;
         } else {
           validRow[header] = num;
@@ -185,13 +201,18 @@ export function validatePasteData(
       } else if (type === "date") {
         const date = new Date(String(value));
         if (isNaN(date.getTime())) {
-          errors.push({ row: rowIndex, column: header, message: `Invalid date: "${value}"` });
+          errors.push({
+            row: rowIndex,
+            column: header,
+            message: `Invalid date: "${value}"`,
+          });
           rowValid = false;
         } else {
           validRow[header] = date.toISOString().split("T")[0];
         }
       } else if (type === "boolean") {
-        const bool = value === true || value === "true" || value === 1 || value === "1";
+        const bool =
+          value === true || value === "true" || value === 1 || value === "1";
         validRow[header] = bool;
       } else {
         validRow[header] = value;
@@ -238,7 +259,9 @@ export interface ServerExportOptions {
   onProgress?: (progress: number) => void;
 }
 
-export async function exportFromServer(options: ServerExportOptions): Promise<void> {
+export async function exportFromServer(
+  options: ServerExportOptions,
+): Promise<void> {
   const { endpoint, query, fileName, format, token, onProgress } = options;
 
   const params = new URLSearchParams();
@@ -285,7 +308,12 @@ export async function exportFromServer(options: ServerExportOptions): Promise<vo
     }
   }
 
-  const blob = new Blob(chunks as BlobPart[], { type: format === "xlsx" ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : "text/csv" });
+  const blob = new Blob(chunks as BlobPart[], {
+    type:
+      format === "xlsx"
+        ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        : "text/csv",
+  });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -303,7 +331,7 @@ export async function exportFromServer(options: ServerExportOptions): Promise<vo
 export function generateXlsx(
   headers: string[],
   rows: Record<string, unknown>[],
-  options: ExportOptions = {}
+  options: ExportOptions = {},
 ): Uint8Array {
   // In production, this would use the xlsx package:
   // import * as XLSX from "xlsx";
@@ -323,11 +351,13 @@ export function generateXlsx(
 export function exportToXlsx(
   headers: string[],
   rows: Record<string, unknown>[],
-  options: ExportOptions = {}
+  options: ExportOptions = {},
 ): void {
   const fileName = options.fileName ?? "export";
   const xlsx = generateXlsx(headers, rows, options);
-  const blob = new Blob([xlsx] as BlobPart[], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  const blob = new Blob([xlsx] as BlobPart[], {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;

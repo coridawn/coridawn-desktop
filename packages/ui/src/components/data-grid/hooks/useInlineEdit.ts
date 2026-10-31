@@ -5,7 +5,7 @@
  * Handles optimistic updates, row version conflict detection, and per-cell edit state.
  */
 
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback, useRef } from "react";
 
 export interface CellEditState {
   /** Current value being edited */
@@ -31,11 +31,19 @@ export interface InlineEditState {
 
 export interface InlineEditActions {
   /** Start editing a cell */
-  startEdit: (rowId: string, columnId: string, value: unknown, rowVersion: number) => void;
+  startEdit: (
+    rowId: string,
+    columnId: string,
+    value: unknown,
+    rowVersion: number,
+  ) => void;
   /** Update the value being edited */
   updateEditValue: (rowId: string, columnId: string, value: unknown) => void;
   /** Commit the edit (save to server) */
-  commitEdit: (rowId: string, columnId: string) => Promise<{ success: boolean; error?: string; newVersion?: number }>;
+  commitEdit: (
+    rowId: string,
+    columnId: string,
+  ) => Promise<{ success: boolean; error?: string; newVersion?: number }>;
   /** Cancel the edit */
   cancelEdit: (rowId: string, columnId: string) => void;
   /** Check if a cell is being edited */
@@ -48,7 +56,12 @@ export interface InlineEditActions {
 
 export interface UseInlineEditOptions {
   /** Callback to save cell value to server */
-  onSave: (rowId: string, columnId: string, value: unknown, rowVersion: number) => Promise<{ success: boolean; error?: string; newVersion?: number }>;
+  onSave: (
+    rowId: string,
+    columnId: string,
+    value: unknown,
+    rowVersion: number,
+  ) => Promise<{ success: boolean; error?: string; newVersion?: number }>;
   /** Validate a cell value */
   validate?: (rowId: string, columnId: string, value: unknown) => string | null;
   /** Get current row version */
@@ -64,118 +77,156 @@ export function useInlineEdit({
   const [editingCellId, setEditingCellId] = useState<string | null>(null);
   const isCommittingRef = useRef<Set<string>>(new Set());
 
-  const makeCellId = (rowId: string, columnId: string) => `${rowId}:${columnId}`;
+  const makeCellId = (rowId: string, columnId: string) =>
+    `${rowId}:${columnId}`;
 
-  const isAnySaving = Object.values(edits).some(e => e.isSaving);
+  const isAnySaving = Object.values(edits).some((e) => e.isSaving);
 
-  const startEdit = useCallback((rowId: string, columnId: string, value: unknown, rowVersion: number) => {
-    const cellId = makeCellId(rowId, columnId);
-    setEdits(prev => ({
-      ...prev,
-      [cellId]: {
-        value,
-        originalValue: value,
-        isSaving: false,
-        error: null,
-        rowVersion,
-      },
-    }));
-    setEditingCellId(cellId);
-  }, []);
-
-  const updateEditValue = useCallback((rowId: string, columnId: string, value: unknown) => {
-    const cellId = makeCellId(rowId, columnId);
-    setEdits(prev => {
-      const current = prev[cellId];
-      if (!current) return prev;
-
-      // Validate if validator provided
-      let error: string | null = null;
-      if (validate) {
-        error = validate(rowId, columnId, value);
-      }
-
-      return {
+  const startEdit = useCallback(
+    (rowId: string, columnId: string, value: unknown, rowVersion: number) => {
+      const cellId = makeCellId(rowId, columnId);
+      setEdits((prev) => ({
         ...prev,
         [cellId]: {
-          ...current,
           value,
-          error,
-        },
-      };
-    });
-  }, [validate]);
-
-  const commitEdit = useCallback(async (rowId: string, columnId: string) => {
-    const cellId = makeCellId(rowId, columnId);
-    const currentEdit = edits[cellId];
-
-    if (!currentEdit || currentEdit.isSaving || isCommittingRef.current.has(cellId)) {
-      return { success: false, error: "Already saving" };
-    }
-
-    // Check for conflicts (row version changed)
-    const currentRowVersion = getRowVersion(rowId);
-    if (currentRowVersion !== currentEdit.rowVersion) {
-      return {
-        success: false,
-        error: "Row was modified by another user. Please refresh and try again."
-      };
-    }
-
-    // Validate
-    if (validate) {
-      const error = validate(rowId, columnId, currentEdit.value);
-      if (error) {
-        setEdits(prev => {
-          const existing = prev[cellId];
-          if (!existing) return prev;
-          return {
-            ...prev,
-            [cellId]: {
-              value: existing.value,
-              originalValue: existing.originalValue,
-              isSaving: existing.isSaving,
-              error,
-              rowVersion: existing.rowVersion,
-            },
-          };
-        });
-        return { success: false, error };
-      }
-    }
-
-    isCommittingRef.current.add(cellId);
-
-    setEdits(prev => {
-      const existing = prev[cellId];
-      if (!existing) return prev;
-      return {
-        ...prev,
-        [cellId]: {
-          value: existing.value,
-          originalValue: existing.originalValue,
-          isSaving: true,
+          originalValue: value,
+          isSaving: false,
           error: null,
-          rowVersion: existing.rowVersion,
+          rowVersion,
         },
-      };
-    });
+      }));
+      setEditingCellId(cellId);
+    },
+    [],
+  );
 
-    try {
-      const result = await onSave(rowId, columnId, currentEdit.value, currentEdit.rowVersion);
+  const updateEditValue = useCallback(
+    (rowId: string, columnId: string, value: unknown) => {
+      const cellId = makeCellId(rowId, columnId);
+      setEdits((prev) => {
+        const current = prev[cellId];
+        if (!current) return prev;
 
-      if (result.success) {
-        // Update successful - clear edit state
-        setEdits(prev => {
-          const next = { ...prev };
-          delete next[cellId];
-          return next;
-        });
-        setEditingCellId(null);
-      } else {
-        // Update failed - show error
-        setEdits(prev => {
+        // Validate if validator provided
+        let error: string | null = null;
+        if (validate) {
+          error = validate(rowId, columnId, value);
+        }
+
+        return {
+          ...prev,
+          [cellId]: {
+            ...current,
+            value,
+            error,
+          },
+        };
+      });
+    },
+    [validate],
+  );
+
+  const commitEdit = useCallback(
+    async (rowId: string, columnId: string) => {
+      const cellId = makeCellId(rowId, columnId);
+      const currentEdit = edits[cellId];
+
+      if (
+        !currentEdit ||
+        currentEdit.isSaving ||
+        isCommittingRef.current.has(cellId)
+      ) {
+        return { success: false, error: "Already saving" };
+      }
+
+      // Check for conflicts (row version changed)
+      const currentRowVersion = getRowVersion(rowId);
+      if (currentRowVersion !== currentEdit.rowVersion) {
+        return {
+          success: false,
+          error:
+            "Row was modified by another user. Please refresh and try again.",
+        };
+      }
+
+      // Validate
+      if (validate) {
+        const error = validate(rowId, columnId, currentEdit.value);
+        if (error) {
+          setEdits((prev) => {
+            const existing = prev[cellId];
+            if (!existing) return prev;
+            return {
+              ...prev,
+              [cellId]: {
+                value: existing.value,
+                originalValue: existing.originalValue,
+                isSaving: existing.isSaving,
+                error,
+                rowVersion: existing.rowVersion,
+              },
+            };
+          });
+          return { success: false, error };
+        }
+      }
+
+      isCommittingRef.current.add(cellId);
+
+      setEdits((prev) => {
+        const existing = prev[cellId];
+        if (!existing) return prev;
+        return {
+          ...prev,
+          [cellId]: {
+            value: existing.value,
+            originalValue: existing.originalValue,
+            isSaving: true,
+            error: null,
+            rowVersion: existing.rowVersion,
+          },
+        };
+      });
+
+      try {
+        const result = await onSave(
+          rowId,
+          columnId,
+          currentEdit.value,
+          currentEdit.rowVersion,
+        );
+
+        if (result.success) {
+          // Update successful - clear edit state
+          setEdits((prev) => {
+            const next = { ...prev };
+            delete next[cellId];
+            return next;
+          });
+          setEditingCellId(null);
+        } else {
+          // Update failed - show error
+          setEdits((prev) => {
+            const existing = prev[cellId];
+            if (!existing) return prev;
+            return {
+              ...prev,
+              [cellId]: {
+                value: existing.value,
+                originalValue: existing.originalValue,
+                isSaving: false,
+                error: result.error ?? "Save failed",
+                rowVersion: existing.rowVersion,
+              },
+            };
+          });
+        }
+
+        return result;
+      } catch (error) {
+        const errorMessage =
+          error instanceof Error ? error.message : "Save failed";
+        setEdits((prev) => {
           const existing = prev[cellId];
           if (!existing) return prev;
           return {
@@ -184,55 +235,47 @@ export function useInlineEdit({
               value: existing.value,
               originalValue: existing.originalValue,
               isSaving: false,
-              error: result.error ?? "Save failed",
+              error: errorMessage,
               rowVersion: existing.rowVersion,
             },
           };
         });
+        return { success: false, error: errorMessage };
+      } finally {
+        isCommittingRef.current.delete(cellId);
       }
+    },
+    [edits, onSave, validate, getRowVersion],
+  );
 
-      return result;
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Save failed";
-      setEdits(prev => {
-        const existing = prev[cellId];
-        if (!existing) return prev;
-        return {
-          ...prev,
-          [cellId]: {
-            value: existing.value,
-            originalValue: existing.originalValue,
-            isSaving: false,
-            error: errorMessage,
-            rowVersion: existing.rowVersion,
-          },
-        };
+  const cancelEdit = useCallback(
+    (rowId: string, columnId: string) => {
+      const cellId = makeCellId(rowId, columnId);
+      setEdits((prev) => {
+        const next = { ...prev };
+        delete next[cellId];
+        return next;
       });
-      return { success: false, error: errorMessage };
-    } finally {
-      isCommittingRef.current.delete(cellId);
-    }
-  }, [edits, onSave, validate, getRowVersion]);
+      if (editingCellId === cellId) {
+        setEditingCellId(null);
+      }
+    },
+    [editingCellId],
+  );
 
-  const cancelEdit = useCallback((rowId: string, columnId: string) => {
-    const cellId = makeCellId(rowId, columnId);
-    setEdits(prev => {
-      const next = { ...prev };
-      delete next[cellId];
-      return next;
-    });
-    if (editingCellId === cellId) {
-      setEditingCellId(null);
-    }
-  }, [editingCellId]);
+  const isEditing = useCallback(
+    (rowId: string, columnId: string) => {
+      return editingCellId === makeCellId(rowId, columnId);
+    },
+    [editingCellId],
+  );
 
-  const isEditing = useCallback((rowId: string, columnId: string) => {
-    return editingCellId === makeCellId(rowId, columnId);
-  }, [editingCellId]);
-
-  const getEditState = useCallback((rowId: string, columnId: string): CellEditState | null => {
-    return edits[makeCellId(rowId, columnId)] ?? null;
-  }, [edits]);
+  const getEditState = useCallback(
+    (rowId: string, columnId: string): CellEditState | null => {
+      return edits[makeCellId(rowId, columnId)] ?? null;
+    },
+    [edits],
+  );
 
   const clearEdits = useCallback(() => {
     setEdits({});
@@ -259,7 +302,13 @@ export function useInlineEdit({
 
 export interface ConflictResolution {
   /** Show conflict dialog */
-  showConflict: (rowId: string, columnId: string, serverValue: unknown, localValue: unknown, rowVersion: number) => void;
+  showConflict: (
+    rowId: string,
+    columnId: string,
+    serverValue: unknown,
+    localValue: unknown,
+    rowVersion: number,
+  ) => void;
   /** Resolve conflict by keeping local value */
   keepMine: () => Promise<void>;
   /** Resolve conflict by taking server value */
@@ -276,25 +325,31 @@ export interface ConflictResolution {
 }
 
 export function useConflictResolution(): ConflictResolution {
-  const [conflict, setConflict] = useState<ConflictResolution["conflict"]>(null);
-  const resolveCallbackRef = useRef<((choice: "mine" | "theirs") => void) | null>(null);
+  const [conflict, setConflict] =
+    useState<ConflictResolution["conflict"]>(null);
+  const resolveCallbackRef = useRef<
+    ((choice: "mine" | "theirs") => void) | null
+  >(null);
 
-  const showConflict = useCallback((
-    rowId: string,
-    columnId: string,
-    serverValue: unknown,
-    localValue: unknown,
-    rowVersion: number
-  ) => {
-    setConflict({
-      rowId,
-      columnId,
-      serverValue,
-      localValue,
-      rowVersion,
-      isOpen: true,
-    });
-  }, []);
+  const showConflict = useCallback(
+    (
+      rowId: string,
+      columnId: string,
+      serverValue: unknown,
+      localValue: unknown,
+      rowVersion: number,
+    ) => {
+      setConflict({
+        rowId,
+        columnId,
+        serverValue,
+        localValue,
+        rowVersion,
+        isOpen: true,
+      });
+    },
+    [],
+  );
 
   const keepMine = useCallback(async () => {
     if (!conflict || !resolveCallbackRef.current) return;

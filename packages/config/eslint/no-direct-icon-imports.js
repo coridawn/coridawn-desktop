@@ -31,9 +31,12 @@ const rule = {
     const isIconsFile = filename.includes(
       "packages/ui/src/components/ui/icons.tsx",
     );
+    // These package-owned adapters implement exports from the public icons barrel.
+    const isIconAdapter = filename.includes(
+      "packages/ui/src/components/ui/icons/",
+    );
 
-    // If this is the icons.tsx file, allow all imports
-    if (isIconsFile) {
+    if (isIconsFile || isIconAdapter) {
       return {};
     }
 

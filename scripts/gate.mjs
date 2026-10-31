@@ -136,7 +136,12 @@ const STAGES = [
     cmd: "pnpm",
     args: ["exec", "turbo", "run", "build"],
     live: true,
-    env: { NODE_OPTIONS: "--max-old-space-size=8192" },
+    env: {
+      NODE_OPTIONS: "--max-old-space-size=8192",
+      NEXT_PUBLIC_ACCOUNTS_URL:
+        process.env.E2E_ACCOUNTS_URL ??
+        `http://localhost:${process.env.E2E_ACCOUNTS_PORT ?? "3301"}`,
+    },
   },
   {
     id: "e2e:smoke",
@@ -165,6 +170,7 @@ const STAGES = [
       "playwright",
       "test",
       "e2e/route-crawl.spec.ts",
+      "e2e/qa/crawl-signed-in.spec.ts",
     ],
     needs: "browser",
     live: true,

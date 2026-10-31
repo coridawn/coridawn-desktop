@@ -40,7 +40,6 @@ export function PercentText({
   displayAs = "percent",
 }: PercentTextProps) {
   const num = new Decimal(value);
-  const isZero = num.isZero();
   const isPositive = num.isPositive();
   const isNegative = num.isNegative();
 
@@ -63,7 +62,7 @@ export function PercentText({
     alignRight && "text-right",
     tabular && "font-mono tabular-nums",
     "whitespace-nowrap",
-    className
+    className,
   );
 
   let colorClasses = "";
@@ -75,7 +74,8 @@ export function PercentText({
 
   return (
     <span className={cn(baseClasses, colorClasses)}>
-      {displaySign}{displayValue}
+      {displaySign}
+      {displayValue}
     </span>
   );
 }
@@ -102,15 +102,18 @@ export function PercentInput({
   error?: string;
   displayAs?: "percent" | "bps";
 }) {
-  const [displayValue, setDisplayValue] = React.useState(value);
-
-  React.useEffect(() => {
-    setDisplayValue(value);
-  }, [value]);
+  const [displayState, setDisplayState] = React.useState(() => ({
+    source: value,
+    text: value,
+  }));
+  const displayValue =
+    displayState.source === value ? displayState.text : value;
+  const updateDisplayValue = (text: string) =>
+    setDisplayState({ source: value, text });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value;
-    setDisplayValue(raw);
+    updateDisplayValue(raw);
 
     let parsed: string;
     if (displayAs === "bps") {
@@ -138,7 +141,7 @@ export function PercentInput({
           "font-mono tabular-nums text-right px-3",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           "disabled:opacity-50 disabled:cursor-not-allowed",
-          error && "border-destructive focus-visible:ring-destructive"
+          error && "border-destructive focus-visible:ring-destructive",
         )}
         {...props}
       />

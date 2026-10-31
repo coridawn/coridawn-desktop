@@ -1,6 +1,10 @@
 "use client";
 
-import type { ColumnDef, SortingState, RowSelectionState, VisibilityState } from "@tanstack/react-table";
+import type {
+  ColumnDef,
+  SortingState,
+  RowSelectionState,
+} from "@tanstack/react-table";
 
 declare module "@tanstack/react-table" {
   interface ColumnMeta<TData, TValue> {
@@ -8,7 +12,10 @@ declare module "@tanstack/react-table" {
     dataType?: ColumnDataType;
     rightAlign?: boolean;
     tabularNums?: boolean;
-    statusVariants?: Record<string, "default" | "success" | "warning" | "destructive" | "secondary">;
+    statusVariants?: Record<
+      string,
+      "default" | "success" | "warning" | "destructive" | "secondary"
+    >;
     currencySymbol?: string;
     stickyOnMobile?: boolean;
     /** Whether this column is pinned (left/right) */
@@ -145,13 +152,7 @@ export type FilterOperator =
  * Aggregate functions for footer/group totals.
  */
 export type AggregateFunction =
-  | "sum"
-  | "average"
-  | "count"
-  | "min"
-  | "max"
-  | "distinct"
-  | "none";
+  "sum" | "average" | "count" | "min" | "max" | "distinct" | "none";
 
 /**
  * Group configuration.
@@ -177,7 +178,8 @@ export interface FilterClause {
 /**
  * Date range preset for quick date filtering.
  */
-export type DatePreset = "today" | "thisWeek" | "thisMonth" | "thisFinancialYear" | "custom" | null;
+export type DatePreset =
+  "today" | "thisWeek" | "thisMonth" | "thisFinancialYear" | "custom" | null;
 
 /**
  * Table density presets.
@@ -200,7 +202,10 @@ export type DataGridColumnDef<TData> = ColumnDef<TData> & {
   reorderable?: boolean;
   accessorKey?: string;
   enumValues?: Array<{ value: string; label: string }>;
-  statusVariants?: Record<string, "default" | "success" | "warning" | "destructive" | "secondary">;
+  statusVariants?: Record<
+    string,
+    "default" | "success" | "warning" | "destructive" | "secondary"
+  >;
   currencySymbol?: string;
   stickyOnMobile?: boolean;
   isRowNumber?: boolean;
@@ -408,7 +413,12 @@ export interface DataGridProps<TData> {
   /** Row version field for optimistic locking */
   rowVersionField?: string;
   /** Callback when cell edit is committed */
-  onCellEdit?: (rowId: string, columnId: string, value: unknown, rowVersion: number) => Promise<{ success: boolean; error?: string; newVersion?: number }>;
+  onCellEdit?: (
+    rowId: string,
+    columnId: string,
+    value: unknown,
+    rowVersion: number,
+  ) => Promise<{ success: boolean; error?: string; newVersion?: number }>;
   /** Callback when row is expanded */
   onRowExpand?: (rowId: string, expanded: boolean) => void;
   /** Render expanded row content */
@@ -510,28 +520,127 @@ export interface FilterOperatorGroup {
 /**
  * Mapping of column data types to their available filter operators.
  */
-export const FILTER_OPERATORS_BY_TYPE: Record<ColumnDataType, FilterOperator[]> = {
-  text: ["contains", "notContains", "equals", "notEquals", "startsWith", "endsWith", "isEmpty", "isNotEmpty"],
-  number: ["equals", "notEquals", "greaterThan", "lessThan", "greaterThanOrEqual", "lessThanOrEqual", "between", "isEmpty", "isNotEmpty"],
+export const FILTER_OPERATORS_BY_TYPE: Record<
+  ColumnDataType,
+  FilterOperator[]
+> = {
+  text: [
+    "contains",
+    "notContains",
+    "equals",
+    "notEquals",
+    "startsWith",
+    "endsWith",
+    "isEmpty",
+    "isNotEmpty",
+  ],
+  number: [
+    "equals",
+    "notEquals",
+    "greaterThan",
+    "lessThan",
+    "greaterThanOrEqual",
+    "lessThanOrEqual",
+    "between",
+    "isEmpty",
+    "isNotEmpty",
+  ],
   date: ["isOn", "isBefore", "isAfter", "isBetween", "isEmpty", "isNotEmpty"],
-  currency: ["equals", "notEquals", "greaterThan", "lessThan", "greaterThanOrEqual", "lessThanOrEqual", "between", "isEmpty", "isNotEmpty"],
+  currency: [
+    "equals",
+    "notEquals",
+    "greaterThan",
+    "lessThan",
+    "greaterThanOrEqual",
+    "lessThanOrEqual",
+    "between",
+    "isEmpty",
+    "isNotEmpty",
+  ],
   status: ["equals", "notEquals"],
   enum: ["equals", "notEquals"],
   boolean: ["isTrue", "isFalse"],
   documentNumber: ["contains", "equals", "startsWith", "isEmpty", "isNotEmpty"],
   party: ["contains", "equals", "startsWith", "isEmpty", "isNotEmpty"],
-  percent: ["equals", "notEquals", "greaterThan", "lessThan", "greaterThanOrEqual", "lessThanOrEqual", "between", "isEmpty", "isNotEmpty"],
-  quantity: ["equals", "notEquals", "greaterThan", "lessThan", "greaterThanOrEqual", "lessThanOrEqual", "between", "isEmpty", "isNotEmpty"],
-  dateTime: ["isOn", "isBefore", "isAfter", "isBetween", "isEmpty", "isNotEmpty"],
+  percent: [
+    "equals",
+    "notEquals",
+    "greaterThan",
+    "lessThan",
+    "greaterThanOrEqual",
+    "lessThanOrEqual",
+    "between",
+    "isEmpty",
+    "isNotEmpty",
+  ],
+  quantity: [
+    "equals",
+    "notEquals",
+    "greaterThan",
+    "lessThan",
+    "greaterThanOrEqual",
+    "lessThanOrEqual",
+    "between",
+    "isEmpty",
+    "isNotEmpty",
+  ],
+  dateTime: [
+    "isOn",
+    "isBefore",
+    "isAfter",
+    "isBetween",
+    "isEmpty",
+    "isNotEmpty",
+  ],
   reference: ["contains", "equals", "startsWith", "isEmpty", "isNotEmpty"],
   avatar: [],
   attachment: ["isEmpty", "isNotEmpty"],
-  progress: ["equals", "notEquals", "greaterThan", "lessThan", "greaterThanOrEqual", "lessThanOrEqual", "between", "isEmpty", "isNotEmpty"],
+  progress: [
+    "equals",
+    "notEquals",
+    "greaterThan",
+    "lessThan",
+    "greaterThanOrEqual",
+    "lessThanOrEqual",
+    "between",
+    "isEmpty",
+    "isNotEmpty",
+  ],
   sparkline: [],
-  rating: ["equals", "notEquals", "greaterThan", "lessThan", "greaterThanOrEqual", "lessThanOrEqual", "between", "isEmpty", "isNotEmpty"],
-  drCrBalance: ["equals", "notEquals", "greaterThan", "lessThan", "greaterThanOrEqual", "lessThanOrEqual", "between", "isEmpty", "isNotEmpty"],
+  rating: [
+    "equals",
+    "notEquals",
+    "greaterThan",
+    "lessThan",
+    "greaterThanOrEqual",
+    "lessThanOrEqual",
+    "between",
+    "isEmpty",
+    "isNotEmpty",
+  ],
+  drCrBalance: [
+    "equals",
+    "notEquals",
+    "greaterThan",
+    "lessThan",
+    "greaterThanOrEqual",
+    "lessThanOrEqual",
+    "between",
+    "isEmpty",
+    "isNotEmpty",
+  ],
   ageingBucket: ["equals", "notEquals"],
-  stockLevel: ["equals", "notEquals", "greaterThan", "lessThan", "greaterThanOrEqual", "lessThanOrEqual", "between", "isEmpty", "isNotEmpty"],
+  stockLevel: [
+    "equals",
+    "notEquals",
+    "greaterThan",
+    "lessThan",
+    "greaterThanOrEqual",
+    "lessThanOrEqual",
+    "between",
+    "isEmpty",
+    "isNotEmpty",
+  ],
   gstRate: ["equals", "notEquals"],
 };
 
@@ -575,16 +684,40 @@ export const DEFAULT_KEYBOARD_SHORTCUTS: KeyboardShortcut[] = [
   { key: "ArrowRight", action: "moveRight", description: "Move right" },
   { key: "Home", action: "moveToStart", description: "Move to row start" },
   { key: "End", action: "moveToEnd", description: "Move to row end" },
-  { key: "Home", ctrl: true, action: "moveToFirstRow", description: "Move to first row" },
-  { key: "End", ctrl: true, action: "moveToLastRow", description: "Move to last row" },
+  {
+    key: "Home",
+    ctrl: true,
+    action: "moveToFirstRow",
+    description: "Move to first row",
+  },
+  {
+    key: "End",
+    ctrl: true,
+    action: "moveToLastRow",
+    description: "Move to last row",
+  },
   { key: "PageUp", action: "pageUp", description: "Page up" },
   { key: "PageDown", action: "pageDown", description: "Page down" },
   { key: "Enter", action: "startEdit", description: "Start editing" },
   { key: "F2", action: "startEdit", description: "Start editing" },
   { key: "Escape", action: "cancelEdit", description: "Cancel editing" },
-  { key: "Tab", action: "commitAndMoveRight", description: "Commit and move right" },
-  { key: "Tab", shift: true, action: "commitAndMoveLeft", description: "Commit and move left" },
-  { key: "Enter", shift: true, action: "commitAndMoveDown", description: "Commit and move down" },
+  {
+    key: "Tab",
+    action: "commitAndMoveRight",
+    description: "Commit and move right",
+  },
+  {
+    key: "Tab",
+    shift: true,
+    action: "commitAndMoveLeft",
+    description: "Commit and move left",
+  },
+  {
+    key: "Enter",
+    shift: true,
+    action: "commitAndMoveDown",
+    description: "Commit and move down",
+  },
   { key: "Delete", action: "clearCell", description: "Clear cell" },
   { key: "d", ctrl: true, action: "fillDown", description: "Fill down" },
   { key: "r", ctrl: true, action: "fillRight", description: "Fill right" },

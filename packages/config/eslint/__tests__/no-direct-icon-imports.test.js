@@ -39,6 +39,15 @@ tester.run("no-direct-icon-imports", rule, {
       code: 'import { CheckCircle } from "@phosphor-icons/react";',
       filename: "packages/ui/src/components/ui/icons.tsx",
     },
+    // Allowed: package-owned vendor adapters used by the public icons barrel.
+    {
+      code: 'import * as Phosphor from "@phosphor-icons/react";',
+      filename: "packages/ui/src/components/ui/icons/fill.tsx",
+    },
+    {
+      code: 'import * as Phosphor from "@phosphor-icons/react";',
+      filename: "packages/ui/src/components/ui/icons/duotone.tsx",
+    },
   ],
   invalid: [
     // Prohibited: lucide-react import
@@ -67,6 +76,16 @@ tester.run("no-direct-icon-imports", rule, {
     {
       code: 'import { CheckCircle } from "@phosphor-icons/react";',
       filename: "apps/app/src/components/test.tsx",
+      errors: [
+        {
+          message:
+            'Direct import from "@phosphor-icons/react" is prohibited. Import icons from "@indisoftpro/ui/components/ui/icons" instead.',
+        },
+      ],
+    },
+    {
+      code: 'import { CheckCircle } from "@phosphor-icons/react";',
+      filename: "packages/ui/src/components/ui/badge.tsx",
       errors: [
         {
           message:
