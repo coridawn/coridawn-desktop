@@ -11,7 +11,8 @@
     "./transactions": "./src/transactions/index.ts",
     "./transactions/flows": "./src/transactions/flows.ts",
     "./stock": "./src/stock/index.ts",
-    "./parties": "./src/parties/index.ts"
+    "./parties": "./src/parties/index.ts",
+    "./ai": "./src/ai/index.ts"
   },
   "scripts": {
     "lint": "eslint .",
@@ -19,6 +20,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@indisoftpro/ai": "workspace:*",
     "@indisoftpro/contracts": "workspace:*",
     "@indisoftpro/db": "workspace:*",
     "@indisoftpro/kernel": "workspace:*",

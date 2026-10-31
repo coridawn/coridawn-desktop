@@ -6,3 +6,4 @@ export * from "./tools";
 export * from "./intent";
 export * from "./guard";
 export * from "./provider";
+export * from "./templates";

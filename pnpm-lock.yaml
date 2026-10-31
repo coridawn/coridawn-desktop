@@ -604,6 +604,9 @@ importers:
 
   packages/services:
     dependencies:
+      '@indisoftpro/ai':
+        specifier: workspace:*
+        version: link:../ai
       '@indisoftpro/contracts':
         specifier: workspace:*
         version: link:../contracts
