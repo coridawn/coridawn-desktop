@@ -127,6 +127,22 @@ test("sales register and CSV export preserve posted invoice values", async ({
     await expect(
       page.getByRole("row").filter({ hasText: "Total Income" }),
     ).toContainText("250.00");
+
+    await page.goto(
+      `${appBaseUrl()}/reports/trial-balance?period=custom&from=2026-04-01&to=2027-03-31`,
+    );
+    await page.getByRole("link", { name: partyName, exact: true }).click();
+    await expect(page).toHaveURL(
+      /\/reports\/ledger\?period=custom&from=2026-04-01&to=2027-03-31&account=/,
+    );
+    await expect(page.getByRole("table").last()).toContainText("250.00");
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeSevenEvidenceDirectory(),
+        "ledger-drilldown.png",
+      ),
+      fullPage: true,
+    });
   } finally {
     await resetCompany(company.companyId);
   }

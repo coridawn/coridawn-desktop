@@ -95,8 +95,9 @@ or unexecuted tests are not browser evidence.
 **PHASE 3.7 IN PROGRESS — Reports.** A signed-in browser test posts a QA sale, verifies its
 invoice and amount in the Sales register, downloads and checks the CSV values against the posted
 voucher, and verifies matching debit/credit totals in Trial balance and income in P&L. Screenshots
-and result are in `evidence/phase-3-7/`. Expand to remaining report-family checks and period/filter
-behavior; unit-only coverage is not browser evidence.
+and result are in `evidence/phase-3-7/`; the custom date range also survives a Trial balance to
+ledger drill-down. Expand to remaining report-family checks and period/filter behavior; unit-only
+coverage is not browser evidence.
 
 ### Open S0/S1
 
@@ -118,8 +119,8 @@ behavior; unit-only coverage is not browser evidence.
 - `docs/QA/evidence/phase-3-6/` — sale/purchase open-bill, unbalanced-adjustment, same-account
   transfer, advance, on-account, saved-draft, cancellation, amendment, and return screenshots
   plus the browser test result.
-- `docs/QA/evidence/phase-3-7/` — sales register and trial-balance browser screenshots plus
-  value-checked CSV result.
+- `docs/QA/evidence/phase-3-7/` — sales register, trial-balance, and ledger drill-down browser
+  screenshots plus value-checked CSV result.
 
 ## Log
 
@@ -386,6 +387,7 @@ behavior; unit-only coverage is not browser evidence.
   build/typecheck, targeted ESLint, kernel ESLint, and diff check pass. Results are saved in
   `evidence/phase-3-6/`. The remaining transaction flows are still in progress.
 - Phase 3.7 report browser test passes 1/1 after a QA sale is posted; its reference and exact
-  amount match the register and downloaded CSV, trial-balance debits equal credits, and P&L
-  income matches. App/e2e typecheck, targeted ESLint, and diff check pass. Evidence is in
-  `evidence/phase-3-7/`; report coverage remains in progress.
+  amount match the register and downloaded CSV, trial-balance debits equal credits, P&L income
+  matches, and the custom date range survives a ledger drill-down. App/e2e typecheck, targeted
+  ESLint, and diff check pass. Evidence is in `evidence/phase-3-7/`; report coverage remains in
+  progress.
