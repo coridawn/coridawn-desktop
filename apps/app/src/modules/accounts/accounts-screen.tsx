@@ -37,6 +37,7 @@ import {
 import {
   createLedgerAction,
   deleteLedgerAction,
+  mergeLedgersAction,
   updateLedgerAction,
 } from "@/app/(shell)/accounts/actions";
 
@@ -54,6 +55,8 @@ export function AccountsScreen({
   const [editing, setEditing] = useState<EditingLedger | null>(null);
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<LedgerRow | null>(null);
+  const [merging, setMerging] = useState<LedgerRow | null>(null);
+  const [mergeTargetId, setMergeTargetId] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const groupForLedger = new Map(
@@ -61,6 +64,16 @@ export function AccountsScreen({
       group.ledgers.map((ledger) => [ledger.id, group.id] as const),
     ),
   );
+
+  const mergeTargets = merging
+    ? (groups.find((group) => group.id === groupForLedger.get(merging.id))
+        ?.ledgers.filter(
+          (ledger) =>
+            ledger.id !== merging.id &&
+            !ledger.isSystem &&
+            !ledger.isPredefined,
+        ) ?? [])
+    : [];
 
   function saveLedger(name: string, groupId: string) {
     setError(null);
@@ -89,6 +102,24 @@ export function AccountsScreen({
         return;
       }
       setDeleting(null);
+      router.refresh();
+    });
+  }
+
+  function mergeAccounts() {
+    if (!merging || !mergeTargetId) return;
+    setError(null);
+    startTransition(async () => {
+      const result = await mergeLedgersAction({
+        keepAccountId: mergeTargetId,
+        mergeAccountId: merging.id,
+      });
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setMerging(null);
+      setMergeTargetId("");
       router.refresh();
     });
   }
@@ -192,6 +223,33 @@ export function AccountsScreen({
                               >
                                 <TrashIcon aria-hidden="true" />
                               </Button>
+                              <Button
+                                aria-label={`Merge account ${ledger.name}`}
+                                disabled={
+                                  !group.ledgers.some(
+                                    (candidate) =>
+                                      candidate.id !== ledger.id &&
+                                      !candidate.isSystem &&
+                                      !candidate.isPredefined,
+                                  )
+                                }
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => {
+                                  const target = group.ledgers.find(
+                                    (candidate) =>
+                                      candidate.id !== ledger.id &&
+                                      !candidate.isSystem &&
+                                      !candidate.isPredefined,
+                                  );
+                                  if (!target) return;
+                                  setError(null);
+                                  setMerging(ledger);
+                                  setMergeTargetId(target.id);
+                                }}
+                              >
+                                Merge
+                              </Button>
                             </div>
                           )}
                         </TableCell>
@@ -245,6 +303,71 @@ export function AccountsScreen({
             </Button>
             <Button disabled={isPending} size="sm" variant="destructive" onClick={deleteAccount}>
               Delete account
+            </Button>
+          </DialogFooter>
+        </DialogPopup>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(merging)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setMerging(null);
+            setMergeTargetId("");
+          }
+        }}
+      >
+        <DialogPopup className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Merge account?</DialogTitle>
+            <DialogDescription>
+              Entries, opening balances, and linked account rules from{" "}
+              <strong>{merging?.name}</strong> will move into the account you
+              keep. Amounts are not changed, and the source account is removed.
+              Only non-party accounts in the same group can be merged.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-1.5 p-6 pt-2">
+            <Label>Keep account</Label>
+            <Select
+              items={mergeTargets.map((ledger) => ({
+                value: ledger.id,
+                label: ledger.name,
+              }))}
+              onValueChange={(value) => setMergeTargetId(value ?? "")}
+              value={mergeTargetId}
+            >
+              <SelectTrigger aria-label="Keep account" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectPopup>
+                {mergeTargets.map((ledger) => (
+                  <SelectItem key={ledger.id} value={ledger.id}>
+                    {ledger.name}
+                  </SelectItem>
+                ))}
+              </SelectPopup>
+            </Select>
+          </div>
+          <DialogFooter>
+            <Button
+              disabled={isPending}
+              onClick={() => {
+                setMerging(null);
+                setMergeTargetId("");
+              }}
+              size="sm"
+              variant="outline"
+            >
+              Cancel
+            </Button>
+            <Button
+              disabled={isPending || !mergeTargetId}
+              onClick={mergeAccounts}
+              size="sm"
+              variant="destructive"
+            >
+              {isPending ? "Merging…" : "Merge accounts"}
             </Button>
           </DialogFooter>
         </DialogPopup>

@@ -4,6 +4,7 @@ import {
   createLedger,
   deleteLedger,
   listAccountMasters,
+  mergeLedgers,
   updateLedger,
   type AccountGroupRow,
 } from "@indisoftpro/services/accounts";
@@ -45,5 +46,15 @@ export async function deleteLedgerAction(
   const gate = await writeGate();
   return attempt(gate, "delete that account", (scope) =>
     deleteLedger(scope, accountId),
+  );
+}
+
+export async function mergeLedgersAction(input: {
+  keepAccountId: string;
+  mergeAccountId: string;
+}): Promise<GateResult<{ movedVoucherLines: number }>> {
+  const gate = await writeGate();
+  return attempt(gate, "merge those accounts", (scope) =>
+    mergeLedgers(scope, input),
   );
 }

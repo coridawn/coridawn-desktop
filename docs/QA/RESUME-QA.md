@@ -40,15 +40,17 @@ financial year; a locked-date edit cannot post the previously saved draft.
 Books settings can create/list non-overlapping financial years and reject overlap.
 Closing/reopening a year is audited and blocks posting while closed; it does not generate
 closing entries or carry balances forward.
+Account merging combines exact opening balances and posted movement for compatible
+same-group, non-party ledgers while preserving trial-balance totals and auditing the merge.
 The prompt's former 29-group count conflicted with CAS-003 and was corrected to TallyPrime's
 documented 28 groups. See [`masters-test.txt`](./evidence/phase-3-3/masters-test.txt),
 BUG-029, BUG-030, and BUG-031.
 
-**NEXT: continue Phase 3.3.** Remaining coverage includes account merge/balance preservation
-and opening-balance difference handling, including intentional suspense treatment. The
-financial-year workflow currently provides an audited posting lock only; closing entries
-and balance carry-forward remain unimplemented and must not be inferred. Do not mark the
-phase complete until the remaining behaviors and their database assertions are covered.
+**NEXT: continue Phase 3.3.** Remaining coverage is opening-balance difference handling,
+including the difference banner and deliberate suspense treatment. The financial-year
+workflow currently provides an audited posting lock only; closing entries and balance
+carry-forward remain unimplemented and must not be inferred. Do not mark the phase complete
+until opening balances and their database assertions are covered.
 
 ### Open S0/S1
 
@@ -66,7 +68,7 @@ phase complete until the remaining behaviors and their database assertions are c
 - `docs/QA/evidence/baseline/` — 70 route screenshots, crawl JSON, and full Phase 2 gate output.
 - `docs/QA/evidence/phase-3-1/` — auth/session tests and cross-tenant access screenshots.
 - `docs/QA/evidence/phase-3-3/` — chart seed, account-master, period-lock, and per-FY numbering
-  browser evidence, plus financial-year settings and close/reopen coverage.
+  browser evidence, account-merge proof, plus financial-year settings and close/reopen coverage.
 
 ## Log
 
@@ -279,5 +281,20 @@ phase complete until the remaining behaviors and their database assertions are c
 - Scope is deliberately a posting lock, not automatic year-end accounting. It creates no
   closing journals and carries no balances forward.
 - The complete masters browser file passes 5/5 (36.0s). Targeted app/kernel typechecks and
-  ESLint pass; the app production build and 10 targeted kernel tests pass. Account merge and
-  opening-balance reconciliation remain open.
+  ESLint pass; the app production build and 10 targeted kernel tests pass. Opening-balance
+  reconciliation remains open.
+
+### PHASE 3.3 — ledger merge
+
+- Added owner-driven merge for custom, non-party ledgers in the same account group. The
+  transaction combines signed opening balances exactly, reassigns voucher lines and related
+  ledger references, combines movement projections, removes the source account, and audits
+  the operation.
+- The signed-in browser test seeds posted entries and balanced opening balances, merges via
+  the Accounts screen, then verifies persisted lines, source removal, account projection,
+  audit row, and unchanged balanced trial-balance totals.
+- The initial row-lock implementation deadlocked under concurrent posting. Replacing it with
+  deterministically acquired transaction advisory locks made the targeted kernel regression
+  pass 10/10 and the full masters browser suite pass 6/6 (45.3s).
+- Account merge is covered; opening-balance difference reconciliation and suspense treatment
+  remain open.

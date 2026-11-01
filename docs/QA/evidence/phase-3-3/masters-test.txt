@@ -20,7 +20,12 @@ Verification:
   eight voucher types and numbering rows; eight units including the `Dozen` compound unit;
   one fiscal year and no initial period lock; account create, edit, group assignment, and
   unused deletion; kernel-created entry prevents deletion; the referenced account and
-  voucher line remain; successful account writes have audit_log rows.
+  voucher line remain;   successful account writes have audit_log rows.
+- Ledger merge regression: merges two custom Current Assets ledgers through the UI after
+  setting balanced opening amounts and posting from both. Confirms the source row and balance
+  projection are removed, the keeper has the exact combined opening and movement totals,
+  voucher lines remain, trial-balance totals still net to zero, and one merge audit row exists.
+  Screenshot: `account-merge-preserves-balances.png`.
 - Period-lock regression: `pnpm --filter @indisoftpro/app exec playwright test
   e2e/qa/masters.spec.ts --grep "period locks"` — 1 passed (20.3s). It changes a saved
   unlocked draft to a locked date, verifies save and post both report the lock, and checks
@@ -37,10 +42,10 @@ Verification:
   the kernel post. Closing does not create closing entries or carry balances forward.
   Screenshot: `fiscal-year-close-reopen.png`.
 - Final Phase 3.3 masters run: `pnpm --filter @indisoftpro/app exec playwright test
-  e2e/qa/masters.spec.ts` — 5 passed (36.0s). Better Auth emitted existing cookie-cache
+  e2e/qa/masters.spec.ts` — 6 passed (45.3s). Better Auth emitted existing cookie-cache
   schema warnings; all assertions passed.
 - Kernel regressions: `pnpm --filter @indisoftpro/kernel exec vitest run
-  src/__tests__/voucher-entry.test.ts src/__tests__/golden-dataset.test.ts` — 10 passed (8.72s).
+  src/__tests__/voucher-entry.test.ts src/__tests__/golden-dataset.test.ts` — 10 passed (9.13s).
 - Gates: targeted ESLint passed; `pnpm --filter @indisoftpro/app typecheck` passed;
   kernel typecheck passed; the app production build passed. `pnpm qa:doctor` passed with
   16/16 Drizzle migrations, 9/9 lane migrations, FORCE RLS on all 55 company tables,

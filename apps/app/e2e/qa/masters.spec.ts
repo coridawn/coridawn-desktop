@@ -231,6 +231,228 @@ test("account groups and account create, edit, delete rules", async ({
   }
 });
 
+test("merging accounts preserves opening and posted balances", async ({
+  page,
+}) => {
+  assertQaDatabase();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const session = await signInAs(page.context(), { role: "owner" });
+  const company = await createCompany(page.context().request, {
+    legalName: `QA Account Merge ${randomUUID()}`,
+  });
+
+  try {
+    await page.goto(`${appBaseUrl()}/accounts`);
+
+    async function addAccount(name: string, groupName: string) {
+      await page.getByRole("button", { name: "Add account" }).click();
+      await page.getByLabel("Account name").fill(name);
+      await page.getByRole("combobox").click();
+      await page.getByRole("option", { name: groupName, exact: true }).click();
+      await page.getByRole("button", { name: "Save account" }).click();
+      await expect(page.getByText(name, { exact: true })).toBeVisible();
+    }
+
+    const keepName = `QA keep ${randomUUID()}`;
+    const mergeName = `QA merge ${randomUUID()}`;
+    const offsetName = `QA opening offset ${randomUUID()}`;
+    await addAccount(keepName, "Current Assets");
+    await addAccount(mergeName, "Current Assets");
+    await addAccount(offsetName, "Current Liabilities");
+
+    const accounts = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{ id: string; name: string }>(sql`
+          SELECT id, name FROM account
+          WHERE company_id = ${company.companyId}::uuid
+            AND name IN (${keepName}, ${mergeName}, ${offsetName}, 'Cash')
+        `),
+    );
+    const keep = accounts.find((account) => account.name === keepName);
+    const merge = accounts.find((account) => account.name === mergeName);
+    const offset = accounts.find((account) => account.name === offsetName);
+    const cash = accounts.find((account) => account.name === "Cash");
+    if (!keep || !merge || !offset || !cash) {
+      throw new Error("The accounts needed for the merge test were not found.");
+    }
+
+    await withTenantTx(createSql(), company.companyId, session.userId, (tx) =>
+      tx.execute(sql`
+        UPDATE account
+        SET opening_balance = CASE id
+              WHEN ${keep.id}::uuid THEN '10.00'::numeric
+              WHEN ${merge.id}::uuid THEN '25.00'::numeric
+              ELSE '35.00'::numeric
+            END,
+            opening_balance_type = CASE id
+              WHEN ${offset.id}::uuid THEN 'Cr'
+              ELSE 'Dr'
+            END
+        WHERE company_id = ${company.companyId}::uuid
+          AND id IN (${keep.id}::uuid, ${merge.id}::uuid, ${offset.id}::uuid)
+      `),
+    );
+
+    const postingEntries: Array<{ accountId: string; amount: string }> = [
+      { accountId: merge.id, amount: "50.00" },
+      { accountId: keep.id, amount: "30.00" },
+    ];
+    for (const { accountId, amount } of postingEntries) {
+      await withTenantTx(
+        createSql(),
+        company.companyId,
+        session.userId,
+        async (tx) => {
+          const draft = await createDraftVoucher(tx, {
+            companyId: company.companyId,
+            userId: session.userId,
+            voucherType: "journal",
+            date: "2026-04-15",
+            narration: "QA merge balance preservation",
+            lines: [
+              { accountId, debit: amount, credit: "0.00" },
+              { accountId: cash.id, debit: "0.00", credit: amount },
+            ],
+          });
+          await postVoucher(
+            tx,
+            company.companyId,
+            session.userId,
+            draft.voucher.id,
+          );
+        },
+      );
+    }
+
+    const totalsBefore = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{ debit_total: string; credit_total: string }>(sql`
+          SELECT
+            SUM(CASE WHEN a.opening_balance_type = 'Dr'
+                     THEN a.opening_balance ELSE 0 END + COALESCE(ab.debit_total, 0))::text
+              AS debit_total,
+            SUM(CASE WHEN a.opening_balance_type = 'Cr'
+                     THEN a.opening_balance ELSE 0 END + COALESCE(ab.credit_total, 0))::text
+              AS credit_total
+          FROM account a
+          LEFT JOIN account_balance ab
+            ON ab.company_id = a.company_id AND ab.account_id = a.id
+          WHERE a.company_id = ${company.companyId}::uuid
+        `),
+    );
+    expect(totalsBefore[0]).toEqual({
+      debit_total: "115.00",
+      credit_total: "115.00",
+    });
+
+    await page
+      .getByRole("button", { name: `Merge account ${mergeName}` })
+      .click();
+    const keepSelect = page.getByRole("combobox", { name: "Keep account" });
+    await keepSelect.click();
+    await page.getByRole("option", { name: keepName, exact: true }).click();
+    await page.getByRole("button", { name: "Merge accounts" }).click();
+    await expect(page.getByText(mergeName, { exact: true })).toHaveCount(0);
+    await expect(page.getByText(keepName, { exact: true })).toBeVisible();
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeThreeEvidenceDirectory(),
+        "account-merge-preserves-balances.png",
+      ),
+      fullPage: true,
+    });
+
+    const merged = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{
+          removed_accounts: string;
+          source_lines: string;
+          keeper_lines: string;
+          opening_balance: string;
+          opening_type: string;
+          debit_total: string;
+          credit_total: string;
+          source_balance_rows: string;
+          audit_rows: string;
+        }>(sql`
+          SELECT
+            (SELECT COUNT(*)::text FROM account
+             WHERE company_id = ${company.companyId}::uuid
+               AND id = ${merge.id}::uuid) AS removed_accounts,
+            (SELECT COUNT(*)::text FROM voucher_line
+             WHERE company_id = ${company.companyId}::uuid
+               AND account_id = ${merge.id}::uuid) AS source_lines,
+            (SELECT COUNT(*)::text FROM voucher_line
+             WHERE company_id = ${company.companyId}::uuid
+               AND account_id = ${keep.id}::uuid) AS keeper_lines,
+            (SELECT opening_balance::text FROM account
+             WHERE company_id = ${company.companyId}::uuid
+               AND id = ${keep.id}::uuid) AS opening_balance,
+            (SELECT opening_balance_type FROM account
+             WHERE company_id = ${company.companyId}::uuid
+               AND id = ${keep.id}::uuid) AS opening_type,
+            (SELECT debit_total::text FROM account_balance
+             WHERE company_id = ${company.companyId}::uuid
+               AND account_id = ${keep.id}::uuid) AS debit_total,
+            (SELECT credit_total::text FROM account_balance
+             WHERE company_id = ${company.companyId}::uuid
+               AND account_id = ${keep.id}::uuid) AS credit_total,
+            (SELECT COUNT(*)::text FROM account_balance
+             WHERE company_id = ${company.companyId}::uuid
+               AND account_id = ${merge.id}::uuid) AS source_balance_rows,
+            (SELECT COUNT(*)::text FROM audit_log
+             WHERE company_id = ${company.companyId}::uuid
+               AND action = 'merge'
+               AND entity_type = 'account'
+               AND entity_id = ${keep.id}) AS audit_rows
+        `),
+    );
+    expect(merged[0]).toEqual({
+      removed_accounts: "0",
+      source_lines: "0",
+      keeper_lines: "2",
+      opening_balance: "35.00",
+      opening_type: "Dr",
+      debit_total: "80.00",
+      credit_total: "0.00",
+      source_balance_rows: "0",
+      audit_rows: "1",
+    });
+    const totalsAfter = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{ debit_total: string; credit_total: string }>(sql`
+          SELECT
+            SUM(CASE WHEN a.opening_balance_type = 'Dr'
+                     THEN a.opening_balance ELSE 0 END + COALESCE(ab.debit_total, 0))::text
+              AS debit_total,
+            SUM(CASE WHEN a.opening_balance_type = 'Cr'
+                     THEN a.opening_balance ELSE 0 END + COALESCE(ab.credit_total, 0))::text
+              AS credit_total
+          FROM account a
+          LEFT JOIN account_balance ab
+            ON ab.company_id = a.company_id AND ab.account_id = a.id
+          WHERE a.company_id = ${company.companyId}::uuid
+        `),
+    );
+    expect(totalsAfter).toEqual(totalsBefore);
+    expect(totalsAfter[0]?.debit_total).toBe(totalsAfter[0]?.credit_total);
+  } finally {
+    await resetCompany(company.companyId);
+  }
+});
+
 test("numbering continues legacy history and restarts in a new fiscal year", async ({
   page,
 }) => {

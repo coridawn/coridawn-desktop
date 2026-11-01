@@ -332,3 +332,189 @@ export async function deleteLedger(
     `);
   });
 }
+
+export async function mergeLedgers(
+  scope: ReportScope,
+  input: { keepAccountId: string; mergeAccountId: string },
+): Promise<{ movedVoucherLines: number }> {
+  const { keepAccountId, mergeAccountId } = input;
+  assertUuid(keepAccountId, "account to keep");
+  assertUuid(mergeAccountId, "account to merge");
+  if (keepAccountId === mergeAccountId) {
+    throw new Error("Choose two different accounts to merge.");
+  }
+
+  return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    for (const accountId of [keepAccountId, mergeAccountId].sort()) {
+      await tx.execute(sql`
+        SELECT pg_advisory_xact_lock(hashtext(${scope.companyId} || ':' || ${accountId}))
+      `);
+    }
+
+    const accounts = await tx.execute<{
+      id: string;
+      name: string;
+      account_group_id: string;
+      opening_balance: string;
+      opening_balance_type: "Dr" | "Cr";
+      is_system: boolean;
+      is_predefined: boolean;
+      is_party: boolean;
+    }>(sql`
+      SELECT a.id, a.name, a.account_group_id, a.opening_balance::text,
+             a.opening_balance_type, a.is_system, a.is_predefined, a.is_party
+      FROM account a
+      WHERE a.company_id = ${scope.companyId}::uuid
+        AND a.id IN (${keepAccountId}::uuid, ${mergeAccountId}::uuid)
+      ORDER BY a.id
+      FOR UPDATE OF a
+    `);
+    const keep = accounts.find((account) => account.id === keepAccountId);
+    const merge = accounts.find((account) => account.id === mergeAccountId);
+    if (!keep || !merge) {
+      throw new Error("Both accounts must exist in this company.");
+    }
+    if (
+      keep.is_system ||
+      keep.is_predefined ||
+      merge.is_system ||
+      merge.is_predefined
+    ) {
+      throw new Error("Predefined accounts cannot be merged.");
+    }
+    if (keep.is_party || merge.is_party) {
+      throw new Error("Party accounts must be merged from the Parties screen.");
+    }
+    if (keep.account_group_id !== merge.account_group_id) {
+      throw new Error("Accounts must belong to the same group to be merged.");
+    }
+
+    const openingBalance = (account: typeof keep) =>
+      new Decimal(account.opening_balance).mul(
+        account.opening_balance_type === "Cr" ? -1 : 1,
+      );
+    const mergedOpeningBalance = openingBalance(keep).plus(openingBalance(merge));
+    const mergedOpeningBalanceType = mergedOpeningBalance.isNegative()
+      ? "Cr"
+      : "Dr";
+    await tx.execute(sql`
+      UPDATE account
+      SET opening_balance = ${mergedOpeningBalance.abs().toFixed(2)}::numeric,
+          opening_balance_type = ${mergedOpeningBalanceType},
+          code = COALESCE(code, (
+            SELECT code FROM account
+            WHERE company_id = ${scope.companyId}::uuid
+              AND id = ${mergeAccountId}::uuid
+          )),
+          description = COALESCE(description, (
+            SELECT description FROM account
+            WHERE company_id = ${scope.companyId}::uuid
+              AND id = ${mergeAccountId}::uuid
+          )),
+          updated_at = NOW()
+      WHERE company_id = ${scope.companyId}::uuid
+        AND id = ${keepAccountId}::uuid
+    `);
+
+    const movedLines = await tx.execute<{ id: string }>(sql`
+      UPDATE voucher_line
+      SET account_id = ${keepAccountId}::uuid
+      WHERE company_id = ${scope.companyId}::uuid
+        AND account_id = ${mergeAccountId}::uuid
+      RETURNING id
+    `);
+    await tx.execute(sql`
+      UPDATE account_opening_bill
+      SET account_id = ${keepAccountId}::uuid
+      WHERE company_id = ${scope.companyId}::uuid
+        AND account_id = ${mergeAccountId}::uuid
+    `);
+    await tx.execute(sql`
+      UPDATE bill_allocation
+      SET account_id = ${keepAccountId}::uuid
+      WHERE company_id = ${scope.companyId}::uuid
+        AND account_id = ${mergeAccountId}::uuid
+    `);
+    await tx.execute(sql`
+      UPDATE bank_account
+      SET ledger_account_id = ${keepAccountId}::uuid
+      WHERE company_id = ${scope.companyId}::uuid
+        AND ledger_account_id = ${mergeAccountId}::uuid
+    `);
+    await tx.execute(sql`
+      UPDATE bank_rule
+      SET account_id = ${keepAccountId}::uuid
+      WHERE company_id = ${scope.companyId}::uuid
+        AND account_id = ${mergeAccountId}::uuid
+    `);
+    await tx.execute(sql`
+      UPDATE bank_statement_row
+      SET category_account_id = ${keepAccountId}::uuid
+      WHERE company_id = ${scope.companyId}::uuid
+        AND category_account_id = ${mergeAccountId}::uuid
+    `);
+    const balances = await tx.execute<{
+      debit_total: string;
+      credit_total: string;
+      row_count: string;
+    }>(sql`
+      SELECT COALESCE(SUM(debit_total), 0)::text AS debit_total,
+             COALESCE(SUM(credit_total), 0)::text AS credit_total,
+             COUNT(*)::text AS row_count
+      FROM account_balance
+      WHERE company_id = ${scope.companyId}::uuid
+        AND account_id IN (${keepAccountId}::uuid, ${mergeAccountId}::uuid)
+    `);
+    const balance = balances[0];
+    if (balance && Number(balance.row_count) > 0) {
+      const debitTotal = new Decimal(balance.debit_total);
+      const creditTotal = new Decimal(balance.credit_total);
+      const net = debitTotal.minus(creditTotal);
+      await tx.execute(sql`
+        INSERT INTO account_balance (
+          company_id, account_id, debit_total, credit_total,
+          net_balance, net_balance_type, updated_at
+        ) VALUES (
+          ${scope.companyId}::uuid, ${keepAccountId}::uuid,
+          ${debitTotal.toFixed(2)}::numeric, ${creditTotal.toFixed(2)}::numeric,
+          ${net.abs().toFixed(2)}::numeric, ${net.isNegative() ? "Cr" : "Dr"},
+          NOW()
+        )
+        ON CONFLICT (company_id, account_id)
+        DO UPDATE SET
+          debit_total = EXCLUDED.debit_total,
+          credit_total = EXCLUDED.credit_total,
+          net_balance = EXCLUDED.net_balance,
+          net_balance_type = EXCLUDED.net_balance_type,
+          updated_at = NOW()
+      `);
+    }
+    await tx.execute(sql`
+      DELETE FROM account_balance
+      WHERE company_id = ${scope.companyId}::uuid
+        AND account_id = ${mergeAccountId}::uuid
+    `);
+    await tx.execute(sql`
+      DELETE FROM account
+      WHERE company_id = ${scope.companyId}::uuid
+        AND id = ${mergeAccountId}::uuid
+    `);
+    await tx.execute(sql`
+      INSERT INTO audit_log
+        (company_id, user_id, action, entity_type, entity_id, changes)
+      VALUES (
+        ${scope.companyId}::uuid, ${scope.userId}, 'merge',
+        'account', ${keepAccountId},
+        ${JSON.stringify({
+          mergedAccount: { id: merge.id, name: merge.name },
+          movedVoucherLines: movedLines.length,
+          openingBalance: {
+            amount: mergedOpeningBalance.abs().toFixed(2),
+            type: mergedOpeningBalanceType,
+          },
+        })}::jsonb
+      )
+    `);
+    return { movedVoucherLines: movedLines.length };
+  });
+}

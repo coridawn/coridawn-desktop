@@ -68,7 +68,7 @@ actions.
 | ---------------------------------------------------------------- | ------------------------ | ------- |
 | 28 Tally groups + 12 system accounts present                      | `e2e/qa/masters.spec.ts` | BROWSER |
 | Create/edit/delete account; referenced delete blocked; audit log  | `e2e/qa/masters.spec.ts` | BROWSER |
-| Merge keeps balances                                             | `e2e/qa/masters.spec.ts` | NOT RUN |
+| Same-group ledger merge preserves opening and posted balances    | `e2e/qa/masters.spec.ts` | BROWSER |
 | Opening balances never auto-plugged; difference banner; suspense | `e2e/qa/masters.spec.ts` | NOT RUN |
 | Voucher types, compound unit, initial numbering rows and FY seed | `e2e/qa/masters.spec.ts` | BROWSER |
 | Numbering series continue safely and restart per financial year | `e2e/qa/masters.spec.ts` | BROWSER |
@@ -84,14 +84,17 @@ A kernel-created draft entry references a second account;
 deletion is denied, the account and entry line remain, and the four successful account writes
 have audit rows. Additional browser tests prove a locked-date edit cannot post the stale
 previously saved draft, and per-year numbering continues existing legacy history before
-restarting for the next year. Evidence is in `evidence/phase-3-3/masters-test.txt`,
+restarting for the next year. A same-group custom-ledger merge sums exact opening balances,
+moves posted voucher lines, updates the balance projection, preserves trial-balance totals,
+and creates an audit row. Evidence is in
+`evidence/phase-3-3/account-merge-preserves-balances.png` and `evidence/phase-3-3/masters-test.txt`,
 `evidence/phase-3-3/period-lock-edit-blocked.png`, and
 `evidence/phase-3-3/numbering-by-fiscal-year.png`. Financial-year settings create a
 non-overlapping year and reject overlapping date ranges. The close/reopen browser flow
 audits both status changes, blocks posting while closed without consuming a number, and
 allows posting after reopening. Closing is a posting lock only; no closing entries or
 balance carry-forward are generated. See `evidence/phase-3-3/fiscal-year-close-reopen.png`.
-Account merge and opening-balance reconciliation remain incomplete.
+Opening-balance reconciliation remains incomplete.
 
 ## 3.4 Parties
 

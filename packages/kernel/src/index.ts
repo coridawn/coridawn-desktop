@@ -1,4 +1,12 @@
-import { and, desc, eq, gte, isNull, lte, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gte,
+  isNull,
+  lte,
+  sql,
+} from "drizzle-orm";
 import Decimal from "decimal.js";
 import { z } from "zod";
 import { schema } from "@indisoftpro/db";
@@ -520,6 +528,45 @@ async function assertNotPeriodLocked(tx: any, companyId: string, date: string) {
   }
 }
 
+async function lockVoucherAccounts(tx: any, companyId: string, voucherId: string) {
+  for (;;) {
+    const lines = await tx
+      .select()
+      .from(schema.voucherLine)
+      .where(eq(schema.voucherLine.voucherId, voucherId));
+    const accountIds: string[] = [
+      ...new Set<string>(
+        lines.map((line: { accountId: string }) => line.accountId),
+      ),
+    ].sort();
+    if (accountIds.length === 0) return lines;
+
+    for (const accountId of accountIds) {
+      await tx.execute(
+        sql`SELECT pg_advisory_xact_lock(hashtext(${companyId} || ':' || ${accountId}))`,
+      );
+    }
+
+    const currentLines = await tx
+      .select()
+      .from(schema.voucherLine)
+      .where(eq(schema.voucherLine.voucherId, voucherId));
+    const currentAccountIds: string[] = [
+      ...new Set<string>(
+        currentLines.map((line: { accountId: string }) => line.accountId),
+      ),
+    ].sort();
+    const accountsUnchanged =
+      currentAccountIds.length === accountIds.length &&
+      currentAccountIds.every(
+        (id: string, index: number) => id === accountIds[index],
+      );
+    if (accountsUnchanged) {
+      return currentLines;
+    }
+  }
+}
+
 /**
  * Creates a draft voucher.
  */
@@ -855,10 +902,7 @@ export async function postVoucher(
 
   await assertNotPeriodLocked(tx, companyId, v.date);
 
-  const lines = await tx
-    .select()
-    .from(schema.voucherLine)
-    .where(eq(schema.voucherLine.voucherId, voucherId));
+  const lines = await lockVoucherAccounts(tx, companyId, voucherId);
 
   // Verify balance
   let totalDebit = new Decimal(0);
