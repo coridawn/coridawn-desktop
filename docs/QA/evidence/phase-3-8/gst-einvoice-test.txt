@@ -1,0 +1,14 @@
+Command (from `apps/app`):
+`D:\.shim\node.exe node_modules\@playwright\test\cli.js test --grep "mock e-invoice generation and cancellation stay visibly non-filed"`
+
+Result:
+1 passed (35.3s)
+
+The test created a QA sales voucher with a test GSTIN, enabled the mock e-invoice setting without
+setting a statutory threshold, generated the deterministic mock IRN, verified the mock QR and
+"not filed" disclosure, then cancelled with a reason. Tenant-scoped database reads confirmed the
+provider remained `mock`, the status changed to `cancelled`, the IRN was retained, and the reason
+was stored. The voucher detail and e-invoice queue both showed MOCK badges. No NIC request was
+made.
+
+Screenshots: `mock-einvoice-generated.png`, `mock-einvoice-queue.png`

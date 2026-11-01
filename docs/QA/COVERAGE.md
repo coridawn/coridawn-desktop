@@ -210,7 +210,8 @@ default or store GST rates until the required official sources are verified.
 | E-way bill part A/B + vehicle-number validation                                                                      | `e2e/qa/e-way.spec.ts`       | UNIT                                    |
 | GST summary equals ledger tax balances                                                                               | `e2e/qa/gst-summary.spec.ts` | UNIT                                    |
 | GSTR-1-style export (B2B, B2C, HSN summary, CDN) totals match                                                        | `e2e/qa/gst-export.spec.ts`  | NOT RUN                                 |
-| Mock generate → cancel → retry; MOCK badge everywhere an IRN/QR shows                                                | `e2e/qa/e-invoice.spec.ts`   | UNIT (BUG-014)                          |
+| Mock generate → cancel; MOCK badge on voucher detail and e-invoice queue                                             | `e2e/qa/gst-einvoice.spec.ts` | BROWSER                                 |
+| Provider failure → retry; MOCK badge on every IRN/QR surface                                                         | `e2e/qa/e-invoice.spec.ts`   | NOT RUN (BUG-014)                       |
 | NIC provider real HTTP client behind the interface, fixture/stub tested                                              | unit + stub server           | BLOCKED BLK-001 for live                |
 
 ## 3.9 AI assistant

@@ -109,8 +109,11 @@ coverage for report families beyond the Sales register.
 **PHASE 3.8 IN PROGRESS — GST and statutory documents.** A signed-in browser test confirms a
 fresh company sees seeded GST rates as unverified placeholders, the page warns that nothing is
 assumed, and a sale line defaults to “No tax” while unverified rates are marked in its picker. No
-rate was changed or applied. BLK-010 still blocks statutory rate/threshold/schema claims, and
-BLK-001 still blocks live IRP calls; keep both explicitly unresolved.
+rate was changed or applied. Another signed-in browser test exercises mock e-invoice generation
+and cancellation: the reason persists, the record remains provider `mock`, and the MOCK badge is
+visible on voucher detail and the invoice queue; the provider did not send anything to NIC. Retry
+after a provider failure is not browser-tested. BLK-010 still blocks statutory rate/threshold/schema
+claims, and BLK-001 still blocks live IRP calls; keep both explicitly unresolved.
 
 ### Open S0/S1
 
@@ -135,7 +138,8 @@ BLK-001 still blocks live IRP calls; keep both explicitly unresolved.
 - `docs/QA/evidence/phase-3-7/` — sales register, receivables, cash-bank, trial-balance, and
   ledger drill-down and empty-period browser screenshots plus value-checked CSV and period-test
   results.
-- `docs/QA/evidence/phase-3-8/` — unverified GST-rate and no-default browser screenshot.
+- `docs/QA/evidence/phase-3-8/` — unverified GST-rate/no-default and mock e-invoice lifecycle
+  browser screenshots and results.
 
 ## Log
 
@@ -416,3 +420,6 @@ BLK-001 still blocks live IRP calls; keep both explicitly unresolved.
   still unverified and a voucher line defaults to No tax. No rate was changed or used. App/e2e
   typecheck, targeted ESLint, and diff check pass. Evidence is in `evidence/phase-3-8/`; statutory
   inputs remain blocked by BLK-010 and live IRP calls by BLK-001.
+- Mock e-invoice browser test passes 1/1. It generated and then cancelled a mock record, verified
+  the reason and provider state in the isolated QA database, and checked MOCK badges on voucher
+  detail and the queue. No NIC request was made; retry after provider failure remains untested.
