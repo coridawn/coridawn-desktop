@@ -3,7 +3,7 @@ Balance-sheet print and CSV
 Command (from `apps/app`):
 `D:\.shim\node.exe node_modules\@playwright\test\cli.js test --grep "register cap"`
 
-Result: 1 passed (2.0m).
+Result: 1 passed (1.6m).
 
 The signed-in browser test verified the report's title and exact 250.00 asset and
 liability/capital totals. The Print action invoked the browser print hook, Export

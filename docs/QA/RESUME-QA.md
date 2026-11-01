@@ -127,6 +127,9 @@ and exact 50.00 inflow; details are in
 Receivables and Payables print retain their open bill amounts while hiding Export; each CSV
 preserves its exact outstanding total; see
 [`reports-ageing-print-csv-test.txt`](./evidence/phase-3-7/reports-ageing-print-csv-test.txt).
+Ledger print preserves its account history and closing balance while hiding Export; the CSV
+retains the selected account, kernel-assigned voucher number, and exact amount; see
+[`reports-ledger-print-csv-test.txt`](./evidence/phase-3-7/reports-ledger-print-csv-test.txt).
 Sales and Purchase register CSV row parsing verifies the party, reference, and exact decimal
 amount; the Trial balance CSV also preserves the customer balance at 250.00.
 [`reports-trial-balance-csv-test.txt`](./evidence/phase-3-7/reports-trial-balance-csv-test.txt)
@@ -182,8 +185,8 @@ unresolved.
   purchase register, payables, ledger drill-down, and empty-period browser screenshots plus
   value-checked Sales/Purchase register and Trial balance CSV results, report-test results,
   print views for both registers, Trial balance, and P&L, a value-checked P&L CSV, the 500-row
-  register-cap notice, receivables/payables, cash-and-bank, day-book, and Balance-sheet print/CSV
-  proof, and quarter period-selection results.
+  register-cap notice, ledger, receivables/payables, cash-and-bank, day-book, and Balance-sheet
+  print/CSV proof, and quarter period-selection results.
 - `docs/QA/evidence/phase-3-8/` — unverified GST-rate/no-default and mock e-invoice lifecycle
   browser screenshots and results, including the failed-record retry and missing-GSTIN
   validation checks, plus owner-added unverified rate/review messaging evidence.

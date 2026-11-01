@@ -1,0 +1,20 @@
+Ledger print and CSV
+
+Command (from `apps/app`):
+`D:\.shim\node.exe node_modules\@playwright\test\cli.js test --grep "register cap"`
+
+Result: 1 passed (1.6m).
+
+The signed-in browser test drilled into the posted customer ledger, verified the
+running balance in print media while Export was hidden, and downloaded the ledger
+CSV. It checked the account name, actual kernel-assigned voucher number, and exact
+250.00 amount.
+
+Screenshot: `ledger-print.png`
+
+Additional gates:
+- App TypeScript no-emit check: passed.
+- ESLint on `e2e/qa/reports.spec.ts`: passed.
+- `git diff --check`: passed.
+
+The browser run emitted the existing Better Auth cookie-cache schema warning.

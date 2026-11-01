@@ -60,22 +60,26 @@ test("reports preserve posted values, exports, prints, and register cap", async 
       (tx) =>
         tx.execute<{
           status: string;
+          voucher_number: string;
           reference_no: string | null;
           total_amount: string;
         }>(sql`
-          SELECT status, reference_no, total_amount::text
+          SELECT status, voucher_number, reference_no, total_amount::text
           FROM voucher
           WHERE company_id = ${company.companyId}::uuid
             AND id = ${voucherId}::uuid
         `),
     );
-    expect(rows).toEqual([
-      {
-        status: "posted",
-        reference_no: invoiceNumber,
-        total_amount: "250.00",
-      },
-    ]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      status: "posted",
+      reference_no: invoiceNumber,
+      total_amount: "250.00",
+    });
+    const voucherNumber = rows[0]?.voucher_number;
+    if (!voucherNumber) {
+      throw new Error("The posted report fixture has no voucher number.");
+    }
 
     await page.goto(
       `${appBaseUrl()}/reports/sales-register?period=custom&from=2026-04-01&to=2027-03-31`,
@@ -388,6 +392,44 @@ test("reports preserve posted values, exports, prints, and register cap", async 
       ),
       fullPage: true,
     });
+    await page.evaluate(() => {
+      window.print = () => {
+        document.documentElement.dataset.qaPrintRequested = "true";
+      };
+    });
+    await page.getByRole("button", { name: "Export" }).click();
+    await page.getByRole("menuitem", { name: "Print or save as PDF" }).click();
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-qa-print-requested",
+      "true",
+    );
+    await page.emulateMedia({ media: "print" });
+    await expect(page.getByRole("button", { name: "Export" })).toBeHidden();
+    await expect(
+      page.getByRole("heading", { name: "Account history", level: 1 }),
+    ).toBeVisible();
+    await expect(page.getByRole("table").last()).toContainText("250.00");
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeSevenEvidenceDirectory(),
+        "ledger-print.png",
+      ),
+    });
+    await page.emulateMedia({ media: "screen" });
+
+    await page.getByRole("button", { name: "Export" }).click();
+    const ledgerDownloadPromise = page.waitForEvent("download");
+    await page.getByRole("menuitem", { name: "Download CSV" }).click();
+    const ledgerDownload = await ledgerDownloadPromise;
+    const ledgerCsvPath = await ledgerDownload.path();
+    if (!ledgerCsvPath) {
+      throw new Error("The ledger CSV download has no local path.");
+    }
+    const ledgerCsv = await readFile(ledgerCsvPath, "utf8");
+    expect(ledgerCsv).toContain("Account history");
+    expect(ledgerCsv).toContain(partyName);
+    expect(ledgerCsv).toContain(voucherNumber);
+    expect(ledgerCsv).toContain("250.00");
 
     await page.goto(`${appBaseUrl()}/vouchers/new?flow=money-in`);
     await page.getByLabel("Who paid you?").click();

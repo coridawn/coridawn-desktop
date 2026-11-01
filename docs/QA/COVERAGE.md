@@ -186,6 +186,8 @@ official sources are verified.
 | Trial balance balances after sale; P&L reports matching income                     | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Balance-sheet assets equal liabilities plus capital; day-book debits equal credits | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Ledger account drill-down                                                          | `e2e/qa/reports.spec.ts`            | BROWSER |
+| Ledger print preserves balance and hides Export                                   | `e2e/qa/reports.spec.ts`            | BROWSER |
+| Ledger CSV preserves account, voucher and exact amount                            | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Receivables and bill-wise open amount match posted sale                             | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Receivables print preserves open bill and hides Export                              | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Receivables CSV preserves exact total outstanding                                 | `e2e/qa/reports.spec.ts`            | BROWSER |
