@@ -158,6 +158,16 @@ continued “No tax” default with the rate visibly marked unverified in the pi
 rate/threshold/schema claims, and BLK-001 still blocks live IRP calls; keep both explicitly
 unresolved.
 
+**PHASE 3.9 IN PROGRESS — AI assistant.** Hosted model use now requires saved owner consent and
+an available server key. Per-company requests reserve against an atomic daily counter that resets
+at midnight Asia/Kolkata; after the cap, the assistant falls back to book rules and shows a reset
+notice. Settings allow the owner to grant or revoke consent and show usage. The QA-database
+service test passes 4/4 for limits, concurrency, reset, revocation, audit, and the IST boundary:
+[`ai-config-test.txt`](./evidence/phase-3-9/ai-config-test.txt). The owner/non-owner browser consent
+test is written but NOT RUN; BUG-005 remains open pending browser/T2 evidence. The shell AI panel,
+golden-question browser coverage, prompt-injection browser coverage, saved report/share browser
+coverage, and assistant timeout states remain open.
+
 **PHASE 3.10 IN PROGRESS — Automation.** The job runner now has real-app-server browser evidence
 that requests without authorization and with an incorrect bearer token both receive 401. This
 does not verify authorized job execution, replay-safety, or dead-letter/retry UI; BUG-013 remains
@@ -174,7 +184,8 @@ phase's broader IDOR, injection, headers, CSRF, rate-limit, or RLS checks. Evide
 ### Open S0/S1
 
 - BUG-003 S1 — shell AI panel is a static placeholder.
-- BUG-005 S1 — hosted-model daily cap stored but not enforced.
+- BUG-005 S1 — cap enforcement is implemented; owner/non-owner consent browser run and T2 evidence
+  remain pending.
 - BUG-007 S1 — `tenancy.test.ts` stress flake, once returned 0 rows; unexplained.
 - BUG-020 S1 — accessible names and form/button labels missing or mismatched.
 - S0 count: 0.
@@ -202,6 +213,8 @@ phase's broader IDOR, injection, headers, CSRF, rate-limit, or RLS checks. Evide
 - `docs/QA/evidence/phase-3-8/` — unverified GST-rate/no-default and mock e-invoice lifecycle
   browser screenshots and results, including the failed-record retry and missing-GSTIN
   validation checks, plus owner-added unverified rate/review messaging evidence.
+- `docs/QA/evidence/phase-3-9/` — hosted AI cap integration test output; owner consent browser
+  test is written but not run.
 - `docs/QA/evidence/phase-3-10/` — job runner rejects unauthenticated and wrong-bearer requests.
 
 ## Log
