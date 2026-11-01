@@ -199,7 +199,7 @@ official sources are verified.
 | GST reports                                                                         | `e2e/qa/reports-registers.spec.ts` | UNIT    |
 | This-month/FY/custom-empty periods; compare toggle persists in URL                  | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Account selection and accounting-view filters on the ledger report                   | `e2e/qa/reports.spec.ts`            | BROWSER |
-| Quarter selection                                                                      | `e2e/qa/reports-core.spec.ts`       | NOT RUN |
+| Current financial-quarter selection and comparison range                             | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Sales register CSV row fields parsed and match party, reference, exact amount       | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Purchase register CSV row fields parsed and match supplier, reference, exact amount | `e2e/qa/reports.spec.ts`            | BROWSER |
 | 500-row cap message                                                                  | `e2e/qa/reports-core.spec.ts`       | NOT RUN |

@@ -42,7 +42,8 @@ export function financialYearOf(date: IsoDate): {
   };
 }
 
-export type PeriodKey = "this_month" | "last_30_days" | "this_fy" | "custom";
+export type PeriodKey =
+  "this_month" | "last_30_days" | "this_quarter" | "this_fy" | "custom";
 
 export interface Period {
   key: PeriodKey;

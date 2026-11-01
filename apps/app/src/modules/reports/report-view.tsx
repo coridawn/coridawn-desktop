@@ -55,6 +55,7 @@ import { formatDate } from "@indisoftpro/i18n";
 const PERIOD_LABELS = {
   this_month: "This month",
   last_30_days: "Last 30 days",
+  this_quarter: "This financial quarter",
   this_fy: "This financial year",
   custom: "Custom range",
 } as const;

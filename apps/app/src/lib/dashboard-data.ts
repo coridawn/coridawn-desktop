@@ -18,6 +18,7 @@ import { reportScope, type Tenant } from "./tenant-context";
 const PERIOD_KEYS: readonly PeriodKey[] = [
   "this_month",
   "last_30_days",
+  "this_quarter",
   "this_fy",
   "custom",
 ];

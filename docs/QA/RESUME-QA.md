@@ -107,16 +107,17 @@ and result are in `evidence/phase-3-7/`; Trial balance debits equal credits, P&L
 balance-sheet assets equal liabilities and capital, and day-book debits equal credits. The custom
 date range survives a Trial balance to ledger drill-down. Receivables shows the posted invoice
 and exact open amount; after a partial receipt, cash-and-bank shows the receipt movement. Expand
-to remaining report-family checks and period/filter behavior; a separate period check confirms
-the custom empty state, switching to This month and This financial year, and persistence of the
-compare toggle in the URL. Sales register print invokes the browser print hook, hides Export in
-print media, and keeps the report heading visible. Purchase register print also retains the posted
-supplier row while hiding Export; Trial balance print retains the total row and hides Export.
-Quarter selection, print for other report families, row-cap, and exports for other report
-families still need browser coverage. Sales and Purchase register CSV row parsing verifies the
-party, reference, and exact decimal amount. The ledger account selector displays the account
-name and the accounting/simple view toggle is browser-tested. The posted supplier bill appears
-at its exact open amount in Payables.
+to remaining report-family checks and period/filter behavior; the period check confirms the custom
+empty state, This month, This financial year, and This financial quarter selections, plus
+persistence of the compare toggle in the URL. Financial quarters follow the documented April–
+March financial year; unit boundary tests cover all four starts and exact previous-period dates.
+Sales register print invokes the browser print hook, hides Export in print media, and keeps the
+report heading visible. Purchase register print also retains the posted supplier row while hiding
+Export; Trial balance print retains the total row and hides Export. Print for other report
+families, row-cap, and exports for other report families still need browser coverage. Sales and
+Purchase register CSV row parsing verifies the party, reference, and exact decimal amount. The
+ledger account selector displays the account name and the accounting/simple view toggle is
+browser-tested. The posted supplier bill appears at its exact open amount in Payables.
 
 **PHASE 3.8 IN PROGRESS — GST and statutory documents.** A signed-in browser test confirms a
 fresh company sees seeded GST rates as unverified placeholders, the page warns that nothing is
@@ -162,7 +163,7 @@ unresolved.
 - `docs/QA/evidence/phase-3-7/` — sales register, receivables, cash-bank, trial-balance, and
   purchase register, payables, ledger drill-down, and empty-period browser screenshots plus
   value-checked Sales/Purchase register CSV and report-test results, including print views for
-  both registers and Trial balance.
+  both registers and Trial balance, plus quarter period-selection results.
 - `docs/QA/evidence/phase-3-8/` — unverified GST-rate/no-default and mock e-invoice lifecycle
   browser screenshots and results, including the failed-record retry and missing-GSTIN
   validation checks, plus owner-added unverified rate/review messaging evidence.
@@ -448,6 +449,12 @@ unresolved.
   its supplier and exact amount, and confirms the same bill in Payables at its exact open amount.
   It passes 1/1; app/e2e typecheck, targeted ESLint, and diff check pass. Evidence is in
   `evidence/phase-3-7/`; GST report browser coverage remains open.
+- Current-quarter selection is now available in the shared report period selector. It follows
+  the April–March financial year and runs from the current quarter start through today; comparison
+  uses an immediately preceding interval of the same inclusive length. Date-boundary unit tests
+  pass 9/9, and the report browser test passes 1/1 with the selected quarter and comparison
+  persisted in the URL. App production build, app/services typecheck, targeted ESLint, and diff
+  check pass. Evidence is in `evidence/phase-3-7/reports-quarter-test.txt`.
 - Phase 3.8 rate-placeholder browser test passes 1/1; DB assertions confirm every seeded rate is
   still unverified and a voucher line defaults to No tax. No rate was changed or used. App/e2e
   typecheck, targeted ESLint, and diff check pass. Evidence is in `evidence/phase-3-8/`; statutory
