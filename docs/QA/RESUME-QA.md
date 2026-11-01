@@ -102,6 +102,12 @@ and exact open amount; after a partial receipt, cash-and-bank shows the receipt 
 to remaining report-family checks and period/filter behavior; unit-only coverage is not browser
 evidence.
 
+**PHASE 3.8 IN PROGRESS — GST and statutory documents.** A signed-in browser test confirms a
+fresh company sees seeded GST rates as unverified placeholders, the page warns that nothing is
+assumed, and a sale line defaults to “No tax” while unverified rates are marked in its picker. No
+rate was changed or applied. BLK-010 still blocks statutory rate/threshold/schema claims, and
+BLK-001 still blocks live IRP calls; keep both explicitly unresolved.
+
 ### Open S0/S1
 
 - BUG-003 S1 — shell AI panel is a static placeholder.
@@ -124,6 +130,7 @@ evidence.
   plus the browser test result.
 - `docs/QA/evidence/phase-3-7/` — sales register, receivables, cash-bank, trial-balance, and
   ledger drill-down browser screenshots plus value-checked CSV result.
+- `docs/QA/evidence/phase-3-8/` — unverified GST-rate and no-default browser screenshot.
 
 ## Log
 
@@ -395,3 +402,7 @@ evidence.
   shows the invoice, cash-bank shows the receipt, and custom-period ledger drill-down works.
   App/e2e typecheck, targeted ESLint, and diff check pass. Evidence is in `evidence/phase-3-7/`;
   report coverage remains in progress.
+- Phase 3.8 rate-placeholder browser test passes 1/1; DB assertions confirm every seeded rate is
+  still unverified and a voucher line defaults to No tax. No rate was changed or used. App/e2e
+  typecheck, targeted ESLint, and diff check pass. Evidence is in `evidence/phase-3-8/`; statutory
+  inputs remain blocked by BLK-010 and live IRP calls by BLK-001.

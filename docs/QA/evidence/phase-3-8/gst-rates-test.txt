@@ -1,0 +1,17 @@
+Command:
+node node_modules/@playwright/test/cli.js test e2e/qa/gst-rates.spec.ts
+
+Result:
+1 passed (19.6s)
+
+The signed-in browser test opened the GST rate screen for a fresh QA company, verified the
+unverified-rate warning and the explicit "nothing is assumed" disclosure, and confirmed with a
+tenant-scoped database read that no seeded rate was verified or promoted from placeholder status.
+On the sale form, the tax selector remained at "No tax"; unverified rate choices were visibly
+marked as such. No statutory rate was altered or applied.
+Screenshot: unverified-rates.png
+
+Additional gates:
+- App ESLint on e2e/qa/gst-rates.spec.ts and e2e/support/qa-session.ts: passed.
+- App/e2e TypeScript no-emit check: passed.
+- `git diff --check`: passed; it reported line-ending warnings on unrelated dirty files.

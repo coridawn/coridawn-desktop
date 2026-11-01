@@ -199,7 +199,8 @@ default or store GST rates until the required official sources are verified.
 | Feature                                                                                                              | Browser test                 | Status                                  |
 | -------------------------------------------------------------------------------------------------------------------- | ---------------------------- | --------------------------------------- |
 | Official sources fetched and cited (rates, INV-1 schema, AATO threshold, e-way rules, 16-char numbering, HSN digits) | `docs/ca-signoff.md`         | BLOCKED BLK-010 until fetched           |
-| Rate presets, owner-picked, "check with your accountant", never auto-applied                                         | `e2e/qa/gst-rates.spec.ts`   | NOT RUN                                 |
+| Unverified GST placeholders disclosed and not selected by default                                                    | `e2e/qa/gst-rates.spec.ts`   | BROWSER                                 |
+| Owner-added rate presets and accountant-review messaging                                                             | `e2e/qa/gst-rates.spec.ts`   | NOT RUN                                 |
 | 6+ golden invoices with exact decimals                                                                               | `e2e/qa/gst-golden.spec.ts`  | UNIT                                    |
 | GSTIN vectors                                                                                                        | `e2e/qa/gst-golden.spec.ts`  | UNIT                                    |
 | E-invoice JSON validates against the official schema (JSON-schema validator)                                         | `e2e/qa/e-invoice.spec.ts`   | BLOCKED BLK-001 (live) / schema pending |
