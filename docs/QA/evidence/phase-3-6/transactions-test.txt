@@ -2,15 +2,16 @@ Command:
 node node_modules/@playwright/test/cli.js test e2e/qa/transactions.spec.ts
 
 Result:
-4 passed (1.1m)
+5 passed (40.6s)
 
 The signed-in browser tests verified required customer and supplier bill references, balanced
 sale and purchase lines, over-allocation rejection, partial receipt and payment allocations,
 updated outstanding balances, final receipt settlement, an empty open-bill list, an unbalanced
 adjustment blocked before posting, a balanced journal posted, and rejection of a same-account
-transfer without creating a voucher. Database reads ran through the QA tenant scope.
+transfer without creating a voucher. Money In advance and Money Out on-account entries preserved
+their selected bill-allocation types. Database reads ran through the QA tenant scope.
 Screenshots: sale-open-bill.png, purchase-open-bill.png, adjustment-unbalanced.png,
-transfer-same-account.png
+transfer-same-account.png, money-in-advance.png, money-out-on-account.png
 
 Additional gates:
 - App ESLint on e2e/qa/transactions.spec.ts and e2e/support/qa-session.ts: passed.

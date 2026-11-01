@@ -504,3 +504,137 @@ test("cash transfer rejects the same source and destination account", async ({
     await resetCompany(company.companyId);
   }
 });
+
+test("Money In advance and Money Out on-account payments keep explicit bill types", async ({
+  page,
+}) => {
+  assertQaDatabase();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const session = await signInAs(page.context(), { role: "owner" });
+  const company = await createCompany(page.context().request, {
+    legalName: `QA Settlements ${randomUUID()}`,
+  });
+
+  try {
+    const scope = {
+      companyId: company.companyId,
+      userId: session.userId,
+      period: { key: "custom" as const, from: "2026-04-01", to: "2027-03-31" },
+    };
+    const service = createTransactionService();
+    const customer = await service.createParty(scope, {
+      name: `QA advance customer ${randomUUID()}`,
+      partyType: "debtor",
+    });
+    const supplier = await service.createParty(scope, {
+      name: `QA on-account supplier ${randomUUID()}`,
+      partyType: "creditor",
+    });
+
+    await page.goto(`${appBaseUrl()}/vouchers/new?flow=money-in`);
+    await page.getByLabel("Who paid you?").click();
+    await page.getByRole("option", { name: customer.name }).click();
+    await expect(
+      page.getByText("Loading this party's open bills…"),
+    ).toBeHidden({ timeout: 15_000 });
+    await expect(
+      page.getByText("This party has nothing open.", { exact: false }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Advance", exact: true }).click();
+    await page.getByLabel("Amount").fill("75");
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeSixEvidenceDirectory(),
+        "money-in-advance.png",
+      ),
+      fullPage: true,
+    });
+    await page.getByRole("button", { name: "Post entry" }).click();
+    await expect(page).toHaveURL(/\/vouchers\/[0-9a-f-]+$/);
+    const receiptId = page.url().split("/").at(-1);
+    if (!receiptId) throw new Error("The advance receipt has no voucher id.");
+
+    const advanceRows = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{
+          voucher_type: string;
+          bill_type: string;
+          bill_name: string;
+          amount: string;
+        }>(sql`
+          SELECT v.voucher_type, ba.bill_type, ba.bill_name, ba.amount::text AS amount
+          FROM voucher v
+          JOIN bill_allocation ba
+            ON ba.company_id = v.company_id AND ba.voucher_id = v.id
+          WHERE v.company_id = ${company.companyId}::uuid
+            AND v.id = ${receiptId}::uuid
+            AND ba.account_id = ${customer.id}::uuid
+        `),
+    );
+    expect(advanceRows).toEqual([
+      {
+        voucher_type: "receipt",
+        bill_type: "advance",
+        bill_name: "ADVANCE",
+        amount: "75.00",
+      },
+    ]);
+
+    await page.goto(`${appBaseUrl()}/vouchers/new?flow=money-out`);
+    await page.getByLabel("Who did you pay?").click();
+    await page.getByRole("option", { name: supplier.name }).click();
+    await expect(
+      page.getByText("Loading this party's open bills…"),
+    ).toBeHidden({ timeout: 15_000 });
+    await expect(
+      page.getByText("This party has nothing open.", { exact: false }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "On account", exact: true }).click();
+    await page.getByLabel("Amount").fill("40");
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeSixEvidenceDirectory(),
+        "money-out-on-account.png",
+      ),
+      fullPage: true,
+    });
+    await page.getByRole("button", { name: "Post entry" }).click();
+    await expect(page).toHaveURL(/\/vouchers\/[0-9a-f-]+$/);
+    const paymentId = page.url().split("/").at(-1);
+    if (!paymentId) throw new Error("The on-account payment has no voucher id.");
+
+    const onAccountRows = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{
+          voucher_type: string;
+          bill_type: string;
+          bill_name: string;
+          amount: string;
+        }>(sql`
+          SELECT v.voucher_type, ba.bill_type, ba.bill_name, ba.amount::text AS amount
+          FROM voucher v
+          JOIN bill_allocation ba
+            ON ba.company_id = v.company_id AND ba.voucher_id = v.id
+          WHERE v.company_id = ${company.companyId}::uuid
+            AND v.id = ${paymentId}::uuid
+            AND ba.account_id = ${supplier.id}::uuid
+        `),
+    );
+    expect(onAccountRows).toEqual([
+      {
+        voucher_type: "payment",
+        bill_type: "on_account",
+        bill_name: "ON ACCOUNT",
+        amount: "40.00",
+      },
+    ]);
+  } finally {
+    await resetCompany(company.companyId);
+  }
+});

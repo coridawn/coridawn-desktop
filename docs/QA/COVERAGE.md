@@ -163,6 +163,7 @@ default or store GST rates until the required official sources are verified.
 | With and without stock                                                               | `e2e/qa/tx-sale.spec.ts`        | NOT RUN |
 | Add purchase incl. RCM flag and ITC                                                  | `e2e/qa/tx-purchase.spec.ts`    | UNIT    |
 | Money in / money out: invoice-wise settlement, over-allocation rejected, advance     | `e2e/qa/tx-money.spec.ts`       | UNIT    |
+| Money In advance and Money Out on-account allocation types                          | `e2e/qa/transactions.spec.ts`   | BROWSER |
 | Adjustment unbalanced guard and balanced post; transfer same-account rejection        | `e2e/qa/transactions.spec.ts`   | BROWSER |
 | Sale return; purchase return                                                         | `e2e/qa/tx-returns.spec.ts`     | UNIT    |
 | Draft → edit → post; cancel by reversal (number unchanged, linked); amend; duplicate | `e2e/qa/tx-lifecycle.spec.ts`   | UNIT    |
