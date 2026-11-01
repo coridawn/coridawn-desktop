@@ -93,9 +93,10 @@ Evidence is in `evidence/phase-3-6/`. Continue with the remaining transaction fl
 or unexecuted tests are not browser evidence.
 
 **PHASE 3.7 IN PROGRESS — Reports.** A signed-in browser test posts a QA sale, verifies its
-invoice and amount in the Sales register, then downloads and checks the CSV values against the
-posted voucher. Screenshot and result are in `evidence/phase-3-7/`. Expand to the remaining
-report-family checks and period/filter behavior; unit-only coverage is not browser evidence.
+invoice and amount in the Sales register, downloads and checks the CSV values against the posted
+voucher, and verifies matching debit/credit totals in Trial balance and income in P&L. Screenshots
+and result are in `evidence/phase-3-7/`. Expand to remaining report-family checks and period/filter
+behavior; unit-only coverage is not browser evidence.
 
 ### Open S0/S1
 
@@ -117,7 +118,8 @@ report-family checks and period/filter behavior; unit-only coverage is not brows
 - `docs/QA/evidence/phase-3-6/` — sale/purchase open-bill, unbalanced-adjustment, same-account
   transfer, advance, on-account, saved-draft, cancellation, amendment, and return screenshots
   plus the browser test result.
-- `docs/QA/evidence/phase-3-7/` — sales register browser screenshot and value-checked CSV result.
+- `docs/QA/evidence/phase-3-7/` — sales register and trial-balance browser screenshots plus
+  value-checked CSV result.
 
 ## Log
 
@@ -383,6 +385,7 @@ report-family checks and period/filter behavior; unit-only coverage is not brows
   original numbering, reversal linkage, replacement voucher, and open bills; app production
   build/typecheck, targeted ESLint, kernel ESLint, and diff check pass. Results are saved in
   `evidence/phase-3-6/`. The remaining transaction flows are still in progress.
-- Phase 3.7 sales register browser test passes 1/1 after a QA sale is posted; its reference and
-  exact amount match both the register row and downloaded CSV. App/e2e typecheck, targeted ESLint,
-  and diff check pass. Evidence is in `evidence/phase-3-7/`; report coverage remains in progress.
+- Phase 3.7 report browser test passes 1/1 after a QA sale is posted; its reference and exact
+  amount match the register and downloaded CSV, trial-balance debits equal credits, and P&L
+  income matches. App/e2e typecheck, targeted ESLint, and diff check pass. Evidence is in
+  `evidence/phase-3-7/`; report coverage remains in progress.

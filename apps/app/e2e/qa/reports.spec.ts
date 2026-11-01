@@ -102,6 +102,31 @@ test("sales register and CSV export preserve posted invoice values", async ({
     const csv = await readFile(downloadPath, "utf8");
     expect(csv).toContain(invoiceNumber);
     expect(csv).toContain("250.00");
+
+    await page.goto(
+      `${appBaseUrl()}/reports/trial-balance?period=custom&from=2026-04-01&to=2027-03-31`,
+    );
+    const trialBalanceTotal = page.getByRole("row").last();
+    await expect(trialBalanceTotal.getByRole("cell").nth(6)).toContainText(
+      "250.00",
+    );
+    await expect(trialBalanceTotal.getByRole("cell").nth(7)).toContainText(
+      "250.00",
+    );
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeSevenEvidenceDirectory(),
+        "trial-balance.png",
+      ),
+      fullPage: true,
+    });
+
+    await page.goto(
+      `${appBaseUrl()}/reports/profit-loss?period=custom&from=2026-04-01&to=2027-03-31`,
+    );
+    await expect(
+      page.getByRole("row").filter({ hasText: "Total Income" }),
+    ).toContainText("250.00");
   } finally {
     await resetCompany(company.companyId);
   }
