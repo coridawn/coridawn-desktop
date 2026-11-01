@@ -1,5 +1,6 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import Decimal from "decimal.js";
+import { sql } from "drizzle-orm";
 import type { Period, ReportScope, StockLevel } from "@indisoftpro/contracts";
 import {
   createSql,
@@ -26,6 +27,7 @@ const period: Period = { key: "custom", from: "2026-04-01", to: "2026-04-30" };
 const AS_OF = "2026-04-30";
 
 let scope: ReportScope;
+let companyId = "";
 let boltId = "";
 let unitId = "";
 let mainId = "";
@@ -103,11 +105,15 @@ beforeAll(async () => {
     INSERT INTO company (legal_name, owner_user_id, books_begin_date, created_at, updated_at)
     VALUES (${`Stock Valuation Traders ${stamp}`}, ${userId}, '2026-04-01', NOW(), NOW())
     RETURNING id`) as { id: string }[];
-  const companyId = created[0]!.id;
+  companyId = created[0]!.id;
   scope = { companyId, userId, period };
-  await withTenantTx(client, companyId, userId, (tx) =>
-    seedCompanyMasters({ tx, companyId }),
-  );
+  await withTenantTx(client, companyId, userId, async (tx) => {
+    await seedCompanyMasters({ tx, companyId });
+    await tx.execute(sql`
+      INSERT INTO fiscal_year (company_id, name, start_date, end_date)
+      VALUES (${companyId}::uuid, 'FY 2026-27', '2026-04-01', '2027-03-31')
+    `);
+  });
 
   unitId = (
     await masters.createUnit(scope, {
@@ -126,6 +132,10 @@ beforeAll(async () => {
   });
   const accounts = await service.listAccounts(scope);
   id = Object.fromEntries(accounts.map((a) => [a.name, a.id]));
+});
+
+afterAll(async () => {
+  if (companyId) await client`DELETE FROM company WHERE id = ${companyId}::uuid`;
 });
 
 describe("weighted-average valuation", () => {

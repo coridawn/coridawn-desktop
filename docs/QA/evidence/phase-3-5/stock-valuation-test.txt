@@ -1,0 +1,18 @@
+Database target:
+`QA_MODE=1`, `localhost:54340/hisab_qa`; password loaded from `.qa/qa.env` and not printed.
+
+Command (from `packages/services`):
+`D:\.shim\node.exe node_modules\vitest\vitest.mjs run src\__tests__\stock-valuation.test.ts`
+
+Result:
+5 passed (8.38s)
+
+The suite verified opening valuation, purchase averaging, stock issue at weighted-average cost,
+value-preserving transfer between godowns, and equality between stock value and inventory ledger.
+The test now creates the FY 2026-27 required by transaction posting and deletes its QA company
+fixture after the suite.
+
+Additional gates:
+- ESLint on `src/__tests__/stock-valuation.test.ts`: passed.
+- TypeScript no-emit check: passed.
+- `git diff --check`: passed; line-ending warnings were reported for unrelated dirty files.

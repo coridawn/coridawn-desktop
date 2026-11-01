@@ -76,8 +76,9 @@ creation, HSN/SAC and unit metadata, dated opening stock, godown-level valuation
 and transfers, low-stock reporting, negative-stock blocking, inventory-ledger reconciliation,
 and COGS versus a service line. The posted-stock sale also verifies the Stock summary quantity
 and value in-browser. Evidence is in `evidence/phase-3-5/`. Tax-rate selection remains blocked by
-UR-004; no unverified rate is stored or defaulted. The weighted-average service suite was not run
-because its database target was not verified as the isolated QA database.
+UR-004; no unverified rate is stored or defaulted. The weighted-average unit suite now passes 5/5
+with its database target explicitly set to isolated `hisab_qa`; it covers opening stock, purchase,
+sale, transfer, and ledger reconciliation, but not return/count weighting.
 
 **PHASE 3.6 IN PROGRESS — Transactions.** Signed-in browser tests verify required sales and
 supplier-bill references, balanced sale and purchase posting, over-allocation rejection, partial
@@ -134,7 +135,7 @@ claims, and BLK-001 still blocks live IRP calls; keep both explicitly unresolved
 - `docs/QA/evidence/phase-3-3/` — chart seed, account-master, period-lock, and per-FY numbering
   browser evidence, account-merge proof, plus financial-year settings and close/reopen coverage.
 - `docs/QA/evidence/phase-3-5/` — stock summary browser value check, alongside item, valuation,
-  low-stock, transfer, count, and COGS evidence.
+  low-stock, transfer, count, COGS, and weighted-average unit evidence.
 - `docs/QA/evidence/phase-3-6/` — sale/purchase open-bill, unbalanced-adjustment, same-account
   transfer, advance, on-account, saved-draft, cancellation, amendment, and return screenshots
   plus voucher print-view screenshot and browser test results.
@@ -402,7 +403,8 @@ claims, and BLK-001 still blocks live IRP calls; keep both explicitly unresolved
 - Phase 3.4 remains in progress only because GSTIN override/reason is unresolved in CAS-001.
 - Phase 3.5 app build, app typecheck, targeted ESLint, and signed-in stock browser suite pass;
   results are saved in `evidence/phase-3-5/`. The posted-stock sale also verifies the Stock
-  summary quantity and value in-browser. Tax-rate selection is blocked by UR-004.
+  summary quantity and value in-browser. Weighted-average service tests pass 5/5 against
+  `hisab_qa`. Tax-rate selection is blocked by UR-004.
 - Phase 3.6 sale, supplier-purchase, adjustment, transfer, settlement-mode, saved-draft,
   cancellation/reversal, amendment, and sale/purchase-return browser tests pass 9/9, including
   database assertions for balanced postings, allocations, in-place draft posting, unchanged
