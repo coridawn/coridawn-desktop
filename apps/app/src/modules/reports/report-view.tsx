@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Avatar, AvatarImage } from "@indisoftpro/ui/components/ui/avatar";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Card, CardPanel } from "@indisoftpro/ui/components/ui/card";
+import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
 import {
   DownloadIcon,
   FileTextIcon,
@@ -13,7 +13,6 @@ import {
   ChevronRightIcon,
   BarChart3Icon,
 } from "@indisoftpro/ui/components/ui/icons";
-import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
   Menu,
@@ -224,7 +223,7 @@ function GridTable({ grid }: { grid: ReportGrid }) {
   const allClosed = groups?.every((name) => closed[name] === true) ?? false;
 
   return (
-    <Card className="py-0">
+    <div className="overflow-hidden rounded-lg border border-border bg-card">
       <div className="flex flex-wrap items-center gap-2 px-4 py-3">
         <h2 className="font-medium text-sm">{grid.caption}</h2>
         {grid.note && (
@@ -330,7 +329,7 @@ function GridTable({ grid }: { grid: ReportGrid }) {
           </TableFooter>
         )}
       </Table>
-    </Card>
+    </div>
   );
 }
 
@@ -442,32 +441,28 @@ export function ReportView({
               </Select>
               {selection.key === "custom" && (
                 <div className="flex items-center gap-2">
-                  <Input
-                    aria-label="From date"
+                  <DateField
                     className="w-40"
-                    onChange={(event) =>
+                    onChange={(val) =>
                       push({
                         custom: {
-                          from: event.target.value,
+                          from: val,
                           to: selection.custom?.to ?? model.period.to,
                         },
                       })
                     }
-                    type="date"
                     value={selection.custom?.from ?? model.period.from}
                   />
-                  <Input
-                    aria-label="To date"
+                  <DateField
                     className="w-40"
-                    onChange={(event) =>
+                    onChange={(val) =>
                       push({
                         custom: {
                           from: selection.custom?.from ?? model.period.from,
-                          to: event.target.value,
+                          to: val,
                         },
                       })
                     }
-                    type="date"
                     value={selection.custom?.to ?? model.period.to}
                   />
                 </div>
@@ -524,16 +519,14 @@ export function ReportView({
           {model.stats.length > 0 && (
             <div className="flex flex-wrap gap-2 print:hidden">
               {model.stats.map((stat) => (
-                <Card key={stat.label}>
-                  <CardPanel className="flex flex-col gap-1 px-4 py-3">
-                    <span className="text-muted-foreground text-xs">
-                      {stat.label}
-                    </span>
-                    <span className="font-semibold tabular-nums">
-                      {stat.value}
-                    </span>
-                  </CardPanel>
-                </Card>
+                <div key={stat.label} className="rounded-lg border border-border bg-card flex flex-col gap-1 px-4 py-3">
+                  <span className="text-muted-foreground text-xs">
+                    {stat.label}
+                  </span>
+                  <span className="font-semibold tabular-nums text-foreground">
+                    {stat.value}
+                  </span>
+                </div>
               ))}
             </div>
           )}

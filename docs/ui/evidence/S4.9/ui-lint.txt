@@ -1,0 +1,7 @@
+# UI Lint Report (2026-11-01T18:37:44.946Z) — Total findings: 20
+
+| Rule | Count | Sample Targets & Details |
+|---|---:|---|
+| `M1.no-card-import` | 11 | apps/app/src/app/(shell)/import/[jobId]/import-centre-view.tsx (Imports Card directly outside packages/ui); apps/app/src/app/(shell)/import/[jobId]/loading.tsx (Imports Card directly outside packages/ui); apps/app/src/app/(shell)/portfolio/page.tsx (Imports Card directly outside packages/ui); apps/app/src/app/(shell)/settings/[[...section]]/page.tsx (Imports Card directly outside packages/ui); apps/app/src/app/(shell)/vouchers/new/loading.tsx (Imports Card directly outside packages/ui) |
+| `M1.no-native-date-input` | 8 | apps/app/src/app/(shell)/activity/page.tsx (Uses native <input type="date">); apps/app/src/app/(shell)/gst/e-invoices/page.tsx (Uses native <input type="date">); apps/app/src/app/(shell)/gst/page.tsx (Uses native <input type="date">); apps/app/src/components/vouchers/voucher-entry-form.tsx (Uses native <input type="date">); apps/app/src/modules/ai/report-list.tsx (Uses native <input type="date">) |
+| `M1.no-raw-elements` | 1 | apps/app/src/components/vouchers/voucher-entry-form.tsx (Uses raw HTML <button\|input\|select\|textarea\|table\|dialog> element) |

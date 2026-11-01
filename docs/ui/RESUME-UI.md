@@ -13,11 +13,11 @@
 
 ## Next
 
-**STEP 4 (`S4.9` Reports hub & report drilldowns `/reports`)** — Redesign reports catalogue and report views using clean grouped catalogue with live chart thumbnails per twin 127.
+**STEP 4 (`S4.10` Automations gallery `/automation`)** — Redesign automations gallery and rule cards per twin 134/138.
 
 ## Last Completed Slice
 
-- `S4.8` — Redesigned parties catalogue (`/parties`) using `SavedViewTabs` (Customers, Suppliers, All, Overdue), `DataToolbar`, and `DataTable` with avatar initials, direction words ("owes you" / "you owe"), and "New party" primary CTA, passing `ui:lint` and `ui:shots` at 1440x900 and 390x844.
+- `S4.9` — Redesigned reports hub (`/reports`) and report drilldown views with clean L1 bordered containers, DateField period picker, zero Card imports, and zero banned words in report catalogue, passing `ui:lint` and `ui:shots` at 1440x900 and 390x844.
 
 ## Open Items
 

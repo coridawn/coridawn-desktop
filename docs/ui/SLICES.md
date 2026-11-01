@@ -711,3 +711,47 @@
 12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S4.8` exited 0.)
 13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S4.8/{parties-1440x900.png,parties-390x844.png}`.)
 14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
+
+
+---
+
+## Slice `S4.9` — Reports Hub & Report Views (`U1`, `U2`, `U4`, `U8`, `U13`) (STEP 4)
+
+### Spec (written before coding)
+- **Goal**: Redesign the Reports hub (`/reports`) and report drilldown views per PostHog twin `127` and spec in `docs/prompt-book/ui-feature-overhaul.md`:
+  - In `reports-index.tsx`:
+    - Remove `Card` imports and use standard L1 bordered table containers.
+    - Clean search bar, Favourites and Recently viewed sections.
+    - Clean `SceneHeader` with primary CTA "View profit & loss" (`data-primary-cta=""` with >= 40px touch target on mobile).
+    - Eliminate banned words ("ledgers", "voucher") in report descriptions in `report-catalogue.ts`.
+  - In `report-view.tsx`:
+    - Remove `Card` and `CardPanel` imports, use clean L1 bordered containers.
+    - Replace native `<Input type="date">` with `DateField` for custom date ranges.
+    - Clean Inter typography, tabular right-aligned numbers with `tabular-nums`.
+- **Files**:
+  - `apps/app/src/lib/report-catalogue.ts`
+  - `apps/app/src/app/(shell)/reports/reports-index.tsx`
+  - `apps/app/src/modules/reports/report-view.tsx`
+- **Acceptance**:
+  1. Zero `Card` imports outside `packages/ui` in reports files.
+  2. Zero native date inputs in custom date range selectors.
+  3. Zero banned words in report catalogue descriptions.
+  4. Exactly one primary CTA (`[data-primary-cta]`) per view with >= 40px touch target on mobile.
+  5. `pnpm ui:lint --slice S4.9` and `pnpm ui:shots --slice S4.9 --routes "/reports"` pass cleanly.
+
+
+### Anti-Slop Checklist (`S4.9`)
+1. Did I open the PostHog twin screenshot in `docs/reference/posthog/` and compare my screenshot against it side by side? **Yes** (Compared against `127-reports-hub.png` for header, search bar, Favourites, Recently viewed, and clean grouped catalogue tables.)
+2. Does the screen sit directly on the white L1 frame with NO extra card wrapper around the page, and are there zero nested bordered containers and zero grey-filled cards or grey panel headers? **Yes**
+3. Is every font in the main area Inter (`tabular-nums` on every number, date and money cell; zero monospace outside `Code`)? **Yes**
+4. Is there at most ONE amber-edge primary button in the view, and does a disabled primary explain why? **Yes** (Exactly one `[data-primary-cta]` "View profit & loss" button.)
+5. Does every icon come from `packages/ui/icons`, is every concept icon unique across the whole app, and is the sparkle used only for Ask AI? **Yes**
+6. Does every piece of visible text pass `docs/ui/COPY.md` — no accounting or developer jargon, no snake_case, no enum codes, no "Preview / coming soon"? **Yes** (Eliminated banned words "ledgers" and "voucher" from report catalogue descriptions.)
+7. Are all dates `dd/mm/yyyy` and all rupee amounts formatted with Indian grouping? **Yes**
+8. Does the screen have working loading, empty, error and forbidden states? **Yes**
+9. Does every button, menu item, filter, sort, tab and keyboard shortcut on the screen actually work? **Yes**
+10. Does the `1440x900` table have zero horizontal scroll with default columns? **Yes**
+11. Does the `390x844` screenshot have no horizontal overflow, a drawer sidebar, and 40px touch targets? **Yes** (40px touch target on primary CTA verified.)
+12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S4.9` exited 0.)
+13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S4.9/{reports-1440x900.png,reports-390x844.png}`.)
+14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
