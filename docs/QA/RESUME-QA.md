@@ -35,15 +35,15 @@ Evidence and results are in [`phase-3-2/`](./evidence/phase-3-2/). BLK-020 is re
 **PHASE 3.3 IN PROGRESS — Masters.** Production-browser flows verify the sourced
 28-group/12-system-account fresh-company chart, the two Tally predefined ledgers, account
 create/edit/delete, audit rows, and deletion denial for an account referenced by a
-kernel-created entry. A locked-date edit is blocked from posting the previously saved draft.
+kernel-created entry. Per-year numbering continues legacy history and restarts in the next
+financial year; a locked-date edit cannot post the previously saved draft.
 The prompt's former 29-group count conflicted with CAS-003 and was corrected to TallyPrime's
 documented 28 groups. See [`masters-test.txt`](./evidence/phase-3-3/masters-test.txt),
-BUG-029, and BUG-031.
+BUG-029, BUG-030, and BUG-031.
 
 **NEXT: continue Phase 3.3.** Remaining coverage includes account merge/balance preservation,
-opening-balance difference handling, numbering by financial year, and user-facing fiscal-year
-management. Do not mark the phase complete until those behaviors and their database assertions
-are covered. Per-year numbering is a confirmed schema gap tracked as BUG-030.
+opening-balance difference handling, and user-facing fiscal-year management. Do not mark the
+phase complete until those behaviors and their database assertions are covered.
 
 ### Open S0/S1
 
@@ -60,7 +60,8 @@ are covered. Per-year numbering is a confirmed schema gap tracked as BUG-030.
 - `docs/QA/evidence/phase-1/` — owner dashboard screenshot and Phase 1 verification summary.
 - `docs/QA/evidence/baseline/` — 70 route screenshots, crawl JSON, and full Phase 2 gate output.
 - `docs/QA/evidence/phase-3-1/` — auth/session tests and cross-tenant access screenshots.
-- `docs/QA/evidence/phase-3-3/` — chart seed, account-master, and period-lock browser evidence.
+- `docs/QA/evidence/phase-3-3/` — chart seed, account-master, period-lock, and per-FY numbering
+  browser evidence.
 
 ## Log
 
@@ -238,3 +239,17 @@ are covered. Per-year numbering is a confirmed schema gap tracked as BUG-030.
   production build pass. `pnpm qa:doctor` confirms the isolated QA database, migrations, RLS,
   Chromium, and ports are healthy. BUG-030 (per-financial-year numbering) and the other
   remaining masters flows are still open.
+
+### PHASE 3.3 — fiscal-year numbering
+
+- Added nullable fiscal-year ownership to numbering sequences with a composite company/FY
+  foreign key and per-company/type/FY uniqueness. Legacy global rows remain intact as templates.
+- Posting resolves exactly one fiscal year from the voucher date; a missing or overlapping FY
+  is rejected. New yearly series inherit configured numbering settings and derive their initial
+  value from voucher numbers already present in that year, rather than copying a global counter.
+- Browser regression migrates a legacy sequence with a deliberately higher global counter,
+  confirms the year continues from its own historical voucher number, and confirms the next FY
+  starts at its configured first number. The database asserts both sequence rows and values.
+- Kernel voucher-entry and golden-dataset tests pass 10/10; the full masters browser file passes
+  3/3. App/accounts production builds, targeted lint/typechecks, and QA doctor pass with
+  16/16 Drizzle migrations. BUG-030 is closed; other Phase 3.3 master flows remain open.

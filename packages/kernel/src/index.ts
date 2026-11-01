@@ -1,4 +1,4 @@
-import { eq, and, sql } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, lte, sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { z } from "zod";
 import { schema } from "@indisoftpro/db";
@@ -283,10 +283,35 @@ export async function getNextVoucherNumber(
   tx: any,
   companyId: string,
   voucherType: string,
+  date: string,
 ): Promise<string> {
-  // Serialize sequence generation per (companyId, voucherType) across all concurrent transactions
+  const fiscalYears = await tx
+    .select({
+      id: schema.fiscalYear.id,
+      startDate: schema.fiscalYear.startDate,
+      endDate: schema.fiscalYear.endDate,
+    })
+    .from(schema.fiscalYear)
+    .where(
+      and(
+        eq(schema.fiscalYear.companyId, companyId),
+        lte(schema.fiscalYear.startDate, date),
+        gte(schema.fiscalYear.endDate, date),
+      ),
+    )
+    .limit(2);
+
+  if (fiscalYears.length !== 1) {
+    throw new Error(
+      fiscalYears.length === 0
+        ? `Transaction date ${date} is not within a financial year`
+        : `Transaction date ${date} falls within overlapping financial years`,
+    );
+  }
+  const fiscalYear = fiscalYears[0]!;
+
   await tx.execute(
-    sql`SELECT pg_advisory_xact_lock(hashtext(${companyId} || ':' || ${voucherType}))`,
+    sql`SELECT pg_advisory_xact_lock(hashtext(${companyId} || ':' || ${voucherType} || ':' || ${fiscalYear.id}))`,
   );
 
   const seqs = await tx
@@ -296,12 +321,13 @@ export async function getNextVoucherNumber(
       and(
         eq(schema.numberingSequence.companyId, companyId),
         eq(schema.numberingSequence.voucherType, voucherType),
+        eq(schema.numberingSequence.fiscalYearId, fiscalYear.id),
       ),
     )
     .for("update");
 
   const seq = seqs[0];
-  let nextVal = 1;
+  let nextVal: number;
   let prefix = voucherType.toUpperCase().slice(0, 3) + "-";
   let padding = 5;
   let suffix: string | null = null;
@@ -316,17 +342,125 @@ export async function getNextVoucherNumber(
       .set({ currentValue: nextVal, updatedAt: new Date() })
       .where(eq(schema.numberingSequence.id, seq.id));
   } else {
+    const [legacySeq] = await tx
+      .select()
+      .from(schema.numberingSequence)
+      .where(
+        and(
+          eq(schema.numberingSequence.companyId, companyId),
+          eq(schema.numberingSequence.voucherType, voucherType),
+          isNull(schema.numberingSequence.fiscalYearId),
+        ),
+      )
+      .for("update");
+    const [seriesTemplate] = legacySeq
+      ? [legacySeq]
+      : await tx
+          .select()
+          .from(schema.numberingSequence)
+          .where(
+            and(
+              eq(schema.numberingSequence.companyId, companyId),
+              eq(schema.numberingSequence.voucherType, voucherType),
+            ),
+          )
+          .orderBy(desc(schema.numberingSequence.updatedAt))
+          .limit(1);
+    if (seriesTemplate) {
+      prefix = seriesTemplate.prefix;
+      padding = seriesTemplate.padding;
+      suffix = seriesTemplate.suffix;
+    }
+
+    const typeName = voucherType.toLowerCase().replace(/_/g, " ");
+    const [typeConfig] = await tx
+      .select({
+        numberingPrefix: schema.voucherType.numberingPrefix,
+        numberingSuffix: schema.voucherType.numberingSuffix,
+        numberingStart: schema.voucherType.numberingStart,
+        numberingPadding: schema.voucherType.numberingPadding,
+      })
+      .from(schema.voucherType)
+      .where(
+        and(
+          eq(schema.voucherType.companyId, companyId),
+          sql`lower(${schema.voucherType.name}) = ${typeName}`,
+        ),
+      )
+      .limit(1);
+    if (!seriesTemplate && typeConfig) {
+      prefix = typeConfig.numberingPrefix ?? prefix;
+      padding = typeConfig.numberingPadding ?? padding;
+      suffix = typeConfig.numberingSuffix;
+    }
+
+    const historicalVouchers = await tx
+      .select({ voucherNumber: schema.voucher.voucherNumber })
+      .from(schema.voucher)
+      .where(
+        and(
+          eq(schema.voucher.companyId, companyId),
+          eq(schema.voucher.voucherType, voucherType),
+          gte(schema.voucher.date, fiscalYear.startDate),
+          lte(schema.voucher.date, fiscalYear.endDate),
+        ),
+      );
+    const initialValue = typeConfig?.numberingStart ?? 1;
+    if (!Number.isInteger(initialValue) || initialValue < 1) {
+      throw new Error(
+        `Invalid numbering start for voucher type ${voucherType}`,
+      );
+    }
+    const currentValue = Math.max(
+      initialValue - 1,
+      maxNumberInSeries(
+        historicalVouchers.map((voucher: { voucherNumber: string }) =>
+          String(voucher.voucherNumber),
+        ),
+        prefix,
+        suffix,
+      ),
+    );
+    nextVal = currentValue + 1;
+
     await tx.insert(schema.numberingSequence).values({
       companyId,
+      fiscalYearId: fiscalYear.id,
       voucherType,
       prefix,
       currentValue: nextVal,
       padding,
+      suffix,
     });
   }
 
   const numStr = String(nextVal).padStart(padding, "0");
   return `${prefix}${numStr}${suffix || ""}`;
+}
+
+function maxNumberInSeries(
+  voucherNumbers: string[],
+  prefix: string,
+  suffix: string | null,
+): number {
+  let max = 0;
+  for (const voucherNumber of voucherNumbers) {
+    if (!voucherNumber.startsWith(prefix)) continue;
+    if (suffix && !voucherNumber.endsWith(suffix)) continue;
+    const end = suffix
+      ? voucherNumber.length - suffix.length
+      : voucherNumber.length;
+    const digits = voucherNumber.slice(prefix.length, end);
+    if (!/^\d+$/.test(digits)) continue;
+    const value = Number(digits);
+    if (!Number.isSafeInteger(value)) {
+      throw new Error(
+        `Voucher number ${voucherNumber} exceeds the supported sequence range`,
+      );
+    }
+    max = Math.max(max, value);
+  }
+  return max;
 }
 
 /**
@@ -710,6 +844,7 @@ export async function postVoucher(
     tx,
     companyId,
     v.voucherType,
+    v.date,
   );
 
   // Update voucher status to posted
@@ -830,8 +965,13 @@ export async function reverseVoucher(
     .where(eq(schema.voucherLine.voucherId, voucherId));
 
   // Create reversal voucher with gapless journal sequence
-  const voucherNumber = await getNextVoucherNumber(tx, companyId, "journal");
   const today = new Date().toISOString().slice(0, 10);
+  const voucherNumber = await getNextVoucherNumber(
+    tx,
+    companyId,
+    "journal",
+    today,
+  );
 
   const [revVoucher] = await tx
     .insert(schema.voucher)

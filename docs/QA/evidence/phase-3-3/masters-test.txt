@@ -22,15 +22,21 @@ Verification:
   unused deletion; kernel-created entry prevents deletion; the referenced account and
   voucher line remain; successful account writes have audit_log rows.
 - Period-lock regression: `pnpm --filter @indisoftpro/app exec playwright test
-  e2e/qa/masters.spec.ts --grep "period locks"` — 1 passed (19.1s). It changes a saved
+  e2e/qa/masters.spec.ts --grep "period locks"` — 1 passed (20.3s). It changes a saved
   unlocked draft to a locked date, verifies save and post both report the lock, and checks
   the original draft date/status and sequence value are unchanged. Screenshot:
   `period-lock-edit-blocked.png`.
+- Numbering regression: the browser test migrates the legacy global sequence state, verifies
+  per-year history continuation and next-year restart, and checks persisted sequence values.
+  Screenshot: `numbering-by-fiscal-year.png`.
 - Final Phase 3.3 masters run: `pnpm --filter @indisoftpro/app exec playwright test
-  e2e/qa/masters.spec.ts` — 2 passed (25.3s).
+  e2e/qa/masters.spec.ts` — 3 passed (29.9s).
+- Kernel regressions: `pnpm --filter @indisoftpro/kernel exec vitest run
+  src/__tests__/voucher-entry.test.ts src/__tests__/golden-dataset.test.ts` — 10 passed (8.11s).
 - Gates: targeted ESLint passed; `pnpm --filter @indisoftpro/app typecheck` passed;
-  `pnpm --filter @indisoftpro/app build` passed; `pnpm qa:doctor` passed, including the
-  isolated database, migrations, RLS, Chromium, and required ports.
+  `pnpm --filter @indisoftpro/db typecheck` and kernel typecheck passed; app and accounts
+  production builds passed. `pnpm qa:doctor` passed with 16/16 Drizzle migrations, 9/9 lane
+  migrations, FORCE RLS on all 55 company tables, Chromium, and required ports.
 - Fix: the voucher editor now stops if saving the edited draft fails, instead of attempting
   to post the stale saved version.
 - Gap recorded: numbering rows are not associated with a fiscal year; see BUG-030.

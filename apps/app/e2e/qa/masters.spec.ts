@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { sql } from "drizzle-orm";
 import { expect, test } from "@playwright/test";
-import { createDraftVoucher } from "@indisoftpro/kernel";
+import { createDraftVoucher, postVoucher } from "@indisoftpro/kernel";
 import { createSql, schema, withTenantTx } from "@indisoftpro/db";
 import {
   appBaseUrl,
@@ -13,7 +13,9 @@ import {
   signInAs,
 } from "../support/qa-session";
 
-test("account groups and account create, edit, delete rules", async ({ page }) => {
+test("account groups and account create, edit, delete rules", async ({
+  page,
+}) => {
   assertQaDatabase();
   await page.setViewportSize({ width: 1440, height: 900 });
   const session = await signInAs(page.context(), { role: "owner" });
@@ -34,6 +36,7 @@ test("account groups and account create, edit, delete rules", async ({ page }) =
           compound_units: string;
           voucher_types: string;
           numbering_series: string;
+          unscoped_numbering_series: string;
           fiscal_years: string;
           period_locks: string;
         }>(sql`
@@ -51,6 +54,9 @@ test("account groups and account create, edit, delete rules", async ({ page }) =
              WHERE company_id = ${company.companyId}::uuid) AS voucher_types,
             (SELECT COUNT(*)::text FROM numbering_sequence
              WHERE company_id = ${company.companyId}::uuid) AS numbering_series,
+            (SELECT COUNT(*)::text FROM numbering_sequence
+             WHERE company_id = ${company.companyId}::uuid
+               AND fiscal_year_id IS NULL) AS unscoped_numbering_series,
             (SELECT COUNT(*)::text FROM fiscal_year
              WHERE company_id = ${company.companyId}::uuid) AS fiscal_years,
             (SELECT COUNT(*)::text FROM period_lock
@@ -64,6 +70,7 @@ test("account groups and account create, edit, delete rules", async ({ page }) =
       compound_units: "1",
       voucher_types: "8",
       numbering_series: "8",
+      unscoped_numbering_series: "0",
       fiscal_years: "1",
       period_locks: "0",
     });
@@ -77,7 +84,9 @@ test("account groups and account create, edit, delete rules", async ({ page }) =
     );
     await expect(page.getByTestId("account-group")).toHaveCount(28);
     await expect(page.getByText("Cash", { exact: true })).toBeVisible();
-    await expect(page.getByText("Profit & Loss A/c", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("Profit & Loss A/c", { exact: true }),
+    ).toBeVisible();
     await page.screenshot({
       path: resolve(
         ensurePhaseThreeThreeEvidenceDirectory(),
@@ -121,10 +130,15 @@ test("account groups and account create, edit, delete rules", async ({ page }) =
     );
     expect(editedRows).toHaveLength(1);
     expect(editedRows[0]?.group_name).toBe("Current Assets");
-    if (!editedRows[0]?.id) throw new Error("Edited account was not persisted.");
+    if (!editedRows[0]?.id)
+      throw new Error("Edited account was not persisted.");
 
-    await page.getByRole("button", { name: `Delete account ${editedName}` }).click();
-    await page.getByRole("button", { name: "Delete account", exact: true }).click();
+    await page
+      .getByRole("button", { name: `Delete account ${editedName}` })
+      .click();
+    await page
+      .getByRole("button", { name: "Delete account", exact: true })
+      .click();
     await expect(page.getByText(editedName, { exact: true })).toHaveCount(0);
 
     const usedName = `QA used account ${randomUUID()}`;
@@ -146,34 +160,40 @@ test("account groups and account create, edit, delete rules", async ({ page }) =
             AND name IN (${usedName}, 'Cash')
         `),
     );
-    const usedAccount = voucherAccounts.find((account) => account.name === usedName);
-    const cashAccount = voucherAccounts.find((account) => account.name === "Cash");
+    const usedAccount = voucherAccounts.find(
+      (account) => account.name === usedName,
+    );
+    const cashAccount = voucherAccounts.find(
+      (account) => account.name === "Cash",
+    );
     if (!usedAccount || !cashAccount) {
       throw new Error("Could not find the accounts needed for the QA entry.");
     }
 
-    await withTenantTx(
-      createSql(),
-      company.companyId,
-      session.userId,
-      (tx) =>
-        createDraftVoucher(tx, {
-          companyId: company.companyId,
-          userId: session.userId,
-          voucherType: "journal",
-          date: "2026-04-15",
-          narration: "QA account deletion reference",
-          lines: [
-            { accountId: usedAccount.id, debit: "1.00", credit: "0.00" },
-            { accountId: cashAccount.id, debit: "0.00", credit: "1.00" },
-          ],
-        }),
+    await withTenantTx(createSql(), company.companyId, session.userId, (tx) =>
+      createDraftVoucher(tx, {
+        companyId: company.companyId,
+        userId: session.userId,
+        voucherType: "journal",
+        date: "2026-04-15",
+        narration: "QA account deletion reference",
+        lines: [
+          { accountId: usedAccount.id, debit: "1.00", credit: "0.00" },
+          { accountId: cashAccount.id, debit: "0.00", credit: "1.00" },
+        ],
+      }),
     );
 
-    await page.getByRole("button", { name: `Delete account ${usedName}` }).click();
-    await page.getByRole("button", { name: "Delete account", exact: true }).click();
+    await page
+      .getByRole("button", { name: `Delete account ${usedName}` })
+      .click();
+    await page
+      .getByRole("button", { name: "Delete account", exact: true })
+      .click();
     await expect(
-      page.getByText("This account is in use or has a balance", { exact: false }),
+      page.getByText("This account is in use or has a balance", {
+        exact: false,
+      }),
     ).toBeVisible();
     await expect(page.getByText(usedName, { exact: true })).toBeVisible();
 
@@ -182,7 +202,11 @@ test("account groups and account create, edit, delete rules", async ({ page }) =
       company.companyId,
       session.userId,
       (tx) =>
-        tx.execute<{ accounts: string; voucher_lines: string; audit_rows: string }>(
+        tx.execute<{
+          accounts: string;
+          voucher_lines: string;
+          audit_rows: string;
+        }>(
           sql`
             SELECT
               (SELECT COUNT(*)::text FROM account
@@ -201,6 +225,172 @@ test("account groups and account create, edit, delete rules", async ({ page }) =
       accounts: "1",
       voucher_lines: "1",
       audit_rows: "4",
+    });
+  } finally {
+    await resetCompany(company.companyId);
+  }
+});
+
+test("numbering continues legacy history and restarts in a new fiscal year", async ({
+  page,
+}) => {
+  assertQaDatabase();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const session = await signInAs(page.context(), { role: "owner" });
+  const company = await createCompany(page.context().request, {
+    legalName: `QA FY Numbering ${randomUUID()}`,
+  });
+
+  try {
+    const accounts = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{ id: string }>(sql`
+          SELECT id FROM account
+          WHERE company_id = ${company.companyId}::uuid AND is_system
+          ORDER BY name
+          LIMIT 2
+        `),
+    );
+    const debitAccount = accounts[0];
+    const creditAccount = accounts[1];
+    if (!debitAccount || !creditAccount) {
+      throw new Error("The fresh company does not have two system accounts.");
+    }
+    const debitAccountId = debitAccount.id;
+    const creditAccountId = creditAccount.id;
+
+    const firstYear = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{ id: string }>(sql`
+          SELECT id FROM fiscal_year
+          WHERE company_id = ${company.companyId}::uuid
+            AND start_date = '2026-04-01'
+            AND end_date = '2027-03-31'
+        `),
+    );
+    if (!firstYear[0]) {
+      throw new Error("The fresh company is missing its initial fiscal year.");
+    }
+    const firstYearId = firstYear[0].id;
+
+    const secondYear = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx
+          .insert(schema.fiscalYear)
+          .values({
+            companyId: company.companyId,
+            name: "FY 2027-28",
+            startDate: "2027-04-01",
+            endDate: "2028-03-31",
+          })
+          .returning({ id: schema.fiscalYear.id }),
+    );
+    if (!secondYear[0]) {
+      throw new Error("The second fiscal year fixture was not created.");
+    }
+    const secondYearId = secondYear[0].id;
+
+    await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      async (tx) => {
+        await tx.execute(sql`
+          UPDATE numbering_sequence
+          SET fiscal_year_id = NULL, current_value = 99
+          WHERE company_id = ${company.companyId}::uuid
+            AND voucher_type = 'journal'
+            AND fiscal_year_id = ${firstYearId}::uuid
+        `);
+        await tx.execute(sql`
+          INSERT INTO voucher (
+            company_id, voucher_type, voucher_number, date, status, created_by
+          ) VALUES (
+            ${company.companyId}::uuid, 'journal', 'JNL/0007',
+            '2026-04-01', 'posted', ${session.userId}
+          )
+        `);
+      },
+    );
+
+    async function postJournal(date: string, narration: string) {
+      return withTenantTx(
+        createSql(),
+        company.companyId,
+        session.userId,
+        async (tx) => {
+          const draft = await createDraftVoucher(tx, {
+            companyId: company.companyId,
+            userId: session.userId,
+            voucherType: "journal",
+            date,
+            narration,
+            lines: [
+              { accountId: debitAccountId, debit: "1.00", credit: "0.00" },
+              { accountId: creditAccountId, debit: "0.00", credit: "1.00" },
+            ],
+          });
+          return postVoucher(
+            tx,
+            company.companyId,
+            session.userId,
+            draft.voucher.id,
+          );
+        },
+      );
+    }
+
+    const first = await postJournal("2026-04-15", "First FY journal");
+    const second = await postJournal("2026-05-15", "Second FY journal");
+    const nextYear = await postJournal("2027-04-15", "Next FY journal");
+    expect(first.voucherNumber).toBe("JNL/0008");
+    expect(second.voucherNumber).toBe("JNL/0009");
+    expect(nextYear.voucherNumber).toBe("JNL/0001");
+
+    const yearSequences = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{
+          fiscal_year_id: string;
+          current_value: number;
+        }>(sql`
+          SELECT fiscal_year_id, current_value
+          FROM numbering_sequence
+          WHERE company_id = ${company.companyId}::uuid
+            AND voucher_type = 'journal'
+            AND fiscal_year_id IS NOT NULL
+          ORDER BY fiscal_year_id
+        `),
+    );
+    expect(yearSequences).toHaveLength(2);
+    expect(yearSequences).toEqual(
+      expect.arrayContaining([
+        { fiscal_year_id: firstYearId, current_value: 9 },
+        { fiscal_year_id: secondYearId, current_value: 1 },
+      ]),
+    );
+
+    await page.goto(`${appBaseUrl()}/vouchers/${nextYear.id}`);
+    await expect(
+      page.getByRole("heading", { name: "JNL/0001", exact: true }),
+    ).toBeVisible();
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeThreeEvidenceDirectory(),
+        "numbering-by-fiscal-year.png",
+      ),
+      fullPage: true,
     });
   } finally {
     await resetCompany(company.companyId);
@@ -251,15 +441,11 @@ test("period locks block draft edits and posting", async ({ page }) => {
           ],
         }),
     );
-    await withTenantTx(
-      createSql(),
-      company.companyId,
-      session.userId,
-      (tx) =>
-        tx.insert(schema.periodLock).values({
-          companyId: company.companyId,
-          lockedUptoDate: "2026-04-30",
-        }),
+    await withTenantTx(createSql(), company.companyId, session.userId, (tx) =>
+      tx.insert(schema.periodLock).values({
+        companyId: company.companyId,
+        lockedUptoDate: "2026-04-30",
+      }),
     );
 
     await page.goto(`${appBaseUrl()}/vouchers/${draft.voucher.id}`);
@@ -267,7 +453,12 @@ test("period locks block draft edits and posting", async ({ page }) => {
     await expect(page.getByText("Editing Draft Voucher")).toBeVisible();
     const dateInput = page.locator('input[type="date"]').first();
     await dateInput.fill("2026-04-15");
+    await dateInput.press("Tab");
     await expect(dateInput).toHaveValue("2026-04-15");
+    await page.waitForFunction(() => {
+      const saved = localStorage.getItem("draft:voucher:journal");
+      return saved !== null && JSON.parse(saved).date === "2026-04-15";
+    });
     await page.getByRole("button", { name: "Save Draft (Ctrl+S)" }).click();
     const lockMessage =
       "Transaction date 2026-04-15 falls within locked period up to 2026-04-30";

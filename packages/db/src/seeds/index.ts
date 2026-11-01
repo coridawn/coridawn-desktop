@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import type { Sql } from "postgres";
 import { schema } from "../index";
 
@@ -568,6 +568,10 @@ export async function seedCompanyMasters({
   tx,
   companyId,
 }: SeedMastersContext): Promise<void> {
+  const fiscalYears = await tx
+    .select({ id: schema.fiscalYear.id })
+    .from(schema.fiscalYear)
+    .where(eq(schema.fiscalYear.companyId, companyId));
   const groupMap = new Map<string, string>();
   const primaryGroups = ACCOUNT_GROUPS_SEED.filter((g) => g.isPrimary);
   const subGroups = ACCOUNT_GROUPS_SEED.filter((g) => !g.isPrimary);
@@ -679,18 +683,42 @@ export async function seedCompanyMasters({
       });
     }
     const vTypeKey = v.name.toLowerCase().replace(/\s+/g, "_");
-    const existing = await tx
-      .select()
-      .from(schema.numberingSequence)
-      .where(
-        and(
-          eq(schema.numberingSequence.companyId, companyId),
-          eq(schema.numberingSequence.voucherType, vTypeKey),
-        ),
-      );
-    if (!existing.length) {
+    const targets = fiscalYears.length ? fiscalYears : [{ id: null }];
+    for (const fiscalYear of targets) {
+      const target = fiscalYear.id
+        ? and(
+            eq(schema.numberingSequence.companyId, companyId),
+            eq(schema.numberingSequence.voucherType, vTypeKey),
+            eq(schema.numberingSequence.fiscalYearId, fiscalYear.id),
+          )
+        : and(
+            eq(schema.numberingSequence.companyId, companyId),
+            eq(schema.numberingSequence.voucherType, vTypeKey),
+            isNull(schema.numberingSequence.fiscalYearId),
+          );
+      const existing = await tx
+        .select({ id: schema.numberingSequence.id })
+        .from(schema.numberingSequence)
+        .where(target);
+      if (existing.length) continue;
+
+      if (fiscalYear.id) {
+        const [legacySeries] = await tx
+          .select({ id: schema.numberingSequence.id })
+          .from(schema.numberingSequence)
+          .where(
+            and(
+              eq(schema.numberingSequence.companyId, companyId),
+              eq(schema.numberingSequence.voucherType, vTypeKey),
+              isNull(schema.numberingSequence.fiscalYearId),
+            ),
+          );
+        if (legacySeries) continue;
+      }
+
       await tx.insert(schema.numberingSequence).values({
         companyId,
+        fiscalYearId: fiscalYear.id,
         voucherType: vTypeKey,
         prefix: v.numberingPrefix,
         currentValue: v.numberingStart - 1,

@@ -8,8 +8,11 @@ import {
   integer,
   numeric,
   primaryKey,
+  foreignKey,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { company } from "./company";
+import { fiscalYear } from "./fiscal_year";
 
 export const accountGroup = pgTable("account_group", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -81,19 +84,33 @@ export const account = pgTable("account", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
-export const numberingSequence = pgTable("numbering_sequence", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  companyId: uuid("company_id")
-    .notNull()
-    .references(() => company.id, { onDelete: "cascade" }),
-  voucherType: text("voucher_type").notNull(),
-  prefix: text("prefix").notNull(),
-  currentValue: integer("current_value").notNull().default(0),
-  suffix: text("suffix"),
-  padding: integer("padding").notNull().default(5),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at").notNull().defaultNow(),
-});
+export const numberingSequence = pgTable(
+  "numbering_sequence",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    fiscalYearId: uuid("fiscal_year_id"),
+    voucherType: text("voucher_type").notNull(),
+    prefix: text("prefix").notNull(),
+    currentValue: integer("current_value").notNull().default(0),
+    suffix: text("suffix"),
+    padding: integer("padding").notNull().default(5),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => ({
+    companyTypeFiscalYearUnique: uniqueIndex(
+      "numbering_sequence_company_type_fiscal_year_unique",
+    ).on(table.companyId, table.voucherType, table.fiscalYearId),
+    companyFiscalYearForeignKey: foreignKey({
+      name: "numbering_sequence_company_fiscal_year_fkey",
+      columns: [table.companyId, table.fiscalYearId],
+      foreignColumns: [fiscalYear.companyId, fiscalYear.id],
+    }).onDelete("cascade"),
+  }),
+);
 
 export const periodLock = pgTable("period_lock", {
   id: uuid("id").primaryKey().defaultRandom(),

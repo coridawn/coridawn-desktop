@@ -36,7 +36,13 @@ describe("Voucher Entry & Kernel Accounting (P6)", () => {
     `;
     testCompanyId = c.id;
 
-    // 2. Create primary account group
+    // 2. Create the financial year used by voucher posting tests
+    await sql`
+      INSERT INTO fiscal_year (company_id, name, start_date, end_date)
+      VALUES (${testCompanyId}, 'FY 2026-27', '2026-04-01', '2027-03-31')
+    `;
+
+    // 3. Create primary account group
     const [grpAssets] = await sql`
       INSERT INTO account_group (company_id, name, nature, is_predefined)
       VALUES (${testCompanyId}, 'Current Assets', 'asset', true)
@@ -53,7 +59,7 @@ describe("Voucher Entry & Kernel Accounting (P6)", () => {
       RETURNING id
     `;
 
-    // 3. Create ledgers
+    // 4. Create ledgers
     const [cash] = await sql`
       INSERT INTO account (company_id, account_group_id, name, is_system, opening_balance, opening_balance_type)
       VALUES (${testCompanyId}, ${grpAssets.id}, 'Cash', true, '10000.00', 'Dr')
@@ -100,7 +106,7 @@ describe("Voucher Entry & Kernel Accounting (P6)", () => {
     `;
     supplierAccountId = supp.id;
 
-    // 4. Create Godown & Stock Item
+    // 5. Create Godown & Stock Item
     const [gd] = await sql`
       INSERT INTO godown (company_id, name)
       VALUES (${testCompanyId}, 'Main Warehouse')

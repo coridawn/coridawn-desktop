@@ -37,12 +37,18 @@ describe("P6 Gate: Golden Dataset Accounting Tie-Out", () => {
     `;
     companyId = c.id;
 
-    // 2. Seed standard company masters (groups, predefined ledgers, units, voucher types)
+    // 2. Seed the financial year used by all golden-dataset vouchers
+    await sql`
+      INSERT INTO fiscal_year (company_id, name, start_date, end_date)
+      VALUES (${companyId}, 'FY 2026-27', '2026-04-01', '2027-03-31')
+    `;
+
+    // 3. Seed standard company masters (groups, predefined ledgers, units, voucher types)
     await withTenantTx(sql, companyId, userId, async (tx) => {
       await seedCompanyMasters({ tx, companyId });
     });
 
-    // 3. Query seeded predefined ledgers
+    // 4. Query seeded predefined ledgers
     const [cashRow] =
       await sql`SELECT id FROM account WHERE company_id = ${companyId} AND name = 'Cash'`;
     cashId = cashRow.id;
