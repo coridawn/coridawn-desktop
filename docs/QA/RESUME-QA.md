@@ -109,10 +109,12 @@ to remaining report-family checks and period/filter behavior; a separate period 
 the custom empty state, switching to This month and This financial year, and persistence of the
 compare toggle in the URL. Sales register print invokes the browser print hook, hides Export in
 print media, and keeps the report heading visible. Purchase register print also retains the posted
-supplier row while hiding Export. Quarter selection, print for other report families, row-cap,
-and parsed export parity still need browser coverage. The ledger account selector displays the
-account name and the accounting/simple view toggle is browser-tested. The posted supplier bill
-appears at its exact open amount in Payables.
+supplier row while hiding Export; Trial balance print retains the total row and hides Export.
+Quarter selection, print for other report families, row-cap, and exports for other report
+families still need browser coverage. Sales and Purchase register CSV row parsing verifies the
+party, reference, and exact decimal amount. The ledger account selector displays the account
+name and the accounting/simple view toggle is browser-tested. The posted supplier bill appears
+at its exact open amount in Payables.
 
 **PHASE 3.8 IN PROGRESS — GST and statutory documents.** A signed-in browser test confirms a
 fresh company sees seeded GST rates as unverified placeholders, the page warns that nothing is
@@ -147,7 +149,8 @@ claims, and BLK-001 still blocks live IRP calls; keep both explicitly unresolved
   plus voucher print-view screenshot and browser test results.
 - `docs/QA/evidence/phase-3-7/` — sales register, receivables, cash-bank, trial-balance, and
   purchase register, payables, ledger drill-down, and empty-period browser screenshots plus
-  value-checked CSV and report-test results, including Sales and Purchase register print views.
+  value-checked Sales/Purchase register CSV and report-test results, including print views for
+  both registers and Trial balance.
 - `docs/QA/evidence/phase-3-8/` — unverified GST-rate/no-default and mock e-invoice lifecycle
   browser screenshots and results.
 

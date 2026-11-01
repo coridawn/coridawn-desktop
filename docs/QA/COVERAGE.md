@@ -194,13 +194,15 @@ official sources are verified.
 | Sales register print action invokes browser print and hides Export in print media  | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Purchase register shows posted supplier bill and exact amount                       | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Purchase register print action preserves the report and hides Export in print media | `e2e/qa/reports.spec.ts`            | BROWSER |
+| Trial balance print preserves totals and hides Export in print media                | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Stock summary shows on-hand quantity and value for posted stock movement           | `e2e/qa/items.spec.ts`              | BROWSER |
 | GST reports                                                                         | `e2e/qa/reports-registers.spec.ts` | UNIT    |
 | This-month/FY/custom-empty periods; compare toggle persists in URL                  | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Account selection and accounting-view filters on the ledger report                   | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Quarter selection                                                                      | `e2e/qa/reports-core.spec.ts`       | NOT RUN |
 | Sales register CSV row fields parsed and match party, reference, exact amount       | `e2e/qa/reports.spec.ts`            | BROWSER |
-| Print view; 500-row cap message                                                    | `e2e/qa/reports-core.spec.ts`       | NOT RUN |
+| Purchase register CSV row fields parsed and match supplier, reference, exact amount | `e2e/qa/reports.spec.ts`            | BROWSER |
+| 500-row cap message                                                                  | `e2e/qa/reports-core.spec.ts`       | NOT RUN |
 | TB sums to zero; A = L + C + P; P&L profit = BS profit                             | `e2e/qa/reports-crosscheck.spec.ts` | UNIT    |
 | Receivables = Σ customer balances = control account (and payables)                 | `e2e/qa/reports-crosscheck.spec.ts` | UNIT    |
 | Day book total = Σ posted entries; dashboard KPIs = report totals to the paisa     | `e2e/qa/reports-crosscheck.spec.ts` | UNIT    |

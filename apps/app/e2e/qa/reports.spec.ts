@@ -196,6 +196,35 @@ test("sales register and CSV export preserve posted invoice values", async ({
     await page.goto(
       `${appBaseUrl()}/reports/trial-balance?period=custom&from=2026-04-01&to=2027-03-31`,
     );
+    await page.evaluate(() => {
+      window.print = () => {
+        document.documentElement.dataset.qaPrintRequested = "true";
+      };
+    });
+    await page.getByRole("button", { name: "Export" }).click();
+    await page.getByRole("menuitem", { name: "Print or save as PDF" }).click();
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-qa-print-requested",
+      "true",
+    );
+    await page.emulateMedia({ media: "print" });
+    await expect(page.getByRole("button", { name: "Export" })).toBeHidden();
+    await expect(
+      page.getByRole("heading", { name: "Account balances check", level: 1 }),
+    ).toBeVisible();
+    await expect(page.getByRole("row").last()).toContainText("250.00");
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeSevenEvidenceDirectory(),
+        "trial-balance-print.png",
+      ),
+      fullPage: true,
+    });
+    await page.emulateMedia({ media: "screen" });
+
+    await page.goto(
+      `${appBaseUrl()}/reports/trial-balance?period=custom&from=2026-04-01&to=2027-03-31`,
+    );
     await page.getByRole("link", { name: partyName, exact: true }).click();
     await expect(page).toHaveURL(
       /\/reports\/ledger\?period=custom&from=2026-04-01&to=2027-03-31&account=/,
@@ -304,6 +333,29 @@ test("sales register and CSV export preserve posted invoice values", async ({
     const purchaseRow = page.getByRole("row").filter({ hasText: billNumber });
     await expect(purchaseRow).toContainText(supplierName);
     await expect(purchaseRow).toContainText("80.00");
+    await page.getByRole("button", { name: "Export" }).click();
+    const purchaseDownloadPromise = page.waitForEvent("download");
+    await page.getByRole("menuitem", { name: "Download CSV" }).click();
+    const purchaseDownload = await purchaseDownloadPromise;
+    expect(purchaseDownload.suggestedFilename()).toMatch(
+      /^purchase-register-.*\.csv$/,
+    );
+    const purchaseDownloadPath = await purchaseDownload.path();
+    if (!purchaseDownloadPath) {
+      throw new Error("The purchase register CSV was not saved.");
+    }
+    const purchaseCsv = await readFile(purchaseDownloadPath, "utf8");
+    const purchaseCsvRow = purchaseCsv
+      .split(/\r?\n/)
+      .find((line) => line.includes(billNumber));
+    if (!purchaseCsvRow) {
+      throw new Error("The supplier bill row was missing from CSV.");
+    }
+    const purchaseCsvCells = purchaseCsvRow.split(",");
+    expect(purchaseCsvCells[2]).toBe(supplierName);
+    expect(purchaseCsvCells[3]).toBe(billNumber);
+    expect(purchaseCsvCells[5]).toBe("80.00");
+
     await page.evaluate(() => {
       window.print = () => {
         document.documentElement.dataset.qaPrintRequested = "true";
