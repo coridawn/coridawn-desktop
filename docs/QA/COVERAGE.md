@@ -205,7 +205,7 @@ official sources are verified.
 | Current financial-quarter selection and comparison range                             | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Sales register CSV row fields parsed and match party, reference, exact amount       | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Purchase register CSV row fields parsed and match supplier, reference, exact amount | `e2e/qa/reports.spec.ts`            | BROWSER |
-| 500-row cap message                                                                  | `e2e/qa/reports-core.spec.ts`       | NOT RUN |
+| 500-row cap message                                                                  | `e2e/qa/reports.spec.ts`            | BROWSER |
 | TB sums to zero; A = L + C + P; P&L profit = BS profit                             | `e2e/qa/reports-crosscheck.spec.ts` | UNIT    |
 | Receivables = Σ customer balances = control account (and payables)                 | `e2e/qa/reports-crosscheck.spec.ts` | UNIT    |
 | Day book total = Σ posted entries; dashboard KPIs = report totals to the paisa     | `e2e/qa/reports-crosscheck.spec.ts` | UNIT    |

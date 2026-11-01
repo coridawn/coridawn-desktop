@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { sql } from "drizzle-orm";
 import { expect, test } from "@playwright/test";
 import { createSql, withTenantTx } from "@indisoftpro/db";
+import { createAndPostVoucher } from "@indisoftpro/kernel";
 import { createTransactionService } from "@indisoftpro/services/transactions";
 import {
   appBaseUrl,
@@ -14,7 +15,7 @@ import {
   signInAs,
 } from "../support/qa-session";
 
-test("sales register and CSV export preserve posted invoice values", async ({
+test("reports preserve posted values, exports, prints, and register cap", async ({
   page,
 }) => {
   assertQaDatabase();
@@ -88,8 +89,9 @@ test("sales register and CSV export preserve posted invoice values", async ({
     await page.evaluate(() => {
       window.print = () => {
         document.documentElement.dataset.qaPrintRequested = "true";
-      };
+      }
     });
+
     await page.getByRole("button", { name: "Export" }).click();
     await page.getByRole("menuitem", { name: "Print or save as PDF" }).click();
     await expect(page.locator("html")).toHaveAttribute(
@@ -467,6 +469,79 @@ test("sales register and CSV export preserve posted invoice values", async ({
         "payables.png",
       ),
       fullPage: true,
+    });
+
+    test.setTimeout(120_000);
+    const capPeriod = {
+      key: "custom" as const,
+      from: "2026-04-01",
+      to: "2027-03-31",
+    };
+    const capScope = {
+      companyId: company.companyId,
+      userId: session.userId,
+      period: capPeriod,
+    };
+    const capParty = await service.createParty(capScope, {
+      name: `QA cap customer ${randomUUID()}`,
+      partyType: "debtor",
+    });
+    const accounts = await service.listAccounts(capScope);
+    const sales = accounts.find((account) => account.name === "Sales Account");
+    if (!sales) {
+      throw new Error("The register-cap fixture has no Sales Account.");
+    }
+
+    await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      async (tx) => {
+        for (let index = 1; index <= 500; index += 1) {
+          await createAndPostVoucher(tx, {
+            companyId: company.companyId,
+            userId: session.userId,
+            voucherType: "sales",
+            date: "2026-04-15",
+            isInvoice: true,
+            partyName: capParty.name,
+            referenceNo: `CAP-${index}`,
+            lines: [
+              {
+                accountId: capParty.id,
+                debit: "1.00",
+                credit: "0.00",
+                ledgerName: capParty.name,
+                isParty: true,
+              },
+              {
+                accountId: sales.id,
+                debit: "0.00",
+                credit: "1.00",
+                ledgerName: sales.name,
+              },
+            ],
+          });
+        }
+      },
+    );
+
+    await page.goto(
+      `${appBaseUrl()}/reports/sales-register?period=custom&from=${capPeriod.from}&to=${capPeriod.to}`,
+    );
+    await expect(
+      page.getByRole("heading", { name: "Sales register", level: 1 }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Showing the first 500 of 501 documents.", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeSevenEvidenceDirectory(),
+        "sales-register-row-cap.png",
+      ),
     });
   } finally {
     await resetCompany(company.companyId);
