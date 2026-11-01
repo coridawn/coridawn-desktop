@@ -183,7 +183,8 @@ a local TallyPrime client.
   test verifies visible recovery guidance.
 - Synthetic valid Tally XML and CSV uploads both prefill the review step and create scoped
   import jobs. Proprietary `.900` files are rejected before upload; ZIPs now receive an explicit
-  unsupported-format response; unrelated XML is rejected without creating an import job.
+  unsupported-format response; unrelated XML is rejected without creating an import job. A
+  greater-than-50-MB XML fixture is rejected in the browser without making an upload request.
 - BUG-028 fixed the misleading ZIP support copy and added an explicit ZIP rejection. The browser
   regression checks all three rejection/acceptance paths.
 - Four onboarding browser tests pass; the run, targeted typecheck/lint, and both-app build are
@@ -191,6 +192,9 @@ a local TallyPrime client.
   reset was run.
 - Three file-import browser tests also pass; see
   [`onboarding-files-test.txt`](./evidence/phase-3-2/onboarding-files-test.txt).
-- Still not covered: oversize upload, custom-logo upload/sanitization edge cases, and simulated
-  bridge pairing.
-  A live TallyPrime path remains blocked without the local client.
+- Logo upload browser coverage verifies a 1x1 PNG is resized to 512x512 WebP, malicious SVG
+  and invalid image signatures are rejected, and an oversized PNG is rejected client-side
+  without an upload request. See
+  [`onboarding-logo-test.txt`](./evidence/phase-3-2/onboarding-logo-test.txt).
+- Still not covered: simulated bridge pairing. A live TallyPrime path remains blocked without
+  the local client.

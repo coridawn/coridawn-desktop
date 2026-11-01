@@ -3,7 +3,7 @@ Phase 3.2 — File-import browser paths
 Browser command:
 pnpm --filter @indisoftpro/accounts test:e2e -- src/__tests__/e2e/onboarding-files.spec.ts
 
-Browser result: 3 passed (16.2s), Chromium, three workers.
+Browser result: 3 passed (19.5s), Chromium, three workers.
 
 Assertions:
 - A synthetic Tally XML upload returns HTTP 200, prefills the Review step, and creates a
@@ -13,13 +13,16 @@ Assertions:
 - A proprietary `COMPANY.900` file is rejected client-side before an upload request.
 - ZIP archives return HTTP 422 with explicit extraction guidance.
 - Unrelated XML returns HTTP 422 and creates no import job.
+- An XML file larger than 50 MB is rejected client-side without an upload request. The
+  temporary fixture is removed after the assertion.
+- Rejected-file cases create no import jobs for the synthetic owner.
 
 Additional gates:
-- `pnpm exec node scripts/gate.mjs --only=build` — passed; both accounts and app builds.
+- `pnpm exec node scripts/gate.mjs --only=build` — passed; both accounts and app builds
+  (from the earlier Phase 3.2 build gate).
 - `pnpm --filter @indisoftpro/accounts typecheck` — passed.
-- ESLint on `apps/accounts/src/app/onboarding/steps/step-file-upload.tsx`,
-  `apps/accounts/src/app/api/onboarding/import/file/route.ts`, and
-  `apps/accounts/src/__tests__/e2e/onboarding-files.spec.ts` — passed.
+- ESLint on `apps/accounts/src/__tests__/e2e/onboarding-files.spec.ts` and
+  `apps/accounts/src/__tests__/e2e/onboarding-logo.spec.ts` — passed.
 - `git diff --check` — passed.
 
 The run logged the expected missing Google OAuth configuration warning. No QA database reset

@@ -1,0 +1,24 @@
+Phase 3.2 — Logo-upload browser validation
+
+Browser command:
+pnpm --filter @indisoftpro/accounts test:e2e -- src/__tests__/e2e/onboarding-logo.spec.ts
+
+Browser result: 1 passed (13.9s), Chromium, one worker.
+
+Assertions:
+- A synthetic 1x1 PNG is accepted, converted to 512x512 WebP, and shown as the selected
+  company logo.
+- A malicious SVG is rejected with a visible safety error.
+- A PNG with invalid image-signature bytes is rejected with an unsupported-format response.
+- A PNG larger than 1 MB is rejected client-side without an upload request.
+
+Additional gates:
+- `pnpm --filter @indisoftpro/accounts typecheck` — passed.
+- ESLint on `apps/accounts/src/__tests__/e2e/onboarding-files.spec.ts` and
+  `apps/accounts/src/__tests__/e2e/onboarding-logo.spec.ts` — passed.
+- `git diff --check` — passed.
+
+The run logged the expected missing Google OAuth configuration warning. No QA database reset
+was run.
+
+Screenshot: `logo-upload-validation.png`.

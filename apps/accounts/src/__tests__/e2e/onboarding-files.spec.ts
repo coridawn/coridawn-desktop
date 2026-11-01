@@ -1,3 +1,4 @@
+import { rm, writeFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { eq } from "drizzle-orm";
 import { createDb, schema } from "@indisoftpro/db";
@@ -36,7 +37,7 @@ async function openFileImportStep(page: Page) {
 
 async function chooseFile(
   page: Page,
-  file: { name: string; mimeType: string; buffer: Buffer },
+  file: { name: string; mimeType: string; buffer: Buffer } | string,
 ): Promise<void> {
   const fileChooserPromise = page.waitForEvent("filechooser");
   await page.getByText("Drop your file here, or browse").click();
@@ -154,7 +155,7 @@ test.describe("R3 Onboarding file import E2E", () => {
 
   test("proprietary folders and ZIP or unsupported files are rejected with guidance", async ({
     page,
-  }) => {
+  }, testInfo) => {
     assertQaDatabase();
     const owner = await openFileImportStep(page);
     const uploadRequests: string[] = [];
@@ -203,6 +204,22 @@ test.describe("R3 Onboarding file import E2E", () => {
     expect(unsupportedResponse.status()).toBe(422);
     await expect(page.getByText(/Unsupported file format/i)).toBeVisible();
     expect(uploadRequests).toHaveLength(2);
+
+    const oversizedFilePath = testInfo.outputPath("oversized-import.xml");
+    await writeFile(
+      oversizedFilePath,
+      Buffer.alloc(50 * 1024 * 1024 + 1),
+    );
+    try {
+      await chooseFile(page, oversizedFilePath);
+      await expect(
+        page.getByText("File exceeds the maximum size limit of 50 MB."),
+      ).toBeVisible();
+      expect(uploadRequests).toHaveLength(2);
+    } finally {
+      await rm(oversizedFilePath, { force: true });
+    }
+
     page.off("request", recordUploadRequest);
 
     const jobs = await createDb()

@@ -43,25 +43,24 @@ actions.
 
 ## 3.2 Onboarding
 
-| Feature                                                           | Browser test                                              | Existing automated equivalent | Status                      |
-| ----------------------------------------------------------------- | --------------------------------------------------------- | ----------------------------- | --------------------------- |
-| Start fresh → dashboard with real empty state                     | `apps/accounts/src/__tests__/e2e/onboarding.spec.ts`       | `onboarding-r3.test.ts`       | `evidence/phase-3-2/fresh-start-dashboard.png`; `evidence/phase-3-2/onboarding-test.txt` | BROWSER |
-| Tally XML upload, valid                                           | `apps/accounts/src/__tests__/e2e/onboarding-files.spec.ts` | `onboarding-r3.test.ts`       | `evidence/phase-3-2/tally-xml-import.png`; `evidence/phase-3-2/onboarding-files-test.txt` | BROWSER |
-| CSV template upload                                               | `apps/accounts/src/__tests__/e2e/onboarding-files.spec.ts` | `onboarding-r3.test.ts`       | `evidence/phase-3-2/csv-import.png`; `evidence/phase-3-2/onboarding-files-test.txt` | BROWSER |
-| Proprietary folder/zip rejected                                   | `apps/accounts/src/__tests__/e2e/onboarding-files.spec.ts` | `onboarding-r3.test.ts`       | `evidence/phase-3-2/unsupported-files.png`; `evidence/phase-3-2/onboarding-files-test.txt` | BROWSER |
-| Oversize import file                                              | —                                                         | —                             | NOT RUN                     |
-| Unsupported file content rejected                                 | `apps/accounts/src/__tests__/e2e/onboarding-files.spec.ts` | —                             | `evidence/phase-3-2/unsupported-files.png`; `evidence/phase-3-2/onboarding-files-test.txt` | BROWSER |
-| Malicious SVG logo, 1x1 PNG, huge PNG                             | —                                                         | sanitisation tests            | UNIT                        |
-| GSTIN good / bad checksum / state mismatch / empty                | `apps/accounts/src/__tests__/e2e/onboarding.spec.ts`       | `gstin.test.ts`               | `evidence/phase-3-2/gstin-validation.png`; `evidence/phase-3-2/onboarding-test.txt` | BROWSER |
-| Every business type, FY start, books-begin date                   | `apps/accounts/src/__tests__/e2e/onboarding.spec.ts`       | —                             | `evidence/phase-3-2/onboarding-test.txt` | BROWSER |
-| Identicon regenerate                                               | `apps/accounts/src/__tests__/e2e/onboarding.spec.ts`       | identicon tests               | `evidence/phase-3-2/onboarding-test.txt` | BROWSER |
-| Custom logo upload and image edge cases                            | —                                                         | sanitisation tests            | UNIT                        |
-| Draft persistence on reload                                       | `apps/accounts/src/__tests__/e2e/onboarding.spec.ts`       | —                             | `evidence/phase-3-2/draft-reload.png`; `evidence/phase-3-2/onboarding-test.txt` | BROWSER |
-| Duplicate-submit safety                                           | `apps/accounts/src/__tests__/e2e/onboarding.spec.ts`       | —                             | `evidence/phase-3-2/onboarding-test.txt` | BROWSER |
-| Plan/company limit billing destination                             | `apps/accounts/src/__tests__/e2e/redirect-matrix.spec.ts`  | —                             | `evidence/phase-1/`         | BROWSER |
-| Get-started checklist from REAL state                             | `apps/accounts/src/__tests__/e2e/onboarding.spec.ts`       | `dashboard-summary.test.ts`   | `evidence/phase-3-2/fresh-start-dashboard.png` | BROWSER |
-| No-company onboarding entry                                      | `apps/accounts/src/__tests__/e2e/redirect-matrix.spec.ts` | —                             | `evidence/phase-1/`         | BROWSER |
-| Tally bridge pairing contract (simulated client)                  | —                                                         | —                             | NOT RUN; live path BLOCKED BLK-020 |
+| Feature | Browser test | Existing automated equivalent | Evidence | Status |
+| --- | --- | --- | --- | --- |
+| Start fresh → dashboard with real empty state | `apps/accounts/src/__tests__/e2e/onboarding.spec.ts` | `onboarding-r3.test.ts` | `evidence/phase-3-2/fresh-start-dashboard.png`; `evidence/phase-3-2/onboarding-test.txt` | BROWSER |
+| Tally XML upload, valid | `apps/accounts/src/__tests__/e2e/onboarding-files.spec.ts` | `onboarding-r3.test.ts` | `evidence/phase-3-2/tally-xml-import.png`; `evidence/phase-3-2/onboarding-files-test.txt` | BROWSER |
+| CSV template upload | `apps/accounts/src/__tests__/e2e/onboarding-files.spec.ts` | `onboarding-r3.test.ts` | `evidence/phase-3-2/csv-import.png`; `evidence/phase-3-2/onboarding-files-test.txt` | BROWSER |
+| Proprietary folder/ZIP rejected | `apps/accounts/src/__tests__/e2e/onboarding-files.spec.ts` | `onboarding-r3.test.ts` | `evidence/phase-3-2/unsupported-files.png`; `evidence/phase-3-2/onboarding-files-test.txt` | BROWSER |
+| Oversize import file rejected before upload | `apps/accounts/src/__tests__/e2e/onboarding-files.spec.ts` | — | `evidence/phase-3-2/unsupported-files.png`; `evidence/phase-3-2/onboarding-files-test.txt` | BROWSER |
+| Unsupported file content rejected | `apps/accounts/src/__tests__/e2e/onboarding-files.spec.ts` | — | `evidence/phase-3-2/unsupported-files.png`; `evidence/phase-3-2/onboarding-files-test.txt` | BROWSER |
+| Logo upload: malicious SVG, invalid signature, 1x1 PNG, oversized PNG | `apps/accounts/src/__tests__/e2e/onboarding-logo.spec.ts` | sanitisation tests | `evidence/phase-3-2/logo-upload-validation.png`; `evidence/phase-3-2/onboarding-logo-test.txt` | BROWSER |
+| GSTIN good / bad checksum / state mismatch / empty | `apps/accounts/src/__tests__/e2e/onboarding.spec.ts` | `gstin.test.ts` | `evidence/phase-3-2/gstin-validation.png`; `evidence/phase-3-2/onboarding-test.txt` | BROWSER |
+| Every business type, FY start, books-begin date | `apps/accounts/src/__tests__/e2e/onboarding.spec.ts` | — | `evidence/phase-3-2/onboarding-test.txt` | BROWSER |
+| Identicon regenerate | `apps/accounts/src/__tests__/e2e/onboarding.spec.ts` | identicon tests | `evidence/phase-3-2/onboarding-test.txt` | BROWSER |
+| Draft persistence on reload | `apps/accounts/src/__tests__/e2e/onboarding.spec.ts` | — | `evidence/phase-3-2/draft-reload.png`; `evidence/phase-3-2/onboarding-test.txt` | BROWSER |
+| Duplicate-submit safety | `apps/accounts/src/__tests__/e2e/onboarding.spec.ts` | — | `evidence/phase-3-2/onboarding-test.txt` | BROWSER |
+| Plan/company limit billing destination | `apps/accounts/src/__tests__/e2e/redirect-matrix.spec.ts` | — | `evidence/phase-1/` | BROWSER |
+| Get-started checklist from REAL state | `apps/accounts/src/__tests__/e2e/onboarding.spec.ts` | `dashboard-summary.test.ts` | `evidence/phase-3-2/fresh-start-dashboard.png` | BROWSER |
+| No-company onboarding entry | `apps/accounts/src/__tests__/e2e/redirect-matrix.spec.ts` | — | `evidence/phase-1/` | BROWSER |
+| Tally bridge pairing contract (simulated client) | — | — | NOT RUN; live path BLOCKED BLK-020 | NOT RUN |
 
 ## 3.3 Masters
 
