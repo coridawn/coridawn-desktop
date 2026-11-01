@@ -272,7 +272,7 @@ official sources are verified.
 | Dead-letter and retry UI                                                                                                | `e2e/qa/jobs.spec.ts`      | BROWSER (1/1)          |
 | Reminder wording approval once; nothing sent without approval; "not configured"                                         | `e2e/qa/reminders.spec.ts` | UNIT / BLOCKED BLK-002 |
 | Email against a local SMTP/Resend stub; WhatsApp = share link                                                           | `e2e/qa/reminders.spec.ts` | NOT RUN                |
-| Notification centre unread counts; Activity filters; checklist from real state                                          | `e2e/qa/notices.spec.ts`   | NOT RUN                |
+| Notification centre unread counts; Activity filters; checklist from real state                                          | `e2e/qa/notices.spec.ts`   | BROWSER (1/1)          |
 
 ## 3.11 Banking
 
