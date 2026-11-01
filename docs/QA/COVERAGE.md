@@ -188,7 +188,8 @@ official sources are verified.
 | Ledger account drill-down                                                          | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Receivables and bill-wise open amount match posted sale                             | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Cash and bank book shows receipt movement                                          | `e2e/qa/reports.spec.ts`            | BROWSER |
-| Payables (ageing + bill-wise)                                                      | `e2e/qa/reports-money.spec.ts`      | UNIT    |
+| Payables bill-wise open amount matches posted supplier purchase                    | `e2e/qa/reports.spec.ts`            | BROWSER |
+| Payables ageing and control-account reconciliation                                 | `e2e/qa/reports-money.spec.ts`      | UNIT    |
 | Sales register shows posted invoice; CSV export preserves invoice and exact amount | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Purchase register shows posted supplier bill and exact amount                       | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Stock summary shows on-hand quantity and value for posted stock movement           | `e2e/qa/items.spec.ts`              | BROWSER |

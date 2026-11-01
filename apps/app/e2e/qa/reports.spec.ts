@@ -273,6 +273,22 @@ test("sales register and CSV export preserve posted invoice values", async ({
       ),
       fullPage: true,
     });
+
+    await page.goto(
+      `${appBaseUrl()}/reports/payables?period=custom&from=2026-04-01&to=2027-03-31`,
+    );
+    const outstandingPayable = page
+      .getByRole("row")
+      .filter({ hasText: billNumber });
+    await expect(outstandingPayable).toContainText(supplierName);
+    await expect(outstandingPayable).toContainText("80.00");
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeSevenEvidenceDirectory(),
+        "payables.png",
+      ),
+      fullPage: true,
+    });
   } finally {
     await resetCompany(company.companyId);
   }
