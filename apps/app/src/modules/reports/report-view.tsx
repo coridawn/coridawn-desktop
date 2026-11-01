@@ -378,7 +378,11 @@ export function ReportView({
   return (
     <main className="flex flex-col gap-4 p-6 print:max-w-none print:p-0">
       <SceneHeader
-        actions={<ExportMenu model={model} />}
+        actions={
+          <div className="print:hidden">
+            <ExportMenu model={model} />
+          </div>
+        }
         description={range}
         icon={
           <BarChart3Icon aria-hidden="true" className="size-5 text-chart-1" />

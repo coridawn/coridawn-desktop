@@ -1,0 +1,15 @@
+Command (from `apps/app`):
+`D:\.shim\node.exe node_modules\@playwright\test\cli.js test --grep "sales register"`
+
+Result:
+1 passed (1.2m)
+
+The browser test confirmed the Sales register's Export menu action invokes `window.print`, the
+Export control is hidden in print media, and the report heading remains visible.
+Screenshot: `sales-register-print.png`
+
+Additional gates:
+- App production build: passed.
+- ESLint on `e2e/qa/reports.spec.ts` and `src/modules/reports/report-view.tsx`: passed.
+- App TypeScript no-emit check: passed.
+- `git diff --check`: passed; line-ending warnings were reported on unrelated dirty files.

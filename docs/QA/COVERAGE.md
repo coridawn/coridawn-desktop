@@ -191,6 +191,7 @@ official sources are verified.
 | Payables bill-wise open amount matches posted supplier purchase                    | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Payables ageing and control-account reconciliation                                 | `e2e/qa/reports-money.spec.ts`      | UNIT    |
 | Sales register shows posted invoice; CSV export preserves invoice and exact amount | `e2e/qa/reports.spec.ts`            | BROWSER |
+| Sales register print action invokes browser print and hides Export in print media  | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Purchase register shows posted supplier bill and exact amount                       | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Stock summary shows on-hand quantity and value for posted stock movement           | `e2e/qa/items.spec.ts`              | BROWSER |
 | GST reports                                                                         | `e2e/qa/reports-registers.spec.ts` | UNIT    |
