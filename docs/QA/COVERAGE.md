@@ -73,7 +73,7 @@ actions.
 | Voucher types, compound unit, initial numbering rows and FY seed | `e2e/qa/masters.spec.ts` | BROWSER |
 | Numbering series continue safely and restart per financial year | `e2e/qa/masters.spec.ts` | BROWSER |
 | Create/list fiscal years; overlapping periods rejected          | `e2e/qa/masters.spec.ts` | BROWSER |
-| Fiscal-year close/reopen workflow                                | `e2e/qa/masters.spec.ts` | NOT RUN |
+| Close/reopen financial year; closed year blocks posting          | `e2e/qa/masters.spec.ts` | BROWSER |
 | Period lock blocks draft edits and posting                       | `e2e/qa/masters.spec.ts` | BROWSER |
 
 The Phase 3.3 browser test proves the fresh-company seed has 28 predefined groups, the two
@@ -87,8 +87,11 @@ previously saved draft, and per-year numbering continues existing legacy history
 restarting for the next year. Evidence is in `evidence/phase-3-3/masters-test.txt`,
 `evidence/phase-3-3/period-lock-edit-blocked.png`, and
 `evidence/phase-3-3/numbering-by-fiscal-year.png`. Financial-year settings create a
-non-overlapping year and reject overlapping date ranges. Account merge, opening balances,
-and fiscal-year close/reopen remain incomplete.
+non-overlapping year and reject overlapping date ranges. The close/reopen browser flow
+audits both status changes, blocks posting while closed without consuming a number, and
+allows posting after reopening. Closing is a posting lock only; no closing entries or
+balance carry-forward are generated. See `evidence/phase-3-3/fiscal-year-close-reopen.png`.
+Account merge and opening-balance reconciliation remain incomplete.
 
 ## 3.4 Parties
 

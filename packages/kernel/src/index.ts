@@ -215,6 +215,24 @@ export async function previewVoucherLedgerEffects(
     }
   }
 
+  const fiscalYears = await tx
+    .select({
+      name: schema.fiscalYear.name,
+      isClosed: schema.fiscalYear.isClosed,
+    })
+    .from(schema.fiscalYear)
+    .where(
+      and(
+        eq(schema.fiscalYear.companyId, parsed.companyId),
+        lte(schema.fiscalYear.startDate, parsed.date),
+        gte(schema.fiscalYear.endDate, parsed.date),
+      ),
+    )
+    .limit(2);
+  if (fiscalYears.length === 1 && fiscalYears[0]!.isClosed) {
+    warnings.push(`Financial year ${fiscalYears[0]!.name} is closed`);
+  }
+
   const ledgerEffects: LedgerEffect[] = [];
 
   for (const line of parsed.lines) {
@@ -478,6 +496,27 @@ async function assertNotPeriodLocked(tx: any, companyId: string, date: string) {
         `Transaction date ${date} falls within locked period up to ${lock.lockedUptoDate}`,
       );
     }
+  }
+
+  const fiscalYears = await tx
+    .select({
+      name: schema.fiscalYear.name,
+      isClosed: schema.fiscalYear.isClosed,
+    })
+    .from(schema.fiscalYear)
+    .where(
+      and(
+        eq(schema.fiscalYear.companyId, companyId),
+        lte(schema.fiscalYear.startDate, date),
+        gte(schema.fiscalYear.endDate, date),
+      ),
+    )
+    .limit(2);
+  if (fiscalYears.length > 1) {
+    throw new Error(`Transaction date ${date} falls within overlapping financial years`);
+  }
+  if (fiscalYears[0]?.isClosed) {
+    throw new Error(`Financial year ${fiscalYears[0].name} is closed`);
   }
 }
 

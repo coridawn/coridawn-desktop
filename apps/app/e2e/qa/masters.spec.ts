@@ -503,6 +503,167 @@ test("books settings create non-overlapping financial years", async ({
   }
 });
 
+test("closing and reopening a financial year controls posting", async ({
+  page,
+}) => {
+  assertQaDatabase();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const session = await signInAs(page.context(), { role: "owner" });
+  const company = await createCompany(page.context().request, {
+    legalName: `QA FY Close ${randomUUID()}`,
+  });
+
+  try {
+    const accounts = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{ id: string }>(sql`
+          SELECT id FROM account
+          WHERE company_id = ${company.companyId}::uuid AND is_system
+          ORDER BY name
+          LIMIT 2
+        `),
+    );
+    const debitAccount = accounts[0];
+    const creditAccount = accounts[1];
+    if (!debitAccount || !creditAccount) {
+      throw new Error("The fresh company does not have two system accounts.");
+    }
+
+    const draft = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        createDraftVoucher(tx, {
+          companyId: company.companyId,
+          userId: session.userId,
+          voucherType: "journal",
+          date: "2026-05-01",
+          narration: "QA closed financial year",
+          lines: [
+            { accountId: debitAccount.id, debit: "1.00", credit: "0.00" },
+            { accountId: creditAccount.id, debit: "0.00", credit: "1.00" },
+          ],
+        }),
+    );
+
+    await page.goto(`${appBaseUrl()}/settings/books`);
+    const yearRow = page.getByRole("row", { name: /FY 2026-27/ });
+    await yearRow.getByRole("button", { name: "Close FY 2026-27" }).click();
+    await expect(
+      page.getByText(
+        "FY 2026-27 will be locked against new drafts, edits, and posting. No closing entries or balance carry-forward will be generated.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Close financial year" }).click();
+    await expect(yearRow).toContainText("Closed");
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeThreeEvidenceDirectory(),
+        "fiscal-year-close-reopen.png",
+      ),
+      fullPage: true,
+    });
+
+    const closedYear = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{ is_closed: boolean; audit_rows: string }>(sql`
+          SELECT fy.is_closed,
+            (SELECT COUNT(*)::text FROM audit_log al
+             WHERE al.company_id = fy.company_id
+               AND al.entity_type = 'fiscal_year'
+               AND al.entity_id = fy.id::text
+               AND al.action = 'update') AS audit_rows
+          FROM fiscal_year fy
+          WHERE fy.company_id = ${company.companyId}::uuid
+            AND fy.name = 'FY 2026-27'
+        `),
+    );
+    expect(closedYear[0]).toEqual({ is_closed: true, audit_rows: "1" });
+
+    await page.goto(`${appBaseUrl()}/vouchers/${draft.voucher.id}`);
+    await page.getByRole("button", { name: "Preview & Post (Alt+A)" }).click();
+    await page.getByRole("button", { name: "Post to Books" }).click();
+    await expect(
+      page.getByText("Financial year FY 2026-27 is closed", { exact: true }),
+    ).toBeVisible();
+
+    const blockedState = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{ status: string; current_value: number }>(sql`
+          SELECT v.status, ns.current_value
+          FROM voucher v
+          JOIN fiscal_year fy
+            ON fy.company_id = v.company_id
+            AND v.date BETWEEN fy.start_date AND fy.end_date
+          JOIN numbering_sequence ns
+            ON ns.company_id = v.company_id
+            AND ns.voucher_type = v.voucher_type
+            AND ns.fiscal_year_id = fy.id
+          WHERE v.company_id = ${company.companyId}::uuid
+            AND v.id = ${draft.voucher.id}::uuid
+        `),
+    );
+    expect(blockedState[0]).toEqual({ status: "draft", current_value: 0 });
+
+    await page.goto(`${appBaseUrl()}/settings/books`);
+    const closedRow = page.getByRole("row", { name: /FY 2026-27/ });
+    await closedRow.getByRole("button", { name: "Reopen FY 2026-27" }).click();
+    await page.getByRole("button", { name: "Reopen financial year" }).click();
+    await expect(closedRow).toContainText("Open");
+
+    const reopenedPost = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) => postVoucher(tx, company.companyId, session.userId, draft.voucher.id),
+    );
+    expect(reopenedPost.status).toBe("posted");
+    const postedState = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{
+          status: string;
+          is_closed: boolean;
+          audit_rows: string;
+        }>(sql`
+          SELECT v.status, fy.is_closed,
+            (SELECT COUNT(*)::text FROM audit_log al
+             WHERE al.company_id = v.company_id
+               AND al.entity_type = 'fiscal_year'
+               AND al.entity_id = fy.id::text
+               AND al.action = 'update') AS audit_rows
+          FROM voucher v
+          JOIN fiscal_year fy
+            ON fy.company_id = v.company_id
+            AND v.date BETWEEN fy.start_date AND fy.end_date
+          WHERE v.company_id = ${company.companyId}::uuid
+            AND v.id = ${draft.voucher.id}::uuid
+        `),
+    );
+    expect(postedState[0]).toEqual({
+      status: "posted",
+      is_closed: false,
+      audit_rows: "2",
+    });
+  } finally {
+    await resetCompany(company.companyId);
+  }
+});
+
 test("period locks block draft edits and posting", async ({ page }) => {
   assertQaDatabase();
   await page.setViewportSize({ width: 1440, height: 900 });

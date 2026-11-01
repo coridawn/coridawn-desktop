@@ -32,15 +32,19 @@ Verification:
 - Financial-year settings regression: the browser creates a user-entered date range, asserts
   persisted values, and verifies an overlapping range is rejected without adding a row.
   Screenshot: `fiscal-year-settings.png`.
+- Financial-year close/reopen regression: the owner closes a year, verifies audit/status rows,
+  and confirms posting is blocked without changing the draft or sequence. Reopening permits
+  the kernel post. Closing does not create closing entries or carry balances forward.
+  Screenshot: `fiscal-year-close-reopen.png`.
 - Final Phase 3.3 masters run: `pnpm --filter @indisoftpro/app exec playwright test
-  e2e/qa/masters.spec.ts` — 4 passed (33.1s). Better Auth emitted existing cookie-cache
+  e2e/qa/masters.spec.ts` — 5 passed (36.0s). Better Auth emitted existing cookie-cache
   schema warnings; all assertions passed.
 - Kernel regressions: `pnpm --filter @indisoftpro/kernel exec vitest run
-  src/__tests__/voucher-entry.test.ts src/__tests__/golden-dataset.test.ts` — 10 passed (8.11s).
+  src/__tests__/voucher-entry.test.ts src/__tests__/golden-dataset.test.ts` — 10 passed (8.72s).
 - Gates: targeted ESLint passed; `pnpm --filter @indisoftpro/app typecheck` passed;
-  `pnpm --filter @indisoftpro/db typecheck` and kernel typecheck passed; app and accounts
-  production builds passed. `pnpm qa:doctor` passed with 16/16 Drizzle migrations, 9/9 lane
-  migrations, FORCE RLS on all 55 company tables, Chromium, and required ports.
+  kernel typecheck passed; the app production build passed. `pnpm qa:doctor` passed with
+  16/16 Drizzle migrations, 9/9 lane migrations, FORCE RLS on all 55 company tables,
+  Chromium, and required ports.
 - Fix: the voucher editor now stops if saving the edited draft fails, instead of attempting
   to post the stale saved version.
 - Gap recorded: numbering rows are not associated with a fiscal year; see BUG-030.

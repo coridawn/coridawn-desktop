@@ -136,6 +136,82 @@ export async function createFiscalYearAction(input: {
   });
 }
 
+export async function setFiscalYearClosedAction(input: {
+  id: string;
+  isClosed: boolean;
+}): Promise<GateResult<FiscalYearRow>> {
+  const gate = await writeGate();
+  if (!gate.ok) return gate;
+  if (gate.tenant.role !== "owner" && gate.tenant.role !== "admin") {
+    return {
+      ok: false,
+      error: "Only owners and accountants can manage financial years.",
+      code: "ROLE_FORBIDDEN",
+    };
+  }
+
+  return attempt(gate, "update financial-year status", async (scope, tenant) => {
+    if (
+      typeof input?.id !== "string" ||
+      typeof input?.isClosed !== "boolean"
+    ) {
+      throw new Error("Choose a financial year and status.");
+    }
+
+    return withTenantTx(dbSql, scope.companyId, scope.userId, async (tx) => {
+      const [before] = await tx
+        .select({
+          id: schema.fiscalYear.id,
+          name: schema.fiscalYear.name,
+          startDate: schema.fiscalYear.startDate,
+          endDate: schema.fiscalYear.endDate,
+          isClosed: schema.fiscalYear.isClosed,
+        })
+        .from(schema.fiscalYear)
+        .where(
+          and(
+            eq(schema.fiscalYear.id, input.id),
+            eq(schema.fiscalYear.companyId, scope.companyId),
+          ),
+        )
+        .for("update");
+      if (!before) throw new Error("Financial year not found.");
+      if (before.isClosed === input.isClosed) return before;
+
+      const [after] = await tx
+        .update(schema.fiscalYear)
+        .set({ isClosed: input.isClosed, updatedAt: new Date() })
+        .where(
+          and(
+            eq(schema.fiscalYear.id, input.id),
+            eq(schema.fiscalYear.companyId, scope.companyId),
+          ),
+        )
+        .returning({
+          id: schema.fiscalYear.id,
+          name: schema.fiscalYear.name,
+          startDate: schema.fiscalYear.startDate,
+          endDate: schema.fiscalYear.endDate,
+          isClosed: schema.fiscalYear.isClosed,
+        });
+      if (!after) throw new Error("Financial-year status could not be updated.");
+
+      await tx.insert(schema.auditLog).values({
+        companyId: scope.companyId,
+        userId: tenant.userId,
+        action: "update",
+        entityType: "fiscal_year",
+        entityId: after.id,
+        changes: {
+          before: { isClosed: before.isClosed },
+          after: { isClosed: after.isClosed },
+        },
+      });
+      return after;
+    });
+  });
+}
+
 function isIsoDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(`${value}T00:00:00.000Z`);

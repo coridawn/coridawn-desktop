@@ -2,6 +2,14 @@
 
 import { useState, useTransition } from "react";
 import { Button } from "@indisoftpro/ui/components/ui/button";
+import {
+  Dialog,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogPopup,
+  DialogTitle,
+} from "@indisoftpro/ui/components/ui/dialog";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
@@ -15,8 +23,15 @@ import {
 import type { GateResult } from "@/lib/tenant-gate";
 import {
   createFiscalYearAction,
+  setFiscalYearClosedAction,
   type FiscalYearSettingsData,
 } from "@/app/(shell)/settings/[[...section]]/actions";
+
+type YearStatusChange = {
+  id: string;
+  name: string;
+  isClosed: boolean;
+};
 
 export function FiscalYearSettings({
   initial,
@@ -26,6 +41,9 @@ export function FiscalYearSettings({
   const [pending, startTransition] = useTransition();
   const [years, setYears] = useState(initial.ok ? initial.data.years : []);
   const canManage = initial.ok && initial.data.canManage;
+  const [statusChange, setStatusChange] = useState<YearStatusChange | null>(
+    null,
+  );
   const [form, setForm] = useState({
     name: "",
     startDate: "",
@@ -47,6 +65,27 @@ export function FiscalYearSettings({
         ),
       );
       setForm({ name: "", startDate: "", endDate: "" });
+    });
+  }
+
+  function updateYearStatus() {
+    if (!statusChange) return;
+    setError(null);
+    startTransition(async () => {
+      const result = await setFiscalYearClosedAction({
+        id: statusChange.id,
+        isClosed: !statusChange.isClosed,
+      });
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setYears((current) =>
+        current.map((year) =>
+          year.id === result.data.id ? result.data : year,
+        ),
+      );
+      setStatusChange(null);
     });
   }
 
@@ -81,6 +120,7 @@ export function FiscalYearSettings({
                   <TableHead>Start date</TableHead>
                   <TableHead>End date</TableHead>
                   <TableHead>Status</TableHead>
+                  {canManage && <TableHead className="text-end">Actions</TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -92,6 +132,19 @@ export function FiscalYearSettings({
                     </TableCell>
                     <TableCell className="font-mono">{year.endDate}</TableCell>
                     <TableCell>{year.isClosed ? "Closed" : "Open"}</TableCell>
+                    {canManage && (
+                      <TableCell className="text-end">
+                        <Button
+                          aria-label={`${year.isClosed ? "Reopen" : "Close"} ${year.name}`}
+                          disabled={pending}
+                          onClick={() => setStatusChange(year)}
+                          size="sm"
+                          variant={year.isClosed ? "outline" : "ghost"}
+                        >
+                          {year.isClosed ? "Reopen" : "Close"}
+                        </Button>
+                      </TableCell>
+                    )}
                   </TableRow>
                 ))}
               </TableBody>
@@ -167,6 +220,52 @@ export function FiscalYearSettings({
           </div>
         </section>
       )}
+
+      <Dialog
+        open={Boolean(statusChange)}
+        onOpenChange={(open) => {
+          if (!open) setStatusChange(null);
+        }}
+      >
+        <DialogPopup className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>
+              {statusChange
+                ? `${statusChange.isClosed ? "Reopen" : "Close"} financial year?`
+                : "Update financial year"}
+            </DialogTitle>
+            <DialogDescription>
+              {statusChange
+                ? statusChange.isClosed
+                  ? `${statusChange.name} will accept transactions again.`
+                  : `${statusChange.name} will be locked against new drafts, edits, and posting. No closing entries or balance carry-forward will be generated.`
+                : ""}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              disabled={pending}
+              onClick={() => setStatusChange(null)}
+              size="sm"
+              variant="outline"
+            >
+              Cancel
+            </Button>
+            <Button
+              disabled={pending}
+              onClick={updateYearStatus}
+              size="sm"
+              variant={statusChange?.isClosed ? "default" : "destructive"}
+            >
+              {pending
+                ? "Saving…"
+                : statusChange?.isClosed
+                  ? "Reopen financial year"
+                  : "Close financial year"}
+            </Button>
+          </DialogFooter>
+        </DialogPopup>
+      </Dialog>
     </div>
   );
 }

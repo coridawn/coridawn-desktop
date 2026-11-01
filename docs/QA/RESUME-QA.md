@@ -38,13 +38,17 @@ create/edit/delete, audit rows, and deletion denial for an account referenced by
 kernel-created entry. Per-year numbering continues legacy history and restarts in the next
 financial year; a locked-date edit cannot post the previously saved draft.
 Books settings can create/list non-overlapping financial years and reject overlap.
+Closing/reopening a year is audited and blocks posting while closed; it does not generate
+closing entries or carry balances forward.
 The prompt's former 29-group count conflicted with CAS-003 and was corrected to TallyPrime's
 documented 28 groups. See [`masters-test.txt`](./evidence/phase-3-3/masters-test.txt),
 BUG-029, BUG-030, and BUG-031.
 
-**NEXT: continue Phase 3.3.** Remaining coverage includes account merge/balance preservation,
-opening-balance difference handling, and fiscal-year close/reopen. Do not mark the phase
-complete until those behaviors and their database assertions are covered.
+**NEXT: continue Phase 3.3.** Remaining coverage includes account merge/balance preservation
+and opening-balance difference handling, including intentional suspense treatment. The
+financial-year workflow currently provides an audited posting lock only; closing entries
+and balance carry-forward remain unimplemented and must not be inferred. Do not mark the
+phase complete until the remaining behaviors and their database assertions are covered.
 
 ### Open S0/S1
 
@@ -62,7 +66,7 @@ complete until those behaviors and their database assertions are covered.
 - `docs/QA/evidence/baseline/` — 70 route screenshots, crawl JSON, and full Phase 2 gate output.
 - `docs/QA/evidence/phase-3-1/` — auth/session tests and cross-tenant access screenshots.
 - `docs/QA/evidence/phase-3-3/` — chart seed, account-master, period-lock, and per-FY numbering
-  browser evidence, plus financial-year settings coverage.
+  browser evidence, plus financial-year settings and close/reopen coverage.
 
 ## Log
 
@@ -262,6 +266,18 @@ complete until those behaviors and their database assertions are covered.
 - Overlapping ranges and invalid/reversed dates are rejected server-side; successful creation
   is audited. The browser test verifies the new row and date values in the isolated QA DB, then
   confirms a conflicting range creates no extra row.
-- The complete Phase 3.3 masters browser file passes 4/4 (33.1s) on the latest run; targeted app ESLint,
+- The complete Phase 3.3 masters browser file passes 4/4 (33.1s); targeted app ESLint,
   typecheck, and production build pass. Account merge, opening-balance reconciliation, and
   year close/reopen remain open.
+
+### PHASE 3.3 — financial-year close/reopen
+
+- Owners can close and reopen a user-configured year from Books & periods. Both changes are
+  audited; voucher creation/editing/posting inside a closed year is rejected by the kernel.
+- The browser verifies the database status and audit rows, confirms a blocked post leaves the
+  draft and sequence unchanged, then reopens the year and successfully posts the draft.
+- Scope is deliberately a posting lock, not automatic year-end accounting. It creates no
+  closing journals and carries no balances forward.
+- The complete masters browser file passes 5/5 (36.0s). Targeted app/kernel typechecks and
+  ESLint pass; the app production build and 10 targeted kernel tests pass. Account merge and
+  opening-balance reconciliation remain open.
