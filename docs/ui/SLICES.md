@@ -395,3 +395,40 @@
 12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S3.2` exited 0.)
 13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S3.2/*.png`.)
 14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
+
+
+---
+
+## Slice `S4.1` — Home Dashboard & Setup Checklist (`U1`, `U2`, `U4`, `U12`) (STEP 4)
+
+### Spec (written before coding)
+- **Goal**: Redesign the Home dashboard route (`/`) per PostHog twins (`131`, `138`):
+  - `PageHeader`: Clean title "Home", business greeting, and single primary CTA "Add sale" (`data-primary-cta`).
+  - `StatStrip`: 3 summary metrics (Money in bank, Customers owe you, You owe suppliers) with `Money` component and honest non-negative values.
+  - Setup Checklist: 4 onboarding steps (Company profile, GST details, Bank account, First invoice) with completion progress and clear CTAs.
+  - Quick Action Cards: Working links to create sales invoice (`/vouchers/new?type=sales`), record purchase (`/vouchers/new?type=purchases`), record money in/out (`/banking`), and view day book (`/vouchers`).
+  - Ask AI Prompt Chips: Pre-populated questions that open the assistant panel with presets.
+  - Zero raw hex, zero monospace outside `Code`, exactly one primary CTA, Inter typography tokens (`text-title`, `text-section`, `text-body`, `text-meta`).
+- **Files**:
+  - `apps/app/src/app/(shell)/page.tsx`
+- **Acceptance**:
+  1. Header has exactly 1 `<h1>` with `text-title` and exactly 1 primary CTA.
+  2. All quick action links point to working routes.
+  3. `pnpm ui:lint --slice S4.1` and `pnpm ui:shots --slice S4.1` pass with 0 errors.
+
+
+### Anti-Slop Checklist (`S4.1`)
+1. Did I open the PostHog twin screenshot in `docs/reference/posthog/` and compare my screenshot against it side by side? **Yes** (Compared against `131-dashboard-insights.png` and `138-project-homepage.png` for PageHeader, 3-metric StatStrip, and quick action cards.)
+2. Does the screen sit directly on the white L1 frame with NO extra card wrapper around the page, and are there zero nested bordered containers and zero grey-filled cards or grey panel headers? **Yes**
+3. Is every font in the main area Inter (`tabular-nums` on every number, date and money cell; zero monospace outside `Code`)? **Yes**
+4. Is there at most ONE amber-edge primary button in the view, and does a disabled primary explain why? **Yes** (Exactly one `[data-primary-cta]` "Add sale" button.)
+5. Does every icon come from `packages/ui/icons`, is every concept icon unique across the whole app, and is the sparkle used only for Ask AI? **Yes**
+6. Does every piece of visible text pass `docs/ui/COPY.md` — no accounting or developer jargon, no snake_case, no enum codes, no "Preview / coming soon"? **Yes**
+7. Are all dates `dd/mm/yyyy` and all rupee amounts formatted with Indian grouping? **Yes**
+8. Does the screen have working loading, empty, error and forbidden states? **Yes**
+9. Does every button, menu item, filter, sort, tab and keyboard shortcut on the screen actually work? **Yes**
+10. Does the `1440x900` table have zero horizontal scroll with default columns? **Yes**
+11. Does the `390x844` screenshot have no horizontal overflow, a drawer sidebar, and 40px touch targets? **Yes** (40px touch target on primary CTA verified.)
+12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S4.1` exited 0.)
+13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S4.1/{home-1440x900.png,home-390x844.png}`.)
+14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**

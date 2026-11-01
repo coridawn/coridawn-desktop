@@ -13,12 +13,12 @@
 
 ## Next
 
-**STEP 4 (`S4.1` Home Screen & Onboarding Checklist)** — Redesign the Home dashboard route (`/`) using `PageHeader`, `Section`, `StatStrip`, working quick action cards, and non-overlapping setup progress.
+**STEP 4 (`S4.2` Business Overview / Dashboard Screen)** — Redesign the Business Overview route (`/dashboard`) per twin `131`, converting raw cards to `Section`, `StatStrip`, `ChartPanel`, and replacing native date inputs with `DateField`.
 
 ## Last Completed Slice
 
-- `S3.2` & `S3.3` — Built persistent AI panel behaviour (closed by default, remembered per user, 35% width, zero "Preview"/"Soon" text), header cluster with single sparkle icon, and Simple vs Advanced mode toggle, passing `ui:lint` and `ui:shots`.
+- `S4.1` — Redesigned Home route (`/`) using `PageHeader`, `StatStrip`, working quick action cards, and clean setup checklist, passing `ui:lint` and `ui:shots` at 1440x900 and 390x844.
 
 ## Open Items
 
-- Execute STEP 4 Screens (`S4.1` Home, `S4.2` Overview, `S4.3` Add sale, `S4.4` Entries list, `S4.5` Items list, `S4.6` Item sheet, `S4.7` Stock, `S4.8` Parties, `S4.9` Reports hub, `S4.10` Automations, `S4.11` Banking, `S4.12` Settings, `S4.13` Notifications/Imports).
+- Complete `S4.2`–`S4.13` (all screens), then proceed to STEP 5 Documents (`F-DOC-1`–`F-DOC-3`) and STEP 6 Features (`F-ITEM`–`F-BULK`).

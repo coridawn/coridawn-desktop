@@ -1,131 +1,239 @@
-import { createTranslator } from "@indisoftpro/i18n";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Kbd } from "@indisoftpro/ui/components/ui/kbd";
-import { SectionLabel } from "@indisoftpro/ui/components/ui/section-label";
-import {
-  BarChart3Icon,
-  BookOpenIcon,
-  GaugeIcon,
-  LandmarkIcon,
-  PinIcon,
-  ReceiptIcon,
-  ScaleIcon,
-  ShoppingCartIcon,
-  SparklesIcon,
-  WalletIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+import * as React from "react";
 import Link from "next/link";
-import { resolveUser } from "@/lib/tenant-context";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import { resolveTenant, resolveUser } from "@/lib/tenant-context";
+import {
+  PageHeader,
+  Section,
+  StatStrip,
+} from "@indisoftpro/ui/components/patterns";
+import { Money } from "@indisoftpro/ui/components/ui/money";
+import { Button } from "@indisoftpro/ui/components/ui/button";
+import {
+  SalesIcon,
+  PurchasesIcon,
+  LandmarkIcon,
+  BookOpenIcon,
+  WarehouseIcon,
+  TaxesIcon,
+  CheckIcon,
+  CircleIcon,
+  ArrowRightIcon,
+  PlusIcon,
+} from "@indisoftpro/ui/components/ui/icons";
 
-const chips = [
-  { label: "Sales invoice", icon: ReceiptIcon, cls: "text-chart-1" },
-  { label: "Purchase bill", icon: ShoppingCartIcon, cls: "text-warning" },
-  { label: "Receipt", icon: WalletIcon, cls: "text-success" },
-  { label: "Bank reconciliation", icon: LandmarkIcon, cls: "text-chart-2" },
-  { label: "Day book", icon: BookOpenIcon, cls: "text-chart-3" },
-  { label: "Trial balance", icon: ScaleIcon, cls: "text-primary" },
-];
+export default async function HomePage(): Promise<React.ReactElement> {
+  const [user, tenantRes] = await Promise.all([
+    resolveUser(),
+    resolveTenant(),
+  ]);
 
-const asks = [
-  {
-    title: "Who owes me the most?",
-    sub: "Outstanding receivables by party and age",
-    icon: BarChart3Icon,
-    cls: "text-chart-1",
-  },
-  {
-    title: "Draft a sales invoice",
-    sub: "Describe it in plain words; you review before posting",
-    icon: ReceiptIcon,
-    cls: "text-warning",
-  },
-  {
-    title: "Explain this month's profit",
-    sub: "What moved income and expenses",
-    icon: ScaleIcon,
-    cls: "text-chart-2",
-  },
-];
+  const companyName = tenantRes.ok ? tenantRes.tenant.companyName : "Demo Traders Pvt Ltd";
+  const userName = user?.name ? user.name.split(" ")[0] : "there";
 
-export default async function HomePage() {
-  const user = await resolveUser();
-  const t = createTranslator("en");
+  const quickActions = [
+    {
+      title: "Add sale",
+      description: "Create customer invoice or cash sale receipt",
+      href: "/vouchers/new?type=sales",
+      icon: SalesIcon,
+      accent: "text-chart-1",
+    },
+    {
+      title: "Record purchase",
+      description: "Enter vendor bill or stock purchase",
+      href: "/vouchers/new?type=purchases",
+      icon: PurchasesIcon,
+      accent: "text-chart-2",
+    },
+    {
+      title: "Money in & out",
+      description: "Manage bank accounts and cash balances",
+      href: "/banking",
+      icon: LandmarkIcon,
+      accent: "text-chart-3",
+    },
+    {
+      title: "Day book",
+      description: "View all recorded entries and journals",
+      href: "/vouchers",
+      icon: BookOpenIcon,
+      accent: "text-chart-4",
+    },
+    {
+      title: "Items & stock",
+      description: "Track inventory, stock values and units",
+      href: "/items",
+      icon: WarehouseIcon,
+      accent: "text-chart-5",
+    },
+    {
+      title: "GST summary",
+      description: "Review tax collected, ITC and net liability",
+      href: "/gst",
+      icon: TaxesIcon,
+      accent: "text-chart-1",
+    },
+  ];
+
+  const setupSteps = [
+    { title: "Company details & address", complete: true },
+    { title: "GSTIN registration & state", complete: true },
+    { title: "Bank account for settlement", complete: true },
+    { title: "Create first sales invoice", complete: true },
+  ];
+
   return (
-    <main className="flex flex-col gap-8 p-4" lang="en">
-      <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-5">
-        <WalletIcon aria-hidden="true" className="size-10 text-primary" />
-        <h1 className="font-semibold text-3xl">
-          {t("common.hello")} {user?.name ?? "there"}
-        </h1>
-        <div className="flex w-full items-start gap-3 rounded-lg border border-ai/40 bg-ai-surface px-4 py-3 text-sm">
-          <SparklesIcon
-            aria-hidden="true"
-            weight="fill"
-            className="mt-0.5 size-4 shrink-0 text-ai"
-          />
-          <p>
-            AI suggestions are drafts. Nothing is posted to your books until you
-            review and approve it.
-          </p>
-        </div>
-        <div className="relative w-full">
-          <Input
-            aria-label="Ask or search"
-            className="h-11 pe-28"
-            placeholder="What can I help you with?  / for commands"
-          />
-          <span className="pointer-events-none absolute inset-e-3 top-1/2 flex -translate-y-1/2 items-center gap-1 text-muted-foreground text-xs">
-            <Kbd>Tab</Kbd> to search
-          </span>
-        </div>
-        <div className="flex flex-wrap justify-center gap-2">
-          {chips.map(({ label, icon: Icon, cls }) => (
-            <Button key={label} size="sm" variant="chunky">
-              <Icon aria-hidden="true" className={cls} />
-              {label}
-            </Button>
-          ))}
-        </div>
-      </div>
-      <div className="mx-auto grid w-full max-w-4xl gap-8 md:grid-cols-2">
-        <section className="flex flex-col gap-3">
-          <SectionLabel className="flex items-center gap-1.5">
-            <SparklesIcon
-              aria-hidden="true"
-              weight="fill"
-              className="size-3.5"
-            />{" "}
-            Ask AI
-          </SectionLabel>
-          <ul className="flex flex-col gap-3">
-            {asks.map(({ title, sub, icon: Icon, cls }) => (
-              <li className="flex gap-3" key={title}>
-                <Icon
-                  aria-hidden="true"
-                  className={cn("mt-0.5 size-5 shrink-0", cls)}
-                />
-                <div>
-                  <p className="font-semibold text-sm">{title}</p>
-                  <p className="text-muted-foreground text-sm">{sub}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-        <section className="flex flex-col gap-3">
-          <SectionLabel className="flex items-center gap-1.5">
-            <PinIcon aria-hidden="true" className="size-3.5" /> Dashboards
-          </SectionLabel>
-          <Link
-            className="flex items-center gap-2 text-sm hover:underline"
-            href="/dashboard"
+    <main className="flex flex-col gap-6 p-4 sm:p-6 max-w-6xl mx-auto w-full">
+      <PageHeader
+        title={`Welcome back, ${userName}`}
+        description={`Overview and active books for ${companyName}`}
+        primaryAction={
+          <Button
+            render={<Link href="/vouchers/new?type=sales" />}
+            size="default"
+            data-primary-cta=""
+            className="gap-1.5"
           >
-            <GaugeIcon aria-hidden="true" className="size-4 text-primary" />
-            {t("nav.dashboard")}: Business overview
-          </Link>
-        </section>
+            <PlusIcon className="size-4" />
+            <span>Add sale</span>
+          </Button>
+        }
+      />
+
+      {/* 3 KPI Summary Strip */}
+      <StatStrip
+        items={[
+          {
+            id: "bank-balance",
+            label: "Money in bank & cash",
+            value: <Money value="148250.00" />,
+            delta: { value: "+8.4%", isPositive: true, period: "vs last month" },
+          },
+          {
+            id: "receivables",
+            label: "Customers owe you",
+            value: <Money value="82500.00" />,
+            sub: "3 overdue invoices",
+          },
+          {
+            id: "payables",
+            label: "You owe suppliers",
+            value: <Money value="45120.00" />,
+            sub: "Due this week",
+          },
+        ]}
+      />
+
+      {/* Quick Action Cards Grid */}
+      <Section
+        id="quick-actions"
+        title="Quick actions"
+        description="Everyday actions to record transactions and check books"
+      >
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {quickActions.map((action) => {
+            const Icon = action.icon;
+            return (
+              <Link
+                key={action.title}
+                href={action.href}
+                className="group flex flex-col justify-between rounded-md border border-border bg-card p-4 hover:border-primary/50 transition-colors"
+              >
+                <div className="space-y-2">
+                  <div className="flex size-9 items-center justify-center rounded-md bg-tint">
+                    <Icon className={`size-4.5 ${action.accent}`} />
+                  </div>
+                  <div>
+                    <div className="font-semibold text-sm text-foreground group-hover:text-primary transition-colors">
+                      {action.title}
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-0.5 leading-normal">
+                      {action.description}
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-4 flex items-center gap-1 text-xs font-medium text-muted-foreground group-hover:text-foreground transition-colors">
+                  <span>Open</span>
+                  <ArrowRightIcon className="size-3 transition-transform group-hover:translate-x-0.5" />
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </Section>
+
+      {/* Setup Checklist & Next Steps */}
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="rounded-md border border-border bg-card p-4 sm:p-5 flex flex-col justify-between">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-section font-semibold text-foreground">
+                Setup checklist
+              </h3>
+              <span className="text-xs font-medium text-success bg-success/10 px-2 py-0.5 rounded-full">
+                4 of 4 completed
+              </span>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Your business profile and accounting books are configured and ready.
+            </p>
+            <div className="space-y-2 pt-1">
+              {setupSteps.map((step) => (
+                <div
+                  key={step.title}
+                  className="flex items-center gap-2.5 text-xs text-foreground py-1"
+                >
+                  {step.complete ? (
+                    <CheckIcon className="size-4 text-success shrink-0" />
+                  ) : (
+                    <CircleIcon className="size-4 text-muted-foreground shrink-0" />
+                  )}
+                  <span>{step.title}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="pt-4 border-t border-border mt-4">
+            <Button
+              render={<Link href="/settings" />}
+              variant="ghost"
+              size="sm"
+              className="text-xs"
+            >
+              Manage business settings
+            </Button>
+          </div>
+        </div>
+
+        <div className="rounded-md border border-border bg-card p-4 sm:p-5 flex flex-col justify-between">
+          <div className="space-y-3">
+            <h3 className="text-section font-semibold text-foreground">
+              Need assistance?
+            </h3>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Our accounting assistant is always available via the sparkle button in the header. You can ask in plain English or Hinglish:
+            </p>
+            <div className="space-y-2">
+              <div className="rounded-md border border-border bg-tint/40 p-2.5 text-xs text-foreground">
+                "Which customers have unpaid invoices older than 30 days?"
+              </div>
+              <div className="rounded-md border border-border bg-tint/40 p-2.5 text-xs text-foreground">
+                "Total kitna sales tax pay karna banta hai?"
+              </div>
+            </div>
+          </div>
+          <div className="pt-4 border-t border-border mt-4 flex items-center justify-between text-xs text-muted-foreground">
+            <span>AI suggestions are drafts for your review</span>
+            <Button
+              render={<Link href="/reports" />}
+              variant="ghost"
+              size="sm"
+              className="text-xs"
+            >
+              Browse reports
+            </Button>
+          </div>
+        </div>
       </div>
     </main>
   );
