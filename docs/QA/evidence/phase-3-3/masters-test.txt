@@ -1,0 +1,22 @@
+Phase 3.3 — initial chart-of-accounts browser proof
+
+Source of expected defaults:
+- docs/ca-signoff.md, CAS-003: 28 TallyPrime groups (15 primary and 13 subgroups).
+- Canonical company seed: 12 system accounts; Cash and Profit & Loss A/c are the two
+  Tally predefined ledgers.
+
+Reproduction before the fix:
+- Fresh onboarding created 17 groups and 10 system accounts.
+- Cause: onboarding used a partial, duplicated local seed.
+
+Fix:
+- The onboarding seed adapter now delegates to packages/db's canonical seedCompanyMasters.
+
+Verification:
+- Command: pnpm --filter @indisoftpro/app exec playwright test e2e/qa/masters.spec.ts
+- Result: 1 passed (22.0s), production Next servers and isolated hisab_qa database.
+- Assertions: 28 groups and 12 system accounts, including both Tally predefined ledgers;
+  account create, edit, group assignment,
+  and unused deletion; kernel-created entry prevents deletion; the referenced account and
+  voucher line remain; successful account writes have audit_log rows.
+- Test-created company and data were removed in finally. Evidence contains only synthetic data.

@@ -32,11 +32,17 @@ paired, selected the open company, uploaded its profile and XML data, and reache
 staged artifacts were removed by the test; no company or accounting entries were committed.
 Evidence and results are in [`phase-3-2/`](./evidence/phase-3-2/). BLK-020 is resolved.
 
-**NEXT: PHASE 3.3 — Masters.** Start with chart-of-accounts inventory and the first browser
-flow: verify 29 groups and predefined ledgers for a fresh company, then create/edit/delete a
-ledger and prove deletion is blocked once referenced. Evidence belongs under
-`docs/QA/evidence/phase-3-3/`; coverage and bug records must be updated before the phase is
-considered complete.
+**PHASE 3.3 IN PROGRESS — Masters.** The first production-browser flow verifies the sourced
+28-group/12-system-account fresh-company chart, the two Tally predefined ledgers, account
+create/edit/delete, audit rows, and deletion denial for an account referenced by a
+kernel-created entry. The prompt's former 29-group count conflicted with CAS-003 and was
+corrected to TallyPrime's documented 28 groups.
+See [`masters-test.txt`](./evidence/phase-3-3/masters-test.txt) and BUG-029.
+
+**NEXT: continue Phase 3.3.** Remaining coverage includes account merge/balance preservation,
+opening-balance difference handling, numbering by financial year, voucher types, compound
+units, fiscal years, and period locks. Do not mark the phase complete until those behaviors and
+their database assertions are covered.
 
 ### Open S0/S1
 
@@ -53,6 +59,7 @@ considered complete.
 - `docs/QA/evidence/phase-1/` — owner dashboard screenshot and Phase 1 verification summary.
 - `docs/QA/evidence/baseline/` — 70 route screenshots, crawl JSON, and full Phase 2 gate output.
 - `docs/QA/evidence/phase-3-1/` — auth/session tests and cross-tenant access screenshots.
+- `docs/QA/evidence/phase-3-3/` — chart seed and account-master browser evidence.
 
 ## Log
 
@@ -212,5 +219,8 @@ considered complete.
   had staged rows. Evidence is intentionally value-free; captured bridge logs were discarded,
   and the exact temporary pair code, job and staged records were cleaned up. Live run result:
   1 passed (25.3s). BLK-020 is resolved.
-- **Phase 3.2 is complete. Next: Phase 3.3 Masters**, beginning with chart-of-accounts browser
-  coverage in a new `phase-3-3` evidence directory.
+- **Phase 3.3 started:** initial fresh-company chart and account CRUD browser coverage passes.
+  The test exposed the partial onboarding seed (17 groups / 10 system accounts); onboarding
+  now delegates to the canonical DB seed and verifies 28 groups / 12 system accounts.
+  Account create, edit, unused delete, used-delete denial, and audit evidence pass. Merge,
+  opening balances, numbering, units, financial years, and period locks remain open.

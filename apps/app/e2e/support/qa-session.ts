@@ -25,6 +25,10 @@ const phaseThreeTwoEvidenceDir = resolve(
   process.cwd(),
   "../../docs/QA/evidence/phase-3-2",
 );
+const phaseThreeThreeEvidenceDir = resolve(
+  process.cwd(),
+  "../../docs/QA/evidence/phase-3-3",
+);
 
 export function assertQaDatabase(): void {
   if (process.env.QA_MODE !== "1" || !process.env.DATABASE_URL) {
@@ -285,4 +289,9 @@ export function ensurePhaseThreeEvidenceDirectory(): string {
 export function ensurePhaseThreeTwoEvidenceDirectory(): string {
   mkdirSync(phaseThreeTwoEvidenceDir, { recursive: true });
   return phaseThreeTwoEvidenceDir;
+}
+
+export function ensurePhaseThreeThreeEvidenceDirectory(): string {
+  mkdirSync(phaseThreeThreeEvidenceDir, { recursive: true });
+  return phaseThreeThreeEvidenceDir;
 }

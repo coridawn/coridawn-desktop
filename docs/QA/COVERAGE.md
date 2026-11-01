@@ -66,12 +66,19 @@ actions.
 
 | Feature                                                          | Browser test             | Status  |
 | ---------------------------------------------------------------- | ------------------------ | ------- |
-| 29 groups + predefined ledgers present                           | `e2e/qa/masters.spec.ts` | UNIT    |
-| Create/edit/delete ledger; delete blocked when used              | `e2e/qa/masters.spec.ts` | NOT RUN |
+| 28 Tally groups + 12 system accounts present                      | `e2e/qa/masters.spec.ts` | BROWSER |
+| Create/edit/delete account; referenced delete blocked; audit log  | `e2e/qa/masters.spec.ts` | BROWSER |
 | Merge keeps balances                                             | `e2e/qa/masters.spec.ts` | NOT RUN |
 | Opening balances never auto-plugged; difference banner; suspense | `e2e/qa/masters.spec.ts` | NOT RUN |
 | Numbering series per FY; voucher types; units incl. compound     | `e2e/qa/masters.spec.ts` | UNIT    |
 | Fiscal years; period lock blocks post and edit                   | `e2e/qa/masters.spec.ts` | NOT RUN |
+
+The Phase 3.3 browser test proves the fresh-company seed has 28 predefined groups, the two
+Tally predefined ledgers (Cash and Profit & Loss A/c), and 12 system accounts, then creates,
+edits and deletes an unused account. A kernel-created draft entry references a second account;
+deletion is denied, the account and entry line remain, and the four successful account writes
+have audit rows. Evidence is in
+`evidence/phase-3-3/masters-test.txt`. Other Phase 3.3 rows remain incomplete.
 
 ## 3.4 Parties
 

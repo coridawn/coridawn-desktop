@@ -44,6 +44,12 @@ const coreAccountingNav: NavItem[] = [
     description: "Bills, debit notes and payments.",
   },
   {
+    href: "/accounts",
+    label: "Accounts",
+    icon: LandmarkIcon,
+    description: "Account groups and ledgers.",
+  },
+  {
     href: "/banking",
     label: "Banking",
     icon: LandmarkIcon,

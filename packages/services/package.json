@@ -12,6 +12,7 @@
     "./transactions/flows": "./src/transactions/flows.ts",
     "./stock": "./src/stock/index.ts",
     "./parties": "./src/parties/index.ts",
+    "./accounts": "./src/accounts/index.ts",
     "./ai": "./src/ai/index.ts",
     "./gst": "./src/gst/index.ts",
     "./automation": "./src/automation/index.ts",
