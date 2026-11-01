@@ -1,0 +1,17 @@
+Trial balance CSV export
+
+Command (from `apps/app`):
+`D:\.shim\node.exe node_modules\@playwright\test\cli.js test --grep "sales register and CSV export preserve posted invoice values"`
+
+Result: 1 passed (34.3s).
+
+The browser test posted a 250.00 credit sale, checked the Trial balance totals on screen, then
+downloaded its CSV and asserted that the customer account row was present with the exact 250.00
+balance. The same test retains its existing register CSV, report totals, and payable checks.
+
+Additional gates:
+- App TypeScript no-emit check: passed.
+- ESLint on `e2e/qa/reports.spec.ts`: passed.
+- `git diff --check`: passed.
+
+The browser run emitted the existing Better Auth cookie-cache schema warning.

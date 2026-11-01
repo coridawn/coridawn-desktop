@@ -115,9 +115,12 @@ Sales register print invokes the browser print hook, hides Export in print media
 report heading visible. Purchase register print also retains the posted supplier row while hiding
 Export; Trial balance print retains the total row and hides Export. Print for other report
 families, row-cap, and exports for other report families still need browser coverage. Sales and
-Purchase register CSV row parsing verifies the party, reference, and exact decimal amount. The
-ledger account selector displays the account name and the accounting/simple view toggle is
-browser-tested. The posted supplier bill appears at its exact open amount in Payables.
+Purchase register CSV row parsing verifies the party, reference, and exact decimal amount; the
+Trial balance CSV also preserves the customer balance at 250.00.
+[`reports-trial-balance-csv-test.txt`](./evidence/phase-3-7/reports-trial-balance-csv-test.txt)
+records the additional export check. The ledger account selector displays the account name and
+the accounting/simple view toggle is browser-tested. The posted supplier bill appears at its
+exact open amount in Payables.
 
 **PHASE 3.8 IN PROGRESS — GST and statutory documents.** A signed-in browser test confirms a
 fresh company sees seeded GST rates as unverified placeholders, the page warns that nothing is

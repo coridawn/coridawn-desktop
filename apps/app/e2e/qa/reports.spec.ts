@@ -168,6 +168,23 @@ test("sales register and CSV export preserve posted invoice values", async ({
     await expect(trialBalanceTotal.getByRole("cell").nth(7)).toContainText(
       "250.00",
     );
+    await page.getByRole("button", { name: "Export" }).click();
+    const trialBalanceDownloadPromise = page.waitForEvent("download");
+    await page.getByRole("menuitem", { name: "Download CSV" }).click();
+    const trialBalanceDownload = await trialBalanceDownloadPromise;
+    const trialBalanceCsvPath = await trialBalanceDownload.path();
+    if (!trialBalanceCsvPath) {
+      throw new Error("The Trial balance CSV download has no local path.");
+    }
+    const trialBalanceCsv = await readFile(trialBalanceCsvPath, "utf8");
+    expect(trialBalanceCsv).toContain(partyName);
+    const partyBalanceRow = trialBalanceCsv
+      .split(/\r?\n/)
+      .find((line) => line.includes(partyName));
+    if (!partyBalanceRow) {
+      throw new Error("The customer balance row was missing from Trial balance CSV.");
+    }
+    expect(partyBalanceRow).toContain("250.00");
     await page.screenshot({
       path: resolve(
         ensurePhaseThreeSevenEvidenceDirectory(),
