@@ -137,12 +137,21 @@ remains unresolved under CAS-001 in `docs/ca-signoff.md`; no override is silentl
 
 | Feature                                                     | Browser test           | Status  |
 | ----------------------------------------------------------- | ---------------------- | ------- |
-| Item with HSN/SAC, unit, tax rate, opening stock            | `e2e/qa/items.spec.ts` | NOT RUN |
-| Godowns; item groups; overview split by godown              | `e2e/qa/items.spec.ts` | UNIT    |
-| Low-stock; negative-stock policy; stock count; transfer     | `e2e/qa/items.spec.ts` | UNIT    |
-| Weighted-average across purchase/sale/return/transfer/count | `e2e/qa/items.spec.ts` | UNIT    |
-| Stock report value EQUALS stock ledger in TB                | `e2e/qa/items.spec.ts` | UNIT    |
-| COGS posted; service items without stock                    | `e2e/qa/items.spec.ts` | NOT RUN |
+| Item with HSN/SAC, unit, and dated opening stock            | `e2e/qa/items.spec.ts` | BROWSER |
+| Tax-rate selection                                          | `docs/ca-signoff.md` UR-004 | BLOCKED |
+| Godowns, item groups, and overview split by godown          | `e2e/qa/items.spec.ts` | BROWSER |
+| Low-stock warning, negative-stock block, count, and transfer | `e2e/qa/items.spec.ts` | BROWSER |
+| Weighted average across purchase, sale, return, transfer, and count | `packages/services/src/__tests__/stock-valuation.test.ts` | NOT RUN |
+| Stock report value equals inventory ledger balance          | `e2e/qa/items.spec.ts` | BROWSER |
+| COGS posted for goods; service line creates no stock movement | `e2e/qa/items.spec.ts` | BROWSER |
+
+Phase 3.5 browser coverage verifies item-master metadata and audited master creation,
+opening stock at its selected date, below-reorder reporting, negative-stock policy persistence
+and enforcement, count adjustment, godown transfer, exact per-godown weighted-average values,
+inventory-ledger reconciliation, and a posted sale where COGS applies only to stocked goods.
+The stock valuation service unit suite was not run because its default database target was not
+validated as the isolated QA database. Tax-rate selection remains blocked by UR-004: do not
+default or store GST rates until the required official sources are verified.
 
 ## 3.6 Transactions (8 flows + edges)
 

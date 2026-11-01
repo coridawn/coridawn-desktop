@@ -51,10 +51,9 @@ The prompt's former 29-group count conflicted with CAS-003 and was corrected to 
 documented 28 groups. See [`masters-test.txt`](./evidence/phase-3-3/masters-test.txt),
 BUG-029, BUG-030, and BUG-031.
 
-**NEXT: Phase 3.4 — Parties.** Follow the existing coverage matrix and implement only
-documented statutory formats and validation rules. The financial-year workflow currently
-provides an audited posting lock only; closing entries and balance carry-forward remain
-unimplemented and must not be inferred.
+**PHASE 3.4 FUNCTIONAL COVERAGE COMPLETE; statutory override remains unresolved.** GSTIN
+override with a recorded reason is still blocked by CAS-001; continue without inventing its
+behavior.
 
 **PHASE 3.4 IN PROGRESS — Parties.** A signed-in browser test now verifies party search by
 GSTIN and phone, valid GSTIN/contact/credit-term edits, an invalid-GSTIN warning that does
@@ -71,6 +70,16 @@ confirmation, and reports skipped rows with source line numbers. Browser coverag
 the valid row, row errors, audit record, bill-wise setting, and absence of accounting
 vouchers; parser unit tests cover CSV quoting, blank lines, GSTIN and credit-value errors.
 The Money In flow now settles an imported opening bill and removes it from the open-bill list.
+
+**PHASE 3.5 IN PROGRESS — Items and stock.** Signed-in browser tests cover stock-master
+creation, HSN/SAC and unit metadata, dated opening stock, godown-level valuation, stock counts
+and transfers, low-stock reporting, negative-stock blocking, inventory-ledger reconciliation,
+and COGS versus a service line. Evidence is in `evidence/phase-3-5/`. Tax-rate selection remains
+blocked by UR-004; no unverified rate is stored or defaulted. The weighted-average service
+suite was not run because its database target was not verified as the isolated QA database.
+
+**NEXT: Phase 3.6 — Transactions.** Continue through UI flows and database-backed assertions;
+do not treat unit-only or unexecuted tests as browser evidence.
 
 ### Open S0/S1
 
@@ -346,3 +355,5 @@ The Money In flow now settles an imported opening bill and removes it from the o
   covered by the signed-in party browser suite. The suite passes 4/4; party-import parser tests
   pass 3/3. App production build, app/services typechecks, targeted ESLint, and diff check pass.
 - Phase 3.4 remains in progress only because GSTIN override/reason is unresolved in CAS-001.
+- Phase 3.5 app build, app typecheck, targeted ESLint, and signed-in stock browser suite pass;
+  results are saved in `evidence/phase-3-5/`. Tax-rate selection is blocked by UR-004.

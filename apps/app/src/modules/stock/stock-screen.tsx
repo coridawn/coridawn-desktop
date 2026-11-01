@@ -330,13 +330,21 @@ function MovementDialog({
         </DialogHeader>
         <div className="flex flex-col gap-4 p-6 pt-2">
           <div className="flex flex-col gap-1.5">
-            <Label className="text-xs text-muted-foreground">Item</Label>
+            <Label
+              className="text-xs text-muted-foreground"
+              htmlFor={`${askCount ? "count" : "transfer"}-item`}
+            >
+              Item
+            </Label>
             <Select
               items={items.map((item) => ({ value: item.id, label: item.name }))}
               value={itemId}
               onValueChange={(value) => setItemId(value ?? "")}
             >
-              <SelectTrigger className="w-full">
+              <SelectTrigger
+                className="w-full"
+                id={`${askCount ? "count" : "transfer"}-item`}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectPopup>
@@ -351,7 +359,10 @@ function MovementDialog({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label className="text-xs text-muted-foreground">
+              <Label
+                className="text-xs text-muted-foreground"
+                htmlFor={`${askCount ? "count" : "transfer"}-from-godown`}
+              >
                 {askCount ? "Godown" : "From godown"}
               </Label>
               <Select
@@ -359,7 +370,10 @@ function MovementDialog({
                 value={fromGodown}
                 onValueChange={(value) => setFromGodown(value ?? "")}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger
+                  className="w-full"
+                  id={`${askCount ? "count" : "transfer"}-from-godown`}
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectPopup>
@@ -373,13 +387,18 @@ function MovementDialog({
             </div>
             {!askCount && (
               <div className="flex flex-col gap-1.5">
-                <Label className="text-xs text-muted-foreground">To godown</Label>
+                <Label
+                  className="text-xs text-muted-foreground"
+                  htmlFor="transfer-to-godown"
+                >
+                  To godown
+                </Label>
                 <Select
                   items={godowns.map((g) => ({ value: g.id, label: g.name }))}
                   value={toGodown}
                   onValueChange={(value) => setToGodown(value ?? "")}
                 >
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger className="w-full" id="transfer-to-godown">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectPopup>
@@ -393,18 +412,28 @@ function MovementDialog({
               </div>
             )}
             <div className="flex flex-col gap-1.5">
-              <Label className="text-xs text-muted-foreground">
+              <Label
+                className="text-xs text-muted-foreground"
+                htmlFor={`${askCount ? "count" : "transfer"}-quantity`}
+              >
                 {askCount ? "Counted quantity" : "Quantity"}
               </Label>
               <Input
+                id={`${askCount ? "count" : "transfer"}-quantity`}
                 inputMode="decimal"
                 value={quantity}
                 onChange={(event) => setQuantity(event.target.value)}
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label className="text-xs text-muted-foreground">Date</Label>
+              <Label
+                className="text-xs text-muted-foreground"
+                htmlFor={`${askCount ? "count" : "transfer"}-date`}
+              >
+                Date
+              </Label>
               <Input
+                id={`${askCount ? "count" : "transfer"}-date`}
                 placeholder="dd/mm/yyyy"
                 type="date"
                 value={date}

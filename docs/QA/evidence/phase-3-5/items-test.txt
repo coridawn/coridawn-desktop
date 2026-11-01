@@ -1,0 +1,23 @@
+Phase 3.5 item and stock browser verification
+
+Command:
+  From apps/app: node node_modules/@playwright/test/cli.js test e2e/qa/items.spec.ts
+
+Result:
+  PASS: 3 signed-in browser tests passed (1.1m) against the checkout-owned hisab_qa database.
+  - Item master screen creates audited units, godowns and groups; successful additions clear inputs.
+  - A sale posts exact COGS for the stocked item and no stock movement for the service line.
+  - Dated opening stock, stock count, godown transfer, negative-stock blocking, low-stock warning,
+    per-godown valuation and inventory-ledger reconciliation are verified.
+
+Additional gates:
+  pnpm --filter @indisoftpro/app build: PASS
+  pnpm --filter @indisoftpro/app typecheck: PASS
+  Targeted ESLint on changed app and e2e files: PASS
+  git diff --check: PASS
+
+Notes:
+  Existing Better Auth warnings reported missing Google credentials and cookie-cache schema
+  validation. Tax-rate selection remains blocked by UR-004; the stock valuation service suite
+  was not run because its default database target was not verified as the isolated QA database.
+  Screenshots: item-masters.png and stock-by-godown-count-transfer.png

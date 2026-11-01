@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import type { IsoDate } from "@indisoftpro/contracts";
 import type {
   GodownRow,
   ItemInput,
@@ -74,6 +75,7 @@ const EMPTY_ITEM: ItemForm = {
   reorderLevel: "",
   openingQuantity: "",
   openingRate: "",
+  openingDate: "",
   godownId: "",
 };
 
@@ -90,6 +92,7 @@ type ItemForm = {
   reorderLevel: string;
   openingQuantity: string;
   openingRate: string;
+  openingDate: string;
   godownId: string;
 };
 
@@ -107,6 +110,7 @@ function formOf(item: StockItemRow): ItemForm {
     reorderLevel: item.reorderLevel ?? "",
     openingQuantity: item.openingQuantity ?? "",
     openingRate: item.openingRate ?? "",
+    openingDate: "",
     godownId: "",
   };
 }
@@ -127,6 +131,9 @@ function toInput(form: ItemForm): ItemInput {
     reorderLevel: blank(form.reorderLevel),
     openingQuantity: blank(form.openingQuantity) ?? "0",
     openingRate: blank(form.openingRate) ?? "0",
+    openingDate: form.openingDate
+      ? (form.openingDate as IsoDate)
+      : undefined,
     godownId: form.godownId || null,
   };
 }
@@ -354,28 +361,32 @@ export function ItemsScreen({
           </DialogHeader>
           <div className="flex flex-col gap-4 overflow-y-auto p-6 pt-2">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Item name" required>
+              <Field id="item-name" label="Item name" required>
                 <Input
+                  id="item-name"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                 />
               </Field>
-              <Field label="Alias">
+              <Field id="item-alias" label="Alias">
                 <Input
+                  id="item-alias"
                   value={form.alias}
                   onChange={(e) => setForm({ ...form, alias: e.target.value })}
                 />
               </Field>
-              <Field label="Group">
+              <Field id="item-group" label="Group">
                 <Picker
+                  id="item-group"
                   items={bundle.groups.map((g) => ({ value: g.id, label: g.name }))}
                   placeholder="No group"
                   value={form.stockGroupId}
                   onChange={(stockGroupId) => setForm({ ...form, stockGroupId })}
                 />
               </Field>
-              <Field label="Unit">
+              <Field id="item-unit" label="Unit">
                 <Picker
+                  id="item-unit"
                   items={bundle.units.map((u) => ({
                     value: u.id,
                     label: u.symbol ?? u.name,
@@ -385,14 +396,16 @@ export function ItemsScreen({
                   onChange={(unitId) => setForm({ ...form, unitId })}
                 />
               </Field>
-              <Field label="HSN / SAC">
+              <Field id="item-hsn-sac" label="HSN / SAC">
                 <Input
+                  id="item-hsn-sac"
                   value={form.hsnSac}
                   onChange={(e) => setForm({ ...form, hsnSac: e.target.value })}
                 />
               </Field>
-              <Field label="Reorder level">
+              <Field id="item-reorder-level" label="Reorder level">
                 <Input
+                  id="item-reorder-level"
                   inputMode="decimal"
                   value={form.reorderLevel}
                   onChange={(e) =>
@@ -400,8 +413,9 @@ export function ItemsScreen({
                   }
                 />
               </Field>
-              <Field label="Buying price">
+              <Field id="item-buying-price" label="Buying price">
                 <Input
+                  id="item-buying-price"
                   inputMode="decimal"
                   value={form.buyingPrice}
                   onChange={(e) =>
@@ -409,8 +423,9 @@ export function ItemsScreen({
                   }
                 />
               </Field>
-              <Field label="Selling price">
+              <Field id="item-selling-price" label="Selling price">
                 <Input
+                  id="item-selling-price"
                   inputMode="decimal"
                   value={form.sellingPrice}
                   onChange={(e) =>
@@ -421,12 +436,13 @@ export function ItemsScreen({
             </div>
 
             {!editing && (
-              <fieldset className="grid gap-4 rounded-md border border-dashed p-4 sm:grid-cols-3">
+              <fieldset className="grid gap-4 rounded-md border border-dashed p-4 sm:grid-cols-4">
                 <legend className="px-1 text-sm font-medium">
                   Opening stock
                 </legend>
-                <Field label="Quantity">
+                <Field id="opening-stock-quantity" label="Quantity">
                   <Input
+                    id="opening-stock-quantity"
                     inputMode="decimal"
                     value={form.openingQuantity}
                     onChange={(e) =>
@@ -434,8 +450,9 @@ export function ItemsScreen({
                     }
                   />
                 </Field>
-                <Field label="Rate">
+                <Field id="opening-stock-rate" label="Rate">
                   <Input
+                    id="opening-stock-rate"
                     inputMode="decimal"
                     value={form.openingRate}
                     onChange={(e) =>
@@ -443,8 +460,19 @@ export function ItemsScreen({
                     }
                   />
                 </Field>
-                <Field label="Godown">
+                <Field id="opening-stock-date" label="As at date">
+                  <Input
+                    id="opening-stock-date"
+                    type="date"
+                    value={form.openingDate}
+                    onChange={(e) =>
+                      setForm({ ...form, openingDate: e.target.value })
+                    }
+                  />
+                </Field>
+                <Field id="opening-stock-godown" label="Godown">
                   <Picker
+                    id="opening-stock-godown"
                     items={bundle.godowns.map((g) => ({
                       value: g.id,
                       label: g.name,
@@ -461,8 +489,9 @@ export function ItemsScreen({
               </fieldset>
             )}
 
-            <Field label="Description">
+            <Field id="item-description" label="Description">
               <Input
+                id="item-description"
                 value={form.description}
                 onChange={(e) =>
                   setForm({ ...form, description: e.target.value })
@@ -527,17 +556,19 @@ export function ItemsScreen({
 }
 
 function Field({
+  id,
   label,
   required,
   children,
 }: {
+  id: string;
   label: string;
   required?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <Label className="text-xs text-muted-foreground">
+      <Label className="text-xs text-muted-foreground" htmlFor={id}>
         {label}
         {required && <span aria-hidden="true"> *</span>}
       </Label>
@@ -547,11 +578,13 @@ function Field({
 }
 
 function Picker({
+  id,
   items,
   placeholder,
   value,
   onChange,
 }: {
+  id: string;
   items: { value: string; label: string }[];
   placeholder: string;
   value: string;
@@ -563,7 +596,7 @@ function Picker({
       value={value}
       onValueChange={(next) => onChange(next ?? "")}
     >
-      <SelectTrigger className="w-full">
+      <SelectTrigger className="w-full" id={id}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectPopup>
@@ -600,11 +633,17 @@ function MastersDialog({
   const [groupName, setGroupName] = useState("");
 
   /** Creates or updates a master; the screen re-reads everything after it. */
-  function add(call: () => Promise<GateResult<unknown>>) {
+  function add(
+    call: () => Promise<GateResult<unknown>>,
+    onSaved: () => void,
+  ) {
     startTransition(async () => {
       const result = await call();
       if (!result.ok) onError(result.error);
-      else router.refresh();
+      else {
+        onSaved();
+        router.refresh();
+      }
     });
   }
 
@@ -650,7 +689,11 @@ function MastersDialog({
               value={unitName}
               onValueChange={setUnitName}
               onAdd={() =>
-                add(() => saveUnitAction({ isSimple: true, name: unitName.trim() }))
+                add(
+                  () =>
+                    saveUnitAction({ isSimple: true, name: unitName.trim() }),
+                  () => setUnitName(""),
+                )
               }
             />
           </MasterSection>
@@ -673,7 +716,12 @@ function MastersDialog({
               placeholder="New godown, e.g. Warehouse 2"
               value={godownName}
               onValueChange={setGodownName}
-              onAdd={() => add(() => saveGodownAction({ name: godownName.trim() }))}
+              onAdd={() =>
+                add(
+                  () => saveGodownAction({ name: godownName.trim() }),
+                  () => setGodownName(""),
+                )
+              }
             />
           </MasterSection>
 
@@ -695,7 +743,13 @@ function MastersDialog({
               placeholder="New group, e.g. Fast-moving"
               value={groupName}
               onValueChange={setGroupName}
-              onAdd={() => add(() => saveStockGroupAction({ name: groupName.trim() }))}
+              onAdd={() =>
+                add(
+                  () =>
+                    saveStockGroupAction({ name: groupName.trim() }),
+                  () => setGroupName(""),
+                )
+              }
             />
           </MasterSection>
         </div>
