@@ -164,9 +164,10 @@ at midnight Asia/Kolkata; after the cap, the assistant falls back to book rules 
 notice. Settings allow the owner to grant or revoke consent and show usage. The QA-database
 service test passes 4/4 for limits, concurrency, reset, revocation, audit, and the IST boundary:
 [`ai-config-test.txt`](./evidence/phase-3-9/ai-config-test.txt). The owner/non-owner browser consent
-test is written but NOT RUN. The shell panel now submits through the saved-chat action, renders
-book answers, and links to the full conversation; its browser test is also written but NOT RUN.
-BUG-003 and BUG-005 remain open pending browser/T2 evidence. Golden-question browser coverage,
+test and shell-panel browser flow both pass; they verify persisted consent, viewer denial, an
+answer rendered in the shell, and reopening its saved chat:
+[`ai-browser-test.txt`](./evidence/phase-3-9/ai-browser-test.txt). BUG-003 and BUG-005 remain open
+only because the required pre-fix T2 red runs were not captured. Golden-question browser coverage,
 prompt-injection browser coverage, saved report/share browser coverage, and assistant timeout
 states remain open.
 
@@ -185,9 +186,10 @@ phase's broader IDOR, injection, headers, CSRF, rate-limit, or RLS checks. Evide
 
 ### Open S0/S1
 
-- BUG-003 S1 — live panel implementation is committed; browser run and T2 evidence remain pending.
-- BUG-005 S1 — cap enforcement is implemented; owner/non-owner consent browser run and T2 evidence
-  remain pending.
+- BUG-003 S1 — live panel and persisted-chat browser test pass; T2 pre-fix failure evidence remains
+  pending.
+- BUG-005 S1 — cap unit test and consent browser tests pass; T2 pre-fix failure evidence remains
+  pending.
 - BUG-007 S1 — `tenancy.test.ts` stress flake, once returned 0 rows; unexplained.
 - BUG-020 S1 — accessible names and form/button labels missing or mismatched.
 - S0 count: 0.
@@ -215,8 +217,8 @@ phase's broader IDOR, injection, headers, CSRF, rate-limit, or RLS checks. Evide
 - `docs/QA/evidence/phase-3-8/` — unverified GST-rate/no-default and mock e-invoice lifecycle
   browser screenshots and results, including the failed-record retry and missing-GSTIN
   validation checks, plus owner-added unverified rate/review messaging evidence.
-- `docs/QA/evidence/phase-3-9/` — hosted AI cap integration test output; owner consent and shell
-  panel browser tests are written but not run.
+- `docs/QA/evidence/phase-3-9/` — hosted AI cap integration test output, consent/panel browser
+  results, and panel/consent screenshots.
 - `docs/QA/evidence/phase-3-10/` — job runner rejects unauthenticated and wrong-bearer requests.
 
 ## Log

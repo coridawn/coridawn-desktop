@@ -51,6 +51,18 @@ test("shell AI panel answers a book question and opens the saved conversation", 
       path: resolve(evidenceDir, "ai-panel-answer.png"),
       fullPage: true,
     });
+
+    await conversationLink.click();
+    await expect(page).toHaveURL(/\/assistant\/[0-9a-f-]+$/);
+    await expect(
+      page.getByRole("main").last().getByRole("heading", {
+        name: "What were my sales this month?",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("main").last().getByRole("article"),
+    ).toBeVisible();
   } finally {
     await resetCompany(company.companyId);
   }

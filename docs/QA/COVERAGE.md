@@ -246,7 +246,7 @@ official sources are verified.
 
 | Feature                                                                        | Browser test                   | Status            |
 | ------------------------------------------------------------------------------ | ------------------------------ | ----------------- |
-| Shell panel wired to the live assistant                                        | `apps/app/e2e/qa/ai-panel.spec.ts` | NOT RUN (browser) |
+| Shell panel answers a book question and opens its saved conversation           | `apps/app/e2e/qa/ai-panel.spec.ts` | BROWSER |
 | 25 golden questions with exact figures + a drill-down link                     | `e2e/qa/ai-golden.spec.ts`     | UNIT (partial)    |
 | Digit guard: invented number replaced by template                              | unit, adversarial provider     | NOT RUN           |
 | Unanswerable / out-of-scope refused politely                                   | `ai-assistant.test.ts`         | UNIT              |
@@ -257,7 +257,7 @@ official sources are verified.
 | Share links expire, revocable, leak nothing                                    | `e2e/qa/ai-share.spec.ts`      | NOT RUN           |
 | Chat history persists per user per company                                     | `e2e/qa/ai-chat.spec.ts`       | UNIT              |
 | Per-company daily hosted cap enforced (count, concurrency, reset at Asia/Kolkata) | `packages/services/src/__tests__/ai-config.test.ts` | UNIT (4/4) |
-| Owner consent can be enabled/revoked; non-owner cannot change it                 | `apps/app/e2e/qa/ai-consent.spec.ts`                 | NOT RUN (browser) |
+| Owner consent can be enabled/revoked; non-owner cannot change it                 | `apps/app/e2e/qa/ai-consent.spec.ts`                 | BROWSER |
 | Streaming / timeout / error states designed                                    | `e2e/qa/ai-states.spec.ts`     | NOT RUN           |
 
 ## 3.10 Automation
