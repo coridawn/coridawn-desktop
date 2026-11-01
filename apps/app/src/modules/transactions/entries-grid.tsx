@@ -1,13 +1,10 @@
 "use client";
 
-import React, { useMemo, useTransition } from "react";
+import React, { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { formatDate, formatINR } from "@indisoftpro/i18n";
-import {
-  DataGrid,
-  type DataGridColumnDef,
-} from "@indisoftpro/ui/components/data-grid";
+import { Money } from "@indisoftpro/ui/components/ui/money";
+import { DateText } from "@indisoftpro/ui/components/ui/date-text";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   Menu,
@@ -19,9 +16,20 @@ import {
 import {
   PlusIcon,
   FileTextIcon,
-  SearchIcon,
+  ReceiptIcon,
+  EyeIcon,
 } from "@indisoftpro/ui/components/ui/icons";
-import { EmptyScene } from "@/components/patterns/empty-scene";
+import {
+  DataTable,
+  type DataTableColumn,
+} from "@indisoftpro/ui/components/patterns/data-table";
+import { DataToolbar } from "@indisoftpro/ui/components/patterns/data-toolbar";
+import {
+  SavedViewTabs,
+  type SavedViewTabItem,
+} from "@indisoftpro/ui/components/patterns/saved-view-tabs";
+import { StatusChip } from "@indisoftpro/ui/components/patterns/status-chip";
+import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
 import { ENTRY_FLOWS } from "@indisoftpro/services/transactions/flows";
 
 /** One row of the day book. Money stays a decimal string all the way to the cell. */
@@ -42,107 +50,191 @@ export interface EntriesGridProps {
   error?: string | null;
 }
 
-const TYPE_LABELS = [
-  { value: "sales", label: "Sales" },
-  { value: "purchase", label: "Purchase" },
-  { value: "receipt", label: "Receipt" },
-  { value: "payment", label: "Payment" },
-  { value: "journal", label: "Journal" },
-  { value: "contra", label: "Contra" },
-  { value: "credit_note", label: "Credit note" },
-  { value: "debit_note", label: "Debit note" },
-];
+const TYPE_LABELS: Record<string, string> = {
+  sales: "Sale",
+  purchase: "Purchase",
+  purchases: "Purchase",
+  receipt: "Money in",
+  payment: "Money out",
+  journal: "Adjustment",
+  contra: "Bank transfer",
+  credit_note: "Sale return",
+  debit_note: "Purchase return",
+};
 
 export function EntriesGrid({ rows, error }: EntriesGridProps) {
   const router = useRouter();
-  const [busy, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
+  const [activeTab, setActiveTab] = useState("all");
+  const [search, setSearch] = useState("");
+  const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
-  const columns = useMemo<DataGridColumnDef<EntryRow>[]>(
+  const draftCount = useMemo(
+    () => rows.filter((r) => r.status === "draft").length,
+    [rows],
+  );
+
+  const tabs: SavedViewTabItem[] = useMemo(
+    () => [
+      { id: "all", label: "All entries" },
+      { id: "sales", label: "Sales" },
+      { id: "purchase", label: "Purchases" },
+      { id: "receipt", label: "Money in" },
+      { id: "payment", label: "Money out" },
+      { id: "journal", label: "Adjustments" },
+      { id: "draft", label: "Drafts", count: draftCount },
+    ],
+    [draftCount],
+  );
+
+  const filteredRows = useMemo(() => {
+    let result = rows;
+    if (activeTab === "draft") {
+      result = result.filter((r) => r.status === "draft");
+    } else if (activeTab === "sales") {
+      result = result.filter((r) => r.voucherType === "sales");
+    } else if (activeTab === "purchase") {
+      result = result.filter((r) => r.voucherType === "purchase" || r.voucherType === "purchases");
+    } else if (activeTab === "receipt") {
+      result = result.filter((r) => r.voucherType === "receipt");
+    } else if (activeTab === "payment") {
+      result = result.filter((r) => r.voucherType === "payment");
+    } else if (activeTab === "journal") {
+      result = result.filter((r) => r.voucherType === "journal");
+    }
+
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      result = result.filter(
+        (r) =>
+          r.voucherNumber.toLowerCase().includes(q) ||
+          (r.partyName && r.partyName.toLowerCase().includes(q)) ||
+          (r.narration && r.narration.toLowerCase().includes(q)) ||
+          (r.referenceNo && r.referenceNo.toLowerCase().includes(q)),
+      );
+    }
+    return result;
+  }, [rows, activeTab, search]);
+
+  const exportCsv = () => {
+    const headers = ["Number", "Date", "Type", "Party", "Amount", "Status"];
+    const csvRows = filteredRows.map((r) => [
+      r.voucherNumber,
+      r.date,
+      TYPE_LABELS[r.voucherType] ?? r.voucherType,
+      `"${(r.partyName ?? "").replace(/"/g, '""')}"`,
+      r.totalAmount,
+      r.status,
+    ]);
+    const csvContent =
+      "data:text/csv;charset=utf-8," +
+      [headers.join(","), ...csvRows.map((e) => e.join(","))].join("\n");
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `entries-${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const columns = useMemo<DataTableColumn<EntryRow>[]>(
     () => [
       {
         id: "voucherNumber",
-        accessorKey: "voucherNumber",
-        header: "Voucher",
-        label: "Voucher",
-        dataType: "documentNumber",
-        pinnable: true,
+        header: "Number",
+        cell: (row) => (
+          <Link
+            href={`/vouchers/${row.id}`}
+            className="font-medium text-foreground hover:underline"
+          >
+            {row.voucherNumber}
+          </Link>
+        ),
       },
       {
         id: "date",
-        accessorKey: "date",
         header: "Date",
-        label: "Date",
-        dataType: "date",
-        cell: ({ row }) => formatDate(row.original.date),
+        cell: (row) => <DateText value={row.date} />,
       },
       {
         id: "voucherType",
-        accessorKey: "voucherType",
         header: "Type",
-        label: "Type",
-        dataType: "enum",
-        enumValues: TYPE_LABELS,
-        cell: ({ row }) =>
-          TYPE_LABELS.find((t) => t.value === row.original.voucherType)
-            ?.label ?? row.original.voucherType,
+        cell: (row) => (
+          <span className="text-sm">
+            {TYPE_LABELS[row.voucherType] ?? row.voucherType}
+          </span>
+        ),
       },
       {
         id: "partyName",
-        accessorKey: "partyName",
         header: "Party",
-        label: "Party",
-        dataType: "text",
-        cell: ({ row }) => row.original.partyName ?? "—",
+        cell: (row) => (
+          <span className="truncate max-w-[200px] block">
+            {row.partyName ?? "—"}
+          </span>
+        ),
       },
       {
         id: "narration",
-        accessorKey: "narration",
-        header: "Narration",
-        label: "Narration",
-        dataType: "text",
-        cell: ({ row }) =>
-          row.original.narration ?? row.original.referenceNo ?? "—",
+        header: "Note",
+        cell: (row) => (
+          <span className="text-muted-foreground truncate max-w-[240px] block">
+            {row.narration ?? row.referenceNo ?? "—"}
+          </span>
+        ),
       },
       {
         id: "totalAmount",
-        accessorKey: "totalAmount",
         header: "Amount",
-        label: "Amount",
-        dataType: "currency",
-        cellType: "money",
-        rightAlign: true,
-        tabularNums: true,
-        aggregate: "sum",
-        cell: ({ row }) => formatINR(row.original.totalAmount),
+        align: "right",
+        cell: (row) => <Money value={row.totalAmount} />,
       },
       {
         id: "status",
-        accessorKey: "status",
         header: "Status",
-        label: "Status",
-        dataType: "status",
-        cellType: "status",
-        statusVariants: {
-          posted: "success",
-          draft: "warning",
-          reversed: "destructive",
-          amended: "secondary",
+        cell: (row) => {
+          const statusTitle =
+            row.status === "posted"
+              ? "Posted"
+              : row.status === "draft"
+                ? "Draft"
+                : row.status === "reversed"
+                  ? "Cancelled"
+                  : "Draft";
+          return <StatusChip status={statusTitle} size="sm" />;
         },
+      },
+      {
+        id: "actions",
+        header: "",
+        align: "right",
+        width: "60px",
+        cell: (row) => (
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            render={<Link href={`/vouchers/${row.id}`} />}
+            aria-label="View entry"
+          >
+            <EyeIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+          </Button>
+        ),
       },
     ],
     [],
   );
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground">
+          <h1 className="text-title font-semibold tracking-tight text-foreground">
             Entries
           </h1>
-          <p className="text-xs text-muted-foreground mt-1">
-            Every sale, purchase, receipt, payment and transfer you have
-            recorded.
+          <p className="text-meta text-muted-foreground mt-1">
+            Every sale, purchase, receipt, payment and transfer you have recorded.
           </p>
         </div>
         <AddEntryMenu />
@@ -162,59 +254,76 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
         </p>
       )}
 
-      <DataGrid
-        data={rows}
-        columns={columns}
-        loading={busy}
-        ariaLabel="Accounting entries"
-        enableGlobalSearch
-        enableColumnFilters
-        enableColumnVisibility
-        enableExport
-        exportFileName="entries"
-        showFilterBar
-        showToolbar
-        showPagination
-        enablePagination
-        initialSorting={[
-          { id: "date", desc: true },
-          { id: "voucherNumber", desc: true },
-        ]}
-        showTotalCount
-        totalCountLoading={busy}
-        emptyContent={
-          <EmptyScene
-            icon={SearchIcon}
-            title="Nothing recorded yet"
-            description="Add a sale or a payment and it appears here, posted through the accounting kernel."
-            action="Add sale"
-            actionHref="/vouchers/new?flow=sale"
-          />
-        }
-        renderRowActions={(row) => (
-          <Button
-            variant="ghost"
-            size="sm"
-            render={<Link href={`/vouchers/${row.id}`} />}
-          >
-            {row.status === "draft" ? "Continue" : "View"}
-          </Button>
-        )}
-      />
+      <div className="flex flex-col gap-4">
+        <SavedViewTabs
+          tabs={tabs}
+          value={activeTab}
+          onValueChange={setActiveTab}
+        />
+
+        <DataToolbar
+          search={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Search by number, party, or note..."
+          density={density}
+          onDensityChange={setDensity}
+          onExportCsv={exportCsv}
+        />
+
+        <DataTable
+          data={filteredRows}
+          columns={columns}
+          keyExtractor={(row) => row.id}
+          density={density}
+          selectedIds={selectedIds}
+          onSelectedIdsChange={setSelectedIds}
+          bulkActions={
+            selectedIds.length > 0 ? (
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground font-medium">
+                  {selectedIds.length} {selectedIds.length === 1 ? "entry" : "entries"} selected
+                </span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setSelectedIds([])}
+                >
+                  Clear
+                </Button>
+              </div>
+            ) : undefined
+          }
+          emptyState={
+            <EmptyState
+              icon={ReceiptIcon}
+              title="Nothing recorded yet"
+              description="Add a sale or a payment and it appears here, posted through the accounting kernel."
+              primaryAction={
+                <Button
+                  render={<Link href="/vouchers/new?type=sales" />}
+                  size="default"
+                  variant="chunky"
+                >
+                  Add sale
+                </Button>
+              }
+            />
+          }
+        />
+      </div>
     </div>
   );
 }
 
 /**
- * The Add menu. Commands are the same eight flows the command palette uses, so
- * there is only one place that knows what an entry can be.
+ * The Add menu. Commands are the same eight flows the command palette uses.
  */
 function AddEntryMenu() {
   return (
     <Menu>
       <MenuTrigger
         render={
-          <Button size="sm" className="gap-1.5">
+          <Button primaryCta size="default" className="gap-1.5">
             <PlusIcon className="size-4" aria-hidden="true" />
             Add entry
           </Button>

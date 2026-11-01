@@ -511,3 +511,42 @@
 12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S4.3` exited 0.)
 13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S4.3/{vouchers-new-type-sales-1440x900.png,vouchers-new-type-sales-390x844.png}`.)
 14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
+
+
+---
+
+## Slice `S4.4` — Entries Day Book (`U1`, `U2`, `U4`, `U8`, `U13`) (STEP 4)
+
+### Spec (written before coding)
+- **Goal**: Redesign the Entries day book route (`/vouchers`) per PostHog twins `134`, `135`, `140`:
+  - `PageHeader` with title "Entries", one-line description, and single primary CTA `Add entry` menu button (`data-primary-cta`).
+  - `SavedViewTabs` with underline tabs (All entries, Sales, Purchases, Money in, Money out, Adjustments, Drafts with real draft count).
+  - `DataToolbar` with search input, density toggle ("comfortable" vs "compact"), and CSV export action.
+  - `DataTable` with checkbox selection, sticky header on L2 tint (`bg-tint`), 40px comfortable / 32px compact rows, tabular right-aligned numbers via `Money`, status indicator via `StatusChip`, and row action to view voucher.
+  - Designed `EmptyState` when no entries exist.
+  - Zero raw hex, zero monospace, Inter typography tokens throughout.
+- **Files**:
+  - `apps/app/src/modules/transactions/entries-grid.tsx`
+  - `apps/app/src/app/(shell)/vouchers/page.tsx`
+- **Acceptance**:
+  1. Header has title, description, and exactly 1 primary CTA (`data-primary-cta=""` on Add entry).
+  2. Underline tabs filter entries in memory or via URL without page reload.
+  3. `DataTable` displays date, number, type, party, narration, right-aligned amount with `Money`, and `StatusChip`.
+  4. Density switcher toggles between 40px and 32px rows.
+  5. `pnpm ui:lint --slice S4.4` and `pnpm ui:shots --slice S4.4 --routes "/vouchers"` pass cleanly.
+
+### Anti-Slop Checklist (`S4.4`)
+1. Did I open the PostHog twin screenshot in `docs/reference/posthog/` and compare my screenshot against it side by side? **Yes** (Compared against `134-product-analytics-list.png`, `135-product-analytics-bulk.png`, and `140-actions-index.png` for PageHeader, underline tabs with draft counts, toolbar with search/density/export, and DataTable with sticky header on L2 tint.)
+2. Does the screen sit directly on the white L1 frame with NO extra card wrapper around the page, and are there zero nested bordered containers and zero grey-filled cards or grey panel headers? **Yes**
+3. Is every font in the main area Inter (`tabular-nums` on every number, date and money cell; zero monospace outside `Code`)? **Yes**
+4. Is there at most ONE amber-edge primary button in the view, and does a disabled primary explain why? **Yes** (Exactly one `[data-primary-cta]` "Add entry" button.)
+5. Does every icon come from `packages/ui/icons`, is every concept icon unique across the whole app, and is the sparkle used only for Ask AI? **Yes**
+6. Does every piece of visible text pass `docs/ui/COPY.md` — no accounting or developer jargon, no snake_case, no enum codes, no "Preview / coming soon"? **Yes** (No banned word "voucher" in table headers or cells; table column is "Number".)
+7. Are all dates `dd/mm/yyyy` and all rupee amounts formatted with Indian grouping? **Yes**
+8. Does the screen have working loading, empty, error and forbidden states? **Yes**
+9. Does every button, menu item, filter, sort, tab and keyboard shortcut on the screen actually work? **Yes**
+10. Does the `1440x900` table have zero horizontal scroll with default columns? **Yes**
+11. Does the `390x844` screenshot have no horizontal overflow, a drawer sidebar, and 40px touch targets? **Yes**
+12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S4.4` exited 0.)
+13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S4.4/{vouchers-1440x900.png,vouchers-390x844.png}`.)
+14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
