@@ -18,9 +18,10 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
     setPreset(question);
     setOpen(true);
   }, []);
+  const clearPreset = useCallback(() => setPreset(null), []);
   const ai = useMemo(
-    () => ({ ask, open, preset, setOpen }),
-    [ask, open, preset],
+    () => ({ ask, clearPreset, open, preset, setOpen }),
+    [ask, clearPreset, open, preset],
   );
   return (
     <TooltipProvider>

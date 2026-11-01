@@ -1,12 +1,19 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createAiChatStore } from "@indisoftpro/services/ai";
+import {
+  createAiChatStore,
+  type AskResult,
+} from "@indisoftpro/services/ai";
 import { askForTenant } from "@/lib/ai-context";
 import { writeGate } from "@/lib/tenant-gate";
 
 export type AskActionOutcome =
-  | { ok: true; chatId: string }
+  | {
+      ok: true;
+      chatId: string;
+      answer: Pick<AskResult, "envelope" | "runs">;
+    }
   | { ok: false; error: string };
 
 export async function askAction(input: {
@@ -47,5 +54,9 @@ export async function askAction(input: {
 
   revalidatePath("/assistant");
   revalidatePath(`/assistant/${chatId}`);
-  return { ok: true, chatId };
+  return {
+    ok: true,
+    chatId,
+    answer: { envelope: answer.envelope, runs: answer.runs },
+  };
 }
