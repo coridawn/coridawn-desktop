@@ -117,17 +117,21 @@ normal posting. Evidence includes
 | Party statement link and posted entry visibility                | `e2e/qa/parties.spec.ts` | BROWSER |
 | Ageing buckets, including imported opening bills                | `packages/services/src/__tests__/reports-consistency.test.ts` | UNIT |
 | Reminder DRAFT never auto-sent                             | `e2e/qa/parties.spec.ts` | BROWSER |
-| CSV/Excel import with bad-row report                       | `e2e/qa/parties.spec.ts` | NOT RUN |
+| CSV/Excel import preview, valid-row import, and bad-row report | `e2e/qa/parties.spec.ts`; `packages/services/src/__tests__/parties-import.test.ts` | BROWSER + UNIT |
+| Settle an imported opening bill through Money In            | `e2e/qa/parties.spec.ts` | BROWSER |
 
 Phase 3.4 is in progress. The browser test verifies search by GSTIN and phone, valid
 GSTIN and contact/credit-term edits, an invalid-GSTIN warning without changing the saved
 record, and persistence of a reminder draft without creating a voucher. Browser tests also
 open a party's ledger statement and verify a posted entry. Service tests cover debtor/creditor
-ageing and bill-wise detail, including imported opening bills. GSTIN override with a recorded
-reason remains unresolved under CAS-001 in `docs/ca-signoff.md`; no override is silently
-accepted. The duplicate-merge browser flow verifies exact opening-balance and projection
-preservation, bill and reminder-draft movement, deletion of the duplicate, and an audit row.
-CSV/Excel import has not been implemented or browser-tested.
+ageing and bill-wise detail, including imported opening bills. A Money In browser test selects
+an imported opening bill, posts its settlement, and verifies it no longer appears as open. The
+party importer previews CSV and .xlsx uploads (maximum 650 KB), rejects invalid/duplicate rows
+with source-line
+feedback, imports only valid parties after confirmation, and does not create opening balances
+or vouchers. Its browser test verifies the preview is read-only, one valid row is imported,
+invalid rows are reported, and the create is audited. GSTIN override with a recorded reason
+remains unresolved under CAS-001 in `docs/ca-signoff.md`; no override is silently accepted.
 
 ## 3.5 Items and stock
 

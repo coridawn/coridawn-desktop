@@ -283,6 +283,7 @@ export async function loadOpenBills(
   asOf: IsoDate,
   side: "debtor" | "creditor",
   limit: number | null = null,
+  partyAccountId: string | null = null,
 ): Promise<OpenBillReportRow[]> {
   const rows = await tx.execute<BillRow>(sql`
     WITH voucher_bills AS (
@@ -301,6 +302,7 @@ export async function loadOpenBills(
       WHERE v.company_id = ${companyId}
         AND v.status = 'posted'
         AND v.date <= ${asOf}
+        ${partyAccountId ? sql`AND ba.account_id = ${partyAccountId}::uuid` : sql``}
       GROUP BY ba.account_id, ba.bill_name
     ),
     opening_bills AS (
@@ -313,6 +315,7 @@ export async function loadOpenBills(
         AND a.company_id = ${companyId}
         AND a.party_type = ${side}
         AND ob.balance_type = ${side === "debtor" ? "Dr" : "Cr"}
+        ${partyAccountId ? sql`AND ob.account_id = ${partyAccountId}::uuid` : sql``}
       GROUP BY ob.account_id, ob.bill_name
     )
     SELECT a.id AS account_id, a.name AS party_name,

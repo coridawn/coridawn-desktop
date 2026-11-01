@@ -5,6 +5,8 @@ import {
   createPartyService,
   validateGstin,
   type PartyInput,
+  type PartyImportProblem,
+  type PartyImportPreview,
   type PartyProfile,
   type PartyRow,
   type PartySide,
@@ -15,6 +17,73 @@ import { attempt, readGate, writeGate, type GateResult } from "@/lib/tenant-gate
 const service = createPartyService();
 
 export type GstinCheck = ReturnType<typeof validateGstin>;
+
+type PartyUpload = {
+  name: string;
+  text?: string;
+  base64?: string;
+};
+
+function decodePartyUpload(
+  upload: PartyUpload,
+): { name: string; data: string | Buffer } {
+  if (
+    !upload ||
+    typeof upload !== "object" ||
+    typeof upload.name !== "string" ||
+    upload.name.length > 255
+  ) {
+    throw new Error("Choose a CSV or .xlsx file to import.");
+  }
+  const hasText = typeof upload.text === "string";
+  const hasBase64 = typeof upload.base64 === "string";
+  if (hasText === hasBase64) {
+    throw new Error("Choose a CSV or .xlsx file to import.");
+  }
+
+  let data: string | Buffer;
+  if (hasText) {
+    data = upload.text ?? "";
+  } else {
+    const base64 = upload.base64 ?? "";
+    if (
+      base64.length > 900_000 ||
+      !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(
+        base64,
+      )
+    ) {
+      throw new Error("The .xlsx file could not be read.");
+    }
+    data = Buffer.from(base64, "base64");
+  }
+
+  if (
+    (typeof data === "string"
+      ? Buffer.byteLength(data, "utf8")
+      : data.byteLength) > 650_000
+  ) {
+    throw new Error("Party import files must be 650 KB or smaller.");
+  }
+  return { name: upload.name, data };
+}
+
+export async function previewPartiesAction(
+  upload: PartyUpload,
+): Promise<GateResult<PartyImportPreview>> {
+  const gate = await readGate();
+  return attempt(gate, "preview those parties", (scope) =>
+    service.previewParties(scope, decodePartyUpload(upload)),
+  );
+}
+
+export async function importPartiesAction(
+  upload: PartyUpload,
+): Promise<GateResult<{ inserted: number; problems: PartyImportProblem[] }>> {
+  const gate = await writeGate();
+  return attempt(gate, "import those parties", (scope) =>
+    service.importParties(scope, decodePartyUpload(upload)),
+  );
+}
 
 export async function getPartiesAction(
   side?: PartySide,

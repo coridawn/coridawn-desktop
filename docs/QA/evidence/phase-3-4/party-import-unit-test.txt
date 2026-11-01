@@ -1,0 +1,10 @@
+Command:
+node node_modules/pnpm/bin/pnpm.mjs --filter @indisoftpro/services exec vitest run src/__tests__/parties-import.test.ts
+
+Result:
+1 test file passed; 3 tests passed.
+
+Coverage:
+- Quoted CSV names, customer/debtor aliases, decimal credit limits, and physical source-line numbers.
+- GSTIN checksum, duplicate names, required headers, and invalid credit limit/day reporting.
+- A valid .xlsx worksheet uses the same row normalisation and validation.

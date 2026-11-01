@@ -20,6 +20,7 @@ import {
 import { purchaseContraInTx, recordStockMovementInTx } from "../stock/postings";
 import { recordGstDocument } from "../gst/documents";
 import { loadTaxRates } from "../gst/rates";
+import { loadOpenBills } from "../report-queries";
 import {
   buildFlowLines,
   type BookEffect,
@@ -50,8 +51,8 @@ export interface FlowAccount {
 
 export interface OpenBill {
   billName: string;
-  voucherId: string;
-  voucherNumber: string;
+  voucherId: string | null;
+  voucherNumber: string | null;
   voucherDate: IsoDate;
   dueDate: IsoDate | null;
   billed: Money;
@@ -402,6 +403,7 @@ export function createTransactionService(deps?: {
       tx,
       scope.companyId,
       submission.partyAccountId,
+      submission.date,
     );
     const byName = new Map(open.map((b) => [b.billName, b]));
     const requested = new Map<string, Decimal>();
@@ -447,48 +449,35 @@ export function createTransactionService(deps?: {
     tx: Tx,
     companyId: string,
     partyAccountId: string,
+    asOf: IsoDate,
   ): Promise<OpenBill[]> {
-    const rows = await tx.execute<{
-      bill_name: string;
-      voucher_id: string;
-      voucher_number: string;
-      voucher_date: string;
-      due_date: string | null;
-      billed: string;
-      settled: string;
-      outstanding: string;
-    }>(sql`
-      SELECT ba.bill_name,
-             (array_agg(ba.voucher_id ORDER BY v.date, v.voucher_number)
-                FILTER (WHERE ba.bill_type = 'new_ref'))[1] AS voucher_id,
-             (array_agg(v.voucher_number ORDER BY v.date, v.voucher_number)
-                FILTER (WHERE ba.bill_type = 'new_ref'))[1] AS voucher_number,
-             MIN(v.date)::text AS voucher_date,
-             MIN(COALESCE(ba.due_date, v.date))::text AS due_date,
-             SUM(CASE WHEN ba.bill_type = 'new_ref' THEN ba.amount ELSE 0 END)::text AS billed,
-             SUM(CASE WHEN ba.bill_type = 'against_ref' THEN ba.amount ELSE 0 END)::text AS settled,
-             (SUM(CASE WHEN ba.bill_type = 'new_ref' THEN ba.amount ELSE 0 END)
-              - SUM(CASE WHEN ba.bill_type = 'against_ref' THEN ba.amount ELSE 0 END))::text AS outstanding
-      FROM bill_allocation ba
-      JOIN voucher v ON v.id = ba.voucher_id
-      JOIN voucher_line vl ON vl.id = ba.voucher_line_id
-      WHERE ba.company_id = ${companyId}
-        AND vl.account_id = ${partyAccountId}
-        AND v.status = 'posted'
-      GROUP BY ba.bill_name
-      HAVING SUM(CASE WHEN ba.bill_type = 'new_ref' THEN ba.amount ELSE 0 END)
-             - SUM(CASE WHEN ba.bill_type = 'against_ref' THEN ba.amount ELSE 0 END) > 0
-      ORDER BY MIN(COALESCE(ba.due_date, v.date)), ba.bill_name
+    const parties = await tx.execute<{ party_type: string | null }>(sql`
+      SELECT party_type
+      FROM account
+      WHERE company_id = ${companyId}::uuid
+        AND id = ${partyAccountId}::uuid
+        AND is_party
     `);
-    return rows.map((r) => ({
-      billName: r.bill_name,
-      voucherId: r.voucher_id,
-      voucherNumber: r.voucher_number,
-      voucherDate: r.voucher_date,
-      dueDate: r.due_date,
-      billed: new Decimal(r.billed).toFixed(2),
-      settled: new Decimal(r.settled).toFixed(2),
-      outstanding: new Decimal(r.outstanding).toFixed(2),
+    const side = parties[0]?.party_type;
+    if (side !== "debtor" && side !== "creditor") return [];
+
+    const rows = await loadOpenBills(
+      tx,
+      companyId,
+      asOf,
+      side,
+      null,
+      partyAccountId,
+    );
+    return rows.map((row) => ({
+      billName: row.bill_name,
+      voucherId: row.voucher_id,
+      voucherNumber: row.voucher_number,
+      voucherDate: row.voucher_date,
+      dueDate: row.due_date,
+      billed: new Decimal(row.billed).toFixed(2),
+      settled: new Decimal(row.settled).toFixed(2),
+      outstanding: new Decimal(row.outstanding).toFixed(2),
     }));
   }
 
@@ -582,7 +571,7 @@ export function createTransactionService(deps?: {
 
     async listOpenBills(scope, partyAccountId) {
       return withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
-        openBills(tx, scope.companyId, partyAccountId),
+        openBills(tx, scope.companyId, partyAccountId, scope.period.to),
       );
     },
 

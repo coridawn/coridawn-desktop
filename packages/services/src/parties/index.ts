@@ -11,6 +11,20 @@ import type {
 } from "@indisoftpro/contracts";
 import { rebuildLedgerBalance } from "../accounts";
 import { createReportQueries } from "../report-queries";
+import {
+  parsePartyImport,
+  type PartyImportProblem,
+  type PartyImportRow,
+  type PartyImportUpload,
+} from "./import";
+
+export {
+  parsePartyImport,
+  type ParsedPartyImport,
+  type PartyImportProblem,
+  type PartyImportRow,
+  type PartyImportUpload,
+} from "./import";
 
 const pgClient = createSql();
 const reports = createReportQueries();
@@ -105,6 +119,16 @@ export type ReminderDraft = {
   createdAt: string;
 }
 
+export type PartyImportResult = {
+  inserted: number;
+  problems: PartyImportProblem[];
+}
+
+export type PartyImportPreview = {
+  rows: Array<Pick<PartyImportRow, "line" | "name" | "side">>;
+  problems: PartyImportProblem[];
+}
+
 type PartySqlRow = {
   id: string;
   name: string;
@@ -154,6 +178,14 @@ async function audit(
  * tables stay unused rather than becoming a second copy of the same facts.
  */
 export interface PartyService {
+  previewParties(
+    scope: ReportScope,
+    upload: PartyImportUpload,
+  ): Promise<PartyImportPreview>;
+  importParties(
+    scope: ReportScope,
+    upload: PartyImportUpload,
+  ): Promise<PartyImportResult>;
   listParties(
     scope: ReportScope,
     options?: { side?: PartySide; search?: string; asOf?: IsoDate },
@@ -260,6 +292,122 @@ export function createPartyService(): PartyService {
   }
 
   return {
+    async previewParties(scope, upload) {
+      const parsed = await parsePartyImport(upload);
+      return withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          const existing = await tx.execute<{ name: string }>(sql`
+            SELECT name
+            FROM account
+            WHERE company_id = ${scope.companyId}::uuid
+          `);
+          const names = new Set(
+            existing.map((account) => account.name.toLowerCase()),
+          );
+          const problems = [...parsed.problems];
+          const rows: PartyImportPreview["rows"] = [];
+          for (const row of parsed.rows) {
+            const normalizedName = row.name.toLowerCase();
+            if (names.has(normalizedName)) {
+              problems.push({
+                line: row.line,
+                message: `"${row.name}" already exists in your books.`,
+              });
+              continue;
+            }
+            names.add(normalizedName);
+            rows.push({ line: row.line, name: row.name, side: row.side });
+          }
+          return { rows, problems };
+        },
+      );
+    },
+
+    async importParties(scope, upload) {
+      const parsed = await parsePartyImport(upload);
+      const problems = [...parsed.problems];
+      const inserted = await withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          const groups = await tx.execute<{
+            id: string;
+            reserved_key: string;
+          }>(sql`
+            SELECT id, reserved_key
+            FROM account_group
+            WHERE company_id = ${scope.companyId}::uuid
+              AND reserved_key IN ('sundry_debtors', 'sundry_creditors')
+          `);
+          const groupBySide = new Map(
+            groups.map((group) => [
+              group.reserved_key === "sundry_debtors" ? "debtor" : "creditor",
+              group.id,
+            ]),
+          );
+          if (!groupBySide.has("debtor") || !groupBySide.has("creditor")) {
+            throw new Error(
+              "This company is missing its customer or supplier ledger group.",
+            );
+          }
+
+          const existing = await tx.execute<{ name: string }>(sql`
+            SELECT name
+            FROM account
+            WHERE company_id = ${scope.companyId}::uuid
+          `);
+          const names = new Set(
+            existing.map((account) => account.name.toLowerCase()),
+          );
+          let count = 0;
+          for (const row of parsed.rows) {
+            const normalizedName = row.name.toLowerCase();
+            if (names.has(normalizedName)) {
+              problems.push({
+                line: row.line,
+                message: `"${row.name}" already exists in your books.`,
+              });
+              continue;
+            }
+            const groupId = groupBySide.get(row.side);
+            if (!groupId) {
+              throw new Error(`The ${row.side} ledger group is unavailable.`);
+            }
+            const created = await tx.execute<{ id: string }>(sql`
+              INSERT INTO account (
+                company_id, account_group_id, name, is_party, party_type,
+                gstin, state_code, email, phone, credit_limit,
+                credit_period_days, bill_wise_enabled
+              ) VALUES (
+                ${scope.companyId}::uuid, ${groupId}::uuid, ${row.name},
+                true, ${row.side}, ${row.gstin}, ${row.stateCode}, ${row.email},
+                ${row.phone},
+                ${row.creditLimit === null ? null : sql`${row.creditLimit}::numeric`},
+                ${row.creditPeriodDays}, true
+              )
+              RETURNING id
+            `);
+            const accountId = one(created, "The imported party").id;
+            await audit(tx, scope, {
+              action: "create",
+              entityId: accountId,
+              changes: {
+                after: { name: row.name, side: row.side, source: "import" },
+              },
+            });
+            names.add(normalizedName);
+            count += 1;
+          }
+          return count;
+        },
+      );
+      return { inserted, problems };
+    },
+
     async listParties(scope, options) {
       const asOf = options?.asOf ?? scope.period.to;
       const rows = await profiles(scope, options);

@@ -65,8 +65,12 @@ an override until its saved/audited behavior is specified. Browser coverage for 
 now verifies a posted entry through the party's ledger link. A duplicate-party merge browser
 flow verifies opening-balance and projection preservation, opening-bill and reminder-draft
 movement, audit history, and duplicate removal. Service report tests verify debtor/creditor
-ageing and bill-wise detail for imported opening bills. CSV/Excel import has not been
-implemented.
+ageing and bill-wise detail for imported opening bills. CSV and .xlsx party import now
+provides a read-only preview, validates row data and duplicates, imports valid rows only after
+confirmation, and reports skipped rows with source line numbers. Browser coverage verifies
+the valid row, row errors, audit record, bill-wise setting, and absence of accounting
+vouchers; parser unit tests cover CSV quoting, blank lines, GSTIN and credit-value errors.
+The Money In flow now settles an imported opening bill and removes it from the open-bill list.
 
 ### Open S0/S1
 
@@ -338,5 +342,7 @@ implemented.
   GSTIN warning, and reminder-draft persistence with no voucher. App production build,
   app/services typechecks, and targeted ESLint passed. `qa:doctor` was NOT RUN.
 - Reminder drafts remain draft-only; no send action exists in this surface.
-- Remaining: GSTIN override/reason is unresolved in CAS-001; browser tests for merge,
-  statement ageing, and CSV/Excel import remain open.
+- Duplicate merge, statement visibility, CSV/Excel import, and opening-bill settlement are
+  covered by the signed-in party browser suite. The suite passes 4/4; party-import parser tests
+  pass 3/3. App production build, app/services typechecks, targeted ESLint, and diff check pass.
+- Phase 3.4 remains in progress only because GSTIN override/reason is unresolved in CAS-001.

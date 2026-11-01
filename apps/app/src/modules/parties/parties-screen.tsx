@@ -30,9 +30,37 @@ import {
 } from "@indisoftpro/ui/components/ui/table";
 import {
   checkGstinAction,
+  importPartiesAction,
+  previewPartiesAction,
   savePartyAction,
   type GstinCheck,
 } from "@/app/(shell)/parties/actions";
+
+type PartyUpload = { name: string; text?: string; base64?: string };
+
+function readPartyFile(file: File): Promise<PartyUpload> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () =>
+      reject(reader.error ?? new Error("The file could not be read."));
+    if (/\.xlsx$/i.test(file.name)) {
+      reader.onload = () => {
+        const value = String(reader.result ?? "");
+        resolve({
+          name: file.name,
+          base64: value.includes(",")
+            ? value.slice(value.indexOf(",") + 1)
+            : value,
+        });
+      };
+      reader.readAsDataURL(file);
+    } else {
+      reader.onload = () =>
+        resolve({ name: file.name, text: String(reader.result ?? "") });
+      reader.readAsText(file);
+    }
+  });
+}
 
 const BUCKET_COLUMNS: { key: AgeingBucket; header: string }[] = [
   { key: "current", header: "Not due" },
@@ -56,6 +84,7 @@ export function PartiesScreen({
   canWrite: boolean;
 }) {
   const [editing, setEditing] = useState<PartyRow | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
 
   return (
     <div className="flex flex-col gap-4">
@@ -81,6 +110,11 @@ export function PartiesScreen({
         <span className="text-xs text-muted-foreground">
           As at <DateText value={asOf} />
         </span>
+        {canWrite && (
+          <Button size="sm" variant="outline" onClick={() => setImportOpen(true)}>
+            Import CSV/Excel
+          </Button>
+        )}
       </div>
 
       {rows.length === 0 ? (
@@ -162,7 +196,212 @@ export function PartiesScreen({
         open={Boolean(editing)}
         party={editing}
       />
+      {importOpen && (
+        <PartyImportDialog onOpenChange={setImportOpen} open={importOpen} />
+      )}
     </div>
+  );
+}
+
+function PartyImportDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [reading, setReading] = useState(false);
+  const [upload, setUpload] = useState<PartyUpload | null>(null);
+  const [previewing, setPreviewing] = useState(false);
+  const [preview, setPreview] = useState<{
+    rows: Array<{ line: number; name: string; side: PartySide }>;
+    problems: Array<{ line: number; message: string }>;
+  } | null>(null);
+  const [result, setResult] = useState<{
+    inserted: number;
+    problems: Array<{ line: number; message: string }>;
+  } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  function chooseFile(file: File | undefined) {
+    setUpload(null);
+    setPreview(null);
+    setResult(null);
+    setError(null);
+    if (!file) return;
+    if (file.size > 650_000) {
+      setError("Party import files must be 650 KB or smaller.");
+      return;
+    }
+    setReading(true);
+    void readPartyFile(file)
+      .then(async (next) => {
+        setUpload(next);
+        setPreviewing(true);
+        const response = await previewPartiesAction(next);
+        if (!response.ok) {
+          setError(response.error);
+          return;
+        }
+        setPreview(response.data);
+      })
+      .catch((cause: unknown) =>
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : "The file could not be read.",
+        ),
+      )
+      .finally(() => {
+        setReading(false);
+        setPreviewing(false);
+      });
+  }
+
+  function importFile() {
+    if (!upload) return;
+    startTransition(async () => {
+      setError(null);
+      const response = await importPartiesAction(upload);
+      if (!response.ok) {
+        setError(response.error);
+        return;
+      }
+      setResult(response.data);
+      router.refresh();
+    });
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogPopup className="max-w-xl">
+        <DialogHeader>
+          <DialogTitle>Import parties</DialogTitle>
+          <DialogDescription>
+            Upload CSV or .xlsx (first worksheet) with Name and Party Type
+            columns. Party Type accepts customer/debtor or supplier/creditor.
+            Optional columns: GSTIN, State Code, Email, Phone, Credit Limit and
+            Credit Days. Opening balances are not imported.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-col gap-3 p-6 pt-2">
+          {error && (
+            <p className="text-sm text-destructive" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="party-import-file">File</Label>
+            <Input
+              accept=".csv,.xlsx"
+              disabled={pending || reading}
+              id="party-import-file"
+              onChange={(event) => chooseFile(event.target.files?.[0])}
+              type="file"
+            />
+            <span className="text-xs text-muted-foreground">
+              Maximum size: 650 KB. Invalid or duplicate rows are skipped and
+              reported.
+            </span>
+          </div>
+          {upload && (
+            <p className="text-sm text-muted-foreground">
+              Ready to import {upload.name}.
+            </p>
+          )}
+          {preview && !result && (
+            <>
+              <p className="text-sm" role="status">
+                Preview: {preview.rows.length} valid{" "}
+                {preview.rows.length === 1 ? "party" : "parties"}.
+                {preview.problems.length > 0
+                  ? ` ${preview.problems.length} row(s) need attention.`
+                  : " No row errors."}
+              </p>
+              {preview.rows.length > 0 && (
+                <ul
+                  aria-label="Parties ready to import"
+                  className="max-h-32 list-inside list-disc overflow-y-auto text-sm"
+                >
+                  {preview.rows.map((row) => (
+                    <li key={`${row.line}-${row.name}`}>
+                      Row {row.line}: {row.name} (
+                      {row.side === "debtor" ? "customer" : "supplier"})
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {preview.problems.length > 0 && (
+                <ul
+                  aria-label="Party import row errors"
+                  className="max-h-48 list-inside list-disc overflow-y-auto text-sm text-destructive"
+                >
+                  {preview.problems.map((problem, index) => (
+                    <li key={`${problem.line}-${index}`}>
+                      Row {problem.line}: {problem.message}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+          {result && (
+            <>
+              <p className="text-sm" role="status">
+                Imported {result.inserted}{" "}
+                {result.inserted === 1 ? "party" : "parties"}.
+                {result.problems.length > 0
+                  ? ` ${result.problems.length} row(s) need attention.`
+                  : " No row errors."}
+              </p>
+              {result.problems.length > 0 && (
+                <ul
+                  aria-label="Party import row errors"
+                  className="max-h-48 list-inside list-disc overflow-y-auto text-sm text-destructive"
+                >
+                  {result.problems.map((problem, index) => (
+                    <li key={`${problem.line}-${index}`}>
+                      Row {problem.line}: {problem.message}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+        </div>
+        <DialogFooter>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+          >
+            Done
+          </Button>
+          <Button
+            disabled={
+              !upload ||
+              !preview ||
+              preview.rows.length === 0 ||
+              reading ||
+              previewing ||
+              pending
+            }
+            size="sm"
+            onClick={importFile}
+          >
+            {pending
+              ? "Importing…"
+              : previewing
+                ? "Checking…"
+                : reading
+                  ? "Reading…"
+                  : "Import valid rows"}
+          </Button>
+        </DialogFooter>
+      </DialogPopup>
+    </Dialog>
   );
 }
 

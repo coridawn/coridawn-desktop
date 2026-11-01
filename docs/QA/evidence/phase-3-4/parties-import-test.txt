@@ -1,0 +1,10 @@
+﻿Command: node node_modules/@playwright/test/cli.js test parties.spec.ts
+
+Target: isolated hisab_qa database selected by playwright.config.ts.
+
+Result: 3 passed (52.2s).
+- Party search, GSTIN/credit-term edits, and reminder drafts.
+- CSV import preview is read-only; valid row imports and two invalid rows are reported.
+- Duplicate-party merge, balance, bills, reminder drafts, and statement coverage.
+
+Existing Better Auth Google-provider and cookie-cache schema warnings were emitted.

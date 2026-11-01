@@ -1,11 +1,15 @@
 import Decimal from "decimal.js";
 import { statementRowHash } from "../automation/schedule";
+import {
+  normaliseHeader,
+  type ParsedTable,
+} from "../csv";
 
-export interface ParsedTable {
-  headers: string[];
-  rows: string[][];
-  delimiter: string;
-}
+export type { ParsedTable } from "../csv";
+export {
+  normaliseHeader,
+  parseDelimitedText as parseStatementText,
+} from "../csv";
 
 export interface BankMapping {
   date: string;
@@ -38,67 +42,6 @@ export interface PreviewResult {
   rows: StatementRowInput[];
   problems: RowProblem[];
   headers: string[];
-}
-
-/** Minimal RFC 4180 reader: quotes, escaped quotes, CRLF and a picked delimiter. */
-export function parseStatementText(text: string): ParsedTable {
-  const clean = text.replace(/^\uFEFF/, "");
-  const lines = clean.split(/\r?\n/).filter((line) => line.trim() !== "");
-  if (lines.length === 0) throw new Error("The file is empty.");
-
-  const delimiters = [",", ";", "\t"];
-  const delimiter =
-    delimiters
-      .map((d) => ({ d, count: countOutsideQuotes(lines[0]!, d) }))
-      .sort((a, b) => b.count - a.count)[0]?.d ?? ",";
-
-  const table = lines.map((line) => splitLine(line, delimiter));
-  const headers = table[0]!.map((h) => h.trim());
-  return { headers, rows: table.slice(1), delimiter };
-}
-
-function countOutsideQuotes(line: string, delimiter: string): number {
-  let quoted = false;
-  let count = 0;
-  for (let i = 0; i < line.length; i += 1) {
-    const ch = line[i];
-    if (ch === '"') quoted = !quoted;
-    else if (ch === delimiter && !quoted) count += 1;
-  }
-  return count;
-}
-
-function splitLine(line: string, delimiter: string): string[] {
-  const cells: string[] = [];
-  let cell = "";
-  let quoted = false;
-  for (let i = 0; i < line.length; i += 1) {
-    const ch = line[i]!;
-    if (quoted) {
-      if (ch === '"' && line[i + 1] === '"') {
-        cell += '"';
-        i += 1;
-      } else if (ch === '"') {
-        quoted = false;
-      } else {
-        cell += ch;
-      }
-    } else if (ch === '"') {
-      quoted = true;
-    } else if (ch === delimiter) {
-      cells.push(cell);
-      cell = "";
-    } else {
-      cell += ch;
-    }
-  }
-  cells.push(cell);
-  return cells;
-}
-
-/** Normalises a header so "Withdrawal Amt." and "withdrawal_amt" meet. */
-export function normaliseHeader(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
 /** Guesses a mapping from common bank column names; the owner can change it. */

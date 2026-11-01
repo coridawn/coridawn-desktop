@@ -191,6 +191,233 @@ test("party search, GSTIN validation, credit terms, and reminder drafts", async 
   }
 });
 
+test("party CSV import creates valid parties and reports invalid rows", async ({
+  page,
+}) => {
+  assertQaDatabase();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const session = await signInAs(page.context(), { role: "owner" });
+  const company = await createCompany(page.context().request, {
+    legalName: `QA Party Import ${randomUUID()}`,
+  });
+
+  try {
+    const name = `QA Imported ${randomUUID()}`;
+    await page.goto(`${appBaseUrl()}/parties`);
+    await page.getByRole("button", { name: "Import CSV/Excel" }).click();
+    await page.getByLabel("File").setInputFiles({
+      name: "parties.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(
+        [
+          "Name,Party Type,GSTIN,Email,Credit Limit,Credit Days",
+          `${name},customer,27AAPFU0939F1ZV,imported@example.test,250.50,30`,
+          "Invalid GSTIN,debtor,27AAPFU0939F1ZA,,10,15",
+          ",supplier,,,,",
+        ].join("\r\n"),
+      ),
+    });
+    await expect(page.getByRole("status")).toContainText(
+      "Preview: 1 valid party. 2 row(s) need attention.",
+    );
+    const beforeImport = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{ count: string }>(sql`
+          SELECT COUNT(*)::text AS count FROM account
+          WHERE company_id = ${company.companyId}::uuid AND name = ${name}
+        `),
+    );
+    expect(beforeImport[0]?.count).toBe("0");
+
+    await page.getByRole("button", { name: "Import valid rows" }).click();
+    await expect(page.getByRole("status")).toContainText(
+      "Imported 1 party. 2 row(s) need attention.",
+    );
+    const rowErrors = page.getByRole("list", {
+      name: "Party import row errors",
+    });
+    await expect(rowErrors).toContainText(
+      "Row 3: GSTIN checksum mismatch: expected 'V', got 'A'",
+    );
+    await expect(rowErrors).toContainText("Row 4: Enter a party name.");
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeFourEvidenceDirectory(),
+        "party-import-report.png",
+      ),
+      fullPage: true,
+    });
+
+    await page.getByRole("button", { name: "Done" }).click();
+    await expect(page.getByRole("link", { name })).toBeVisible();
+
+    const imported = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{
+          party_type: string | null;
+          gstin: string | null;
+          credit_limit: string | null;
+          credit_period_days: number | null;
+          bill_wise_enabled: boolean;
+          invalid_count: string;
+          audits: string;
+          vouchers: string;
+        }>(sql`
+          SELECT
+            (SELECT party_type FROM account
+             WHERE company_id = ${company.companyId}::uuid
+               AND name = ${name}) AS party_type,
+            (SELECT gstin FROM account
+             WHERE company_id = ${company.companyId}::uuid
+               AND name = ${name}) AS gstin,
+            (SELECT credit_limit::text FROM account
+             WHERE company_id = ${company.companyId}::uuid
+               AND name = ${name}) AS credit_limit,
+            (SELECT credit_period_days FROM account
+             WHERE company_id = ${company.companyId}::uuid
+               AND name = ${name}) AS credit_period_days,
+            (SELECT bill_wise_enabled FROM account
+             WHERE company_id = ${company.companyId}::uuid
+               AND name = ${name}) AS bill_wise_enabled,
+            (SELECT COUNT(*)::text FROM account
+             WHERE company_id = ${company.companyId}::uuid
+               AND name = 'Invalid GSTIN') AS invalid_count,
+            (SELECT COUNT(*)::text FROM audit_log
+             WHERE company_id = ${company.companyId}::uuid
+               AND entity_type = 'party'
+               AND changes->'after'->>'source' = 'import') AS audits,
+            (SELECT COUNT(*)::text FROM voucher
+             WHERE company_id = ${company.companyId}::uuid) AS vouchers
+        `),
+    );
+    expect(imported[0]).toEqual({
+      party_type: "debtor",
+      gstin: "27AAPFU0939F1ZV",
+      credit_limit: "250.50",
+      credit_period_days: 30,
+      bill_wise_enabled: true,
+      invalid_count: "0",
+      audits: "1",
+      vouchers: "0",
+    });
+  } finally {
+    await resetCompany(company.companyId);
+  }
+});
+
+test("money-in flow can settle an imported opening bill", async ({ page }) => {
+  assertQaDatabase();
+  const session = await signInAs(page.context(), { role: "owner" });
+  const company = await createCompany(page.context().request, {
+    legalName: `QA Opening Bill Settlement ${randomUUID()}`,
+  });
+
+  try {
+    const partyName = `QA opening debtor ${randomUUID()}`;
+    const billName = `OB-${randomUUID()}`;
+    const account = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      async (tx) => {
+        const inserted = await tx.execute<{ id: string }>(sql`
+          INSERT INTO account
+            (company_id, account_group_id, name, is_party, party_type,
+             opening_balance, opening_balance_type, bill_wise_enabled)
+          VALUES
+            (${company.companyId}::uuid,
+             (SELECT id FROM account_group
+              WHERE company_id = ${company.companyId}::uuid
+                AND reserved_key = 'sundry_debtors'),
+             ${partyName}, true, 'debtor', '1200.00', 'Dr', true)
+          RETURNING id
+        `);
+        const row = inserted[0];
+        if (!row) throw new Error("The opening-bill party could not be created.");
+        await tx.execute(sql`
+          INSERT INTO account_balance
+            (company_id, account_id, debit_total, credit_total,
+             net_balance, net_balance_type)
+          VALUES
+            (${company.companyId}::uuid, ${row.id}::uuid,
+             '1200.00', '0.00', '1200.00', 'Dr')
+        `);
+        await tx.execute(sql`
+          INSERT INTO account_opening_bill
+            (company_id, account_id, bill_name, amount, balance_type, due_date)
+          VALUES
+            (${company.companyId}::uuid, ${row.id}::uuid, ${billName},
+             '1200.00', 'Dr', '2026-04-15')
+        `);
+        return row;
+      },
+    );
+
+    await page.goto(`${appBaseUrl()}/vouchers/new?flow=money-in`);
+    await page.getByLabel("Who paid you?").click();
+    await page.getByRole("option", { name: partyName }).click();
+    await expect(page.getByText(billName, { exact: true })).toBeVisible();
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeFourEvidenceDirectory(),
+        "opening-bill-settlement.png",
+      ),
+      fullPage: true,
+    });
+    await page.getByLabel("Amount").fill("1200.00");
+    await page.getByRole("button", { name: "Post entry" }).click();
+    await expect(page).toHaveURL(/\/vouchers\/[0-9a-f-]+$/);
+
+    const settlement = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{
+          against_count: string;
+          settled: string;
+          opening_amount: string;
+        }>(sql`
+          SELECT
+            (SELECT COUNT(*)::text FROM bill_allocation
+             WHERE company_id = ${company.companyId}::uuid
+               AND account_id = ${account.id}::uuid
+               AND bill_name = ${billName}
+               AND bill_type = 'against_ref') AS against_count,
+            (SELECT COALESCE(SUM(amount), 0)::text FROM bill_allocation
+             WHERE company_id = ${company.companyId}::uuid
+               AND account_id = ${account.id}::uuid
+               AND bill_name = ${billName}
+               AND bill_type = 'against_ref') AS settled,
+            (SELECT amount::text FROM account_opening_bill
+             WHERE company_id = ${company.companyId}::uuid
+               AND account_id = ${account.id}::uuid
+               AND bill_name = ${billName}) AS opening_amount
+        `),
+    );
+    expect(settlement[0]).toEqual({
+      against_count: "1",
+      settled: "1200.00",
+      opening_amount: "1200.00",
+    });
+
+    await page.goto(`${appBaseUrl()}/vouchers/new?flow=money-in`);
+    await page.getByLabel("Who paid you?").click();
+    await page.getByRole("option", { name: partyName }).click();
+    await expect(
+      page.getByText("This party has nothing open.", { exact: false }),
+    ).toBeVisible();
+  } finally {
+    await resetCompany(company.companyId);
+  }
+});
+
 test("duplicate-party merge preserves opening balances, bills, and audit history", async ({
   page,
 }) => {

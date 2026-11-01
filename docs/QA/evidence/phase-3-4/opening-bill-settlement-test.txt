@@ -1,0 +1,15 @@
+Phase 3.4 opening-bill settlement browser verification
+
+Command:
+  From apps/app: node node_modules/@playwright/test/cli.js test e2e/qa/parties.spec.ts
+
+Result:
+  PASS: 4 tests passed (57.8s) against the checkout-owned hisab_qa database.
+  The new Money In test selects a party with an imported opening bill, posts the full
+  settlement, and verifies the bill no longer appears in the open-bill picker.
+  Screenshot: opening-bill-settlement.png
+
+Notes:
+  Playwright's Windows command shim was not available to pnpm run/exec, so the installed
+  Playwright CLI was invoked directly with Node. Existing Better Auth warnings reported
+  missing Google credentials and cookie-cache schema validation.
