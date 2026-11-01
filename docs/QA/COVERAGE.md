@@ -217,13 +217,13 @@ official sources are verified.
 | 6+ golden invoices with exact decimals                                                                               | `e2e/qa/gst-golden.spec.ts`  | UNIT                                    |
 | GSTIN vectors                                                                                                        | `e2e/qa/gst-golden.spec.ts`  | UNIT                                    |
 | E-invoice JSON validates against the official schema (JSON-schema validator)                                         | `e2e/qa/e-invoice.spec.ts`   | BLOCKED BLK-001 (live) / schema pending |
-| Invalid payload → plain-English error naming the field                                                               | `e2e/qa/e-invoice.spec.ts`   | NOT RUN                                 |
+| Missing seller GSTIN → plain-English error; no e-invoice record created                                              | `e2e/qa/gst-einvoice.spec.ts` | BROWSER                                 |
 | E-way bill part A/B + vehicle-number validation                                                                      | `e2e/qa/e-way.spec.ts`       | UNIT                                    |
 | GST summary equals ledger tax balances                                                                               | `e2e/qa/gst-summary.spec.ts` | UNIT                                    |
 | GSTR-1-style export (B2B, B2C, HSN summary, CDN) totals match                                                        | `e2e/qa/gst-export.spec.ts`  | NOT RUN                                 |
 | Mock generate → cancel; MOCK badge on voucher detail and e-invoice queue                                             | `e2e/qa/gst-einvoice.spec.ts` | BROWSER                                 |
 | Saved failed invoice → retry to generated mock record; clear error and retain MOCK QR disclosure                    | `e2e/qa/gst-einvoice.spec.ts` | BROWSER                                 |
-| Actual provider failure path, retry, and badge on every IRN/QR surface                                               | `e2e/qa/e-invoice.spec.ts`   | NOT RUN                                 |
+| Actual provider failure path, retry, and badge on every IRN/QR surface                                               | `e2e/qa/e-invoice.spec.ts` | NOT RUN                                 |
 | NIC provider real HTTP client behind the interface, fixture/stub tested                                              | unit + stub server           | BLOCKED BLK-001 for live                |
 
 ## 3.9 AI assistant

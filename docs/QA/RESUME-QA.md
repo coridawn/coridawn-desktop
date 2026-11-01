@@ -124,9 +124,11 @@ and cancellation: the reason persists, the record remains provider `mock`, and t
 visible on voucher detail and the invoice queue; the provider did not send anything to NIC. A
 separately seeded failed invoice record can be retried from voucher detail; browser and database
 checks confirm success clears the error and retains the mock QR disclosure. The provider-failure
-path itself and MOCK display on every IRN/QR surface are not verified. BLK-010 still blocks
-statutory rate/threshold/schema claims, and BLK-001 still blocks live IRP calls; keep both
-explicitly unresolved.
+path itself and MOCK display on every IRN/QR surface are not verified. A posted sale for a
+company missing its seller GSTIN receives a clear validation message when generation is
+attempted, and the tenant-scoped database check confirms no e-invoice record was created.
+BLK-010 still blocks statutory rate/threshold/schema claims, and BLK-001 still blocks live IRP
+calls; keep both explicitly unresolved.
 
 ### Open S0/S1
 
@@ -155,7 +157,8 @@ explicitly unresolved.
   value-checked Sales/Purchase register CSV and report-test results, including print views for
   both registers and Trial balance.
 - `docs/QA/evidence/phase-3-8/` — unverified GST-rate/no-default and mock e-invoice lifecycle
-  browser screenshots and results, including the failed-record retry check.
+  browser screenshots and results, including the failed-record retry and missing-GSTIN
+  validation checks.
 
 ## Log
 
