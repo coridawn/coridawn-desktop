@@ -54,7 +54,7 @@ actions.
 | GSTIN good / bad checksum / state mismatch / empty                | `e2e/qa/onboarding.spec.ts`                               | `gstin.test.ts`               | UNIT                        |
 | Every business type, FY start, books-begin date                   | `e2e/qa/onboarding.spec.ts`                               | —                             | NOT RUN                     |
 | Logo upload + identicon regenerate                                | `e2e/qa/onboarding.spec.ts`                               | identicon tests               | UNIT                        |
-| Draft persistence on reload                                       | `e2e/qa/onboarding.spec.ts`                               | —                             | NOT RUN                     |
+| Draft persistence on reload                                       | `apps/accounts/src/__tests__/e2e/onboarding.spec.ts`       | —                             | `evidence/phase-3-2/draft-reload.png`; `evidence/phase-3-2/onboarding-test.txt` | BROWSER |
 | Duplicate-submit safety, plan/company limit                       | `e2e/qa/onboarding.spec.ts`                               | —                             | NOT RUN                     |
 | Get-started checklist from REAL state                             | `e2e/qa/onboarding.spec.ts`                               | `dashboard-summary.test.ts`   | UNIT                        |
 | No-company onboarding entry and company-limit billing destination | `apps/accounts/src/__tests__/e2e/redirect-matrix.spec.ts` | —                             | `evidence/phase-1/`         | BROWSER |

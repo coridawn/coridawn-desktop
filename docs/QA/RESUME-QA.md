@@ -24,12 +24,14 @@ Captured owner server-action requests replayed with another user's session are d
 leaking data or changing owner records. Route inventory found no direct JSON record-read APIs.
 Evidence and results are in [`auth-session-test.txt`](./evidence/phase-3-1/auth-session-test.txt).
 
-**PHASE 3.2 IN PROGRESS — onboarding.** The first full fresh-start path now runs through the
-accounts UI into the app dashboard, with scoped database assertions and duplicate-submit replay.
-The browser result and screenshot are in [`onboarding-test.txt`](./evidence/phase-3-2/onboarding-test.txt)
-and [`fresh-start-dashboard.png`](./evidence/phase-3-2/fresh-start-dashboard.png). Next, cover
-GSTIN/date validation, draft persistence, file-import edge cases, and bridge pairing; live Tally
-remains blocked by the lack of a local TallyPrime client.
+**PHASE 3.2 IN PROGRESS — onboarding.** The fresh-start flow now reaches the dashboard with
+scoped database assertions and duplicate-submit replay. Draft autosave also survives a reload
+with wizard step and company details preserved. Results and screenshots are in
+[`onboarding-test.txt`](./evidence/phase-3-2/onboarding-test.txt),
+[`fresh-start-dashboard.png`](./evidence/phase-3-2/fresh-start-dashboard.png), and
+[`draft-reload.png`](./evidence/phase-3-2/draft-reload.png). Next, cover GSTIN/date validation,
+file-import edge cases, and bridge pairing; live Tally remains blocked by the lack of a local
+TallyPrime client.
 
 ### Open S0/S1
 
@@ -170,9 +172,10 @@ remains blocked by the lack of a local TallyPrime client.
   year dates, seeded account groups, the `COMPANY_CREATED` audit row, and active-company
   session. Replaying the captured finish request returns the same company; the owner still has
   exactly one company.
-- Two onboarding browser tests pass; the run, targeted typecheck/lint, and both-app build are
+- Draft autosave is verified in the database and after reloading the wizard at its saved step.
+- Three onboarding browser tests pass; the run, targeted typecheck/lint, and both-app build are
   recorded in [`onboarding-test.txt`](./evidence/phase-3-2/onboarding-test.txt). No QA database
   reset was run.
-- Still not covered: validation cases, every business type/FY/books-begin date, draft reload,
+- Still not covered: validation cases, every business type/FY/books-begin date,
   file upload edge cases, and simulated bridge pairing. A live TallyPrime path remains blocked
   without the local client.

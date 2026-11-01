@@ -3,11 +3,13 @@ Phase 3.2 — Fresh onboarding browser path
 Browser command:
 pnpm --filter @indisoftpro/accounts test:e2e -- src/__tests__/e2e/onboarding.spec.ts
 
-Browser result: 2 passed (17.1s), Chromium, two workers.
+Browser result: 3 passed (22.6s), Chromium, three workers.
 
 The fresh-start test completed the accounts-app wizard, regenerated the identicon, launched
 the company, and reached the app dashboard. It asserted the real zero-entry state and setup
-checklist, then verified the active company session.
+checklist, then verified the active company session. The draft-reload test saved the fresh path
+and legal name, reloaded at the Review step, and verified the restored UI and persisted draft
+record.
 
 Database assertions, scoped to the synthetic owner and created company:
 - Company legal name, business type, state code, and books-begin date match the UI flow.

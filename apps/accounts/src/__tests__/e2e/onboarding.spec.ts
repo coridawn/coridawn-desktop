@@ -206,4 +206,51 @@ test.describe("R3 Onboarding Wizard E2E", () => {
       .where(eq(schema.company.ownerUserId, owner.userId));
     expect(Number(ownedCompanies?.total)).toBe(1);
   });
+
+  test("onboarding draft survives reload with its current step and company details", async ({
+    page,
+  }) => {
+    assertQaDatabase();
+    const owner = await signInAs(page.context(), { role: "owner" });
+    const legalName = `QA Draft ${owner.userId}`;
+
+    await page.goto(`${accounts}/onboarding`);
+    await page.getByText("Start fresh", { exact: true }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
+    const legalNameInput = page.getByLabel("Legal Company Name");
+    await legalNameInput.fill(legalName);
+
+    const draftResponse = await page.waitForResponse(
+      (response) =>
+        response.url() === `${accounts}/api/onboarding/draft` &&
+        response.request().method() === "POST",
+    );
+    expect(draftResponse.ok()).toBeTruthy();
+
+    await page.reload();
+    await expect(
+      page.getByRole("heading", { name: "Review Company Details" }),
+    ).toBeVisible();
+    await expect(legalNameInput).toHaveValue(legalName);
+
+    const db = createDb();
+    const [draft] = await db
+      .select()
+      .from(schema.onboardingDraft)
+      .where(eq(schema.onboardingDraft.userId, owner.userId))
+      .limit(1);
+    expect(draft).toMatchObject({
+      currentStep: "review",
+      sourcePath: "fresh",
+    });
+    expect(draft?.data).toMatchObject({
+      stepIndex: 2,
+      source: "fresh",
+      companyData: { legalName },
+    });
+    await page.screenshot({
+      path: `${ensurePhaseThreeTwoEvidenceDirectory()}/draft-reload.png`,
+      fullPage: true,
+    });
+  });
 });
