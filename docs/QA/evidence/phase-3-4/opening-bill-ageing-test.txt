@@ -1,0 +1,24 @@
+Phase 3.4 — opening-bill ageing
+Date: 2026-11-01
+
+Change
+- Receivable/payable ageing and bill-wise detail now include imported account opening bills.
+- Opening bills are aged from their due date, or from the company's books-begin date when no due date exists.
+- Opening bills render as "Opening balance" instead of linking to a nonexistent voucher.
+
+Verification
+- Command: `vitest run --no-file-parallelism src/__tests__/reports-consistency.test.ts`
+  (services package, routed to this checkout's isolated QA database with `applyQaTestTarget`)
+  Result: PASS — 1 file, 2 tests.
+- Command: `tsc --noEmit` (packages/services)
+  Result: PASS.
+- Command: `tsc --noEmit` (apps/app)
+  Result: PASS.
+- Command: targeted ESLint for changed service and app files
+  Result: PASS.
+- Command: `git diff --check`
+  Result: PASS.
+- `qa:doctor`: NOT RUN; no schema changed.
+
+The database-backed test verifies a debtor opening bill in the 31–60 day bucket and a
+creditor opening bill in the over-90 day bucket, including matching bill-wise totals.

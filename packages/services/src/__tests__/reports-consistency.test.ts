@@ -86,9 +86,13 @@ beforeAll(async () => {
     RETURNING id`) as { id: string }[];
   companyId = created[0]!.id;
   scope = { companyId, userId, period };
-  await withTenantTx(client, companyId, userId, (tx) =>
-    seedCompanyMasters({ tx, companyId }),
-  );
+  await withTenantTx(client, companyId, userId, async (tx) => {
+    await seedCompanyMasters({ tx, companyId });
+    await tx.execute(sql`
+      INSERT INTO fiscal_year (company_id, name, start_date, end_date)
+      VALUES (${companyId}::uuid, 'FY 2026-27', '2026-04-01', '2027-03-31')
+    `);
+  });
 
   await service.createParty(scope, { name: "Acme Corp", partyType: "debtor" });
   await service.createParty(scope, {
@@ -319,5 +323,110 @@ describe("reports tie out to the kernel balances", () => {
         .minus(cashBook.totalOutflow)
         .toFixed(2),
     ).toBe(dec(cashBook.closing).toFixed(2));
+  });
+
+  it("includes imported opening bills in receivable and payable ageing", async () => {
+    const debtor = await service.createParty(scope, {
+      name: `Opening debtor ${stamp}`,
+      partyType: "debtor",
+    });
+    const creditor = await service.createParty(scope, {
+      name: `Opening creditor ${stamp}`,
+      partyType: "creditor",
+    });
+
+    await withTenantTx(client, companyId, userId, async (tx) => {
+      await tx.execute(sql`
+        UPDATE account
+        SET opening_balance = '1200.00', opening_balance_type = 'Dr'
+        WHERE company_id = ${companyId}::uuid AND id = ${debtor.id}::uuid
+      `);
+      await tx.execute(sql`
+        INSERT INTO account_opening_bill
+          (company_id, account_id, bill_name, amount, balance_type, due_date)
+        VALUES
+          (${companyId}::uuid, ${debtor.id}::uuid, 'OB-CUSTOMER-1',
+           '1200.00', 'Dr', '2026-03-01')
+      `);
+      await tx.execute(sql`
+        UPDATE account
+        SET opening_balance = '900.00', opening_balance_type = 'Cr'
+        WHERE company_id = ${companyId}::uuid AND id = ${creditor.id}::uuid
+      `);
+      await tx.execute(sql`
+        INSERT INTO account_opening_bill
+          (company_id, account_id, bill_name, amount, balance_type, due_date)
+        VALUES
+          (${companyId}::uuid, ${creditor.id}::uuid, 'OB-SUPPLIER-1',
+           '900.00', 'Cr', '2026-01-15')
+      `);
+    });
+
+    const receivables = await reports.getReceivables(scope, period.to);
+    const debtorRow = receivables.rows.find((row) => row.accountId === debtor.id);
+    expect(debtorRow).toMatchObject({
+      totalDue: "1200.00",
+      overdue: "1200.00",
+      buckets: {
+        current: "0.00",
+        days_1_30: "0.00",
+        days_31_60: "1200.00",
+        days_61_90: "0.00",
+        over_90: "0.00",
+      },
+      openBillCount: 1,
+      lastEntryDate: "2026-04-01",
+    });
+    const debtorBills = await registers.listBillOutstanding(
+      scope,
+      "debtor",
+      period.to,
+    );
+    expect(debtorBills.rows.find((row) => row.billName === "OB-CUSTOMER-1"))
+      .toMatchObject({
+        accountId: debtor.id,
+        voucherId: null,
+        voucherNumber: null,
+        billed: "1200.00",
+        settled: "0.00",
+        outstanding: "1200.00",
+        bucket: "days_31_60",
+        daysLate: 60,
+      });
+
+    const payables = await reports.getPayables(scope, period.to);
+    const creditorRow = payables.rows.find(
+      (row) => row.accountId === creditor.id,
+    );
+    expect(creditorRow).toMatchObject({
+      totalDue: "900.00",
+      overdue: "900.00",
+      buckets: {
+        current: "0.00",
+        days_1_30: "0.00",
+        days_31_60: "0.00",
+        days_61_90: "0.00",
+        over_90: "900.00",
+      },
+      openBillCount: 1,
+      lastEntryDate: "2026-04-01",
+    });
+    const creditorBills = await registers.listBillOutstanding(
+      scope,
+      "creditor",
+      period.to,
+    );
+    expect(creditorBills.rows.find((row) => row.billName === "OB-SUPPLIER-1"))
+      .toMatchObject({
+        accountId: creditor.id,
+        voucherId: null,
+        voucherNumber: null,
+        billed: "900.00",
+        settled: "0.00",
+        outstanding: "900.00",
+        bucket: "over_90",
+      });
+    expect(dec(debtorBills.total).toFixed(2)).toBe("6200.00");
+    expect(dec(creditorBills.total).toFixed(2)).toBe("3900.00");
   });
 });

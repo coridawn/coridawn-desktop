@@ -75,15 +75,18 @@ type SumRow = { account_id: string; dr: string | null; cr: string | null };
 
 type BillRow = {
   account_id: string;
+  party_name: string;
   bill_name: string;
   outstanding: string;
   due_date: string | null;
-  voucher_id: string;
-  voucher_number: string;
+  voucher_id: string | null;
+  voucher_number: string | null;
   voucher_date: string;
   billed: string;
   settled: string;
 };
+
+export type OpenBillReportRow = BillRow;
 
 /**
  * Aggregates bill_allocation rows into one open bill. A bill is raised by its
@@ -274,18 +277,65 @@ export function bucketFor(late: number): AgeingBucket {
  * Dates are cast to text because raw queries bypass drizzle's column mappers and
  * postgres.js hands `date` back as a JS Date, not an ISO string.
  */
-async function loadOpenBills(tx: Tx, companyId: string, asOf: IsoDate) {
+export async function loadOpenBills(
+  tx: Tx,
+  companyId: string,
+  asOf: IsoDate,
+  side: "debtor" | "creditor",
+  limit: number | null = null,
+): Promise<OpenBillReportRow[]> {
   const rows = await tx.execute<BillRow>(sql`
-    SELECT ba.account_id, ba.bill_name, ${BILL_COLUMNS}
-    FROM bill_allocation ba
-    JOIN voucher v ON v.id = ba.voucher_id
-    WHERE v.company_id = ${companyId}
-      AND v.status = 'posted'
-      AND v.date <= ${asOf}
-    GROUP BY ba.account_id, ba.bill_name
-    HAVING ${BILL_STILL_OPEN}
-    ORDER BY ${BILL_DUE_AT}`);
-  return rows as BillRow[];
+    WITH voucher_bills AS (
+      SELECT ba.account_id, ba.bill_name,
+             (array_agg(ba.voucher_id ORDER BY v.date, v.voucher_number)
+                FILTER (WHERE ba.bill_type = 'new_ref'))[1] AS voucher_id,
+             (array_agg(v.voucher_number ORDER BY v.date, v.voucher_number)
+                FILTER (WHERE ba.bill_type = 'new_ref'))[1] AS voucher_number,
+             MIN(v.date) FILTER (WHERE ba.bill_type = 'new_ref') AS voucher_date,
+             MIN(COALESCE(ba.due_date, v.date))
+               FILTER (WHERE ba.bill_type = 'new_ref') AS due_date,
+             SUM(CASE WHEN ba.bill_type = 'new_ref' THEN ba.amount ELSE 0 END) AS billed,
+             SUM(CASE WHEN ba.bill_type = 'against_ref' THEN ba.amount ELSE 0 END) AS settled
+      FROM bill_allocation ba
+      JOIN voucher v ON v.id = ba.voucher_id
+      WHERE v.company_id = ${companyId}
+        AND v.status = 'posted'
+        AND v.date <= ${asOf}
+      GROUP BY ba.account_id, ba.bill_name
+    ),
+    opening_bills AS (
+      SELECT ob.account_id, ob.bill_name,
+             SUM(ob.amount) AS billed,
+             MIN(ob.due_date) AS due_date
+      FROM account_opening_bill ob
+      JOIN account a ON a.id = ob.account_id
+      WHERE ob.company_id = ${companyId}
+        AND a.company_id = ${companyId}
+        AND a.party_type = ${side}
+        AND ob.balance_type = ${side === "debtor" ? "Dr" : "Cr"}
+      GROUP BY ob.account_id, ob.bill_name
+    )
+    SELECT a.id AS account_id, a.name AS party_name,
+           COALESCE(ob.bill_name, vb.bill_name) AS bill_name,
+           vb.voucher_id, vb.voucher_number,
+           COALESCE(vb.voucher_date, c.books_begin_date::date)::text AS voucher_date,
+           COALESCE(ob.due_date, vb.due_date)::text AS due_date,
+           (COALESCE(ob.billed, 0) + COALESCE(vb.billed, 0))::text AS billed,
+           COALESCE(vb.settled, 0)::text AS settled,
+           (COALESCE(ob.billed, 0) + COALESCE(vb.billed, 0)
+             - COALESCE(vb.settled, 0))::text AS outstanding
+    FROM opening_bills ob
+    FULL OUTER JOIN voucher_bills vb
+      ON vb.account_id = ob.account_id AND vb.bill_name = ob.bill_name
+    JOIN account a ON a.id = COALESCE(ob.account_id, vb.account_id)
+    JOIN company c ON c.id = a.company_id
+    WHERE a.company_id = ${companyId}
+      AND a.party_type = ${side}
+      AND COALESCE(ob.billed, 0) + COALESCE(vb.billed, 0)
+            - COALESCE(vb.settled, 0) > 0
+    ORDER BY COALESCE(ob.due_date, vb.due_date, c.books_begin_date::date), a.name
+    LIMIT ${limit}`);
+  return rows;
 }
 
 function inTenant<T>(
@@ -317,7 +367,7 @@ async function outstandingReport(
     const bills =
       parties.length === 0
         ? []
-        : await loadOpenBills(tx, scope.companyId, asOf);
+        : await loadOpenBills(tx, scope.companyId, asOf, side);
 
     const billsByParty = new Map<string, BillRow[]>();
     for (const bill of bills) {
@@ -1069,6 +1119,9 @@ export function createReportQueries(): ReportQueries {
         const nameById = new Map(parties.map((p) => [p.id, p.name]));
 
         return (rows as BillRow[]).map((row): OverdueInvoiceRow => {
+          if (!row.voucher_id || !row.voucher_number) {
+            throw new Error("An overdue invoice is missing its source voucher.");
+          }
           const dueDate = row.due_date ?? row.voucher_date;
           return {
             voucherId: row.voucher_id,

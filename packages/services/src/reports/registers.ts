@@ -8,11 +8,9 @@ import type {
   ReportScope,
 } from "@indisoftpro/contracts";
 import {
-  BILL_COLUMNS,
-  BILL_DUE_AT,
-  BILL_STILL_OPEN,
   bucketFor,
   daysLate,
+  loadOpenBills,
 } from "../report-queries";
 
 const pgClient = createSql();
@@ -82,8 +80,8 @@ export interface BillOutstandingRow {
   accountId: string;
   partyName: string;
   billName: string;
-  voucherId: string;
-  voucherNumber: string;
+  voucherId: string | null;
+  voucherNumber: string | null;
   billDate: IsoDate;
   dueDate: IsoDate | null;
   billed: Money;
@@ -162,19 +160,6 @@ type OpeningSqlRow = {
   opening_balance_type: "Dr" | "Cr";
   before_dr: string | null;
   before_cr: string | null;
-};
-
-type BillSqlRow = {
-  account_id: string;
-  party_name: string;
-  bill_name: string;
-  voucher_id: string;
-  voucher_number: string;
-  voucher_date: string;
-  due_date: string | null;
-  billed: string | null;
-  settled: string | null;
-  outstanding: string | null;
 };
 
 /**
@@ -390,23 +375,13 @@ export function createRegisterQueries(): RegisterQueries {
   ): Promise<BillOutstanding> {
     const date = asOf ?? scope.period.to;
     return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
-      // Same bill rule as the outstanding report: new_ref raises, against_ref
-      // settles, so this page and the party totals never disagree.
-      const fetched = (await tx.execute<BillSqlRow>(sql`
-        SELECT ba.account_id, a.name AS party_name, ba.bill_name, ${BILL_COLUMNS}
-        FROM bill_allocation ba
-        JOIN voucher v ON v.id = ba.voucher_id
-        JOIN account a ON a.id = ba.account_id
-        WHERE v.company_id = ${scope.companyId}
-          AND a.company_id = ${scope.companyId}
-          AND v.status = 'posted'
-          AND v.date <= ${date}
-          AND a.party_type = ${side}
-        GROUP BY ba.account_id, a.name, ba.bill_name
-        HAVING ${BILL_STILL_OPEN}
-        ORDER BY ${BILL_DUE_AT}, a.name
-        LIMIT ${ROW_LIMIT + 1}
-      `)) as BillSqlRow[];
+      const fetched = await loadOpenBills(
+        tx,
+        scope.companyId,
+        date,
+        side,
+        ROW_LIMIT + 1,
+      );
 
       let total = new Decimal(0);
       const rows = fetched.slice(0, ROW_LIMIT).map((bill) => {

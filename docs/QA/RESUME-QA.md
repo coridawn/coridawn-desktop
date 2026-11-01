@@ -62,7 +62,8 @@ not mutate the saved value, and reminder drafts that are persisted without creat
 voucher. The list placeholder now matches its search behavior. GSTIN override with a
 recorded reason remains unresolved under CAS-001 in `docs/ca-signoff.md`; do not implement
 an override until its saved/audited behavior is specified. Browser coverage for statement
-ageing, duplicate merge, and CSV/Excel import remains open.
+and duplicate merge remains open. Service report tests now verify debtor/creditor ageing and
+bill-wise detail for imported opening bills; CSV/Excel import has not been implemented.
 
 ### Open S0/S1
 

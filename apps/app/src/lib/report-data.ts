@@ -656,10 +656,12 @@ async function build(
             text: bill.partyName,
             href: ledgerHref(bill.accountId),
           },
-          {
-            text: bill.voucherNumber,
-            href: entryHref(bill.voucherId),
-          },
+          bill.voucherId
+            ? {
+                text: bill.voucherNumber ?? bill.billName,
+                href: entryHref(bill.voucherId),
+              }
+            : { text: "Opening balance" },
           { text: formatDate(bill.billDate) },
           {
             text: bill.dueDate ? formatDate(bill.dueDate) : DASH,
