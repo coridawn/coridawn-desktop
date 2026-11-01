@@ -12,7 +12,7 @@ import {
   createTransactionService,
   type FlowSubmission,
 } from "../transactions/index";
-import { transferStock } from "../stock/postings";
+import { postStockCount, transferStock } from "../stock/postings";
 import { createStockMasters } from "../stock/masters";
 import { createStockValuation } from "../stock/valuation";
 
@@ -225,11 +225,81 @@ describe("weighted-average valuation", () => {
     expect(total.toFixed(2)).toBe(before.value);
   });
 
+  it("values purchase and sale returns at the weighted-average cost", async () => {
+    await service.postFlow(
+      scope,
+      submit("purchase-return", {
+        date: "2026-04-21",
+        reference: "PR-1",
+        items: [
+          {
+            key: "l1",
+            accountId: id["Purchase Account"],
+            description: "Steel Bolt",
+            quantity: "20",
+            rate: "55.00",
+            discount: "0.00",
+            stockItemId: boltId,
+            taxRateId: null,
+          },
+        ],
+        stock: [stockRow("20", "50.25", "out")],
+      }),
+    );
+    expect(shape(await level())).toEqual(["130.0000", "6532.50", "50.25"]);
+
+    await service.postFlow(
+      scope,
+      submit("sale-return", {
+        date: "2026-04-22",
+        reference: "SR-1",
+        items: [
+          {
+            key: "l1",
+            accountId: id["Sales Account"],
+            description: "Steel Bolt",
+            quantity: "10",
+            rate: "120.00",
+            discount: "0.00",
+            stockItemId: boltId,
+            taxRateId: null,
+          },
+        ],
+        stock: [stockRow("10", "50.25", "in")],
+      }),
+    );
+    expect(shape(await level())).toEqual(["140.0000", "7035.00", "50.25"]);
+  });
+
+  it("values a physical stock-count adjustment at the weighted-average cost", async () => {
+    const result = await postStockCount(scope, {
+      stockItemId: boltId,
+      godownId: mainId,
+      countedQuantity: "95",
+      date: "2026-04-23",
+      itemLabel: "Steel Bolt",
+    });
+
+    expect(result).toEqual({
+      booked: "90.0000",
+      difference: "5.0000",
+      postedValue: "251.25",
+    });
+    const rows = await valuation.getLevels(scope, {
+      asOf: AS_OF,
+      stockItemIds: [boltId],
+      splitByGodown: true,
+    });
+    const byGodown = Object.fromEntries(rows.map((r) => [r.godownId, r]));
+    expect(shape(byGodown[mainId]!)).toEqual(["95.0000", "4773.75", "50.25"]);
+    expect(shape(byGodown[depotId]!)).toEqual(["50.0000", "2512.50", "50.25"]);
+  });
+
   it("keeps stock value equal to the inventory ledger balance", async () => {
     const report = await valuation.reconcile(scope, { asOf: AS_OF });
 
-    expect(report.stockValue).toBe("7537.50");
-    expect(report.ledgerBalance).toBe("7537.50");
+    expect(report.stockValue).toBe("7286.25");
+    expect(report.ledgerBalance).toBe("7286.25");
     expect(report.difference).toBe("0.00");
     expect(report.isBalanced).toBe(true);
   });

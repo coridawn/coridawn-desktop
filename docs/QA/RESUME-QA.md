@@ -78,9 +78,11 @@ creation, HSN/SAC and unit metadata, dated opening stock, godown-level valuation
 and transfers, low-stock reporting, negative-stock blocking, inventory-ledger reconciliation,
 and COGS versus a service line. The posted-stock sale also verifies the Stock summary quantity
 and value in-browser. Evidence is in `evidence/phase-3-5/`. Tax-rate selection remains blocked by
-UR-004; no unverified rate is stored or defaulted. The weighted-average unit suite now passes 5/5
+UR-004; no unverified rate is stored or defaulted. The weighted-average unit suite now passes 7/7
 with its database target explicitly set to isolated `hisab_qa`; it covers opening stock, purchase,
-sale, transfer, and ledger reconciliation, but not return/count weighting.
+sale, purchase and sale returns, transfer, physical count, and ledger reconciliation. Sale returns
+restore inventory at weighted-average cost and credit COGS; the test also verifies the isolated
+ledger remains reconciled after returns and a count adjustment.
 
 **PHASE 3.6 IN PROGRESS — Transactions.** Signed-in browser tests verify required sales and
 supplier-bill references, balanced sale and purchase posting, over-allocation rejection, partial

@@ -251,7 +251,7 @@ export async function recordStockMovementInTx(
   tx: Tx,
   scope: ReportScope,
   movement: StockMovement,
-  options?: { purchaseAccountId?: string | null; itemLabel?: string },
+  options?: { inflowContraAccountId?: string | null; itemLabel?: string },
 ): Promise<void> {
   const config = await provision(tx, scope);
   const quantity = new Decimal(movement.quantity);
@@ -313,10 +313,10 @@ export async function recordStockMovementInTx(
     idempotencyKey: movement.idempotencyKey,
   });
   if (!inserted) return;
-  const contra = options?.purchaseAccountId;
+  const contra = options?.inflowContraAccountId;
   if (!contra) {
     throw new Error(
-      "This purchase entry has no purchase account, so its stock cost cannot be posted.",
+      "This inbound stock movement has no contra account, so its stock cost cannot be posted.",
     );
   }
   await postStockJournal(
@@ -351,6 +351,13 @@ export async function purchaseContraInTx(
     LIMIT 1
   `);
   return rows[0]?.account_id ?? null;
+}
+
+export async function cogsContraInTx(
+  tx: Tx,
+  scope: ReportScope,
+): Promise<string> {
+  return (await provision(tx, scope)).cogsAccountId;
 }
 
 /** Opening stock on the item master: a movement plus its ledger effect. */

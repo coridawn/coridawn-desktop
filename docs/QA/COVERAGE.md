@@ -141,7 +141,7 @@ remains unresolved under CAS-001 in `docs/ca-signoff.md`; no override is silentl
 | Godowns, item groups, and overview split by godown          | `e2e/qa/items.spec.ts` | BROWSER |
 | Low-stock warning, negative-stock block, count, and transfer | `e2e/qa/items.spec.ts` | BROWSER |
 | Weighted average after opening, purchase, sale, and godown transfer; inventory reconciliation | `packages/services/src/__tests__/stock-valuation.test.ts` | UNIT |
-| Weighted-average valuation after sale/purchase return and physical stock count | `packages/services/src/__tests__/stock-valuation.test.ts` | NOT RUN |
+| Weighted-average valuation after sale/purchase return and physical stock count | `packages/services/src/__tests__/stock-valuation.test.ts` | UNIT |
 | Stock report value equals inventory ledger balance          | `e2e/qa/items.spec.ts` | BROWSER |
 | COGS posted for goods; service line creates no stock movement | `e2e/qa/items.spec.ts` | BROWSER |
 
@@ -150,8 +150,8 @@ opening stock at its selected date, below-reorder reporting, negative-stock poli
 and enforcement, count adjustment, godown transfer, exact per-godown weighted-average values,
 inventory-ledger reconciliation, and a posted sale where COGS applies only to stocked goods.
 The stock valuation service unit suite now passes against the explicitly verified isolated QA
-database; it covers opening stock, purchase, sale, godown transfer, and inventory-ledger
-reconciliation. It does not yet cover weighted-average valuation after returns or counts.
+database; it covers opening stock, purchase, sale, purchase and sale returns, godown transfer,
+physical stock count, and inventory-ledger reconciliation.
 Tax-rate selection remains blocked by UR-004: do not default or store GST rates until the required
 official sources are verified.
 
