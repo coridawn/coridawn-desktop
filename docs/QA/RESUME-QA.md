@@ -113,10 +113,10 @@ persistence of the compare toggle in the URL. Financial quarters follow the docu
 March financial year; unit boundary tests cover all four starts and exact previous-period dates.
 Sales register print invokes the browser print hook, hides Export in print media, and keeps the
 report heading visible. Purchase register print also retains the posted supplier row while hiding
-Export; Trial balance print retains the total row and hides Export. Print for other report
-families, row-cap, and exports for other report families still need browser coverage. Sales and
-Purchase register CSV row parsing verifies the party, reference, and exact decimal amount; the
-Trial balance CSV also preserves the customer balance at 250.00.
+Export; Trial balance print retains the total row and hides Export; P&L print also retains
+income totals while hiding Export. Other report-family print/export checks and the row-cap still
+need browser coverage. Sales and Purchase register CSV row parsing verifies the party, reference,
+and exact decimal amount; the Trial balance CSV also preserves the customer balance at 250.00.
 [`reports-trial-balance-csv-test.txt`](./evidence/phase-3-7/reports-trial-balance-csv-test.txt)
 records the additional export check. The ledger account selector displays the account name and
 the accounting/simple view toggle is browser-tested. The posted supplier bill appears at its
@@ -165,8 +165,8 @@ unresolved.
   plus voucher print-view screenshot and browser test results.
 - `docs/QA/evidence/phase-3-7/` — sales register, receivables, cash-bank, trial-balance, and
   purchase register, payables, ledger drill-down, and empty-period browser screenshots plus
-  value-checked Sales/Purchase register CSV and report-test results, including print views for
-  both registers and Trial balance, plus quarter period-selection results.
+  value-checked Sales/Purchase register and Trial balance CSV results, report-test results,
+  print views for both registers, Trial balance, and P&L, and quarter period-selection results.
 - `docs/QA/evidence/phase-3-8/` — unverified GST-rate/no-default and mock e-invoice lifecycle
   browser screenshots and results, including the failed-record retry and missing-GSTIN
   validation checks, plus owner-added unverified rate/review messaging evidence.

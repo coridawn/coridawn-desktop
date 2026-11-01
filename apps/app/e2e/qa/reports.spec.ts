@@ -199,6 +199,33 @@ test("sales register and CSV export preserve posted invoice values", async ({
     await expect(
       page.getByRole("row").filter({ hasText: "Total Income" }),
     ).toContainText("250.00");
+    await page.evaluate(() => {
+      window.print = () => {
+        document.documentElement.dataset.qaPrintRequested = "true";
+      };
+    });
+    await page.getByRole("button", { name: "Export" }).click();
+    await page.getByRole("menuitem", { name: "Print or save as PDF" }).click();
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-qa-print-requested",
+      "true",
+    );
+    await page.emulateMedia({ media: "print" });
+    await expect(page.getByRole("button", { name: "Export" })).toBeHidden();
+    await expect(
+      page.getByRole("heading", { name: "Did I make money?", level: 1 }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("row").filter({ hasText: "Total Income" }),
+    ).toContainText("250.00");
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeSevenEvidenceDirectory(),
+        "profit-loss-print.png",
+      ),
+      fullPage: true,
+    });
+    await page.emulateMedia({ media: "screen" });
 
     await page.goto(
       `${appBaseUrl()}/reports/balance-sheet?period=custom&from=2026-04-01&to=2027-03-31`,
