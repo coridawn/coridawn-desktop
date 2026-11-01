@@ -1,12 +1,7 @@
 "use client";
 
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import {
-  Card,
-  CardHeader,
-  CardPanel,
-  CardTitle,
-} from "@indisoftpro/ui/components/ui/card";
+import { ChartPanel } from "@indisoftpro/ui/components/patterns/chart-panel";
 import {
   type ChartConfig,
   ChartContainer,
@@ -56,86 +51,79 @@ export function ChartCard({
 }) {
   const [details, setDetails] = useState(false);
   const keys = Object.keys(config);
+
   return (
-    <Card>
-      <CardHeader className="flex flex-row flex-wrap items-center gap-2">
-        <div className="flex flex-col gap-0.5">
-          <CardTitle className="text-base">{title}</CardTitle>
-          {meta && (
-            <span className="text-muted-foreground text-xs">{meta}</span>
-          )}
-        </div>
-        <div className="ms-auto flex items-center gap-2">
-          {data.length > 0 && (
-            <Button
-              aria-pressed={details}
-              onClick={() => setDetails((d) => !d)}
-              size="sm"
-              variant="chunky"
+    <ChartPanel
+      action={
+        data.length > 0 ? (
+          <Button
+            aria-pressed={details}
+            onClick={() => setDetails((d) => !d)}
+            size="sm"
+            variant="chunky"
+          >
+            <TableIcon aria-hidden="true" />
+            {details ? "Hide details" : "Show details"}
+          </Button>
+        ) : undefined
+      }
+      description={meta}
+      emptyDescription="No entries in this period."
+      isEmpty={data.length === 0}
+      title={title}
+    >
+      <div className="flex flex-col gap-4">
+        <ChartContainer className="aspect-auto h-64 w-full" config={config}>
+          {kind === "area" ? (
+            <AreaChart
+              accessibilityLayer
+              data={data}
+              margin={{ left: 0, right: 8 }}
             >
-              <TableIcon aria-hidden="true" />
-              {details ? "Hide details" : "Show details"}
-            </Button>
+              <CartesianGrid vertical={false} />
+              <XAxis
+                axisLine={false}
+                dataKey={xKey}
+                tickLine={false}
+                tickMargin={8}
+              />
+              <YAxis axisLine={false} tickLine={false} width={32} />
+              <ChartTooltip content={<ChartTooltipContent />} />
+              {keys.map((k, i) => (
+                <Area
+                  dataKey={k}
+                  fill={`var(--color-${k})`}
+                  fillOpacity={i === 0 ? 0.08 : 0}
+                  key={k}
+                  stroke={`var(--color-${k})`}
+                  strokeWidth={2}
+                  type="monotone"
+                />
+              ))}
+              <ChartLegend content={<ChartLegendContent />} />
+            </AreaChart>
+          ) : (
+            <BarChart accessibilityLayer data={data}>
+              <CartesianGrid vertical={false} />
+              <XAxis
+                axisLine={false}
+                dataKey={xKey}
+                tickLine={false}
+                tickMargin={8}
+              />
+              <ChartTooltip content={<ChartTooltipContent />} />
+              {keys.map((k) => (
+                <Bar
+                  dataKey={k}
+                  fill={`var(--color-${k})`}
+                  key={k}
+                  radius={4}
+                />
+              ))}
+            </BarChart>
           )}
-        </div>
-      </CardHeader>
-      <CardPanel className="flex flex-col gap-4">
-        {data.length === 0 ? (
-          <p className="flex h-64 items-center justify-center text-center text-muted-foreground text-sm">
-            No entries in this period.
-          </p>
-        ) : (
-          <ChartContainer className="aspect-auto h-64 w-full" config={config}>
-            {kind === "area" ? (
-              <AreaChart
-                accessibilityLayer
-                data={data}
-                margin={{ left: 0, right: 8 }}
-              >
-                <CartesianGrid vertical={false} />
-                <XAxis
-                  axisLine={false}
-                  dataKey={xKey}
-                  tickLine={false}
-                  tickMargin={8}
-                />
-                <YAxis axisLine={false} tickLine={false} width={32} />
-                <ChartTooltip content={<ChartTooltipContent />} />
-                {keys.map((k, i) => (
-                  <Area
-                    dataKey={k}
-                    fill={`var(--color-${k})`}
-                    fillOpacity={i === 0 ? 0.08 : 0}
-                    key={k}
-                    stroke={`var(--color-${k})`}
-                    strokeWidth={2}
-                    type="monotone"
-                  />
-                ))}
-                <ChartLegend content={<ChartLegendContent />} />
-              </AreaChart>
-            ) : (
-              <BarChart accessibilityLayer data={data}>
-                <CartesianGrid vertical={false} />
-                <XAxis
-                  axisLine={false}
-                  dataKey={xKey}
-                  tickLine={false}
-                  tickMargin={8}
-                />
-                <ChartTooltip content={<ChartTooltipContent />} />
-                {keys.map((k) => (
-                  <Bar
-                    dataKey={k}
-                    fill={`var(--color-${k})`}
-                    key={k}
-                    radius={4}
-                  />
-                ))}
-              </BarChart>
-            )}
-          </ChartContainer>
-        )}
+        </ChartContainer>
+
         {details && data.length > 0 && (
           <Table>
             <TableHeader>
@@ -163,7 +151,7 @@ export function ChartCard({
             </TableBody>
           </Table>
         )}
-      </CardPanel>
-    </Card>
+      </div>
+    </ChartPanel>
   );
 }

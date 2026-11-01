@@ -13,12 +13,12 @@
 
 ## Next
 
-**STEP 4 (`S4.2` Business Overview / Dashboard Screen)** — Redesign the Business Overview route (`/dashboard`) per twin `131`, converting raw cards to `Section`, `StatStrip`, `ChartPanel`, and replacing native date inputs with `DateField`.
+**STEP 4 (`S4.3` Add sale route `/vouchers/new?type=sales`)** — Redesign voucher entry form per PostHog twins using `EntryLayout` (880px main column + 320px summary rail), `PartyPicker`, `ItemPicker`, and `DateField`.
 
 ## Last Completed Slice
 
-- `S4.1` — Redesigned Home route (`/`) using `PageHeader`, `StatStrip`, working quick action cards, and clean setup checklist, passing `ui:lint` and `ui:shots` at 1440x900 and 390x844.
+- `S4.2` — Redesigned Business Overview / Dashboard route (`/dashboard`) using `ChartPanel`, `KpiTile`, `DateField`, `StatusChip`, and clean L1 containers with zero `Card` imports, passing `ui:lint` and `ui:shots` at 1440x900 and 390x844.
 
 ## Open Items
 
-- Complete `S4.2`–`S4.13` (all screens), then proceed to STEP 5 Documents (`F-DOC-1`–`F-DOC-3`) and STEP 6 Features (`F-ITEM`–`F-BULK`).
+- Complete `S4.3`–`S4.13` (all screens), then proceed to STEP 5 Documents (`F-DOC-1`–`F-DOC-3`), STEP 6 Features (`F-ITEM`–`F-BULK`), STEP 7 Hinglish Assistant (`S7.1`–`S7.6`), and STEP 8 Final Audits.

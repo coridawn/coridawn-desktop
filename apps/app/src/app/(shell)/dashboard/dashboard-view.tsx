@@ -3,18 +3,12 @@
 import type { Observation } from "@indisoftpro/contracts";
 import type { ChecklistItem } from "@indisoftpro/services/automation";
 import { formatDate } from "@indisoftpro/i18n";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import {
-  Card,
-  CardHeader,
-  CardPanel,
-  CardTitle,
-} from "@indisoftpro/ui/components/ui/card";
 import { DateText } from "@indisoftpro/ui/components/ui/date-text";
-import { Input } from "@indisoftpro/ui/components/ui/input";
+import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Money } from "@indisoftpro/ui/components/ui/money";
+import { StatusChip } from "@indisoftpro/ui/components/patterns/status-chip";
 import {
   Select,
   SelectItem,
@@ -34,6 +28,7 @@ import {
 } from "@indisoftpro/ui/components/ui/table";
 import {
   RefreshCwIcon,
+  BarChart3Icon,
   SparklesIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
@@ -62,12 +57,14 @@ const PERIOD_LABELS = {
   custom: "Custom range",
 } as const;
 
-const STATUS_VARIANT = {
-  posted: "success",
-  draft: "info",
-  reversed: "outline",
-  amended: "warning",
-} as const;
+const VOUCHER_TYPE_LABELS: Record<string, string> = {
+  sales: "Sale",
+  purchases: "Purchase",
+  receipt: "Money in",
+  payment: "Money out",
+  journal: "Adjustment",
+  contra: "Bank transfer",
+};
 
 const SEVERITY_DOT: Record<Observation["severity"], string> = {
   info: "bg-info",
@@ -124,9 +121,20 @@ export function DashboardView({
   return (
     <main className="flex flex-col gap-6 p-6">
       <SceneHeader
+        actions={
+          hasEntries ? (
+            <Button
+              primaryCta
+              render={<Link href="/vouchers/new?type=sales" />}
+              size="default"
+            >
+              Add sale
+            </Button>
+          ) : null
+        }
         description={`${formatDate(period.from)} to ${formatDate(period.to)}`}
         icon={
-          <SparklesIcon aria-hidden="true" className="size-5 text-chart-1" />
+          <BarChart3Icon aria-hidden="true" className="size-5 text-chart-1" />
         }
         title="Business overview"
       />
@@ -176,32 +184,28 @@ export function DashboardView({
             </Select>
             {selection.key === "custom" && (
               <div className="flex items-center gap-2">
-                <Input
-                  aria-label="From date"
+                <DateField
                   className="w-40"
-                  onChange={(event) =>
+                  onChange={(from) =>
                     apply({
                       custom: {
-                        from: event.target.value,
+                        from,
                         to: selection.custom?.to ?? period.to,
                       },
                     })
                   }
-                  type="date"
                   value={selection.custom?.from ?? period.from}
                 />
-                <Input
-                  aria-label="To date"
+                <DateField
                   className="w-40"
-                  onChange={(event) =>
+                  onChange={(to) =>
                     apply({
                       custom: {
                         from: selection.custom?.from ?? period.from,
-                        to: event.target.value,
+                        to,
                       },
                     })
                   }
-                  type="date"
                   value={selection.custom?.to ?? period.to}
                 />
               </div>
@@ -211,36 +215,38 @@ export function DashboardView({
       />
 
       {!hasEntries && (
-        <Card>
-          <CardPanel className="flex flex-col gap-3">
-            <CardTitle className="text-base">Get started</CardTitle>
-            <p className="text-muted-foreground text-sm">
-              This company has no entries yet, so every figure below is a real
-              zero. Add your first sale, enter opening balances, or import your
-              Tally data to fill the dashboard.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Button render={<Link href="/vouchers/new" />} size="sm">
-                Add your first sale
-              </Button>
-              <Button
-                render={<Link href="/settings/books" />}
-                size="sm"
-                variant="chunky"
-              >
-                Enter opening balances
-              </Button>
-              <Button
-                disabled
-                size="sm"
-                title="Tally import arrives with the automation phase."
-                variant="chunky"
-              >
-                Import from Tally
-              </Button>
-            </div>
-          </CardPanel>
-        </Card>
+        <div className="rounded-md border border-border bg-card p-4 sm:p-5 flex flex-col gap-3">
+          <h2 className="text-section font-semibold text-foreground">Get started</h2>
+          <p className="text-muted-foreground text-sm">
+            This company has no entries yet, so every figure below is a real
+            zero. Add your first sale, enter opening balances, or import your
+            data to fill the dashboard.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              primaryCta
+              render={<Link href="/vouchers/new?type=sales" />}
+              size="default"
+            >
+              Add your first sale
+            </Button>
+            <Button
+              render={<Link href="/settings/books" />}
+              size="sm"
+              variant="chunky"
+            >
+              Enter opening balances
+            </Button>
+            <Button
+              disabled
+              disabledReason="Import arrives with the automation phase."
+              size="sm"
+              variant="chunky"
+            >
+              Import data
+            </Button>
+          </div>
+        </div>
       )}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
@@ -290,188 +296,191 @@ export function DashboardView({
             />
           </div>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center gap-2">
-              <CardTitle className="text-base">Top 5 customers</CardTitle>
+          <div className="rounded-md border border-border bg-card overflow-hidden">
+            <div className="flex flex-row items-center justify-between gap-2 p-4 border-b border-border">
+              <h3 className="text-section font-semibold text-foreground">Top 5 customers</h3>
               <Link
-                className="ms-auto text-primary text-xs hover:underline"
+                className="ms-auto text-primary text-xs hover:underline font-medium"
                 href="/reports/receivables"
               >
                 Open receivables
               </Link>
-            </CardHeader>
-            <CardPanel>
-              <Table>
-                <TableHeader>
+            </div>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Customer</TableHead>
+                  <TableHead className="text-right">Revenue</TableHead>
+                  <TableHead className="text-right">Outstanding</TableHead>
+                  <TableHead className="text-right">Last entry</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.topCustomers.length === 0 ? (
                   <TableRow>
-                    <TableHead>Customer</TableHead>
-                    <TableHead className="text-right">Revenue</TableHead>
-                    <TableHead className="text-right">Outstanding</TableHead>
-                    <TableHead className="text-right">Last entry</TableHead>
+                    <TableCell className="text-muted-foreground" colSpan={4}>
+                      No sales in this period.
+                    </TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {data.topCustomers.length === 0 ? (
-                    <TableRow>
-                      <TableCell className="text-muted-foreground" colSpan={4}>
-                        No sales in this period.
+                ) : (
+                  data.topCustomers.map((row) => (
+                    <TableRow key={row.accountId}>
+                      <TableCell>{row.name}</TableCell>
+                      <TableCell className="text-right">
+                        <Money value={row.revenue} />
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Money value={row.outstanding} zeroAsDash />
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {row.lastEntryDate ? (
+                          <DateText value={row.lastEntryDate} />
+                        ) : (
+                          "—"
+                        )}
                       </TableCell>
                     </TableRow>
-                  ) : (
-                    data.topCustomers.map((row) => (
-                      <TableRow key={row.accountId}>
-                        <TableCell>{row.name}</TableCell>
-                        <TableCell className="text-right">
-                          <Money value={row.revenue} />
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Money value={row.outstanding} zeroAsDash />
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {row.lastEntryDate ? (
-                            <DateText value={row.lastEntryDate} />
-                          ) : (
-                            "—"
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </CardPanel>
-          </Card>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center gap-2">
-              <CardTitle className="text-base">Overdue invoices</CardTitle>
+          <div className="rounded-md border border-border bg-card overflow-hidden">
+            <div className="flex flex-row items-center justify-between gap-2 p-4 border-b border-border">
+              <h3 className="text-section font-semibold text-foreground">Overdue invoices</h3>
               <Link
-                className="ms-auto text-primary text-xs hover:underline"
+                className="ms-auto text-primary text-xs hover:underline font-medium"
                 href="/reports/receivables"
               >
                 Open ageing
               </Link>
-            </CardHeader>
-            <CardPanel>
-              <Table>
-                <TableHeader>
+            </div>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Invoice</TableHead>
+                  <TableHead>Customer</TableHead>
+                  <TableHead className="text-right">Due</TableHead>
+                  <TableHead className="text-right">Outstanding</TableHead>
+                  <TableHead className="text-right">Days late</TableHead>
+                  <TableHead className="text-right" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.overdue.length === 0 ? (
                   <TableRow>
-                    <TableHead>Invoice</TableHead>
-                    <TableHead>Customer</TableHead>
-                    <TableHead className="text-right">Due</TableHead>
-                    <TableHead className="text-right">Outstanding</TableHead>
-                    <TableHead className="text-right">Days late</TableHead>
-                    <TableHead className="text-right" />
+                    <TableCell className="text-muted-foreground" colSpan={6}>
+                      Nothing is overdue.
+                    </TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {data.overdue.length === 0 ? (
-                    <TableRow>
-                      <TableCell className="text-muted-foreground" colSpan={6}>
-                        Nothing is overdue.
+                ) : (
+                  data.overdue.map((row) => (
+                    <TableRow key={row.voucherId}>
+                      <TableCell>
+                        <Link
+                          className="hover:underline font-medium"
+                          href={`/vouchers/${row.voucherId}`}
+                        >
+                          {row.voucherNumber}
+                        </Link>
+                      </TableCell>
+                      <TableCell>{row.partyName}</TableCell>
+                      <TableCell className="text-right">
+                        {row.dueDate ? <DateText value={row.dueDate} /> : "—"}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Money value={row.outstanding} />
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {row.daysLate}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button
+                          disabled
+                          disabledReason="Reminders arrive with the automation phase; nothing is ever sent without your approval."
+                          size="xs"
+                          variant="chunky"
+                        >
+                          Draft reminder
+                        </Button>
                       </TableCell>
                     </TableRow>
-                  ) : (
-                    data.overdue.map((row) => (
-                      <TableRow key={row.voucherId}>
-                        <TableCell>
-                          <Link
-                            className="hover:underline"
-                            href={`/vouchers/${row.voucherId}`}
-                          >
-                            {row.voucherNumber}
-                          </Link>
-                        </TableCell>
-                        <TableCell>{row.partyName}</TableCell>
-                        <TableCell className="text-right">
-                          {row.dueDate ? <DateText value={row.dueDate} /> : "—"}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Money value={row.outstanding} />
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {row.daysLate}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Button
-                            disabled
-                            size="xs"
-                            title="Reminders arrive with the automation phase; nothing is ever sent without your approval."
-                            variant="chunky"
-                          >
-                            Draft reminder
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </CardPanel>
-          </Card>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center gap-2">
-              <CardTitle className="text-base">Recent entries</CardTitle>
+          <div className="rounded-md border border-border bg-card overflow-hidden">
+            <div className="flex flex-row items-center justify-between gap-2 p-4 border-b border-border">
+              <h3 className="text-section font-semibold text-foreground">Recent entries</h3>
               <Link
-                className="ms-auto text-primary text-xs hover:underline"
+                className="ms-auto text-primary text-xs hover:underline font-medium"
                 href="/vouchers"
               >
                 Open day book
               </Link>
-            </CardHeader>
-            <CardPanel>
-              <Table>
-                <TableHeader>
+            </div>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Number</TableHead>
+                  <TableHead>Type</TableHead>
+                  <TableHead>Party</TableHead>
+                  <TableHead className="text-right">Amount</TableHead>
+                  <TableHead>Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.recent.length === 0 ? (
                   <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Number</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Party</TableHead>
-                    <TableHead className="text-right">Amount</TableHead>
-                    <TableHead>Status</TableHead>
+                    <TableCell className="text-muted-foreground" colSpan={6}>
+                      No entries in this period.
+                    </TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {data.recent.length === 0 ? (
-                    <TableRow>
-                      <TableCell className="text-muted-foreground" colSpan={6}>
-                        No entries in this period.
+                ) : (
+                  data.recent.map((row) => (
+                    <TableRow key={row.voucherId}>
+                      <TableCell>
+                        <DateText value={row.date} />
+                      </TableCell>
+                      <TableCell>
+                        <Link
+                          className="hover:underline font-medium"
+                          href={`/vouchers/${row.voucherId}`}
+                        >
+                          {row.voucherNumber}
+                        </Link>
+                      </TableCell>
+                      <TableCell>
+                        {VOUCHER_TYPE_LABELS[row.voucherType] ?? row.voucherType.replace(/_/g, " ")}
+                      </TableCell>
+                      <TableCell>{row.partyName ?? "—"}</TableCell>
+                      <TableCell className="text-right">
+                        <Money value={row.amount} />
+                      </TableCell>
+                      <TableCell>
+                        <StatusChip
+                          size="sm"
+                          status={
+                            row.status === "posted"
+                              ? "Posted"
+                              : row.status === "draft"
+                              ? "Draft"
+                              : row.status === "reversed"
+                              ? "Cancelled"
+                              : "Draft"
+                          }
+                        />
                       </TableCell>
                     </TableRow>
-                  ) : (
-                    data.recent.map((row) => (
-                      <TableRow key={row.voucherId}>
-                        <TableCell>
-                          <DateText value={row.date} />
-                        </TableCell>
-                        <TableCell>
-                          <Link
-                            className="hover:underline"
-                            href={`/vouchers/${row.voucherId}`}
-                          >
-                            {row.voucherNumber}
-                          </Link>
-                        </TableCell>
-                        <TableCell className="capitalize">
-                          {row.voucherType.replace(/_/g, " ")}
-                        </TableCell>
-                        <TableCell>{row.partyName ?? "—"}</TableCell>
-                        <TableCell className="text-right">
-                          <Money value={row.amount} />
-                        </TableCell>
-                        <TableCell>
-                          <Badge size="sm" variant={STATUS_VARIANT[row.status]}>
-                            {row.status}
-                          </Badge>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </CardPanel>
-          </Card>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
         </div>
 
         <RightRail title="Things to look at">
@@ -483,7 +492,7 @@ export function DashboardView({
             <ul className="flex flex-col gap-3">
               {data.observations.map((observation) => (
                 <li className="flex flex-col gap-1" key={observation.id}>
-                  <span className="flex items-center gap-2 text-sm">
+                  <span className="flex items-center gap-2 text-sm font-medium">
                     <span
                       aria-hidden="true"
                       className={cn(
@@ -499,7 +508,7 @@ export function DashboardView({
                   <span className="flex items-center gap-2">
                     {observation.href && (
                       <Link
-                        className="text-primary text-xs hover:underline"
+                        className="text-primary text-xs hover:underline font-medium"
                         href={observation.href}
                       >
                         Open

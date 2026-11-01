@@ -2,15 +2,14 @@
 
 import type { Kpi } from "@indisoftpro/contracts";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Card, CardPanel } from "@indisoftpro/ui/components/ui/card";
 import { SparklesIcon } from "@indisoftpro/ui/components/ui/icons";
 import { Money } from "@indisoftpro/ui/components/ui/money";
 import { PercentText } from "@indisoftpro/ui/components/ui/percent-text";
 import Link from "next/link";
 
 /**
- * One dashboard figure. The tile links to the report behind it and offers an
- * Explain action, which queues the KPI's own question for the assistant.
+ * One dashboard figure per U1 & U2:
+ * Bordered container on L1 frame (--card fill, 1px --border).
  */
 export function KpiTile({
   kpi,
@@ -21,35 +20,33 @@ export function KpiTile({
 }) {
   const change = kpi.previousValue === null ? null : kpi.changePercent;
   return (
-    <Card>
-      <CardPanel className="flex flex-col gap-1.5">
-        <div className="flex items-start gap-2">
-          <span className="text-muted-foreground text-xs">{kpi.label}</span>
-          <Button
-            aria-label={`Explain ${kpi.label}`}
-            className="ms-auto shrink-0"
-            onClick={() => onExplain(kpi.explainQuestion)}
-            size="icon-xs"
-            variant="ghost"
-          >
-            <SparklesIcon aria-hidden="true" className="text-ai" />
-          </Button>
-        </div>
-        <Money className="font-semibold text-2xl" compact value={kpi.value} />
-        {change === null ? (
-          <span className="text-muted-foreground text-xs">
-            No previous period
-          </span>
-        ) : (
-          <span className="flex items-center gap-1 text-muted-foreground text-xs">
-            <PercentText alignRight={false} showPlus value={change} />
-            <span>vs previous period</span>
-          </span>
-        )}
-        <Link className="text-primary text-xs hover:underline" href={kpi.href}>
-          Open report
-        </Link>
-      </CardPanel>
-    </Card>
+    <div className="rounded-md border border-border bg-card p-4 flex flex-col gap-1.5 justify-between">
+      <div className="flex items-start gap-2">
+        <span className="text-th text-muted-foreground">{kpi.label}</span>
+        <Button
+          aria-label={`Explain ${kpi.label}`}
+          className="ms-auto shrink-0 size-6"
+          onClick={() => onExplain(kpi.explainQuestion)}
+          size="icon-xs"
+          variant="ghost"
+        >
+          <SparklesIcon aria-hidden="true" className="text-accent-purple size-3.5" />
+        </Button>
+      </div>
+      <Money className="text-kpi font-semibold" compact value={kpi.value} />
+      {change === null ? (
+        <span className="text-muted-foreground text-xs">
+          No previous period
+        </span>
+      ) : (
+        <span className="flex items-center gap-1 text-muted-foreground text-xs">
+          <PercentText alignRight={false} showPlus value={change} />
+          <span>vs previous period</span>
+        </span>
+      )}
+      <Link className="text-primary text-xs hover:underline mt-1 font-medium" href={kpi.href}>
+        Open report
+      </Link>
+    </div>
   );
 }

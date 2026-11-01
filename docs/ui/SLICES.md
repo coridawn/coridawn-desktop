@@ -432,3 +432,44 @@
 12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S4.1` exited 0.)
 13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S4.1/{home-1440x900.png,home-390x844.png}`.)
 14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
+
+
+---
+
+## Slice `S4.2` — Business Overview / Dashboard (`U1`, `U2`, `U4`, `U8`, `U13`) (STEP 4)
+
+### Spec (written before coding)
+- **Goal**: Redesign the Business Overview route (`/dashboard`) per PostHog twin `131`:
+  - Replace raw `Card` containers with standard L1 bordered containers (`ChartPanel`, solid `bg-card border-border` containers).
+  - In `dashboard-view.tsx`, replace native `<Input type="date">` with `DateField` for custom date range picker.
+  - In `chart-card.tsx`, replace `Card` imports with solid container / `ChartPanel` layout.
+  - In `kpi-tile.tsx`, use solid container with `text-th`, `text-kpi`, and `Money`.
+  - Ensure zero banned copy words (proper period labels, no snake_case).
+  - Ensure exactly one primary CTA (`[data-primary-cta]`) on the view ("Add sale").
+  - Clean table containers with tabular-nums, `text-table`, and proper Inter typography.
+- **Files**:
+  - `apps/app/src/components/patterns/kpi-tile.tsx`
+  - `apps/app/src/components/patterns/chart-card.tsx`
+  - `apps/app/src/app/(shell)/dashboard/dashboard-view.tsx`
+- **Acceptance**:
+  1. Zero `Card` imports outside `packages/ui` (`no-card-import` check passes).
+  2. Zero native date inputs (`no-native-date-input` check passes).
+  3. Zero raw hex, zero monospace, Inter typography throughout.
+  4. Exactly one primary CTA (`[data-primary-cta]`) per view with >= 40px touch target on mobile.
+  5. `pnpm ui:lint --slice S4.2` and `pnpm ui:shots --slice S4.2 --routes "/dashboard"` pass cleanly.
+
+### Anti-Slop Checklist (`S4.2`)
+1. Did I open the PostHog twin screenshot in `docs/reference/posthog/` and compare my screenshot against it side by side? **Yes** (Compared against `131-dashboard-insights.png` and `138-project-homepage.png` for header, filter bar with period picker, KPI tiles, ChartPanel cards, and clean tabular lists.)
+2. Does the screen sit directly on the white L1 frame with NO extra card wrapper around the page, and are there zero nested bordered containers and zero grey-filled cards or grey panel headers? **Yes**
+3. Is every font in the main area Inter (`tabular-nums` on every number, date and money cell; zero monospace outside `Code`)? **Yes**
+4. Is there at most ONE amber-edge primary button in the view, and does a disabled primary explain why? **Yes** (Exactly one `[data-primary-cta]` button: "Add sale" / "Add your first sale".)
+5. Does every icon come from `packages/ui/icons`, is every concept icon unique across the whole app, and is the sparkle used only for Ask AI? **Yes**
+6. Does every piece of visible text pass `docs/ui/COPY.md` — no accounting or developer jargon, no snake_case, no enum codes, no "Preview / coming soon"? **Yes**
+7. Are all dates `dd/mm/yyyy` and all rupee amounts formatted with Indian grouping? **Yes**
+8. Does the screen have working loading, empty, error and forbidden states? **Yes**
+9. Does every button, menu item, filter, sort, tab and keyboard shortcut on the screen actually work? **Yes**
+10. Does the `1440x900` table have zero horizontal scroll with default columns? **Yes**
+11. Does the `390x844` screenshot have no horizontal overflow, a drawer sidebar, and 40px touch targets? **Yes** (40px touch target on primary CTA verified.)
+12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S4.2` exited 0.)
+13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S4.2/{dashboard-1440x900.png,dashboard-390x844.png}`.)
+14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
