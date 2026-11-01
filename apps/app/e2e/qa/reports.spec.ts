@@ -148,6 +148,16 @@ test("sales register and CSV export preserve posted invoice values", async ({
     ).toContainText("250.00");
 
     await page.goto(
+      `${appBaseUrl()}/reports/balance-sheet?period=custom&from=2026-04-01&to=2027-03-31`,
+    );
+    await expect(
+      page.getByRole("row").filter({ hasText: "Total Assets" }),
+    ).toContainText("250.00");
+    await expect(
+      page.getByRole("row").filter({ hasText: "Total Liabilities and capital" }),
+    ).toContainText("250.00");
+
+    await page.goto(
       `${appBaseUrl()}/reports/trial-balance?period=custom&from=2026-04-01&to=2027-03-31`,
     );
     await page.getByRole("link", { name: partyName, exact: true }).click();
@@ -187,6 +197,17 @@ test("sales register and CSV export preserve posted invoice values", async ({
       ),
       fullPage: true,
     });
+
+    await page.goto(
+      `${appBaseUrl()}/reports/day-book?period=custom&from=2026-04-01&to=2027-03-31`,
+    );
+    const dayBookTotal = page.getByRole("row").last();
+    await expect(dayBookTotal.getByRole("cell").nth(5)).toContainText(
+      "300.00",
+    );
+    await expect(dayBookTotal.getByRole("cell").nth(6)).toContainText(
+      "300.00",
+    );
   } finally {
     await resetCompany(company.companyId);
   }

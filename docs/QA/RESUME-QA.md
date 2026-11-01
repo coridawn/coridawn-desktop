@@ -95,9 +95,10 @@ or unexecuted tests are not browser evidence.
 **PHASE 3.7 IN PROGRESS — Reports.** A signed-in browser test posts a QA sale, verifies its
 invoice and amount in the Sales register, downloads and checks the CSV values against the posted
 voucher, and verifies matching debit/credit totals in Trial balance and income in P&L. Screenshots
-and result are in `evidence/phase-3-7/`; the custom date range also survives a Trial balance to
-ledger drill-down. The receivables report includes the posted customer invoice and exact open
-amount; after a partial receipt, the cash-and-bank report includes the receipt movement. Expand
+and result are in `evidence/phase-3-7/`; Trial balance debits equal credits, P&L income matches,
+balance-sheet assets equal liabilities and capital, and day-book debits equal credits. The custom
+date range survives a Trial balance to ledger drill-down. Receivables shows the posted invoice
+and exact open amount; after a partial receipt, cash-and-bank shows the receipt movement. Expand
 to remaining report-family checks and period/filter behavior; unit-only coverage is not browser
 evidence.
 
@@ -388,8 +389,9 @@ evidence.
   original numbering, reversal linkage, replacement voucher, and open bills; app production
   build/typecheck, targeted ESLint, kernel ESLint, and diff check pass. Results are saved in
   `evidence/phase-3-6/`. The remaining transaction flows are still in progress.
-- Phase 3.7 report browser test passes 1/1 after a QA sale is posted; its reference and exact
-  amount match the register and downloaded CSV, trial-balance debits equal credits, P&L income
-  matches, receivables shows the invoice, the cash-bank report shows the partial receipt, and
-  the custom date range survives a ledger drill-down. App/e2e typecheck, targeted ESLint, and diff
-  check pass. Evidence is in `evidence/phase-3-7/`; report coverage remains in progress.
+- Phase 3.7 report browser test passes 1/1 after a QA sale and partial receipt; the invoice and
+  exact amount match the register and downloaded CSV, trial-balance and day-book debits equal
+  credits, balance-sheet assets match liabilities plus capital, P&L income matches, receivables
+  shows the invoice, cash-bank shows the receipt, and custom-period ledger drill-down works.
+  App/e2e typecheck, targeted ESLint, and diff check pass. Evidence is in `evidence/phase-3-7/`;
+  report coverage remains in progress.
