@@ -226,6 +226,23 @@ test("sales register and CSV export preserve posted invoice values", async ({
       fullPage: true,
     });
     await page.emulateMedia({ media: "screen" });
+    await page.getByRole("button", { name: "Export" }).click();
+    const profitLossDownloadPromise = page.waitForEvent("download");
+    await page.getByRole("menuitem", { name: "Download CSV" }).click();
+    const profitLossDownload = await profitLossDownloadPromise;
+    const profitLossCsvPath = await profitLossDownload.path();
+    if (!profitLossCsvPath) {
+      throw new Error("The P&L CSV download has no local path.");
+    }
+    const profitLossCsv = await readFile(profitLossCsvPath, "utf8");
+    expect(profitLossCsv).toContain("Did I make money?");
+    const totalIncomeRow = profitLossCsv
+      .split(/\r?\n/)
+      .find((line) => line.startsWith("Total Income,"));
+    if (!totalIncomeRow) {
+      throw new Error("The total income row was missing from P&L CSV.");
+    }
+    expect(totalIncomeRow).toContain("250.00");
 
     await page.goto(
       `${appBaseUrl()}/reports/balance-sheet?period=custom&from=2026-04-01&to=2027-03-31`,

@@ -3,11 +3,12 @@ Profit & loss print view
 Command (from `apps/app`):
 `D:\.shim\node.exe node_modules\@playwright\test\cli.js test --grep "sales register and CSV export preserve posted invoice values"`
 
-Result: 1 passed (35.3s).
+Result: 1 passed (36.8s).
 
 The browser test opened the posted-income P&L, invoked the “Print or save as PDF” action, and
 emulated print media. The Export control is hidden while the P&L heading and 250.00 income total
-remain visible.
+remain visible. It then downloaded the P&L CSV and verified the report title and the exact
+`Total Income,250.00` row.
 Screenshot: `profit-loss-print.png`
 
 Additional gates:

@@ -197,6 +197,7 @@ official sources are verified.
 | Trial balance print preserves totals and hides Export in print media                | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Trial balance CSV preserves the customer balance and exact amount                  | `e2e/qa/reports.spec.ts`            | BROWSER |
 | P&L print preserves totals and hides Export in print media                         | `e2e/qa/reports.spec.ts`            | BROWSER |
+| P&L CSV preserves the report title and exact income total                           | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Stock summary shows on-hand quantity and value for posted stock movement           | `e2e/qa/items.spec.ts`              | BROWSER |
 | GST reports                                                                         | `e2e/qa/reports-registers.spec.ts` | UNIT    |
 | This-month/FY/custom-empty periods; compare toggle persists in URL                  | `e2e/qa/reports.spec.ts`            | BROWSER |
