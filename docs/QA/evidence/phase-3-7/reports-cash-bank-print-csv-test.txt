@@ -1,0 +1,20 @@
+Cash-and-bank print and CSV
+
+Command (from `apps/app`):
+`D:\.shim\node.exe node_modules\@playwright\test\cli.js test --grep "register cap"`
+
+Result: 1 passed (1.6m).
+
+The signed-in browser test verified the posted receipt in Cash and bank book.
+Print invoked the browser print hook, hid Export in print media, and preserved the
+receipt row. The CSV download retained the report title, receipt party name, and
+exact 50.00 cash inflow.
+
+Screenshot: `cash-bank-print.png`
+
+Additional gates:
+- App TypeScript no-emit check: passed.
+- ESLint on `e2e/qa/reports.spec.ts`: passed.
+- `git diff --check`: passed.
+
+The browser run emitted the existing Better Auth cookie-cache schema warning.

@@ -377,6 +377,50 @@ test("reports preserve posted values, exports, prints, and register cap", async 
       ),
       fullPage: true,
     });
+    await page.evaluate(() => {
+      window.print = () => {
+        document.documentElement.dataset.qaPrintRequested = "true";
+      };
+    });
+    await page.getByRole("button", { name: "Export" }).click();
+    await page.getByRole("menuitem", { name: "Print or save as PDF" }).click();
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-qa-print-requested",
+      "true",
+    );
+    await page.emulateMedia({ media: "print" });
+    await expect(page.getByRole("button", { name: "Export" })).toBeHidden();
+    await expect(
+      page.getByRole("heading", { name: "Cash and bank book", level: 1 }),
+    ).toBeVisible();
+    await expect(receiptRow).toContainText("50.00");
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeSevenEvidenceDirectory(),
+        "cash-bank-print.png",
+      ),
+    });
+    await page.emulateMedia({ media: "screen" });
+
+    await page.getByRole("button", { name: "Export" }).click();
+    const cashBankDownloadPromise = page.waitForEvent("download");
+    await page.getByRole("menuitem", { name: "Download CSV" }).click();
+    const cashBankDownload = await cashBankDownloadPromise;
+    const cashBankPath = await cashBankDownload.path();
+    if (!cashBankPath) {
+      throw new Error("The cash-and-bank CSV download has no local path.");
+    }
+    const cashBankCsv = await readFile(cashBankPath, "utf8");
+    expect(cashBankCsv).toContain("Cash and bank book");
+    const receiptCsvRow = cashBankCsv
+      .split(/\r?\n/)
+      .find((line) => line.includes(partyName));
+    if (!receiptCsvRow) {
+      throw new Error("The receipt row was missing from cash-and-bank CSV.");
+    }
+    const receiptCsvCells = receiptCsvRow.split(",");
+    expect(receiptCsvCells[3]).toBe(partyName);
+    expect(receiptCsvCells[4]).toBe("50.00");
 
     await page.goto(
       `${appBaseUrl()}/reports/day-book?period=custom&from=2026-04-01&to=2027-03-31`,
