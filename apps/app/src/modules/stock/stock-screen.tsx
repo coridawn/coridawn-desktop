@@ -6,9 +6,8 @@ import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
 import type { IsoDate } from "@indisoftpro/contracts";
 import type { NegativeStockPolicy } from "@indisoftpro/services/stock";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { DateText } from "@indisoftpro/ui/components/ui/date-text";
+import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
 import {
   Dialog,
   DialogDescription,
@@ -17,10 +16,6 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@indisoftpro/ui/components/ui/dialog";
-import {
-  AlertTriangleIcon,
-  CheckCircle2Icon,
-} from "@indisoftpro/ui/components/ui/icons";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Money } from "@indisoftpro/ui/components/ui/money";
@@ -40,6 +35,12 @@ import {
   TableHeader,
   TableRow,
 } from "@indisoftpro/ui/components/ui/table";
+import {
+  CheckCircle2Icon,
+  AlertTriangleIcon,
+} from "@indisoftpro/ui/components/ui/icons";
+import { StatStrip, type StatItem } from "@indisoftpro/ui/components/patterns/stat-strip";
+import { SavedViewTabs } from "@indisoftpro/ui/components/patterns/saved-view-tabs";
 import {
   countStockAction,
   setNegativeStockAction,
@@ -67,6 +68,7 @@ export function StockScreen({
   const [error, setError] = useState<string | null>(null);
   const [countOpen, setCountOpen] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<string>(splitByGodown ? "godowns" : "overview");
 
   const totalValue = view.levels.reduce(
     (sum, level) => sum.plus(level.value),
@@ -74,6 +76,51 @@ export function StockScreen({
   );
 
   const stockItems = view.items.filter((item) => item.isActive);
+  const inStockCount = view.levels.filter((l) => new Decimal(l.quantity).greaterThan(0)).length;
+  const lowStockCount = view.lowStock.length;
+  const outOfStockCount = Math.max(0, view.items.length - inStockCount);
+
+  const stats: StatItem[] = [
+    {
+      id: "total_value",
+      label: "Total stock value",
+      value: <Money value={totalValue.toFixed(2)} tabular />,
+      sub: `${view.levels.length} item lines`,
+    },
+    {
+      id: "in_stock",
+      label: "Items in stock",
+      value: inStockCount.toString(),
+      sub: "Available to sell",
+    },
+    {
+      id: "low_stock",
+      label: "Low stock",
+      value: lowStockCount.toString(),
+      sub: lowStockCount > 0 ? "Needs reorder" : "Adequate",
+    },
+    {
+      id: "out_of_stock",
+      label: "Out of stock",
+      value: outOfStockCount.toString(),
+      sub: "Zero inventory",
+    },
+  ];
+
+  const tabs = [
+    { id: "overview", label: "Overview", count: view.levels.length },
+    { id: "godowns", label: "By godown" },
+    { id: "low_stock", label: "Low stock", count: view.lowStock.length },
+  ];
+
+  function handleTabChange(id: string) {
+    setActiveTab(id);
+    if (id === "godowns") {
+      router.push("/stock?split=1");
+    } else if (id === "overview") {
+      router.push("/stock?split=0");
+    }
+  }
 
   function savePolicy(policy: NegativeStockPolicy) {
     startTransition(async () => {
@@ -84,24 +131,52 @@ export function StockScreen({
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <Button
-          size="sm"
-          variant="outline"
-          render={<Link href={`/stock?split=${splitByGodown ? "0" : "1"}`} />}
-        >
-          {splitByGodown ? "Fold godowns" : "Split by godown"}
-        </Button>
-        <span className="text-xs text-muted-foreground">
-          As at <DateText value={view.asOf} />
-        </span>
+    <div className="flex flex-col gap-6">
+      {/* 4-metric StatStrip */}
+      <StatStrip items={stats} />
+
+      {/* Reconciliation strip + action buttons */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4">
+        <div className="flex items-center gap-3">
+          {view.reconcile.isBalanced ? (
+            <div className="flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium border border-success/30 bg-success/10 text-success">
+              <CheckCircle2Icon className="size-3.5" aria-hidden="true" />
+              <span>Stock matches books</span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium border border-warning/30 bg-warning/10 text-warning-foreground">
+              <AlertTriangleIcon className="size-3.5" aria-hidden="true" />
+              <span>Stock differs from books</span>
+            </div>
+          )}
+          <span className="text-xs text-muted-foreground">
+            Stock valued at <Money value={totalValue.toFixed(2)} tabular /> across {view.levels.length}{" "}
+            {view.levels.length === 1 ? "line" : "lines"}. Books balance{" "}
+            <Money value={view.reconcile.ledgerBalance} tabular />
+            {view.reconcile.isBalanced
+              ? "."
+              : ` (difference: ${view.reconcile.difference}).`}
+          </span>
+        </div>
+
         {canWrite && (
-          <div className="ms-auto flex items-center gap-2">
-            <Button disabled={stockItems.length === 0} size="sm" variant="outline" onClick={() => setCountOpen(true)}>
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              data-primary-cta=""
+              className="min-h-10 sm:min-h-8"
+              disabled={stockItems.length === 0}
+              onClick={() => setCountOpen(true)}
+            >
               Count stock
             </Button>
-            <Button disabled={stockItems.length === 0} size="sm" onClick={() => setTransferOpen(true)}>
+            <Button
+              size="sm"
+              variant="outline"
+              className="min-h-10 sm:min-h-8"
+              disabled={stockItems.length === 0}
+              onClick={() => setTransferOpen(true)}
+            >
               Transfer
             </Button>
           </div>
@@ -114,103 +189,135 @@ export function StockScreen({
         </p>
       )}
 
-      <div
-        className={`flex items-start gap-3 rounded-lg border p-4 ${
-          view.reconcile.isBalanced ? "bg-card" : "border-warning bg-warning/8"
-        }`}
-      >
-        {view.reconcile.isBalanced ? (
-          <CheckCircle2Icon aria-hidden="true" className="size-5 text-success" />
-        ) : (
-          <AlertTriangleIcon aria-hidden="true" className="size-5 text-warning-foreground" />
-        )}
-        <div className="flex flex-col gap-1">
-          <span className="text-sm font-medium">
-            Stock value and your books {view.reconcile.isBalanced ? "match" : "do not match"}
-          </span>
-          <span className="text-xs text-muted-foreground">
-            Stock worth <Money value={totalValue.toFixed(2)} tabular /> across{" "}
-            {view.levels.length} {view.levels.length === 1 ? "line" : "lines"}.
-            Books balance <Money value={view.reconcile.ledgerBalance} tabular />
-            {view.reconcile.isBalanced
-              ? "."
-              : `, difference ${view.reconcile.difference}.`}
-          </span>
-        </div>
-      </div>
+      {/* Tabs */}
+      <SavedViewTabs
+        value={activeTab}
+        tabs={tabs}
+        onValueChange={handleTabChange}
+      />
 
-      {view.lowStock.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h2 className="text-sm font-medium">
-            Below reorder level ({view.lowStock.length})
-          </h2>
-          <div className="flex flex-wrap gap-2">
-            {view.lowStock.map((row) => (
-              <Badge key={row.stockItemId} variant="warning">
-                <Link className="hover:underline" href={`/items/${row.stockItemId}`}>
-                  {row.stockItemName}
-                </Link>
-              </Badge>
-            ))}
-          </div>
-        </section>
+      {/* Tab contents */}
+      {activeTab === "low_stock" ? (
+        <div className="overflow-hidden rounded-lg border border-border bg-card">
+          <Table>
+            <TableHeader className="bg-muted/50">
+              <TableRow>
+                <TableHead className="text-th">Item</TableHead>
+                <TableHead className="text-th text-end">In stock</TableHead>
+                <TableHead className="text-th text-end">Reorder level</TableHead>
+                <TableHead className="text-th text-end">Suggested order</TableHead>
+                <TableHead className="text-th text-end">Action</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {view.lowStock.map((row) => {
+                const inStock = new Decimal(row.quantity);
+                const reorder = row.reorderLevel ? new Decimal(row.reorderLevel) : null;
+                const suggested = reorder ? Decimal.max(0, reorder.minus(inStock)) : new Decimal(0);
+                return (
+                  <TableRow key={row.stockItemId} className="h-10 hover:bg-muted/30">
+                    <TableCell className="text-table font-medium">
+                      <Link className="hover:underline" href={`/items/${row.stockItemId}`}>
+                        {row.stockItemName}
+                      </Link>
+                    </TableCell>
+                    <TableCell className="text-end text-table tabular-nums">
+                      <Quantity decimals={4} showUnit unit={row.unitSymbol ?? undefined} value={row.quantity} />
+                    </TableCell>
+                    <TableCell className="text-end text-table tabular-nums">
+                      {row.reorderLevel ? (
+                        <Quantity decimals={4} showUnit unit={row.unitSymbol ?? undefined} value={row.reorderLevel} />
+                      ) : (
+                        "—"
+                      )}
+                    </TableCell>
+                    <TableCell className="text-end text-table tabular-nums">
+                      {suggested.greaterThan(0) ? (
+                        <Quantity decimals={4} showUnit unit={row.unitSymbol ?? undefined} value={suggested.toString()} />
+                      ) : (
+                        "—"
+                      )}
+                    </TableCell>
+                    <TableCell className="text-end">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-8 text-xs"
+                        render={<Link href={`/vouchers/new?type=purchases&item=${row.stockItemId}`} />}
+                      >
+                        Record purchase
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+              {view.lowStock.length === 0 && (
+                <TableRow>
+                  <TableCell className="text-table text-muted-foreground py-8 text-center" colSpan={5}>
+                    No items below reorder level. All inventory levels are adequate.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      ) : (
+        <div className="overflow-hidden rounded-lg border border-border bg-card">
+          <Table>
+            <TableHeader className="bg-muted/50">
+              <TableRow>
+                <TableHead className="text-th">Item</TableHead>
+                {splitByGodown && <TableHead className="text-th">Godown</TableHead>}
+                <TableHead className="text-th text-end">Quantity</TableHead>
+                <TableHead className="text-th text-end">Average rate</TableHead>
+                <TableHead className="text-th text-end">Value</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {view.levels.map((level) => (
+                <TableRow key={`${level.stockItemId}:${level.godownId ?? "primary"}`} className="h-10 hover:bg-muted/30">
+                  <TableCell className="text-table font-medium">
+                    <Link className="hover:underline" href={`/items/${level.stockItemId}`}>
+                      {level.stockItemName}
+                    </Link>
+                  </TableCell>
+                  {splitByGodown && (
+                    <TableCell className="text-table text-muted-foreground">
+                      {level.godownName ?? "Primary"}
+                    </TableCell>
+                  )}
+                  <TableCell className="text-end text-table tabular-nums">
+                    <Quantity
+                      decimals={4}
+                      showUnit
+                      unit={level.unitSymbol ?? undefined}
+                      value={level.quantity}
+                    />
+                  </TableCell>
+                  <TableCell className="text-end text-table tabular-nums">
+                    <Money value={level.valuationRate} tabular />
+                  </TableCell>
+                  <TableCell className="text-end text-table tabular-nums font-medium">
+                    <Money value={level.value} tabular />
+                  </TableCell>
+                </TableRow>
+              ))}
+              {view.levels.length === 0 && (
+                <TableRow>
+                  <TableCell className="text-table text-muted-foreground py-8 text-center" colSpan={splitByGodown ? 5 : 4}>
+                    Nothing in stock. Record a purchase or set opening stock on an item to see levels here.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
       )}
 
-      <Table variant="card">
-        <TableHeader>
-          <TableRow>
-            <TableHead>Item</TableHead>
-            {splitByGodown && <TableHead>Godown</TableHead>}
-            <TableHead className="text-end">Quantity</TableHead>
-            <TableHead className="text-end">Average rate</TableHead>
-            <TableHead className="text-end">Value</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {view.levels.map((level) => (
-            <TableRow key={`${level.stockItemId}:${level.godownId ?? "primary"}`}>
-              <TableCell>
-                <Link className="hover:underline" href={`/items/${level.stockItemId}`}>
-                  {level.stockItemName}
-                </Link>
-              </TableCell>
-              {splitByGodown && (
-                <TableCell className="text-muted-foreground">
-                  {level.godownName ?? "Primary"}
-                </TableCell>
-              )}
-              <TableCell className="text-end">
-                <Quantity
-                  decimals={4}
-                  showUnit
-                  unit={level.unitSymbol ?? undefined}
-                  value={level.quantity}
-                />
-              </TableCell>
-              <TableCell className="text-end">
-                <Money value={level.valuationRate} tabular />
-              </TableCell>
-              <TableCell className="text-end">
-                <Money value={level.value} tabular />
-              </TableCell>
-            </TableRow>
-          ))}
-          {view.levels.length === 0 && (
-            <TableRow>
-              <TableCell className="text-muted-foreground" colSpan={5}>
-                Nothing in stock. Record a purchase or set opening stock on an
-                item to see levels here.
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
-
+      {/* Negative stock setting */}
       {canWrite && (
-        <div className="flex items-center gap-2">
-          <Label className="text-xs text-muted-foreground" htmlFor="negative-stock">
-            Negative stock
-          </Label>
+        <div className="flex items-center gap-3 text-xs text-muted-foreground pt-2">
+          <span>Negative stock policy:</span>
           <Select
             items={POLICIES}
             value={view.config.negativeStock}
@@ -218,12 +325,12 @@ export function StockScreen({
               value && savePolicy(value as NegativeStockPolicy)
             }
           >
-            <SelectTrigger className="w-auto" id="negative-stock">
+            <SelectTrigger className="h-7 w-auto text-xs" id="negative-stock">
               <SelectValue />
             </SelectTrigger>
             <SelectPopup>
               {POLICIES.map((policy) => (
-                <SelectItem key={policy.value} value={policy.value}>
+                <SelectItem key={policy.value} value={policy.value} className="text-xs">
                   {policy.label}
                 </SelectItem>
               ))}
@@ -232,6 +339,7 @@ export function StockScreen({
         </div>
       )}
 
+      {/* Movement Dialogs */}
       <MovementDialog
         godowns={view.godowns}
         isPending={isPending}
@@ -253,7 +361,7 @@ export function StockScreen({
         onOpenChange={setTransferOpen}
         startTransition={startTransition}
         title="Transfer stock"
-        description="Stock moves at the source godown’s average rate, so the total value does not change."
+        description="Stock moves at the source godown’s average rate, so total inventory value does not change."
       />
     </div>
   );
@@ -432,12 +540,9 @@ function MovementDialog({
               >
                 Date
               </Label>
-              <Input
-                id={`${askCount ? "count" : "transfer"}-date`}
-                placeholder="dd/mm/yyyy"
-                type="date"
+              <DateField
                 value={date}
-                onChange={(event) => setDate(event.target.value)}
+                onChange={(val) => setDate(val)}
               />
             </div>
           </div>

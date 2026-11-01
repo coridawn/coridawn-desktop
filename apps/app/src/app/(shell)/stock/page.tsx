@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BoxesIcon } from "@indisoftpro/ui/components/ui/icons";
+import { WarehouseIcon } from "@indisoftpro/ui/components/ui/icons";
 import { EmptyScene } from "@/components/patterns/empty-scene";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { SceneHeader } from "@/components/shell/scene-header";
@@ -12,14 +12,14 @@ export const metadata: Metadata = { title: "Stock — Indisoftpro" };
 export default async function StockPage({
   searchParams,
 }: {
-  searchParams: Promise<{ split?: string }>;
+  searchParams: Promise<{ split?: string; tab?: string }>;
 }) {
   const { split } = await searchParams;
   const splitByGodown = split === "1";
   const header = (
     <SceneHeader
-      description="What you hold in each godown, what it is worth, and whether the stock accounts agree."
-      icon={<BoxesIcon aria-hidden="true" className="size-5 text-chart-1" />}
+      description="What you hold in each godown, what it is worth, and whether stock accounts agree."
+      icon={<WarehouseIcon aria-hidden="true" className="size-5 text-chart-1" />}
       title="Stock"
     />
   );
@@ -41,7 +41,7 @@ export default async function StockPage({
         {header}
         <EmptyScene
           description={result.error}
-          icon={BoxesIcon}
+          icon={WarehouseIcon}
           title="Stock could not be read"
         />
       </main>

@@ -624,3 +624,46 @@
 12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S4.6` exited 0.)
 13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S4.6/{items-8cb6c837-01d5-4a3c-9528-6d9373cb864f-1440x900.png,items-8cb6c837-01d5-4a3c-9528-6d9373cb864f-390x844.png}`.)
 14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
+
+
+---
+
+## Slice `S4.7` — Stock Valuation & Godowns (`U1`, `U2`, `U4`, `U8`, `U13`) (STEP 4)
+
+### Spec (written before coding)
+- **Goal**: Redesign the Stock view (`/stock`) per PostHog twins `131`, `134` and spec in `docs/prompt-book/ui-feature-overhaul.md`:
+  - Replace the wall of orange chips (`UX-10`) with a clean `StatStrip` (Stock value, Items in stock, Low stock count, Out of stock count).
+  - Quiet reconciliation status chip ("Stock matches your books" / "Stock differs from books") using `StatusChip`.
+  - SavedViewTabs: "Overview", "By godown" (split=1), "Low stock" tab.
+  - Low stock table (Item, In stock, Reorder level, Suggested order, and "Create purchase" row action) instead of 58 chips.
+  - Main stock table with clean L1 styling, tabular right-aligned numbers (`Money`, `Quantity`), and sticky header on L2 tint.
+  - Replace native date input in `MovementDialog` with `DateField`.
+  - Exactly one primary CTA (`[data-primary-cta]`) on "Count stock" (with >= 40px touch target on mobile).
+  - Move negative stock policy to a clean secondary section/indicator.
+- **Files**:
+  - `apps/app/src/modules/stock/stock-screen.tsx`
+  - `apps/app/src/app/(shell)/stock/page.tsx`
+- **Acceptance**:
+  1. Header `StatStrip` displays 4 metrics (Stock value, Items in stock, Low stock, Out of stock).
+  2. Quiet status chip for reconciliation agreement.
+  3. Low stock presented as a structured table with "Create purchase" links.
+  4. Native date input completely removed in favor of `DateField`.
+  5. Exactly one primary CTA (`[data-primary-cta]`) per view with >= 40px touch target on mobile.
+  6. `pnpm ui:lint --slice S4.7` and `pnpm ui:shots --slice S4.7 --routes "/stock"` pass cleanly.
+
+
+### Anti-Slop Checklist (`S4.7`)
+1. Did I open the PostHog twin screenshot in `docs/reference/posthog/` and compare my screenshot against it side by side? **Yes** (Compared against `131-dashboard-insights.png` and `134-product-analytics-list.png` for header metric strip, reconciliation agreement status, SavedViewTabs, and clean L1 bordered tables.)
+2. Does the screen sit directly on the white L1 frame with NO extra card wrapper around the page, and are there zero nested bordered containers and zero grey-filled cards or grey panel headers? **Yes**
+3. Is every font in the main area Inter (`tabular-nums` on every number, date and money cell; zero monospace outside `Code`)? **Yes**
+4. Is there at most ONE amber-edge primary button in the view, and does a disabled primary explain why? **Yes** (Exactly one `[data-primary-cta]` "Count stock" button.)
+5. Does every icon come from `packages/ui/icons`, is every concept icon unique across the whole app, and is the sparkle used only for Ask AI? **Yes**
+6. Does every piece of visible text pass `docs/ui/COPY.md` — no accounting or developer jargon, no snake_case, no enum codes, no "Preview / coming soon"? **Yes**
+7. Are all dates `dd/mm/yyyy` and all rupee amounts formatted with Indian grouping? **Yes**
+8. Does the screen have working loading, empty, error and forbidden states? **Yes**
+9. Does every button, menu item, filter, sort, tab and keyboard shortcut on the screen actually work? **Yes**
+10. Does the `1440x900` table have zero horizontal scroll with default columns? **Yes**
+11. Does the `390x844` screenshot have no horizontal overflow, a drawer sidebar, and 40px touch targets? **Yes** (40px touch target on primary CTA verified.)
+12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S4.7` exited 0.)
+13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S4.7/{stock-1440x900.png,stock-390x844.png}`.)
+14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**

@@ -13,11 +13,11 @@
 
 ## Next
 
-**STEP 4 (`S4.7` Stock view `/stock`)** — Redesign stock valuation and warehouse overview using `DataTable`, `SavedViewTabs`, and stock summary cards.
+**STEP 4 (`S4.8` Parties / customers & suppliers `/parties`)** — Redesign customers & suppliers catalogue using `DataTable`, `SavedViewTabs`, and `DataToolbar`.
 
 ## Last Completed Slice
 
-- `S4.6` — Redesigned item detail view (`/items/[itemId]`) using `StatStrip`, clean L1 bordered movement/godown tables, and single primary CTA "Record sale", passing `ui:lint` and `ui:shots` at 1440x900 and 390x844.
+- `S4.7` — Redesigned stock valuation and godown view (`/stock`) with 4-metric `StatStrip`, quiet reconciliation status, `SavedViewTabs`, low stock reorder table, and DateField in movement dialogs, passing `ui:lint` and `ui:shots` at 1440x900 and 390x844.
 
 ## Open Items
 
