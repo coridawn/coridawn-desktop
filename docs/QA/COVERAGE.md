@@ -246,7 +246,7 @@ official sources are verified.
 
 | Feature                                                                        | Browser test                   | Status            |
 | ------------------------------------------------------------------------------ | ------------------------------ | ----------------- |
-| Shell panel wired to the live assistant                                        | `e2e/qa/ai-panel.spec.ts`      | NOT RUN (BUG-003) |
+| Shell panel wired to the live assistant                                        | `apps/app/e2e/qa/ai-panel.spec.ts` | NOT RUN (browser) |
 | 25 golden questions with exact figures + a drill-down link                     | `e2e/qa/ai-golden.spec.ts`     | UNIT (partial)    |
 | Digit guard: invented number replaced by template                              | unit, adversarial provider     | NOT RUN           |
 | Unanswerable / out-of-scope refused politely                                   | `ai-assistant.test.ts`         | UNIT              |

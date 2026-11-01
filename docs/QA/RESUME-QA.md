@@ -164,9 +164,11 @@ at midnight Asia/Kolkata; after the cap, the assistant falls back to book rules 
 notice. Settings allow the owner to grant or revoke consent and show usage. The QA-database
 service test passes 4/4 for limits, concurrency, reset, revocation, audit, and the IST boundary:
 [`ai-config-test.txt`](./evidence/phase-3-9/ai-config-test.txt). The owner/non-owner browser consent
-test is written but NOT RUN; BUG-005 remains open pending browser/T2 evidence. The shell AI panel,
-golden-question browser coverage, prompt-injection browser coverage, saved report/share browser
-coverage, and assistant timeout states remain open.
+test is written but NOT RUN. The shell panel now submits through the saved-chat action, renders
+book answers, and links to the full conversation; its browser test is also written but NOT RUN.
+BUG-003 and BUG-005 remain open pending browser/T2 evidence. Golden-question browser coverage,
+prompt-injection browser coverage, saved report/share browser coverage, and assistant timeout
+states remain open.
 
 **PHASE 3.10 IN PROGRESS — Automation.** The job runner now has real-app-server browser evidence
 that requests without authorization and with an incorrect bearer token both receive 401. This
@@ -183,7 +185,7 @@ phase's broader IDOR, injection, headers, CSRF, rate-limit, or RLS checks. Evide
 
 ### Open S0/S1
 
-- BUG-003 S1 — shell AI panel is a static placeholder.
+- BUG-003 S1 — live panel implementation is committed; browser run and T2 evidence remain pending.
 - BUG-005 S1 — cap enforcement is implemented; owner/non-owner consent browser run and T2 evidence
   remain pending.
 - BUG-007 S1 — `tenancy.test.ts` stress flake, once returned 0 rows; unexplained.
@@ -213,8 +215,8 @@ phase's broader IDOR, injection, headers, CSRF, rate-limit, or RLS checks. Evide
 - `docs/QA/evidence/phase-3-8/` — unverified GST-rate/no-default and mock e-invoice lifecycle
   browser screenshots and results, including the failed-record retry and missing-GSTIN
   validation checks, plus owner-added unverified rate/review messaging evidence.
-- `docs/QA/evidence/phase-3-9/` — hosted AI cap integration test output; owner consent browser
-  test is written but not run.
+- `docs/QA/evidence/phase-3-9/` — hosted AI cap integration test output; owner consent and shell
+  panel browser tests are written but not run.
 - `docs/QA/evidence/phase-3-10/` — job runner rejects unauthenticated and wrong-bearer requests.
 
 ## Log
