@@ -18,13 +18,15 @@ be reset; no other destructive operations are authorized.
 **PHASE 2 COMPLETE — signed-in baseline sweep.** See
 [`BASELINE.md`](./BASELINE.md) and its crawl and gate evidence.
 
-**PHASE 3.1 IN PROGRESS — auth, accounts, and sessions.** Four browser tests now cover
-cross-user company APIs and party, item, voucher, AI chat, and saved-report URLs. The
-cross-tenant matrix is still incomplete. The latest run replays owner party, item, and voucher
-update actions and the report-share action with another user's session, verifying that owner
-data remains unchanged. Next, cover the AI chat action or explicitly document that remaining gap.
-Do not proceed to Phase 3.2 until the 3.1 acceptance criteria in
-`docs/prompt-book/QA_HARDENING_PROMPT.md` are met or explicitly documented as blocked.
+**PHASE 3.1 COMPLETE — auth, accounts, and sessions.** Four browser tests cover cross-user
+company APIs and party, item, voucher, AI chat, saved-report, and share-token boundaries.
+Captured owner server-action requests replayed with another user's session are denied without
+leaking data or changing owner records. Route inventory found no direct JSON record-read APIs.
+Evidence and results are in [`auth-session-test.txt`](./evidence/phase-3-1/auth-session-test.txt).
+
+**PHASE 3.2 IN PROGRESS — onboarding.** Next, inspect the existing accounts-app onboarding
+routes and E2E coverage; then add the first real-browser onboarding path and record acceptance
+gaps in `COVERAGE.md` / `BLOCKED.md`.
 
 ### Open S0/S1
 
@@ -122,7 +124,7 @@ Do not proceed to Phase 3.2 until the 3.1 acceptance criteria in
 - Phase 2 is committed as `a079712` on `qa-hardening`; `qwen-wip` remains preserved and no push
   was made.
 
-### PHASE 3.1 — in progress
+### PHASE 3.1 — complete
 
 - Added real-browser checks for server-persisted company switching, cross-context session
   revocation, inactive membership denial, and cross-user company/API isolation.
@@ -142,10 +144,19 @@ Do not proceed to Phase 3.2 until the 3.1 acceptance criteria in
   owner records remain unchanged.
 - Replayed the owner's report-share server action with the other user's session; it returned no
   private data and did not replace the owner's newly created share token.
+- Replayed the owner's AI chat action with the other user's session. The foreign replay returned
+  no private chat data and did not append messages to the owner's chat. The action uses the
+  rules-only provider by default; no hosted-model call was made.
 - A foreign report share attempt returns no token; a valid owner-created link works as a
   read-only public report, and an invalid token returns 404.
 - All four tests pass in Chromium; screenshots and command output are recorded in
   [`auth-session-test.txt`](./evidence/phase-3-1/auth-session-test.txt).
-- Still unverified: direct JSON record-read APIs do not exist; direct server-action replay for
-  the AI chat action remains outstanding. The area is not complete until this is covered or
-  explicitly blocked.
+- The route inventory contains no direct JSON record-read endpoints for parties, items,
+  vouchers, or AI chats; all available access paths in this area are covered by URL checks,
+  scoped service/store assertions, or server-action replay.
+
+### PHASE 3.2 — in progress
+
+- Start with a read-only inventory of accounts onboarding pages, existing tests, and current
+  evidence before adding a new flow. Do not reset the QA database; the existing isolated DB is
+  available for synthetic browser fixtures.

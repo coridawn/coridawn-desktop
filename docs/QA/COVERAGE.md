@@ -28,8 +28,7 @@ browser.
 | Foreign saved report cannot be shared; valid token is read-only and invalid token returns 404 | `apps/app/e2e/qa/auth-session.spec.ts` | `ai-assistant.test.ts` | `evidence/phase-3-1/public-shared-report.png` | BROWSER |
 | Foreign party/item scoped service reads and updates deny access     | `apps/app/e2e/qa/auth-session.spec.ts`                                                  | —                               | `evidence/phase-3-1/cross-user-party-denied.png`; `evidence/phase-3-1/cross-user-item-denied.png` | BROWSER |
 | Foreign voucher URL and list omit entry data                        | `apps/app/e2e/qa/auth-session.spec.ts`                                                  | —                               | `evidence/phase-3-1/cross-user-voucher-denied.png` | BROWSER |
-| Foreign-session replay of party/item/voucher updates and report sharing is denied | `apps/app/e2e/qa/auth-session.spec.ts`                                       | —                               | `evidence/phase-3-1/auth-session-test.txt`         | BROWSER |
-| Direct JSON record-read API endpoints                               | —                                                                                       | —                               |                                                    | NOT RUN |
+| Foreign-session replay of party/item/voucher/chat actions and report sharing is denied | `apps/app/e2e/qa/auth-session.spec.ts`                                         | —                               | `evidence/phase-3-1/auth-session-test.txt`         | BROWSER |
 | Test-only session harness: owner dashboard and viewer write denial | `apps/app/e2e/qa/sign-in-harness.spec.ts`                                               | —                               | `evidence/phase-1/owner-dashboard.png`             | BROWSER |
 
 The four Phase 3.1 browser tests pass in `evidence/phase-3-1/auth-session-test.txt`. Party and
@@ -37,10 +36,10 @@ item service reads return owner data only in the owner's scope; foreign updates 
 without changing owner data. Foreign voucher listings omit the entry. Foreign AI chat and
 saved-report store lookups return no record for the other user's scope; a foreign share attempt
 returns no token, while an explicit valid token works as a read-only public capability. Direct
-replays of the owner's party, item, and voucher update server actions under another user's
-session return no private data and leave the owner's records unchanged. The app currently exposes
-no JSON record-read API routes for party, item, voucher, or chat data; a direct action replay
-against the AI chat action remains unverified.
+replays of owner party, item, voucher, and AI chat actions plus report sharing under another
+user's session return no private data and leave owner records unchanged. Route inventory found
+no direct JSON record-read endpoints for these entities; the app's record access is via server
+actions.
 
 ## 3.2 Onboarding
 

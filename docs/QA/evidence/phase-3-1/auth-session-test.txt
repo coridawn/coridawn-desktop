@@ -6,7 +6,7 @@ Build result: 1/1 stage passed (61.0s), both QA app builds.
 Browser command:
 pnpm --filter @indisoftpro/app test:e2e -- e2e/qa/auth-session.spec.ts
 
-Browser result: 4 passed (33.8s), Chromium, one worker.
+Browser result: 4 passed (38.8s), Chromium, one worker.
 The QA run also logged the expected missing Google OAuth configuration warning and the
 known Better Auth cookie-cache schema warning (BUG-016).
 
@@ -32,6 +32,9 @@ Passing browser assertions:
   remain unchanged.
 - Replayed the owner report-share server action with the other user's session; no report data
   was returned and the owner's newly created share token remained valid and unchanged.
+- Replayed the owner AI chat action with the other user's session; the foreign replay returned
+  no private data and did not append messages to the owner's chat. The action used the default
+  rules-only provider; no hosted-model call was made.
 - A foreign report cannot be shared; a valid owner-created share token opens the read-only public
   report, while an invalid token returns 404.
 - The owner can still open their AI chat, saved report, draft voucher, and dashboard.
@@ -52,5 +55,5 @@ Screenshots:
 - cross-user-report-denied.png
 - public-shared-report.png
 
-NOT RUN: direct JSON record-read API requests (the app exposes no such routes for parties, items,
-vouchers, or chats) and direct server-action replay for the AI chat action.
+NOT RUN: direct JSON record-read API requests; route inventory found no such endpoints for
+parties, items, vouchers, or chats.

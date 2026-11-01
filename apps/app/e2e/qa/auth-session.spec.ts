@@ -497,6 +497,42 @@ test.describe("auth, accounts, and sessions", () => {
         name: privateReportName,
       });
 
+      const ownerQuestion = "How much did I sell in this financial year?";
+      let ownerChatMessageCount: number | null = null;
+      const foreignChatActionResponse = await replayOwnerServerAction(
+        firstPage,
+        fixture.secondContext.request,
+        async () => {
+          await firstPage.goto(`${appBaseUrl()}/assistant/${chat.id}`);
+          await firstPage
+            .getByRole("textbox", { name: "Ask about your books" })
+            .fill(ownerQuestion);
+          await firstPage
+            .getByRole("button", { name: "Ask", exact: true })
+            .click();
+        },
+        async () => {
+          const ownerChat = await chatStore.get(scope, chat.id);
+          expect(
+            ownerChat?.messages.some(
+              (message) => message.content === ownerQuestion,
+            ),
+          ).toBe(true);
+          ownerChatMessageCount = ownerChat?.messages.length ?? null;
+        },
+      );
+      expect(foreignChatActionResponse.status()).toBe(200);
+      const foreignChatActionBody = await foreignChatActionResponse.text();
+      expect(foreignChatActionBody).not.toContain(privateChatTitle);
+      expect(foreignChatActionBody).not.toContain(ownerQuestion);
+      if (ownerChatMessageCount === null) {
+        throw new Error("The owner chat action did not persist its messages.");
+      }
+      const ownerChatAfterReplay = await chatStore.get(scope, chat.id);
+      expect(ownerChatAfterReplay?.messages).toHaveLength(
+        ownerChatMessageCount,
+      );
+
       await firstPage.goto(
         `${appBaseUrl()}/vouchers/${createdVoucher.voucher.id}`,
       );
