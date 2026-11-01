@@ -122,7 +122,7 @@ export const tokens = {
   typography: {
     fontSans: 'var(--font-sans)',
     fontHeading: 'var(--font-heading)',
-    fontCode: 'var(--font-mono)',
+    fontCode: 'var(--font-sans)',
     text3xs: 'var(--text-3xs)',
     text2xs: 'var(--text-2xs)',
     textXs: 'var(--text-xs)',

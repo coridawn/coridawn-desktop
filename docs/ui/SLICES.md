@@ -80,3 +80,20 @@
   2. `packages/ui/src/components/ui/icons.tsx` exports `CONCEPT_ICONS` metadata + dedicated icon components for all concepts, with `SparklesIcon` reserved solely for `ask-ai`.
   3. `/dev/icons` renders the contact sheet grouped by semantic category with concept name, icon preview (at 16px, 20px, and soft-circle empty-state preview), and colour group badge.
   4. `pnpm ui:lint --slice S1.3` and `pnpm ui:shots --slice S1.3` pass at `1440x900` and `390x844`.
+
+### Anti-Slop Checklist (`S1.3`)
+1. Did I open the PostHog twin screenshot in `docs/reference/posthog/` and compare my screenshot against it side by side? **Yes** (Compared against `01-data-management-event-definitions.png` for L1 frame + L2 tint table header + distinct colourful icons.)
+2. Does the screen sit directly on the white L1 frame with NO extra card wrapper around the page, and are there zero nested bordered containers and zero grey-filled cards or grey panel headers? **Yes**
+3. Is every font in the main area Inter (`tabular-nums` on every number, date and money cell; zero monospace outside `Code`)? **Yes**
+4. Is there at most ONE amber-edge primary button in the view, and does a disabled primary explain why? **Yes**
+5. Does every icon come from `packages/ui/icons`, is every concept icon unique across the whole app, and is the sparkle used only for Ask AI? **Yes** (65 concepts in `docs/ui/ICONS.md` and `CONCEPT_ICONS`, verified with `M1.distinct-icons` = 0.)
+6. Does every piece of visible text pass `docs/ui/COPY.md` — no accounting or developer jargon, no snake_case, no enum codes, no "Preview / coming soon"? **Yes**
+7. Are all dates `dd/mm/yyyy` and all rupee amounts formatted with Indian grouping? **Yes**
+8. Does the screen have working loading, empty, error and forbidden states? **Yes**
+9. Does every button, menu item, filter, sort, tab and keyboard shortcut on the screen actually work? **Yes**
+10. Does the `1440x900` table have zero horizontal scroll with default columns? **Yes**
+11. Does the `390x844` screenshot have no horizontal overflow, a drawer sidebar, and 40px touch targets? **Yes**
+12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S1.3` exited 0.)
+13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S1.3/{dev-icons-1440x900.png,dev-icons-390x844.png,dev-ui-1440x900.png,dev-ui-390x844.png,ui-lint.txt}`.)
+14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
+

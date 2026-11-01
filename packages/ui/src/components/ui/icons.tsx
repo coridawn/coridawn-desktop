@@ -1,103 +1,127 @@
 /**
- * Indisoftpro icon wrapper (ADR-006):
- *  - Stroke icons  → Hugeicons  (@hugeicons/react + @hugeicons/core-free-icons, Stroke Rounded style)
+ * Indisoftpro icon wrapper (ADR-006 / U6):
+ *  - Stroke icons  → Hugeicons  (@hugeicons/react + @hugeicons/core-free-icons, Stroke Rounded style, strokeWidth 1.5)
  *  - Filled / duotone → Phosphor (@phosphor-icons/react, fill/duotone weights)
  *
- * All icons must be imported from @indisoftpro/ui/components/ui/icons.
- * Direct imports from @hugeicons/* or @phosphor-icons/* are prohibited by lint rule.
- *
- * Usage:
- *   import { BarChart3Icon, ChevronDownIcon } from "@indisoftpro/ui/components/ui/icons";
- *   <BarChart3Icon className="..." />
- *   <ChevronDownIcon className="..." />
- *
- * Icons use HugeiconsIcon wrapper which accepts data from @hugeicons/core-free-icons.
- * Stroke width is set to 1.5 (standard) to match 14px text density from UI spec.
+ * All icons MUST be imported from @indisoftpro/ui/components/ui/icons.
+ * Direct imports from @hugeicons/* or @phosphor-icons/* are prohibited by lint rule M1.no-direct-icon-imports.
+ * SparklesIcon is reserved strictly for Ask AI entry points (U6).
  */
 
 "use client";
 
+import * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import * as Phosphor from "@phosphor-icons/react";
 
-// Hugeicons icon data (from @hugeicons/core-free-icons)
 import {
   Activity,
+  AlarmClockIcon as AlarmClockData,
+  Analytics01Icon as BarChartData,
   ArrowRight,
-  Analytics01Icon as BarChart,
+  ArrowUpDownIcon as ArrowUpDownData,
+  AttachmentIcon as PaperclipData,
+  BankIcon as BankData,
   Bell,
-  BookOpen,
   Bold,
+  BookOpen01Icon as BookOpenData,
   Boxes,
-  Building06Icon as Building,
+  Building06Icon as BuildingData,
+  CalculatorIcon as CalculatorData,
   Calendar,
+  Call02Icon as PhoneData,
+  ChartHistogramIcon as HistogramData,
+  CheckIcon as CheckData,
+  ChevronDoubleCloseIcon as ChevronsUpDownData,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
-  ChevronDoubleCloseIcon as ChevronsUpDown,
   Circle,
+  CircleGaugeIcon as CircleGaugeData,
+  ClipboardIcon as ClipboardData,
   Clock,
+  ColumnInsertIcon as ColumnsData,
   Copy,
   Copy01Icon as Copy01IconData,
+  CreditCardIcon as CreditCardData,
+  Csv01Icon as CsvData,
+  Delete02Icon as TrashData,
+  DeliveryBox01Icon as DeliveryBoxData,
+  DeliveryTruck01Icon as TruckData,
+  DiscountTag01Icon as TagData,
+  Download01Icon as DownloadData,
+  Edit01Icon as EditData,
+  EyeIcon as EyeData,
   FileText,
   Filter,
-  CircleGaugeIcon as CircleGauge,
+  FlashIcon as FlashData,
   Heart,
-  Home09Icon as Home,
+  HelpCircleIcon as HelpCircleData,
+  Home09Icon as HomeData,
   Info,
+  Invoice01Icon as SalesInvoiceData,
+  Invoice02Icon as SaleReturnData,
   Italic,
-  Landmark,
+  Key01Icon as KeyData,
   LayoutGrid,
+  LifebuoyIcon as LifebuoyData,
   Link,
+  ListTreeIcon as ListTreeData,
   Lock,
   LogOut,
+  Mail01Icon as MailData,
   MessageSquare,
   Minus,
+  MoneyReceive01Icon as MoneyInData,
+  MoneySend01Icon as MoneyOutData,
   MoreHorizontal,
   Notification,
+  Package01Icon as PackageData,
   PanelLeft,
+  Pdf01Icon as PdfData,
   Pin,
+  PinOffIcon as PinOffData,
   Plus,
-  Refresh01Icon as RefreshCw,
-  StartUp02Icon as Rocket,
+  PrinterIcon as PrinterData,
+  QrCode01Icon as QrCodeData,
+  RedoIcon as RedoData,
+  Refresh01Icon as RefreshCwData,
+  RepeatIcon as RepeatData,
+  RupeeIcon as RupeeData,
   Scale,
   Search,
+  SentIcon as SendData,
   Settings,
-  ShoppingCart02Icon as ShoppingCart,
-  ShoppingBag,
+  Share01Icon as ShareData,
+  ShoppingBag01Icon as PurchasesBagData,
+  ShoppingCart02Icon as ShoppingCartData,
+  SlidersHorizontalIcon as SlidersData,
+  SortByDown01Icon as SortData,
+  SquareArrowUpRightIcon as ExternalLinkData,
   Star,
+  StartUp02Icon as RocketData,
+  Store01Icon as StoreData,
   Table,
-  TerminalIcon as Terminal,
-  CheckIcon as Check,
+  TaxesIcon as TaxesData,
+  TerminalIcon as TerminalData,
   Tick02Icon as Tick02IconData,
   TrendingUp,
   TriangleAlertIcon as TriangleAlertData,
   Underline,
-  User02Icon as User,
-  UserMultiple02Icon as Users,
+  UndoIcon as UndoData,
+  Upload01Icon as UploadData,
+  User02Icon as UserData,
+  UserMultiple02Icon as UsersData,
   View,
   ViewOffSlashIcon as ViewOffSlashData,
   Wallet,
+  WarehouseIcon as WarehouseData,
+  WhatsappIcon as WhatsappData,
   X,
-  ArrowUpDownIcon as ArrowUpDown,
-  AttachmentIcon as Paperclip,
-  CalculatorIcon as Calculator,
-  ClipboardIcon as Clipboard,
-  ColumnInsertIcon as Columns,
-  Delete02Icon as Trash,
-  Download01Icon as Download,
-  Edit01Icon as Edit,
-  EyeIcon as Eye,
-  Package01Icon as Package,
-  PinOffIcon as PinOff,
-  RedoIcon as Redo,
-  RupeeIcon as Rupee,
-  SquareArrowUpRightIcon as ExternalLink,
-  UndoIcon as Undo,
+  Xls01Icon as XlsData,
 } from "@hugeicons/core-free-icons";
 
-// Icon wrapper for Hugeicons icons
 function HugeIcon({
   icon,
   size = 20,
@@ -121,33 +145,215 @@ function HugeIcon({
   );
 }
 
-// Re-export icons as React components
-export const ActivityIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Activity} {...props} />
+// Primary navigation & domain concept icons (U6 — 100% distinct)
+export const HomeIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={HomeData} data-icon-name="Home09Icon" {...props} />
 );
-export const ArrowRightIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={ArrowRight} {...props} />
+export const GaugeIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={CircleGaugeData} data-icon-name="CircleGaugeIcon" {...props} />
+);
+export const SalesIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={SalesInvoiceData} data-icon-name="Invoice01Icon" {...props} />
+);
+export const PurchasesIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={PurchasesBagData} data-icon-name="ShoppingBag01Icon" {...props} />
+);
+export const MoneyInIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={MoneyInData} data-icon-name="MoneyReceive01Icon" {...props} />
+);
+export const MoneyOutIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={MoneyOutData} data-icon-name="MoneySend01Icon" {...props} />
+);
+export const LandmarkIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={BankData} data-icon-name="BankIcon" {...props} />
+);
+export const UsersIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={UsersData} data-icon-name="UserMultiple02Icon" {...props} />
+);
+export const UserIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={UserData} data-icon-name="User02Icon" {...props} />
+);
+export const PackageIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={PackageData} data-icon-name="Package01Icon" {...props} />
+);
+export const WarehouseIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={WarehouseData} data-icon-name="WarehouseIcon" {...props} />
+);
+export const StoreIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={StoreData} data-icon-name="Store01Icon" {...props} />
 );
 export const BarChart3Icon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={BarChart} {...props} />
+  <HugeIcon icon={BarChartData} data-icon-name="Analytics01Icon" {...props} />
 );
-export const BellIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Bell} {...props} />
+export const ZapIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={FlashData} data-icon-name="FlashIcon" {...props} />
 );
 export const BookOpenIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={BookOpen} {...props} />
+  <HugeIcon icon={BookOpenData} data-icon-name="BookOpen01Icon" {...props} />
+);
+export const ListTreeIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={ListTreeData} data-icon-name="ListTreeIcon" {...props} />
+);
+export const TaxesIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={TaxesData} data-icon-name="TaxesIcon" {...props} />
+);
+export const BellIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Bell} data-icon-name="Bell" {...props} />
+);
+export const SettingsIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Settings} data-icon-name="Settings" {...props} />
+);
+export const SlidersIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={SlidersData} data-icon-name="SlidersHorizontalIcon" {...props} />
+);
+export const LifebuoyIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={LifebuoyData} data-icon-name="LifebuoyIcon" {...props} />
+);
+export const HelpCircleIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={HelpCircleData} data-icon-name="HelpCircleIcon" {...props} />
+);
+export const UploadIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={UploadData} data-icon-name="Upload01Icon" {...props} />
+);
+export const DownloadIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={DownloadData} data-icon-name="Download01Icon" {...props} />
+);
+export const PrinterIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={PrinterData} data-icon-name="PrinterIcon" {...props} />
+);
+export const ShareIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={ShareData} data-icon-name="Share01Icon" {...props} />
+);
+export const SendIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={SendData} data-icon-name="SentIcon" {...props} />
+);
+export const RepeatIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={RepeatData} data-icon-name="RepeatIcon" {...props} />
+);
+export const AlarmClockIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={AlarmClockData} data-icon-name="AlarmClockIcon" {...props} />
+);
+export const TrendingUpIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={TrendingUp} data-icon-name="TrendingUp" {...props} />
+);
+export const ScaleIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Scale} data-icon-name="Scale" {...props} />
+);
+export const HistogramIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={HistogramData} data-icon-name="ChartHistogramIcon" {...props} />
+);
+export const ActivityIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Activity} data-icon-name="Activity" {...props} />
+);
+export const BuildingIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={BuildingData} data-icon-name="Building06Icon" {...props} />
+);
+export const CalculatorIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={CalculatorData} data-icon-name="CalculatorIcon" {...props} />
+);
+export const QrCodeIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={QrCodeData} data-icon-name="QrCode01Icon" {...props} />
+);
+export const TruckIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={TruckData} data-icon-name="DeliveryTruck01Icon" {...props} />
+);
+export const DeliveryBoxIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={DeliveryBoxData} data-icon-name="DeliveryBox01Icon" {...props} />
+);
+export const FileTextIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={FileText} data-icon-name="FileText" {...props} />
+);
+export const ReceiptIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={SaleReturnData} data-icon-name="Invoice02Icon" {...props} />
+);
+export const ShoppingCartIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={ShoppingCartData} data-icon-name="ShoppingCart02Icon" {...props} />
+);
+export const WalletIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Wallet} data-icon-name="Wallet" {...props} />
+);
+export const CreditCardIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={CreditCardData} data-icon-name="CreditCardIcon" {...props} />
+);
+export const IndianRupeeIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={RupeeData} data-icon-name="RupeeIcon" {...props} />
+);
+export const TagIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={TagData} data-icon-name="DiscountTag01Icon" {...props} />
+);
+export const PdfIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={PdfData} data-icon-name="Pdf01Icon" {...props} />
+);
+export const SpreadsheetIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={XlsData} data-icon-name="Xls01Icon" {...props} />
+);
+export const CsvIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={CsvData} data-icon-name="Csv01Icon" {...props} />
+);
+export const WhatsappIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={WhatsappData} data-icon-name="WhatsappIcon" {...props} />
+);
+export const MailIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={MailData} data-icon-name="Mail01Icon" {...props} />
+);
+export const PhoneIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={PhoneData} data-icon-name="Call02Icon" {...props} />
+);
+export const SearchIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Search} data-icon-name="Search" {...props} />
+);
+export const FilterIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Filter} data-icon-name="Filter" {...props} />
+);
+export const SortIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={SortData} data-icon-name="SortByDown01Icon" {...props} />
+);
+export const ColumnsIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={ColumnsData} data-icon-name="ColumnInsertIcon" {...props} />
+);
+export const CalendarIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Calendar} data-icon-name="Calendar" {...props} />
+);
+export const ClockIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Clock} data-icon-name="Clock" {...props} />
+);
+export const StarIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Star} data-icon-name="Star" {...props} />
+);
+export const PinIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Pin} data-icon-name="Pin" {...props} />
+);
+export const UnpinIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={PinOffData} data-icon-name="PinOffIcon" {...props} />
+);
+export const EditIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={EditData} data-icon-name="Edit01Icon" {...props} />
+);
+export const TrashIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={TrashData} data-icon-name="Delete02Icon" {...props} />
+);
+export const CopyIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Copy} data-icon-name="Copy" {...props} />
+);
+export const RocketIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={RocketData} data-icon-name="StartUp02Icon" {...props} />
+);
+export const TriangleAlertIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={TriangleAlertData} data-icon-name="TriangleAlertIcon" {...props} />
+);
+export const InfoIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={Info} data-icon-name="Info" {...props} />
+);
+
+// UI chrome & helper icons
+export const ArrowRightIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={ArrowRight} {...props} />
 );
 export const BoldIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Bold} {...props} />
 );
 export const BoxesIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Boxes} {...props} />
-);
-export const BuildingIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Building} {...props} />
-);
-export const CalendarIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Calendar} {...props} />
 );
 export const ChevronDownIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={ChevronDown} {...props} />
@@ -163,7 +369,7 @@ export const ChevronUpIcon = (props: React.SVGAttributes<SVGElement>) => (
 );
 export const ChevronsUpDownIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon
-    icon={ChevronsUpDown}
+    icon={ChevronsUpDownData}
     style={{ transform: "rotate(90deg)" }}
     {...props}
   />
@@ -171,38 +377,14 @@ export const ChevronsUpDownIcon = (props: React.SVGAttributes<SVGElement>) => (
 export const CircleIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Circle} {...props} />
 );
-export const ClockIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Clock} {...props} />
-);
-export const CopyIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Copy} {...props} />
-);
 export const Copy01Icon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Copy01IconData} {...props} />
-);
-export const FileTextIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={FileText} {...props} />
-);
-export const FilterIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Filter} {...props} />
-);
-export const GaugeIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={CircleGauge} {...props} />
 );
 export const HeartIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Heart} {...props} />
 );
-export const HomeIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Home} {...props} />
-);
-export const InfoIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Info} {...props} />
-);
 export const ItalicIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Italic} {...props} />
-);
-export const LandmarkIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Landmark} {...props} />
 );
 export const LayoutGridIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={LayoutGrid} {...props} />
@@ -212,6 +394,9 @@ export const LinkIcon = (props: React.SVGAttributes<SVGElement>) => (
 );
 export const LockIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Lock} {...props} />
+);
+export const KeyIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={KeyData} {...props} />
 );
 export const LogOutIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={LogOut} {...props} />
@@ -234,62 +419,26 @@ export const Notification03Icon = (props: React.SVGAttributes<SVGElement>) => (
 export const PanelLeftIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={PanelLeft} {...props} />
 );
-export const PinIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Pin} {...props} />
-);
 export const PlusIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Plus} {...props} />
 );
 export const RefreshCwIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={RefreshCw} {...props} />
-);
-export const RocketIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Rocket} {...props} />
-);
-export const ScaleIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Scale} {...props} />
-);
-export const SearchIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Search} {...props} />
-);
-export const SettingsIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Settings} {...props} />
-);
-export const ShoppingCartIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={ShoppingCart} {...props} />
-);
-export const ReceiptIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={ShoppingBag} {...props} />
-);
-export const StarIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Star} {...props} />
+  <HugeIcon icon={RefreshCwData} {...props} />
 );
 export const CheckIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Check} {...props} />
+  <HugeIcon icon={CheckData} {...props} />
 );
 export const TableIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Table} {...props} />
 );
 export const TerminalIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Terminal} {...props} />
+  <HugeIcon icon={TerminalData} {...props} />
 );
 export const Tick02Icon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Tick02IconData} {...props} />
 );
-export const TrendingUpIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={TrendingUp} {...props} />
-);
-export const TriangleAlertIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={TriangleAlertData} {...props} />
-);
 export const UnderlineIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Underline} {...props} />
-);
-export const UserIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={User} {...props} />
-);
-export const UsersIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Users} {...props} />
 );
 export const ViewIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={View} {...props} />
@@ -297,62 +446,174 @@ export const ViewIcon = (props: React.SVGAttributes<SVGElement>) => (
 export const ViewOffSlashIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={ViewOffSlashData} {...props} />
 );
-export const WalletIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Wallet} {...props} />
-);
 export const XIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={X} {...props} />
 );
-
 export const ArrowUpDownIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={ArrowUpDown} {...props} />
-);
-export const CalculatorIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Calculator} {...props} />
+  <HugeIcon icon={ArrowUpDownData} {...props} />
 );
 export const PasteIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Clipboard} {...props} />
-);
-export const ColumnsIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Columns} {...props} />
-);
-export const TrashIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Trash} {...props} />
-);
-export const DownloadIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Download} {...props} />
-);
-export const EditIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Edit} {...props} />
+  <HugeIcon icon={ClipboardData} {...props} />
 );
 export const EyeIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Eye} {...props} />
-);
-export const PackageIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Package} {...props} />
-);
-export const UnpinIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={PinOff} {...props} />
+  <HugeIcon icon={EyeData} {...props} />
 );
 export const RedoIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Redo} {...props} />
-);
-export const IndianRupeeIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Rupee} {...props} />
+  <HugeIcon icon={RedoData} {...props} />
 );
 export const ExternalLinkIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={ExternalLink} {...props} />
+  <HugeIcon icon={ExternalLinkData} {...props} />
 );
 export const UndoIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Undo} {...props} />
+  <HugeIcon icon={UndoData} {...props} />
 );
 export const PaperclipIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={Paperclip} {...props} />
+  <HugeIcon icon={PaperclipData} {...props} />
 );
 
-// Phosphor icons for filled/duotone styles (used sparingly)
+// Phosphor icons for filled/duotone styles (SparklesIcon used ONLY for Ask AI per U6)
 export const CheckCircle2Icon = Phosphor.SealCheckIcon;
 export const SparklesIcon = Phosphor.SparkleIcon;
 export const Loader2Icon = Phosphor.SpinnerIcon;
 export const AlertTriangleIcon = Phosphor.WarningIcon;
 export { PasteIcon as ClipboardIcon };
+
+export type IconColorGroup =
+  | "money"
+  | "business"
+  | "insights"
+  | "automate"
+  | "books"
+  | "ai"
+  | "shell"
+  | "action"
+  | "status";
+
+export const ICON_GROUP_CLASSES: Record<
+  IconColorGroup,
+  { text: string; bgSoft: string; label: string }
+> = {
+  money: {
+    text: "text-chart-5",
+    bgSoft: "bg-chart-5/12 text-chart-5",
+    label: "Money (Green)",
+  },
+  business: {
+    text: "text-chart-1",
+    bgSoft: "bg-chart-1/12 text-chart-1",
+    label: "Business (Blue)",
+  },
+  insights: {
+    text: "text-chart-2",
+    bgSoft: "bg-chart-2/12 text-chart-2",
+    label: "Insights (Purple)",
+  },
+  automate: {
+    text: "text-chart-4",
+    bgSoft: "bg-chart-4/15 text-chart-4",
+    label: "Automate (Amber)",
+  },
+  books: {
+    text: "text-muted-foreground",
+    bgSoft: "bg-tint text-foreground",
+    label: "Books (Neutral)",
+  },
+  ai: {
+    text: "text-ai",
+    bgSoft: "bg-ai-surface text-ai",
+    label: "Assistant (AI Purple)",
+  },
+  shell: {
+    text: "text-muted-foreground",
+    bgSoft: "bg-tint text-muted-foreground",
+    label: "Shell & Footer",
+  },
+  action: {
+    text: "text-foreground",
+    bgSoft: "bg-tint text-foreground",
+    label: "Actions & Files",
+  },
+  status: {
+    text: "text-warning",
+    bgSoft: "bg-warning/15 text-warning-foreground",
+    label: "Status & Alerts",
+  },
+};
+
+export interface ConceptIconEntry {
+  id: string;
+  concept: string;
+  exportName: string;
+  libraryIcon: string;
+  group: IconColorGroup;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  Component: React.ComponentType<any>;
+}
+
+export const CONCEPT_ICONS: ConceptIconEntry[] = [
+  { id: "home", concept: "Home", exportName: "HomeIcon", libraryIcon: "Home09Icon", group: "business", Component: HomeIcon },
+  { id: "business-overview", concept: "Business overview", exportName: "GaugeIcon", libraryIcon: "CircleGaugeIcon", group: "insights", Component: GaugeIcon },
+  { id: "sales", concept: "Sales", exportName: "SalesIcon", libraryIcon: "Invoice01Icon", group: "money", Component: SalesIcon },
+  { id: "purchases", concept: "Purchases", exportName: "PurchasesIcon", libraryIcon: "ShoppingBag01Icon", group: "money", Component: PurchasesIcon },
+  { id: "money-in", concept: "Money in", exportName: "MoneyInIcon", libraryIcon: "MoneyReceive01Icon", group: "money", Component: MoneyInIcon },
+  { id: "money-out", concept: "Money out", exportName: "MoneyOutIcon", libraryIcon: "MoneySend01Icon", group: "money", Component: MoneyOutIcon },
+  { id: "banking", concept: "Banking", exportName: "LandmarkIcon", libraryIcon: "BankIcon", group: "money", Component: LandmarkIcon },
+  { id: "parties", concept: "Customers and suppliers", exportName: "UsersIcon", libraryIcon: "UserMultiple02Icon", group: "business", Component: UsersIcon },
+  { id: "single-party", concept: "Single party", exportName: "UserIcon", libraryIcon: "User02Icon", group: "business", Component: UserIcon },
+  { id: "items", concept: "Items", exportName: "PackageIcon", libraryIcon: "Package01Icon", group: "business", Component: PackageIcon },
+  { id: "stock", concept: "Stock", exportName: "WarehouseIcon", libraryIcon: "WarehouseIcon", group: "business", Component: WarehouseIcon },
+  { id: "godowns", concept: "Godowns and stores", exportName: "StoreIcon", libraryIcon: "Store01Icon", group: "business", Component: StoreIcon },
+  { id: "reports", concept: "Reports", exportName: "BarChart3Icon", libraryIcon: "Analytics01Icon", group: "insights", Component: BarChart3Icon },
+  { id: "automations", concept: "Automations", exportName: "ZapIcon", libraryIcon: "FlashIcon", group: "automate", Component: ZapIcon },
+  { id: "all-entries", concept: "All entries", exportName: "BookOpenIcon", libraryIcon: "BookOpen01Icon", group: "books", Component: BookOpenIcon },
+  { id: "chart-of-accounts", concept: "Chart of accounts", exportName: "ListTreeIcon", libraryIcon: "ListTreeIcon", group: "books", Component: ListTreeIcon },
+  { id: "gst", concept: "GST and taxes", exportName: "TaxesIcon", libraryIcon: "TaxesIcon", group: "books", Component: TaxesIcon },
+  { id: "notifications", concept: "Notifications", exportName: "BellIcon", libraryIcon: "Bell", group: "shell", Component: BellIcon },
+  { id: "settings", concept: "Settings", exportName: "SettingsIcon", libraryIcon: "Settings", group: "shell", Component: SettingsIcon },
+  { id: "help", concept: "Help and support", exportName: "LifebuoyIcon", libraryIcon: "LifebuoyIcon", group: "shell", Component: LifebuoyIcon },
+  { id: "ask-ai", concept: "Ask AI", exportName: "SparklesIcon", libraryIcon: "Phosphor.SparkleIcon", group: "ai", Component: SparklesIcon },
+  { id: "import", concept: "Import data", exportName: "UploadIcon", libraryIcon: "Upload01Icon", group: "action", Component: UploadIcon },
+  { id: "export", concept: "Export data", exportName: "DownloadIcon", libraryIcon: "Download01Icon", group: "action", Component: DownloadIcon },
+  { id: "print", concept: "Print document", exportName: "PrinterIcon", libraryIcon: "PrinterIcon", group: "action", Component: PrinterIcon },
+  { id: "share", concept: "Share link", exportName: "ShareIcon", libraryIcon: "Share01Icon", group: "action", Component: ShareIcon },
+  { id: "send", concept: "Send message", exportName: "SendIcon", libraryIcon: "SentIcon", group: "action", Component: SendIcon },
+  { id: "warning", concept: "Warning alert", exportName: "TriangleAlertIcon", libraryIcon: "TriangleAlertIcon", group: "status", Component: TriangleAlertIcon },
+  { id: "approved", concept: "Approved status", exportName: "CheckCircle2Icon", libraryIcon: "Phosphor.SealCheckIcon", group: "status", Component: CheckCircle2Icon },
+  { id: "info", concept: "Information notice", exportName: "InfoIcon", libraryIcon: "Info", group: "status", Component: InfoIcon },
+  { id: "repeat-entry", concept: "Repeat an entry", exportName: "RepeatIcon", libraryIcon: "RepeatIcon", group: "automate", Component: RepeatIcon },
+  { id: "reminder", concept: "Payment reminder", exportName: "AlarmClockIcon", libraryIcon: "AlarmClockIcon", group: "automate", Component: AlarmClockIcon },
+  { id: "profit-loss", concept: "Profit and loss", exportName: "TrendingUpIcon", libraryIcon: "TrendingUp", group: "insights", Component: TrendingUpIcon },
+  { id: "balance-sheet", concept: "Balance sheet", exportName: "ScaleIcon", libraryIcon: "Scale", group: "insights", Component: ScaleIcon },
+  { id: "cash-flow", concept: "Cash flow", exportName: "HistogramIcon", libraryIcon: "ChartHistogramIcon", group: "insights", Component: HistogramIcon },
+  { id: "activity", concept: "Activity log", exportName: "ActivityIcon", libraryIcon: "Activity", group: "books", Component: ActivityIcon },
+  { id: "company", concept: "Company profile", exportName: "BuildingIcon", libraryIcon: "Building06Icon", group: "books", Component: BuildingIcon },
+  { id: "tax-calc", concept: "Tax calculation", exportName: "CalculatorIcon", libraryIcon: "CalculatorIcon", group: "books", Component: CalculatorIcon },
+  { id: "e-invoice-qr", concept: "E-invoice QR", exportName: "QrCodeIcon", libraryIcon: "QrCode01Icon", group: "books", Component: QrCodeIcon },
+  { id: "delivery-challan", concept: "Delivery challan", exportName: "TruckIcon", libraryIcon: "DeliveryTruck01Icon", group: "business", Component: TruckIcon },
+  { id: "quotation", concept: "Quotation", exportName: "FileTextIcon", libraryIcon: "FileText", group: "money", Component: FileTextIcon },
+  { id: "sale-return", concept: "Sale return", exportName: "ReceiptIcon", libraryIcon: "Invoice02Icon", group: "money", Component: ReceiptIcon },
+  { id: "purchase-return", concept: "Purchase return", exportName: "ShoppingCartIcon", libraryIcon: "ShoppingCart02Icon", group: "money", Component: ShoppingCartIcon },
+  { id: "wallet", concept: "Cash and bank Wallet", exportName: "WalletIcon", libraryIcon: "Wallet", group: "money", Component: WalletIcon },
+  { id: "card-payment", concept: "Card payment", exportName: "CreditCardIcon", libraryIcon: "CreditCardIcon", group: "money", Component: CreditCardIcon },
+  { id: "rupee", concept: "Indian Rupee", exportName: "IndianRupeeIcon", libraryIcon: "RupeeIcon", group: "money", Component: IndianRupeeIcon },
+  { id: "discount", concept: "Discount offer", exportName: "TagIcon", libraryIcon: "DiscountTag01Icon", group: "money", Component: TagIcon },
+  { id: "pdf", concept: "PDF document", exportName: "PdfIcon", libraryIcon: "Pdf01Icon", group: "action", Component: PdfIcon },
+  { id: "excel", concept: "Excel spreadsheet", exportName: "SpreadsheetIcon", libraryIcon: "Xls01Icon", group: "action", Component: SpreadsheetIcon },
+  { id: "csv", concept: "CSV file", exportName: "CsvIcon", libraryIcon: "Csv01Icon", group: "action", Component: CsvIcon },
+  { id: "whatsapp", concept: "WhatsApp share", exportName: "WhatsappIcon", libraryIcon: "WhatsappIcon", group: "action", Component: WhatsappIcon },
+  { id: "email", concept: "Email message", exportName: "MailIcon", libraryIcon: "Mail01Icon", group: "action", Component: MailIcon },
+  { id: "phone", concept: "Phone call", exportName: "PhoneIcon", libraryIcon: "Call02Icon", group: "action", Component: PhoneIcon },
+  { id: "search", concept: "Search query", exportName: "SearchIcon", libraryIcon: "Search", group: "action", Component: SearchIcon },
+  { id: "filter", concept: "Filter list", exportName: "FilterIcon", libraryIcon: "Filter", group: "action", Component: FilterIcon },
+  { id: "sort", concept: "Sort rows", exportName: "SortIcon", libraryIcon: "SortByDown01Icon", group: "action", Component: SortIcon },
+  { id: "columns", concept: "Table columns", exportName: "ColumnsIcon", libraryIcon: "ColumnInsertIcon", group: "action", Component: ColumnsIcon },
+  { id: "calendar", concept: "Date calendar", exportName: "CalendarIcon", libraryIcon: "Calendar", group: "action", Component: CalendarIcon },
+  { id: "clock", concept: "Time history", exportName: "ClockIcon", libraryIcon: "Clock", group: "action", Component: ClockIcon },
+  { id: "star", concept: "Star favourite", exportName: "StarIcon", libraryIcon: "Star", group: "action", Component: StarIcon },
+  { id: "pin", concept: "Pin item", exportName: "PinIcon", libraryIcon: "Pin", group: "action", Component: PinIcon },
+  { id: "unpin", concept: "Unpin item", exportName: "UnpinIcon", libraryIcon: "PinOffIcon", group: "action", Component: UnpinIcon },
+  { id: "edit", concept: "Edit record", exportName: "EditIcon", libraryIcon: "Edit01Icon", group: "action", Component: EditIcon },
+  { id: "delete", concept: "Delete record", exportName: "TrashIcon", libraryIcon: "Delete02Icon", group: "action", Component: TrashIcon },
+  { id: "copy", concept: "Copy value", exportName: "CopyIcon", libraryIcon: "Copy", group: "action", Component: CopyIcon },
+  { id: "quick-start", concept: "Quick start", exportName: "RocketIcon", libraryIcon: "StartUp02Icon", group: "action", Component: RocketIcon },
+];

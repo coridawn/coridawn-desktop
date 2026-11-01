@@ -13,12 +13,12 @@
 
 ## Next
 
-**STEP 1 (`S1.3` Icon System & `/dev/icons` Contact Sheet)** — Build `docs/ui/ICONS.md`, update `packages/ui/src/components/ui/icons.tsx` with 60+ unique concept icons and sidebar group accent colours (`Money = green`, `Business = blue`, `Insights = purple`, `Automate = amber`, `Books = neutral`), create `/dev/icons`, and verify with `ui:lint` and `ui:shots`.
+**STEP 1 (`S1.4` Primitives Re-skin)** — Re-skin Base UI / ReUI primitives in `packages/ui/src/components/ui/` (`Button`, `Input`, `Select`, `Combobox`, `Textarea`, `Checkbox`, `Switch`, `Badge`, `Tabs`, `Dialog`, `AlertDialog`, `Sheet`) to `U3`/`U4`/`U5` rules (`32/28/40` heights, `6px`/`8px` radii, amber-edge primary CTA, zero grey bands).
 
 ## Last Completed Slice
 
-- `S1.2` — `U2` type scale classes (`.text-title`, `.text-section`, `.text-body`, `.text-table`, `.text-meta`, `.text-kpi`, `.text-th`) and `<Money>`, `<Qty>`, `<Percent>`, `<DateText>` components.
+- `S1.3` — 65-concept distinct icon registry in `packages/ui/src/components/ui/icons.tsx`, `docs/ui/ICONS.md` (`M1.distinct-icons` = 0), and `/dev/icons` contact sheet.
 
 ## Open Items
 
-- Execute `S1.3` (Icon System), `S1.4` (Primitives Re-skin).
+- Execute `S1.4` (Primitives Re-skin), then STEP 2 (`S2.1`–`S2.4` Pattern Library).
