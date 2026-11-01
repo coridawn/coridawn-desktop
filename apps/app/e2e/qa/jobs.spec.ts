@@ -6,6 +6,7 @@ import { createSql, withTenantTx } from "@indisoftpro/db";
 import {
   createAutomationService,
   type Clock,
+  runDedupeKey,
 } from "@indisoftpro/services/automation";
 import {
   appBaseUrl,
@@ -170,6 +171,99 @@ test("authorized job runner creates one draft and safely replays", async ({
                AND narration = 'QA authorized runner fixture') AS vouchers`),
     );
     expect(afterReplay[0]).toEqual({ runs: "1", vouchers: "1" });
+  } finally {
+    await resetCompany(company.companyId);
+  }
+});
+
+test("dead-letter run is visible and retry succeeds from automation history", async ({
+  page,
+}) => {
+  assertQaDatabase();
+
+  const owner = await signInAs(page.context(), { role: "owner" });
+  const company = await createCompany(page.context().request, {
+    legalName: `QA retry job ${randomUUID()}`,
+  });
+  const dueOn = fixtureClock.today();
+  const scope: ReportScope = {
+    companyId: company.companyId,
+    userId: owner.userId,
+    period: { key: "custom", from: dueOn, to: dueOn },
+  };
+
+  try {
+    const accountRows = await withTenantTx(
+      client,
+      company.companyId,
+      owner.userId,
+      (tx) =>
+        tx.execute<{ id: string; name: string }>(sql`
+          SELECT id::text, name FROM account
+          WHERE company_id = ${company.companyId}::uuid
+            AND name IN ('Cash', 'Sales Account')`),
+    );
+    const accountIds = Object.fromEntries(
+      accountRows.map((account) => [account.name, account.id]),
+    );
+    expect(accountIds.Cash).toBeTruthy();
+    expect(accountIds["Sales Account"]).toBeTruthy();
+
+    const name = `QA retry ${randomUUID()}`;
+    const job = await automation.createJob(
+      scope,
+      {
+        name,
+        kind: "recurring_entry",
+        schedule: { frequency: "daily" },
+        template: {
+          voucherType: "journal",
+          amount: "20.00",
+          debitAccountId: accountIds.Cash!,
+          creditAccountId: accountIds["Sales Account"]!,
+          narration: `QA retry fixture ${randomUUID()}`,
+        },
+        mode: "draft",
+      },
+      fixtureClock,
+    );
+    await withTenantTx(client, company.companyId, owner.userId, (tx) =>
+      tx.execute(sql`
+        INSERT INTO job_run (
+          company_id, job_id, due_on, status, dedupe_key, error, finished_at
+        ) VALUES (
+          ${company.companyId}::uuid, ${job.id}::uuid, ${dueOn}::date,
+          'dead', ${runDedupeKey(job.id, dueOn)}, 'QA-only seeded failure', NOW()
+        )`),
+    );
+
+    await page.goto(`${appBaseUrl()}/automation`);
+    const history = page
+      .locator("section")
+      .filter({ has: page.getByRole("heading", { name: "Run history" }) });
+    const runRow = history.getByRole("row").filter({ hasText: name });
+    await expect(runRow.getByText("dead")).toBeVisible();
+    await expect(runRow.getByText("QA-only seeded failure")).toBeVisible();
+
+    await runRow.getByRole("button", { name: "Retry" }).click();
+    await expect(page.getByRole("status")).toHaveText("The run was retried.");
+    await expect(runRow.getByText("success")).toBeVisible();
+    await expect(runRow.getByRole("button", { name: "Retry" })).toHaveCount(0);
+
+    const result = await withTenantTx(
+      client,
+      company.companyId,
+      owner.userId,
+      (tx) =>
+        tx.execute<{ attempt: number; status: string; voucher_id: string }>(sql`
+          SELECT attempt, status, voucher_id::text
+          FROM job_run
+          WHERE company_id = ${company.companyId}::uuid
+            AND job_id = ${job.id}::uuid`),
+    );
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({ attempt: 2, status: "success" });
+    expect(result[0]?.voucher_id).toBeTruthy();
   } finally {
     await resetCompany(company.companyId);
   }
