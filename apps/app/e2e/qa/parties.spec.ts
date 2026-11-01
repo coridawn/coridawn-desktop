@@ -188,3 +188,164 @@ test("party search, GSTIN validation, credit terms, and reminder drafts", async 
     await resetCompany(company.companyId);
   }
 });
+
+test("duplicate-party merge preserves opening balances, bills, and audit history", async ({
+  page,
+}) => {
+  assertQaDatabase();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const session = await signInAs(page.context(), { role: "owner" });
+  const company = await createCompany(page.context().request, {
+    legalName: `QA Party Merge ${randomUUID()}`,
+  });
+
+  try {
+    const keepName = `QA survivor ${randomUUID()}`;
+    const duplicateName = `QA duplicate ${randomUUID()}`;
+    const accounts = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      async (tx) => {
+        const groups = await tx.execute<{ id: string }>(sql`
+          SELECT id FROM account_group
+          WHERE company_id = ${company.companyId}::uuid
+            AND reserved_key = 'sundry_debtors'
+          LIMIT 1
+        `);
+        const group = groups[0];
+        if (!group) throw new Error("The Tally debtor group is unavailable.");
+        const keepRows = await tx.execute<{ id: string }>(sql`
+          INSERT INTO account
+            (company_id, account_group_id, name, is_party, party_type,
+             opening_balance, opening_balance_type)
+          VALUES
+            (${company.companyId}::uuid, ${group.id}::uuid, ${keepName},
+             true, 'debtor', '300.00', 'Dr')
+          RETURNING id
+        `);
+        const duplicateRows = await tx.execute<{ id: string }>(sql`
+          INSERT INTO account
+            (company_id, account_group_id, name, is_party, party_type,
+             opening_balance, opening_balance_type, email)
+          VALUES
+            (${company.companyId}::uuid, ${group.id}::uuid, ${duplicateName},
+             true, 'debtor', '200.00', 'Dr', 'duplicate@example.test')
+          RETURNING id
+        `);
+        const keep = keepRows[0];
+        const duplicate = duplicateRows[0];
+        if (!keep || !duplicate) {
+          throw new Error("The QA party-merge fixtures could not be created.");
+        }
+        await tx.execute(sql`
+          INSERT INTO account_balance
+            (company_id, account_id, debit_total, credit_total,
+             net_balance, net_balance_type)
+          VALUES
+            (${company.companyId}::uuid, ${keep.id}::uuid,
+             '300.00', '0.00', '300.00', 'Dr'),
+            (${company.companyId}::uuid, ${duplicate.id}::uuid,
+             '200.00', '0.00', '200.00', 'Dr')
+        `);
+        await tx.execute(sql`
+          INSERT INTO account_opening_bill
+            (company_id, account_id, bill_name, amount, balance_type, due_date)
+          VALUES
+            (${company.companyId}::uuid, ${keep.id}::uuid, 'KEEP-OPENING',
+             '300.00', 'Dr', '2026-03-01'),
+            (${company.companyId}::uuid, ${duplicate.id}::uuid, 'DUP-OPENING',
+             '200.00', 'Dr', '2026-03-15')
+        `);
+        await tx.execute(sql`
+          INSERT INTO message_draft
+            (company_id, party_account_id, channel, body, amount_due, created_by)
+          VALUES
+            (${company.companyId}::uuid, ${duplicate.id}::uuid, 'email',
+             'QA draft retained during merge', '200.00', ${session.userId})
+        `);
+        return { keepId: keep.id, duplicateId: duplicate.id };
+      },
+    );
+
+    await page.goto(`${appBaseUrl()}/parties/${accounts.keepId}`);
+    await page.getByRole("button", { name: "Merge duplicate" }).click();
+    const dialog = page.getByRole("dialog", { name: "Merge duplicate party" });
+    await dialog.getByRole("combobox").click();
+    await page.getByRole("option", { name: duplicateName }).click();
+    await dialog.getByRole("button", { name: "Preview merge" }).click();
+    await expect(dialog).toContainText("Open bills moved: 1");
+    await expect(dialog).toContainText("500.00");
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeFourEvidenceDirectory(),
+        "party-merge-preview.png",
+      ),
+      fullPage: true,
+    });
+    await dialog.getByRole("button", { name: "Confirm merge" }).click();
+    await expect(
+      page.getByRole("heading", { name: keepName }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Merge duplicate" }),
+    ).toHaveCount(0);
+
+    const merged = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{
+          opening_balance: string;
+          opening_balance_type: string;
+          email: string | null;
+          projection: string;
+          moved_bills: string;
+          moved_drafts: string;
+          removed_party: string;
+          audits: string;
+        }>(sql`
+          SELECT
+            (SELECT opening_balance::text FROM account
+             WHERE company_id = ${company.companyId}::uuid
+               AND id = ${accounts.keepId}::uuid) AS opening_balance,
+            (SELECT opening_balance_type FROM account
+             WHERE company_id = ${company.companyId}::uuid
+               AND id = ${accounts.keepId}::uuid) AS opening_balance_type,
+            (SELECT email FROM account
+             WHERE company_id = ${company.companyId}::uuid
+               AND id = ${accounts.keepId}::uuid) AS email,
+            (SELECT net_balance::text FROM account_balance
+             WHERE company_id = ${company.companyId}::uuid
+               AND account_id = ${accounts.keepId}::uuid) AS projection,
+            (SELECT COUNT(*)::text FROM account_opening_bill
+             WHERE company_id = ${company.companyId}::uuid
+               AND account_id = ${accounts.keepId}::uuid) AS moved_bills,
+            (SELECT COUNT(*)::text FROM message_draft
+             WHERE company_id = ${company.companyId}::uuid
+               AND party_account_id = ${accounts.keepId}::uuid) AS moved_drafts,
+            (SELECT COUNT(*)::text FROM account
+             WHERE company_id = ${company.companyId}::uuid
+               AND id = ${accounts.duplicateId}::uuid) AS removed_party,
+            (SELECT COUNT(*)::text FROM audit_log
+             WHERE company_id = ${company.companyId}::uuid
+               AND entity_type = 'party'
+               AND entity_id = ${accounts.keepId}
+               AND changes->>'removed' = ${accounts.duplicateId}) AS audits
+        `),
+    );
+    expect(merged[0]).toEqual({
+      opening_balance: "500.00",
+      opening_balance_type: "Dr",
+      email: "duplicate@example.test",
+      projection: "500.00",
+      moved_bills: "2",
+      moved_drafts: "1",
+      removed_party: "0",
+      audits: "1",
+    });
+  } finally {
+    await resetCompany(company.companyId);
+  }
+});

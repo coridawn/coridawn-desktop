@@ -1,26 +1,32 @@
-Phase 3.4 — party master browser baseline
+Phase 3.4 — party master browser and merge coverage
+Date: 2026-11-01
 
 Browser verification:
-- Command: CI=1 pnpm --filter @indisoftpro/app exec playwright test
-  e2e/qa/parties.spec.ts
-- Result: 1 passed (21.6s), one worker, fresh production app build.
-- Existing Better Auth warnings: missing Google provider credentials and cookie-cache
-  payload schema validation.
-- The test searches seeded QA parties by a GSTIN substring and phone number; edits a valid
-  GSTIN party's email, credit limit, and credit days; displays the checksum warning for an
-  invalid GSTIN without changing the saved value; and saves a reminder draft.
-- Database assertions verify edited values, one message_draft audit row, and no voucher
-  created by the reminder action. All synthetic company records are removed in finally.
-- Screenshot: party-reminder-draft.png.
+- Command: `node node_modules/@playwright/test/cli.js test --grep 'party search|duplicate-party' --reporter=list`
+  (apps/app; isolated QA database; production servers on ports 3300/3301)
+- Result: 2 passed (21.0s), one worker.
+- Party search/edit flow verifies GSTIN and phone search, valid GSTIN/contact/credit-term edits,
+  invalid-GSTIN warning without changing the saved value, and reminder-draft persistence with
+  no voucher creation.
+- Duplicate-party merge flow combines exact signed opening balances, rebuilds account_balance,
+  moves opening bills and reminder drafts, removes the duplicate, and verifies the audit row.
+- Screenshots: `party-reminder-draft.png`, `party-merge-preview.png`.
 
-Other gates:
-- Command: pnpm --filter @indisoftpro/app build
-- Result: passed; production build compiled and generated route types.
-- Commands: pnpm --filter @indisoftpro/app typecheck;
-  pnpm --filter @indisoftpro/services typecheck
-- Result: both passed.
-- Targeted ESLint: parties UI, browser test, QA session helper, and parties service passed.
-- qa:doctor: NOT RUN (no schema changes in this task).
+Service report verification:
+- Command: `vitest run --no-file-parallelism src/__tests__/reports-consistency.test.ts`
+  (packages/services, routed to isolated QA by `applyQaTestTarget`)
+- Result: 1 file, 2 tests passed. Debtor and creditor opening bills appear in their correct
+  ageing buckets and bill-wise totals.
 
-Invocation note: the installed pnpm shim failed its Node-version check, so validation used
-the installed pnpm 12.15.0 CLI directly through Node 25.9.0.
+Builds and gates:
+- `next build` (apps/app): PASS.
+- `next build` (apps/accounts): PASS.
+- `tsc --noEmit` (packages/services): PASS.
+- `tsc --noEmit` (apps/app): PASS.
+- Targeted ESLint (changed service and app files): PASS.
+- `git diff --check`: PASS.
+- `qa:doctor`: NOT RUN; no schema changed.
+
+Existing Better Auth warning: Google provider credentials are absent in the QA environment.
+The installed pnpm shim failed its Node-version check, so the repository test CLIs were run
+through the installed Node 25.9.0 runtime.

@@ -9,6 +9,7 @@ import type {
   OutstandingRow,
   ReportScope,
 } from "@indisoftpro/contracts";
+import { rebuildLedgerBalance } from "../accounts";
 import { createReportQueries } from "../report-queries";
 
 const pgClient = createSql();
@@ -447,48 +448,64 @@ export function createPartyService(): PartyService {
       if (keepAccountId === mergeAccountId) {
         throw new Error("Pick two different parties to merge.");
       }
-      const side = await withTenantTx(
-        pgClient,
-        scope.companyId,
-        scope.userId,
-        (tx) =>
-          tx.execute<{
-            keep_id: string;
-            merge_id: string;
-            keep_type: string | null;
-            merge_type: string | null;
-            posted: number;
-          }>(sql`
-            SELECT keep.id AS keep_id, dup.id AS merge_id,
-                   keep.party_type AS keep_type, dup.party_type AS merge_type,
-                   (SELECT COUNT(*) FROM voucher_line vl
-                     WHERE vl.company_id = dup.company_id
-                       AND vl.account_id = dup.id)::int AS posted
-            FROM account keep, account dup
-            WHERE keep.company_id = ${scope.companyId}::uuid
-              AND dup.company_id = ${scope.companyId}::uuid
-              AND keep.id = ${keepAccountId}::uuid
-              AND dup.id = ${mergeAccountId}::uuid
-              AND keep.is_party AND dup.is_party
-          `),
-      );
-      const found = side[0];
-      if (!found) throw new Error("Both parties must exist in this company.");
-      if (found.keep_type !== found.merge_type) {
-        throw new Error(
-          "A customer and a supplier cannot be merged into one ledger.",
-        );
-      }
-      if ((found.posted ?? 0) > 0) {
-        throw new Error(
-          "This party already has entries, so merging would rewrite the books. Reverse or re-point them first.",
-        );
-      }
-      const moved = await withTenantTx(
+      return withTenantTx(
         pgClient,
         scope.companyId,
         scope.userId,
         async (tx) => {
+          const parties = await tx.execute<{
+            id: string;
+            name: string;
+            party_type: string | null;
+            opening_balance: string;
+            opening_balance_type: "Dr" | "Cr";
+          }>(sql`
+            SELECT id, name, party_type, opening_balance::text,
+                   opening_balance_type
+            FROM account
+            WHERE company_id = ${scope.companyId}::uuid
+              AND is_party
+              AND id IN (${keepAccountId}::uuid, ${mergeAccountId}::uuid)
+            ORDER BY id
+            FOR UPDATE
+          `);
+          const keep = parties.find((party) => party.id === keepAccountId);
+          const duplicate = parties.find(
+            (party) => party.id === mergeAccountId,
+          );
+          if (!keep || !duplicate) {
+            throw new Error("Both parties must exist in this company.");
+          }
+          if (
+            !keep.party_type ||
+            !duplicate.party_type ||
+            keep.party_type !== duplicate.party_type
+          ) {
+            throw new Error(
+              "A customer and a supplier cannot be merged into one ledger.",
+            );
+          }
+          const references = await tx.execute<{ count: number }>(sql`
+            SELECT COUNT(*)::int AS count
+            FROM voucher_line
+            WHERE company_id = ${scope.companyId}::uuid
+              AND account_id = ${mergeAccountId}::uuid
+          `);
+          if ((references[0]?.count ?? 0) > 0) {
+            throw new Error(
+              "This party already has entries, so merging would rewrite the books. Reverse or re-point them first.",
+            );
+          }
+
+          const signedOpening = (party: typeof keep) =>
+            new Decimal(party.opening_balance).mul(
+              party.opening_balance_type === "Cr" ? -1 : 1,
+            );
+          const mergedOpening = signedOpening(keep).plus(
+            signedOpening(duplicate),
+          );
+          const mergedOpeningType = mergedOpening.isNegative() ? "Cr" : "Dr";
+
           const bills = await tx.execute<{ id: string }>(sql`
             UPDATE account_opening_bill
             SET account_id = ${keepAccountId}::uuid
@@ -496,10 +513,18 @@ export function createPartyService(): PartyService {
               AND account_id = ${mergeAccountId}::uuid
             RETURNING id
           `);
+          await tx.execute(sql`
+            UPDATE message_draft
+            SET party_account_id = ${keepAccountId}::uuid
+            WHERE company_id = ${scope.companyId}::uuid
+              AND party_account_id = ${mergeAccountId}::uuid
+          `);
           /** Keep whatever the survivor is missing instead of overwriting it. */
           await tx.execute(sql`
             UPDATE account keep
-            SET gstin = COALESCE(keep.gstin, dup.gstin),
+            SET opening_balance = ${mergedOpening.abs().toFixed(2)}::numeric,
+                opening_balance_type = ${mergedOpeningType},
+                gstin = COALESCE(keep.gstin, dup.gstin),
                 state_code = COALESCE(keep.state_code, dup.state_code),
                 email = COALESCE(keep.email, dup.email),
                 phone = COALESCE(keep.phone, dup.phone),
@@ -517,6 +542,12 @@ export function createPartyService(): PartyService {
               AND keep.company_id = ${scope.companyId}::uuid
               AND dup.company_id = ${scope.companyId}::uuid
           `);
+          await rebuildLedgerBalance(tx, scope.companyId, keepAccountId);
+          await tx.execute(sql`
+            DELETE FROM account_balance
+            WHERE company_id = ${scope.companyId}::uuid
+              AND account_id = ${mergeAccountId}::uuid
+          `);
           await tx.execute(sql`
             DELETE FROM account WHERE company_id = ${scope.companyId}::uuid
               AND id = ${mergeAccountId}::uuid
@@ -524,12 +555,19 @@ export function createPartyService(): PartyService {
           await audit(tx, scope, {
             action: "update",
             entityId: keepAccountId,
-            changes: { mergedInto: keepAccountId, removed: mergeAccountId },
+            changes: {
+              mergedParty: { id: duplicate.id, name: duplicate.name },
+              removed: mergeAccountId,
+              movedOpeningBills: bills.length,
+              openingBalance: {
+                amount: mergedOpening.abs().toFixed(2),
+                type: mergedOpeningType,
+              },
+            },
           });
-          return bills.length;
+          return { movedBills: bills.length };
         },
       );
-      return { movedBills: moved };
     },
   };
 }

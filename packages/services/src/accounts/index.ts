@@ -84,7 +84,7 @@ function validateOpeningBalance(amount: string): string {
   return value.toFixed(2);
 }
 
-async function rebuildLedgerBalance(
+export async function rebuildLedgerBalance(
   tx: Parameters<Parameters<typeof withTenantTx>[3]>[0],
   companyId: string,
   accountId: string,

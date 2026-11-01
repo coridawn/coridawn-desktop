@@ -113,7 +113,7 @@ normal posting. Evidence includes
 | GSTIN override with reason                                 | `e2e/qa/parties.spec.ts` | UNRESOLVED |
 | Search parties by name, GSTIN, or phone                    | `e2e/qa/parties.spec.ts` | BROWSER |
 | State, credit limit, terms                                 | `e2e/qa/parties.spec.ts` | BROWSER |
-| Duplicate detection and merge                              | `e2e/qa/parties.spec.ts` | UNIT    |
+| Duplicate-party merge preserves balances, bills, drafts, and audit | `e2e/qa/parties.spec.ts` | BROWSER |
 | Statement; ageing buckets, including imported opening bills | `e2e/qa/parties.spec.ts`; `packages/services/src/__tests__/reports-consistency.test.ts` | UNIT |
 | Reminder DRAFT never auto-sent                             | `e2e/qa/parties.spec.ts` | BROWSER |
 | CSV/Excel import with bad-row report                       | `e2e/qa/parties.spec.ts` | NOT RUN |
@@ -123,8 +123,10 @@ GSTIN and contact/credit-term edits, an invalid-GSTIN warning without changing t
 record, and persistence of a reminder draft without creating a voucher. Service tests cover
 debtor/creditor ageing and bill-wise detail, including imported opening bills. GSTIN override
 with a recorded reason remains unresolved under CAS-001 in `docs/ca-signoff.md`; no override
-is silently accepted. Statement and duplicate-merge browser coverage remains open.
-CSV/Excel import has not been implemented or browser-tested.
+is silently accepted. The duplicate-merge browser flow verifies exact opening-balance and
+projection preservation, bill and reminder-draft movement, deletion of the duplicate, and an
+audit row. Statement browser coverage remains open. CSV/Excel import has not been implemented
+or browser-tested.
 
 ## 3.5 Items and stock
 
