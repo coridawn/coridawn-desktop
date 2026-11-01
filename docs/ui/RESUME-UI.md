@@ -13,11 +13,11 @@
 
 ## Next
 
-**STEP 4 (`S4.6` Item sheet preview `/items/[itemId]`)** — Redesign item drilldown / detail screen using `DetailSheet` / layout with stat tiles, stock ledger, and clean action toolbar.
+**STEP 4 (`S4.7` Stock view `/stock`)** — Redesign stock valuation and warehouse overview using `DataTable`, `SavedViewTabs`, and stock summary cards.
 
 ## Last Completed Slice
 
-- `S4.5` — Redesigned Items catalogue (`/items`) using `DataTable`, `DataToolbar`, `SavedViewTabs`, and `StatusChip` with density switcher, passing `ui:lint` and `ui:shots` at 1440x900 and 390x844.
+- `S4.6` — Redesigned item detail view (`/items/[itemId]`) using `StatStrip`, clean L1 bordered movement/godown tables, and single primary CTA "Record sale", passing `ui:lint` and `ui:shots` at 1440x900 and 390x844.
 
 ## Open Items
 
