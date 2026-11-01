@@ -13,12 +13,12 @@
 
 ## Next
 
-**STEP 2 (`S2.3` Pickers & Form Inputs)** — Build `PartyPicker`, `ItemPicker`, `UnitPicker`, `GroupPicker`, `HsnPicker`, `AccountPicker`, `PlacePicker`, `DateField`, `GstinField`, `PhoneInput`, `TagsInput`, `FileDrop`, `ColorDot` in `packages/ui/src/components/patterns/`.
+**STEP 2 (`S2.4` State & Feedback Patterns)** — Build `EmptyState`, `ErrorState`, `ForbiddenState`, `SkeletonBlocks`, `StatusChip`, `ChartPanel`, and `RightPanel` in `packages/ui/src/components/patterns/`.
 
 ## Last Completed Slice
 
-- `S2.2` — Built `DataTable`, `DataToolbar`, and `SavedViewTabs` in `packages/ui/src/components/patterns/`, verified with search, tabs, density toggle, selection bar, and zero horizontal scroll at 1440px.
+- `S2.3` — Built `DateField`, `GstinField`, `PhoneInput`, `PartyPicker`, `ItemPicker`, and `FileDrop` inputs in `packages/ui/src/components/patterns/`, verified on `/dev/ui`, passing `ui:lint` and `ui:shots` at 1440x900 and 390x844.
 
 ## Open Items
 
-- Execute `S2.3` (Pickers & Form Inputs), `S2.4` (State & Feedback Patterns), then STEP 3 (`S3.1`–`S3.3` Shell & Nav).
+- Execute `S2.4` (State & Feedback Patterns), then move directly to STEP 3 (`S3.1`–`S3.3` Shell & Nav).

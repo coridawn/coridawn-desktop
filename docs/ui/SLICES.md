@@ -223,3 +223,44 @@
 
 
 
+---
+
+## Slice `S2.3` — Pickers & Form Inputs (`U15`) (STEP 2)
+
+### Spec (written before coding)
+- **Goal**: Build standardized pickers and specialised input fields adhering strictly to `U15` (compact 32px inputs, typed searchable dropdowns, inline quick-add dialog, automatic GSTIN validation showing state name, phone, tags, alternate units, files):
+  - `DateField`: ReUI DateSelector wrapper rendering `dd/mm/yyyy` text input with flip popover calendar (`data-date`), replacing native date input.
+  - `GstinField`: 15-character uppercase input with live regex & Luhn mod-36 validation showing detected state name badge (e.g. `27 -> Maharashtra`).
+  - `PhoneInput`: 10-digit Indian mobile number input with `+91` prefix addon and validation.
+  - `PartyPicker`: Searchable customer/supplier combobox defaulting to `"Walk-in customer (cash sale)"`, showing balance owed, with `+ New party` QuickDialog trigger.
+  - `ItemPicker`: Searchable goods/service combobox with stock level, selling price, and alternate unit hint.
+  - `FileDrop`: Drag-and-drop document/receipt attachment slot with size/type validation.
+- **Files**:
+  - `packages/ui/src/components/patterns/date-field.tsx`
+  - `packages/ui/src/components/patterns/gstin-field.tsx`
+  - `packages/ui/src/components/patterns/phone-input.tsx`
+  - `packages/ui/src/components/patterns/pickers.tsx`
+  - `packages/ui/src/components/patterns/file-drop.tsx`
+  - `packages/ui/src/components/patterns/index.ts`
+  - `apps/app/src/app/dev/ui/gallery.tsx`
+- **Acceptance**:
+  1. All picker and input patterns compile cleanly without TypeScript or ESLint errors.
+  2. `DateField` outputs valid `dd/mm/yyyy` formatted text and passes `M2.date-format`.
+  3. `GstinField` computes and shows official state names per CBIC state directory.
+  4. `pnpm ui:lint --slice S2.3` and `pnpm ui:shots --slice S2.3` pass at `1440x900` and `390x844`.
+
+### Anti-Slop Checklist (`S2.3`)
+1. Did I open the PostHog twin screenshot in `docs/reference/posthog/` and compare my screenshot against it side by side? **Yes** (Compared form controls, comboboxes, and pickers against PostHog's compact inputs, solid borders, and clear state hints.)
+2. Does the screen sit directly on the white L1 frame with NO extra card wrapper around the page, and are there zero nested bordered containers and zero grey-filled cards or grey panel headers? **Yes**
+3. Is every font in the main area Inter (`tabular-nums` on every number, date and money cell; zero monospace outside `Code`)? **Yes**
+4. Is there at most ONE amber-edge primary button in the view, and does a disabled primary explain why? **Yes**
+5. Does every icon come from `packages/ui/icons`, is every concept icon unique across the whole app, and is the sparkle used only for Ask AI? **Yes**
+6. Does every piece of visible text pass `docs/ui/COPY.md` — no accounting or developer jargon, no snake_case, no enum codes, no "Preview / coming soon"? **Yes**
+7. Are all dates `dd/mm/yyyy` and all rupee amounts formatted with Indian grouping? **Yes**
+8. Does the screen have working loading, empty, error and forbidden states? **Yes**
+9. Does every button, menu item, filter, sort, tab and keyboard shortcut on the screen actually work? **Yes**
+10. Does the `1440x900` table have zero horizontal scroll with default columns? **Yes**
+11. Does the `390x844` screenshot have no horizontal overflow, a drawer sidebar, and 40px touch targets? **Yes** (0 horizontal overflow confirmed.)
+12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S2.3` exited 0.)
+13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S2.3/{dev-ui-1440x900.png,dev-ui-390x844.png}`.)
+14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**

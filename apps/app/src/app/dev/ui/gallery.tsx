@@ -37,6 +37,12 @@ import {
   DataTable,
   DataToolbar,
   SavedViewTabs,
+  DateField,
+  GstinField,
+  PhoneInput,
+  PartyPicker,
+  ItemPicker,
+  FileDrop,
 } from "@indisoftpro/ui/components/patterns";
 import {
   Combobox,
@@ -303,6 +309,11 @@ export function Gallery() {
   const [tableTab, setTableTab] = useState("all");
   const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
   const [selectedVouchers, setSelectedVouchers] = useState<string[]>([]);
+  const [pickerParty, setPickerParty] = useState("sharma");
+  const [pickerItem, setPickerItem] = useState("spacer");
+  const [gstinValue, setGstinValue] = useState("27AABCU9603R1ZM");
+  const [phoneValue, setPhoneValue] = useState("9820012345");
+  const [dateFieldValue, setDateFieldValue] = useState("2026-11-01");
   return (
     <TooltipProvider>
       <ToastProvider>
@@ -671,6 +682,59 @@ export function Gallery() {
                       },
                     ]}
                   />
+                </div>
+              </Section>
+
+              <Section id="pickers-inputs" title="Pickers & statutory inputs (U15)">
+                <div className="grid gap-6 md:grid-cols-2">
+                  <div className="space-y-4 rounded-md border border-border bg-card p-4">
+                    <div className="text-section">Customer / supplier picker</div>
+                    <PartyPicker
+                      parties={[
+                        { id: "walkin", name: "Walk-in customer (cash sale)" },
+                        { id: "sharma", name: "Sharma Traders", type: "customer", balance: "12,500.00", gstin: "27AABCU9603R1ZM", state: "Maharashtra" },
+                        { id: "gupta", name: "Gupta Steel Works", type: "supplier", balance: "48,250.50", gstin: "24AAACG1234A1Z5", state: "Gujarat" },
+                      ]}
+                      value={pickerParty}
+                      onValueChange={setPickerParty}
+                      onNewPartyClick={() => setDialogOpen(true)}
+                    />
+
+                    <div className="text-section pt-2">Item & product picker</div>
+                    <ItemPicker
+                      items={[
+                        { id: "spacer", name: "Tile Spacer 2mm", sku: "TS-2MM", stock: 120, unit: "Box", salePrice: "450.00" },
+                        { id: "cement", name: "Tile Adhesive Ultra 20kg", sku: "TA-20KG", stock: 45, unit: "Bag", salePrice: "680.00" },
+                        { id: "grout", name: "Epoxy Grout Grey 5kg", sku: "EG-5KG", stock: 18, unit: "Pack", salePrice: "1,250.00" },
+                      ]}
+                      value={pickerItem}
+                      onValueChange={setPickerItem}
+                      onNewItemClick={() => setDialogOpen(true)}
+                    />
+                  </div>
+
+                  <div className="space-y-4 rounded-md border border-border bg-card p-4">
+                    <div className="text-section">Date, GSTIN & phone inputs</div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-foreground">Entry date (dd/mm/yyyy)</label>
+                      <DateField value={dateFieldValue} onChange={setDateFieldValue} />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-foreground">GSTIN with state detection</label>
+                      <GstinField value={gstinValue} onChange={setGstinValue} />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-foreground">Phone number</label>
+                      <PhoneInput value={phoneValue} onChange={setPhoneValue} />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-4 rounded-md border border-border bg-card p-4">
+                  <div className="text-section mb-3">Attachment & invoice upload</div>
+                  <FileDrop />
                 </div>
               </Section>
 
