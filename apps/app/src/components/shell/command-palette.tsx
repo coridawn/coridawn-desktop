@@ -24,10 +24,10 @@ import {
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useAiPanel } from "./ai-panel-context";
-import { accountingNav, primaryNav, starredNav } from "./nav";
+import { booksNav, primaryNav, starredNav } from "./nav";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
-type PaletteIcon = React.FC<{ className?: string }>;
+type PaletteIcon = React.ComponentType<{ className?: string }>;
 
 interface PaletteItem {
   value: string;
@@ -122,10 +122,10 @@ export function CommandPalette() {
         label: "Pages",
       },
       {
-        items: accountingNav
-          .map(toPaletteItem("Accounting"))
+        items: booksNav
+          .map(toPaletteItem("Books"))
           .filter((item) => matches(item.label)),
-        label: "Accounting",
+        label: "Books",
       },
       {
         items: actions.filter((item) => matches(item.label)),

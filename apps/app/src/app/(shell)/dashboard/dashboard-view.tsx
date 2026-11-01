@@ -162,7 +162,7 @@ export function DashboardView({
               value={selection.key}
             >
               <SelectTrigger aria-label="Period" className="w-48" size="sm">
-                <SelectValue />
+                <SelectValue>{PERIOD_LABELS[selection.key as keyof typeof PERIOD_LABELS] ?? "This month"}</SelectValue>
               </SelectTrigger>
               <SelectPopup>
                 {(

@@ -22,12 +22,10 @@ import {
   BuildingIcon,
   CheckIcon,
   ChevronsUpDownIcon,
-  LayoutGridIcon,
   LogOutIcon,
   PlusIcon,
   SettingsIcon,
   UsersIcon,
-  WalletIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import Link from "next/link";
@@ -225,7 +223,7 @@ export function AccountMenu({ collapsed = false }: { collapsed?: boolean }) {
   return (
     <Menu>
       <MenuTrigger
-        aria-label={collapsed ? `Account menu: ${triggerLabel}` : undefined}
+        aria-label="Account menu"
         className={cn(
           "flex min-w-0 items-center gap-2 rounded-md px-1 py-1 font-medium text-sm outline-none hover:bg-muted data-popup-open:bg-muted focus-visible:ring-2 focus-visible:ring-ring",
           collapsed && "size-8 justify-center p-0",
@@ -308,23 +306,7 @@ export function AccountMenu({ collapsed = false }: { collapsed?: boolean }) {
           </MenuItem>
         </MenuGroup>
 
-        <MenuSeparator />
-
-        <MenuGroup>
-          <MenuGroupLabel className="font-semibold text-xs uppercase tracking-wide">
-            Account
-          </MenuGroupLabel>
-          <MenuItem disabled>
-            <WalletIcon aria-hidden="true" />
-            Billing &amp; usage
-            <span className="ms-auto text-muted-foreground text-xs">Soon</span>
-          </MenuItem>
-          <MenuItem disabled>
-            <LayoutGridIcon aria-hidden="true" />
-            Account settings
-            <span className="ms-auto text-muted-foreground text-xs">Soon</span>
-          </MenuItem>
-        </MenuGroup>
+        
 
         <MenuSeparator />
 

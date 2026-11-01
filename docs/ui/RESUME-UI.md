@@ -13,12 +13,12 @@
 
 ## Next
 
-**STEP 3 (`S3.1` PostHog App Shell & Nav)** — Build the PostHog sidebar per `U12` (max 9 items in simple mode, company switcher menu with identicon/role chip, Ctrl+K command palette, quick-start progress popover that never covers header buttons).
+**STEP 3 (`S3.2` Header Cluster & AI Panel Behaviour)** — Ensure header sparkle button cleanly toggles the AI panel; first load is closed; state remembered per user in localStorage; delete any remaining static AI side panel.
 
 ## Last Completed Slice
 
-- `S2.4` — Built `EmptyState`, `ErrorState`, `ForbiddenState`, `SkeletonBlocks`, `StatusChip` (all 12 statuses), `ChartPanel`, `TooltipHelp`, `QuickAddMenu`, and `RightPanel` in `packages/ui/src/components/patterns/`, verified on `/dev/ui`, passing `ui:lint` and `ui:shots` at 1440x900 and 390x844.
+- `S3.1` — Implemented PostHog sidebar per `U12` (9 visible items in simple mode, company switcher menu with identicon/role chip, Ctrl+K command palette, collapsed Books group for advanced mode, footer nav with collapse, notifications, settings, and help), passing `ui:lint` and `ui:shots`.
 
 ## Open Items
 
-- Complete STEP 3 (`S3.1` Shell & Nav, `S3.2` Header Cluster & AI Panel, `S3.3` Simple vs Advanced mode), then begin STEP 4 Screens (`S4.1`–`S4.13`).
+- Complete `S3.2` (Header Cluster & AI Panel) and `S3.3` (Simple vs Advanced mode), then start STEP 4 Screens (`S4.1` Home, `S4.2` Overview, `S4.3` Add sale...).

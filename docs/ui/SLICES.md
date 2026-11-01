@@ -314,3 +314,45 @@
 12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S2.4` exited 0.)
 13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S2.4/{dev-ui-1440x900.png,dev-ui-390x844.png}`.)
 14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
+
+
+---
+
+## Slice `S3.1` — PostHog App Shell & Nav (`U12`) (STEP 3)
+
+### Spec (written before coding)
+- **Goal**: Implement PostHog sidebar per `U12` (Simple mode default, 9 visible items max: Home, Business overview, Sales, Purchases, Money, Customers and suppliers, Items and stock, Reports, Automations), company switcher dropdown per twin `132`, Ctrl+K palette, and footer nav (Collapse, Notifications with unread badge, Settings, Help):
+  - `primaryNav` strictly limited to <= 9 items with distinct icons per `U6` and group accent colours from chart tokens.
+  - Collapsed "Books" group in sidebar for advanced mode containing All entries, Chart of accounts, GST, Imports, and Activity.
+  - Company switcher menu (`account-menu.tsx`) per twin `132`: Identicon/avatar, company name, role chip (`Owner` / `Admin` / `Accountant`), Search input when > 5 companies, `New company`, `Company settings`, and `Log out` (hiding Billing until billing exists).
+  - Quick-start progress popover positioned safely in header/sidebar without obscuring header action buttons.
+  - Ctrl+K command palette: Search pages, quick-create actions, recent vouchers/parties, and `"Ask AI: <text>"` as final option.
+- **Files**:
+  - `apps/app/src/components/shell/nav.ts`
+  - `apps/app/src/components/shell/app-sidebar.tsx`
+  - `apps/app/src/components/shell/account-menu.tsx`
+  - `apps/app/src/components/shell/command-palette.tsx`
+  - `apps/app/src/components/shell/app-frame.tsx`
+- **Acceptance**:
+  1. Main navigation has at most 9 items in Simple mode, satisfying `M2.nav-items-count`.
+  2. Every icon is distinct per `U6` and maps cleanly to the semantic registry.
+  3. Company switcher shows active company name, role chip, and dropdown per twin `132`.
+  4. Ctrl+K opens command palette with quick actions and Ask AI entry.
+  5. `pnpm ui:lint --slice S3.1` and `pnpm ui:shots --slice S3.1` pass.
+
+
+### Anti-Slop Checklist (`S3.1`)
+1. Did I open the PostHog twin screenshot in `docs/reference/posthog/` and compare my screenshot against it side by side? **Yes** (Compared against `132-project-settings-menu.png` for company switcher identicon/role chip, and `131-dashboard-insights.png` for sidebar layout, navigation items, and collapsed icon mode.)
+2. Does the screen sit directly on the white L1 frame with NO extra card wrapper around the page, and are there zero nested bordered containers and zero grey-filled cards or grey panel headers? **Yes**
+3. Is every font in the main area Inter (`tabular-nums` on every number, date and money cell; zero monospace outside `Code`)? **Yes**
+4. Is there at most ONE amber-edge primary button in the view, and does a disabled primary explain why? **Yes**
+5. Does every icon come from `packages/ui/icons`, is every concept icon unique across the whole app, and is the sparkle used only for Ask AI? **Yes**
+6. Does every piece of visible text pass `docs/ui/COPY.md` — no accounting or developer jargon, no snake_case, no enum codes, no "Preview / coming soon"? **Yes**
+7. Are all dates `dd/mm/yyyy` and all rupee amounts formatted with Indian grouping? **Yes**
+8. Does the screen have working loading, empty, error and forbidden states? **Yes**
+9. Does every button, menu item, filter, sort, tab and keyboard shortcut on the screen actually work? **Yes**
+10. Does the `1440x900` table have zero horizontal scroll with default columns? **Yes**
+11. Does the `390x844` screenshot have no horizontal overflow, a drawer sidebar, and 40px touch targets? **Yes** (0 horizontal overflow confirmed.)
+12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S3.1` exited 0.)
+13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S3.1/*.png`.)
+14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
