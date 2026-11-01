@@ -189,8 +189,8 @@ default or store GST rates until the required official sources are verified.
 | Purchase register; stock summary; GST reports                                      | `e2e/qa/reports-registers.spec.ts`  | UNIT    |
 | This-month/custom-empty periods; compare toggle persists in URL                     | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Quarter/FY selection and report filters                                              | `e2e/qa/reports-core.spec.ts`       | NOT RUN |
-| CSV export values equal on-screen values (parsed)                                  | `e2e/qa/reports-export.spec.ts`     | NOT RUN |
-| Print view; 500-row cap message; empty state                                       | `e2e/qa/reports-core.spec.ts`       | NOT RUN |
+| Sales register CSV row fields parsed and match party, reference, exact amount       | `e2e/qa/reports.spec.ts`            | BROWSER |
+| Print view; 500-row cap message                                                    | `e2e/qa/reports-core.spec.ts`       | NOT RUN |
 | TB sums to zero; A = L + C + P; P&L profit = BS profit                             | `e2e/qa/reports-crosscheck.spec.ts` | UNIT    |
 | Receivables = Σ customer balances = control account (and payables)                 | `e2e/qa/reports-crosscheck.spec.ts` | UNIT    |
 | Day book total = Σ posted entries; dashboard KPIs = report totals to the paisa     | `e2e/qa/reports-crosscheck.spec.ts` | UNIT    |

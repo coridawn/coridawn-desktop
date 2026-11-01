@@ -102,7 +102,7 @@ and exact open amount; after a partial receipt, cash-and-bank shows the receipt 
 to remaining report-family checks and period/filter behavior; a separate period check confirms
 the custom empty state, switching to This month, and persistence of the compare toggle in the URL.
 Quarter/FY selection, other filters, print, row-cap, and parsed export parity still need browser
-coverage.
+coverage for report families beyond the Sales register.
 
 **PHASE 3.8 IN PROGRESS — GST and statutory documents.** A signed-in browser test confirms a
 fresh company sees seeded GST rates as unverified placeholders, the page warns that nothing is

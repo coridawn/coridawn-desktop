@@ -121,6 +121,14 @@ test("sales register and CSV export preserve posted invoice values", async ({
     const csv = await readFile(downloadPath, "utf8");
     expect(csv).toContain(invoiceNumber);
     expect(csv).toContain("250.00");
+    const csvInvoiceRow = csv
+      .split(/\r?\n/)
+      .find((line) => line.includes(invoiceNumber));
+    if (!csvInvoiceRow) throw new Error("The invoice row was missing from CSV.");
+    const csvCells = csvInvoiceRow.split(",");
+    expect(csvCells[2]).toBe(partyName);
+    expect(csvCells[3]).toBe(invoiceNumber);
+    expect(csvCells[5]).toBe("250.00");
 
     await page.goto(
       `${appBaseUrl()}/reports/trial-balance?period=custom&from=2026-04-01&to=2027-03-31`,
