@@ -5,7 +5,10 @@ import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { resolveTenant } from "@/lib/tenant-context";
 import { AccountsScreen } from "@/modules/accounts/accounts-screen";
-import { getAccountMastersAction } from "./actions";
+import {
+  getAccountMastersAction,
+  getOpeningBalanceSummaryAction,
+} from "./actions";
 
 export const metadata: Metadata = { title: "Accounts — Indisoftpro" };
 
@@ -28,15 +31,24 @@ export default async function AccountsPage() {
     );
   }
 
-  const result = await getAccountMastersAction();
-  if (!result.ok) {
+  const [accountsResult, openingBalanceResult] = await Promise.all([
+    getAccountMastersAction(),
+    getOpeningBalanceSummaryAction(),
+  ]);
+  if (!accountsResult.ok || !openingBalanceResult.ok) {
     return (
       <main className="flex flex-col gap-6 p-6">
         {header}
         <EmptyScene
-          description={result.error}
+          description={
+            !accountsResult.ok
+              ? accountsResult.error
+              : !openingBalanceResult.ok
+                ? openingBalanceResult.error
+                : "Opening balances could not be read."
+          }
           icon={LandmarkIcon}
-          title="Accounts could not be read"
+          title="Accounts and opening balances could not be read"
         />
       </main>
     );
@@ -47,7 +59,9 @@ export default async function AccountsPage() {
       {header}
       <AccountsScreen
         canWrite={resolution.tenant.role !== "viewer"}
-        groups={result.data}
+        canAdjustSuspense={resolution.tenant.role === "owner"}
+        groups={accountsResult.data}
+        openingBalanceSummary={openingBalanceResult.data}
       />
     </main>
   );

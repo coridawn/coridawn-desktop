@@ -1,0 +1,34 @@
+Phase 3.3 — opening-balance reconciliation
+
+Browser verification:
+- Command: CI=1 pnpm --filter @indisoftpro/app exec playwright test e2e/qa/masters.spec.ts
+- Result: 7 passed (54.3s), one worker, fresh production app build.
+- Existing Better Auth warnings: missing Google provider credentials and cookie-cache
+  payload schema validation. No test assertions failed or retried.
+- The test edits a 120.00 Dr and 100.00 Cr opening balance, verifies the 20.00 Dr
+  difference banner and confirms no suspense ledger or voucher exists before the owner
+  explicitly accepts the adjustment.
+- After confirmation, database assertions verify a 20.00 Cr Opening Balance Suspense
+  opening balance, total opening debits and credits of 120.00, synchronized account-balance
+  projections, one adjustment audit row, and zero vouchers.
+- Evidence screenshots: opening-balance-difference.png and opening-balance-suspense.png.
+
+Other gates:
+- Command: pnpm --filter @indisoftpro/app build
+- Result: passed; production build compiled and generated route types.
+- Commands: pnpm --filter @indisoftpro/app typecheck;
+  pnpm --filter @indisoftpro/services typecheck;
+  pnpm --filter @indisoftpro/kernel typecheck
+- Result: all passed.
+- Targeted ESLint: accounts UI/actions/page/browser test, accounts service, and kernel
+  migration commit module all passed.
+- Command: pnpm --filter @indisoftpro/kernel exec vitest run
+  src/__tests__/migration-import.test.ts src/__tests__/voucher-entry.test.ts
+  src/__tests__/golden-dataset.test.ts
+- Result: 3 test files passed; 19 tests passed.
+- Command: git diff --check
+- Result: passed; Git reported only existing LF-to-CRLF working-copy warnings.
+- qa:doctor: NOT RUN (no schema changes in this task).
+
+Invocation note: the installed pnpm shim failed its Node-version check, so validation used
+the installed pnpm 12.15.0 CLI directly through Node 25.9.0.

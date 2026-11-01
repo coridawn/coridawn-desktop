@@ -41,11 +41,13 @@ Verification:
   and confirms posting is blocked without changing the draft or sequence. Reopening permits
   the kernel post. Closing does not create closing entries or carry balances forward.
   Screenshot: `fiscal-year-close-reopen.png`.
-- Final Phase 3.3 masters run: `pnpm --filter @indisoftpro/app exec playwright test
-  e2e/qa/masters.spec.ts` — 6 passed (45.3s). Better Auth emitted existing cookie-cache
-  schema warnings; all assertions passed.
+- Final Phase 3.3 masters run: `CI=1 pnpm --filter @indisoftpro/app exec playwright test
+  e2e/qa/masters.spec.ts` — 7 passed (54.3s), including opening-balance reconciliation.
+  Better Auth emitted existing provider and cookie-cache schema warnings; no assertions
+  failed or retried. See `opening-balance-test.txt` for exact suspense database assertions.
 - Kernel regressions: `pnpm --filter @indisoftpro/kernel exec vitest run
-  src/__tests__/voucher-entry.test.ts src/__tests__/golden-dataset.test.ts` — 10 passed (9.13s).
+  src/__tests__/migration-import.test.ts src/__tests__/voucher-entry.test.ts
+  src/__tests__/golden-dataset.test.ts` — 19 passed (14.61s).
 - Gates: targeted ESLint passed; `pnpm --filter @indisoftpro/app typecheck` passed;
   kernel typecheck passed; the app production build passed. `pnpm qa:doctor` passed with
   16/16 Drizzle migrations, 9/9 lane migrations, FORCE RLS on all 55 company tables,

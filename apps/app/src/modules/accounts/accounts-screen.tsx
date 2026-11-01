@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type {
   AccountGroupRow,
   LedgerRow,
+  OpeningBalanceSummary,
 } from "@indisoftpro/services/accounts";
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
@@ -35,9 +36,11 @@ import {
   TableRow,
 } from "@indisoftpro/ui/components/ui/table";
 import {
+  balanceOpeningDifferenceToSuspenseAction,
   createLedgerAction,
   deleteLedgerAction,
   mergeLedgersAction,
+  setLedgerOpeningBalanceAction,
   updateLedgerAction,
 } from "@/app/(shell)/accounts/actions";
 
@@ -46,16 +49,23 @@ type EditingLedger = LedgerRow & { groupId: string };
 export function AccountsScreen({
   groups,
   canWrite,
+  canAdjustSuspense,
+  openingBalanceSummary,
 }: {
   groups: AccountGroupRow[];
   canWrite: boolean;
+  canAdjustSuspense: boolean;
+  openingBalanceSummary: OpeningBalanceSummary;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [editing, setEditing] = useState<EditingLedger | null>(null);
+  const [openingBalanceEditing, setOpeningBalanceEditing] =
+    useState<LedgerRow | null>(null);
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<LedgerRow | null>(null);
   const [merging, setMerging] = useState<LedgerRow | null>(null);
+  const [confirmingSuspense, setConfirmingSuspense] = useState(false);
   const [mergeTargetId, setMergeTargetId] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -124,8 +134,91 @@ export function AccountsScreen({
     });
   }
 
+  function saveOpeningBalance(amount: string, type: "Dr" | "Cr") {
+    if (!openingBalanceEditing) return;
+    setError(null);
+    startTransition(async () => {
+      const result = await setLedgerOpeningBalanceAction({
+        accountId: openingBalanceEditing.id,
+        amount,
+        type,
+      });
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setOpeningBalanceEditing(null);
+      router.refresh();
+    });
+  }
+
+  function applySuspenseAdjustment() {
+    setError(null);
+    startTransition(async () => {
+      const result = await balanceOpeningDifferenceToSuspenseAction();
+      if (!result.ok) {
+        setError(result.error);
+        setConfirmingSuspense(false);
+        return;
+      }
+      setConfirmingSuspense(false);
+      router.refresh();
+    });
+  }
+
   return (
     <div className="flex flex-col gap-4">
+      <section
+        aria-labelledby="opening-balance-heading"
+        className="flex flex-col gap-3 rounded-xl border bg-card p-4"
+        data-testid="opening-balance-summary"
+      >
+        <div>
+          <h2 className="text-sm font-semibold" id="opening-balance-heading">
+            Opening balance check
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Compare all ledger opening debits and credits. Party opening
+            balances are managed from the Parties screen.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+          <span>Debit total: ₹{openingBalanceSummary.debitTotal}</span>
+          <span>Credit total: ₹{openingBalanceSummary.creditTotal}</span>
+        </div>
+        {openingBalanceSummary.isBalanced ? (
+          <p
+            className="text-sm text-muted-foreground"
+            data-testid="opening-balance-balanced"
+            role="status"
+          >
+            Opening balances are balanced.
+          </p>
+        ) : (
+          <div
+            aria-live="polite"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/40 bg-warning/10 p-3"
+            data-testid="opening-balance-difference"
+            role="status"
+          >
+            <p className="text-sm">
+              Difference: ₹{openingBalanceSummary.differenceAmount}{" "}
+              {openingBalanceSummary.differenceType}. No suspense adjustment
+              has been applied.
+            </p>
+            {canAdjustSuspense && (
+              <Button
+                disabled={isPending}
+                size="sm"
+                onClick={() => setConfirmingSuspense(true)}
+              >
+                Review suspense adjustment
+              </Button>
+            )}
+          </div>
+        )}
+      </section>
+
       <div className="flex flex-wrap items-center gap-3">
         <p className="text-sm text-muted-foreground" data-testid="account-group-count">
           {groups.length} account groups
@@ -196,8 +289,22 @@ export function AccountsScreen({
                       </TableCell>
                       {canWrite && (
                         <TableCell className="text-end">
-                          {!ledger.isSystem && !ledger.isPredefined && (
-                            <div className="flex justify-end gap-1">
+                          <div className="flex justify-end gap-1">
+                            {!ledger.isParty && (
+                              <Button
+                                aria-label={`Edit opening balance for ${ledger.name}`}
+                                size="icon-xs"
+                                variant="ghost"
+                                onClick={() => {
+                                  setError(null);
+                                  setOpeningBalanceEditing(ledger);
+                                }}
+                              >
+                                <EditIcon aria-hidden="true" />
+                              </Button>
+                            )}
+                            {!ledger.isSystem && !ledger.isPredefined && (
+                              <>
                               <Button
                                 aria-label={`Edit account ${ledger.name}`}
                                 size="icon-xs"
@@ -250,8 +357,9 @@ export function AccountsScreen({
                               >
                                 Merge
                               </Button>
-                            </div>
-                          )}
+                              </>
+                            )}
+                          </div>
                         </TableCell>
                       )}
                     </TableRow>
@@ -277,6 +385,58 @@ export function AccountsScreen({
         onSave={saveLedger}
         open={adding || Boolean(editing)}
       />
+
+      <OpeningBalanceDialog
+        key={openingBalanceEditing?.id ?? "closed"}
+        isPending={isPending}
+        ledger={openingBalanceEditing}
+        onOpenChange={(open) => {
+          if (!open) setOpeningBalanceEditing(null);
+        }}
+        onSave={saveOpeningBalance}
+        open={Boolean(openingBalanceEditing)}
+      />
+
+      <Dialog
+        open={confirmingSuspense}
+        onOpenChange={(open) => {
+          if (!open) setConfirmingSuspense(false);
+        }}
+      >
+        <DialogPopup className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Record opening difference to suspense?</DialogTitle>
+            <DialogDescription>
+              This explicit adjustment will create or update an{" "}
+              <strong>Opening Balance Suspense</strong> ledger in the
+              predefined Suspense A/c group with an opening balance of ₹
+              {openingBalanceSummary.differenceAmount}{" "}
+              {openingBalanceSummary.differenceType === "Dr" ? "Cr" : "Dr"} to
+              offset the ₹{openingBalanceSummary.differenceAmount}{" "}
+              {openingBalanceSummary.differenceType} difference. It changes
+              the opening balance only; it does not create a voucher or
+              silently alter any other ledger.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              disabled={isPending}
+              size="sm"
+              variant="outline"
+              onClick={() => setConfirmingSuspense(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              disabled={isPending || openingBalanceSummary.isBalanced}
+              size="sm"
+              onClick={applySuspenseAdjustment}
+            >
+              {isPending ? "Recording…" : "Record to suspense"}
+            </Button>
+          </DialogFooter>
+        </DialogPopup>
+      </Dialog>
 
       <Dialog
         open={Boolean(deleting)}
@@ -373,6 +533,96 @@ export function AccountsScreen({
         </DialogPopup>
       </Dialog>
     </div>
+  );
+}
+
+function OpeningBalanceDialog({
+  isPending,
+  ledger,
+  open,
+  onOpenChange,
+  onSave,
+}: {
+  isPending: boolean;
+  ledger: LedgerRow | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSave: (amount: string, type: "Dr" | "Cr") => void;
+}) {
+  const [amount, setAmount] = useState(ledger?.openingBalance ?? "0.00");
+  const [type, setType] = useState<"Dr" | "Cr">(
+    ledger?.openingBalanceType ?? "Dr",
+  );
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onOpenChange(false);
+      }}
+    >
+      <DialogPopup className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Edit opening balance</DialogTitle>
+          <DialogDescription>
+            Set the starting balance for {ledger?.name}. This does not create a
+            voucher; the opening-balance check will show any difference.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-col gap-4 p-6 pt-2">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="opening-balance-amount">Amount</Label>
+            <Input
+              id="opening-balance-amount"
+              inputMode="decimal"
+              min="0"
+              step="0.01"
+              type="number"
+              value={amount}
+              onChange={(event) => setAmount(event.target.value)}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label>Balance type</Label>
+            <Select
+              items={[
+                { value: "Dr", label: "Dr" },
+                { value: "Cr", label: "Cr" },
+              ]}
+              value={type}
+              onValueChange={(value) => {
+                if (value === "Dr" || value === "Cr") setType(value);
+              }}
+            >
+              <SelectTrigger aria-label="Opening balance type" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectPopup>
+                <SelectItem value="Dr">Dr</SelectItem>
+                <SelectItem value="Cr">Cr</SelectItem>
+              </SelectPopup>
+            </Select>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button
+            disabled={isPending}
+            size="sm"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+          >
+            Cancel
+          </Button>
+          <Button
+            disabled={isPending}
+            size="sm"
+            onClick={() => onSave(amount, type)}
+          >
+            {isPending ? "Saving…" : "Save opening balance"}
+          </Button>
+        </DialogFooter>
+      </DialogPopup>
+    </Dialog>
   );
 }
 

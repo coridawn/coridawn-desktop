@@ -69,7 +69,7 @@ actions.
 | 28 Tally groups + 12 system accounts present                      | `e2e/qa/masters.spec.ts` | BROWSER |
 | Create/edit/delete account; referenced delete blocked; audit log  | `e2e/qa/masters.spec.ts` | BROWSER |
 | Same-group ledger merge preserves opening and posted balances    | `e2e/qa/masters.spec.ts` | BROWSER |
-| Opening balances never auto-plugged; difference banner; suspense | `e2e/qa/masters.spec.ts` | NOT RUN |
+| Opening balances never auto-plugged; difference banner; suspense | `e2e/qa/masters.spec.ts` | BROWSER |
 | Voucher types, compound unit, initial numbering rows and FY seed | `e2e/qa/masters.spec.ts` | BROWSER |
 | Numbering series continue safely and restart per financial year | `e2e/qa/masters.spec.ts` | BROWSER |
 | Create/list fiscal years; overlapping periods rejected          | `e2e/qa/masters.spec.ts` | BROWSER |
@@ -93,8 +93,17 @@ and creates an audit row. Evidence is in
 non-overlapping year and reject overlapping date ranges. The close/reopen browser flow
 audits both status changes, blocks posting while closed without consuming a number, and
 allows posting after reopening. Closing is a posting lock only; no closing entries or
-balance carry-forward are generated. See `evidence/phase-3-3/fiscal-year-close-reopen.png`.
-Opening-balance reconciliation remains incomplete.
+balance carry-forward are generated. Opening balances can be edited without creating a
+voucher; their debit/credit totals and difference are visible immediately. Only an explicit
+owner confirmation creates or updates the `Opening Balance Suspense` ledger, with a matching
+audit row and exact opposite-side opening balance. Browser assertions verify the imbalance
+remains untouched before confirmation, the resulting totals balance, and no voucher is
+created. The import balance rebuild now uses the same balance-affecting voucher filters as
+normal posting. Evidence includes
+`evidence/phase-3-3/fiscal-year-close-reopen.png`,
+`evidence/phase-3-3/opening-balance-difference.png`, and
+`evidence/phase-3-3/opening-balance-suspense.png`; see
+`evidence/phase-3-3/opening-balance-test.txt`.
 
 ## 3.4 Parties
 

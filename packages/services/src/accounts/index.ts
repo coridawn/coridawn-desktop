@@ -11,6 +11,7 @@ export type LedgerRow = {
   code: string | null;
   openingBalance: string;
   openingBalanceType: "Dr" | "Cr";
+  isParty: boolean;
   isSystem: boolean;
   isPredefined: boolean;
   isUsed: boolean;
@@ -19,6 +20,7 @@ export type LedgerRow = {
 export type AccountGroupRow = {
   id: string;
   name: string;
+  reservedKey: string | null;
   nature: string;
   isPredefined: boolean;
   isPrimary: boolean;
@@ -29,6 +31,7 @@ export type AccountGroupRow = {
 type AccountMasterSqlRow = {
   group_id: string;
   group_name: string;
+  reserved_key: string | null;
   nature: string;
   group_is_predefined: boolean;
   is_primary: boolean;
@@ -38,6 +41,7 @@ type AccountMasterSqlRow = {
   code: string | null;
   opening_balance: string | null;
   opening_balance_type: "Dr" | "Cr" | null;
+  is_party: boolean | null;
   is_system: boolean | null;
   is_predefined: boolean | null;
   is_used: boolean | null;
@@ -52,10 +56,89 @@ type AccountSqlRow = {
   is_predefined: boolean;
 };
 
+export type OpeningBalanceSummary = {
+  debitTotal: string;
+  creditTotal: string;
+  differenceAmount: string;
+  differenceType: "Dr" | "Cr";
+  isBalanced: boolean;
+};
+
 function assertUuid(value: string, label: string): void {
   if (!/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(value)) {
     throw new Error(`Choose a valid ${label}.`);
   }
+}
+
+function validateOpeningBalance(amount: string): string {
+  const trimmed = amount.trim();
+  if (!/^\d{1,16}(?:\.\d{1,2})?$/.test(trimmed)) {
+    throw new Error(
+      "Enter a non-negative opening balance with up to 2 decimal places.",
+    );
+  }
+  const value = new Decimal(trimmed);
+  if (value.greaterThan("9999999999999999.99")) {
+    throw new Error("Opening balances cannot exceed 9,999,999,999,999,999.99.");
+  }
+  return value.toFixed(2);
+}
+
+async function rebuildLedgerBalance(
+  tx: Parameters<Parameters<typeof withTenantTx>[3]>[0],
+  companyId: string,
+  accountId: string,
+): Promise<void> {
+  await tx.execute(sql`
+    INSERT INTO account_balance (
+      company_id, account_id, debit_total, credit_total,
+      net_balance, net_balance_type, updated_at
+    )
+    SELECT
+      a.company_id,
+      a.id,
+      COALESCE(m.debit, 0) + CASE WHEN a.opening_balance_type = 'Dr'
+        THEN a.opening_balance ELSE 0 END,
+      COALESCE(m.credit, 0) + CASE WHEN a.opening_balance_type = 'Cr'
+        THEN a.opening_balance ELSE 0 END,
+      ABS(
+        COALESCE(m.debit, 0) + CASE WHEN a.opening_balance_type = 'Dr'
+          THEN a.opening_balance ELSE 0 END
+        - COALESCE(m.credit, 0) - CASE WHEN a.opening_balance_type = 'Cr'
+          THEN a.opening_balance ELSE 0 END
+      ),
+      CASE
+        WHEN COALESCE(m.debit, 0) + CASE WHEN a.opening_balance_type = 'Dr'
+          THEN a.opening_balance ELSE 0 END
+          >= COALESCE(m.credit, 0) + CASE WHEN a.opening_balance_type = 'Cr'
+          THEN a.opening_balance ELSE 0 END
+        THEN 'Dr' ELSE 'Cr'
+      END,
+      NOW()
+    FROM account a
+    LEFT JOIN (
+      SELECT vl.account_id, SUM(vl.debit) AS debit, SUM(vl.credit) AS credit
+      FROM voucher_line vl
+      JOIN voucher v
+        ON v.id = vl.voucher_id AND v.company_id = vl.company_id
+      WHERE vl.company_id = ${companyId}::uuid
+        AND v.status = 'posted'
+        AND v.is_cancelled = false
+        AND v.is_optional = false
+        AND v.is_post_dated = false
+        AND v.voucher_type <> 'memorandum'
+      GROUP BY vl.account_id
+    ) m ON m.account_id = a.id
+    WHERE a.company_id = ${companyId}::uuid
+      AND a.id = ${accountId}::uuid
+    ON CONFLICT (company_id, account_id)
+    DO UPDATE SET
+      debit_total = EXCLUDED.debit_total,
+      credit_total = EXCLUDED.credit_total,
+      net_balance = EXCLUDED.net_balance,
+      net_balance_type = EXCLUDED.net_balance_type,
+      updated_at = NOW()
+  `);
 }
 
 function validateName(name: string): string {
@@ -96,12 +179,13 @@ export async function listAccountMasters(
     scope.userId,
     (tx) =>
       tx.execute<AccountMasterSqlRow>(sql`
-        SELECT g.id AS group_id, g.name AS group_name, g.nature,
+        SELECT g.id AS group_id, g.name AS group_name, g.reserved_key,
+               g.nature,
                g.is_predefined AS group_is_predefined, g.is_primary,
                g.parent_id,
                a.id AS account_id, a.name AS account_name, a.code,
                a.opening_balance::text AS opening_balance,
-               a.opening_balance_type, a.is_system, a.is_predefined,
+               a.opening_balance_type, a.is_party, a.is_system, a.is_predefined,
                CASE WHEN a.id IS NULL THEN NULL ELSE (
                  EXISTS (
                    SELECT 1 FROM voucher_line vl
@@ -140,6 +224,7 @@ export async function listAccountMasters(
       group = {
         id: row.group_id,
         name: row.group_name,
+        reservedKey: row.reserved_key,
         nature: row.nature,
         isPredefined: row.group_is_predefined,
         isPrimary: row.is_primary,
@@ -155,6 +240,7 @@ export async function listAccountMasters(
         code: row.code,
         openingBalance: row.opening_balance ?? "0.00",
         openingBalanceType: row.opening_balance_type ?? "Dr",
+        isParty: row.is_party ?? false,
         isSystem: row.is_system ?? false,
         isPredefined: row.is_predefined ?? false,
         isUsed: row.is_used ?? false,
@@ -162,6 +248,252 @@ export async function listAccountMasters(
     }
   }
   return [...groups.values()];
+}
+
+export async function getOpeningBalanceSummary(
+  scope: ReportScope,
+): Promise<OpeningBalanceSummary> {
+  return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    const rows = await tx.execute<{
+      debit_total: string;
+      credit_total: string;
+    }>(sql`
+      SELECT
+        COALESCE(SUM(CASE WHEN opening_balance_type = 'Dr'
+          THEN opening_balance ELSE 0 END), 0)::text AS debit_total,
+        COALESCE(SUM(CASE WHEN opening_balance_type = 'Cr'
+          THEN opening_balance ELSE 0 END), 0)::text AS credit_total
+      FROM account
+      WHERE company_id = ${scope.companyId}::uuid
+    `);
+    const row = rows[0];
+    if (!row) throw new Error("Opening balances could not be summarized.");
+    const debit = new Decimal(row.debit_total);
+    const credit = new Decimal(row.credit_total);
+    const difference = debit.minus(credit);
+    return {
+      debitTotal: debit.toFixed(2),
+      creditTotal: credit.toFixed(2),
+      differenceAmount: difference.abs().toFixed(2),
+      differenceType: difference.isNegative() ? "Cr" : "Dr",
+      isBalanced: difference.isZero(),
+    };
+  });
+}
+
+export async function setLedgerOpeningBalance(
+  scope: ReportScope,
+  input: { accountId: string; amount: string; type: "Dr" | "Cr" },
+): Promise<void> {
+  assertUuid(input.accountId, "account");
+  if (input.type !== "Dr" && input.type !== "Cr") {
+    throw new Error("Choose Dr or Cr for the opening balance.");
+  }
+  const amount = validateOpeningBalance(input.amount);
+
+  await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    await tx.execute(sql`
+      SELECT pg_advisory_xact_lock(
+        hashtext(${scope.companyId} || ':opening-balances')
+      )
+    `);
+    await tx.execute(sql`
+      SELECT pg_advisory_xact_lock(
+        hashtext(${scope.companyId} || ':' || ${input.accountId})
+      )
+    `);
+    const accounts = await tx.execute<{
+      id: string;
+      name: string;
+      opening_balance: string;
+      opening_balance_type: "Dr" | "Cr";
+      is_party: boolean;
+    }>(sql`
+      SELECT id, name, opening_balance::text, opening_balance_type, is_party
+      FROM account
+      WHERE company_id = ${scope.companyId}::uuid
+        AND id = ${input.accountId}::uuid
+      FOR UPDATE
+    `);
+    const account = accounts[0];
+    if (!account) throw new Error("Choose an account in this company.");
+    if (account.is_party) {
+      throw new Error(
+        "Party opening balances must be managed from the Parties screen.",
+      );
+    }
+
+    await tx.execute(sql`
+      UPDATE account
+      SET opening_balance = ${amount}::numeric,
+          opening_balance_type = ${input.type},
+          updated_at = NOW()
+      WHERE company_id = ${scope.companyId}::uuid
+        AND id = ${input.accountId}::uuid
+    `);
+    await rebuildLedgerBalance(tx, scope.companyId, input.accountId);
+    await tx.execute(sql`
+      INSERT INTO audit_log
+        (company_id, user_id, action, entity_type, entity_id, changes)
+      VALUES (
+        ${scope.companyId}::uuid, ${scope.userId}, 'update',
+        'account', ${account.id},
+        ${JSON.stringify({
+          openingBalance: {
+            before: {
+              amount: account.opening_balance,
+              type: account.opening_balance_type,
+            },
+            after: { amount, type: input.type },
+          },
+        })}::jsonb
+      )
+    `);
+  });
+}
+
+export async function balanceOpeningDifferenceToSuspense(
+  scope: ReportScope,
+): Promise<{ accountId: string; amount: string; type: "Dr" | "Cr" }> {
+  return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    await tx.execute(sql`
+      SELECT pg_advisory_xact_lock(
+        hashtext(${scope.companyId} || ':opening-balances')
+      )
+    `);
+    const totals = await tx.execute<{
+      debit_total: string;
+      credit_total: string;
+    }>(sql`
+      SELECT
+        COALESCE(SUM(CASE WHEN opening_balance_type = 'Dr'
+          THEN opening_balance ELSE 0 END), 0)::text AS debit_total,
+        COALESCE(SUM(CASE WHEN opening_balance_type = 'Cr'
+          THEN opening_balance ELSE 0 END), 0)::text AS credit_total
+      FROM account
+      WHERE company_id = ${scope.companyId}::uuid
+    `);
+    const total = totals[0];
+    if (!total) throw new Error("Opening balances could not be read.");
+    const difference = new Decimal(total.debit_total).minus(total.credit_total);
+    if (difference.isZero()) {
+      throw new Error("Opening balances are already balanced.");
+    }
+
+    const groups = await tx.execute<{ id: string }>(sql`
+      SELECT id FROM account_group
+      WHERE company_id = ${scope.companyId}::uuid
+        AND reserved_key = 'suspense_account'
+      LIMIT 1
+    `);
+    const group = groups[0];
+    if (!group) {
+      throw new Error("The predefined Suspense A/c group is unavailable.");
+    }
+
+    const existing = await tx.execute<{
+      id: string;
+      opening_balance: string;
+      opening_balance_type: "Dr" | "Cr";
+      is_party: boolean;
+      is_system: boolean;
+      is_predefined: boolean;
+    }>(sql`
+      SELECT id, opening_balance::text, opening_balance_type,
+             is_party, is_system, is_predefined
+      FROM account
+      WHERE company_id = ${scope.companyId}::uuid
+        AND account_group_id = ${group.id}::uuid
+        AND name = 'Opening Balance Suspense'
+      ORDER BY id
+      LIMIT 2
+    `);
+    if (existing.length > 1) {
+      throw new Error(
+        "More than one Opening Balance Suspense account exists; resolve the duplicate before balancing.",
+      );
+    }
+
+    const prior = existing[0];
+    if (
+      prior &&
+      (prior.is_party || prior.is_system || prior.is_predefined)
+    ) {
+      throw new Error(
+        "The Opening Balance Suspense account is not eligible for adjustment.",
+      );
+    }
+
+    let accountId = prior?.id;
+    const opening = prior
+      ? new Decimal(prior.opening_balance).mul(
+          prior.opening_balance_type === "Cr" ? -1 : 1,
+        )
+      : new Decimal(0);
+    if (accountId) {
+      await tx.execute(sql`
+        SELECT pg_advisory_xact_lock(
+          hashtext(${scope.companyId} || ':' || ${accountId})
+        )
+      `);
+      await tx.execute(sql`
+        SELECT id FROM account
+        WHERE company_id = ${scope.companyId}::uuid
+          AND id = ${accountId}::uuid
+        FOR UPDATE
+      `);
+    } else {
+      const created = await tx.execute<{ id: string }>(sql`
+        INSERT INTO account
+          (company_id, account_group_id, name, opening_balance,
+           opening_balance_type, is_system, is_predefined, is_party)
+        VALUES (
+          ${scope.companyId}::uuid, ${group.id}::uuid,
+          'Opening Balance Suspense', '0.00', 'Dr', false, false, false
+        )
+        RETURNING id
+      `);
+      accountId = created[0]?.id;
+      if (!accountId) {
+        throw new Error("The Opening Balance Suspense account could not be created.");
+      }
+    }
+
+    const adjustedOpening = opening.minus(difference);
+    const amount = adjustedOpening.abs().toFixed(2);
+    const type = adjustedOpening.isNegative() ? "Cr" : "Dr";
+    await tx.execute(sql`
+      UPDATE account
+      SET opening_balance = ${amount}::numeric,
+          opening_balance_type = ${type},
+          updated_at = NOW()
+      WHERE company_id = ${scope.companyId}::uuid
+        AND id = ${accountId}::uuid
+    `);
+    await rebuildLedgerBalance(tx, scope.companyId, accountId);
+    await tx.execute(sql`
+      INSERT INTO audit_log
+        (company_id, user_id, action, entity_type, entity_id, changes)
+      VALUES (
+        ${scope.companyId}::uuid, ${scope.userId}, 'adjust_opening_balance',
+        'account', ${accountId},
+        ${JSON.stringify({
+          suspenseAdjustment: {
+            differenceBefore: {
+              amount: difference.abs().toFixed(2),
+              type: difference.isNegative() ? "Cr" : "Dr",
+            },
+            accountOpeningBefore: {
+              amount: opening.abs().toFixed(2),
+              type: opening.isNegative() ? "Cr" : "Dr",
+            },
+            accountOpeningAfter: { amount, type },
+          },
+        })}::jsonb
+      )
+    `);
+    return { accountId, amount, type };
+  });
 }
 
 export async function createLedger(
@@ -345,6 +677,11 @@ export async function mergeLedgers(
   }
 
   return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    await tx.execute(sql`
+      SELECT pg_advisory_xact_lock(
+        hashtext(${scope.companyId} || ':opening-balances')
+      )
+    `);
     for (const accountId of [keepAccountId, mergeAccountId].sort()) {
       await tx.execute(sql`
         SELECT pg_advisory_xact_lock(hashtext(${scope.companyId} || ':' || ${accountId}))
@@ -453,42 +790,7 @@ export async function mergeLedgers(
       WHERE company_id = ${scope.companyId}::uuid
         AND category_account_id = ${mergeAccountId}::uuid
     `);
-    const balances = await tx.execute<{
-      debit_total: string;
-      credit_total: string;
-      row_count: string;
-    }>(sql`
-      SELECT COALESCE(SUM(debit_total), 0)::text AS debit_total,
-             COALESCE(SUM(credit_total), 0)::text AS credit_total,
-             COUNT(*)::text AS row_count
-      FROM account_balance
-      WHERE company_id = ${scope.companyId}::uuid
-        AND account_id IN (${keepAccountId}::uuid, ${mergeAccountId}::uuid)
-    `);
-    const balance = balances[0];
-    if (balance && Number(balance.row_count) > 0) {
-      const debitTotal = new Decimal(balance.debit_total);
-      const creditTotal = new Decimal(balance.credit_total);
-      const net = debitTotal.minus(creditTotal);
-      await tx.execute(sql`
-        INSERT INTO account_balance (
-          company_id, account_id, debit_total, credit_total,
-          net_balance, net_balance_type, updated_at
-        ) VALUES (
-          ${scope.companyId}::uuid, ${keepAccountId}::uuid,
-          ${debitTotal.toFixed(2)}::numeric, ${creditTotal.toFixed(2)}::numeric,
-          ${net.abs().toFixed(2)}::numeric, ${net.isNegative() ? "Cr" : "Dr"},
-          NOW()
-        )
-        ON CONFLICT (company_id, account_id)
-        DO UPDATE SET
-          debit_total = EXCLUDED.debit_total,
-          credit_total = EXCLUDED.credit_total,
-          net_balance = EXCLUDED.net_balance,
-          net_balance_type = EXCLUDED.net_balance_type,
-          updated_at = NOW()
-      `);
-    }
+    await rebuildLedgerBalance(tx, scope.companyId, keepAccountId);
     await tx.execute(sql`
       DELETE FROM account_balance
       WHERE company_id = ${scope.companyId}::uuid

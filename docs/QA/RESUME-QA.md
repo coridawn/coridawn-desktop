@@ -32,7 +32,7 @@ paired, selected the open company, uploaded its profile and XML data, and reache
 staged artifacts were removed by the test; no company or accounting entries were committed.
 Evidence and results are in [`phase-3-2/`](./evidence/phase-3-2/). BLK-020 is resolved.
 
-**PHASE 3.3 IN PROGRESS — Masters.** Production-browser flows verify the sourced
+**PHASE 3.3 COMPLETE — Masters.** Production-browser flows verify the sourced
 28-group/12-system-account fresh-company chart, the two Tally predefined ledgers, account
 create/edit/delete, audit rows, and deletion denial for an account referenced by a
 kernel-created entry. Per-year numbering continues legacy history and restarts in the next
@@ -42,15 +42,19 @@ Closing/reopening a year is audited and blocks posting while closed; it does not
 closing entries or carry balances forward.
 Account merging combines exact opening balances and posted movement for compatible
 same-group, non-party ledgers while preserving trial-balance totals and auditing the merge.
+Opening balances can be edited per non-party ledger; a debit/credit summary shows any
+difference without automatically changing it. An explicit owner confirmation records the
+opposite opening balance in an `Opening Balance Suspense` ledger and is audited; it creates
+no voucher. Tests verify the pre-adjustment imbalance and final database totals. The import
+balance rebuild now follows the same balance-affecting voucher filters as normal posting.
 The prompt's former 29-group count conflicted with CAS-003 and was corrected to TallyPrime's
 documented 28 groups. See [`masters-test.txt`](./evidence/phase-3-3/masters-test.txt),
 BUG-029, BUG-030, and BUG-031.
 
-**NEXT: continue Phase 3.3.** Remaining coverage is opening-balance difference handling,
-including the difference banner and deliberate suspense treatment. The financial-year
-workflow currently provides an audited posting lock only; closing entries and balance
-carry-forward remain unimplemented and must not be inferred. Do not mark the phase complete
-until opening balances and their database assertions are covered.
+**NEXT: Phase 3.4 — Parties.** Follow the existing coverage matrix and implement only
+documented statutory formats and validation rules. The financial-year workflow currently
+provides an audited posting lock only; closing entries and balance carry-forward remain
+unimplemented and must not be inferred.
 
 ### Open S0/S1
 
@@ -296,5 +300,19 @@ until opening balances and their database assertions are covered.
 - The initial row-lock implementation deadlocked under concurrent posting. Replacing it with
   deterministically acquired transaction advisory locks made the targeted kernel regression
   pass 10/10 and the full masters browser suite pass 6/6 (45.3s).
-- Account merge is covered; opening-balance difference reconciliation and suspense treatment
-  remain open.
+- Account merge is covered; opening-balance reconciliation and deliberate suspense
+  adjustment are now covered by the production-browser suite and persisted-data assertions.
+
+### PHASE 3.3 — opening-balance reconciliation
+
+- Added exact-decimal opening-balance editing for non-party ledgers, a live debit/credit
+  difference summary, and an owner-confirmed adjustment to the dedicated suspense group.
+- The suspense operation creates or updates `Opening Balance Suspense`, records the opposite
+  balance on the account, writes an audit row, and never creates a voucher or adjusts another
+  ledger implicitly.
+- The browser test proves the imbalance remains present before explicit confirmation and
+  verifies opening totals, account balance projection, audit, and zero voucher count after.
+- Aligned import account-balance rebuild filters with posted balance-affecting voucher rules.
+- Full masters browser suite: 7/7 passed (54.3s); import, voucher-entry, and golden-dataset
+  kernel tests: 19/19 passed. Targeted typechecks, ESLint, app production build, and diff check
+  passed. Better Auth emitted existing provider/cookie-cache warnings. `qa:doctor` was NOT RUN.

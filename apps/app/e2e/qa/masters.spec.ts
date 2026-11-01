@@ -231,6 +231,202 @@ test("account groups and account create, edit, delete rules", async ({
   }
 });
 
+test("opening balance differences are visible and suspense is explicit", async ({
+  page,
+}) => {
+  assertQaDatabase();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const session = await signInAs(page.context(), { role: "owner" });
+  const company = await createCompany(page.context().request, {
+    legalName: `QA Opening Balance ${randomUUID()}`,
+  });
+
+  try {
+    await page.goto(`${appBaseUrl()}/accounts`);
+
+    async function addAccount(name: string, groupName: string) {
+      await page.getByRole("button", { name: "Add account" }).click();
+      await page.getByLabel("Account name").fill(name);
+      await page.getByRole("combobox").click();
+      await page.getByRole("option", { name: groupName, exact: true }).click();
+      await page.getByRole("button", { name: "Save account" }).click();
+      await expect(page.getByText(name, { exact: true })).toBeVisible();
+    }
+
+    async function setOpeningBalance(
+      name: string,
+      amount: string,
+      type: "Dr" | "Cr",
+    ) {
+      await page
+        .getByRole("button", { name: `Edit opening balance for ${name}` })
+        .click();
+      await page.getByLabel("Amount").fill(amount);
+      await page
+        .getByRole("combobox", { name: "Opening balance type" })
+        .click();
+      await page.getByRole("option", { name: type, exact: true }).click();
+      await page
+        .getByRole("button", { name: "Save opening balance" })
+        .click();
+    }
+
+    const debitName = `QA opening debit ${randomUUID()}`;
+    const creditName = `QA opening credit ${randomUUID()}`;
+    await addAccount(debitName, "Current Assets");
+    await addAccount(creditName, "Current Liabilities");
+    await setOpeningBalance(debitName, "120.00", "Dr");
+    await expect(page.getByTestId("opening-balance-difference")).toContainText(
+      "₹120.00 Dr",
+    );
+    await setOpeningBalance(creditName, "100.00", "Cr");
+    await expect(page.getByTestId("opening-balance-difference")).toContainText(
+      "₹20.00 Dr",
+    );
+
+    const beforeSuspense = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{
+          debit_opening: string;
+          credit_opening: string;
+          suspense_ledgers: string;
+          vouchers: string;
+        }>(sql`
+          SELECT
+            (SELECT opening_balance::text FROM account
+             WHERE company_id = ${company.companyId}::uuid
+               AND name = ${debitName}) AS debit_opening,
+            (SELECT opening_balance::text FROM account
+             WHERE company_id = ${company.companyId}::uuid
+               AND name = ${creditName}) AS credit_opening,
+            (SELECT COUNT(*)::text FROM account a
+             JOIN account_group g
+               ON g.id = a.account_group_id AND g.company_id = a.company_id
+             WHERE a.company_id = ${company.companyId}::uuid
+               AND g.reserved_key = 'suspense_account'
+               AND a.name = 'Opening Balance Suspense') AS suspense_ledgers,
+            (SELECT COUNT(*)::text FROM voucher
+             WHERE company_id = ${company.companyId}::uuid) AS vouchers
+        `),
+    );
+    expect(beforeSuspense[0]).toEqual({
+      debit_opening: "120.00",
+      credit_opening: "100.00",
+      suspense_ledgers: "0",
+      vouchers: "0",
+    });
+
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeThreeEvidenceDirectory(),
+        "opening-balance-difference.png",
+      ),
+      fullPage: true,
+    });
+    await page.getByRole("button", { name: "Review suspense adjustment" }).click();
+    await expect(
+      page.getByText("Record opening difference to suspense?", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Record to suspense" }).click();
+    await expect(page.getByTestId("opening-balance-balanced")).toBeVisible();
+    await expect(
+      page.getByRole("cell", {
+        name: "Opening Balance Suspense",
+        exact: true,
+      }),
+    ).toBeVisible();
+
+    const afterSuspense = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{
+          suspense_opening: string;
+          suspense_type: string;
+          suspense_debit_total: string;
+          suspense_credit_total: string;
+          debit_account_balance: string;
+          credit_account_balance: string;
+          opening_debits: string;
+          opening_credits: string;
+          suspense_audits: string;
+          vouchers: string;
+        }>(sql`
+          SELECT
+            (SELECT a.opening_balance::text FROM account a
+             JOIN account_group g ON g.id = a.account_group_id
+             WHERE a.company_id = ${company.companyId}::uuid
+               AND g.reserved_key = 'suspense_account'
+               AND a.name = 'Opening Balance Suspense') AS suspense_opening,
+            (SELECT a.opening_balance_type FROM account a
+             JOIN account_group g ON g.id = a.account_group_id
+             WHERE a.company_id = ${company.companyId}::uuid
+               AND g.reserved_key = 'suspense_account'
+               AND a.name = 'Opening Balance Suspense') AS suspense_type,
+            (SELECT ab.debit_total::text FROM account_balance ab
+             JOIN account a ON a.id = ab.account_id
+             JOIN account_group g ON g.id = a.account_group_id
+             WHERE ab.company_id = ${company.companyId}::uuid
+               AND g.reserved_key = 'suspense_account'
+               AND a.name = 'Opening Balance Suspense') AS suspense_debit_total,
+            (SELECT ab.credit_total::text FROM account_balance ab
+             JOIN account a ON a.id = ab.account_id
+             JOIN account_group g ON g.id = a.account_group_id
+             WHERE ab.company_id = ${company.companyId}::uuid
+               AND g.reserved_key = 'suspense_account'
+               AND a.name = 'Opening Balance Suspense') AS suspense_credit_total,
+            (SELECT ab.net_balance::text FROM account_balance ab
+             JOIN account a ON a.id = ab.account_id
+             WHERE ab.company_id = ${company.companyId}::uuid
+               AND a.name = ${debitName}) AS debit_account_balance,
+            (SELECT ab.net_balance::text FROM account_balance ab
+             JOIN account a ON a.id = ab.account_id
+             WHERE ab.company_id = ${company.companyId}::uuid
+               AND a.name = ${creditName}) AS credit_account_balance,
+            (SELECT SUM(opening_balance)::text FROM account
+             WHERE company_id = ${company.companyId}::uuid
+               AND opening_balance_type = 'Dr') AS opening_debits,
+            (SELECT SUM(opening_balance)::text FROM account
+             WHERE company_id = ${company.companyId}::uuid
+               AND opening_balance_type = 'Cr') AS opening_credits,
+            (SELECT COUNT(*)::text FROM audit_log
+             WHERE company_id = ${company.companyId}::uuid
+               AND action = 'adjust_opening_balance'
+               AND entity_type = 'account') AS suspense_audits,
+            (SELECT COUNT(*)::text FROM voucher
+             WHERE company_id = ${company.companyId}::uuid) AS vouchers
+        `),
+    );
+    expect(afterSuspense[0]).toEqual({
+      suspense_opening: "20.00",
+      suspense_type: "Cr",
+      suspense_debit_total: "0.00",
+      suspense_credit_total: "20.00",
+      debit_account_balance: "120.00",
+      credit_account_balance: "100.00",
+      opening_debits: "120.00",
+      opening_credits: "120.00",
+      suspense_audits: "1",
+      vouchers: "0",
+    });
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeThreeEvidenceDirectory(),
+        "opening-balance-suspense.png",
+      ),
+      fullPage: true,
+    });
+  } finally {
+    await resetCompany(company.companyId);
+  }
+});
+
 test("merging accounts preserves opening and posted balances", async ({
   page,
 }) => {
@@ -295,6 +491,32 @@ test("merging accounts preserves opening and posted balances", async ({
           AND id IN (${keep.id}::uuid, ${merge.id}::uuid, ${offset.id}::uuid)
       `),
     );
+    await withTenantTx(createSql(), company.companyId, session.userId, (tx) =>
+      tx.execute(sql`
+        INSERT INTO account_balance (
+          company_id, account_id, debit_total, credit_total,
+          net_balance, net_balance_type
+        )
+        SELECT
+          company_id,
+          id,
+          CASE WHEN opening_balance_type = 'Dr'
+            THEN opening_balance ELSE 0 END,
+          CASE WHEN opening_balance_type = 'Cr'
+            THEN opening_balance ELSE 0 END,
+          opening_balance,
+          opening_balance_type
+        FROM account
+        WHERE company_id = ${company.companyId}::uuid
+          AND id IN (${keep.id}::uuid, ${merge.id}::uuid, ${offset.id}::uuid)
+        ON CONFLICT (company_id, account_id)
+        DO UPDATE SET
+          debit_total = EXCLUDED.debit_total,
+          credit_total = EXCLUDED.credit_total,
+          net_balance = EXCLUDED.net_balance,
+          net_balance_type = EXCLUDED.net_balance_type
+      `),
+    );
 
     const postingEntries: Array<{ accountId: string; amount: string }> = [
       { accountId: merge.id, amount: "50.00" },
@@ -334,12 +556,8 @@ test("merging accounts preserves opening and posted balances", async ({
       (tx) =>
         tx.execute<{ debit_total: string; credit_total: string }>(sql`
           SELECT
-            SUM(CASE WHEN a.opening_balance_type = 'Dr'
-                     THEN a.opening_balance ELSE 0 END + COALESCE(ab.debit_total, 0))::text
-              AS debit_total,
-            SUM(CASE WHEN a.opening_balance_type = 'Cr'
-                     THEN a.opening_balance ELSE 0 END + COALESCE(ab.credit_total, 0))::text
-              AS credit_total
+            SUM(COALESCE(ab.debit_total, 0))::text AS debit_total,
+            SUM(COALESCE(ab.credit_total, 0))::text AS credit_total
           FROM account a
           LEFT JOIN account_balance ab
             ON ab.company_id = a.company_id AND ab.account_id = a.id
@@ -422,7 +640,7 @@ test("merging accounts preserves opening and posted balances", async ({
       keeper_lines: "2",
       opening_balance: "35.00",
       opening_type: "Dr",
-      debit_total: "80.00",
+      debit_total: "115.00",
       credit_total: "0.00",
       source_balance_rows: "0",
       audit_rows: "1",
@@ -434,12 +652,8 @@ test("merging accounts preserves opening and posted balances", async ({
       (tx) =>
         tx.execute<{ debit_total: string; credit_total: string }>(sql`
           SELECT
-            SUM(CASE WHEN a.opening_balance_type = 'Dr'
-                     THEN a.opening_balance ELSE 0 END + COALESCE(ab.debit_total, 0))::text
-              AS debit_total,
-            SUM(CASE WHEN a.opening_balance_type = 'Cr'
-                     THEN a.opening_balance ELSE 0 END + COALESCE(ab.credit_total, 0))::text
-              AS credit_total
+            SUM(COALESCE(ab.debit_total, 0))::text AS debit_total,
+            SUM(COALESCE(ab.credit_total, 0))::text AS credit_total
           FROM account a
           LEFT JOIN account_balance ab
             ON ab.company_id = a.company_id AND ab.account_id = a.id

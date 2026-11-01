@@ -1328,7 +1328,8 @@ async function commitVouchers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
 // --- balances and reconciliation -------------------------------------------
 
 /**
- * Rebuilds account_balance from posted, non-cancelled vouchers plus opening balances.
+ * Rebuilds account_balance from posted, non-cancelled, balance-affecting vouchers
+ * plus opening balances.
  * Deterministic: running the import twice yields identical rows.
  */
 export async function rebuildAccountBalances(
@@ -1357,7 +1358,12 @@ export async function rebuildAccountBalances(
       SELECT vl.account_id, SUM(vl.debit) AS debit, SUM(vl.credit) AS credit
       FROM voucher_line vl
       JOIN voucher v ON v.id = vl.voucher_id
-      WHERE v.company_id = ${companyId} AND v.status = 'posted' AND v.is_cancelled = false
+      WHERE v.company_id = ${companyId}
+        AND v.status = 'posted'
+        AND v.is_cancelled = false
+        AND v.is_optional = false
+        AND v.is_post_dated = false
+        AND v.voucher_type <> 'memorandum'
       GROUP BY vl.account_id
     ) m ON m.account_id = a.id
     WHERE a.company_id = ${companyId}
