@@ -2,7 +2,7 @@ Command:
 node node_modules/@playwright/test/cli.js test e2e/qa/transactions.spec.ts
 
 Result:
-8 passed (1.3m)
+9 passed (1.2m)
 
 The signed-in browser tests verified required customer and supplier bill references, balanced
 sale and purchase lines, over-allocation rejection, partial receipt and payment allocations,
@@ -15,10 +15,13 @@ number, created a linked balanced reversal, and removed the reversed sale from o
 Amending a posted sale now calls the atomic reverse-and-replace action; database assertions verify
 the original is marked amended with its number retained, the reversing journal is linked and
 balanced, the replacement is posted and linked, and the replacement remains in open bills.
+Sale and purchase return flows post balanced credit/debit notes, reversing the expected party
+and income/expense sides without selecting a tax rate.
 Database reads ran through the QA tenant scope.
 Screenshots: sale-open-bill.png, purchase-open-bill.png, adjustment-unbalanced.png,
 transfer-same-account.png, money-in-advance.png, money-out-on-account.png, draft-before-post.png,
-sale-cancellation-confirmation.png, sale-amendment-preview.png
+sale-cancellation-confirmation.png, sale-amendment-preview.png, sale-return-posted.png,
+purchase-return-posted.png
 
 Additional gates:
 - App ESLint on the changed voucher action, voucher detail client, entry form, and transaction

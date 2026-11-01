@@ -152,7 +152,7 @@ The stock valuation service unit suite was not run because its default database 
 validated as the isolated QA database. Tax-rate selection remains blocked by UR-004: do not
 default or store GST rates until the required official sources are verified.
 
-## 3.6 Transactions (8 browser scenarios + edges)
+## 3.6 Transactions (9 browser scenarios + edges)
 
 | Feature                                                                              | Browser test                    | Status  |
 | ------------------------------------------------------------------------------------ | ------------------------------- | ------- |
@@ -165,7 +165,7 @@ default or store GST rates until the required official sources are verified.
 | Money in / money out: invoice-wise settlement, over-allocation rejected, advance     | `e2e/qa/tx-money.spec.ts`       | UNIT    |
 | Money In advance and Money Out on-account allocation types                          | `e2e/qa/transactions.spec.ts`   | BROWSER |
 | Adjustment unbalanced guard and balanced post; transfer same-account rejection        | `e2e/qa/transactions.spec.ts`   | BROWSER |
-| Sale return; purchase return                                                         | `e2e/qa/tx-returns.spec.ts`     | UNIT    |
+| Sale and purchase returns: balanced party/value reversals                            | `e2e/qa/transactions.spec.ts`   | BROWSER |
 | Draft → edit → post; cancel by reversal (number unchanged, linked); amend; duplicate | `e2e/qa/tx-lifecycle.spec.ts`   | UNIT    |
 | Saved credit-sale draft edit and post in place without a duplicate voucher           | `e2e/qa/transactions.spec.ts`   | BROWSER |
 | Posted sale cancellation: reverse lines, retain original number, link reversal      | `e2e/qa/transactions.spec.ts`   | BROWSER |

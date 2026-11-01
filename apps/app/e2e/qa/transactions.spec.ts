@@ -1026,3 +1026,201 @@ test("amending a posted sale links the new posting and reverses the original", a
     await resetCompany(company.companyId);
   }
 });
+
+test("sale and purchase returns post balanced party and value reversals", async ({
+  page,
+}) => {
+  assertQaDatabase();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const session = await signInAs(page.context(), { role: "owner" });
+  const company = await createCompany(page.context().request, {
+    legalName: `QA Returns ${randomUUID()}`,
+  });
+
+  try {
+    const scope = {
+      companyId: company.companyId,
+      userId: session.userId,
+      period: { key: "custom" as const, from: "2026-04-01", to: "2027-03-31" },
+    };
+    const service = createTransactionService();
+    const customer = await service.createParty(scope, {
+      name: `QA return customer ${randomUUID()}`,
+      partyType: "debtor",
+    });
+    const supplier = await service.createParty(scope, {
+      name: `QA return supplier ${randomUUID()}`,
+      partyType: "creditor",
+    });
+
+    const postReturn = async (
+      flow: "sale-return" | "purchase-return",
+      prompt: string,
+      partyName: string,
+      reference: string,
+      description: string,
+      screenshotName: string,
+    ) => {
+      await page.goto(`${appBaseUrl()}/vouchers/new?flow=${flow}`);
+      await page.getByLabel(prompt).click();
+      await page.getByRole("option", { name: partyName }).click();
+      await page.getByLabel("Date").fill("2026-04-10");
+      await page.getByLabel(
+        flow === "sale-return" ? "Invoice no." : "Supplier bill no.",
+      ).fill(reference);
+      const returnLine = page.getByRole("table").getByRole("row").nth(1);
+      await returnLine.getByRole("textbox").nth(0).fill(description);
+      await returnLine.getByRole("textbox").nth(1).fill("1");
+      await returnLine.getByRole("textbox").nth(2).fill("80");
+      await page.screenshot({
+        path: resolve(
+          ensurePhaseThreeSixEvidenceDirectory(),
+          screenshotName,
+        ),
+        fullPage: true,
+      });
+      await page.getByRole("button", { name: "Post entry" }).click();
+      await expect(page).toHaveURL(/\/vouchers\/[0-9a-f-]+$/);
+      const voucherId = page.url().split("/").at(-1);
+      if (!voucherId) throw new Error(`The ${flow} has no voucher id.`);
+      return voucherId;
+    };
+
+    const saleReturnId = await postReturn(
+      "sale-return",
+      "Which customer is returning goods?",
+      customer.name,
+      `SR-${randomUUID().slice(0, 8)}`,
+      "Returned service",
+      "sale-return-posted.png",
+    );
+    const purchaseReturnId = await postReturn(
+      "purchase-return",
+      "Which supplier are you returning goods to?",
+      supplier.name,
+      `PR-${randomUUID().slice(0, 8)}`,
+      "Returned supply",
+      "purchase-return-posted.png",
+    );
+
+    const returnRows = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{
+          id: string;
+          status: string;
+          voucher_type: string;
+          total_amount: string;
+          party_debit: string;
+          party_credit: string;
+          value_debit: string;
+          value_credit: string;
+          line_count: string;
+        }>(sql`
+          SELECT v.id, v.status, v.voucher_type, v.total_amount::text,
+                 (SELECT COALESCE(SUM(vl.debit), 0)::text
+                  FROM voucher_line vl
+                  WHERE vl.company_id = v.company_id AND vl.voucher_id = v.id
+                    AND vl.account_id = ${customer.id}::uuid) AS party_debit,
+                 (SELECT COALESCE(SUM(vl.credit), 0)::text
+                  FROM voucher_line vl
+                  WHERE vl.company_id = v.company_id AND vl.voucher_id = v.id
+                    AND vl.account_id = ${customer.id}::uuid) AS party_credit,
+                 (SELECT COALESCE(SUM(vl.debit), 0)::text
+                  FROM voucher_line vl
+                    JOIN account a ON a.id = vl.account_id
+                    JOIN account_group g ON g.id = a.account_group_id
+                  WHERE vl.company_id = v.company_id AND vl.voucher_id = v.id
+                    AND g.nature = 'income') AS value_debit,
+                 (SELECT COALESCE(SUM(vl.credit), 0)::text
+                  FROM voucher_line vl
+                    JOIN account a ON a.id = vl.account_id
+                    JOIN account_group g ON g.id = a.account_group_id
+                  WHERE vl.company_id = v.company_id AND vl.voucher_id = v.id
+                    AND g.nature = 'income') AS value_credit,
+                 (SELECT COUNT(*)::text
+                  FROM voucher_line vl
+                  WHERE vl.company_id = v.company_id AND vl.voucher_id = v.id) AS line_count
+          FROM voucher v
+          WHERE v.company_id = ${company.companyId}::uuid
+            AND v.id = ${saleReturnId}::uuid
+        `),
+    );
+    expect(returnRows).toEqual([
+      {
+        id: saleReturnId,
+        status: "posted",
+        voucher_type: "credit_note",
+        total_amount: "80.00",
+        party_debit: "0.00",
+        party_credit: "80.00",
+        value_debit: "80.00",
+        value_credit: "0.00",
+        line_count: "2",
+      },
+    ]);
+
+    const purchaseRows = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{
+          id: string;
+          status: string;
+          voucher_type: string;
+          total_amount: string;
+          party_debit: string;
+          party_credit: string;
+          value_debit: string;
+          value_credit: string;
+          line_count: string;
+        }>(sql`
+          SELECT v.id, v.status, v.voucher_type, v.total_amount::text,
+                 (SELECT COALESCE(SUM(vl.debit), 0)::text
+                  FROM voucher_line vl
+                  WHERE vl.company_id = v.company_id AND vl.voucher_id = v.id
+                    AND vl.account_id = ${supplier.id}::uuid) AS party_debit,
+                 (SELECT COALESCE(SUM(vl.credit), 0)::text
+                  FROM voucher_line vl
+                  WHERE vl.company_id = v.company_id AND vl.voucher_id = v.id
+                    AND vl.account_id = ${supplier.id}::uuid) AS party_credit,
+                 (SELECT COALESCE(SUM(vl.debit), 0)::text
+                  FROM voucher_line vl
+                    JOIN account a ON a.id = vl.account_id
+                    JOIN account_group g ON g.id = a.account_group_id
+                  WHERE vl.company_id = v.company_id AND vl.voucher_id = v.id
+                    AND g.nature = 'expense') AS value_debit,
+                 (SELECT COALESCE(SUM(vl.credit), 0)::text
+                  FROM voucher_line vl
+                    JOIN account a ON a.id = vl.account_id
+                    JOIN account_group g ON g.id = a.account_group_id
+                  WHERE vl.company_id = v.company_id AND vl.voucher_id = v.id
+                    AND g.nature = 'expense') AS value_credit,
+                 (SELECT COUNT(*)::text
+                  FROM voucher_line vl
+                  WHERE vl.company_id = v.company_id AND vl.voucher_id = v.id) AS line_count
+          FROM voucher v
+          WHERE v.company_id = ${company.companyId}::uuid
+            AND v.id = ${purchaseReturnId}::uuid
+        `),
+    );
+    expect(purchaseRows).toEqual([
+      {
+        id: purchaseReturnId,
+        status: "posted",
+        voucher_type: "debit_note",
+        total_amount: "80.00",
+        party_debit: "80.00",
+        party_credit: "0.00",
+        value_debit: "0.00",
+        value_credit: "80.00",
+        line_count: "2",
+      },
+    ]);
+  } finally {
+    await resetCompany(company.companyId);
+  }
+});
