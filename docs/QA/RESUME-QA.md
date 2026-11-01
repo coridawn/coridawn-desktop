@@ -196,5 +196,11 @@ a local TallyPrime client.
   and invalid image signatures are rejected, and an oversized PNG is rejected client-side
   without an upload request. See
   [`onboarding-logo-test.txt`](./evidence/phase-3-2/onboarding-logo-test.txt).
-- Still not covered: simulated bridge pairing. A live TallyPrime path remains blocked without
-  the local client.
+- A simulated bridge client completes pairing, receives and claims a single-use job token,
+  uploads company names, receives the browser's selection, and submits company profile data.
+  The browser reaches Review with the imported profile, while database assertions verify the
+  linked pair code and import job. Duplicate claims return HTTP 409. See
+  [`onboarding-bridge-test.txt`](./evidence/phase-3-2/onboarding-bridge-test.txt).
+- The live TallyPrime path remains blocked without the local client (BLK-020).
+- The consolidated Phase 3.2 browser gate passes all nine onboarding, file-import, logo, and
+  simulated-bridge tests (28.8s); accounts typecheck and targeted ESLint pass.
