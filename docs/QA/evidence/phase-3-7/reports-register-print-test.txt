@@ -1,0 +1,14 @@
+Command (from `apps/app`):
+`D:\.shim\node.exe node_modules\@playwright\test\cli.js test --grep "sales register"`
+
+Result:
+1 passed (1.4m)
+
+The browser test confirmed the Purchase register print action invokes `window.print`, hides the
+Export control in print media, and keeps both its heading and posted supplier row visible.
+Screenshot: `purchase-register-print.png`
+
+Additional gates:
+- ESLint on `e2e/qa/reports.spec.ts`: passed.
+- App TypeScript no-emit check: passed.
+- `git diff --check`: passed; line-ending warnings were reported on unrelated dirty files.

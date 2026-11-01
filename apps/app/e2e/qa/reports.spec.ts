@@ -301,6 +301,31 @@ test("sales register and CSV export preserve posted invoice values", async ({
     const purchaseRow = page.getByRole("row").filter({ hasText: billNumber });
     await expect(purchaseRow).toContainText(supplierName);
     await expect(purchaseRow).toContainText("80.00");
+    await page.evaluate(() => {
+      window.print = () => {
+        document.documentElement.dataset.qaPrintRequested = "true";
+      };
+    });
+    await page.getByRole("button", { name: "Export" }).click();
+    await page.getByRole("menuitem", { name: "Print or save as PDF" }).click();
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-qa-print-requested",
+      "true",
+    );
+    await page.emulateMedia({ media: "print" });
+    await expect(page.getByRole("button", { name: "Export" })).toBeHidden();
+    await expect(
+      page.getByRole("heading", { name: "Purchase register", level: 1 }),
+    ).toBeVisible();
+    await expect(purchaseRow).toBeVisible();
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeSevenEvidenceDirectory(),
+        "purchase-register-print.png",
+      ),
+      fullPage: true,
+    });
+    await page.emulateMedia({ media: "screen" });
     await page.screenshot({
       path: resolve(
         ensurePhaseThreeSevenEvidenceDirectory(),

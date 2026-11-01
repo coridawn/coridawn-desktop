@@ -193,6 +193,7 @@ official sources are verified.
 | Sales register shows posted invoice; CSV export preserves invoice and exact amount | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Sales register print action invokes browser print and hides Export in print media  | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Purchase register shows posted supplier bill and exact amount                       | `e2e/qa/reports.spec.ts`            | BROWSER |
+| Purchase register print action preserves the report and hides Export in print media | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Stock summary shows on-hand quantity and value for posted stock movement           | `e2e/qa/items.spec.ts`              | BROWSER |
 | GST reports                                                                         | `e2e/qa/reports-registers.spec.ts` | UNIT    |
 | This-month/FY/custom-empty periods; compare toggle persists in URL                  | `e2e/qa/reports.spec.ts`            | BROWSER |
