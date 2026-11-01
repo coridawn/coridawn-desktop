@@ -1,0 +1,16 @@
+Command:
+node node_modules/@playwright/test/cli.js test e2e/qa/reports.spec.ts
+
+Result:
+1 passed (18.9s)
+
+The signed-in browser test posted a ₹250.00 service sale in the isolated QA company, verified the
+posted voucher reference and total in a tenant-scoped database read, then opened the Sales
+register for the matching financial-year range. The register displayed the invoice and 250.00.
+The downloaded CSV was checked for the same invoice reference and exact decimal value.
+Screenshot: sales-register.png
+
+Additional gates:
+- App ESLint on e2e/qa/reports.spec.ts and e2e/support/qa-session.ts: passed.
+- App/e2e TypeScript no-emit check: passed.
+- `git diff --check`: passed; it reported line-ending warnings on unrelated dirty files.

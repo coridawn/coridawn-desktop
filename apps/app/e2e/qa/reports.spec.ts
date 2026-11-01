@@ -1,0 +1,108 @@
+import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { sql } from "drizzle-orm";
+import { expect, test } from "@playwright/test";
+import { createSql, withTenantTx } from "@indisoftpro/db";
+import { createTransactionService } from "@indisoftpro/services/transactions";
+import {
+  appBaseUrl,
+  assertQaDatabase,
+  createCompany,
+  ensurePhaseThreeSevenEvidenceDirectory,
+  resetCompany,
+  signInAs,
+} from "../support/qa-session";
+
+test("sales register and CSV export preserve posted invoice values", async ({
+  page,
+}) => {
+  assertQaDatabase();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const session = await signInAs(page.context(), { role: "owner" });
+  const company = await createCompany(page.context().request, {
+    legalName: `QA Sales Report ${randomUUID()}`,
+  });
+
+  try {
+    const partyName = `QA report customer ${randomUUID()}`;
+    const invoiceNumber = `RPT-${randomUUID().slice(0, 8)}`;
+    const scope = {
+      companyId: company.companyId,
+      userId: session.userId,
+      period: { key: "custom" as const, from: "2026-04-01", to: "2027-03-31" },
+    };
+    const service = createTransactionService();
+    await service.createParty(scope, {
+      name: partyName,
+      partyType: "debtor",
+    });
+
+    await page.goto(`${appBaseUrl()}/vouchers/new?flow=sale`);
+    await page.getByLabel("Who did you sell to?").click();
+    await page.getByRole("option", { name: partyName }).click();
+    await page.getByLabel("Date").fill("2026-04-10");
+    await page.getByLabel("Invoice no.").fill(invoiceNumber);
+    const saleLine = page.getByRole("table").getByRole("row").nth(1);
+    await saleLine.getByRole("textbox").nth(0).fill("Report test service");
+    await saleLine.getByRole("textbox").nth(1).fill("1");
+    await saleLine.getByRole("textbox").nth(2).fill("250");
+    await page.getByRole("button", { name: "Post entry" }).click();
+    await expect(page).toHaveURL(/\/vouchers\/[0-9a-f-]+$/);
+
+    const voucherId = page.url().split("/").at(-1);
+    if (!voucherId) throw new Error("The report fixture sale has no voucher id.");
+    const rows = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{
+          status: string;
+          reference_no: string | null;
+          total_amount: string;
+        }>(sql`
+          SELECT status, reference_no, total_amount::text
+          FROM voucher
+          WHERE company_id = ${company.companyId}::uuid
+            AND id = ${voucherId}::uuid
+        `),
+    );
+    expect(rows).toEqual([
+      {
+        status: "posted",
+        reference_no: invoiceNumber,
+        total_amount: "250.00",
+      },
+    ]);
+
+    await page.goto(
+      `${appBaseUrl()}/reports/sales-register?period=custom&from=2026-04-01&to=2027-03-31`,
+    );
+    await expect(
+      page.getByRole("heading", { name: "Sales register", level: 1 }),
+    ).toBeVisible();
+    const invoiceRow = page.getByRole("row").filter({ hasText: invoiceNumber });
+    await expect(invoiceRow).toContainText("250.00");
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeSevenEvidenceDirectory(),
+        "sales-register.png",
+      ),
+      fullPage: true,
+    });
+
+    await page.getByRole("button", { name: "Export" }).click();
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("menuitem", { name: "Download CSV" }).click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toMatch(/^sales-register-.*\.csv$/);
+    const downloadPath = await download.path();
+    if (!downloadPath) throw new Error("The sales register CSV was not saved.");
+    const csv = await readFile(downloadPath, "utf8");
+    expect(csv).toContain(invoiceNumber);
+    expect(csv).toContain("250.00");
+  } finally {
+    await resetCompany(company.companyId);
+  }
+});

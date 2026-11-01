@@ -181,7 +181,8 @@ default or store GST rates until the required official sources are verified.
 | ---------------------------------------------------------------------------------- | ----------------------------------- | ------- |
 | Trial balance, P&L, balance sheet, ledger, day book                                | `e2e/qa/reports-core.spec.ts`       | UNIT    |
 | Cash and bank book; receivables; payables (ageing + bill-wise)                     | `e2e/qa/reports-money.spec.ts`      | UNIT    |
-| Sales and purchase registers; stock summary; GST reports                           | `e2e/qa/reports-registers.spec.ts`  | UNIT    |
+| Sales register shows posted invoice; CSV export preserves invoice and exact amount | `e2e/qa/reports.spec.ts`            | BROWSER |
+| Purchase register; stock summary; GST reports                                      | `e2e/qa/reports-registers.spec.ts`  | UNIT    |
 | Period selector (month/quarter/FY/custom/empty), compare, drill-down keeps filters | `e2e/qa/reports-core.spec.ts`       | NOT RUN |
 | CSV export values equal on-screen values (parsed)                                  | `e2e/qa/reports-export.spec.ts`     | NOT RUN |
 | Print view; 500-row cap message; empty state                                       | `e2e/qa/reports-core.spec.ts`       | NOT RUN |
