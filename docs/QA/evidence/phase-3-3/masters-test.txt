@@ -16,7 +16,9 @@ Verification:
 - Command: pnpm --filter @indisoftpro/app exec playwright test e2e/qa/masters.spec.ts
 - Result: 1 passed (22.0s), production Next servers and isolated hisab_qa database.
 - Assertions: 28 groups and 12 system accounts, including both Tally predefined ledgers;
-  account create, edit, group assignment,
-  and unused deletion; kernel-created entry prevents deletion; the referenced account and
+  eight voucher types and numbering rows; eight units including the `Dozen` compound unit;
+  one fiscal year and no initial period lock; account create, edit, group assignment, and
+  unused deletion; kernel-created entry prevents deletion; the referenced account and
   voucher line remain; successful account writes have audit_log rows.
+- Gap recorded: numbering rows are not associated with a fiscal year; see BUG-030.
 - Test-created company and data were removed in finally. Evidence contains only synthetic data.

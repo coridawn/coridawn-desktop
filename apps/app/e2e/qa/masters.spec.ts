@@ -30,15 +30,43 @@ test("account groups and account create, edit, delete rules", async ({ page }) =
         tx.execute<{
           groups: string;
           system_accounts: string;
+          units: string;
+          compound_units: string;
+          voucher_types: string;
+          numbering_series: string;
+          fiscal_years: string;
+          period_locks: string;
         }>(sql`
           SELECT
             (SELECT COUNT(*)::text FROM account_group
              WHERE company_id = ${company.companyId}::uuid) AS groups,
             (SELECT COUNT(*)::text FROM account
-             WHERE company_id = ${company.companyId}::uuid AND is_system) AS system_accounts
+             WHERE company_id = ${company.companyId}::uuid AND is_system) AS system_accounts,
+            (SELECT COUNT(*)::text FROM unit
+             WHERE company_id = ${company.companyId}::uuid) AS units,
+            (SELECT COUNT(*)::text FROM unit
+             WHERE company_id = ${company.companyId}::uuid
+               AND NOT is_simple AND base_unit = 'Nos' AND conversion = 12) AS compound_units,
+            (SELECT COUNT(*)::text FROM voucher_type
+             WHERE company_id = ${company.companyId}::uuid) AS voucher_types,
+            (SELECT COUNT(*)::text FROM numbering_sequence
+             WHERE company_id = ${company.companyId}::uuid) AS numbering_series,
+            (SELECT COUNT(*)::text FROM fiscal_year
+             WHERE company_id = ${company.companyId}::uuid) AS fiscal_years,
+            (SELECT COUNT(*)::text FROM period_lock
+             WHERE company_id = ${company.companyId}::uuid) AS period_locks
         `),
     );
-    expect(seedCounts[0]).toEqual({ groups: "28", system_accounts: "12" });
+    expect(seedCounts[0]).toEqual({
+      groups: "28",
+      system_accounts: "12",
+      units: "8",
+      compound_units: "1",
+      voucher_types: "8",
+      numbering_series: "8",
+      fiscal_years: "1",
+      period_locks: "0",
+    });
 
     await page.goto(`${appBaseUrl()}/accounts`);
     await expect(

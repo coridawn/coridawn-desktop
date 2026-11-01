@@ -42,7 +42,8 @@ See [`masters-test.txt`](./evidence/phase-3-3/masters-test.txt) and BUG-029.
 **NEXT: continue Phase 3.3.** Remaining coverage includes account merge/balance preservation,
 opening-balance difference handling, numbering by financial year, voucher types, compound
 units, fiscal years, and period locks. Do not mark the phase complete until those behaviors and
-their database assertions are covered.
+their database assertions are covered. Per-year numbering is a confirmed schema gap tracked
+as BUG-030.
 
 ### Open S0/S1
 
