@@ -97,8 +97,9 @@ invoice and amount in the Sales register, downloads and checks the CSV values ag
 voucher, and verifies matching debit/credit totals in Trial balance and income in P&L. Screenshots
 and result are in `evidence/phase-3-7/`; the custom date range also survives a Trial balance to
 ledger drill-down. The receivables report includes the posted customer invoice and exact open
-amount. Expand to remaining report-family checks and period/filter behavior; unit-only coverage is
-not browser evidence.
+amount; after a partial receipt, the cash-and-bank report includes the receipt movement. Expand
+to remaining report-family checks and period/filter behavior; unit-only coverage is not browser
+evidence.
 
 ### Open S0/S1
 
@@ -120,8 +121,8 @@ not browser evidence.
 - `docs/QA/evidence/phase-3-6/` — sale/purchase open-bill, unbalanced-adjustment, same-account
   transfer, advance, on-account, saved-draft, cancellation, amendment, and return screenshots
   plus the browser test result.
-- `docs/QA/evidence/phase-3-7/` — sales register, receivables, trial-balance, and ledger
-  drill-down browser screenshots plus value-checked CSV result.
+- `docs/QA/evidence/phase-3-7/` — sales register, receivables, cash-bank, trial-balance, and
+  ledger drill-down browser screenshots plus value-checked CSV result.
 
 ## Log
 
@@ -389,6 +390,6 @@ not browser evidence.
   `evidence/phase-3-6/`. The remaining transaction flows are still in progress.
 - Phase 3.7 report browser test passes 1/1 after a QA sale is posted; its reference and exact
   amount match the register and downloaded CSV, trial-balance debits equal credits, P&L income
-  matches, receivables shows the invoice, and the custom date range survives a ledger drill-down.
-  App/e2e typecheck, targeted ESLint, and diff check pass. Evidence is in `evidence/phase-3-7/`;
-  report coverage remains in progress.
+  matches, receivables shows the invoice, the cash-bank report shows the partial receipt, and
+  the custom date range survives a ledger drill-down. App/e2e typecheck, targeted ESLint, and diff
+  check pass. Evidence is in `evidence/phase-3-7/`; report coverage remains in progress.

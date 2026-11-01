@@ -162,6 +162,31 @@ test("sales register and CSV export preserve posted invoice values", async ({
       ),
       fullPage: true,
     });
+
+    await page.goto(`${appBaseUrl()}/vouchers/new?flow=money-in`);
+    await page.getByLabel("Who paid you?").click();
+    await page.getByRole("option", { name: partyName }).click();
+    await expect(
+      page.getByText("Loading this party's open bills…"),
+    ).toBeHidden({ timeout: 15_000 });
+    const billRow = page.getByRole("row").filter({ hasText: invoiceNumber });
+    await page.getByLabel("Amount").fill("50");
+    await billRow.getByRole("textbox").fill("50");
+    await page.getByRole("button", { name: "Post entry" }).click();
+    await expect(page).toHaveURL(/\/vouchers\/[0-9a-f-]+$/);
+
+    await page.goto(
+      `${appBaseUrl()}/reports/cash-bank?period=custom&from=2026-04-01&to=2027-03-31`,
+    );
+    const receiptRow = page.getByRole("row").filter({ hasText: partyName });
+    await expect(receiptRow).toContainText("50.00");
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeSevenEvidenceDirectory(),
+        "cash-bank.png",
+      ),
+      fullPage: true,
+    });
   } finally {
     await resetCompany(company.companyId);
   }

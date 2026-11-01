@@ -182,7 +182,8 @@ default or store GST rates until the required official sources are verified.
 | Trial balance balances after sale; P&L reports matching income                     | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Balance sheet, ledger, day book                                                     | `e2e/qa/reports-core.spec.ts`       | UNIT    |
 | Receivables and bill-wise open amount match posted sale                             | `e2e/qa/reports.spec.ts`            | BROWSER |
-| Cash and bank book; payables (ageing + bill-wise)                                  | `e2e/qa/reports-money.spec.ts`      | UNIT    |
+| Cash and bank book shows receipt movement                                          | `e2e/qa/reports.spec.ts`            | BROWSER |
+| Payables (ageing + bill-wise)                                                      | `e2e/qa/reports-money.spec.ts`      | UNIT    |
 | Sales register shows posted invoice; CSV export preserves invoice and exact amount | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Purchase register; stock summary; GST reports                                      | `e2e/qa/reports-registers.spec.ts`  | UNIT    |
 | Custom period survives trial-balance → ledger drill-down                          | `e2e/qa/reports.spec.ts`            | BROWSER |
