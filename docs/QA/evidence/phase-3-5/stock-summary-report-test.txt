@@ -2,12 +2,14 @@ Command (from `apps/app`):
 `D:\.shim\node.exe node_modules\@playwright\test\cli.js test --grep "sale posts COGS only for stocked items"`
 
 Result:
-1 passed (49.9s)
+1 passed (25.3s)
 
 After posting a sale of five units from a ten-unit opening balance, the signed-in browser test
 verified the Stock summary showed five units and `50.00` value as of the sale date. The result
-matches the inventory valuation and ledger reconciliation already asserted by the test.
-Screenshot: `stock-summary.png`
+matches the inventory valuation and ledger reconciliation already asserted by the test. Print
+invoked the browser print hook, hid Export, and retained the item row. The CSV included the
+item's exact `5.0000` quantity and `50.00` value.
+Screenshots: `stock-summary.png`, `stock-summary-print.png`
 
 Additional gates:
 - ESLint on `e2e/qa/items.spec.ts`: passed.

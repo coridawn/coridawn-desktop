@@ -211,6 +211,7 @@ official sources are verified.
 | Day-book print preserves balanced totals and hides Export in print media           | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Day-book CSV preserves its title and exact debit/credit totals                      | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Stock summary shows on-hand quantity and value for posted stock movement           | `e2e/qa/items.spec.ts`              | BROWSER |
+| Stock summary print preserves value and hides Export; CSV retains exact quantity/value | `e2e/qa/items.spec.ts`          | BROWSER |
 | GST reports                                                                         | `e2e/qa/reports-registers.spec.ts` | UNIT    |
 | This-month/FY/custom-empty periods; compare toggle persists in URL                  | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Account selection and accounting-view filters on the ledger report                   | `e2e/qa/reports.spec.ts`            | BROWSER |

@@ -449,8 +449,9 @@ unresolved.
 - Phase 3.4 remains in progress only because GSTIN override/reason is unresolved in CAS-001.
 - Phase 3.5 app build, app typecheck, targeted ESLint, and signed-in stock browser suite pass;
   results are saved in `evidence/phase-3-5/`. The posted-stock sale also verifies the Stock
-  summary quantity and value in-browser. Weighted-average service tests pass 5/5 against
-  `hisab_qa`. Tax-rate selection is blocked by UR-004.
+  summary quantity and value in-browser; its print view retains the row and its CSV preserves
+  the exact quantity/value. Weighted-average service tests pass 5/5 against `hisab_qa`.
+  Tax-rate selection is blocked by UR-004.
 - Phase 3.6 sale, supplier-purchase, adjustment, transfer, settlement-mode, saved-draft,
   cancellation/reversal, amendment, and sale/purchase-return browser tests pass 9/9, including
   database assertions for balanced postings, allocations, in-place draft posting, unchanged

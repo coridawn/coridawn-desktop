@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { sql } from "drizzle-orm";
 import { expect, test } from "@playwright/test";
@@ -278,6 +279,50 @@ test("sale posts COGS only for stocked items", async ({ page }) => {
       ),
       fullPage: true,
     });
+    await page.evaluate(() => {
+      window.print = () => {
+        document.documentElement.dataset.qaPrintRequested = "true";
+      };
+    });
+    await page.getByRole("button", { name: "Export" }).click();
+    await page.getByRole("menuitem", { name: "Print or save as PDF" }).click();
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-qa-print-requested",
+      "true",
+    );
+    await page.emulateMedia({ media: "print" });
+    await expect(page.getByRole("button", { name: "Export" })).toBeHidden();
+    await expect(
+      page.getByRole("heading", { name: "Stock summary", level: 1 }),
+    ).toBeVisible();
+    await expect(stockRow).toContainText("5.0000");
+    await expect(stockRow).toContainText("50.00");
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeFiveEvidenceDirectory(),
+        "stock-summary-print.png",
+      ),
+    });
+    await page.emulateMedia({ media: "screen" });
+
+    await page.getByRole("button", { name: "Export" }).click();
+    const stockDownloadPromise = page.waitForEvent("download");
+    await page.getByRole("menuitem", { name: "Download CSV" }).click();
+    const stockDownload = await stockDownloadPromise;
+    const stockCsvPath = await stockDownload.path();
+    if (!stockCsvPath) {
+      throw new Error("The stock-summary CSV download has no local path.");
+    }
+    const stockCsv = await readFile(stockCsvPath, "utf8");
+    expect(stockCsv).toContain("Stock summary");
+    const stockCsvRow = stockCsv
+      .split(/\r?\n/)
+      .find((line) => line.startsWith(`${itemName},`));
+    if (!stockCsvRow) {
+      throw new Error("The stock item row was missing from stock-summary CSV.");
+    }
+    expect(stockCsvRow).toContain("5.0000");
+    expect(stockCsvRow).toContain("50.00");
   } finally {
     await resetCompany(company.companyId);
   }
