@@ -24,7 +24,11 @@
     "gen:modules": "node scripts/gen-modules.mjs",
     "seed:demo": "tsx scripts/seed-demo.ts",
     "gate": "node scripts/gate.mjs",
-    "sample:colours": "node scripts/sample-exact.mjs"
+    "sample:colours": "node scripts/sample-exact.mjs",
+    "ui:build": "node scripts/ui-build.mjs",
+    "ui:lint": "pnpm exec tsx scripts/ui-lint.ts",
+    "ui:shots": "pnpm exec tsx scripts/ui-shots.ts",
+    "ui:diff": "node scripts/ui-diff.mjs"
   },
   "devDependencies": {
     "@indisoftpro/config": "workspace:*",

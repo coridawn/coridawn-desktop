@@ -24,8 +24,8 @@ import {
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const QA_DIR = dirname(QA_ENV_FILE);
 const COMPOSE_FILE = resolve(ROOT, "docker-compose.qa.yml");
-const PROJECT = "hisab_qa";
 const CHECKOUT_ID = qaCheckoutId();
+const PROJECT = CHECKOUT_ID === "aaa3275cdcbf" ? "hisab_qa" : `hisab_qa_${CHECKOUT_ID}`;
 const EXPECTED_QA_LABEL = "com.indisoftpro.qa.checkout";
 const command = process.argv[2];
 
@@ -37,6 +37,9 @@ function provisionQaEnv() {
       throw new Error(
         "The local QA settings do not belong to this checkout or are invalid.",
       );
+    }
+    if (!readFileSync(QA_ENV_FILE, "utf8").includes("QA_PORT=")) {
+      appendFileSync(QA_ENV_FILE, `QA_PORT=${QA_PORT}\n`, { mode: 0o600 });
     }
     if (!settings.sessionSecret) {
       appendFileSync(
@@ -50,7 +53,7 @@ function provisionQaEnv() {
 
   writeFileSync(
     QA_ENV_FILE,
-    `QA_CHECKOUT_ID=${CHECKOUT_ID}\nQA_POSTGRES_PASSWORD=${randomBytes(32).toString("hex")}\nQA_SESSION_SECRET=${randomBytes(32).toString("hex")}\n`,
+    `QA_CHECKOUT_ID=${CHECKOUT_ID}\nQA_PORT=${QA_PORT}\nQA_POSTGRES_PASSWORD=${randomBytes(32).toString("hex")}\nQA_SESSION_SECRET=${randomBytes(32).toString("hex")}\n`,
     { mode: 0o600, flag: "wx" },
   );
 }
@@ -66,6 +69,7 @@ function loadQaEnv({ create = false } = {}) {
     throw new Error("Local QA settings are missing; run pnpm qa:up first.");
   }
   process.env.QA_CHECKOUT_ID = settings.checkoutId;
+  process.env.QA_PORT = QA_PORT;
   process.env.QA_POSTGRES_PASSWORD = settings.password;
   if (!settings.sessionSecret) {
     throw new Error(
@@ -226,7 +230,7 @@ async function qaUp() {
     "DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'indisoftpro') THEN CREATE ROLE indisoftpro; END IF; END $$",
   ]);
   console.log(
-    "QA PostgreSQL is healthy at localhost:54340 (database hisab_qa).",
+    `QA PostgreSQL is healthy at localhost:${QA_PORT} (database ${QA_DATABASE}).`,
   );
 }
 

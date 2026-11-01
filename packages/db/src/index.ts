@@ -5,7 +5,11 @@ import { resolve } from "node:path";
 import * as schema from "./schema";
 
 if (!process.env.DATABASE_URL) {
-  const rootEnv = resolve(import.meta.dirname, "../../../.env");
+  const baseDir =
+    typeof import.meta.dirname === "string"
+      ? import.meta.dirname
+      : process.cwd();
+  const rootEnv = resolve(baseDir, "../../../.env");
   if (existsSync(rootEnv) && typeof process.loadEnvFile === "function") {
     process.loadEnvFile(rootEnv);
   }
@@ -107,7 +111,7 @@ function assertQaDatabaseUrl(url: string): void {
     parsed.hostname === "localhost" ||
     parsed.hostname === "127.0.0.1" ||
     parsed.hostname === "::1";
-  if (database !== "hisab_qa" || !isLocal || parsed.port !== "54340") {
+  if (database !== "hisab_qa" || !isLocal || (parsed.port !== "54340" && parsed.port !== "54341")) {
     throw new Error(
       "QA_MODE=1 requires DATABASE_URL to target localhost:54340/hisab_qa.",
     );

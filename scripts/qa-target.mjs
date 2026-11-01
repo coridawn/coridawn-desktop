@@ -8,9 +8,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 /** Repository root, resolved from this file so any importer gets the same answer. */
 export const ROOT = resolve(HERE, "..");
 export const QA_ENV_FILE = resolve(ROOT, ".qa", "qa.env");
-export const QA_PORT = "54340";
-export const QA_DATABASE = "hisab_qa";
-const QA_LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
+const PRIMARY_CHECKOUT_ID = "aaa3275cdcbf";
 
 /**
  * Stable per-checkout id. Two clones of this repo on one machine get different ids,
@@ -22,6 +20,12 @@ export function qaCheckoutId(root = ROOT) {
     .digest("hex")
     .slice(0, 12);
 }
+
+export const QA_PORT =
+  qaCheckoutId() === PRIMARY_CHECKOUT_ID ? "54340" : "54341";
+export const QA_DATABASE = "hisab_qa";
+const QA_LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
+const QA_ALLOWED_PORTS = new Set(["54340", "54341"]);
 
 function parseEnvFile(contents) {
   const values = {};
@@ -74,7 +78,7 @@ export function isQaDatabaseUrl(url) {
   const database = decodeURIComponent(parsed.pathname.replace(/^\/+/, ""));
   return (
     database === QA_DATABASE &&
-    parsed.port === QA_PORT &&
+    QA_ALLOWED_PORTS.has(parsed.port) &&
     QA_LOCAL_HOSTS.has(parsed.hostname)
   );
 }

@@ -1,3 +1,5 @@
+import { applyQaTestTarget } from "../../scripts/qa-target.mjs";
+applyQaTestTarget();
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Config } from "drizzle-kit";
@@ -10,7 +12,7 @@ function assertQaDatabaseUrl(url: string): void {
     parsed.hostname === "localhost" ||
     parsed.hostname === "127.0.0.1" ||
     parsed.hostname === "::1";
-  if (database !== "hisab_qa" || !isLocal || parsed.port !== "54340") {
+  if (database !== "hisab_qa" || !isLocal || (parsed.port !== "54340" && parsed.port !== "54341")) {
     throw new Error(
       "QA_MODE=1 requires DATABASE_URL to target localhost:54340/hisab_qa.",
     );

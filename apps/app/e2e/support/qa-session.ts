@@ -57,7 +57,7 @@ export function assertQaDatabase(): void {
   const database = new URL(process.env.DATABASE_URL);
   if (
     database.pathname.replace(/^\/+/, "") !== "hisab_qa" ||
-    database.port !== "54340" ||
+    (database.port !== "54340" && database.port !== "54341") ||
     !["localhost", "127.0.0.1", "::1"].includes(database.hostname)
   ) {
     throw new Error(
