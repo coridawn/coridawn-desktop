@@ -167,6 +167,7 @@ default or store GST rates until the required official sources are verified.
 | Adjustment unbalanced guard and balanced post; transfer same-account rejection        | `e2e/qa/transactions.spec.ts`   | BROWSER |
 | Sale return; purchase return                                                         | `e2e/qa/tx-returns.spec.ts`     | UNIT    |
 | Draft → edit → post; cancel by reversal (number unchanged, linked); amend; duplicate | `e2e/qa/tx-lifecycle.spec.ts`   | UNIT    |
+| Saved credit-sale draft edit and post in place without a duplicate voucher           | `e2e/qa/transactions.spec.ts`   | BROWSER |
 | Print view; period-locked rejection                                                  | `e2e/qa/tx-lifecycle.spec.ts`   | NOT RUN |
 | Permission matrix by role                                                            | `e2e/qa/role-matrix.spec.ts`    | NOT RUN |
 | Concurrent posting from 2 contexts = gapless                                         | `e2e/qa/tx-concurrency.spec.ts` | UNIT    |

@@ -638,3 +638,111 @@ test("Money In advance and Money Out on-account payments keep explicit bill type
     await resetCompany(company.companyId);
   }
 });
+
+test("saved credit-sale draft edits and posts in place without a second voucher", async ({
+  page,
+}) => {
+  assertQaDatabase();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const session = await signInAs(page.context(), { role: "owner" });
+  const company = await createCompany(page.context().request, {
+    legalName: `QA Voucher Draft ${randomUUID()}`,
+  });
+
+  try {
+    const partyName = `QA draft customer ${randomUUID()}`;
+    const invoiceNumber = `DRAFT-${randomUUID().slice(0, 8)}`;
+    const scope = {
+      companyId: company.companyId,
+      userId: session.userId,
+      period: { key: "custom" as const, from: "2026-04-01", to: "2027-03-31" },
+    };
+    const service = createTransactionService();
+    const party = await service.createParty(scope, {
+      name: partyName,
+      partyType: "debtor",
+    });
+
+    await page.goto(`${appBaseUrl()}/vouchers/new?flow=sale`);
+    await page.getByLabel("Who did you sell to?").click();
+    await page.getByRole("option", { name: partyName }).click();
+    await page.getByLabel("Date").fill("2026-04-10");
+    await page.getByLabel("Invoice no.").fill(invoiceNumber);
+
+    const saleLine = page.getByRole("table").getByRole("row").nth(1);
+    await saleLine.getByRole("textbox").nth(0).fill("Draft service");
+    await saleLine.getByRole("textbox").nth(1).fill("2");
+    await saleLine.getByRole("textbox").nth(2).fill("100");
+    await page.getByRole("button", { name: "Save draft" }).click();
+    await expect(page.getByText("Draft saved", { exact: true })).toBeVisible();
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeSixEvidenceDirectory(),
+        "draft-before-post.png",
+      ),
+      fullPage: true,
+    });
+
+    const savedDrafts = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{
+          id: string;
+          status: string;
+          voucher_number: string;
+          total_amount: string;
+        }>(sql`
+          SELECT id, status, voucher_number, total_amount::text
+          FROM voucher
+          WHERE company_id = ${company.companyId}::uuid
+            AND reference_no = ${invoiceNumber}
+        `),
+    );
+    expect(savedDrafts).toHaveLength(1);
+    expect(savedDrafts[0]).toMatchObject({
+      status: "draft",
+      total_amount: "200.00",
+    });
+    const draftId = savedDrafts[0]!.id;
+
+    await saleLine.getByRole("textbox").nth(2).fill("150");
+    await page.getByRole("button", { name: "Post entry" }).click();
+    await expect(page).toHaveURL(new RegExp(`/vouchers/${draftId}$`));
+
+    const posted = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{
+          id: string;
+          status: string;
+          voucher_number: string;
+          total_amount: string;
+          party_debit: string;
+        }>(sql`
+          SELECT v.id, v.status, v.voucher_number, v.total_amount::text,
+                 (SELECT COALESCE(SUM(vl.debit), 0)::text
+                  FROM voucher_line vl
+                  WHERE vl.company_id = v.company_id
+                    AND vl.voucher_id = v.id
+                    AND vl.account_id = ${party.id}::uuid) AS party_debit
+          FROM voucher v
+          WHERE v.company_id = ${company.companyId}::uuid
+            AND v.reference_no = ${invoiceNumber}
+        `),
+    );
+    expect(posted).toHaveLength(1);
+    expect(posted[0]).toMatchObject({
+      id: draftId,
+      status: "posted",
+      total_amount: "300.00",
+      party_debit: "300.00",
+    });
+    expect(posted[0]?.voucher_number).toBeTruthy();
+  } finally {
+    await resetCompany(company.companyId);
+  }
+});

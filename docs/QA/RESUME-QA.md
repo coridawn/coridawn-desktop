@@ -82,8 +82,9 @@ suite was not run because its database target was not verified as the isolated Q
 supplier-bill references, balanced sale and purchase posting, over-allocation rejection, partial
 and final Money In settlement, partial Money Out settlement, an unbalanced-adjustment guard, and
 same-account transfer rejection. Money In advance and Money Out on-account flows also verify
-their explicit bill-allocation types. Evidence is in `evidence/phase-3-6/`. Continue with the
-remaining transaction flows; unit-only or unexecuted tests are not browser evidence.
+their explicit bill-allocation types. A saved credit-sale draft can be edited and posted in
+place without creating a duplicate voucher. Evidence is in `evidence/phase-3-6/`. Continue with
+the remaining transaction flows; unit-only or unexecuted tests are not browser evidence.
 
 ### Open S0/S1
 
@@ -103,7 +104,7 @@ remaining transaction flows; unit-only or unexecuted tests are not browser evide
 - `docs/QA/evidence/phase-3-3/` — chart seed, account-master, period-lock, and per-FY numbering
   browser evidence, account-merge proof, plus financial-year settings and close/reopen coverage.
 - `docs/QA/evidence/phase-3-6/` — sale/purchase open-bill, unbalanced-adjustment, same-account
-  transfer, advance, and on-account screenshots plus the browser test result.
+  transfer, advance, on-account, and saved-draft screenshots plus the browser test result.
 
 ## Log
 
@@ -363,7 +364,7 @@ remaining transaction flows; unit-only or unexecuted tests are not browser evide
 - Phase 3.4 remains in progress only because GSTIN override/reason is unresolved in CAS-001.
 - Phase 3.5 app build, app typecheck, targeted ESLint, and signed-in stock browser suite pass;
   results are saved in `evidence/phase-3-5/`. Tax-rate selection is blocked by UR-004.
-- Phase 3.6 sale, supplier-purchase, adjustment, transfer, and settlement-mode browser tests pass
-  5/5, including database assertions for postings and bill allocations; app production build,
-  typecheck, and targeted ESLint pass. Results are saved in `evidence/phase-3-6/`. The remaining
-  transaction flows are still in progress.
+- Phase 3.6 sale, supplier-purchase, adjustment, transfer, settlement-mode, and saved-draft
+  browser tests pass 6/6, including database assertions for postings, bill allocations, and
+  in-place draft posting; app production build, typecheck, and targeted ESLint pass. Results are
+  saved in `evidence/phase-3-6/`. The remaining transaction flows are still in progress.
