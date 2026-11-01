@@ -152,7 +152,7 @@ The stock valuation service unit suite was not run because its default database 
 validated as the isolated QA database. Tax-rate selection remains blocked by UR-004: do not
 default or store GST rates until the required official sources are verified.
 
-## 3.6 Transactions (8 flows + edges)
+## 3.6 Transactions (8 browser scenarios + edges)
 
 | Feature                                                                              | Browser test                    | Status  |
 | ------------------------------------------------------------------------------------ | ------------------------------- | ------- |
@@ -169,6 +169,7 @@ default or store GST rates until the required official sources are verified.
 | Draft → edit → post; cancel by reversal (number unchanged, linked); amend; duplicate | `e2e/qa/tx-lifecycle.spec.ts`   | UNIT    |
 | Saved credit-sale draft edit and post in place without a duplicate voucher           | `e2e/qa/transactions.spec.ts`   | BROWSER |
 | Posted sale cancellation: reverse lines, retain original number, link reversal      | `e2e/qa/transactions.spec.ts`   | BROWSER |
+| Posted sale amendment: reverse original and post linked replacement in place        | `e2e/qa/transactions.spec.ts`   | BROWSER |
 | Print view; period-locked rejection                                                  | `e2e/qa/tx-lifecycle.spec.ts`   | NOT RUN |
 | Permission matrix by role                                                            | `e2e/qa/role-matrix.spec.ts`    | NOT RUN |
 | Concurrent posting from 2 contexts = gapless                                         | `e2e/qa/tx-concurrency.spec.ts` | UNIT    |

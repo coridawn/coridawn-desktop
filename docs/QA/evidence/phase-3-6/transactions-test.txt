@@ -2,7 +2,7 @@ Command:
 node node_modules/@playwright/test/cli.js test e2e/qa/transactions.spec.ts
 
 Result:
-7 passed (47.5s)
+8 passed (1.3m)
 
 The signed-in browser tests verified required customer and supplier bill references, balanced
 sale and purchase lines, over-allocation rejection, partial receipt and payment allocations,
@@ -12,12 +12,17 @@ transfer without creating a voucher. Money In advance and Money Out on-account e
 their selected bill-allocation types. A saved sale draft was edited and posted in place, with one
 voucher ID retained and the updated value posted. Sale cancellation preserved the original
 number, created a linked balanced reversal, and removed the reversed sale from open bills.
+Amending a posted sale now calls the atomic reverse-and-replace action; database assertions verify
+the original is marked amended with its number retained, the reversing journal is linked and
+balanced, the replacement is posted and linked, and the replacement remains in open bills.
 Database reads ran through the QA tenant scope.
 Screenshots: sale-open-bill.png, purchase-open-bill.png, adjustment-unbalanced.png,
 transfer-same-account.png, money-in-advance.png, money-out-on-account.png, draft-before-post.png,
-sale-cancellation-confirmation.png
+sale-cancellation-confirmation.png, sale-amendment-preview.png
 
 Additional gates:
-- App ESLint on e2e/qa/transactions.spec.ts and e2e/support/qa-session.ts: passed.
-- Next.js type generation and TypeScript no-emit check: passed.
-- Next.js production build: passed.
+- App ESLint on the changed voucher action, voucher detail client, entry form, and transaction
+  browser suite: passed.
+- Kernel ESLint on `packages/kernel/src/index.ts`: passed.
+- Next.js production build (includes TypeScript checking): passed.
+- `git diff --check`: passed; it reported line-ending warnings for unrelated existing dirty files.

@@ -85,8 +85,10 @@ same-account transfer rejection. Money In advance and Money Out on-account flows
 their explicit bill-allocation types. A saved credit-sale draft can be edited and posted in
 place without creating a duplicate voucher. Cancelling a posted sale preserves its original
 number, posts an equal reversing journal linked to the original, and removes it from open bills.
-Evidence is in `evidence/phase-3-6/`. Continue with the remaining transaction flows; unit-only
-or unexecuted tests are not browser evidence.
+Amending a posted sale now uses the atomic reverse-and-replace action; browser and database
+assertions verify the original number/status, linked reversal and replacement, and open bill.
+The transaction browser suite passes 8/8. Evidence is in `evidence/phase-3-6/`. Continue with
+the remaining transaction flows; unit-only or unexecuted tests are not browser evidence.
 
 ### Open S0/S1
 
@@ -367,8 +369,9 @@ or unexecuted tests are not browser evidence.
 - Phase 3.4 remains in progress only because GSTIN override/reason is unresolved in CAS-001.
 - Phase 3.5 app build, app typecheck, targeted ESLint, and signed-in stock browser suite pass;
   results are saved in `evidence/phase-3-5/`. Tax-rate selection is blocked by UR-004.
-- Phase 3.6 sale, supplier-purchase, adjustment, transfer, settlement-mode, saved-draft, and
-  cancellation/reversal browser tests pass 7/7, including database assertions for postings,
-  allocations, in-place draft posting, unchanged original numbering, reversal linkage, and
-  restored open bills; app production build, typecheck, and targeted ESLint pass. Results are
-  saved in `evidence/phase-3-6/`. The remaining transaction flows are still in progress.
+- Phase 3.6 sale, supplier-purchase, adjustment, transfer, settlement-mode, saved-draft,
+  cancellation/reversal, and amendment browser tests pass 8/8, including database assertions
+  for postings, allocations, in-place draft posting, unchanged original numbering, reversal
+  linkage, replacement voucher, and open bills; app production build/typecheck, targeted ESLint,
+  kernel ESLint, and diff check pass. Results are saved in `evidence/phase-3-6/`. The remaining
+  transaction flows are still in progress.

@@ -43,6 +43,7 @@ import {
   createDraftVoucherAction,
   updateDraftVoucherAction,
   postVoucherAction,
+  amendVoucherAction,
   type VoucherDetail,
   type InventoryMasters,
 } from "@/app/(shell)/vouchers/actions";
@@ -58,6 +59,7 @@ interface AccountOption {
 
 interface VoucherEntryFormProps {
   initialVoucher?: VoucherDetail;
+  amendingVoucherId?: string;
   accounts: AccountOption[];
   stockItems?: InventoryMasters["stockItems"];
   godowns?: InventoryMasters["godowns"];
@@ -132,6 +134,7 @@ function asStockLines(
 
 export function VoucherEntryForm({
   initialVoucher,
+  amendingVoucherId,
   accounts,
   stockItems = [],
   godowns = [],
@@ -293,6 +296,7 @@ export function VoucherEntryForm({
 
   // Autosave to LocalStorage
   useEffect(() => {
+    if (amendingVoucherId) return;
     const timer = setTimeout(() => {
       try {
         const payload = buildPayload();
@@ -306,7 +310,7 @@ export function VoucherEntryForm({
       }
     }, 1500);
     return () => clearTimeout(timer);
-  }, [buildPayload, voucherType]);
+  }, [amendingVoucherId, buildPayload, voucherType]);
 
   // Action: Add line
   const addLine = () => {
@@ -396,6 +400,19 @@ export function VoucherEntryForm({
     const payload = buildPayload();
 
     startTransition(async () => {
+      if (amendingVoucherId) {
+        const amendRes = await amendVoucherAction(amendingVoucherId, payload);
+        if (!amendRes.ok) {
+          setFeedback({ type: "error", msg: amendRes.error });
+          setPreviewOpen(false);
+          return;
+        }
+
+        setPreviewOpen(false);
+        router.push(`/vouchers/${amendRes.data.id}`);
+        return;
+      }
+
       let vId = draftId;
       if (!vId) {
         const createRes = await createDraftVoucherAction(payload);
@@ -488,16 +505,18 @@ export function VoucherEntryForm({
             </span>
           )}
 
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleSaveDraft}
-            disabled={isPending}
-            className="text-xs"
-          >
-            Save Draft (Ctrl+S)
-          </Button>
+          {!amendingVoucherId && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleSaveDraft}
+              disabled={isPending}
+              className="text-xs"
+            >
+              Save Draft (Ctrl+S)
+            </Button>
+          )}
 
           <Button
             type="button"

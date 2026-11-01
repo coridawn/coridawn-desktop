@@ -118,6 +118,7 @@ export function VoucherDetailClient({
         </div>
         <VoucherEntryForm
           initialVoucher={{ voucher, lines, stockLines, billAllocations }}
+          amendingVoucherId={voucher.id}
           accounts={accounts}
           stockItems={stockItems}
           godowns={godowns}

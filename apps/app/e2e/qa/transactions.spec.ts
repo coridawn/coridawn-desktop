@@ -873,3 +873,156 @@ test("cancelling a posted sale reverses its lines and links the reversal", async
     await resetCompany(company.companyId);
   }
 });
+
+test("amending a posted sale links the new posting and reverses the original", async ({
+  page,
+}) => {
+  assertQaDatabase();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const session = await signInAs(page.context(), { role: "owner" });
+  const company = await createCompany(page.context().request, {
+    legalName: `QA Voucher Amendment ${randomUUID()}`,
+  });
+
+  try {
+    const partyName = `QA amendment customer ${randomUUID()}`;
+    const invoiceNumber = `AMD-${randomUUID().slice(0, 8)}`;
+    const scope = {
+      companyId: company.companyId,
+      userId: session.userId,
+      period: { key: "custom" as const, from: "2026-04-01", to: "2027-03-31" },
+    };
+    const service = createTransactionService();
+    const party = await service.createParty(scope, {
+      name: partyName,
+      partyType: "debtor",
+    });
+
+    await page.goto(`${appBaseUrl()}/vouchers/new?flow=sale`);
+    await page.getByLabel("Who did you sell to?").click();
+    await page.getByRole("option", { name: partyName }).click();
+    await page.getByLabel("Date").fill("2026-04-10");
+    await page.getByLabel("Invoice no.").fill(invoiceNumber);
+    const saleLine = page.getByRole("table").getByRole("row").nth(1);
+    await saleLine.getByRole("textbox").nth(0).fill("Amendment test service");
+    await saleLine.getByRole("textbox").nth(1).fill("1");
+    await saleLine.getByRole("textbox").nth(2).fill("250");
+    await page.getByRole("button", { name: "Post entry" }).click();
+    await expect(page).toHaveURL(/\/vouchers\/[0-9a-f-]+$/);
+    const originalId = page.url().split("/").at(-1);
+    if (!originalId) throw new Error("The posted sale has no voucher id.");
+
+    const originalRows = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{ status: string; voucher_number: string }>(sql`
+          SELECT status, voucher_number FROM voucher
+          WHERE company_id = ${company.companyId}::uuid
+            AND id = ${originalId}::uuid
+        `),
+    );
+    expect(originalRows[0]?.status).toBe("posted");
+
+    await page.getByRole("button", { name: "Amend", exact: true }).click();
+    await expect(
+      page.getByText(`Amending Voucher ${originalRows[0]!.voucher_number}.`),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Save Draft (Ctrl+S)" }),
+    ).toHaveCount(0);
+    await page
+      .getByPlaceholder("Detailed description of the transaction...")
+      .fill("QA amended sale narration");
+    await page.getByRole("button", { name: "Preview & Post (Alt+A)" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Accounting Ledger Preview" }),
+    ).toBeVisible();
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeSixEvidenceDirectory(),
+        "sale-amendment-preview.png",
+      ),
+      fullPage: true,
+    });
+    await page.getByRole("button", { name: "Post to Books" }).click();
+    await expect
+      .poll(() => page.url())
+      .not.toBe(`${appBaseUrl()}/vouchers/${originalId}`);
+    const amendedId = page.url().split("/").at(-1);
+    if (!amendedId) throw new Error("The amended sale has no voucher id.");
+    expect(amendedId).not.toBe(originalId);
+
+    const vouchers = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{
+          id: string;
+          status: string;
+          voucher_type: string;
+          voucher_number: string;
+          reference_id: string | null;
+          total_amount: string;
+          narration: string | null;
+          debit_total: string;
+          credit_total: string;
+        }>(sql`
+          SELECT v.id, v.status, v.voucher_type, v.voucher_number, v.reference_id,
+                 v.total_amount::text, v.narration,
+                 (SELECT COALESCE(SUM(vl.debit), 0)::text
+                  FROM voucher_line vl
+                  WHERE vl.company_id = v.company_id AND vl.voucher_id = v.id) AS debit_total,
+                 (SELECT COALESCE(SUM(vl.credit), 0)::text
+                  FROM voucher_line vl
+                  WHERE vl.company_id = v.company_id AND vl.voucher_id = v.id) AS credit_total
+          FROM voucher v
+          WHERE v.company_id = ${company.companyId}::uuid
+            AND (v.id = ${originalId}::uuid OR v.reference_id = ${originalId}::uuid)
+        `),
+    );
+    expect(vouchers).toHaveLength(3);
+    const original = vouchers.find((voucher) => voucher.id === originalId);
+    const reversal = vouchers.find(
+      (voucher) =>
+        voucher.voucher_type === "journal" &&
+        voucher.reference_id === originalId,
+    );
+    const amended = vouchers.find((voucher) => voucher.id === amendedId);
+    expect(original).toMatchObject({
+      status: "amended",
+      voucher_type: "sales",
+      voucher_number: originalRows[0]!.voucher_number,
+      total_amount: "250.00",
+    });
+    expect(reversal).toMatchObject({
+      status: "posted",
+      voucher_type: "journal",
+      reference_id: originalId,
+      debit_total: "250.00",
+      credit_total: "250.00",
+    });
+    expect(amended).toMatchObject({
+      status: "posted",
+      voucher_type: "sales",
+      reference_id: originalId,
+      total_amount: "250.00",
+      narration: "QA amended sale narration",
+      debit_total: "250.00",
+      credit_total: "250.00",
+    });
+    await expect(service.listOpenBills(scope, party.id)).resolves.toEqual([
+      expect.objectContaining({
+        voucherId: amendedId,
+        billName: invoiceNumber,
+        billed: "250.00",
+        settled: "0.00",
+        outstanding: "250.00",
+      }),
+    ]);
+  } finally {
+    await resetCompany(company.companyId);
+  }
+});
