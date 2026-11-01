@@ -406,7 +406,12 @@ export function VoucherEntryForm({
         }
         vId = createRes.data.voucher.id;
       } else {
-        await updateDraftVoucherAction(vId, payload);
+        const updateRes = await updateDraftVoucherAction(vId, payload);
+        if (!updateRes.ok) {
+          setFeedback({ type: "error", msg: updateRes.error });
+          setPreviewOpen(false);
+          return;
+        }
       }
 
       const postRes = await postVoucherAction(vId!);

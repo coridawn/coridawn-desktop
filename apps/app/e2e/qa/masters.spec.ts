@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { sql } from "drizzle-orm";
 import { expect, test } from "@playwright/test";
 import { createDraftVoucher } from "@indisoftpro/kernel";
-import { createSql, withTenantTx } from "@indisoftpro/db";
+import { createSql, schema, withTenantTx } from "@indisoftpro/db";
 import {
   appBaseUrl,
   assertQaDatabase,
@@ -201,6 +201,113 @@ test("account groups and account create, edit, delete rules", async ({ page }) =
       accounts: "1",
       voucher_lines: "1",
       audit_rows: "4",
+    });
+  } finally {
+    await resetCompany(company.companyId);
+  }
+});
+
+test("period locks block draft edits and posting", async ({ page }) => {
+  assertQaDatabase();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const session = await signInAs(page.context(), { role: "owner" });
+  const company = await createCompany(page.context().request, {
+    legalName: `QA Period Lock ${randomUUID()}`,
+  });
+
+  try {
+    const accounts = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{ id: string }>(sql`
+          SELECT id FROM account
+          WHERE company_id = ${company.companyId}::uuid AND is_system
+          ORDER BY name
+          LIMIT 2
+        `),
+    );
+    const debitAccount = accounts[0];
+    const creditAccount = accounts[1];
+    if (!debitAccount || !creditAccount) {
+      throw new Error("The fresh company does not have two system accounts.");
+    }
+
+    const draft = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        createDraftVoucher(tx, {
+          companyId: company.companyId,
+          userId: session.userId,
+          voucherType: "journal",
+          date: "2026-05-01",
+          narration: "QA period lock",
+          lines: [
+            { accountId: debitAccount.id, debit: "1.00", credit: "0.00" },
+            { accountId: creditAccount.id, debit: "0.00", credit: "1.00" },
+          ],
+        }),
+    );
+    await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.insert(schema.periodLock).values({
+          companyId: company.companyId,
+          lockedUptoDate: "2026-04-30",
+        }),
+    );
+
+    await page.goto(`${appBaseUrl()}/vouchers/${draft.voucher.id}`);
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByText("Editing Draft Voucher")).toBeVisible();
+    const dateInput = page.locator('input[type="date"]').first();
+    await dateInput.fill("2026-04-15");
+    await expect(dateInput).toHaveValue("2026-04-15");
+    await page.getByRole("button", { name: "Save Draft (Ctrl+S)" }).click();
+    const lockMessage =
+      "Transaction date 2026-04-15 falls within locked period up to 2026-04-30";
+    await expect(page.getByText(lockMessage, { exact: true })).toBeVisible();
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeThreeEvidenceDirectory(),
+        "period-lock-edit-blocked.png",
+      ),
+      fullPage: true,
+    });
+
+    await page.getByRole("button", { name: "Preview & Post (Alt+A)" }).click();
+    await page.getByRole("button", { name: "Post to Books" }).click();
+    await expect(page.getByText(lockMessage, { exact: true })).toBeVisible();
+
+    const finalState = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{
+          status: string;
+          voucher_number: string;
+          voucher_date: string;
+          current_value: number;
+        }>(sql`
+          SELECT v.status, v.voucher_number, v.date AS voucher_date, ns.current_value
+          FROM voucher v
+          JOIN numbering_sequence ns
+            ON ns.company_id = v.company_id AND ns.voucher_type = v.voucher_type
+          WHERE v.company_id = ${company.companyId}::uuid
+            AND v.id = ${draft.voucher.id}::uuid
+        `),
+    );
+    expect(finalState[0]).toMatchObject({
+      status: "draft",
+      voucher_number: "DRAFT",
+      voucher_date: "2026-05-01",
+      current_value: 0,
     });
   } finally {
     await resetCompany(company.companyId);

@@ -72,7 +72,8 @@ actions.
 | Opening balances never auto-plugged; difference banner; suspense | `e2e/qa/masters.spec.ts` | NOT RUN |
 | Voucher types, compound unit, initial numbering rows and FY seed | `e2e/qa/masters.spec.ts` | BROWSER |
 | Numbering series bound/restarted per financial year             | `e2e/qa/masters.spec.ts` | NOT RUN |
-| Fiscal years; period lock blocks post and edit                   | `e2e/qa/masters.spec.ts` | NOT RUN |
+| Fiscal-year management workflow                                  | `e2e/qa/masters.spec.ts` | NOT RUN |
+| Period lock blocks draft edits and posting                       | `e2e/qa/masters.spec.ts` | BROWSER |
 
 The Phase 3.3 browser test proves the fresh-company seed has 28 predefined groups, the two
 Tally predefined ledgers (Cash and Profit & Loss A/c), and 12 system accounts, then creates,
@@ -80,8 +81,10 @@ edits and deletes an unused account. It also checks eight voucher types and numb
 eight units including the `Dozen` compound unit, one fiscal year, and no initial period lock.
 A kernel-created draft entry references a second account;
 deletion is denied, the account and entry line remain, and the four successful account writes
-have audit rows. Evidence is in
-`evidence/phase-3-3/masters-test.txt`. Other Phase 3.3 rows remain incomplete.
+have audit rows. A second browser test proves a locked-date edit cannot post the stale
+previously saved draft or consume a voucher number. Evidence is in
+`evidence/phase-3-3/masters-test.txt` and `evidence/phase-3-3/period-lock-edit-blocked.png`.
+Other Phase 3.3 rows remain incomplete.
 Per-financial-year numbering is NOT RUN: `numbering_sequence` has no fiscal-year key; see
 BUG-030.
 

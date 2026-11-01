@@ -32,18 +32,18 @@ paired, selected the open company, uploaded its profile and XML data, and reache
 staged artifacts were removed by the test; no company or accounting entries were committed.
 Evidence and results are in [`phase-3-2/`](./evidence/phase-3-2/). BLK-020 is resolved.
 
-**PHASE 3.3 IN PROGRESS — Masters.** The first production-browser flow verifies the sourced
+**PHASE 3.3 IN PROGRESS — Masters.** Production-browser flows verify the sourced
 28-group/12-system-account fresh-company chart, the two Tally predefined ledgers, account
 create/edit/delete, audit rows, and deletion denial for an account referenced by a
-kernel-created entry. The prompt's former 29-group count conflicted with CAS-003 and was
-corrected to TallyPrime's documented 28 groups.
-See [`masters-test.txt`](./evidence/phase-3-3/masters-test.txt) and BUG-029.
+kernel-created entry. A locked-date edit is blocked from posting the previously saved draft.
+The prompt's former 29-group count conflicted with CAS-003 and was corrected to TallyPrime's
+documented 28 groups. See [`masters-test.txt`](./evidence/phase-3-3/masters-test.txt),
+BUG-029, and BUG-031.
 
 **NEXT: continue Phase 3.3.** Remaining coverage includes account merge/balance preservation,
-opening-balance difference handling, numbering by financial year, voucher types, compound
-units, fiscal years, and period locks. Do not mark the phase complete until those behaviors and
-their database assertions are covered. Per-year numbering is a confirmed schema gap tracked
-as BUG-030.
+opening-balance difference handling, numbering by financial year, and user-facing fiscal-year
+management. Do not mark the phase complete until those behaviors and their database assertions
+are covered. Per-year numbering is a confirmed schema gap tracked as BUG-030.
 
 ### Open S0/S1
 
@@ -60,7 +60,7 @@ as BUG-030.
 - `docs/QA/evidence/phase-1/` — owner dashboard screenshot and Phase 1 verification summary.
 - `docs/QA/evidence/baseline/` — 70 route screenshots, crawl JSON, and full Phase 2 gate output.
 - `docs/QA/evidence/phase-3-1/` — auth/session tests and cross-tenant access screenshots.
-- `docs/QA/evidence/phase-3-3/` — chart seed and account-master browser evidence.
+- `docs/QA/evidence/phase-3-3/` — chart seed, account-master, and period-lock browser evidence.
 
 ## Log
 
@@ -225,3 +225,16 @@ as BUG-030.
   now delegates to the canonical DB seed and verifies 28 groups / 12 system accounts.
   Account create, edit, unused delete, used-delete denial, and audit evidence pass. Merge,
   opening balances, numbering, units, financial years, and period locks remain open.
+
+### PHASE 3.3 — period-lock edit/post regression
+
+- Added production-browser coverage for changing a saved, unlocked draft to a locked date.
+  Saving the change is rejected, and Preview & Post must not post the previous saved date.
+- The test exposed BUG-031: the editor ignored a failed draft update and could post stale
+  accounting data. The editor now surfaces the update error and stops before posting.
+- The database assertion confirms the original date and draft status remain unchanged and no
+  voucher number is consumed. Evidence: `period-lock-edit-blocked.png`.
+- The full Phase 3.3 masters browser file passes 2/2; targeted ESLint, app typecheck, and
+  production build pass. `pnpm qa:doctor` confirms the isolated QA database, migrations, RLS,
+  Chromium, and ports are healthy. BUG-030 (per-financial-year numbering) and the other
+  remaining masters flows are still open.
