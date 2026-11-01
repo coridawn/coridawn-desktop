@@ -55,9 +55,10 @@ export function assertQaDatabase(): void {
     throw new Error("QA database access requires QA_MODE=1 and DATABASE_URL.");
   }
   const database = new URL(process.env.DATABASE_URL);
+  const qaPort = process.env.QA_PORT ?? "54340";
   if (
     database.pathname.replace(/^\/+/, "") !== "hisab_qa" ||
-    database.port !== "54340" ||
+    database.port !== qaPort ||
     !["localhost", "127.0.0.1", "::1"].includes(database.hostname)
   ) {
     throw new Error(

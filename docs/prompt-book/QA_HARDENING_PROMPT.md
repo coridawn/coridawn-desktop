@@ -57,10 +57,10 @@ START (do these in order, report each in one line)
 5. Task list: create one task per phase below and keep it updated.
 
 PHASE 0: ENVIRONMENT YOU CAN TRUST (Docker, DB, ports)
-- Use a dedicated compose project name `hisab_qa` (docker compose -p hisab_qa), its own network, its own volume, Postgres 17 on a free port (default 54340; check for a clash), database `hisab_qa`. Never reuse or stop a container started by another checkout. Never use the dev database for tests.
+- Use a dedicated compose project name `hisab_qa` (docker compose -p hisab_qa), its own network, its own volume, Postgres 17 on a free worktree-specific port (legacy default 54340; newly provisioned worktrees choose a free port in 54400-54999; `QA_PORT` in `.qa/qa.env` can override), database `hisab_qa`. Never reuse or stop a container started by another checkout. Never use the dev database for tests.
 - Add scripts: `pnpm qa:up` (start and wait for healthy), `pnpm qa:reset` (drop and recreate ONLY the hisab_qa database inside its own container, migrate drizzle journal and lane SQL, seed global reference data), `pnpm qa:down`. Confirm DATABASE_URL guards refuse any database not named hisab_qa when QA_MODE=1.
 - If Docker's engine is wedged: restart Docker Desktop once, wait, retry. Volumes are non-destructive. Record it in docs/incidents/.
-- Write `pnpm qa:doctor`: checks Node, pnpm, Docker, ports 3000/3001/3200/3231/54340, DB connectivity, Chromium, migrations applied, row-level-security enabled on every company table. Run it and save output.
+- Write `pnpm qa:doctor`: checks Node, pnpm, Docker, ports 3000/3001/3200/3231/3300/3301 and this worktree's configured QA port, DB connectivity, Chromium, migrations applied, row-level-security enabled on every company table. Run it and save output.
 - Ports: the app under test runs as a production build (`next build` then `next start`) on 3300 (app) and 3301 (accounts) so it never collides with a dev server.
 Gate: `pnpm qa:reset && pnpm qa:doctor` green twice in a row.
 

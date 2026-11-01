@@ -9,7 +9,7 @@ services:
       POSTGRES_PASSWORD: ${QA_POSTGRES_PASSWORD:?Run pnpm qa:up to provision local QA settings}
       POSTGRES_DB: hisab_qa
     ports:
-      - "127.0.0.1:54340:5432"
+      - "127.0.0.1:${QA_PORT:-54340}:5432"
     volumes:
       - qa-postgres-data:/var/lib/postgresql/data
     networks:

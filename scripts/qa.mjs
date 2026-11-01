@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
@@ -15,7 +15,6 @@ import net from "node:net";
 import {
   QA_DATABASE,
   QA_ENV_FILE,
-  QA_PORT,
   assertQaDatabaseUrl,
   qaCheckoutId,
   readQaSettings,
@@ -27,9 +26,27 @@ const COMPOSE_FILE = resolve(ROOT, "docker-compose.qa.yml");
 const PROJECT = "hisab_qa";
 const CHECKOUT_ID = qaCheckoutId();
 const EXPECTED_QA_LABEL = "com.indisoftpro.qa.checkout";
+const WORKTREE_PORT_START = 54400;
+const WORKTREE_PORT_END = 54999;
 const command = process.argv[2];
 
-function provisionQaEnv() {
+async function findWorktreePort() {
+  const count = WORKTREE_PORT_END - WORKTREE_PORT_START + 1;
+  const offset =
+    Number.parseInt(
+      createHash("sha256").update(CHECKOUT_ID).digest("hex").slice(0, 8),
+      16,
+    ) % count;
+  for (let index = 0; index < count; index += 1) {
+    const port = WORKTREE_PORT_START + ((offset + index) % count);
+    if (await probePort(port)) return String(port);
+  }
+  throw new Error(
+    `No free QA port is available in ${WORKTREE_PORT_START}-${WORKTREE_PORT_END}. Set QA_PORT in .qa/qa.env to an unused local port.`,
+  );
+}
+
+async function provisionQaEnv() {
   mkdirSync(QA_DIR, { recursive: true });
   if (existsSync(QA_ENV_FILE)) {
     const settings = readQaSettings();
@@ -37,6 +54,13 @@ function provisionQaEnv() {
       throw new Error(
         "The local QA settings do not belong to this checkout or are invalid.",
       );
+    }
+    if (!/^QA_PORT=/m.test(readFileSync(QA_ENV_FILE, "utf8"))) {
+      process.env.QA_PORT = settings.port;
+      const currentContainer = ownedContainerId();
+      const port = currentContainer ? settings.port : await findWorktreePort();
+      appendFileSync(QA_ENV_FILE, `QA_PORT=${port}\n`, { mode: 0o600 });
+      process.env.QA_PORT = port;
     }
     if (!settings.sessionSecret) {
       appendFileSync(
@@ -48,9 +72,10 @@ function provisionQaEnv() {
     return;
   }
 
+  const port = await findWorktreePort();
   writeFileSync(
     QA_ENV_FILE,
-    `QA_CHECKOUT_ID=${CHECKOUT_ID}\nQA_POSTGRES_PASSWORD=${randomBytes(32).toString("hex")}\nQA_SESSION_SECRET=${randomBytes(32).toString("hex")}\n`,
+    `QA_CHECKOUT_ID=${CHECKOUT_ID}\nQA_PORT=${port}\nQA_POSTGRES_PASSWORD=${randomBytes(32).toString("hex")}\nQA_SESSION_SECRET=${randomBytes(32).toString("hex")}\n`,
     { mode: 0o600, flag: "wx" },
   );
 }
@@ -59,13 +84,14 @@ function provisionQaEnv() {
  * Loads the gitignored local QA settings into this process and switches on QA_MODE, so
  * every guard in packages/db and scripts/env.mjs applies from here on.
  */
-function loadQaEnv({ create = false } = {}) {
-  if (create) provisionQaEnv();
+async function loadQaEnv({ create = false } = {}) {
+  if (create) await provisionQaEnv();
   const settings = readQaSettings();
   if (!settings) {
     throw new Error("Local QA settings are missing; run pnpm qa:up first.");
   }
   process.env.QA_CHECKOUT_ID = settings.checkoutId;
+  process.env.QA_PORT = settings.port;
   process.env.QA_POSTGRES_PASSWORD = settings.password;
   if (!settings.sessionSecret) {
     throw new Error(
@@ -202,8 +228,13 @@ function assertOwnedStorage() {
 }
 
 async function qaUp() {
-  loadQaEnv({ create: true });
-  ownedContainerId();
+  const settings = await loadQaEnv({ create: true });
+  const existingContainer = ownedContainerId();
+  if (!existingContainer && !(await probePort(Number(settings.port)))) {
+    throw new Error(
+      `QA port ${settings.port} is already in use. Set QA_PORT in .qa/qa.env to an unused local port, then run pnpm qa:up again.`,
+    );
+  }
   assertOwnedStorage();
   compose(["up", "--detach", "--wait", "postgres"]);
   if (!ownedContainerId()) {
@@ -226,14 +257,14 @@ async function qaUp() {
     "DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'indisoftpro') THEN CREATE ROLE indisoftpro; END IF; END $$",
   ]);
   console.log(
-    "QA PostgreSQL is healthy at localhost:54340 (database hisab_qa).",
+    `QA PostgreSQL is healthy at localhost:${settings.port} (database hisab_qa).`,
   );
 }
 
 /**
  * Drops and recreates ONLY this checkout's `hisab_qa` database, inside the container this
  * checkout owns. Safety is proven, not assumed: `loadQaEnv` refuses foreign settings,
- * `assertQaDatabaseUrl` refuses any target that is not localhost:54340/hisab_qa, and both
+ * `assertQaDatabaseUrl` refuses any target outside this checkout's configured QA port, and both
  * `ownedContainerId` and `assertOwnedStorage` (through `qaUp`) refuse a container, volume or
  * network labelled to another checkout. The psql commands run inside that container and name
  * the database literally, so no other database can be reached from here.
@@ -244,7 +275,7 @@ async function qaReset() {
       "Database reset is destructive and was not authorized. Set QA_ALLOW_DATABASE_RESET=1 only after confirming the isolated hisab_qa database may be dropped and recreated.",
     );
   }
-  loadQaEnv();
+  await loadQaEnv();
   assertQaDatabaseUrl(process.env.DATABASE_URL);
   await qaUp();
   console.log(
@@ -278,7 +309,7 @@ async function qaReset() {
     "-c",
     "CREATE DATABASE hisab_qa OWNER hisab_qa",
   ]);
-  loadQaEnv();
+  await loadQaEnv();
   run("pnpm", ["--filter", "@indisoftpro/db", "db:migrate"]);
   run(process.execPath, ["packages/db/scripts/migrate-lanes.mjs"]);
   run("pnpm", ["exec", "tsx", "scripts/qa-seed.ts"]);
@@ -286,7 +317,7 @@ async function qaReset() {
 }
 
 async function qaDown() {
-  loadQaEnv();
+  await loadQaEnv();
   const id = ownedContainerId();
   if (!id) {
     console.log("No QA PostgreSQL container exists for this checkout.");
@@ -332,7 +363,7 @@ async function probeHttp(port) {
 }
 
 async function qaDoctor() {
-  loadQaEnv();
+  const settings = await loadQaEnv();
   assertQaDatabaseUrl(process.env.DATABASE_URL);
   const output = [];
   const report = (name, passed, detail = "") => {
@@ -382,10 +413,18 @@ async function qaDoctor() {
   record("Owned QA container", Boolean(containerId));
   assertOwnedStorage();
 
-  for (const port of [3000, 3001, 3200, 3231, 3300, 3301, Number(QA_PORT)]) {
+  for (const port of [
+    3000,
+    3001,
+    3200,
+    3231,
+    3300,
+    3301,
+    Number(settings.port),
+  ]) {
     try {
       const free = await probePort(port);
-      if (port === Number(QA_PORT)) {
+      if (port === Number(settings.port)) {
         record(
           `Port ${port}`,
           !free,

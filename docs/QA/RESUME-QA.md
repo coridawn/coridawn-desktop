@@ -10,8 +10,10 @@ Authority for what exists: `docs/REALITY.md`. Authority for the target UI:
 
 ## Next
 
-**PHASE 0 COMPLETE.** Only the authorized checkout-owned `hisab_qa` database on port 54340 may
-be reset; no other destructive operations are authorized.
+**PHASE 0 COMPLETE.** The current checkout-owned `hisab_qa` database remains on port 54340 and
+may be reset only with the recorded authorization; no other destructive operations are
+authorized. Newly provisioned worktrees use a free checkout-specific QA port persisted in
+`.qa/qa.env` (`QA_PORT` can be set there explicitly).
 
 **PHASE 1 COMPLETE — test-only sign-in harness.**
 

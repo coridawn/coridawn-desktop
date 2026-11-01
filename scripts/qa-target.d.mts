@@ -1,12 +1,13 @@
 export const ROOT: string;
 export const QA_ENV_FILE: string;
-export const QA_PORT: string;
+export const DEFAULT_QA_PORT: string;
 export const QA_DATABASE: string;
 
 export interface QaSettings {
   checkoutId: string;
   password: string;
   sessionSecret: string | null;
+  port: string;
   databaseUrl: string;
 }
 

@@ -6,13 +6,14 @@ function assertQaDatabaseUrl(url: string): void {
   if (process.env.QA_MODE !== "1") return;
   const parsed = new URL(url);
   const database = decodeURIComponent(parsed.pathname.replace(/^\/+/, ""));
+  const qaPort = process.env.QA_PORT ?? "54340";
   const isLocal =
     parsed.hostname === "localhost" ||
     parsed.hostname === "127.0.0.1" ||
     parsed.hostname === "::1";
-  if (database !== "hisab_qa" || !isLocal || parsed.port !== "54340") {
+  if (database !== "hisab_qa" || !isLocal || parsed.port !== qaPort) {
     throw new Error(
-      "QA_MODE=1 requires DATABASE_URL to target localhost:54340/hisab_qa.",
+      `QA_MODE=1 requires DATABASE_URL to target localhost:${qaPort}/hisab_qa.`,
     );
   }
 }
