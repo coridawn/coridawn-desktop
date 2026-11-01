@@ -200,6 +200,13 @@ test("sales register and CSV export preserve posted invoice values", async ({
     await expect(page).toHaveURL(
       /\/reports\/ledger\?period=custom&from=2026-04-01&to=2027-03-31&account=/,
     );
+    await page.getByRole("combobox", { name: "Account" }).click();
+    await page.getByRole("option", { name: partyName }).click();
+    await expect(page).toHaveURL(/account=[0-9a-f-]+/);
+    await expect(page.getByRole("columnheader", { name: "Debit" })).toBeVisible();
+    await page.getByRole("switch", { name: "Accounting view" }).click();
+    await expect(page).toHaveURL(/view=simple/);
+    await expect(page.getByRole("columnheader", { name: "Amount" })).toBeVisible();
     await expect(page.getByRole("table").last()).toContainText("250.00");
     await page.screenshot({
       path: resolve(

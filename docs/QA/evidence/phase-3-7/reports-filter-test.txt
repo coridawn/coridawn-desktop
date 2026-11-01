@@ -1,0 +1,14 @@
+Command (from `apps/app`):
+`D:\.shim\node.exe node_modules\@playwright\test\cli.js test --grep "sales register"`
+
+Result:
+1 passed (1.7m)
+
+The report browser test selected the posted customer ledger in the Account filter and verified
+the Accounting view toggle switches to the simple Amount view. The ledger still displayed the
+posted invoice amount.
+
+Additional gates:
+- ESLint on `e2e/qa/reports.spec.ts`: passed.
+- App TypeScript no-emit check: passed.
+- `git diff --check`: passed.

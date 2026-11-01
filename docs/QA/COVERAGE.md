@@ -196,7 +196,8 @@ official sources are verified.
 | Stock summary shows on-hand quantity and value for posted stock movement           | `e2e/qa/items.spec.ts`              | BROWSER |
 | GST reports                                                                         | `e2e/qa/reports-registers.spec.ts` | UNIT    |
 | This-month/FY/custom-empty periods; compare toggle persists in URL                  | `e2e/qa/reports.spec.ts`            | BROWSER |
-| Quarter selection and report filters                                                 | `e2e/qa/reports-core.spec.ts`       | NOT RUN |
+| Account selection and accounting-view filters on the ledger report                   | `e2e/qa/reports.spec.ts`            | BROWSER |
+| Quarter selection                                                                      | `e2e/qa/reports-core.spec.ts`       | NOT RUN |
 | Sales register CSV row fields parsed and match party, reference, exact amount       | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Print view; 500-row cap message                                                    | `e2e/qa/reports-core.spec.ts`       | NOT RUN |
 | TB sums to zero; A = L + C + P; P&L profit = BS profit                             | `e2e/qa/reports-crosscheck.spec.ts` | UNIT    |
