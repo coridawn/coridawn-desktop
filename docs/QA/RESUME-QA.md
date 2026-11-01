@@ -117,10 +117,9 @@ Export; Trial balance print retains the total row and hides Export; P&L print al
 income totals while hiding Export. The P&L CSV preserves its report title and exact
 `Total Income,250.00` row. The 500-row Sales register cap was exercised with 501 kernel-posted
 invoices; the browser confirms the first-500 notice and cleans up the fixture company. Remaining
-report-family print/export checks still need browser coverage. Day-book print preserves balanced
-totals while hiding Export, and its CSV includes the report title and exact debit/credit totals.
-Balance-sheet print preserves assets and liabilities/capital while hiding Export, and its CSV
-preserves the report title plus both exact 250.00 totals.
+report-family checks in the 3.14 export/PDF matrix are still outstanding. Current standard-report
+print checks preserve report content while hiding Export. Day-book CSV includes the report title
+and exact debit/credit totals. Balance-sheet CSV preserves both exact 250.00 totals.
 Cash-and-bank print preserves the receipt while hiding Export; its CSV retains the receipt party
 and exact 50.00 inflow; details are in
 [`reports-cash-bank-print-csv-test.txt`](./evidence/phase-3-7/reports-cash-bank-print-csv-test.txt).
