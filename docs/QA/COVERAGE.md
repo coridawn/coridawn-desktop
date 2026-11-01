@@ -213,7 +213,7 @@ official sources are verified.
 | -------------------------------------------------------------------------------------------------------------------- | ---------------------------- | --------------------------------------- |
 | Official sources fetched and cited (rates, INV-1 schema, AATO threshold, e-way rules, 16-char numbering, HSN digits) | `docs/ca-signoff.md`         | BLOCKED BLK-010 until fetched           |
 | Unverified GST placeholders disclosed and not selected by default                                                    | `e2e/qa/gst-rates.spec.ts`   | BROWSER                                 |
-| Owner-added rate presets and accountant-review messaging                                                             | `e2e/qa/gst-rates.spec.ts`   | NOT RUN                                 |
+| Owner-added rate presets and accountant-review messaging                                                             | `e2e/qa/gst-rates.spec.ts`   | BROWSER                                 |
 | 6+ golden invoices with exact decimals                                                                               | `e2e/qa/gst-golden.spec.ts`  | UNIT                                    |
 | GSTIN vectors                                                                                                        | `e2e/qa/gst-golden.spec.ts`  | UNIT                                    |
 | E-invoice JSON validates against the official schema (JSON-schema validator)                                         | `e2e/qa/e-invoice.spec.ts`   | BLOCKED BLK-001 (live) / schema pending |

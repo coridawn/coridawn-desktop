@@ -127,8 +127,13 @@ checks confirm success clears the error and retains the mock QR disclosure. The 
 path itself and MOCK display on every IRN/QR surface are not verified. A posted sale for a
 company missing its seller GSTIN receives a clear validation message when generation is
 attempted, and the tenant-scoped database check confirms no e-invoice record was created.
-BLK-010 still blocks statutory rate/threshold/schema claims, and BLK-001 still blocks live IRP
-calls; keep both explicitly unresolved.
+An owner-added arbitrary QA-only rate is saved unverified with no source URL; the browser verifies
+the accountant-review notice, status badge, verification switch, tenant-scoped values, and
+continued “No tax” default with the rate visibly marked unverified in the picker. Evidence is in
+`evidence/phase-3-8/gst-owner-added-rate-test.txt` and
+`evidence/phase-3-8/owner-added-unverified-rate.png`. BLK-010 still blocks statutory
+rate/threshold/schema claims, and BLK-001 still blocks live IRP calls; keep both explicitly
+unresolved.
 
 ### Open S0/S1
 
@@ -158,7 +163,7 @@ calls; keep both explicitly unresolved.
   both registers and Trial balance.
 - `docs/QA/evidence/phase-3-8/` — unverified GST-rate/no-default and mock e-invoice lifecycle
   browser screenshots and results, including the failed-record retry and missing-GSTIN
-  validation checks.
+  validation checks, plus owner-added unverified rate/review messaging evidence.
 
 ## Log
 
@@ -448,3 +453,7 @@ calls; keep both explicitly unresolved.
 - Mock e-invoice browser test passes 1/1. It generated and then cancelled a mock record, verified
   the reason and provider state in the isolated QA database, and checked MOCK badges on voucher
   detail and the queue. No NIC request was made; retry after provider failure remains untested.
+- Owner-added GST-rate browser coverage passes 1/1. An arbitrary QA-only rate is stored with
+  `verified=false`, `dev_placeholder=false`, and no source URL; the review notice and unverified
+  controls are visible, and the rate does not change the voucher’s “No tax” default. App/e2e
+  typecheck, targeted ESLint, and diff check pass. Evidence is in `evidence/phase-3-8/`.
