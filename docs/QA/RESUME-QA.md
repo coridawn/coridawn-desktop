@@ -104,7 +104,7 @@ and exact open amount; after a partial receipt, cash-and-bank shows the receipt 
 to remaining report-family checks and period/filter behavior; a separate period check confirms
 the custom empty state, switching to This month, and persistence of the compare toggle in the URL.
 Quarter/FY selection, other filters, print, row-cap, and parsed export parity still need browser
-coverage for report families beyond the Sales register.
+coverage for report families beyond the tested Sales/Purchase registers.
 
 **PHASE 3.8 IN PROGRESS — GST and statutory documents.** A signed-in browser test confirms a
 fresh company sees seeded GST rates as unverified placeholders, the page warns that nothing is
@@ -136,8 +136,8 @@ claims, and BLK-001 still blocks live IRP calls; keep both explicitly unresolved
   transfer, advance, on-account, saved-draft, cancellation, amendment, and return screenshots
   plus voucher print-view screenshot and browser test results.
 - `docs/QA/evidence/phase-3-7/` — sales register, receivables, cash-bank, trial-balance, and
-  ledger drill-down and empty-period browser screenshots plus value-checked CSV and period-test
-  results.
+  purchase register, ledger drill-down, and empty-period browser screenshots plus value-checked
+  CSV and report-test results.
 - `docs/QA/evidence/phase-3-8/` — unverified GST-rate/no-default and mock e-invoice lifecycle
   browser screenshots and results.
 
@@ -416,6 +416,9 @@ claims, and BLK-001 still blocks live IRP calls; keep both explicitly unresolved
   report coverage remains in progress. A follow-up browser assertion verifies the empty custom
   period, This month selection, and compare-toggle URL state; quarter/FY selection and other
   report controls remain unverified.
+- The signed-in report test also posts a supplier bill and verifies the Purchase register shows
+  its supplier and exact amount. It passes 1/1; app/e2e typecheck, targeted ESLint, and diff check
+  pass. Evidence is in `evidence/phase-3-7/`; stock/GST report browser coverage remains open.
 - Phase 3.8 rate-placeholder browser test passes 1/1; DB assertions confirm every seeded rate is
   still unverified and a voucher line defaults to No tax. No rate was changed or used. App/e2e
   typecheck, targeted ESLint, and diff check pass. Evidence is in `evidence/phase-3-8/`; statutory

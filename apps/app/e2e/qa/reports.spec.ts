@@ -238,6 +238,38 @@ test("sales register and CSV export preserve posted invoice values", async ({
       .getByRole("switch", { name: "Compare to previous period" })
       .click();
     await expect(page).toHaveURL(/period=this_month&compare=1/);
+
+    const supplierName = `QA report supplier ${randomUUID()}`;
+    const billNumber = `PUR-${randomUUID().slice(0, 8)}`;
+    await service.createParty(scope, {
+      name: supplierName,
+      partyType: "creditor",
+    });
+    await page.goto(`${appBaseUrl()}/vouchers/new?flow=purchase`);
+    await page.getByLabel("Who did you buy from?").click();
+    await page.getByRole("option", { name: supplierName }).click();
+    await page.getByLabel("Date").fill("2026-04-12");
+    await page.getByLabel("Supplier bill no.").fill(billNumber);
+    const purchaseLine = page.getByRole("table").getByRole("row").nth(1);
+    await purchaseLine.getByRole("textbox").nth(0).fill("QA report supplies");
+    await purchaseLine.getByRole("textbox").nth(1).fill("1");
+    await purchaseLine.getByRole("textbox").nth(2).fill("80");
+    await page.getByRole("button", { name: "Post entry" }).click();
+    await expect(page).toHaveURL(/\/vouchers\/[0-9a-f-]+$/);
+
+    await page.goto(
+      `${appBaseUrl()}/reports/purchase-register?period=custom&from=2026-04-01&to=2027-03-31`,
+    );
+    const purchaseRow = page.getByRole("row").filter({ hasText: billNumber });
+    await expect(purchaseRow).toContainText(supplierName);
+    await expect(purchaseRow).toContainText("80.00");
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeSevenEvidenceDirectory(),
+        "purchase-register.png",
+      ),
+      fullPage: true,
+    });
   } finally {
     await resetCompany(company.companyId);
   }

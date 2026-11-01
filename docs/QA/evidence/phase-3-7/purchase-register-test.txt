@@ -1,0 +1,9 @@
+Command (from `apps/app`):
+`D:\.shim\node.exe node_modules\@playwright\test\cli.js test --grep "sales register and CSV export preserve posted invoice values"`
+
+Result:
+1 passed (1.0m)
+
+The signed-in browser test posted a supplier purchase with a unique bill reference and verified
+that the Purchase register displayed the same supplier and exact `80.00` amount. Screenshot:
+`purchase-register.png`.
