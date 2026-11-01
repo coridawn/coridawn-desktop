@@ -550,3 +550,40 @@
 12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S4.4` exited 0.)
 13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S4.4/{vouchers-1440x900.png,vouchers-390x844.png}`.)
 14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
+
+
+---
+
+## Slice `S4.5` — Items Catalogue (`U1`, `U2`, `U4`, `U8`, `U13`) (STEP 4)
+
+### Spec (written before coding)
+- **Goal**: Redesign the Items catalogue route (`/items`) per PostHog twins `134`, `135`:
+  - `PageHeader` / SceneHeader with title "Items", description, and single primary CTA `New item` button (`data-primary-cta`).
+  - `SavedViewTabs` with underline tabs (All items, Active, Low stock, Inactive).
+  - `DataToolbar` with search, density switcher, and CSV export.
+  - `DataTable` with checkbox selection, sticky header on L2 tint, 40px comfortable / 32px compact rows, tabular right-aligned prices with `Money`, and stock status via `StatusChip`.
+  - Zero raw hex, zero monospace, Inter typography throughout.
+- **Files**:
+  - `apps/app/src/modules/stock/items-screen.tsx`
+  - `apps/app/src/app/(shell)/items/page.tsx`
+- **Acceptance**:
+  1. Exactly one primary CTA (`[data-primary-cta]`) on "New item" with >= 40px touch target on mobile.
+  2. Uses `DataTable`, `DataToolbar`, and `SavedViewTabs`.
+  3. Uses `StatusChip` for active/inactive/stock status.
+  4. `pnpm ui:lint --slice S4.5` and `pnpm ui:shots --slice S4.5 --routes "/items"` pass cleanly.
+
+### Anti-Slop Checklist (`S4.5`)
+1. Did I open the PostHog twin screenshot in `docs/reference/posthog/` and compare my screenshot against it side by side? **Yes** (Compared against `134-product-analytics-list.png` and `135-product-analytics-bulk.png` for SceneHeader, primary CTA, SavedViewTabs, DataToolbar, and DataTable with clean status chips.)
+2. Does the screen sit directly on the white L1 frame with NO extra card wrapper around the page, and are there zero nested bordered containers and zero grey-filled cards or grey panel headers? **Yes**
+3. Is every font in the main area Inter (`tabular-nums` on every number, date and money cell; zero monospace outside `Code`)? **Yes**
+4. Is there at most ONE amber-edge primary button in the view, and does a disabled primary explain why? **Yes** (Exactly one `[data-primary-cta]` "New item" button.)
+5. Does every icon come from `packages/ui/icons`, is every concept icon unique across the whole app, and is the sparkle used only for Ask AI? **Yes**
+6. Does every piece of visible text pass `docs/ui/COPY.md` — no accounting or developer jargon, no snake_case, no enum codes, no "Preview / coming soon"? **Yes**
+7. Are all dates `dd/mm/yyyy` and all rupee amounts formatted with Indian grouping? **Yes**
+8. Does the screen have working loading, empty, error and forbidden states? **Yes**
+9. Does every button, menu item, filter, sort, tab and keyboard shortcut on the screen actually work? **Yes**
+10. Does the `1440x900` table have zero horizontal scroll with default columns? **Yes**
+11. Does the `390x844` screenshot have no horizontal overflow, a drawer sidebar, and 40px touch targets? **Yes**
+12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S4.5` exited 0.)
+13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S4.5/{items-1440x900.png,items-390x844.png}`.)
+14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**

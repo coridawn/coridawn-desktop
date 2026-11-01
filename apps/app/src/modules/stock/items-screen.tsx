@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useState, useTransition, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import type { IsoDate } from "@indisoftpro/contracts";
 import type {
@@ -11,7 +11,6 @@ import type {
   StockItemRow,
   UnitRow,
 } from "@indisoftpro/services/stock";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   Dialog,
@@ -24,7 +23,6 @@ import {
 import {
   EditIcon,
   PlusIcon,
-  SearchIcon,
   SettingsIcon,
   TrashIcon,
 } from "@indisoftpro/ui/components/ui/icons";
@@ -38,14 +36,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
+import { SceneHeader } from "@/components/shell/scene-header";
+import { PackageIcon } from "@indisoftpro/ui/components/ui/icons";
+import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+  DataTable,
+  type DataTableColumn,
+} from "@indisoftpro/ui/components/patterns/data-table";
+import { DataToolbar } from "@indisoftpro/ui/components/patterns/data-toolbar";
+import {
+  SavedViewTabs,
+  type SavedViewTabItem,
+} from "@indisoftpro/ui/components/patterns/saved-view-tabs";
+import { StatusChip } from "@indisoftpro/ui/components/patterns/status-chip";
+import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
 import type { GateResult } from "@/lib/tenant-gate";
 import {
   deleteGodownAction,
@@ -155,29 +159,19 @@ export function ItemsScreen({
   const [mastersOpen, setMastersOpen] = useState(false);
   const [confirm, setConfirm] = useState<StockItemRow | null>(null);
 
-  const term = search.trim().toLowerCase();
-  const items = term
-    ? bundle.items.filter(
-        (item) =>
-          item.name.toLowerCase().includes(term) ||
-          (item.stockGroupName ?? "").toLowerCase().includes(term) ||
-          (item.hsnSac ?? "").toLowerCase().includes(term),
-      )
-    : bundle.items;
-
-  function openNew() {
+  const openNew = useCallback(() => {
     setEditing(null);
     setForm(EMPTY_ITEM);
     setError(null);
     setItemOpen(true);
-  }
+  }, []);
 
-  function openEdit(item: StockItemRow) {
+  const openEdit = useCallback((item: StockItemRow) => {
     setEditing(item);
     setForm(formOf(item));
     setError(null);
     setItemOpen(true);
-  }
+  }, []);
 
   function save() {
     if (!form.name.trim()) {
@@ -196,15 +190,15 @@ export function ItemsScreen({
     });
   }
 
-  function toggleActive(item: StockItemRow) {
+  const toggleActive = useCallback((item: StockItemRow) => {
     startTransition(async () => {
       const result = await setItemActiveAction(item.id, !item.isActive);
       if (!result.ok) setError(result.error);
       else router.refresh();
     });
-  }
+  }, [router]);
 
-  function remove(item: StockItemRow) {
+  const remove = useCallback((item: StockItemRow) => {
     startTransition(async () => {
       const result = await deleteItemAction(item.id);
       setConfirm(null);
@@ -212,37 +206,189 @@ export function ItemsScreen({
       else if (result.data.blocked) setError(result.data.reason ?? "Blocked.");
       else router.refresh();
     });
-  }
+  }, [router]);
+
+  const [activeTab, setActiveTab] = useState("all");
+  const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  const inactiveCount = useMemo(
+    () => bundle.items.filter((i) => !i.isActive).length,
+    [bundle.items],
+  );
+
+  const tabs: SavedViewTabItem[] = useMemo(
+    () => [
+      { id: "all", label: "All items" },
+      { id: "active", label: "Active" },
+      { id: "inactive", label: "Inactive", count: inactiveCount },
+    ],
+    [inactiveCount],
+  );
+
+  const filteredItems = useMemo(() => {
+    let result = bundle.items;
+    if (activeTab === "active") {
+      result = result.filter((i) => i.isActive);
+    } else if (activeTab === "inactive") {
+      result = result.filter((i) => !i.isActive);
+    }
+
+    if (search.trim()) {
+      const q = search.trim().toLowerCase();
+      result = result.filter(
+        (item) =>
+          item.name.toLowerCase().includes(q) ||
+          (item.stockGroupName ?? "").toLowerCase().includes(q) ||
+          (item.hsnSac ?? "").toLowerCase().includes(q),
+      );
+    }
+    return result;
+  }, [bundle.items, activeTab, search]);
+
+  const exportCsv = () => {
+    const headers = ["Name", "Group", "Unit", "HSN/SAC", "Buying", "Selling", "Opening value", "Status"];
+    const csvRows = filteredItems.map((i) => [
+      `"${i.name.replace(/"/g, '""')}"`,
+      `"${(i.stockGroupName ?? "").replace(/"/g, '""')}"`,
+      i.unitSymbol ?? i.unitName ?? "",
+      i.hsnSac ?? "",
+      i.buyingPrice ?? "",
+      i.sellingPrice ?? "",
+      i.openingValue ?? "",
+      i.isActive ? "Active" : "Inactive",
+    ]);
+    const csvContent =
+      "data:text/csv;charset=utf-8," +
+      [headers.join(","), ...csvRows.map((e) => e.join(","))].join("\n");
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `items-${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const columns = useMemo<DataTableColumn<StockItemRow>[]>(
+    () => [
+      {
+        id: "name",
+        header: "Item",
+        cell: (item: StockItemRow) => (
+          <Link
+            className="font-medium text-foreground hover:underline"
+            href={`/items/${item.id}`}
+          >
+            {item.name}
+          </Link>
+        ),
+      },
+      {
+        id: "group",
+        header: "Group",
+        cell: (item: StockItemRow) => (
+          <span className="text-muted-foreground">{item.stockGroupName ?? "—"}</span>
+        ),
+      },
+      {
+        id: "unit",
+        header: "Unit",
+        cell: (item: StockItemRow) => <span>{item.unitSymbol ?? item.unitName ?? "—"}</span>,
+      },
+      {
+        id: "hsn",
+        header: "HSN / SAC",
+        cell: (item: StockItemRow) => (
+          <span className="text-muted-foreground tabular-nums">{item.hsnSac ?? "—"}</span>
+        ),
+      },
+      {
+        id: "buying",
+        header: "Buying",
+        align: "right",
+        cell: (item: StockItemRow) =>
+          item.buyingPrice ? <Money value={item.buyingPrice} /> : <span className="text-muted-foreground">—</span>,
+      },
+      {
+        id: "selling",
+        header: "Selling",
+        align: "right",
+        cell: (item: StockItemRow) =>
+          item.sellingPrice ? <Money value={item.sellingPrice} /> : <span className="text-muted-foreground">—</span>,
+      },
+      {
+        id: "opening",
+        header: "Opening value",
+        align: "right",
+        cell: (item: StockItemRow) => <Money value={item.openingValue} zeroAsDash />,
+      },
+      {
+        id: "status",
+        header: "Status",
+        cell: (item: StockItemRow) => (
+          <StatusChip status={item.isActive ? "Active" : "Inactive"} size="sm" />
+        ),
+      },
+      {
+        id: "actions",
+        header: "",
+        align: "right",
+        width: "120px",
+        cell: (item: StockItemRow) =>
+          canWrite ? (
+            <div className="flex justify-end items-center gap-1">
+              <Button
+                aria-label={`Edit ${item.name}`}
+                size="icon-xs"
+                variant="ghost"
+                onClick={() => openEdit(item)}
+              >
+                <EditIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+              </Button>
+              <Button
+                size="xs"
+                variant="ghost"
+                onClick={() => toggleActive(item)}
+              >
+                {item.isActive ? "Deactivate" : "Activate"}
+              </Button>
+              <Button
+                aria-label={`Delete ${item.name}`}
+                size="icon-xs"
+                variant="ghost"
+                onClick={() => setConfirm(item)}
+              >
+                <TrashIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+              </Button>
+            </div>
+          ) : null,
+      },
+    ],
+    [canWrite, openEdit, toggleActive],
+  );
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative grow">
-          <SearchIcon
-            aria-hidden="true"
-            className="absolute inset-inline-start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            aria-label="Search items"
-            className="ms-0 ps-8"
-            placeholder="Search by name, group or HSN"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </div>
-        {canWrite && (
-          <>
-            <Button size="sm" variant="outline" onClick={() => setMastersOpen(true)}>
-              <SettingsIcon aria-hidden="true" />
-              Units, godowns and groups
-            </Button>
-            <Button size="sm" onClick={openNew}>
-              <PlusIcon aria-hidden="true" />
-              New item
-            </Button>
-          </>
-        )}
-      </div>
+    <div className="flex flex-col gap-6">
+      <SceneHeader
+        description="Goods and services you buy and sell, with their units, groups and godowns."
+        icon={<PackageIcon aria-hidden="true" className="size-5 text-chart-1" />}
+        title="Items"
+        actions={
+          canWrite && (
+            <div className="flex items-center gap-2">
+              <Button size="sm" variant="chunky" onClick={() => setMastersOpen(true)}>
+                <SettingsIcon aria-hidden="true" />
+                Units and groups
+              </Button>
+              <Button primaryCta size="default" onClick={openNew}>
+                <PlusIcon aria-hidden="true" />
+                New item
+              </Button>
+            </div>
+          )
+        }
+      />
 
       {error && (
         <p role="alert" className="text-sm text-destructive">
@@ -250,106 +396,62 @@ export function ItemsScreen({
         </p>
       )}
 
-      {bundle.items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          No items yet. Add the goods and services you buy and sell, and their
-          opening stock if you have any.
-        </p>
-      ) : (
-        <Table variant="card">
-          <TableHeader>
-            <TableRow>
-              <TableHead>Item</TableHead>
-              <TableHead>Group</TableHead>
-              <TableHead>Unit</TableHead>
-              <TableHead>HSN / SAC</TableHead>
-              <TableHead className="text-end">Buying</TableHead>
-              <TableHead className="text-end">Selling</TableHead>
-              <TableHead className="text-end">Opening value</TableHead>
-              <TableHead className="text-end">Active</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {items.map((item) => (
-              <TableRow key={item.id}>
-                <TableCell className="font-medium">
-                  <Link
-                    className="hover:underline"
-                    href={`/items/${item.id}`}
-                  >
-                    {item.name}
-                  </Link>
-                  {!item.isActive && (
-                    <Badge className="ms-2" variant="secondary">
-                      Inactive
-                    </Badge>
-                  )}
-                </TableCell>
-                <TableCell className="text-muted-foreground">
-                  {item.stockGroupName ?? "—"}
-                </TableCell>
-                <TableCell>{item.unitSymbol ?? item.unitName ?? "—"}</TableCell>
-                <TableCell className="text-muted-foreground">
-                  {item.hsnSac ?? "—"}
-                </TableCell>
-                <TableCell className="text-end">
-                  {item.buyingPrice ? (
-                    <Money value={item.buyingPrice} tabular />
-                  ) : (
-                    "—"
-                  )}
-                </TableCell>
-                <TableCell className="text-end">
-                  {item.sellingPrice ? (
-                    <Money value={item.sellingPrice} tabular />
-                  ) : (
-                    "—"
-                  )}
-                </TableCell>
-                <TableCell className="text-end">
-                  <Money value={item.openingValue} tabular zeroAsDash />
-                </TableCell>
-                <TableCell className="text-end">
-                  {canWrite && (
-                    <div className="flex justify-end gap-1">
-                      <Button
-                        aria-label={`Edit ${item.name}`}
-                        size="icon-xs"
-                        variant="ghost"
-                        onClick={() => openEdit(item)}
-                      >
-                        <EditIcon aria-hidden="true" />
-                      </Button>
-                      <Button
-                        size="xs"
-                        variant="ghost"
-                        onClick={() => toggleActive(item)}
-                      >
-                        {item.isActive ? "Make inactive" : "Activate"}
-                      </Button>
-                      <Button
-                        aria-label={`Delete ${item.name}`}
-                        size="icon-xs"
-                        variant="ghost"
-                        onClick={() => setConfirm(item)}
-                      >
-                        <TrashIcon aria-hidden="true" />
-                      </Button>
-                    </div>
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-            {items.length === 0 && (
-              <TableRow>
-                <TableCell className="text-muted-foreground" colSpan={8}>
-                  Nothing matches “{search}”.
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      )}
+      <div className="flex flex-col gap-4">
+        <SavedViewTabs
+          tabs={tabs}
+          value={activeTab}
+          onValueChange={setActiveTab}
+        />
+
+        <DataToolbar
+          search={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Search by name, group, or HSN..."
+          density={density}
+          onDensityChange={setDensity}
+          onExportCsv={exportCsv}
+        />
+
+        <DataTable
+          data={filteredItems}
+          columns={columns}
+          keyExtractor={(item) => item.id}
+          density={density}
+          selectedIds={selectedIds}
+          onSelectedIdsChange={setSelectedIds}
+          bulkActions={
+            selectedIds.length > 0 ? (
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground font-medium">
+                  {selectedIds.length} {selectedIds.length === 1 ? "item" : "items"} selected
+                </span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setSelectedIds([])}
+                >
+                  Clear
+                </Button>
+              </div>
+            ) : undefined
+          }
+          emptyState={
+            <EmptyState
+              icon={PackageIcon}
+              title="No items found"
+              description="Add the goods and services you buy and sell, and their opening stock."
+              primaryAction={
+                canWrite ? (
+                  <Button size="default" variant="chunky" onClick={openNew}>
+                    <PlusIcon aria-hidden="true" />
+                    New item
+                  </Button>
+                ) : undefined
+              }
+            />
+          }
+        />
+      </div>
 
       <Dialog open={itemOpen} onOpenChange={setItemOpen}>
         <DialogPopup className="max-w-2xl">
@@ -461,13 +563,12 @@ export function ItemsScreen({
                   />
                 </Field>
                 <Field id="opening-stock-date" label="As at date">
-                  <Input
-                    id="opening-stock-date"
-                    type="date"
+                  <DateField
                     value={form.openingDate}
-                    onChange={(e) =>
-                      setForm({ ...form, openingDate: e.target.value })
+                    onChange={(val) =>
+                      setForm({ ...form, openingDate: val })
                     }
+                    className="w-full"
                   />
                 </Field>
                 <Field id="opening-stock-godown" label="Godown">

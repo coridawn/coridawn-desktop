@@ -13,12 +13,12 @@
 
 ## Next
 
-**STEP 4 (`S4.5` Items catalogue `/items`)** — Redesign items catalogue per PostHog twins `134`, `135` using `DataTable`, `DataToolbar`, `SavedViewTabs`, and stock level `StatusChip` chips.
+**STEP 4 (`S4.6` Item sheet preview `/items/[itemId]`)** — Redesign item drilldown / detail screen using `DetailSheet` / layout with stat tiles, stock ledger, and clean action toolbar.
 
 ## Last Completed Slice
 
-- `S4.4` — Redesigned Entries day book (`/vouchers`) using `DataTable`, `DataToolbar`, `SavedViewTabs`, and `StatusChip` with density switching, passing `ui:lint` and `ui:shots` at 1440x900 and 390x844.
+- `S4.5` — Redesigned Items catalogue (`/items`) using `DataTable`, `DataToolbar`, `SavedViewTabs`, and `StatusChip` with density switcher, passing `ui:lint` and `ui:shots` at 1440x900 and 390x844.
 
 ## Open Items
 
-- Complete `S4.5`–`S4.13` (all screens), then proceed to STEP 5 Documents (`F-DOC-1`–`F-DOC-3`), STEP 6 Features (`F-ITEM`–`F-BULK`), STEP 7 Hinglish Assistant (`S7.1`–`S7.6`), and STEP 8 Final Audits.
+- Complete `S4.6`–`S4.13` (all screens), then proceed to STEP 5 Documents (`F-DOC-1`–`F-DOC-3`), STEP 6 Features (`F-ITEM`–`F-BULK`), STEP 7 Hinglish Assistant (`S7.1`–`S7.6`), and STEP 8 Final Audits.
