@@ -187,6 +187,8 @@ official sources are verified.
 | Balance-sheet assets equal liabilities plus capital; day-book debits equal credits | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Ledger account drill-down                                                          | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Receivables and bill-wise open amount match posted sale                             | `e2e/qa/reports.spec.ts`            | BROWSER |
+| Receivables print preserves open bill and hides Export                              | `e2e/qa/reports.spec.ts`            | BROWSER |
+| Receivables CSV preserves exact total outstanding                                 | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Cash and bank book shows receipt movement                                          | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Cash and bank book print preserves receipt and hides Export                        | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Cash and bank book CSV preserves receipt party and amount                          | `e2e/qa/reports.spec.ts`            | BROWSER |
@@ -196,6 +198,8 @@ official sources are verified.
 | Sales register print action invokes browser print and hides Export in print media  | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Purchase register shows posted supplier bill and exact amount                       | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Purchase register print action preserves the report and hides Export in print media | `e2e/qa/reports.spec.ts`            | BROWSER |
+| Payables print preserves open bill and hides Export                                | `e2e/qa/reports.spec.ts`            | BROWSER |
+| Payables CSV preserves exact total payable                                         | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Trial balance print preserves totals and hides Export in print media                | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Trial balance CSV preserves the customer balance and exact amount                  | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Balance-sheet print preserves totals and hides Export in print media               | `e2e/qa/reports.spec.ts`            | BROWSER |

@@ -137,6 +137,42 @@ test("reports preserve posted values, exports, prints, and register cap", async 
       ),
       fullPage: true,
     });
+    await page.evaluate(() => {
+      window.print = () => {
+        document.documentElement.dataset.qaPrintRequested = "true";
+      };
+    });
+    await page.getByRole("button", { name: "Export" }).click();
+    await page.getByRole("menuitem", { name: "Print or save as PDF" }).click();
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-qa-print-requested",
+      "true",
+    );
+    await page.emulateMedia({ media: "print" });
+    await expect(page.getByRole("button", { name: "Export" })).toBeHidden();
+    await expect(
+      page.getByRole("heading", { name: "Customers owe you", level: 1 }),
+    ).toBeVisible();
+    await expect(outstandingBill).toContainText("250.00");
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeSevenEvidenceDirectory(),
+        "receivables-print.png",
+      ),
+    });
+    await page.emulateMedia({ media: "screen" });
+
+    await page.getByRole("button", { name: "Export" }).click();
+    const receivablesDownloadPromise = page.waitForEvent("download");
+    await page.getByRole("menuitem", { name: "Download CSV" }).click();
+    const receivablesDownload = await receivablesDownloadPromise;
+    const receivablesPath = await receivablesDownload.path();
+    if (!receivablesPath) {
+      throw new Error("The receivables CSV download has no local path.");
+    }
+    const receivablesCsv = await readFile(receivablesPath, "utf8");
+    expect(receivablesCsv).toContain("Customers owe you");
+    expect(receivablesCsv).toContain("Total,250.00,");
 
     await page.goto(
       `${appBaseUrl()}/reports/sales-register?period=custom&from=2026-04-01&to=2027-03-31`,
@@ -599,6 +635,42 @@ test("reports preserve posted values, exports, prints, and register cap", async 
       .filter({ hasText: billNumber });
     await expect(outstandingPayable).toContainText(supplierName);
     await expect(outstandingPayable).toContainText("80.00");
+    await page.evaluate(() => {
+      window.print = () => {
+        document.documentElement.dataset.qaPrintRequested = "true";
+      };
+    });
+    await page.getByRole("button", { name: "Export" }).click();
+    await page.getByRole("menuitem", { name: "Print or save as PDF" }).click();
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-qa-print-requested",
+      "true",
+    );
+    await page.emulateMedia({ media: "print" });
+    await expect(page.getByRole("button", { name: "Export" })).toBeHidden();
+    await expect(
+      page.getByRole("heading", { name: "You owe suppliers", level: 1 }),
+    ).toBeVisible();
+    await expect(outstandingPayable).toContainText("80.00");
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeSevenEvidenceDirectory(),
+        "payables-print.png",
+      ),
+    });
+    await page.emulateMedia({ media: "screen" });
+
+    await page.getByRole("button", { name: "Export" }).click();
+    const payablesDownloadPromise = page.waitForEvent("download");
+    await page.getByRole("menuitem", { name: "Download CSV" }).click();
+    const payablesDownload = await payablesDownloadPromise;
+    const payablesPath = await payablesDownload.path();
+    if (!payablesPath) {
+      throw new Error("The payables CSV download has no local path.");
+    }
+    const payablesCsv = await readFile(payablesPath, "utf8");
+    expect(payablesCsv).toContain("You owe suppliers");
+    expect(payablesCsv).toContain("Total,80.00,");
     await page.screenshot({
       path: resolve(
         ensurePhaseThreeSevenEvidenceDirectory(),

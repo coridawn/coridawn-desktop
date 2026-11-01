@@ -3,7 +3,7 @@ Profit & loss print view
 Command (from `apps/app`):
 `D:\.shim\node.exe node_modules\@playwright\test\cli.js test --grep "register cap"`
 
-Result: 1 passed (1.6m).
+Result: 1 passed (2.0m).
 
 The browser test opened the posted-income P&L, invoked the “Print or save as PDF” action, and
 emulated print media. The Export control is hidden while the P&L heading and 250.00 income total
