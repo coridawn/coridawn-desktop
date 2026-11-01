@@ -65,11 +65,35 @@ test("mock e-invoice generation and cancellation stay visibly non-filed", async 
       .textContent();
     if (!voucherNumber) throw new Error("The QA invoice has no voucher number.");
 
+    await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute(sql`
+          INSERT INTO e_invoice (
+            company_id, voucher_id, status, provider, error, payload
+          )
+          VALUES (
+            ${company.companyId}::uuid,
+            ${voucherId}::uuid,
+            'failed',
+            'mock',
+            'QA simulated provider outage',
+            '{}'::jsonb
+          )
+        `),
+    );
+    await page.reload();
+
     const documents = page
       .locator("section")
       .filter({ has: page.getByRole("heading", { name: "Tax documents" }) });
-    await expect(documents.getByText("Ready", { exact: true })).toBeVisible();
-    await documents.getByRole("button", { name: "Generate e-invoice" }).click();
+    await expect(documents.getByText("Failed", { exact: true })).toBeVisible();
+    await expect(
+      documents.getByText("QA simulated provider outage"),
+    ).toBeVisible();
+    await documents.getByRole("button", { name: "Retry e-invoice" }).click();
     await expect(documents.getByText("Generated", { exact: true })).toBeVisible();
     await expect(documents.getByText("MOCK", { exact: true }).first()).toBeVisible();
     await expect(
@@ -91,15 +115,24 @@ test("mock e-invoice generation and cancellation stay visibly non-filed", async 
       company.companyId,
       session.userId,
       (tx) =>
-        tx.execute<{ status: string; provider: string; irn: string | null }>(sql`
-          SELECT status, provider, irn
+        tx.execute<{
+          status: string;
+          provider: string;
+          irn: string | null;
+          error: string | null;
+        }>(sql`
+          SELECT status, provider, irn, error
           FROM e_invoice
           WHERE company_id = ${company.companyId}::uuid
             AND voucher_id = ${voucherId}::uuid
         `),
     );
     expect(generated).toHaveLength(1);
-    expect(generated[0]).toMatchObject({ status: "generated", provider: "mock" });
+    expect(generated[0]).toMatchObject({
+      status: "generated",
+      provider: "mock",
+      error: null,
+    });
     expect(generated[0]?.irn).toBeTruthy();
 
     await documents.getByRole("button", { name: "Cancel e-invoice" }).click();

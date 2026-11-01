@@ -222,7 +222,8 @@ official sources are verified.
 | GST summary equals ledger tax balances                                                                               | `e2e/qa/gst-summary.spec.ts` | UNIT                                    |
 | GSTR-1-style export (B2B, B2C, HSN summary, CDN) totals match                                                        | `e2e/qa/gst-export.spec.ts`  | NOT RUN                                 |
 | Mock generate → cancel; MOCK badge on voucher detail and e-invoice queue                                             | `e2e/qa/gst-einvoice.spec.ts` | BROWSER                                 |
-| Provider failure → retry; MOCK badge on every IRN/QR surface                                                         | `e2e/qa/e-invoice.spec.ts`   | NOT RUN (BUG-014)                       |
+| Saved failed invoice → retry to generated mock record; clear error and retain MOCK QR disclosure                    | `e2e/qa/gst-einvoice.spec.ts` | BROWSER                                 |
+| Actual provider failure path, retry, and badge on every IRN/QR surface                                               | `e2e/qa/e-invoice.spec.ts`   | NOT RUN                                 |
 | NIC provider real HTTP client behind the interface, fixture/stub tested                                              | unit + stub server           | BLOCKED BLK-001 for live                |
 
 ## 3.9 AI assistant
