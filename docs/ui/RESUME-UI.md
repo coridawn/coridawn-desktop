@@ -13,11 +13,11 @@
 
 ## Next
 
-**STEP 4 (`S4.10` Automations gallery `/automation`)** — Redesign automations gallery and rule cards per twin 134/138.
+**STEP 4 (`S4.11` Banking `/banking`)** — Redesign banking hub and account balance cards using `DataTable` and bank statement reconciler.
 
 ## Last Completed Slice
 
-- `S4.9` — Redesigned reports hub (`/reports`) and report drilldown views with clean L1 bordered containers, DateField period picker, zero Card imports, and zero banned words in report catalogue, passing `ui:lint` and `ui:shots` at 1440x900 and 390x844.
+- `S4.10` — Redesigned automations gallery (`/automation`) with 2-column recipe cards, SavedViewTabs (Recipes, Waiting for you, History), DetailSheet customization, and replaced all 5 grey header bands, passing `ui:lint` and `ui:shots` at 1440x900 and 390x844.
 
 ## Open Items
 

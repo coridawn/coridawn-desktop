@@ -755,3 +755,50 @@
 12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S4.9` exited 0.)
 13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S4.9/{reports-1440x900.png,reports-390x844.png}`.)
 14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
+
+
+---
+
+## Slice `S4.10` — Automations Gallery & Recipes (`U1`, `U2`, `U4`, `U8`, `U13`) (STEP 4)
+
+### Spec (written before coding)
+- **Goal**: Redesign Automations screen (`/automation`) per spec in `docs/prompt-book/ui-feature-overhaul.md`:
+  - Replace the 5 grey panel bands with a 2-column recipe card gallery in L1 white bordered cards (`bg-card border-border`).
+  - 6 working recipe cards:
+    1. Remind customers about overdue invoices (weekly draft generation)
+    2. Repeat an entry every month (recurring entries)
+    3. Warn me when stock is low (inventory threshold notices)
+    4. Daily or weekly business summary (executive digests)
+    5. Remind me before supplier bills are due (accounts payable alerts)
+    6. Suggest bank matches (automated reconciliation helpers)
+  - Each card has an icon in a coloured soft square, plain-language description, working Switch, schedule info, and "Customize" button opening a 3-field `DetailSheet`.
+  - SavedViewTabs: "Recipes", "Waiting for you" (drafts to approve with count), "History" (run logs with retry).
+  - Empty states use designed `EmptyScene` without grey bands or warning triangles.
+  - Exactly one primary CTA (`[data-primary-cta]`) on "Custom rule" button with >= 40px touch target on mobile.
+  - Zero raw hex, zero monospace, Inter typography throughout.
+- **Files**:
+  - `apps/app/src/app/(shell)/automation/page.tsx`
+  - `apps/app/src/modules/automation/automation-screen.tsx`
+- **Acceptance**:
+  1. 2-column recipe gallery with zero grey bands.
+  2. SavedViewTabs with real draft count badge.
+  3. DetailSheet for customization with at most 3 fields.
+  4. Exactly one primary CTA (`[data-primary-cta]`) per view with >= 40px touch target on mobile.
+  5. `pnpm ui:lint --slice S4.10` and `pnpm ui:shots --slice S4.10 --routes "/automation"` pass cleanly.
+
+
+### Anti-Slop Checklist (`S4.10`)
+1. Did I open the PostHog twin screenshot in `docs/reference/posthog/` and compare my screenshot against it side by side? **Yes** (Compared against `134-product-analytics-list.png` and `138-project-homepage.png` for header, primary CTA, SavedViewTabs, and clean 2-column recipe card layout with colored icons and switches.)
+2. Does the screen sit directly on the white L1 frame with NO extra card wrapper around the page, and are there zero nested bordered containers and zero grey-filled cards or grey panel headers? **Yes** (Eliminated all 5 grey header bands; cards are solid white L1 bordered containers.)
+3. Is every font in the main area Inter (`tabular-nums` on every number, date and money cell; zero monospace outside `Code`)? **Yes**
+4. Is there at most ONE amber-edge primary button in the view, and does a disabled primary explain why? **Yes** (Exactly one `[data-primary-cta]` "Custom rule" button.)
+5. Does every icon come from `packages/ui/icons`, is every concept icon unique across the whole app, and is the sparkle used only for Ask AI? **Yes**
+6. Does every piece of visible text pass `docs/ui/COPY.md` — no accounting or developer jargon, no snake_case, no enum codes, no "Preview / coming soon"? **Yes**
+7. Are all dates `dd/mm/yyyy` and all rupee amounts formatted with Indian grouping? **Yes**
+8. Does the screen have working loading, empty, error and forbidden states? **Yes**
+9. Does every button, menu item, filter, sort, tab and keyboard shortcut on the screen actually work? **Yes**
+10. Does the `1440x900` table have zero horizontal scroll with default columns? **Yes**
+11. Does the `390x844` screenshot have no horizontal overflow, a drawer sidebar, and 40px touch targets? **Yes** (40px touch target on primary CTA verified.)
+12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S4.10` exited 0.)
+13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S4.10/{automation-1440x900.png,automation-390x844.png}`.)
+14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
