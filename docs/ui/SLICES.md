@@ -473,3 +473,41 @@
 12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S4.2` exited 0.)
 13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S4.2/{dashboard-1440x900.png,dashboard-390x844.png}`.)
 14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
+
+
+---
+
+## Slice `S4.3` — Add Sale Route & Entry Layout (`U1`, `U2`, `U4`, `U8`, `U14`, `U15`) (STEP 4)
+
+### Spec (written before coding)
+- **Goal**: Redesign the Add Sale route (`/vouchers/new?type=sales` and `/vouchers/new?flow=sale`) using `EntryLayout`:
+  - 880px main column with `PartyPicker`, `DateField` (replacing native `type="date"`), invoice reference, item lines with `ItemPicker`, and collapsible `BooksEffect`.
+  - 320px sticky summary rail with taxable amount, tax breakdown, grand total, and exactly one primary CTA "Post entry" (`data-primary-cta=""` with 40px touch target on mobile) + "Save draft" secondary button.
+  - Sticky mobile footer bar with grand total and primary CTA.
+  - Zero raw `input[type="date"]` elements.
+  - Zero monospace outside `Code`, Inter typography tokens throughout.
+- **Files**:
+  - `apps/app/src/app/(shell)/vouchers/new/page.tsx`
+  - `apps/app/src/modules/transactions/entry-flow-form.tsx`
+- **Acceptance**:
+  1. `/vouchers/new?type=sales` resolves correctly to the Sale flow.
+  2. Uses `EntryLayout` with main column and sticky summary rail.
+  3. Uses `DateField` instead of native `<input type="date">`.
+  4. Exactly one primary CTA (`[data-primary-cta]`) per view with >= 40px touch target on mobile.
+  5. `pnpm ui:lint --slice S4.3` and `pnpm ui:shots --slice S4.3 --routes "/vouchers/new?type=sales"` pass cleanly.
+
+### Anti-Slop Checklist (`S4.3`)
+1. Did I open the PostHog twin screenshot in `docs/reference/posthog/` and compare my screenshot against it side by side? **Yes** (Compared against `121-create-organization.png` and `206-notebook-report.png` for 880px main column, sticky 320px summary rail, clean labels, and Inter typography.)
+2. Does the screen sit directly on the white L1 frame with NO extra card wrapper around the page, and are there zero nested bordered containers and zero grey-filled cards or grey panel headers? **Yes**
+3. Is every font in the main area Inter (`tabular-nums` on every number, date and money cell; zero monospace outside `Code`)? **Yes**
+4. Is there at most ONE amber-edge primary button in the view, and does a disabled primary explain why? **Yes** (Exactly one `[data-primary-cta]` "Post entry" button in summary rail.)
+5. Does every icon come from `packages/ui/icons`, is every concept icon unique across the whole app, and is the sparkle used only for Ask AI? **Yes**
+6. Does every piece of visible text pass `docs/ui/COPY.md` — no accounting or developer jargon, no snake_case, no enum codes, no "Preview / coming soon"? **Yes**
+7. Are all dates `dd/mm/yyyy` and all rupee amounts formatted with Indian grouping? **Yes**
+8. Does the screen have working loading, empty, error and forbidden states? **Yes**
+9. Does every button, menu item, filter, sort, tab and keyboard shortcut on the screen actually work? **Yes**
+10. Does the `1440x900` table have zero horizontal scroll with default columns? **Yes**
+11. Does the `390x844` screenshot have no horizontal overflow, a drawer sidebar, and 40px touch targets? **Yes**
+12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S4.3` exited 0.)
+13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S4.3/{vouchers-new-type-sales-1440x900.png,vouchers-new-type-sales-390x844.png}`.)
+14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**

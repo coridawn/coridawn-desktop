@@ -36,6 +36,9 @@ import {
   previewFlowAction,
   saveFlowDraftAction,
 } from "@/app/(shell)/vouchers/flow-actions";
+import { EntryLayout } from "@indisoftpro/ui/components/patterns/entry-layout";
+import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
+import { PartyPicker, type PartyOption } from "@indisoftpro/ui/components/patterns/pickers";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Input } from "@indisoftpro/ui/components/ui/input";
@@ -168,6 +171,17 @@ export function EntryFlowForm({
   const allParties = useMemo(
     () => [...parties, ...createdParties],
     [createdParties, parties],
+  );
+  const partyOptions: PartyOption[] = useMemo(
+    () =>
+      allParties.map((p) => ({
+        id: p.id,
+        name: p.name,
+        type: p.partyType === "creditor" ? "supplier" : "customer",
+        gstin: p.gstin ?? undefined,
+        state: p.stateCode ?? undefined,
+      })),
+    [allParties],
   );
   const party = allParties.find((a) => a.id === partyAccountId) ?? null;
   const dueDate = dueDateFrom(date, party?.creditPeriodDays ?? null);
@@ -417,35 +431,18 @@ export function EntryFlowForm({
 
   return (
     <main className="flex flex-col gap-5 p-6 max-w-6xl mx-auto w-full">
-      <header className="flex flex-wrap items-start justify-between gap-3">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground">
+          <h1 className="text-title font-semibold tracking-tight text-foreground">
             {flow.label}
           </h1>
-          <p className="text-xs text-muted-foreground mt-1">{flow.hint}</p>
+          <p className="text-meta text-muted-foreground mt-1">{flow.hint}</p>
         </div>
-        <div className="flex items-center gap-2">
-          {savedVoucherId && (
-            <Badge variant="outline" className="text-[10px]">
-              Draft saved
-            </Badge>
-          )}
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={isPending}
-            onClick={() => submit(false)}
-          >
-            Save draft
-          </Button>
-          <Button
-            size="sm"
-            disabled={isPending || !readyToPost}
-            onClick={() => submit(true)}
-          >
-            {isPending ? "Working…" : "Post entry"}
-          </Button>
-        </div>
+        {savedVoucherId && (
+          <Badge variant="outline" className="text-[10px]">
+            Draft saved
+          </Badge>
+        )}
       </header>
 
       {error && (
@@ -457,49 +454,83 @@ export function EntryFlowForm({
         </div>
       )}
 
-      <section className="rounded-lg border bg-card p-4 grid gap-4 sm:grid-cols-3">
-        {flow.party !== "none" && (
-          <div className="grid gap-1.5 sm:col-span-2">
-            <Label htmlFor="party">{flow.prompt}</Label>
-            <div className="flex gap-2">
-              <Select
-                value={partyAccountId}
-                onValueChange={(value) => setPartyAccountId(value ?? "")}
-                items={allParties.map((p) => ({ value: p.id, label: p.name }))}
-              >
-                <SelectTrigger id="party" className="w-full">
-                  <SelectValue placeholder="Choose from your ledgers" />
-                </SelectTrigger>
-                <SelectPopup>
-                  {allParties.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>
-                      {p.name}
-                    </SelectItem>
-                  ))}
-                </SelectPopup>
-              </Select>
+      <EntryLayout
+        rail={
+          <div className="rounded-md border border-border bg-card p-4 space-y-4">
+            <h2 className="text-section font-semibold text-foreground">Summary</h2>
+            <div className="space-y-2 border-b border-border pb-3 text-sm">
+              <div className="flex justify-between text-muted-foreground">
+                <span>Taxable value</span>
+                <span className="tabular-nums font-medium text-foreground">{formatINR(totals.taxable)}</span>
+              </div>
+              {new Decimal(totals.tax).gt(0) && (
+                <div className="flex justify-between text-muted-foreground">
+                  <span>GST Total</span>
+                  <span className="tabular-nums font-medium text-foreground">{formatINR(totals.tax)}</span>
+                </div>
+              )}
+              {preview?.tax.roundOff && !new Decimal(preview.tax.roundOff).isZero() && (
+                <div className="flex justify-between text-muted-foreground">
+                  <span>Round off</span>
+                  <span className="tabular-nums font-medium text-foreground">
+                    {formatINR(preview.tax.roundOff)}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-baseline justify-between pt-1">
+              <span className="text-sm font-semibold text-foreground">Total amount</span>
+              <span className="text-kpi font-semibold text-foreground tabular-nums">
+                {formatINR(totals.grand)}
+              </span>
+            </div>
+
+            <div className="space-y-2 pt-2">
               <Button
-                variant="outline"
-                size="icon"
-                aria-label="Create new party"
-                onClick={() => setNewPartyOpen(true)}
+                primaryCta
+                size="default"
+                className="w-full"
+                disabled={isPending || !readyToPost}
+                onClick={() => submit(true)}
               >
-                <PlusIcon className="size-4" aria-hidden="true" />
+                {isPending ? "Posting…" : "Post entry"}
+              </Button>
+              <Button
+                variant="chunky"
+                size="sm"
+                className="w-full"
+                disabled={isPending}
+                onClick={() => submit(false)}
+              >
+                Save draft
               </Button>
             </div>
           </div>
-        )}
+        }
+      >
+        <section className="rounded-lg border bg-card p-4 grid gap-4 sm:grid-cols-3">
+          {flow.party !== "none" && (
+            <div className="grid gap-1.5 sm:col-span-2">
+              <Label htmlFor="party">{flow.prompt}</Label>
+              <PartyPicker
+                parties={partyOptions}
+                value={partyAccountId}
+                onValueChange={(val) => setPartyAccountId(val)}
+                onNewPartyClick={() => setNewPartyOpen(true)}
+                placeholder={flow.party === "supplier" ? "Choose or search supplier..." : "Choose or search customer..."}
+              />
+            </div>
+          )}
 
-        <div className="grid gap-1.5">
-          <Label htmlFor="date">Date</Label>
-          <Input
-            id="date"
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className="tabular-nums text-xs"
-          />
-        </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="date">Date</Label>
+            <DateField
+              value={date}
+              onChange={(val) => setDate(val)}
+              className="w-full"
+            />
+          </div>
 
         {flow.cash !== "none" && (
           <div className="grid gap-1.5">
@@ -1034,6 +1065,7 @@ export function EntryFlowForm({
         showAccounting={showAccounting}
         onToggle={setShowAccounting}
       />
+      </EntryLayout>
 
       <CreatePartyDialog
         open={newPartyOpen}

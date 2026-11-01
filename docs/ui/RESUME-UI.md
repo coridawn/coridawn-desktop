@@ -13,12 +13,12 @@
 
 ## Next
 
-**STEP 4 (`S4.3` Add sale route `/vouchers/new?type=sales`)** — Redesign voucher entry form per PostHog twins using `EntryLayout` (880px main column + 320px summary rail), `PartyPicker`, `ItemPicker`, and `DateField`.
+**STEP 4 (`S4.4` Entries day book `/vouchers`)** — Redesign entries day book per PostHog twins `134`, `135`, `140` using `DataTable`, `DataToolbar`, and `SavedViewTabs`.
 
 ## Last Completed Slice
 
-- `S4.2` — Redesigned Business Overview / Dashboard route (`/dashboard`) using `ChartPanel`, `KpiTile`, `DateField`, `StatusChip`, and clean L1 containers with zero `Card` imports, passing `ui:lint` and `ui:shots` at 1440x900 and 390x844.
+- `S4.3` — Redesigned Add Sale route (`/vouchers/new?type=sales`) using `EntryLayout` (880px main column + 320px summary rail), `PartyPicker`, and `DateField`, passing `ui:lint` and `ui:shots` at 1440x900 and 390x844.
 
 ## Open Items
 
-- Complete `S4.3`–`S4.13` (all screens), then proceed to STEP 5 Documents (`F-DOC-1`–`F-DOC-3`), STEP 6 Features (`F-ITEM`–`F-BULK`), STEP 7 Hinglish Assistant (`S7.1`–`S7.6`), and STEP 8 Final Audits.
+- Complete `S4.4`–`S4.13` (all screens), then proceed to STEP 5 Documents (`F-DOC-1`–`F-DOC-3`), STEP 6 Features (`F-ITEM`–`F-BULK`), STEP 7 Hinglish Assistant (`S7.1`–`S7.6`), and STEP 8 Final Audits.

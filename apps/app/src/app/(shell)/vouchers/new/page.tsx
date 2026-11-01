@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 };
 
 interface NewVoucherPageProps {
-  searchParams: Promise<{ flow?: string }>;
+  searchParams: Promise<{ flow?: string; type?: string }>;
 }
 
 export default async function NewVoucherPage({
@@ -28,18 +28,30 @@ export default async function NewVoucherPage({
 }: NewVoucherPageProps) {
   const params = await searchParams;
 
-  if (params.flow && !isFlowId(params.flow)) notFound();
+  const typeToFlow: Record<string, string> = {
+    sales: "sale",
+    sale: "sale",
+    purchases: "purchase",
+    purchase: "purchase",
+    receipt: "money-in",
+    payment: "money-out",
+    journal: "adjustment",
+    contra: "transfer",
+  };
+  const activeFlowId = params.flow ?? (params.type ? typeToFlow[params.type] : undefined);
 
-  const flow = ENTRY_FLOWS.find((f) => f.id === params.flow);
+  if (activeFlowId && !isFlowId(activeFlowId)) notFound();
+
+  const flow = ENTRY_FLOWS.find((f) => f.id === activeFlowId);
 
   if (!flow) {
     return (
       <main className="flex flex-col gap-5 p-6 max-w-5xl mx-auto w-full">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground">
+          <h1 className="text-title font-semibold tracking-tight text-foreground">
             What happened?
           </h1>
-          <p className="text-xs text-muted-foreground mt-1">
+          <p className="text-meta text-muted-foreground mt-1">
             Pick the event. Each one asks a few plain questions and posts the
             double entry for you.
           </p>
