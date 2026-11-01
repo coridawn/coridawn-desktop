@@ -13,11 +13,11 @@
 
 ## Next
 
-**STEP 4 (`S4.11` Banking `/banking`)** — Redesign banking hub and account balance cards using `DataTable` and bank statement reconciler.
+**STEP 4 (`S4.12` Settings `/settings`)** — Redesign settings per PostHog twin 133 with 220px sticky left index and flat L1 section forms.
 
 ## Last Completed Slice
 
-- `S4.10` — Redesigned automations gallery (`/automation`) with 2-column recipe cards, SavedViewTabs (Recipes, Waiting for you, History), DetailSheet customization, and replaced all 5 grey header bands, passing `ui:lint` and `ui:shots` at 1440x900 and 390x844.
+- `S4.11` — Redesigned banking hub (`/banking`) with account cards on L1 frame, SavedViewTabs (All lines, Open / Unmatched, Matched), DataTable of statement lines with match actions, and single primary CTA "Import statement", passing `ui:lint` and `ui:shots` at 1440x900 and 390x844.
 
 ## Open Items
 

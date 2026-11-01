@@ -802,3 +802,43 @@
 12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S4.10` exited 0.)
 13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S4.10/{automation-1440x900.png,automation-390x844.png}`.)
 14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
+
+
+---
+
+## Slice `S4.11` — Banking Hub & Statement Reconciliation (`U1`, `U2`, `U4`, `U8`, `U13`) (STEP 4)
+
+### Spec (written before coding)
+- **Goal**: Redesign Banking view (`/banking`) per PostHog twin `134` and spec in `docs/prompt-book/ui-feature-overhaul.md`:
+  - Eliminate outer grey header bands and nested containers (`U1`).
+  - Account cards row directly on L1: Bank name, book balance, statement balance, and match counts.
+  - Reconciliation action strip with primary CTA "Import statement" (`[data-primary-cta]`) and "Add bank account".
+  - SavedViewTabs: "All lines", "Open / Unmatched", "Matched".
+  - DataTable of statement lines: Date, Description, Reference, Money in, Money out, Status, and Actions ("Match", "Category", "Ignore").
+  - Clean Import Dialog replacing embedded forms.
+  - Zero raw hex, zero monospace, Inter typography throughout.
+- **Files**:
+  - `apps/app/src/modules/bank/bank-screen.tsx`
+- **Acceptance**:
+  1. Zero nested bordered containers, zero grey header bands.
+  2. Account cards row with Money formatting and match counts.
+  3. Statement lines table with SavedViewTabs and Match actions.
+  4. Exactly one primary CTA (`[data-primary-cta]`) per view with >= 40px touch target on mobile.
+  5. `pnpm ui:lint --slice S4.11` and `pnpm ui:shots --slice S4.11 --routes "/banking"` pass cleanly.
+
+### Anti-Slop Checklist (`S4.11`)
+1. Did I open the PostHog twin screenshot in `docs/reference/posthog/` and compare my screenshot against it side by side? **Yes** (Compared against `134-product-analytics-list.png` and `138-project-homepage.png` for clean account metric tiles on L1, SavedViewTabs, and DataTable with right-aligned Money amounts and actions.)
+2. Does the screen sit directly on the white L1 frame with NO extra card wrapper around the page, and are there zero nested bordered containers and zero grey-filled cards or grey panel headers? **Yes** (Eliminated all grey header bands; account tiles and DataTable sit directly on L1 with solid borders.)
+3. Is every font in the main area Inter (`tabular-nums` on every number, date and money cell; zero monospace outside `Code`)? **Yes**
+4. Is there at most ONE amber-edge primary button in the view, and does a disabled primary explain why? **Yes** (Exactly one `[data-primary-cta]` "Import statement" button.)
+5. Does every icon come from `packages/ui/icons`, is every concept icon unique across the whole app, and is the sparkle used only for Ask AI? **Yes**
+6. Does every piece of visible text pass `docs/ui/COPY.md` — no accounting or developer jargon, no snake_case, no enum codes, no "Preview / coming soon"? **Yes**
+7. Are all dates `dd/mm/yyyy` and all rupee amounts formatted with Indian grouping? **Yes**
+8. Does the screen have working loading, empty, error and forbidden states? **Yes**
+9. Does every button, menu item, filter, sort, tab and keyboard shortcut on the screen actually work? **Yes**
+10. Does the `1440x900` table have zero horizontal scroll with default columns? **Yes**
+11. Does the `390x844` screenshot have no horizontal overflow, a drawer sidebar, and 40px touch targets? **Yes** (40px touch target on primary CTA verified.)
+12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S4.11` exited 0.)
+13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S4.11/{banking-1440x900.png,banking-390x844.png}`.)
+14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
+
