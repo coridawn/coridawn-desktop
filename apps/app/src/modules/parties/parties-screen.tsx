@@ -281,10 +281,15 @@ export function EditPartyDialog({
           )}
           <div className="grid gap-4 sm:grid-cols-2">
             <Row label="Name">
-              <Input value={form.name ?? ""} onChange={(e) => set({ name: e.target.value })} />
+              <Input
+                id="party-name"
+                value={form.name ?? ""}
+                onChange={(e) => set({ name: e.target.value })}
+              />
             </Row>
             <Row label="Contact person">
               <Input
+                id="party-contact-person"
                 value={form.contactPerson ?? ""}
                 onChange={(e) => set({ contactPerson: e.target.value })}
               />
@@ -292,6 +297,7 @@ export function EditPartyDialog({
             <Row label="GSTIN">
               <div className="flex gap-2">
                 <Input
+                  id="party-gstin"
                   value={form.gstin ?? ""}
                   onChange={(e) => set({ gstin: e.target.value })}
                   onBlur={checkGstin}
@@ -307,18 +313,28 @@ export function EditPartyDialog({
             </Row>
             <Row label="State code">
               <Input
+                id="party-state-code"
                 value={form.stateCode ?? ""}
                 onChange={(e) => set({ stateCode: e.target.value })}
               />
             </Row>
             <Row label="Email">
-              <Input value={form.email ?? ""} onChange={(e) => set({ email: e.target.value })} />
+              <Input
+                id="party-email"
+                value={form.email ?? ""}
+                onChange={(e) => set({ email: e.target.value })}
+              />
             </Row>
             <Row label="Phone">
-              <Input value={form.phone ?? ""} onChange={(e) => set({ phone: e.target.value })} />
+              <Input
+                id="party-phone"
+                value={form.phone ?? ""}
+                onChange={(e) => set({ phone: e.target.value })}
+              />
             </Row>
             <Row label="Credit limit">
               <Input
+                id="party-credit-limit"
                 inputMode="decimal"
                 value={form.creditLimit ?? ""}
                 onChange={(e) => set({ creditLimit: e.target.value })}
@@ -326,6 +342,7 @@ export function EditPartyDialog({
             </Row>
             <Row label="Credit days">
               <Input
+                id="party-credit-days"
                 inputMode="numeric"
                 value={form.creditPeriodDays === null ? "" : String(form.creditPeriodDays ?? "")}
                 onChange={(e) =>
@@ -338,29 +355,49 @@ export function EditPartyDialog({
               />
             </Row>
             <Row label="Bank name">
-              <Input value={form.bankName ?? ""} onChange={(e) => set({ bankName: e.target.value })} />
+              <Input
+                id="party-bank-name"
+                value={form.bankName ?? ""}
+                onChange={(e) => set({ bankName: e.target.value })}
+              />
             </Row>
             <Row label="Bank account">
               <Input
+                id="party-bank-account"
                 value={form.bankAccountNumber ?? ""}
                 onChange={(e) => set({ bankAccountNumber: e.target.value })}
               />
             </Row>
             <Row label="IFSC">
-              <Input value={form.bankIfsc ?? ""} onChange={(e) => set({ bankIfsc: e.target.value })} />
+              <Input
+                id="party-ifsc"
+                value={form.bankIfsc ?? ""}
+                onChange={(e) => set({ bankIfsc: e.target.value })}
+              />
             </Row>
             <Row label="Address">
               <Input
+                id="party-address"
                 value={form.address ?? ""}
                 onChange={(e) => set({ address: e.target.value })}
               />
             </Row>
           </div>
           <Row label="Notes">
-            <Input value={form.notes ?? ""} onChange={(e) => set({ notes: e.target.value })} />
+            <Input
+              id="party-notes"
+              value={form.notes ?? ""}
+              onChange={(e) => set({ notes: e.target.value })}
+            />
           </Row>
           {gstinCheck && !gstinCheck.valid && gstinCheck.reason && (
-            <p className="text-xs text-destructive">{gstinCheck.reason}</p>
+            <p
+              aria-live="polite"
+              className="text-xs text-destructive"
+              role="status"
+            >
+              {gstinCheck.reason}
+            </p>
           )}
         </div>
         <DialogFooter>
@@ -377,9 +414,12 @@ export function EditPartyDialog({
 }
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  const id = `party-${label.toLowerCase().replace(/\s+/g, "-")}`;
   return (
     <div className="flex flex-col gap-1.5">
-      <Label className="text-xs text-muted-foreground">{label}</Label>
+      <Label className="text-xs text-muted-foreground" htmlFor={id}>
+        {label}
+      </Label>
       {children}
     </div>
   );

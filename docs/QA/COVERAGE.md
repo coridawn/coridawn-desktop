@@ -109,12 +109,21 @@ normal posting. Evidence includes
 
 | Feature                                                    | Browser test             | Status  |
 | ---------------------------------------------------------- | ------------------------ | ------- |
-| Create/edit with GSTIN (valid, invalid, override + reason) | `e2e/qa/parties.spec.ts` | NOT RUN |
-| State, credit limit, terms                                 | `e2e/qa/parties.spec.ts` | NOT RUN |
+| Create/edit with GSTIN; invalid warning                    | `e2e/qa/parties.spec.ts` | BROWSER |
+| GSTIN override with reason                                 | `e2e/qa/parties.spec.ts` | UNRESOLVED |
+| Search parties by name, GSTIN, or phone                    | `e2e/qa/parties.spec.ts` | BROWSER |
+| State, credit limit, terms                                 | `e2e/qa/parties.spec.ts` | BROWSER |
 | Duplicate detection and merge                              | `e2e/qa/parties.spec.ts` | UNIT    |
 | Statement; ageing buckets                                  | `e2e/qa/parties.spec.ts` | UNIT    |
-| Reminder DRAFT never auto-sent                             | `e2e/qa/parties.spec.ts` | UNIT    |
+| Reminder DRAFT never auto-sent                             | `e2e/qa/parties.spec.ts` | BROWSER |
 | CSV/Excel import with bad-row report                       | `e2e/qa/parties.spec.ts` | NOT RUN |
+
+Phase 3.4 is in progress. The browser test verifies search by GSTIN and phone, valid
+GSTIN and contact/credit-term edits, an invalid-GSTIN warning without changing the saved
+record, and persistence of a reminder draft without creating a voucher. GSTIN override with
+a recorded reason remains unresolved under CAS-001 in `docs/ca-signoff.md`; no override is
+silently accepted. Duplicate merge and ageing currently have service-level tests only;
+CSV/Excel import has not been implemented or browser-tested.
 
 ## 3.5 Items and stock
 

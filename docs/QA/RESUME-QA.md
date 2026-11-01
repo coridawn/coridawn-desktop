@@ -56,6 +56,14 @@ documented statutory formats and validation rules. The financial-year workflow c
 provides an audited posting lock only; closing entries and balance carry-forward remain
 unimplemented and must not be inferred.
 
+**PHASE 3.4 IN PROGRESS — Parties.** A signed-in browser test now verifies party search by
+GSTIN and phone, valid GSTIN/contact/credit-term edits, an invalid-GSTIN warning that does
+not mutate the saved value, and reminder drafts that are persisted without creating a
+voucher. The list placeholder now matches its search behavior. GSTIN override with a
+recorded reason remains unresolved under CAS-001 in `docs/ca-signoff.md`; do not implement
+an override until its saved/audited behavior is specified. Browser coverage for statement
+ageing, duplicate merge, and CSV/Excel import remains open.
+
 ### Open S0/S1
 
 - BUG-003 S1 — shell AI panel is a static placeholder.
@@ -316,3 +324,15 @@ unimplemented and must not be inferred.
 - Full masters browser suite: 7/7 passed (54.3s); import, voucher-entry, and golden-dataset
   kernel tests: 19/19 passed. Targeted typechecks, ESLint, app production build, and diff check
   passed. Better Auth emitted existing provider/cookie-cache warnings. `qa:doctor` was NOT RUN.
+
+### PHASE 3.4 — party master browser baseline
+
+- Party search now matches name, GSTIN, and phone, consistent with the search placeholder.
+- Party edit fields have associated labels; decimal credit limits and non-negative whole-number
+  credit days are validated, and omitted partial-update fields remain unchanged.
+- Browser verification: 1/1 passed (21.6s), covering GSTIN/phone search, party edits, invalid
+  GSTIN warning, and reminder-draft persistence with no voucher. App production build,
+  app/services typechecks, and targeted ESLint passed. `qa:doctor` was NOT RUN.
+- Reminder drafts remain draft-only; no send action exists in this surface.
+- Remaining: GSTIN override/reason is unresolved in CAS-001; browser tests for merge,
+  statement ageing, and CSV/Excel import remain open.

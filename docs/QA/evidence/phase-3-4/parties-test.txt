@@ -1,0 +1,26 @@
+Phase 3.4 — party master browser baseline
+
+Browser verification:
+- Command: CI=1 pnpm --filter @indisoftpro/app exec playwright test
+  e2e/qa/parties.spec.ts
+- Result: 1 passed (21.6s), one worker, fresh production app build.
+- Existing Better Auth warnings: missing Google provider credentials and cookie-cache
+  payload schema validation.
+- The test searches seeded QA parties by a GSTIN substring and phone number; edits a valid
+  GSTIN party's email, credit limit, and credit days; displays the checksum warning for an
+  invalid GSTIN without changing the saved value; and saves a reminder draft.
+- Database assertions verify edited values, one message_draft audit row, and no voucher
+  created by the reminder action. All synthetic company records are removed in finally.
+- Screenshot: party-reminder-draft.png.
+
+Other gates:
+- Command: pnpm --filter @indisoftpro/app build
+- Result: passed; production build compiled and generated route types.
+- Commands: pnpm --filter @indisoftpro/app typecheck;
+  pnpm --filter @indisoftpro/services typecheck
+- Result: both passed.
+- Targeted ESLint: parties UI, browser test, QA session helper, and parties service passed.
+- qa:doctor: NOT RUN (no schema changes in this task).
+
+Invocation note: the installed pnpm shim failed its Node-version check, so validation used
+the installed pnpm 12.15.0 CLI directly through Node 25.9.0.

@@ -192,6 +192,7 @@ export function createPartyService(): PartyService {
     scope: ReportScope,
     options?: { side?: PartySide; search?: string },
   ): Promise<PartySqlRow[]> {
+    const search = options?.search?.trim().toLowerCase();
     return withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
       tx.execute<PartySqlRow>(sql`
         SELECT a.id, a.name, a.party_type, a.gstin, a.state_code, a.email,
@@ -204,8 +205,12 @@ export function createPartyService(): PartyService {
           AND a.party_type IS NOT NULL
           ${options?.side ? sql`AND a.party_type = ${options.side}` : sql``}
           ${
-            options?.search
-              ? sql`AND LOWER(a.name) LIKE ${`%${options.search.toLowerCase()}%`}`
+            search
+              ? sql`AND (
+                  POSITION(${search} IN LOWER(a.name)) > 0
+                  OR POSITION(${search} IN LOWER(COALESCE(a.gstin, ''))) > 0
+                  OR POSITION(${search} IN LOWER(COALESCE(a.phone, ''))) > 0
+                )`
               : sql``
           }
         ORDER BY a.name
@@ -300,24 +305,50 @@ export function createPartyService(): PartyService {
       const current = await profiles(scope);
       const row = current.find((r) => r.id === accountId);
       if (!row) throw new Error("This party no longer exists.");
-      if (input.gstin) {
-        const check = validateGstin(input.gstin);
+      const gstin =
+        input.gstin === undefined
+          ? row.gstin
+          : input.gstin?.trim().toUpperCase() || null;
+      if (gstin) {
+        const check = validateGstin(gstin);
         if (!check.valid) {
           throw new Error(check.reason ?? "This GSTIN is not valid.");
         }
       }
-      const name = input.name?.trim() || row.name;
-      const creditLimit = input.creditLimit
-        ? new Decimal(input.creditLimit).toFixed(2)
-        : null;
-      if (creditLimit && new Decimal(creditLimit).lt(0)) {
-        throw new Error("A credit limit cannot be negative.");
+      const name = input.name === undefined ? row.name : input.name.trim();
+      if (!name) throw new Error("Enter a party name.");
+      if (name.length > 200) {
+        throw new Error("Party names must be 200 characters or fewer.");
+      }
+      let creditLimit = row.credit_limit;
+      if (input.creditLimit !== undefined) {
+        const value = input.creditLimit?.trim() ?? "";
+        if (!value) {
+          creditLimit = null;
+        } else {
+          if (!/^\d{1,16}(?:\.\d{1,2})?$/.test(value)) {
+            throw new Error(
+              "Enter a non-negative credit limit with up to 2 decimal places.",
+            );
+          }
+          creditLimit = new Decimal(value).toFixed(2);
+        }
+      }
+      const creditPeriodDays =
+        input.creditPeriodDays === undefined
+          ? row.credit_period_days
+          : input.creditPeriodDays;
+      if (
+        creditPeriodDays !== null &&
+        (!Number.isSafeInteger(creditPeriodDays) || creditPeriodDays < 0)
+      ) {
+        throw new Error("Credit days must be a non-negative whole number.");
       }
       await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
         await tx.execute(sql`
           UPDATE account SET
             name = ${name},
-            gstin = ${input.gstin?.toUpperCase() ?? null},
+            gstin = ${gstin},
             state_code = ${input.stateCode ?? row.state_code},
             email = ${input.email ?? row.email},
             phone = ${input.phone ?? row.phone},
@@ -327,16 +358,12 @@ export function createPartyService(): PartyService {
             bank_account_number = ${input.bankAccountNumber ?? row.bank_account_number},
             bank_ifsc = ${input.bankIfsc ?? row.bank_ifsc},
             credit_limit = ${
-              input.creditLimit === undefined
-                ? sql`credit_limit`
-                : creditLimit
-                  ? sql`${creditLimit}::numeric`
-                  : sql`NULL`
+              creditLimit === null ? sql`NULL` : sql`${creditLimit}::numeric`
             },
             credit_period_days = ${
-              input.creditPeriodDays === undefined
-                ? sql`credit_period_days`
-                : sql`${input.creditPeriodDays}`
+              creditPeriodDays === null
+                ? sql`NULL`
+                : sql`${creditPeriodDays}`
             },
             description = ${input.notes ?? row.description},
             updated_at = NOW()
