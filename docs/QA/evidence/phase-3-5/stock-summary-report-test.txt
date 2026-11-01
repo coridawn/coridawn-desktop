@@ -1,0 +1,15 @@
+Command (from `apps/app`):
+`D:\.shim\node.exe node_modules\@playwright\test\cli.js test --grep "sale posts COGS only for stocked items"`
+
+Result:
+1 passed (49.9s)
+
+After posting a sale of five units from a ten-unit opening balance, the signed-in browser test
+verified the Stock summary showed five units and `50.00` value as of the sale date. The result
+matches the inventory valuation and ledger reconciliation already asserted by the test.
+Screenshot: `stock-summary.png`
+
+Additional gates:
+- ESLint on `e2e/qa/items.spec.ts`: passed.
+- TypeScript no-emit check: passed.
+- `git diff --check`: passed; line-ending warnings were reported for unrelated dirty files.

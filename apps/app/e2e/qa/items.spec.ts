@@ -264,6 +264,20 @@ test("sale posts COGS only for stocked items", async ({ page }) => {
       difference: "0.00",
       isBalanced: true,
     });
+
+    await page.goto(
+      `${appBaseUrl()}/reports/stock-summary?period=custom&from=2026-04-01&to=2026-04-10`,
+    );
+    const stockRow = page.getByRole("row").filter({ hasText: itemName });
+    await expect(stockRow).toContainText("5.0000");
+    await expect(stockRow).toContainText("50.00");
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeFiveEvidenceDirectory(),
+        "stock-summary.png",
+      ),
+      fullPage: true,
+    });
   } finally {
     await resetCompany(company.companyId);
   }

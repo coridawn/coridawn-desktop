@@ -188,7 +188,8 @@ default or store GST rates until the required official sources are verified.
 | Payables (ageing + bill-wise)                                                      | `e2e/qa/reports-money.spec.ts`      | UNIT    |
 | Sales register shows posted invoice; CSV export preserves invoice and exact amount | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Purchase register shows posted supplier bill and exact amount                       | `e2e/qa/reports.spec.ts`            | BROWSER |
-| Stock summary; GST reports                                                          | `e2e/qa/reports-registers.spec.ts`  | UNIT    |
+| Stock summary shows on-hand quantity and value for posted stock movement           | `e2e/qa/items.spec.ts`              | BROWSER |
+| GST reports                                                                         | `e2e/qa/reports-registers.spec.ts` | UNIT    |
 | This-month/custom-empty periods; compare toggle persists in URL                     | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Quarter/FY selection and report filters                                              | `e2e/qa/reports-core.spec.ts`       | NOT RUN |
 | Sales register CSV row fields parsed and match party, reference, exact amount       | `e2e/qa/reports.spec.ts`            | BROWSER |
