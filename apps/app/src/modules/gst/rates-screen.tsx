@@ -6,6 +6,7 @@ import { formatDate } from "@indisoftpro/i18n";
 import type { TaxRateRecord } from "@indisoftpro/services/gst";
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
+import { DateField } from "@indisoftpro/ui/components/ui/date-field";
 import {
   Dialog,
   DialogDescription,
@@ -270,14 +271,7 @@ export function RatesScreen({
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="rate-from">Effective from</Label>
-                <Input
-                  id="rate-from"
-                  onChange={(event) =>
-                    setForm({ ...form, effectiveFrom: event.target.value })
-                  }
-                  type="date"
-                  value={form.effectiveFrom}
-                />
+                <DateField id="rate-from" value={form.effectiveFrom} onChange={(val: string) => setForm({ ...form, effectiveFrom: val })} />
               </div>
             </div>
             <div className="grid gap-1.5">

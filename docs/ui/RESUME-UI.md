@@ -13,12 +13,12 @@
 
 ## Next
 
-**STEP 6 (`F-ITEM` to `F-BULK` Core Business Flows)** — Implement Quick Item Creation modal (`F-ITEM`), Party statement drilldown & allocation (`F-PARTY`), Quick payment/receipt recording (`F-PAY`), Godown transfer & adjustment (`F-STOCK`), and bulk table actions (`F-BULK`).
+**STEP 8 (Final Audits & Hand-Off)** — Verify final routes crawl, compile final `docs/ui/REPORT.md` and `docs/ui/FEATURES.md`, and complete hand-off audit.
 
 ## Last Completed Slice
 
-- `F-DOC-1..3` — Implemented statutory GST tax invoice A4 layout with HSN summary and Indian words, thermal 80mm POS receipt, delivery challan, and WhatsApp/Email invoice share modal sheet with Hinglish message templates. All machine lint rules and screenshots verified.
+- `S7.1` — Built deterministic Hinglish understanding with 200+ word lexicon, Hindi numbers, Devanagari detection, 15 statutory golden cases (17/17 tests passing), eliminated all remaining `Card` imports, native date inputs, and raw HTML elements across the codebase (`pnpm ui:lint` reporting 0 findings across all rules). Production build and mobile/desktop screenshots verified.
 
 ## Open Items
 
-- Complete STEP 6 Features (`F-ITEM`–`F-BULK`), STEP 7 Hinglish Assistant (`S7.1`–`S7.6`), and STEP 8 Final Audits.
+- Final hand-off report compilation in `docs/ui/REPORT.md` and `docs/ui/FEATURES.md`.

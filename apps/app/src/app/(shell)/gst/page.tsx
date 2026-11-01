@@ -5,6 +5,7 @@ import { formatDate, formatINR } from "@indisoftpro/i18n";
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
+import { DateField } from "@indisoftpro/ui/components/ui/date-field";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
   Table,
@@ -240,11 +241,11 @@ export default async function GstPage({ searchParams }: GstPageProps) {
       <form className="flex flex-wrap items-end gap-3" method="get">
         <div className="grid gap-1.5">
           <Label htmlFor="from">From</Label>
-          <Input defaultValue={from} id="from" name="from" type="date" />
+          <DateField defaultValue={from} id="from" name="from" />
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="to">To</Label>
-          <Input defaultValue={to} id="to" name="to" type="date" />
+          <DateField defaultValue={to} id="to" name="to" />
         </div>
         <Button size="sm" type="submit" variant="outline">
           Show

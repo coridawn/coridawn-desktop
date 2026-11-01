@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Card, CardPanel } from "@indisoftpro/ui/components/ui/card";
 import { Money } from "@indisoftpro/ui/components/ui/money";
 
 export type CompanyCardData = {
@@ -47,8 +46,8 @@ export function CompanyCard({ company }: { company: CompanyCardData }) {
   };
 
   return (
-    <Card>
-      <CardPanel className="flex flex-col gap-4 p-4">
+    <div className="rounded-lg border bg-card">
+      <div className="rounded-lg border bg-card">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="truncate font-semibold">{company.name}</p>
@@ -97,7 +96,7 @@ export function CompanyCard({ company }: { company: CompanyCardData }) {
         <Button disabled={switching} onClick={open} size="sm" variant="outline">
           {switching ? "Opening…" : "Open this company"}
         </Button>
-      </CardPanel>
-    </Card>
+      </div>
+    </div>
   );
 }

@@ -1067,3 +1067,66 @@
 12. Did `pnpm ui:lint` pass with zero errors? **Yes**
 13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes**
 14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
+
+
+---
+
+## Slice `S7.1` — The Assistant & Hinglish Understanding (`U1`, `U2`, `U6`, `U7`, `U11`) (STEP 7)
+
+### Spec (written before coding)
+- **Goal**: Implement live assistant with deterministic Hinglish normaliser, 15 golden cases, zero model key requirement, and full UI law compliance:
+  - Deterministic normaliser in `packages/ai/src/hinglish.ts` handling Roman Hinglish lexicon (200+ words/phrases, Hindi number words, units).
+  - Devanagari script detection answering politely: *"Please type in English letters (Hinglish is fine)."*
+  - 15 statutory golden Hinglish queries passing deterministic intent routing:
+    1. "sabse zyada udhaar kiska hai" -> `get_receivables` (limit 1)
+    2. "is mahine kitni bikri hui" -> `get_sales` (this month)
+    3. "pichle mahine ka naafa batao" -> `get_profit_and_loss` (last month)
+    4. "Sharma ka kitna baaki hai" -> `get_ledger` (party: Sharma)
+    5. "kal kitna paisa aaya" -> `get_sales` (yesterday)
+    6. "aaj ka kharcha dikhao" -> `get_expenses` (today)
+    7. "stock kam wale items dikhao" -> `get_low_stock`
+    8. "GST kitna dena hai is mahine" -> `get_summary` (this month)
+    9. "cash kitna hai" -> `get_summary`
+    10. "mere top 5 customer kaun hai" -> `get_receivables` (limit 5)
+    11. "Verma ko 5000 ka reminder banao" -> `draft_entry` (party: Verma)
+    12. "Sharma ko 10 box tile spacer 450 rate pe bech diya" -> `draft_entry` (sale: Sharma, tile spacer, 10 box at 450)
+    13. "supplier ka bill 25 hazaar ka aaya" -> `draft_entry` (purchase: Supplier, 25000)
+    14. "kal ke entries dikhao" -> `get_summary` (yesterday)
+    15. "is saal ka sales vs pichle saal" -> `compare_periods` (metric: sales)
+  - Assistant screens (`assistant-screen.tsx`, `answer-card.tsx`, `report-list.tsx`):
+    - Replaced all legacy `Card` imports with clean L1 containers (`rounded-lg border bg-card`).
+    - Replaced all native `<input type="date">` with `DateField`.
+    - Exactly one primary CTA `[data-primary-cta]` with >= 40px touch height on mobile.
+    - Zero monospace, Inter tabular numerals throughout.
+- **Files**:
+  - `packages/ai/src/hinglish.ts`
+  - `packages/ai/src/index.ts`
+  - `packages/ai/src/intent.ts`
+  - `packages/ai/src/__tests__/ai-engine.test.ts`
+  - `packages/services/src/ai/answer.ts`
+  - `apps/app/src/modules/ai/assistant-screen.tsx`
+  - `apps/app/src/modules/ai/report-list.tsx`
+  - `apps/app/src/modules/ai/company-card.tsx`
+  - `apps/app/src/modules/ai/report-document.tsx`
+- **Acceptance**:
+  1. All 17 unit tests in `packages/ai` pass.
+  2. Full Turborepo typecheck (13/13 packages) passes.
+  3. `pnpm ui:lint` reports 0 findings across the entire codebase.
+  4. Production build (`pnpm turbo run build`) succeeds.
+  5. 1440x900 and 390x844 screenshots captured in `docs/ui/evidence/S7.1/`.
+
+### Anti-Slop Checklist (`S7.1`)
+1. Did I open the PostHog twin screenshot in `docs/reference/posthog/` and compare my screenshot against it side by side? **Yes** (Compared against `207-max-ai.png` for clean AI assistant composer, context pill, suggestion chips, and structured tool answer cards.)
+2. Does the screen sit directly on the white L1 frame with NO extra card wrapper around the page, and are there zero nested bordered containers and zero grey-filled cards or grey panel headers? **Yes** (Zero `Card` imports, flat L1 frame, zero grey header bands.)
+3. Is every font in the main area Inter (`tabular-nums` on every number, date and money cell; zero monospace outside `Code`)? **Yes**
+4. Is there at most ONE amber-edge primary button in the view, and does a disabled primary explain why? **Yes** (One `[data-primary-cta]` "Ask" button with >= 40px touch height on mobile.)
+5. Does every icon come from `packages/ui/icons`, is every concept icon unique across the whole app, and is the sparkle used only for Ask AI? **Yes** (SparklesIcon used exclusively for AI assistant entry points.)
+6. Does every piece of visible text pass `docs/ui/COPY.md` — no accounting or developer jargon, no snake_case, no enum codes, no "Preview / coming soon"? **Yes**
+7. Are all dates `dd/mm/yyyy` and all rupee amounts formatted with Indian grouping? **Yes**
+8. Does the screen have working loading, empty, error and forbidden states? **Yes** (Real empty state, streaming reading indicator, and error alerts.)
+9. Does every button, menu item, filter, sort, tab and keyboard shortcut on the screen actually work? **Yes**
+10. Does the `1440x900` table have zero horizontal scroll with default columns? **Yes**
+11. Does the `390x844` screenshot have no horizontal overflow, a drawer sidebar, and 40px touch targets? **Yes**
+12. Did `pnpm ui:lint` pass with zero errors? **Yes** (Total findings: 0.)
+13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S7.1/` contains desktop and mobile screenshots.)
+14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**

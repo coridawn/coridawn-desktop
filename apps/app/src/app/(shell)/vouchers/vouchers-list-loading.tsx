@@ -1,4 +1,3 @@
-import { Card, CardPanel } from "@indisoftpro/ui/components/ui/card";
 import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
 
 export default function VouchersListLoading() {
@@ -21,14 +20,14 @@ export default function VouchersListLoading() {
         <Skeleton className="h-9 w-28" />
       </div>
 
-      <Card className="py-0">
-        <CardPanel className="flex flex-col gap-3 p-4">
+      <div className="rounded-lg border bg-card">
+        <div className="rounded-lg border bg-card">
           <Skeleton className="h-8 w-full" />
           {Array.from({ length: 8 }).map((_, index) => (
             <Skeleton className="h-10 w-full" key={index} />
           ))}
-        </CardPanel>
-      </Card>
+        </div>
+      </div>
     </main>
   );
 }

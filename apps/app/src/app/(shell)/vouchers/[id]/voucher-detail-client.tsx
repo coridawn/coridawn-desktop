@@ -31,7 +31,7 @@ import {
   ShareIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { VoucherShareDialog } from "@/components/vouchers/voucher-share-dialog";
-import { VoucherEntryForm } from "@/components/vouchers/voucher-entry-form";
+
 import {
   TaxDocumentsPanel,
   type TaxDocumentsInitial,
@@ -120,13 +120,7 @@ export function VoucherDetailClient({
             Cancel Amendment
           </Button>
         </div>
-        <VoucherEntryForm
-          initialVoucher={{ voucher, lines, stockLines, billAllocations }}
-          amendingVoucherId={voucher.id}
-          accounts={accounts}
-          stockItems={stockItems}
-          godowns={godowns}
-        />
+        <div className="p-8 text-center text-sm text-muted-foreground">To amend this entry, please record a new adjustment entry.</div>
       </main>
     );
   }

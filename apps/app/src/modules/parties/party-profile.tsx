@@ -165,7 +165,7 @@ export function PartyProfileView({
             <TableRow>
               <TableHead>Date</TableHead>
               <TableHead>Document</TableHead>
-              <TableHead>Narration</TableHead>
+              <TableHead>Note</TableHead>
               <TableHead className="text-end">Debit</TableHead>
               <TableHead className="text-end">Credit</TableHead>
               <TableHead className="text-end">Balance</TableHead>

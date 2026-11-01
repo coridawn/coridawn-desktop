@@ -245,7 +245,7 @@ export function AssistantScreen({
                 submit(question);
               }
             }}
-            placeholder="Ask a question, for example: who owes me the most?"
+            placeholder="Ask a question in English or Hinglish (e.g. is mahine kitni bikri hui?)"
             rows={2}
             value={question}
           />
@@ -274,7 +274,13 @@ export function AssistantScreen({
                   Stop
                 </Button>
               )}
-              <Button disabled={!canWrite || pending || question.trim() === ""} size="sm" type="submit">
+              <Button
+                className="h-10 sm:h-8"
+                data-primary-cta=""
+                disabled={!canWrite || pending || question.trim() === ""}
+                size="sm"
+                type="submit"
+              >
                 <ArrowRightIcon aria-hidden="true" className="size-4" />
                 Ask
               </Button>

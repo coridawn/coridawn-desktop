@@ -14,6 +14,9 @@ import { Calendar } from "@indisoftpro/ui/components/ui/calendar";
 import { CalendarIcon } from "@indisoftpro/ui/components/ui/icons";
 
 export interface DateFieldProps {
+  id?: string;
+  name?: string;
+  defaultValue?: string | Date;
   /** Date in ISO (yyyy-MM-dd) or dd/MM/yyyy format or Date object */
   value?: string | Date;
   onChange?: (val: string) => void;
@@ -29,13 +32,18 @@ export interface DateFieldProps {
  * Typed dd/mm/yyyy entry with popover calendar, replacing native date input.
  */
 export function DateField({
-  value,
+  id,
+  name,
+  defaultValue,
+  value: controlledValue,
   onChange,
   disabled,
   minDate,
   maxDate,
   className,
 }: DateFieldProps): React.ReactElement {
+  const [internalValue, setInternalValue] = React.useState<string | Date | undefined>(defaultValue);
+  const value = controlledValue !== undefined ? controlledValue : internalValue;
   const [open, setOpen] = React.useState(false);
 
   // Compute display string derived from value
@@ -83,13 +91,26 @@ export function DateField({
     return new Date();
   }, [value]);
 
+  const isoValue = React.useMemo(() => {
+    if (!value) return "";
+    if (value instanceof Date) return isValid(value) ? format(value, "yyyy-MM-dd") : "";
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+    if (/^\d{2}\/\d{2}\/\d{4}$/.test(value)) {
+      const d = parse(value, "dd/MM/yyyy", new Date());
+      return isValid(d) ? format(d, "yyyy-MM-dd") : value;
+    }
+    return String(value);
+  }, [value]);
+
   return (
     <div
       data-slot="date-field"
       className={cn("relative inline-flex items-center w-full", className)}
     >
       <div className="relative w-full">
+        {name && <Input type="hidden" name={name} value={isoValue} />}
         <Input
+          id={id}
           data-date=""
           value={textValue}
           onChange={handleTextChange}

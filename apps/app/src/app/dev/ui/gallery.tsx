@@ -17,10 +17,6 @@ import {
 } from "@indisoftpro/ui/components/ui/autocomplete";
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import {
-  Card,
-  CardPanel,
-} from "@indisoftpro/ui/components/ui/card";
 import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
 import { Code } from "@indisoftpro/ui/components/ui/code";
 import { Money } from "@indisoftpro/ui/components/ui/money";
@@ -538,8 +534,8 @@ export function Gallery() {
                     },
                   ]}
                 />
-                <Card>
-                  <CardPanel className="flex flex-col gap-3">
+                <div className="rounded-lg border bg-card">
+                  <div className="rounded-lg border bg-card">
                     <div
                       aria-hidden="true"
                       className="flex h-6 overflow-hidden rounded-md font-medium text-white text-xs"
@@ -586,8 +582,8 @@ export function Gallery() {
                         <MeterIndicator />
                       </MeterTrack>
                     </Meter>
-                  </CardPanel>
-                </Card>
+                  </div>
+                </div>
               </Section>
 
               <Section id="table" title="Table & data toolbar (U13)">
@@ -899,8 +895,8 @@ export function Gallery() {
               </Section>
 
               <Section id="forms" title="Form controls">
-                <Card>
-                  <CardPanel>
+                <div className="rounded-lg border bg-card">
+                  <div className="rounded-lg border bg-card">
                     <Form
                       className="grid gap-4 md:grid-cols-2"
                       onSubmit={(e) => e.preventDefault()}
@@ -995,8 +991,8 @@ export function Gallery() {
                         </Button>
                       </div>
                     </Form>
-                  </CardPanel>
-                </Card>
+                  </div>
+                </div>
               </Section>
 
               <Section id="overlays" title="Overlays">
@@ -1157,8 +1153,8 @@ export function Gallery() {
 
               <Section id="misc" title="Toolbar, scroll area, skeleton, empty">
                 <div className="grid gap-3 md:grid-cols-2">
-                  <Card>
-                    <CardPanel className="flex flex-col gap-4">
+                  <div className="rounded-lg border bg-card">
+                    <div className="rounded-lg border bg-card">
                       <Toolbar>
                         <ToolbarGroup>
                           <ToolbarButton
@@ -1206,9 +1202,9 @@ export function Gallery() {
                         <Skeleton className="h-4 w-3/4" />
                         <Skeleton className="h-4 w-2/3" />
                       </div>
-                    </CardPanel>
-                  </Card>
-                  <Card>
+                    </div>
+                  </div>
+                  <div className="rounded-lg border bg-card">
                     <Empty>
                       <EmptyHeader>
                         <EmptyMedia variant="icon">
@@ -1226,7 +1222,7 @@ export function Gallery() {
                         </Button>
                       </EmptyContent>
                     </Empty>
-                  </Card>
+                  </div>
                 </div>
               </Section>
               <Section id="typography-numerals" title="Typography scale & Indian numerals (U2, U8)">

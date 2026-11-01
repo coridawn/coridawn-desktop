@@ -88,6 +88,91 @@ describe("no-model intent matching", () => {
   });
 });
 
+
+
+describe("Hinglish golden intent matching (Roman script)", () => {
+  it("rejects Devanagari script and asks for English letters", () => {
+    expect(matchQuestion("किताबें दिखाओ", ctx)).toBeNull();
+  });
+
+  it("matches the 15 statutory Hinglish golden cases", () => {
+    // 1. sabse zyada udhaar kiska hai -> get_receivables (limit 1)
+    const m1 = matchQuestion("sabse zyada udhaar kiska hai", ctx);
+    expect(m1?.plans[0]?.tool).toBe("get_receivables");
+    expect(m1?.plans[0]?.input.limit).toBe(1);
+
+    // 2. is mahine kitni bikri hui -> get_sales (this month)
+    const m2 = matchQuestion("is mahine kitni bikri hui", ctx);
+    expect(m2?.plans[0]?.tool).toBe("get_sales");
+
+    // 3. pichle mahine ka naafa batao -> get_profit_and_loss (last month)
+    const m3 = matchQuestion("pichle mahine ka naafa batao", ctx);
+    expect(m3?.plans[0]?.tool).toBe("get_profit_and_loss");
+
+    // 4. Sharma ka kitna baaki hai -> get_ledger (Sharma)
+    const m4 = matchQuestion("Sharma ka kitna baaki hai", ctx);
+    expect(m4?.plans[0]?.tool).toBe("get_ledger");
+    expect(m4?.plans[0]?.input.party).toBe("Sharma");
+
+    // 5. kal kitna paisa aaya -> get_sales (yesterday)
+    const m5 = matchQuestion("kal kitna paisa aaya", ctx);
+    expect(m5?.plans[0]?.tool).toBe("get_sales");
+
+    // 6. aaj ka kharcha dikhao -> get_expenses (today)
+    const m6 = matchQuestion("aaj ka kharcha dikhao", ctx);
+    expect(m6?.plans[0]?.tool).toBe("get_expenses");
+
+    // 7. stock kam wale items dikhao -> get_low_stock
+    const m7 = matchQuestion("stock kam wale items dikhao", ctx);
+    expect(m7?.plans[0]?.tool).toBe("get_low_stock");
+
+    // 8. GST kitna dena hai is mahine -> get_summary (this month)
+    const m8 = matchQuestion("GST kitna dena hai is mahine", ctx);
+    expect(m8?.plans[0]?.tool).toBe("get_summary");
+
+    // 9. cash kitna hai -> get_summary
+    const m9 = matchQuestion("cash kitna hai", ctx);
+    expect(m9?.plans[0]?.tool).toBe("get_summary");
+
+    // 10. mere top 5 customer kaun hai -> get_receivables (limit 5)
+    const m10 = matchQuestion("mere top 5 customer kaun hai", ctx);
+    expect(m10?.plans[0]?.tool).toBe("get_receivables");
+    expect(m10?.plans[0]?.input.limit).toBe(5);
+
+    // 11. Verma ko 5000 ka reminder banao -> draft_entry
+    const m11 = matchQuestion("Verma ko 5000 ka reminder banao", ctx);
+    expect(m11?.plans[0]?.tool).toBe("draft_entry");
+    expect(m11?.plans[0]?.input.party).toBe("Verma");
+
+    // 12. Sharma ko 10 box tile spacer 450 rate pe bech diya -> draft_entry sale
+    const m12 = matchQuestion("Sharma ko 10 box tile spacer 450 rate pe bech diya", ctx);
+    expect(m12?.plans[0]?.tool).toBe("draft_entry");
+    expect(m12?.plans[0]?.input).toMatchObject({
+      kind: "sale",
+      party: "Sharma",
+      quantity: "10",
+      rate: "450",
+    });
+
+    // 13. supplier ka bill 25 hazaar ka aaya -> draft_entry purchase
+    const m13 = matchQuestion("supplier ka bill 25 hazaar ka aaya", ctx);
+    expect(m13?.plans[0]?.tool).toBe("draft_entry");
+    expect(m13?.plans[0]?.input).toMatchObject({
+      kind: "purchase",
+      rate: "25000",
+    });
+
+    // 14. kal ke entries dikhao -> get_summary (yesterday)
+    const m14 = matchQuestion("kal ke entries dikhao", ctx);
+    expect(m14?.plans[0]?.tool).toBe("get_summary");
+
+    // 15. is saal ka sales vs pichle saal -> compare_periods
+    const m15 = matchQuestion("is saal ka sales vs pichle saal", ctx);
+    expect(m15?.plans[0]?.tool).toBe("compare_periods");
+    expect(m15?.plans[0]?.input.metric).toBe("sales");
+  });
+});
+
 describe("period resolution", () => {
   it("reads the shapes owners type", () => {
     expect(resolvePeriod("sales today", ctx)).toEqual({
