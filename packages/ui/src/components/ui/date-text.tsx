@@ -102,7 +102,7 @@ export function DateText({
     const fyText = `FY ${fyStart}-${String(fyEnd).slice(-2)}`;
 
     return (
-      <span className={cn("font-mono tabular-nums", className)}>{fyText}</span>
+      <span className={cn("tabular-nums", className)}>{fyText}</span>
     );
   }
 
@@ -116,7 +116,7 @@ export function DateText({
   const formatted = formatDate(date, formatStr);
 
   return (
-    <span className={cn("font-mono tabular-nums whitespace-nowrap", className)}>
+    <span className={cn("tabular-nums whitespace-nowrap", className)}>
       {formatted}
     </span>
   );
@@ -162,14 +162,14 @@ export function DateRangeText({
     const dayFormat = (date: Date) => formatDate(date, "dd");
     const monthYearFormat = formatDate(endDate, "MMM yyyy");
     return (
-      <span className={cn("font-mono tabular-nums", className)}>
+      <span className={cn("tabular-nums", className)}>
         {dayFormat(startDate)} – {dayFormat(endDate)} {monthYearFormat}
       </span>
     );
   }
 
   return (
-    <span className={cn("font-mono tabular-nums", className)}>
+    <span className={cn("tabular-nums", className)}>
       {formatDate(startDate, formatStr)}
       {separator}
       {formatDate(endDate, formatStr)}

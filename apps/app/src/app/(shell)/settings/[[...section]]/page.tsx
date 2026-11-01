@@ -30,7 +30,7 @@ function ReadonlyField({
         <div className="flex gap-2">
           <Input
             aria-label={label}
-            className="font-mono"
+            className="tabular-nums"
             readOnly
             value={value}
           />

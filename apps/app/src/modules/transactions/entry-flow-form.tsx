@@ -497,7 +497,7 @@ export function EntryFlowForm({
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="font-mono text-xs"
+            className="tabular-nums text-xs"
           />
         </div>
 
@@ -561,7 +561,7 @@ export function EntryFlowForm({
               value={reference}
               onChange={(e) => setReference(e.target.value)}
               placeholder="e.g. INV-101"
-              className="font-mono text-xs"
+              className="tabular-nums text-xs"
             />
           </div>
         )}
@@ -569,7 +569,7 @@ export function EntryFlowForm({
         {dueDate && (
           <div className="grid gap-1.5">
             <Label>Due date</Label>
-            <p className="text-xs font-mono text-muted-foreground pt-2">
+            <p className="text-xs tabular-nums text-muted-foreground pt-2">
               {dueDate}
             </p>
           </div>
@@ -680,7 +680,7 @@ export function EntryFlowForm({
                       onChange={(e) =>
                         updateLine(line.key, { quantity: e.target.value })
                       }
-                      className="h-8 text-xs text-right font-mono"
+                      className="h-8 text-xs text-right tabular-nums"
                     />
                   </TableCell>
                   <TableCell>
@@ -690,7 +690,7 @@ export function EntryFlowForm({
                       onChange={(e) =>
                         updateLine(line.key, { rate: e.target.value })
                       }
-                      className="h-8 text-xs text-right font-mono"
+                      className="h-8 text-xs text-right tabular-nums"
                     />
                   </TableCell>
                   <TableCell>
@@ -700,7 +700,7 @@ export function EntryFlowForm({
                       onChange={(e) =>
                         updateLine(line.key, { discount: e.target.value })
                       }
-                      className="h-8 text-xs text-right font-mono"
+                      className="h-8 text-xs text-right tabular-nums"
                     />
                   </TableCell>
                   <TableCell>
@@ -739,7 +739,7 @@ export function EntryFlowForm({
                       </SelectPopup>
                     </Select>
                   </TableCell>
-                  <TableCell className="text-right font-mono text-xs tabular-nums">
+                  <TableCell className="text-right tabular-nums text-xs tabular-nums">
                     {formatINR(lineAmount(line).toFixed(2), { symbol: false })}
                   </TableCell>
                   <TableCell>
@@ -789,15 +789,15 @@ export function EntryFlowForm({
           <dl className="flex flex-wrap gap-x-8 gap-y-1 px-4 py-3 border-t text-xs">
             <div className="flex gap-2">
               <dt className="text-muted-foreground">Taxable value</dt>
-              <dd className="font-mono">{formatINR(totals.taxable)}</dd>
+              <dd className="tabular-nums">{formatINR(totals.taxable)}</dd>
             </div>
             <div className="flex gap-2">
               <dt className="text-muted-foreground">Tax</dt>
-              <dd className="font-mono">{formatINR(totals.tax)}</dd>
+              <dd className="tabular-nums">{formatINR(totals.tax)}</dd>
             </div>
             <div className="flex gap-2">
               <dt className="font-medium">Total</dt>
-              <dd className="font-mono font-bold">{formatINR(totals.grand)}</dd>
+              <dd className="tabular-nums font-bold">{formatINR(totals.grand)}</dd>
             </div>
           </dl>
         </section>
@@ -877,7 +877,7 @@ export function EntryFlowForm({
                           ),
                         )
                       }
-                      className="h-8 text-xs text-right font-mono"
+                      className="h-8 text-xs text-right tabular-nums"
                     />
                   </TableCell>
                   <TableCell>
@@ -891,7 +891,7 @@ export function EntryFlowForm({
                           ),
                         )
                       }
-                      className="h-8 text-xs text-right font-mono"
+                      className="h-8 text-xs text-right tabular-nums"
                     />
                   </TableCell>
                   <TableCell>
@@ -916,7 +916,7 @@ export function EntryFlowForm({
             </TableBody>
           </Table>
           <div className="flex items-center justify-between px-4 py-3 border-t text-xs">
-            <span className="font-mono text-muted-foreground">
+            <span className="tabular-nums text-muted-foreground">
               Dr {formatINR(totals.journalDebit)} / Cr{" "}
               {formatINR(totals.journalCredit)}
             </span>
@@ -938,7 +938,7 @@ export function EntryFlowForm({
               inputMode="decimal"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className="font-mono text-sm"
+              className="tabular-nums text-sm"
             />
           </div>
 
@@ -991,13 +991,13 @@ export function EntryFlowForm({
                       <TableBody>
                         {openBills.map((bill) => (
                           <TableRow key={bill.billName}>
-                            <TableCell className="font-mono text-xs">
+                            <TableCell className="tabular-nums text-xs">
                               {bill.billName}
                             </TableCell>
-                            <TableCell className="font-mono text-xs text-muted-foreground">
+                            <TableCell className="tabular-nums text-xs text-muted-foreground">
                               {bill.voucherDate}
                             </TableCell>
-                            <TableCell className="text-right font-mono text-xs">
+                            <TableCell className="text-right tabular-nums text-xs">
                               {formatINR(bill.outstanding)}
                             </TableCell>
                             <TableCell>
@@ -1010,7 +1010,7 @@ export function EntryFlowForm({
                                     [bill.billName]: e.target.value,
                                   }))
                                 }
-                                className="h-8 text-xs text-right font-mono"
+                                className="h-8 text-xs text-right tabular-nums"
                               />
                             </TableCell>
                           </TableRow>
@@ -1090,10 +1090,10 @@ function BooksEffect({
             {effects.map((effect) => (
               <TableRow key={`${effect.ledgerName}-${effect.side}`}>
                 <TableCell className="text-xs">{effect.ledgerName}</TableCell>
-                <TableCell className="text-right font-mono text-xs">
+                <TableCell className="text-right tabular-nums text-xs">
                   {effect.side === "debit" ? formatINR(effect.amount) : "—"}
                 </TableCell>
-                <TableCell className="text-right font-mono text-xs">
+                <TableCell className="text-right tabular-nums text-xs">
                   {effect.side === "credit" ? formatINR(effect.amount) : "—"}
                 </TableCell>
               </TableRow>
@@ -1109,7 +1109,7 @@ function BooksEffect({
             >
               <span className="font-medium">{effect.ledgerName}</span>{" "}
               <span className="text-muted-foreground">{effect.meaning}</span>{" "}
-              <span className="font-mono">{formatINR(effect.amount)}</span>
+              <span className="tabular-nums">{formatINR(effect.amount)}</span>
             </li>
           ))}
         </ul>
@@ -1197,7 +1197,7 @@ function CreatePartyDialog({
                 value={gstin}
                 onChange={(e) => setGstin(e.target.value.toUpperCase())}
                 placeholder="Optional"
-                className="font-mono text-xs"
+                className="tabular-nums text-xs"
               />
             </div>
             <div className="grid gap-1.5">
@@ -1207,7 +1207,7 @@ function CreatePartyDialog({
                 value={stateCode}
                 onChange={(e) => setStateCode(e.target.value)}
                 placeholder="e.g. 27"
-                className="font-mono text-xs"
+                className="tabular-nums text-xs"
               />
             </div>
             <div className="grid gap-1.5">
@@ -1218,7 +1218,7 @@ function CreatePartyDialog({
                 value={creditPeriodDays}
                 onChange={(e) => setCreditPeriodDays(e.target.value)}
                 placeholder="e.g. 30"
-                className="font-mono text-xs"
+                className="tabular-nums text-xs"
               />
             </div>
           </div>

@@ -885,6 +885,8 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
+  --color-container: var(--container);
+  --color-tint: var(--tint);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
@@ -962,19 +964,21 @@
   --brand-secondary-hue: var(--posthog-brand-blue-hue);
   --brand-secondary-saturation: var(--posthog-brand-blue-saturation);
   --brand-secondary-lightness: var(--posthog-brand-blue-lightness);
-  /* Core surfaces and text. */
+  /* Core surfaces and text (U1 3-layer system). */
   --background: var(--color-posthog-3000-50);
   --foreground: var(--color-gray-800);
-  --surface: color-mix(in srgb, var(--card) 74%, var(--background));
-  --card: var(--color-gray-100);
+  --surface: var(--color-white);
+  --container: var(--color-white);
+  --card: var(--color-white);
   --card-foreground: var(--color-gray-800);
   --popover: var(--color-white);
   --popover-foreground: var(--color-gray-800);
   --muted: var(--color-posthog-3000-150);
+  --tint: color-mix(in srgb, var(--color-posthog-3000-150) 55%, transparent);
   --muted-foreground: var(--color-neutral-cool-600);
   --accent: var(--color-posthog-3000-100);
   --accent-foreground: var(--color-gray-800);
-  --border: var(--color-posthog-3000-200);
+  --border: var(--color-posthog-3000-150);
   --input: #d9dbd4;
 
   /* Action and status colors. Foreground tokens are for text/icons on solid fills. */
@@ -1023,12 +1027,13 @@
   --highlight: #fffbed;
   --avatar: #ffbb3b;
 
-  /* Layout controls. Keep sizing tokens independent of any component library. */
-  --radius: 0.5rem;
+  /* Layout controls (U4: radius 6px, frame radius 8px, control heights 32/28/40). */
+  --radius: 0.375rem;
+  --radius-frame: 0.5rem;
   --control-h-xs: 1.75rem;
-  --control-h-sm: 2.25rem;
-  --control-h: 2.5rem;
-  --control-h-lg: 3rem;
+  --control-h-sm: 1.75rem;
+  --control-h: 2rem;
+  --control-h-lg: 2.5rem;
 }
 
 .dark,
@@ -1145,10 +1150,14 @@
     outline-offset: 2px;
   }
 
-  code,
-  kbd,
-  samp,
-  pre {
+  kbd {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+
+  code[data-code],
+  pre[data-code],
+  [data-code] code {
     font-family: var(--font-mono);
     font-variant-ligatures: none;
   }

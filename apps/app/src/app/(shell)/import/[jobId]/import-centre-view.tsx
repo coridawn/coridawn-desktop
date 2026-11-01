@@ -499,13 +499,13 @@ export function ImportCentreView({
                         {control.kind}
                       </span>
                     </TableCell>
-                    <TableCell className="text-end font-mono text-xs tabular-nums">
+                    <TableCell className="text-end tabular-nums text-xs tabular-nums">
                       {formatINR(control.source)}
                     </TableCell>
-                    <TableCell className="text-end font-mono text-xs tabular-nums">
+                    <TableCell className="text-end tabular-nums text-xs tabular-nums">
                       {formatINR(control.imported)}
                     </TableCell>
-                    <TableCell className="text-end font-mono text-xs tabular-nums">
+                    <TableCell className="text-end tabular-nums text-xs tabular-nums">
                       {formatINR(control.difference)}
                     </TableCell>
                     <TableCell className="pe-4">

@@ -436,7 +436,7 @@ export function ItemsScreen({
             </div>
 
             {!editing && (
-              <fieldset className="grid gap-4 rounded-md border border-dashed p-4 sm:grid-cols-4">
+              <fieldset className="grid gap-4 rounded-md border border-solid p-4 sm:grid-cols-4">
                 <legend className="px-1 text-sm font-medium">
                   Opening stock
                 </legend>

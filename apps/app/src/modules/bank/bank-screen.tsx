@@ -310,17 +310,17 @@ export function BankScreen({
                 </div>
                 <dl className="grid grid-cols-2 gap-1 text-xs">
                   <dt className="text-muted-foreground">Book balance</dt>
-                  <dd className="text-right font-mono">
+                  <dd className="text-right tabular-nums">
                     {formatINR(item.bookBalance)}
                   </dd>
                   <dt className="text-muted-foreground">Statement</dt>
-                  <dd className="text-right font-mono">
+                  <dd className="text-right tabular-nums">
                     {item.statementBalance === null
                       ? "—"
                       : formatINR(item.statementBalance)}
                   </dd>
                   <dt className="text-muted-foreground">Difference</dt>
-                  <dd className="text-right font-mono">
+                  <dd className="text-right tabular-nums">
                     {item.difference === null
                       ? "—"
                       : formatINR(item.difference)}
@@ -514,12 +514,12 @@ export function BankScreen({
                       <TableCell className="text-xs text-muted-foreground">
                         {row.reference || "—"}
                       </TableCell>
-                      <TableCell className="text-right font-mono text-xs">
+                      <TableCell className="text-right tabular-nums text-xs">
                         {Number(row.debit) > 0
                           ? formatINR(row.debit, { symbol: false })
                           : "—"}
                       </TableCell>
-                      <TableCell className="text-right font-mono text-xs">
+                      <TableCell className="text-right tabular-nums text-xs">
                         {Number(row.credit) > 0
                           ? formatINR(row.credit, { symbol: false })
                           : "—"}
@@ -575,12 +575,12 @@ export function BankScreen({
                       {row.voucherNumber && ` · ${row.voucherNumber}`}
                     </span>
                   </TableCell>
-                  <TableCell className="text-right font-mono text-xs">
+                  <TableCell className="text-right tabular-nums text-xs">
                     {Number(row.debit) > 0
                       ? formatINR(row.debit, { symbol: false })
                       : "—"}
                   </TableCell>
-                  <TableCell className="text-right font-mono text-xs">
+                  <TableCell className="text-right tabular-nums text-xs">
                     {Number(row.credit) > 0
                       ? formatINR(row.credit, { symbol: false })
                       : "—"}
@@ -913,10 +913,10 @@ function MatchDialog({
                       <TableCell className="text-xs">
                         {suggestion.partyName ?? "—"}
                       </TableCell>
-                      <TableCell className="text-right font-mono text-xs">
+                      <TableCell className="text-right tabular-nums text-xs">
                         {formatINR(suggestion.amount, { symbol: false })}
                       </TableCell>
-                      <TableCell className="text-right font-mono text-xs">
+                      <TableCell className="text-right tabular-nums text-xs">
                         {formatINR(suggestion.outstanding, { symbol: false })}
                       </TableCell>
                       <TableCell className="max-w-48 truncate text-xs text-muted-foreground">

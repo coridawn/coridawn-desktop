@@ -60,7 +60,7 @@ export function PercentText({
 
   const baseClasses = cn(
     alignRight && "text-right",
-    tabular && "font-mono tabular-nums",
+    tabular && "tabular-nums",
     "whitespace-nowrap",
     className,
   );
@@ -138,14 +138,14 @@ export function PercentInput({
         className={cn(
           "pr-10 py-2",
           "bg-background border border-input rounded-md",
-          "font-mono tabular-nums text-right px-3",
+          "tabular-nums text-right px-3",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           "disabled:opacity-50 disabled:cursor-not-allowed",
           error && "border-destructive focus-visible:ring-destructive",
         )}
         {...props}
       />
-      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground font-mono tabular-nums">
+      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground tabular-nums">
         {displayAs === "bps" ? "bps" : "%"}
       </span>
       {error && (

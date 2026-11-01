@@ -127,10 +127,10 @@ export function FiscalYearSettings({
                 {years.map((year) => (
                   <TableRow key={year.id}>
                     <TableCell className="font-medium">{year.name}</TableCell>
-                    <TableCell className="font-mono">
+                    <TableCell className="tabular-nums">
                       {year.startDate}
                     </TableCell>
-                    <TableCell className="font-mono">{year.endDate}</TableCell>
+                    <TableCell className="tabular-nums">{year.endDate}</TableCell>
                     <TableCell>{year.isClosed ? "Closed" : "Open"}</TableCell>
                     {canManage && (
                       <TableCell className="text-end">

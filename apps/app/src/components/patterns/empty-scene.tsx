@@ -24,7 +24,7 @@ export function EmptyScene({
   actionHref?: string;
 }) {
   return (
-    <Empty className="rounded-lg border border-dashed bg-card">
+    <Empty className="rounded-lg border border-solid bg-card">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <Icon aria-hidden="true" />

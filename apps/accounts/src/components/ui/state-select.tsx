@@ -61,7 +61,7 @@ export function StateSelect({
           {(item: (typeof stateItems)[number]) => (
             <ComboboxItem key={item.code} value={item}>
               <div className="flex items-center gap-2">
-                <span className="w-5 font-mono text-xs text-muted-foreground">
+                <span className="w-5 tabular-nums text-xs text-muted-foreground">
                   {item.code}
                 </span>
                 <span>{item.name}</span>

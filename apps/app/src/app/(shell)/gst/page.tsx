@@ -137,39 +137,39 @@ function RateTable({
           <TableBody>
             {rows.map((row) => (
               <TableRow key={row.rate}>
-                <TableCell className="font-mono text-xs">{row.rate}%</TableCell>
-                <TableCell className="text-right font-mono text-xs">
+                <TableCell className="tabular-nums text-xs">{row.rate}%</TableCell>
+                <TableCell className="text-right tabular-nums text-xs">
                   {formatINR(row.taxable, { symbol: false })}
                 </TableCell>
-                <TableCell className="text-right font-mono text-xs">
+                <TableCell className="text-right tabular-nums text-xs">
                   {formatINR(row.cgst, { symbol: false })}
                 </TableCell>
-                <TableCell className="text-right font-mono text-xs">
+                <TableCell className="text-right tabular-nums text-xs">
                   {formatINR(row.sgst, { symbol: false })}
                 </TableCell>
-                <TableCell className="text-right font-mono text-xs">
+                <TableCell className="text-right tabular-nums text-xs">
                   {formatINR(row.igst, { symbol: false })}
                 </TableCell>
-                <TableCell className="text-right font-mono text-xs">
+                <TableCell className="text-right tabular-nums text-xs">
                   {formatINR(row.cess, { symbol: false })}
                 </TableCell>
               </TableRow>
             ))}
             <TableRow>
               <TableCell className="text-xs font-medium">Total</TableCell>
-              <TableCell className="text-right font-mono text-xs font-medium">
+              <TableCell className="text-right tabular-nums text-xs font-medium">
                 {formatINR(headTotal(rows, "taxable"), { symbol: false })}
               </TableCell>
-              <TableCell className="text-right font-mono text-xs font-medium">
+              <TableCell className="text-right tabular-nums text-xs font-medium">
                 {formatINR(headTotal(rows, "cgst"), { symbol: false })}
               </TableCell>
-              <TableCell className="text-right font-mono text-xs font-medium">
+              <TableCell className="text-right tabular-nums text-xs font-medium">
                 {formatINR(headTotal(rows, "sgst"), { symbol: false })}
               </TableCell>
-              <TableCell className="text-right font-mono text-xs font-medium">
+              <TableCell className="text-right tabular-nums text-xs font-medium">
                 {formatINR(headTotal(rows, "igst"), { symbol: false })}
               </TableCell>
-              <TableCell className="text-right font-mono text-xs font-medium">
+              <TableCell className="text-right tabular-nums text-xs font-medium">
                 {formatINR(headTotal(rows, "cess"), { symbol: false })}
               </TableCell>
             </TableRow>
@@ -278,7 +278,7 @@ export default async function GstPage({ searchParams }: GstPageProps) {
         ].map(([label, value]) => (
           <div className="rounded-lg border bg-card p-4" key={label}>
             <p className="text-xs text-muted-foreground">{label}</p>
-            <p className="font-mono text-lg font-semibold mt-1">
+            <p className="tabular-nums text-lg font-semibold mt-1">
               {formatINR(value as string)}
             </p>
           </div>
@@ -359,21 +359,21 @@ export default async function GstPage({ searchParams }: GstPageProps) {
             <TableBody>
               {summary.hsn.map((row) => (
                 <TableRow key={`${row.hsnSac}-${row.rate}`}>
-                  <TableCell className="font-mono text-xs">{row.hsnSac}</TableCell>
-                  <TableCell className="font-mono text-xs">{row.rate}%</TableCell>
-                  <TableCell className="text-right font-mono text-xs">
+                  <TableCell className="tabular-nums text-xs">{row.hsnSac}</TableCell>
+                  <TableCell className="tabular-nums text-xs">{row.rate}%</TableCell>
+                  <TableCell className="text-right tabular-nums text-xs">
                     {formatINR(row.taxable, { symbol: false })}
                   </TableCell>
-                  <TableCell className="text-right font-mono text-xs">
+                  <TableCell className="text-right tabular-nums text-xs">
                     {formatINR(row.cgst, { symbol: false })}
                   </TableCell>
-                  <TableCell className="text-right font-mono text-xs">
+                  <TableCell className="text-right tabular-nums text-xs">
                     {formatINR(row.sgst, { symbol: false })}
                   </TableCell>
-                  <TableCell className="text-right font-mono text-xs">
+                  <TableCell className="text-right tabular-nums text-xs">
                     {formatINR(row.igst, { symbol: false })}
                   </TableCell>
-                  <TableCell className="text-right font-mono text-xs">
+                  <TableCell className="text-right tabular-nums text-xs">
                     {formatINR(row.cess, { symbol: false })}
                   </TableCell>
                 </TableRow>
@@ -411,13 +411,13 @@ export default async function GstPage({ searchParams }: GstPageProps) {
               <TableCell className="text-xs">
                 <Badge variant="outline">B2B</Badge> Registered customer
               </TableCell>
-              <TableCell className="text-right font-mono text-xs">
+              <TableCell className="text-right tabular-nums text-xs">
                 {summary.b2b.count}
               </TableCell>
-              <TableCell className="text-right font-mono text-xs">
+              <TableCell className="text-right tabular-nums text-xs">
                 {formatINR(summary.b2b.taxable, { symbol: false })}
               </TableCell>
-              <TableCell className="text-right font-mono text-xs">
+              <TableCell className="text-right tabular-nums text-xs">
                 {formatINR(summary.b2b.tax, { symbol: false })}
               </TableCell>
             </TableRow>
@@ -425,13 +425,13 @@ export default async function GstPage({ searchParams }: GstPageProps) {
               <TableCell className="text-xs">
                 <Badge variant="secondary">B2C</Badge> Walk-in customer
               </TableCell>
-              <TableCell className="text-right font-mono text-xs">
+              <TableCell className="text-right tabular-nums text-xs">
                 {summary.b2c.count}
               </TableCell>
-              <TableCell className="text-right font-mono text-xs">
+              <TableCell className="text-right tabular-nums text-xs">
                 {formatINR(summary.b2c.taxable, { symbol: false })}
               </TableCell>
-              <TableCell className="text-right font-mono text-xs">
+              <TableCell className="text-right tabular-nums text-xs">
                 {formatINR(summary.b2c.tax, { symbol: false })}
               </TableCell>
             </TableRow>

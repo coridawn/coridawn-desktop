@@ -157,7 +157,7 @@ export function VoucherDetailClient({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-3">
-              <h1 className="text-2xl font-bold tracking-tight font-mono text-foreground">
+              <h1 className="text-2xl font-bold tracking-tight tabular-nums text-foreground">
                 {voucher.voucherNumber}
               </h1>
               <Badge
@@ -180,7 +180,7 @@ export function VoucherDetailClient({
             <span className="text-xs text-muted-foreground block">
               Total amount
             </span>
-            <span className="text-2xl font-extrabold font-mono text-foreground">
+            <span className="text-2xl font-extrabold tabular-nums text-foreground">
               {formatINR(voucher.totalAmount)}
             </span>
           </div>
@@ -249,7 +249,7 @@ export function VoucherDetailClient({
               return (
                 <React.Fragment key={line.id}>
                   <TableRow>
-                    <TableCell className="font-mono font-bold">
+                    <TableCell className="tabular-nums font-bold">
                       {isDebit ? (
                         <Badge variant="success">Dr</Badge>
                       ) : (
@@ -266,10 +266,10 @@ export function VoucherDetailClient({
                         </div>
                       )}
                     </TableCell>
-                    <TableCell className="text-right font-mono font-medium">
+                    <TableCell className="text-right tabular-nums font-medium">
                       {isDebit ? formatINR(line.debit) : "—"}
                     </TableCell>
-                    <TableCell className="text-right font-mono font-medium">
+                    <TableCell className="text-right tabular-nums font-medium">
                       {isDebit ? "—" : formatINR(line.credit)}
                     </TableCell>
                   </TableRow>
@@ -290,8 +290,8 @@ export function VoucherDetailClient({
                               <span className="font-semibold capitalize text-foreground mr-1">
                                 {(b.billType ?? "new_ref").replace(/_/g, " ")}:
                               </span>
-                              <span className="font-mono">{b.billName}</span>
-                              <span className="float-right font-mono font-bold text-foreground">
+                              <span className="tabular-nums">{b.billName}</span>
+                              <span className="float-right tabular-nums font-bold text-foreground">
                                 {formatINR(b.amount)}
                               </span>
                             </div>
@@ -334,13 +334,13 @@ export function VoucherDetailClient({
                   <TableCell className="text-muted-foreground">
                     {s.godownName || "Main location"}
                   </TableCell>
-                  <TableCell className="font-mono">
+                  <TableCell className="tabular-nums">
                     {s.quantity} {s.unitSymbol || "Nos"}
                   </TableCell>
-                  <TableCell className="text-right font-mono">
+                  <TableCell className="text-right tabular-nums">
                     {formatINR(s.rate)}
                   </TableCell>
-                  <TableCell className="text-right font-mono font-bold text-foreground">
+                  <TableCell className="text-right tabular-nums font-bold text-foreground">
                     {formatINR(s.amount)}
                   </TableCell>
                 </TableRow>
@@ -374,12 +374,12 @@ export function VoucherDetailClient({
                 <span className="font-medium text-foreground">
                   {event.label}
                 </span>
-                <span className="font-mono text-muted-foreground">
+                <span className="tabular-nums text-muted-foreground">
                   {formatDate(event.at.slice(0, 10))}
                   {clockOf(event.at) ? ` ${clockOf(event.at)}` : ""}
                 </span>
                 {event.amount !== null && (
-                  <span className="font-mono text-muted-foreground">
+                  <span className="tabular-nums text-muted-foreground">
                     {formatINR(event.amount)}
                   </span>
                 )}

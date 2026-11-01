@@ -195,7 +195,7 @@ export function StepFinish({
           <div className="flex items-center justify-between border-t border-destructive/20 pt-2 text-xs text-muted-foreground">
             <span>
               Request ID:{" "}
-              <code className="font-mono">{errorDetails.requestId}</code>
+              <code className="tabular-nums">{errorDetails.requestId}</code>
             </span>
             <Button
               type="button"
@@ -256,14 +256,14 @@ export function StepFinish({
         <div className="grid grid-cols-2 gap-3 text-xs">
           <div>
             <span className="text-muted-foreground text-xs">GSTIN</span>
-            <p className="font-mono font-medium text-foreground">
+            <p className="tabular-nums font-medium text-foreground">
               {data.gstin || "Unregistered / None"}
             </p>
           </div>
 
           <div>
             <span className="text-muted-foreground text-xs">PAN</span>
-            <p className="font-mono font-medium text-foreground">
+            <p className="tabular-nums font-medium text-foreground">
               {data.pan || "None"}
             </p>
           </div>

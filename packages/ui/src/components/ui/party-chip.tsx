@@ -84,7 +84,7 @@ export function PartyChip({
         </Badge>
       )}
       {showGstin && gstin && (
-        <span className={cn("font-mono text-xs text-muted-foreground", "ml-1")}>
+        <span className={cn("tabular-nums text-xs text-muted-foreground", "ml-1")}>
           {formatGstin(gstin)}
         </span>
       )}
@@ -165,7 +165,7 @@ export function PartySelectChip({
   return (
     <span className={cn("inline-flex items-center gap-1.5", "bg-accent border border-border rounded-full px-2.5 py-0.5", "text-sm", className)}>
       <span className="font-medium truncate max-w-[140px]">{name}</span>
-      {gstin && <span className="font-mono text-xs text-muted-foreground">{formatGstin(gstin)}</span>}
+      {gstin && <span className="tabular-nums text-xs text-muted-foreground">{formatGstin(gstin)}</span>}
       <button
         type="button"
         onClick={onRemove}

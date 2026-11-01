@@ -185,9 +185,9 @@ export function TaxDocumentsPanel({
               <div className="flex flex-wrap items-start gap-6">
                 <div className="grid gap-1 text-xs">
                   <span className="text-muted-foreground">IRN</span>
-                  <span className="max-w-md break-all font-mono">{record.irn}</span>
+                  <span className="max-w-md break-all tabular-nums">{record.irn}</span>
                   <span className="text-muted-foreground mt-2">Acknowledgement</span>
-                  <span className="font-mono">
+                  <span className="tabular-nums">
                     {record.ackNo}
                     {record.ackDate ? ` on ${formatDate(record.ackDate)}` : ""}
                   </span>

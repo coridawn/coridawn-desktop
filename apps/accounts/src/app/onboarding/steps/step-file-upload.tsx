@@ -107,7 +107,7 @@ export function StepFileUpload({
         onDrop={handleDrop}
         onClick={() => fileInputRef.current?.click()}
         className={cn(
-          "flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-8 text-center cursor-pointer transition-colors",
+          "flex flex-col items-center justify-center rounded-xl border-2 border-solid p-8 text-center cursor-pointer transition-colors",
           isDragging
             ? "border-primary bg-primary/5"
             : "border-border bg-card hover:border-primary/50 hover:bg-surface/50",

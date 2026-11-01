@@ -51,7 +51,7 @@ export function Money({
         className={cn(
           "text-muted-foreground",
           alignRight && "text-right",
-          tabular && "font-mono tabular-nums",
+          tabular && "tabular-nums",
           className,
         )}
       >
@@ -80,7 +80,7 @@ export function Money({
     <span
       className={cn(
         alignRight && "text-right",
-        tabular && "font-mono tabular-nums",
+        tabular && "tabular-nums",
         isNegative && !parentheses && "text-destructive",
         className,
       )}
@@ -176,7 +176,7 @@ export function MoneyInput({
         className={cn(
           "pl-8 pr-4 py-2",
           "bg-background border border-input rounded-md",
-          "font-mono tabular-nums text-right",
+          "tabular-nums text-right",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           "disabled:opacity-50 disabled:cursor-not-allowed",
           "placeholder:text-muted-foreground/50",

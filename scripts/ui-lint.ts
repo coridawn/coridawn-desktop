@@ -564,14 +564,17 @@ async function runDomChecks(routes: { slug: string; path: string }[]): Promise<F
 }
 
 const selectedRoutes = routesArg
-  ? routesArg.split(",").map((p) => {
-      const clean = p.trim();
-      const slug =
-        clean === "/"
-          ? "home"
-          : clean.replace(/^\/+/, "").replace(/[/?=&]+/g, "-");
-      return { slug, path: clean };
-    })
+  ? routesArg
+      .split(/[,\s]+/)
+      .filter(Boolean)
+      .map((p) => {
+        const clean = p.trim();
+        const slug =
+          clean === "/"
+            ? "home"
+            : clean.replace(/^\/+/, "").replace(/[/?=&]+/g, "-");
+        return { slug, path: clean };
+      })
   : sliceId && SLICE_DEFAULT_ROUTES[sliceId]
     ? SLICE_DEFAULT_ROUTES[sliceId]!.map((p) => ({
         slug: p === "/" ? "home" : p.replace(/^\/+/, "").replace(/[/?=&]+/g, "-"),

@@ -206,7 +206,7 @@ export default async function ActivityPage({
                     </Badge>
                   </TableCell>
                   <TableCell className="text-xs">{row.entityType}</TableCell>
-                  <TableCell className="font-mono text-xs text-muted-foreground">
+                  <TableCell className="tabular-nums text-xs text-muted-foreground">
                     {row.entityId.slice(0, 8)}
                   </TableCell>
                   <TableCell className="max-w-96">

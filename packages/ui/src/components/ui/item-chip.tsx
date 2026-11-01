@@ -86,7 +86,7 @@ export function ItemChip({
           {name}
         </span>
         {code && (
-          <span className={cn("font-mono text-xs text-muted-foreground", truncate && "max-w-[180px]")}>
+          <span className={cn("tabular-nums text-xs text-muted-foreground", truncate && "max-w-[180px]")}>
             {code}
           </span>
         )}
@@ -97,7 +97,7 @@ export function ItemChip({
         </Badge>
       )}
       {showUnit && unit && (
-        <span className={cn("font-mono text-xs text-muted-foreground", "px-1.5 py-0.5", "bg-muted rounded")}>
+        <span className={cn("tabular-nums text-xs text-muted-foreground", "px-1.5 py-0.5", "bg-muted rounded")}>
           {unit}
         </span>
       )}
@@ -107,7 +107,7 @@ export function ItemChip({
         </Badge>
       )}
       {hsnSac && (
-        <span className={cn("font-mono text-[10px] px-1.5 py-0.5", "bg-muted text-muted-foreground rounded")}>
+        <span className={cn("tabular-nums text-[10px] px-1.5 py-0.5", "bg-muted text-muted-foreground rounded")}>
           {hsnSac}
         </span>
       )}
@@ -182,8 +182,8 @@ export function ItemSelectChip({
   return (
     <span className={cn("inline-flex items-center gap-1.5", "bg-accent border border-border rounded-full px-2.5 py-0.5", "text-sm", className)}>
       <span className="font-medium truncate max-w-[140px]">{name}</span>
-      {code && <span className="font-mono text-xs text-muted-foreground">{code}</span>}
-      {unit && <span className="font-mono text-xs text-muted-foreground px-1.5 py-0.5 bg-muted rounded">{unit}</span>}
+      {code && <span className="tabular-nums text-xs text-muted-foreground">{code}</span>}
+      {unit && <span className="tabular-nums text-xs text-muted-foreground px-1.5 py-0.5 bg-muted rounded">{unit}</span>}
       <button
         type="button"
         onClick={onRemove}

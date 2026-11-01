@@ -47,7 +47,7 @@ export function Quantity({
         className={cn(
           "text-muted-foreground",
           alignRight && "text-right",
-          tabular && "font-mono tabular-nums",
+          tabular && "tabular-nums",
           className
         )}
       >
@@ -60,7 +60,7 @@ export function Quantity({
     <span
       className={cn(
         alignRight && "text-right",
-        tabular && "font-mono tabular-nums",
+        tabular && "tabular-nums",
         className
       )}
     >
@@ -110,7 +110,7 @@ export function QuantityInput({
         className={cn(
           "flex-1 w-24",
           "bg-background border border-input rounded-md",
-          "font-mono tabular-nums text-right px-3 py-2",
+          "tabular-nums text-right px-3 py-2",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           "disabled:opacity-50 disabled:cursor-not-allowed",
           error && "border-destructive focus-visible:ring-destructive"

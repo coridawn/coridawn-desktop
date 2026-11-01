@@ -559,7 +559,7 @@ export function VoucherEntryForm({
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="h-8 text-xs font-mono"
+              className="h-8 text-xs tabular-nums"
             />
           </div>
 
@@ -603,7 +603,7 @@ export function VoucherEntryForm({
                 type="date"
                 value={effectiveDate}
                 onChange={(e) => setEffectiveDate(e.target.value)}
-                className="h-8 text-xs font-mono"
+                className="h-8 text-xs tabular-nums"
               />
             </div>
           )}
@@ -664,7 +664,7 @@ export function VoucherEntryForm({
                             updateLine(idx, "credit", "0.00");
                           }
                         }}
-                        className="h-6 px-2 font-mono text-xs font-bold"
+                        className="h-6 px-2 tabular-nums text-xs font-bold"
                       >
                         {Number(line.debit) > 0 ? "Dr" : "Cr"}
                       </Button>
@@ -695,7 +695,7 @@ export function VoucherEntryForm({
                           updateLine(idx, "debit", e.target.value)
                         }
                         placeholder="0.00"
-                        className="h-7 text-xs text-right font-mono"
+                        className="h-7 text-xs text-right tabular-nums"
                       />
                     </TableCell>
 
@@ -708,7 +708,7 @@ export function VoucherEntryForm({
                           updateLine(idx, "credit", e.target.value)
                         }
                         placeholder="0.00"
-                        className="h-7 text-xs text-right font-mono"
+                        className="h-7 text-xs text-right tabular-nums"
                       />
                     </TableCell>
 
@@ -765,10 +765,10 @@ export function VoucherEntryForm({
                     <span>Add Ledger Line</span>
                   </Button>
                 </TableCell>
-                <TableCell className="py-2.5 px-3 text-right font-mono text-emerald-600 dark:text-emerald-400">
+                <TableCell className="py-2.5 px-3 text-right tabular-nums text-emerald-600 dark:text-emerald-400">
                   ₹{totalDebit.toFixed(2)}
                 </TableCell>
-                <TableCell className="py-2.5 px-3 text-right font-mono text-blue-600 dark:text-blue-400">
+                <TableCell className="py-2.5 px-3 text-right tabular-nums text-blue-600 dark:text-blue-400">
                   ₹{totalCredit.toFixed(2)}
                 </TableCell>
                 <TableCell colSpan={2} className="py-2.5 px-3 text-right">

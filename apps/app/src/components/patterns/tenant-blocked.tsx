@@ -49,7 +49,7 @@ export function TenantBlocked({ block }: { block: TenantBlock }) {
   const state = STATES[block];
   const Icon = state.icon;
   return (
-    <Empty className="rounded-lg border border-dashed bg-card">
+    <Empty className="rounded-lg border border-solid bg-card">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <Icon aria-hidden="true" />

@@ -25,6 +25,7 @@ import {
   CardTitle,
 } from "@indisoftpro/ui/components/ui/card";
 import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
+import { Code } from "@indisoftpro/ui/components/ui/code";
 import {
   Combobox,
   ComboboxEmpty,
@@ -354,7 +355,7 @@ export function Gallery() {
               </SidebarMenu>
             </SidebarFooter>
           </Sidebar>
-          <SidebarInset className="bg-background">
+          <SidebarInset className="bg-background p-1"><div data-layer="L1" className="min-h-full rounded-[var(--radius-frame)] border border-border bg-surface">
             <main className="flex flex-col gap-8 p-6">
               <header className="flex flex-wrap items-center gap-3">
                 <BarChart3Icon
@@ -939,7 +940,23 @@ export function Gallery() {
                   </Card>
                 </div>
               </Section>
-            </main>
+              <Section id="layers" title="3-Layer system & Code">
+                <div className="grid gap-3 md:grid-cols-3">
+                  <div className="rounded-md border border-border bg-background p-4 text-sm">
+                    <div className="font-semibold">L0 Canvas (--background)</div>
+                    <p className="text-muted-foreground text-xs">Warm stone shell behind sidebar and 4px frame gutter.</p>
+                  </div>
+                  <div className="rounded-md border border-border bg-surface p-4 text-sm">
+                    <div className="font-semibold">L1 Frame (--surface)</div>
+                    <p className="text-muted-foreground text-xs">Crisp white work surface. No nested bordered containers.</p>
+                  </div>
+                  <div className="rounded-md border border-border bg-tint p-4 text-sm">
+                    <div className="font-semibold">L2 Tint (--tint)</div>
+                    <p className="text-muted-foreground text-xs">Table headers, active nav, and <Code>IRN-8f92a1c4</Code> chips.</p>
+                  </div>
+                </div>
+              </Section>
+            </main></div>
           </SidebarInset>
         </SidebarProvider>
       </ToastProvider>

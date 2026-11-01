@@ -163,13 +163,13 @@ export function RatesScreen({
               {rates.map((rate) => (
                 <TableRow key={rate.id}>
                   <TableCell className="text-xs font-medium">{rate.label}</TableCell>
-                  <TableCell className="text-right font-mono text-xs">
+                  <TableCell className="text-right tabular-nums text-xs">
                     {rate.rate}%
                   </TableCell>
-                  <TableCell className="text-right font-mono text-xs">
+                  <TableCell className="text-right tabular-nums text-xs">
                     {rate.cess}%
                   </TableCell>
-                  <TableCell className="font-mono text-xs">
+                  <TableCell className="tabular-nums text-xs">
                     {rate.hsnSac ?? "—"}
                   </TableCell>
                   <TableCell className="text-xs">

@@ -40,17 +40,20 @@ const isBefore =
   (!isAfter && (!existsSync(beforeDir) || readdirSync(beforeDir).length === 0));
 
 const selectedRoutes = routesArg
-  ? routesArg.split(",").map((p) => {
-      const clean = p.trim();
-      const slug =
-        clean === "/"
-          ? "home"
-          : clean
-              .replace(/^\/+/, "")
-              .replace(/[/?=&]+/g, "-")
-              .replace(/-+$/g, "");
-      return { slug, path: clean };
-    })
+  ? routesArg
+      .split(/[,\s]+/)
+      .filter(Boolean)
+      .map((p) => {
+        const clean = p.trim();
+        const slug =
+          clean === "/"
+            ? "home"
+            : clean
+                .replace(/^\/+/, "")
+                .replace(/[/?=&]+/g, "-")
+                .replace(/-+$/g, "");
+        return { slug, path: clean };
+      })
   : [...DEFAULT_UI_ROUTES];
 
 const VIEWPORTS = [

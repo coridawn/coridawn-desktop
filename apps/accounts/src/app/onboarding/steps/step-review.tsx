@@ -288,7 +288,7 @@ export function StepReview({
               onChange={(e) => handleGstinChange(e.target.value)}
               placeholder="27AAPFU0939F1ZV"
               maxLength={15}
-              className="font-mono text-sm tracking-wider"
+              className="tabular-nums text-sm tracking-wider"
             />
             {errors.gstin && (
               <p role="alert" className="text-xs text-destructive-foreground">
@@ -316,7 +316,7 @@ export function StepReview({
               }
               placeholder="AAPFU0939F"
               maxLength={10}
-              className="font-mono text-sm tracking-wider"
+              className="tabular-nums text-sm tracking-wider"
             />
           </Field>
 

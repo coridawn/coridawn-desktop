@@ -66,7 +66,7 @@ export const tokens = {
     'sidebar-ring': 'var(--sidebar-ring)',
 
     // Indian number format helpers (used by components)
-    'tabular-nums': '"SF Pro Text", "Inter Variable", monospace',
+    'tabular-nums': '"Inter Variable", Inter, sans-serif',
   },
 
   /** Spacing and sizing */
@@ -122,7 +122,7 @@ export const tokens = {
   typography: {
     fontSans: 'var(--font-sans)',
     fontHeading: 'var(--font-heading)',
-    fontMono: 'var(--font-mono)',
+    fontCode: 'var(--font-mono)',
     text3xs: 'var(--text-3xs)',
     text2xs: 'var(--text-2xs)',
     textXs: 'var(--text-xs)',

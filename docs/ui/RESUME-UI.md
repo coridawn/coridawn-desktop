@@ -13,12 +13,12 @@
 
 ## Next
 
-**STEP 1 (`S1.1` Tokens and Layers)** — Implement `U1` 3-layer tokens (`--background`, `--surface`, `--card`, `--container`, `--tint`, `--border`), `docs/ui/LAYERS.md`, `<Code data-code>` component, remove `font-mono` from `packages/ui` and `kbd`, and verify on `/dev/ui`.
+**STEP 1 (`S1.2` Type Scale & Numeral Components)** — Implement `U2` / `U8` type classes (`.text-title`, `.text-section`, `.text-body`, `.text-table`, `.text-meta`, `.text-kpi`, `.text-th`) and `<Money>`, `<Qty>`, `<Percent>`, `<DateText>` with `data-money`/`data-qty`/`data-date`, `tabular-nums`, Indian grouping, unit full names (`Pieces (pcs)`), and non-negative opening value guard.
 
 ## Last Completed Slice
 
-- `S0` — Tools, worktree QA isolation (`54341`), production `ui:build`, `ui:lint` (`M1`–`M3`), `ui:shots` (`1440x900` & `390x844`), `docs/ui/BASELINE.md`, `docs/ui/before/`, and ReUI Base UI components.
+- `S1.1` — 3-layer tokens (`--background`, `--surface`, `--card`, `--container`, `--tint`), `docs/ui/LAYERS.md`, `<Code data-code>`, zero `font-mono` / `border-dashed`.
 
 ## Open Items
 
-- Execute `S1.1` (Tokens and Layers), `S1.2` (Type and Numerals), `S1.3` (Icon System), `S1.4` (Primitives Re-skin).
+- Execute `S1.2` (Type and Numerals), `S1.3` (Icon System), `S1.4` (Primitives Re-skin).

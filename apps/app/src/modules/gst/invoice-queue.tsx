@@ -166,7 +166,7 @@ export function InvoiceQueue({
                   <TableRow key={invoice.voucherId}>
                     <TableCell>
                       <Button
-                        className="h-auto p-0 font-mono text-xs"
+                        className="h-auto p-0 tabular-nums text-xs"
                         variant="link"
                         render={<Link href={`/vouchers/${invoice.voucherId}`} />}
                       >
@@ -177,7 +177,7 @@ export function InvoiceQueue({
                     <TableCell className="text-xs">
                       {invoice.partyName ?? "Walk-in customer"}
                     </TableCell>
-                    <TableCell className="text-right font-mono text-xs">
+                    <TableCell className="text-right tabular-nums text-xs">
                       {formatINR(invoice.grandTotal)}
                     </TableCell>
                     <TableCell>
@@ -189,7 +189,7 @@ export function InvoiceQueue({
                         )}
                       </span>
                     </TableCell>
-                    <TableCell className="max-w-40 truncate font-mono text-xs text-muted-foreground">
+                    <TableCell className="max-w-40 truncate tabular-nums text-xs text-muted-foreground">
                       {invoice.irn ?? "—"}
                     </TableCell>
                     <TableCell className="text-right">
