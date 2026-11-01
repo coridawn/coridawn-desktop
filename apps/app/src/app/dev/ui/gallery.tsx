@@ -371,9 +371,9 @@ export function Gallery() {
                 <div className="ms-auto flex gap-2">
                   <Button variant="chunky">
                     <SparklesIcon aria-hidden="true" weight="fill" />
-                    Quick start
+                    Ask AI
                   </Button>
-                  <Button>
+                  <Button primaryCta>
                     <PlusIcon aria-hidden="true" />
                     New voucher
                   </Button>
@@ -405,7 +405,7 @@ export function Gallery() {
                   <Button variant="destructive">Delete</Button>
                   <Button variant="link">Link</Button>
                   <Button loading>Saving</Button>
-                  <Button disabled variant="chunky">
+                  <Button disabled disabledReason="Select at least one customer first" variant="chunky">
                     Disabled
                   </Button>
                 </div>

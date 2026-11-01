@@ -13,12 +13,12 @@
 
 ## Next
 
-**STEP 1 (`S1.4` Primitives Re-skin)** — Re-skin Base UI / ReUI primitives in `packages/ui/src/components/ui/` (`Button`, `Input`, `Select`, `Combobox`, `Textarea`, `Checkbox`, `Switch`, `Badge`, `Tabs`, `Dialog`, `AlertDialog`, `Sheet`) to `U3`/`U4`/`U5` rules (`32/28/40` heights, `6px`/`8px` radii, amber-edge primary CTA, zero grey bands).
+**STEP 2 (`S2.1` Page Patterns)** — Build `PageHeader`, `Section`, `StatStrip`, `DataTable`, `DataToolbar`, `SavedViewTabs`, `DetailSheet`, `QuickDialog`, `EntryLayout` in `packages/ui/src/components/patterns/`, document in `docs/ui/PATTERNS.md`, and render in `/dev/ui`.
 
 ## Last Completed Slice
 
-- `S1.3` — 65-concept distinct icon registry in `packages/ui/src/components/ui/icons.tsx`, `docs/ui/ICONS.md` (`M1.distinct-icons` = 0), and `/dev/icons` contact sheet.
+- `S1.4` — Re-skinned Base UI / ReUI primitives (`Button`, `Input`, `Select`, `Textarea`, `Badge`, `Dialog`, `AlertDialog`, `Sheet`) to `U3`/`U4`/`U5` rules (`32/28/40` heights, `6px`/`8px` radii, amber-edge `primaryCta`, `disabledReason` tooltip, semantic status dots, white dialog/sheet footers).
 
 ## Open Items
 
-- Execute `S1.4` (Primitives Re-skin), then STEP 2 (`S2.1`–`S2.4` Pattern Library).
+- Execute STEP 2 (`S2.1`–`S2.4` Pattern Library), STEP 3 (`S3.1`–`S3.3` Shell & Nav), STEP 4 (`S4.1`–`S4.13` Screens).

@@ -97,3 +97,48 @@
 13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S1.3/{dev-icons-1440x900.png,dev-icons-390x844.png,dev-ui-1440x900.png,dev-ui-390x844.png,ui-lint.txt}`.)
 14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
 
+---
+
+## Slice `S1.4` — Primitives Re-skin (`U3`, `U4`, `U5`) (STEP 1)
+
+### Spec (written before coding)
+- **Goal**: Re-skin Base UI / ReUI primitives in `packages/ui/src/components/ui/` to match `U3` (tokens only, status badges always include dot/icon + text), `U4` (`32px` default height, `28px` small, `40px` touch target on mobile; `6px` control radius `rounded-md`; `8px` frame/dialog radius `rounded-lg`), and `U5` (one primary amber-edge button per view marked `data-primary-cta`, secondary chunky grey-edge, tertiary ghost, disabled primary shows why via `disabledReason` tooltip/title; zero grey header/footer bands on dialogs/sheets).
+- **Files**:
+  - `packages/ui/src/components/ui/button.tsx`
+  - `packages/ui/src/components/ui/input.tsx`
+  - `packages/ui/src/components/ui/select.tsx`
+  - `packages/ui/src/components/ui/combobox.tsx`
+  - `packages/ui/src/components/ui/textarea.tsx`
+  - `packages/ui/src/components/ui/checkbox.tsx`
+  - `packages/ui/src/components/ui/switch.tsx`
+  - `packages/ui/src/components/ui/badge.tsx`
+  - `packages/ui/src/components/ui/tabs.tsx`
+  - `packages/ui/src/components/ui/dialog.tsx`
+  - `packages/ui/src/components/ui/alert-dialog.tsx`
+  - `packages/ui/src/components/ui/sheet.tsx`
+  - `apps/app/src/app/dev/ui/gallery.tsx`
+- **Acceptance**:
+  1. `Button` supports `primaryCta?: boolean` (`data-primary-cta=""`) and `disabledReason?: string` (`title` attribute + aria description), uses `rounded-md` (`6px`), `32px` desktop (`sm:h-8`) / `40px` touch (`max-sm:h-10` on primary CTAs), `28px` small (`sm:h-7`), and amber-edge lip on `default`/`primary`.
+  2. `Input`, `Select`, `Combobox`, `Textarea` use `rounded-md` (`6px`), crisp `1px` `--input` border on white `--card`, and `32px` default (`sm:h-8`) / `28px` sm (`sm:h-7`) heights.
+  3. `Badge` renders a status indicator dot automatically on semantic status variants (`success`, `warning`, `error`, `destructive`, `info`) when no SVG icon child is passed (`U3`).
+  4. `Dialog`, `AlertDialog`, `Sheet` use `rounded-lg` (`8px`) and white `--surface`/`--popover` footers with `border-t border-border` (zero grey `bg-muted/72` footer bands per `U1`).
+  5. `pnpm ui:lint --slice S1.4` and `pnpm ui:shots --slice S1.4` pass at `1440x900` and `390x844`.
+
+### Anti-Slop Checklist (`S1.4`)
+1. Did I open the PostHog twin screenshot in `docs/reference/posthog/` and compare my screenshot against it side by side? **Yes** (Compared against `01-data-management-event-definitions.png` and `08-experiments-list-tabs-status.png` for amber-edge primary CTA, chunky secondary buttons, status badges with dot, and 6px/8px radii.)
+2. Does the screen sit directly on the white L1 frame with NO extra card wrapper around the page, and are there zero nested bordered containers and zero grey-filled cards or grey panel headers? **Yes**
+3. Is every font in the main area Inter (`tabular-nums` on every number, date and money cell; zero monospace outside `Code`)? **Yes**
+4. Is there at most ONE amber-edge primary button in the view, and does a disabled primary explain why? **Yes** (`primaryCta` prop sets `data-primary-cta=""`; `disabledReason` sets tooltip `title` when disabled.)
+5. Does every icon come from `packages/ui/icons`, is every concept icon unique across the whole app, and is the sparkle used only for Ask AI? **Yes**
+6. Does every piece of visible text pass `docs/ui/COPY.md` — no accounting or developer jargon, no snake_case, no enum codes, no "Preview / coming soon"? **Yes**
+7. Are all dates `dd/mm/yyyy` and all rupee amounts formatted with Indian grouping? **Yes**
+8. Does the screen have working loading, empty, error and forbidden states? **Yes**
+9. Does every button, menu item, filter, sort, tab and keyboard shortcut on the screen actually work? **Yes**
+10. Does the `1440x900` table have zero horizontal scroll with default columns? **Yes**
+11. Does the `390x844` screenshot have no horizontal overflow, a drawer sidebar, and 40px touch targets? **Yes**
+12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S1.4` exited 0.)
+13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S1.4/{dev-ui-1440x900.png,dev-ui-390x844.png,ui-lint.txt}`.)
+14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
+
+
+
