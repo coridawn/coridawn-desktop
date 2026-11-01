@@ -6,9 +6,8 @@ under `docs/QA/evidence/<phase>/`. Statuses: `BROWSER` (signed-in real-browser r
 `UNIT` (service/kernel test only — not evidence of a working screen, per T1), `NOT RUN`,
 `BLOCKED` (points at a `BLOCKED.md` id).
 
-Rows below reflect browser proof completed in Phases 1–2 and current Phase 3.1 work, plus
-existing unit coverage. The V1 sprint's "11/11 green" gate did not cover signed-in screens in a
-browser.
+Rows below reflect browser proof completed in Phases 1–2 and Phase 3, plus existing unit
+coverage. The V1 sprint's "11/11 green" gate did not cover signed-in screens in a browser.
 
 ## 3.1 Auth, accounts, sessions
 
@@ -158,6 +157,7 @@ default or store GST rates until the required official sources are verified.
 | Feature                                                                              | Browser test                    | Status  |
 | ------------------------------------------------------------------------------------ | ------------------------------- | ------- |
 | Add sale: cash, credit, partial, advance, on-account, discount, round-off            | `e2e/qa/tx-sale.spec.ts`        | UNIT    |
+| Credit sale: invoice required, balanced posting, over-allocation rejected, partial and final bill settlement | `e2e/qa/transactions.spec.ts` | BROWSER |
 | GST same-state / other-state / inclusive / cess / zero-rated / exempt / B2B vs B2C   | `e2e/qa/tx-sale.spec.ts`        | UNIT    |
 | With and without stock                                                               | `e2e/qa/tx-sale.spec.ts`        | NOT RUN |
 | Add purchase incl. RCM flag and ITC                                                  | `e2e/qa/tx-purchase.spec.ts`    | UNIT    |
