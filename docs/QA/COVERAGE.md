@@ -196,6 +196,8 @@ official sources are verified.
 | Purchase register print action preserves the report and hides Export in print media | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Trial balance print preserves totals and hides Export in print media                | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Trial balance CSV preserves the customer balance and exact amount                  | `e2e/qa/reports.spec.ts`            | BROWSER |
+| Balance-sheet print preserves totals and hides Export in print media               | `e2e/qa/reports.spec.ts`            | BROWSER |
+| Balance-sheet CSV preserves both exact balance totals                              | `e2e/qa/reports.spec.ts`            | BROWSER |
 | P&L print preserves totals and hides Export in print media                         | `e2e/qa/reports.spec.ts`            | BROWSER |
 | P&L CSV preserves the report title and exact income total                           | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Day-book print preserves balanced totals and hides Export in print media           | `e2e/qa/reports.spec.ts`            | BROWSER |

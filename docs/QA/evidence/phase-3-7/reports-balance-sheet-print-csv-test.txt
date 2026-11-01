@@ -1,0 +1,20 @@
+Balance-sheet print and CSV
+
+Command (from `apps/app`):
+`D:\.shim\node.exe node_modules\@playwright\test\cli.js test --grep "register cap"`
+
+Result: 1 passed (1.7m).
+
+The signed-in browser test verified the report's title and exact 250.00 asset and
+liability/capital totals. The Print action invoked the browser print hook, Export
+was hidden in print media, and both totals remained visible. The CSV download
+retained the report title and both exact total rows.
+
+Screenshot: `balance-sheet-print.png`
+
+Additional gates:
+- App TypeScript no-emit check: passed.
+- ESLint on `e2e/qa/reports.spec.ts`: passed.
+- `git diff --check`: passed.
+
+The browser run emitted the existing Better Auth cookie-cache schema warning.

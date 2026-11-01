@@ -3,7 +3,7 @@ Sales register display cap
 Command (from `apps/app`):
 `D:\.shim\node.exe node_modules\@playwright\test\cli.js test --grep "register cap"`
 
-Result: 1 passed (1.5m).
+Result: 1 passed (1.7m).
 
 The signed-in browser test used the isolated QA company and posted 500 additional
 sales invoices through `packages/kernel`. Together with the initial invoice, the

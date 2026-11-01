@@ -255,6 +255,48 @@ test("reports preserve posted values, exports, prints, and register cap", async 
     await expect(
       page.getByRole("row").filter({ hasText: "Total Liabilities and capital" }),
     ).toContainText("250.00");
+    await page.evaluate(() => {
+      window.print = () => {
+        document.documentElement.dataset.qaPrintRequested = "true";
+      };
+    });
+    await page.getByRole("button", { name: "Export" }).click();
+    await page.getByRole("menuitem", { name: "Print or save as PDF" }).click();
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-qa-print-requested",
+      "true",
+    );
+    await page.emulateMedia({ media: "print" });
+    await expect(page.getByRole("button", { name: "Export" })).toBeHidden();
+    await expect(
+      page.getByRole("heading", { name: "What you own and owe", level: 1 }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("row").filter({ hasText: "Total Assets" }),
+    ).toContainText("250.00");
+    await expect(
+      page.getByRole("row").filter({ hasText: "Total Liabilities and capital" }),
+    ).toContainText("250.00");
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeSevenEvidenceDirectory(),
+        "balance-sheet-print.png",
+      ),
+    });
+    await page.emulateMedia({ media: "screen" });
+
+    await page.getByRole("button", { name: "Export" }).click();
+    const balanceSheetDownloadPromise = page.waitForEvent("download");
+    await page.getByRole("menuitem", { name: "Download CSV" }).click();
+    const balanceSheetDownload = await balanceSheetDownloadPromise;
+    const balanceSheetPath = await balanceSheetDownload.path();
+    if (!balanceSheetPath) {
+      throw new Error("The balance-sheet CSV download has no local path.");
+    }
+    const balanceSheetCsv = await readFile(balanceSheetPath, "utf8");
+    expect(balanceSheetCsv).toContain("What you own and owe");
+    expect(balanceSheetCsv).toContain("Total Assets,250.00");
+    expect(balanceSheetCsv).toContain("Total Liabilities and capital,250.00");
 
     await page.goto(
       `${appBaseUrl()}/reports/trial-balance?period=custom&from=2026-04-01&to=2027-03-31`,
