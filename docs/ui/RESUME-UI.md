@@ -13,12 +13,12 @@
 
 ## Next
 
-**STEP 1 (`S1.2` Type Scale & Numeral Components)** — Implement `U2` / `U8` type classes (`.text-title`, `.text-section`, `.text-body`, `.text-table`, `.text-meta`, `.text-kpi`, `.text-th`) and `<Money>`, `<Qty>`, `<Percent>`, `<DateText>` with `data-money`/`data-qty`/`data-date`, `tabular-nums`, Indian grouping, unit full names (`Pieces (pcs)`), and non-negative opening value guard.
+**STEP 1 (`S1.3` Icon System & `/dev/icons` Contact Sheet)** — Build `docs/ui/ICONS.md`, update `packages/ui/src/components/ui/icons.tsx` with 60+ unique concept icons and sidebar group accent colours (`Money = green`, `Business = blue`, `Insights = purple`, `Automate = amber`, `Books = neutral`), create `/dev/icons`, and verify with `ui:lint` and `ui:shots`.
 
 ## Last Completed Slice
 
-- `S1.1` — 3-layer tokens (`--background`, `--surface`, `--card`, `--container`, `--tint`), `docs/ui/LAYERS.md`, `<Code data-code>`, zero `font-mono` / `border-dashed`.
+- `S1.2` — `U2` type scale classes (`.text-title`, `.text-section`, `.text-body`, `.text-table`, `.text-meta`, `.text-kpi`, `.text-th`) and `<Money>`, `<Qty>`, `<Percent>`, `<DateText>` components.
 
 ## Open Items
 
-- Execute `S1.2` (Type and Numerals), `S1.3` (Icon System), `S1.4` (Primitives Re-skin).
+- Execute `S1.3` (Icon System), `S1.4` (Primitives Re-skin).

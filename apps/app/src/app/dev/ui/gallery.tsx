@@ -26,6 +26,10 @@ import {
 } from "@indisoftpro/ui/components/ui/card";
 import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
 import { Code } from "@indisoftpro/ui/components/ui/code";
+import { Money } from "@indisoftpro/ui/components/ui/money";
+import { Qty } from "@indisoftpro/ui/components/ui/quantity";
+import { Percent } from "@indisoftpro/ui/components/ui/percent-text";
+import { DateText } from "@indisoftpro/ui/components/ui/date-text";
 import {
   Combobox,
   ComboboxEmpty,
@@ -938,6 +942,28 @@ export function Gallery() {
                       </EmptyContent>
                     </Empty>
                   </Card>
+                </div>
+              </Section>
+              <Section id="typography-numerals" title="Typography scale & Indian numerals (U2, U8)">
+                <div className="grid gap-3 md:grid-cols-2">
+                  <div className="flex flex-col gap-2 rounded-md border border-border bg-card p-4">
+                    <div className="text-title">Page title (20/28 semibold)</div>
+                    <div className="text-section">Section heading (16/24 semibold)</div>
+                    <div className="text-body">Body copy (14/20 regular) ? plain English, verbs first.</div>
+                    <div className="text-table">Table cell text (13/20 regular)</div>
+                    <div className="text-meta">Meta helper text (12/16 muted)</div>
+                    <div className="text-th">TABLE HEADER (11/16 UPPERCASE)</div>
+                    <div className="text-kpi"><Money value="1234567.50" /></div>
+                  </div>
+                  <div className="flex flex-col gap-2 rounded-md border border-border bg-card p-4 text-sm">
+                    <div className="flex justify-between"><span>Indian grouping:</span><Money value="1234567.50" /></div>
+                    <div className="flex justify-between"><span>Compact Lakh/Crore:</span><Money value="4825050" compact /></div>
+                    <div className="flex justify-between"><span>Negative loss/owed:</span><Money value="-18450.25" /></div>
+                    <div className="flex justify-between"><span>Opening value guard (no negative):</span><Money value="-500.00" allowNegative={false} /></div>
+                    <div className="flex justify-between"><span>Quantity with expanded unit:</span><Qty value="1250" unit="PCS" expandUnit decimals={0} /></div>
+                    <div className="flex justify-between"><span>GST rate percent:</span><Percent value="18" /></div>
+                    <div className="flex justify-between"><span>Date (dd/mm/yyyy):</span><DateText value="2026-11-01" /></div>
+                  </div>
                 </div>
               </Section>
               <Section id="layers" title="3-Layer system & Code">

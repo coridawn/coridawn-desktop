@@ -1,17 +1,19 @@
 "use client";
 
+import * as React from "react";
 import { formatINR, formatINRCompact } from "@indisoftpro/i18n";
 import { Decimal } from "decimal.js";
 import { cn } from "@indisoftpro/ui/lib/utils";
+import { Input } from "@indisoftpro/ui/components/ui/input";
 
 export interface MoneyProps {
   /** The amount as a decimal string (e.g., "1234567.50") */
   value: string;
-  /** Show in compact form (e.g., "12.35 L") with full value in tooltip */
+  /** Show in compact form (e.g., "₹12.35 L") with full value in tooltip */
   compact?: boolean;
-  /** Show Dr/Cr suffix based on sign */
+  /** Show Dr/Cr suffix based on sign (only when Advanced mode explicitly asks for it) */
   showDrCr?: boolean;
-  /** Show negative values in parentheses (accounting style) */
+  /** Show negative values in parentheses */
   parentheses?: boolean;
   /** Right-align the number (for table cells) */
   alignRight?: boolean;
@@ -23,11 +25,18 @@ export interface MoneyProps {
   decimals?: number;
   /** Show zero as dash */
   zeroAsDash?: boolean;
+  /**
+   * When false (e.g., opening stock value per DATA-01 / U8), negative numbers
+   * are clamped to 0.00 and never displayed with a minus sign or red colour.
+   */
+  allowNegative?: boolean;
+  /** Whether a negative value represents a loss / amount owed (renders danger red) */
+  negativeDanger?: boolean;
 }
 
 /**
  * Money display component — handles Indian number formatting (lakh/crore),
- * tabular numerals, Dr/Cr suffixes, parentheses for negatives, and compact mode.
+ * tabular numerals, right alignment, and DATA-01 non-negative guard.
  */
 export function Money({
   value,
@@ -39,8 +48,18 @@ export function Money({
   className,
   decimals = 2,
   zeroAsDash = false,
+  allowNegative = true,
+  negativeDanger = true,
 }: MoneyProps) {
-  const num = new Decimal(value);
+  let num: Decimal;
+  try {
+    num = new Decimal(value || "0");
+  } catch {
+    num = new Decimal(0);
+  }
+  if (!allowNegative && num.isNegative()) {
+    num = new Decimal(0);
+  }
   const isZero = num.isZero();
   const isNegative = num.isNegative();
   const absValue = num.abs().toFixed(decimals);
@@ -48,6 +67,7 @@ export function Money({
   if (isZero && zeroAsDash) {
     return (
       <span
+        data-money=""
         className={cn(
           "text-muted-foreground",
           alignRight && "text-right",
@@ -60,12 +80,7 @@ export function Money({
     );
   }
 
-  let formatted: string;
-  if (compact) {
-    formatted = formatINRCompact(absValue);
-  } else {
-    formatted = formatINR(absValue);
-  }
+  const formatted = compact ? formatINRCompact(absValue) : formatINR(absValue);
 
   let displayValue = formatted;
   if (parentheses && isNegative) {
@@ -78,10 +93,11 @@ export function Money({
 
   return (
     <span
+      data-money=""
       className={cn(
         alignRight && "text-right",
         tabular && "tabular-nums",
-        isNegative && !parentheses && "text-destructive",
+        isNegative && !parentheses && negativeDanger && "text-destructive",
         className,
       )}
       title={compact ? formatINR(absValue) : undefined}
@@ -93,7 +109,6 @@ export function Money({
 
 /**
  * Money input component — accepts shorthand (5k, 2.5L, 1cr) and converts to decimal string.
- * Shows rupee prefix and Indian grouping while typing.
  */
 export function MoneyInput({
   value,
@@ -103,33 +118,40 @@ export function MoneyInput({
   disabled = false,
   required = false,
   error,
-  ...props
-}: React.InputHTMLAttributes<HTMLInputElement> & {
+  id,
+  "aria-label": ariaLabel,
+}: {
   value: string;
   onChange: (value: string) => void;
+  className?: string;
   placeholder?: string;
   disabled?: boolean;
   required?: boolean;
   error?: string;
+  id?: string;
+  "aria-label"?: string;
 }) {
-  const [displayState, setDisplayState] = React.useState(() => ({
-    source: value,
-    text: value,
-  }));
-  const displayValue =
-    displayState.source === value ? displayState.text : value;
-  const updateDisplayValue = (text: string) =>
-    setDisplayState({ source: value, text });
+  const [prevValue, setPrevValue] = React.useState(value);
+  const [text, setText] = React.useState(value);
+
+  if (value !== prevValue) {
+    setPrevValue(value);
+    setText(value);
+  }
 
   const parseShorthand = (input: string): string => {
-    const trimmed = input.trim().toUpperCase();
-    if (!trimmed) return "0";
+    const trimmed = input.trim().replace(/[₹,\s]/g, "").toUpperCase();
+    if (!trimmed) return "0.00";
 
-    // Handle shorthand: k/K = thousand, L/l = lakh, Cr/cr = crore
-    const shorthandMatch = trimmed.match(/^([\d.]+)\s*([KLM]?|CR?)?$/i);
-    if (!shorthandMatch) return "0";
+    const shorthandMatch = /^(-?[\d.]+)\s*(K|L|CR|M)?$/i.exec(trimmed);
+    if (!shorthandMatch) return "0.00";
 
-    const num = new Decimal(shorthandMatch[1] ?? "0");
+    let num: Decimal;
+    try {
+      num = new Decimal(shorthandMatch[1] ?? "0");
+    } catch {
+      return "0.00";
+    }
     const suffix = shorthandMatch[2]?.toUpperCase();
 
     switch (suffix) {
@@ -146,52 +168,40 @@ export function MoneyInput({
     }
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const raw = e.target.value;
-    const parsed = parseShorthand(raw);
-    updateDisplayValue(raw);
-    onChange(parsed);
-  };
-
-  const handleBlur = () => {
-    // On blur, format the display value properly
-    const parsed = parseShorthand(displayValue);
-    const formatted = formatINR(parsed);
-    updateDisplayValue(formatted);
-  };
-
   return (
-    <div className="relative">
-      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">
-        ₹
-      </span>
-      <input
-        type="text"
-        value={displayValue}
-        onChange={handleChange}
-        onBlur={handleBlur}
-        placeholder={placeholder}
-        disabled={disabled}
-        required={required}
-        className={cn(
-          "pl-8 pr-4 py-2",
-          "bg-background border border-input rounded-md",
-          "tabular-nums text-right",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          "disabled:opacity-50 disabled:cursor-not-allowed",
-          "placeholder:text-muted-foreground/50",
-          error && "border-destructive focus-visible:ring-destructive",
-          className,
-        )}
-        {...props}
-      />
+    <div className={cn("relative flex flex-col gap-1", className)}>
+      <div className="relative flex items-center">
+        <span className="pointer-events-none absolute left-2.5 z-10 text-muted-foreground text-sm">
+          ₹
+        </span>
+        <Input
+          id={id}
+          aria-label={ariaLabel}
+          type="text"
+          inputMode="decimal"
+          value={text}
+          disabled={disabled}
+          required={required}
+          placeholder={placeholder}
+          aria-invalid={error ? true : undefined}
+          className="[&_input]:pl-6 [&_input]:text-right [&_input]:tabular-nums"
+          onChange={(e) => {
+            const raw = e.target.value;
+            setText(raw);
+            onChange(parseShorthand(raw));
+          }}
+          onBlur={() => {
+            const parsed = parseShorthand(text);
+            setText(parsed);
+            onChange(parsed);
+          }}
+        />
+      </div>
       {error && (
-        <p className="mt-1 text-sm text-destructive" role="alert">
+        <p className="text-destructive text-xs" role="alert">
           {error}
         </p>
       )}
     </div>
   );
 }
-
-import React from "react";

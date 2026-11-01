@@ -1,25 +1,26 @@
 "use client";
 
-import { format as formatDate } from "date-fns";
+import { format as formatDateFns } from "date-fns";
+import { formatDate as formatIndianDate } from "@indisoftpro/i18n";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
 export type DateFormat =
-  | "short" // DD/MM/YYYY
-  | "long" // DD MMM YYYY
-  | "full" // DD MMMM YYYY
-  | "withDay" // EEE, DD MMM YYYY
-  | "iso" // YYYY-MM-DD
-  | "fiscal" // FY YYYY-YY (for financial year)
-  | "monthYear"; // MMM YYYY
+  | "short" // dd/mm/yyyy
+  | "long" // dd MMM yyyy
+  | "full" // dd MMMM yyyy
+  | "withDay" // EEE, dd MMM yyyy
+  | "iso" // yyyy-MM-dd
+  | "fiscal" // FY yyyy-yy
+  | "monthYear"; // MMM yyyy
 
 export interface DateTextProps {
   /** Date as ISO string (YYYY-MM-DD) or Date object */
-  value: string | Date;
-  /** Display format */
+  value: string | Date | null | undefined;
+  /** Display format (defaults to "short" = dd/mm/yyyy per U8) */
   format?: DateFormat;
   /** Custom format string (date-fns format) */
   customFormat?: string;
-  /** Show relative time (e.g., "2 days ago") for recent dates */
+  /** Show relative time (e.g., "2d ago") for recent dates */
   relative?: boolean;
   /** Custom className */
   className?: string;
@@ -35,13 +36,13 @@ const formatMap: Record<DateFormat, string> = {
   full: "dd MMMM yyyy",
   withDay: "EEE, dd MMM yyyy",
   iso: "yyyy-MM-dd",
-  fiscal: "yyyy-'yy", // Will be computed
+  fiscal: "yyyy-'yy",
   monthYear: "MMM yyyy",
 };
 
 /**
- * DateText display component — handles multiple date formats,
- * relative time, and financial year display.
+ * DateText display component — defaults to dd/mm/yyyy (`U8`) with `tabular-nums`
+ * and `data-date` attribute for `M2` machine verification.
  */
 export function DateText({
   value,
@@ -52,15 +53,49 @@ export function DateText({
   showTime = false,
   timeFormat = "24h",
 }: DateTextProps) {
+  if (!value) {
+    return (
+      <span
+        data-date=""
+        className={cn("text-muted-foreground tabular-nums", className)}
+      >
+        —
+      </span>
+    );
+  }
+
+  // Fast path for standard ISO YYYY-MM-DD in short mode
+  if (
+    typeof value === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    formatType === "short" &&
+    !customFormat &&
+    !relative &&
+    !showTime
+  ) {
+    return (
+      <span
+        data-date=""
+        className={cn("whitespace-nowrap tabular-nums", className)}
+      >
+        {formatIndianDate(value)}
+      </span>
+    );
+  }
+
   const date = typeof value === "string" ? new Date(value) : value;
 
   if (isNaN(date.getTime())) {
     return (
-      <span className={cn("text-destructive", className)}>Invalid date</span>
+      <span
+        data-date=""
+        className={cn("text-muted-foreground tabular-nums", className)}
+      >
+        —
+      </span>
     );
   }
 
-  // Handle relative time
   if (relative) {
     const now = new Date();
     const diffMs = now.getTime() - date.getTime();
@@ -85,15 +120,14 @@ export function DateText({
 
     return (
       <span
-        className={cn("text-muted-foreground", className)}
-        title={formatDate(date, "dd MMM yyyy")}
+        className={cn("text-muted-foreground tabular-nums", className)}
+        title={formatDateFns(date, "dd/MM/yyyy")}
       >
         {relativeText}
       </span>
     );
   }
 
-  // Handle financial year format
   if (formatType === "fiscal") {
     const year = date.getFullYear();
     const month = date.getMonth() + 1;
@@ -101,9 +135,7 @@ export function DateText({
     const fyEnd = fyStart + 1;
     const fyText = `FY ${fyStart}-${String(fyEnd).slice(-2)}`;
 
-    return (
-      <span className={cn("tabular-nums", className)}>{fyText}</span>
-    );
+    return <span className={cn("tabular-nums", className)}>{fyText}</span>;
   }
 
   let formatStr = customFormat || formatMap[formatType];
@@ -113,23 +145,26 @@ export function DateText({
     formatStr = `${formatStr} ${timeStr}`;
   }
 
-  const formatted = formatDate(date, formatStr);
+  const formatted = formatDateFns(date, formatStr);
 
   return (
-    <span className={cn("tabular-nums whitespace-nowrap", className)}>
+    <span
+      data-date={formatType === "short" && !showTime ? "" : undefined}
+      className={cn("whitespace-nowrap tabular-nums", className)}
+    >
       {formatted}
     </span>
   );
 }
 
 /**
- * Date range display — shows "DD MMM - DD MMM YYYY" or "DD MMM YYYY - DD MMM YYYY"
+ * Date range display — shows "dd/mm/yyyy to dd/mm/yyyy"
  */
 export function DateRangeText({
   start,
   end,
-  format = "long",
-  separator = " – ",
+  format = "short",
+  separator = " to ",
   className,
 }: {
   start: string | Date;
@@ -140,39 +175,13 @@ export function DateRangeText({
 }) {
   const startDate = typeof start === "string" ? new Date(start) : start;
   const endDate = typeof end === "string" ? new Date(end) : end;
-
-  const formatMap: Record<DateFormat, string> = {
-    short: "dd/MM/yyyy",
-    long: "dd MMM yyyy",
-    full: "dd MMMM yyyy",
-    withDay: "EEE, dd MMM yyyy",
-    iso: "yyyy-MM-dd",
-    fiscal: "yyyy-'yy",
-    monthYear: "MMM yyyy",
-  };
-
   const formatStr = formatMap[format];
-
-  // If same month/year, show compact
-  const sameMonth =
-    startDate.getMonth() === endDate.getMonth() &&
-    startDate.getFullYear() === endDate.getFullYear();
-
-  if (sameMonth && format !== "iso" && format !== "fiscal") {
-    const dayFormat = (date: Date) => formatDate(date, "dd");
-    const monthYearFormat = formatDate(endDate, "MMM yyyy");
-    return (
-      <span className={cn("tabular-nums", className)}>
-        {dayFormat(startDate)} – {dayFormat(endDate)} {monthYearFormat}
-      </span>
-    );
-  }
 
   return (
     <span className={cn("tabular-nums", className)}>
-      {formatDate(startDate, formatStr)}
+      {formatDateFns(startDate, formatStr)}
       {separator}
-      {formatDate(endDate, formatStr)}
+      {formatDateFns(endDate, formatStr)}
     </span>
   );
 }
