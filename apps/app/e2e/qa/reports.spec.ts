@@ -92,6 +92,25 @@ test("sales register and CSV export preserve posted invoice values", async ({
       fullPage: true,
     });
 
+    await page.goto(
+      `${appBaseUrl()}/reports/receivables?period=custom&from=2026-04-01&to=2027-03-31`,
+    );
+    const outstandingBill = page
+      .getByRole("row")
+      .filter({ hasText: invoiceNumber });
+    await expect(outstandingBill).toContainText(partyName);
+    await expect(outstandingBill).toContainText("250.00");
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeSevenEvidenceDirectory(),
+        "receivables.png",
+      ),
+      fullPage: true,
+    });
+
+    await page.goto(
+      `${appBaseUrl()}/reports/sales-register?period=custom&from=2026-04-01&to=2027-03-31`,
+    );
     await page.getByRole("button", { name: "Export" }).click();
     const downloadPromise = page.waitForEvent("download");
     await page.getByRole("menuitem", { name: "Download CSV" }).click();
