@@ -202,6 +202,9 @@ test("sales register and CSV export preserve posted invoice values", async ({
     );
     await page.getByRole("combobox", { name: "Account" }).click();
     await page.getByRole("option", { name: partyName }).click();
+    await expect(
+      page.getByRole("combobox", { name: "Account" }),
+    ).toContainText(partyName);
     await expect(page).toHaveURL(/account=[0-9a-f-]+/);
     await expect(page.getByRole("columnheader", { name: "Debit" })).toBeVisible();
     await page.getByRole("switch", { name: "Accounting view" }).click();

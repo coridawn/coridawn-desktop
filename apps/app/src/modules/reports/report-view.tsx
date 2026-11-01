@@ -484,7 +484,10 @@ export function ReportView({
                     className="w-56"
                     size="sm"
                   >
-                    <SelectValue />
+                    <SelectValue>
+                      {ledgers.find((ledger) => ledger.id === selectedLedgerId)
+                        ?.name}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectPopup>
                     {ledgers.map((ledger) => (

@@ -108,9 +108,9 @@ the custom empty state, switching to This month and This financial year, and per
 compare toggle in the URL. Sales register print invokes the browser print hook, hides Export in
 print media, and keeps the report heading visible. Purchase register print also retains the posted
 supplier row while hiding Export. Quarter selection, print for other report families, row-cap,
-and parsed export parity still need browser coverage. The ledger account selector and
-accounting/simple view toggle are also browser-tested. The posted supplier bill appears at its
-exact open amount in Payables.
+and parsed export parity still need browser coverage. The ledger account selector displays the
+account name and the accounting/simple view toggle is browser-tested. The posted supplier bill
+appears at its exact open amount in Payables.
 
 **PHASE 3.8 IN PROGRESS — GST and statutory documents.** A signed-in browser test confirms a
 fresh company sees seeded GST rates as unverified placeholders, the page warns that nothing is
