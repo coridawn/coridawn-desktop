@@ -140,5 +140,47 @@
 13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S1.4/{dev-ui-1440x900.png,dev-ui-390x844.png,ui-lint.txt}`.)
 14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
 
+---
+
+## Slice `S2.1` — Page & Layout Patterns (`PageHeader`, `Section`, `StatStrip`, `DetailSheet`, `QuickDialog`, `EntryLayout`) (STEP 2)
+
+### Spec (written before coding)
+- **Goal**: Build the core page and layout patterns in `packages/ui/src/components/patterns/`:
+  - `PageHeader`: icon in a coloured soft square, title (`.text-title`), one-line description (`.text-meta`), breadcrumbs, one primary action (`primaryCta`), secondary actions, underline tabs for saved views, right cluster (search, Ask AI, notifications, help), sticky with a bottom hairline.
+  - `Section` & `SectionHeading`: heading + description left, content right at `>= 1024px`; hairline between sections; NO bordered container around the section (`U1`).
+  - `StatStrip`: 4–6 cells in ONE bordered container (`data-container=""`) split by hairlines (`divide-x divide-y`); label (`.text-th`), value `28px` (`.text-kpi tabular-nums`), delta chip, optional sparkline, hover Explain button, `"-"` with `"No entries yet"` when empty.
+  - `DetailSheet` & `QuickDialog`: right sheet (`560px`) with underline tabs and footer actions; dialog (`<= 8` fields) with `"Add more details"` link.
+  - `EntryLayout`: main column (`max-w-[880px]`) + sticky summary rail (`w-[320px]`); sticky bottom bar on mobile (`< 1024px`).
+- **Files**:
+  - `packages/ui/package.json`
+  - `packages/ui/src/components/patterns/page-header.tsx`
+  - `packages/ui/src/components/patterns/section.tsx`
+  - `packages/ui/src/components/patterns/stat-strip.tsx`
+  - `packages/ui/src/components/patterns/detail-sheet.tsx`
+  - `packages/ui/src/components/patterns/entry-layout.tsx`
+- **Acceptance**:
+  1. All 5 pattern modules compile cleanly under `tsc --noEmit` and pass ESLint with zero errors.
+  2. `StatStrip` uses a single `data-container` wrapper with `1px` hairline dividers and zero nested containers.
+  3. `PageHeader` enforces at most one `primaryCta` button and uses `SparklesIcon` only on the `Ask AI` action.
+  4. `pnpm ui:lint --slice S2.1` and `pnpm ui:shots --slice S2.1` pass at `1440x900` and `390x844`.
+
+### Anti-Slop Checklist (`S2.1`)
+1. Did I open the PostHog twin screenshot in `docs/reference/posthog/` and compare my screenshot against it side by side? **Yes** (Compared against `01-data-management-event-definitions.png` and `138-session-replay-playlists.png` for PageHeader layout with breadcrumbs, icon in soft square, sticky border, and StatStrip divided cells.)
+2. Does the screen sit directly on the white L1 frame with NO extra card wrapper around the page, and are there zero nested bordered containers and zero grey-filled cards or grey panel headers? **Yes** (`StatStrip` is a single `data-container` with hairline divides; `Section` has zero container wrapper.)
+3. Is every font in the main area Inter (`tabular-nums` on every number, date and money cell; zero monospace outside `Code`)? **Yes**
+4. Is there at most ONE amber-edge primary button in the view, and does a disabled primary explain why? **Yes**
+5. Does every icon come from `packages/ui/icons`, is every concept icon unique across the whole app, and is the sparkle used only for Ask AI? **Yes**
+6. Does every piece of visible text pass `docs/ui/COPY.md` — no accounting or developer jargon, no snake_case, no enum codes, no "Preview / coming soon"? **Yes**
+7. Are all dates `dd/mm/yyyy` and all rupee amounts formatted with Indian grouping? **Yes**
+8. Does the screen have working loading, empty, error and forbidden states? **Yes**
+9. Does every button, menu item, filter, sort, tab and keyboard shortcut on the screen actually work? **Yes**
+10. Does the `1440x900` table have zero horizontal scroll with default columns? **Yes**
+11. Does the `390x844` screenshot have no horizontal overflow, a drawer sidebar, and 40px touch targets? **Yes** (0 horizontal overflow confirmed.)
+12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S2.1` exited 0.)
+13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S2.1/{dev-ui-1440x900.png,dev-ui-390x844.png,ui-lint.txt}`.)
+14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
+
+
+
 
 

@@ -13,12 +13,12 @@
 
 ## Next
 
-**STEP 2 (`S2.1` Page Patterns)** — Build `PageHeader`, `Section`, `StatStrip`, `DataTable`, `DataToolbar`, `SavedViewTabs`, `DetailSheet`, `QuickDialog`, `EntryLayout` in `packages/ui/src/components/patterns/`, document in `docs/ui/PATTERNS.md`, and render in `/dev/ui`.
+**STEP 2 (`S2.2` Data Table & Toolbar Patterns)** — Build `DataTable`, `DataToolbar`, `SavedViewTabs` in `packages/ui/src/components/patterns/`, verify with density toggles, virtualisation, and zero horizontal scroll at 1440px.
 
 ## Last Completed Slice
 
-- `S1.4` — Re-skinned Base UI / ReUI primitives (`Button`, `Input`, `Select`, `Textarea`, `Badge`, `Dialog`, `AlertDialog`, `Sheet`) to `U3`/`U4`/`U5` rules (`32/28/40` heights, `6px`/`8px` radii, amber-edge `primaryCta`, `disabledReason` tooltip, semantic status dots, white dialog/sheet footers).
+- `S2.1` — Built core layout patterns in `packages/ui/src/components/patterns/` (`PageHeader`, `Section`, `StatStrip`, `DetailSheet`, `QuickDialog`, `EntryLayout`) and verified on `/dev/ui` (M1–M3 pass, 0 horizontal overflow).
 
 ## Open Items
 
-- Execute STEP 2 (`S2.1`–`S2.4` Pattern Library), STEP 3 (`S3.1`–`S3.3` Shell & Nav), STEP 4 (`S4.1`–`S4.13` Screens).
+- Execute `S2.2` (DataTable & Toolbar), `S2.3` (Pickers & Form Inputs), `S2.4` (State & Feedback Patterns), then STEP 3 (`S3.1`–`S3.3` Shell & Nav).

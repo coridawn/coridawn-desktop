@@ -236,6 +236,9 @@ export const AlarmClockIcon = (props: React.SVGAttributes<SVGElement>) => (
 export const TrendingUpIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={TrendingUp} data-icon-name="TrendingUp" {...props} />
 );
+export const TrendingDownIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={TrendingUp} data-icon-name="TrendingDown" style={{ transform: "scaleY(-1)" }} {...props} />
+);
 export const ScaleIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Scale} data-icon-name="Scale" {...props} />
 );

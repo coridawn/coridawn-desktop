@@ -1,6 +1,6 @@
 "use client";
 
-import { formatINR, formatINRCompact } from "@indisoftpro/i18n";
+import { formatINR } from "@indisoftpro/i18n";
 import {
   Alert,
   AlertAction,
@@ -19,10 +19,7 @@ import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   Card,
-  CardDescription,
-  CardHeader,
   CardPanel,
-  CardTitle,
 } from "@indisoftpro/ui/components/ui/card";
 import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
 import { Code } from "@indisoftpro/ui/components/ui/code";
@@ -30,6 +27,14 @@ import { Money } from "@indisoftpro/ui/components/ui/money";
 import { Qty } from "@indisoftpro/ui/components/ui/quantity";
 import { Percent } from "@indisoftpro/ui/components/ui/percent-text";
 import { DateText } from "@indisoftpro/ui/components/ui/date-text";
+import {
+  PageHeader,
+  Section as PatternSection,
+  StatStrip,
+  DetailSheet,
+  QuickDialog,
+  EntryLayout,
+} from "@indisoftpro/ui/components/patterns";
 import {
   Combobox,
   ComboboxEmpty,
@@ -203,7 +208,6 @@ import {
   SearchIcon,
   SettingsIcon,
   ShoppingCartIcon,
-  SparklesIcon,
   UnderlineIcon,
   WalletIcon,
 } from "@indisoftpro/ui/components/ui/icons";
@@ -298,6 +302,8 @@ function statusBadge(status: string) {
 export function Gallery() {
   const [commandOpen, setCommandOpen] = useState(false);
   const [pressed, setPressed] = useState(true);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [dialogOpen, setDialogOpen] = useState(false);
   return (
     <TooltipProvider>
       <ToastProvider>
@@ -361,24 +367,32 @@ export function Gallery() {
           </Sidebar>
           <SidebarInset className="bg-background p-1"><div data-layer="L1" className="min-h-full rounded-[var(--radius-frame)] border border-border bg-surface">
             <main className="flex flex-col gap-8 p-6">
-              <header className="flex flex-wrap items-center gap-3">
-                <BarChart3Icon
-                  aria-hidden="true"
-                  className="size-5 text-chart-1"
-                />
-                <h1 className="font-semibold text-xl">UI gallery</h1>
-                <Badge variant="outline">dev only</Badge>
-                <div className="ms-auto flex gap-2">
-                  <Button variant="chunky">
-                    <SparklesIcon aria-hidden="true" weight="fill" />
-                    Ask AI
-                  </Button>
+              <PageHeader
+                icon={BarChart3Icon}
+                iconBg="bg-chart-1/10"
+                iconColor="text-chart-1"
+                title="UI gallery"
+                description="Dev sandbox for Base UI primitives & PostHog twins"
+                breadcrumbs={<span>Developers / Design system</span>}
+                primaryAction={
                   <Button primaryCta>
                     <PlusIcon aria-hidden="true" />
-                    New voucher
+                    New entry
                   </Button>
-                </div>
-              </header>
+                }
+                secondaryActions={
+                  <>
+                    <Button variant="chunky" onClick={() => setSheetOpen(true)}>
+                      Open sheet
+                    </Button>
+                    <Button variant="chunky" onClick={() => setDialogOpen(true)}>
+                      Quick dialog
+                    </Button>
+                  </>
+                }
+                onAskAiClick={() => {}}
+                onSearchClick={() => setCommandOpen(true)}
+              />
 
               <Alert>
                 <InfoIcon aria-hidden="true" />
@@ -467,35 +481,38 @@ export function Gallery() {
               </Section>
 
               <Section id="kpis" title="KPI tiles">
-                <div className="grid gap-3 md:grid-cols-3">
-                  {[
+                <StatStrip
+                  items={[
                     {
+                      id: "receivables",
                       label: "Receivables",
-                      value: formatINR("1234567.50"),
-                      sub: "12 open invoices",
+                      value: <Money value="1234567.50" />,
+                      delta: { value: "+12.4%", isPositive: true, period: "vs last month" },
+                      onExplain: () => {},
                     },
                     {
+                      id: "payables",
                       label: "Payables",
-                      value: formatINRCompact("4825050"),
-                      sub: "4 bills due this week",
+                      value: <Money value="48250.50" />,
+                      delta: { value: "-4.2%", isPositive: false, period: "vs last month" },
+                      onExplain: () => {},
                     },
                     {
-                      label: "Cash + bank",
-                      value: formatINRCompact("25000000"),
+                      id: "cash-bank",
+                      label: "Cash & bank",
+                      value: <Money value="25000000.00" />,
                       sub: "across 3 accounts",
+                      onExplain: () => {},
                     },
-                  ].map((k) => (
-                    <Card key={k.label}>
-                      <CardHeader>
-                        <SectionLabel>{k.label}</SectionLabel>
-                        <CardTitle className="text-2xl tabular-nums">
-                          {k.value}
-                        </CardTitle>
-                        <CardDescription>{k.sub}</CardDescription>
-                      </CardHeader>
-                    </Card>
-                  ))}
-                </div>
+                    {
+                      id: "profit",
+                      label: "Did I make money?",
+                      value: <Money value="384210.00" />,
+                      delta: { value: "+8.1%", isPositive: true },
+                      onExplain: () => {},
+                    },
+                  ]}
+                />
                 <Card>
                   <CardPanel className="flex flex-col gap-3">
                     <div
@@ -549,7 +566,7 @@ export function Gallery() {
               </Section>
 
               <Section id="table" title="Table">
-                <Card className="py-0">
+                <div className="overflow-x-auto rounded-md border border-border bg-card">
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -610,7 +627,7 @@ export function Gallery() {
                       ))}
                     </TableBody>
                   </Table>
-                </Card>
+                </div>
               </Section>
 
               <Section id="forms" title="Form controls">
@@ -981,6 +998,90 @@ export function Gallery() {
                     <p className="text-muted-foreground text-xs">Table headers, active nav, and <Code>IRN-8f92a1c4</Code> chips.</p>
                   </div>
                 </div>
+              </Section>
+
+              <Section id="patterns" title="Page & layout patterns (STEP 2)">
+                <PatternSection
+                  id="entry-layout-preview"
+                  title="Transaction entry layout"
+                  description="880px main column + 320px summary rail"
+                >
+                  <EntryLayout
+                    rail={
+                      <div className="rounded-md border border-border bg-card p-4 space-y-3">
+                        <div className="text-section">Summary</div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Subtotal:</span>
+                          <Money value="50000.00" />
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">GST (18%):</span>
+                          <Money value="9000.00" />
+                        </div>
+                        <div className="border-t border-border pt-2 flex justify-between font-semibold">
+                          <span>Total:</span>
+                          <Money value="59000.00" />
+                        </div>
+                        <Button className="w-full" variant="chunky">
+                          Save draft
+                        </Button>
+                      </div>
+                    }
+                  >
+                    <div className="rounded-md border border-border bg-card p-6 space-y-4">
+                      <div className="text-section">Sales invoice fields</div>
+                      <p className="text-meta text-muted-foreground">
+                        Customer, date, payment terms, and line items table sit directly on the form without nested containers.
+                      </p>
+                    </div>
+                  </EntryLayout>
+                </PatternSection>
+
+                <DetailSheet
+                  open={sheetOpen}
+                  onOpenChange={setSheetOpen}
+                  title="Invoice SI-0001 details"
+                  description="Created 2 days ago for Sharma Traders"
+                  footer={
+                    <div className="flex justify-end gap-2 w-full">
+                      <Button variant="ghost" onClick={() => setSheetOpen(false)}>
+                        Close
+                      </Button>
+                      <Button variant="chunky">Print PDF</Button>
+                    </div>
+                  }
+                >
+                  <div className="space-y-4 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Status:</span>
+                      <Badge variant="success">Posted</Badge>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Amount:</span>
+                      <Money value="125000.00" />
+                    </div>
+                  </div>
+                </DetailSheet>
+
+                <QuickDialog
+                  open={dialogOpen}
+                  onOpenChange={setDialogOpen}
+                  title="Quick add customer"
+                  description="Add basic contact info to keep moving."
+                  onMoreDetails={() => {
+                    setSheetOpen(true);
+                  }}
+                  primaryAction={
+                    <Button variant="chunky" onClick={() => setDialogOpen(false)}>
+                      Save customer
+                    </Button>
+                  }
+                >
+                  <div className="space-y-3 text-sm">
+                    <Input placeholder="Business or person name" />
+                    <Input placeholder="Phone number (10 digits)" />
+                  </div>
+                </QuickDialog>
               </Section>
             </main></div>
           </SidebarInset>
