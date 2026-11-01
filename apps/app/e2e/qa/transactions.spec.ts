@@ -111,6 +111,9 @@ test("credit sale enforces invoice reference and allows partial bill settlements
     await page.goto(`${appBaseUrl()}/vouchers/new?flow=money-in`);
     await page.getByLabel("Who paid you?").click();
     await page.getByRole("option", { name: partyName }).click();
+    await expect(
+      page.getByText("Loading this party's open bills…"),
+    ).toBeHidden({ timeout: 15_000 });
     const billRow = page.getByRole("row").filter({ hasText: invoiceNumber });
     await expect(billRow).toContainText("250");
     await page.screenshot({
@@ -180,6 +183,9 @@ test("credit sale enforces invoice reference and allows partial bill settlements
     await page.goto(`${appBaseUrl()}/vouchers/new?flow=money-in`);
     await page.getByLabel("Who paid you?").click();
     await page.getByRole("option", { name: partyName }).click();
+    await expect(
+      page.getByText("Loading this party's open bills…"),
+    ).toBeHidden({ timeout: 15_000 });
     const remainingBill = page.getByRole("row").filter({ hasText: invoiceNumber });
     await expect(remainingBill).toContainText("150");
     await page.getByLabel("Amount").fill("150");
@@ -191,6 +197,9 @@ test("credit sale enforces invoice reference and allows partial bill settlements
     await page.getByLabel("Who paid you?").click();
     await page.getByRole("option", { name: partyName }).click();
     await expect(
+      page.getByText("Loading this party's open bills…"),
+    ).toBeHidden({ timeout: 15_000 });
+    await expect(
       page.getByText("This party has nothing open.", { exact: false }),
     ).toBeVisible();
     await expect(
@@ -199,6 +208,156 @@ test("credit sale enforces invoice reference and allows partial bill settlements
 
     const finalOpenBills = await service.listOpenBills(scope, party.id);
     expect(finalOpenBills).toEqual([]);
+  } finally {
+    await resetCompany(company.companyId);
+  }
+});
+
+test("supplier purchase creates a payable bill that Money Out can partially settle", async ({
+  page,
+}) => {
+  assertQaDatabase();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const session = await signInAs(page.context(), { role: "owner" });
+  const company = await createCompany(page.context().request, {
+    legalName: `QA Purchase ${randomUUID()}`,
+  });
+
+  try {
+    const supplierName = `QA purchase supplier ${randomUUID()}`;
+    const billNumber = `SUP-${randomUUID().slice(0, 8)}`;
+    const scope = {
+      companyId: company.companyId,
+      userId: session.userId,
+      period: { key: "custom" as const, from: "2026-04-01", to: "2027-03-31" },
+    };
+    const service = createTransactionService();
+    const supplier = await service.createParty(scope, {
+      name: supplierName,
+      partyType: "creditor",
+    });
+
+    await page.goto(`${appBaseUrl()}/vouchers/new?flow=purchase`);
+    await page.getByLabel("Who did you buy from?").click();
+    await page.getByRole("option", { name: supplierName }).click();
+    await page.getByLabel("Date").fill("2026-04-10");
+
+    const purchaseLine = page.getByRole("table").getByRole("row").nth(1);
+    await purchaseLine.getByRole("textbox").nth(0).fill("Office supplies");
+    await purchaseLine.getByRole("textbox").nth(1).fill("3");
+    await purchaseLine.getByRole("textbox").nth(2).fill("125");
+    await expect(
+      page
+        .getByText("Total", { exact: true })
+        .locator("..")
+        .getByText("₹375.00", { exact: true }),
+    ).toBeVisible();
+
+    await page.getByRole("button", { name: "Post entry" }).click();
+    await expect(
+      page.getByRole("alert").filter({
+        hasText: "Enter the supplier's bill number so you can settle it later.",
+      }),
+    ).toBeVisible();
+    await page.getByLabel("Supplier bill no.").fill(billNumber);
+    await page.getByRole("button", { name: "Post entry" }).click();
+    await expect(page).toHaveURL(/\/vouchers\/[0-9a-f-]+$/);
+    const purchaseVoucherId = page.url().split("/").at(-1);
+    if (!purchaseVoucherId) throw new Error("The posted purchase has no voucher id.");
+
+    const purchaseRows = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{
+          status: string;
+          voucher_type: string;
+          reference_no: string | null;
+          total_amount: string;
+          party_credit: string;
+          expense_debit: string;
+          line_count: string;
+        }>(sql`
+          SELECT v.status, v.voucher_type, v.reference_no, v.total_amount::text,
+                 (SELECT COALESCE(SUM(vl.credit), 0)::text
+                  FROM voucher_line vl
+                  WHERE vl.company_id = v.company_id
+                    AND vl.voucher_id = v.id
+                    AND vl.account_id = ${supplier.id}::uuid) AS party_credit,
+                 (SELECT COALESCE(SUM(vl.debit), 0)::text
+                  FROM voucher_line vl
+                    JOIN account a ON a.id = vl.account_id
+                    JOIN account_group g ON g.id = a.account_group_id
+                  WHERE vl.company_id = v.company_id
+                    AND vl.voucher_id = v.id
+                    AND g.nature = 'expense') AS expense_debit,
+                 (SELECT COUNT(*)::text FROM voucher_line vl
+                  WHERE vl.company_id = v.company_id
+                    AND vl.voucher_id = v.id) AS line_count
+          FROM voucher v
+          WHERE v.company_id = ${company.companyId}::uuid
+            AND v.id = ${purchaseVoucherId}::uuid
+        `),
+    );
+    expect(purchaseRows[0]).toEqual({
+      status: "posted",
+      voucher_type: "purchase",
+      reference_no: billNumber,
+      total_amount: "375.00",
+      party_credit: "375.00",
+      expense_debit: "375.00",
+      line_count: "2",
+    });
+
+    await page.goto(`${appBaseUrl()}/vouchers/new?flow=money-out`);
+    await page.getByLabel("Who did you pay?").click();
+    await page.getByRole("option", { name: supplierName }).click();
+    await expect(
+      page.getByText("Loading this party's open bills…"),
+    ).toBeHidden({ timeout: 15_000 });
+    const billRow = page.getByRole("row").filter({ hasText: billNumber });
+    await expect(billRow).toContainText("375");
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeSixEvidenceDirectory(),
+        "purchase-open-bill.png",
+      ),
+      fullPage: true,
+    });
+    await page.getByLabel("Amount").fill("125");
+    await billRow.getByRole("textbox").fill("125");
+    await page.getByRole("button", { name: "Post entry" }).click();
+    await expect(page).toHaveURL(/\/vouchers\/[0-9a-f-]+$/);
+    const paymentVoucherId = page.url().split("/").at(-1);
+    if (!paymentVoucherId) throw new Error("The payment has no voucher id.");
+
+    const allocations = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{ amount: string; bill_type: string }>(sql`
+          SELECT ba.amount::text, ba.bill_type
+          FROM bill_allocation ba
+          WHERE ba.company_id = ${company.companyId}::uuid
+            AND ba.voucher_id = ${paymentVoucherId}::uuid
+            AND ba.account_id = ${supplier.id}::uuid
+            AND ba.bill_name = ${billNumber}
+        `),
+    );
+    expect(allocations).toEqual([
+      { amount: "125.00", bill_type: "against_ref" },
+    ]);
+
+    await expect(service.listOpenBills(scope, supplier.id)).resolves.toEqual([
+      expect.objectContaining({
+        billName: billNumber,
+        billed: "375.00",
+        settled: "125.00",
+        outstanding: "250.00",
+      }),
+    ]);
   } finally {
     await resetCompany(company.companyId);
   }

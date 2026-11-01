@@ -1,13 +1,14 @@
 Command:
-node node_modules/@playwright/test/cli.js test --grep 'credit sale'
+node node_modules/@playwright/test/cli.js test e2e/qa/transactions.spec.ts
 
 Result:
-1 passed (21.9s)
+2 passed (30.2s)
 
-The signed-in browser test verified the required invoice number, balanced posted sale lines,
-over-allocation rejection, a partial receipt allocation, the remaining outstanding balance,
-final settlement, and an empty open-bill list. Database reads ran through the QA tenant scope.
-Screenshot: sale-open-bill.png
+The signed-in browser tests verified required customer and supplier bill references, balanced
+sale and purchase lines, over-allocation rejection, partial receipt and payment allocations,
+updated outstanding balances, final receipt settlement, and an empty open-bill list. Database
+reads ran through the QA tenant scope.
+Screenshots: sale-open-bill.png, purchase-open-bill.png
 
 Additional gates:
 - App ESLint on e2e/qa/transactions.spec.ts and e2e/support/qa-session.ts: passed.
