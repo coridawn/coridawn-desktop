@@ -238,6 +238,9 @@ test("sales register and CSV export preserve posted invoice values", async ({
       .getByRole("switch", { name: "Compare to previous period" })
       .click();
     await expect(page).toHaveURL(/period=this_month&compare=1/);
+    await page.getByRole("combobox", { name: "Period" }).click();
+    await page.getByRole("option", { name: "This financial year" }).click();
+    await expect(page).toHaveURL(/period=this_fy&compare=1/);
 
     const supplierName = `QA report supplier ${randomUUID()}`;
     const billNumber = `PUR-${randomUUID().slice(0, 8)}`;

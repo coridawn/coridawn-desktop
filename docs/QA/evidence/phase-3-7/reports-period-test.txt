@@ -1,13 +1,14 @@
 Command (from `apps/app`):
 `D:\.shim\node.exe node_modules\@playwright\test\cli.js test --grep "sales register and CSV export preserve posted invoice values"`
 
-Final result after adding CSV row-value assertions:
-1 passed (1.1m)
+Final combined result after adding This financial year and Purchase register assertions:
+1 passed (1.5m)
 
 The report browser test verified the Sales register's empty state for a custom period with no
-posted entries, selection of This month, and that enabling Compare to previous period persists
-as `compare=1` in the URL. It also parsed the downloaded Sales register CSV row and matched the
-party name, invoice reference, and exact `250.00` amount. The screenshot is `empty-period.png`.
+posted entries, selection of This month and This financial year, and that enabling Compare to
+previous period persists as `compare=1` in the URL. It also parsed the downloaded Sales register
+CSV row and matched the party name, invoice reference, and exact `250.00` amount. The combined
+test also verifies the Purchase register supplier and amount. Screenshot: `empty-period.png`.
 
 Additional gates:
 - ESLint on `e2e/qa/reports.spec.ts`: passed.

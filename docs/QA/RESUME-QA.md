@@ -103,9 +103,9 @@ balance-sheet assets equal liabilities and capital, and day-book debits equal cr
 date range survives a Trial balance to ledger drill-down. Receivables shows the posted invoice
 and exact open amount; after a partial receipt, cash-and-bank shows the receipt movement. Expand
 to remaining report-family checks and period/filter behavior; a separate period check confirms
-the custom empty state, switching to This month, and persistence of the compare toggle in the URL.
-Quarter/FY selection, other filters, print, row-cap, and parsed export parity still need browser
-coverage for report families beyond the tested Sales/Purchase registers.
+the custom empty state, switching to This month and This financial year, and persistence of the
+compare toggle in the URL. Quarter selection, other filters, print, row-cap, and parsed export
+parity still need browser coverage for report families beyond the tested Sales/Purchase registers.
 
 **PHASE 3.8 IN PROGRESS — GST and statutory documents.** A signed-in browser test confirms a
 fresh company sees seeded GST rates as unverified placeholders, the page warns that nothing is
