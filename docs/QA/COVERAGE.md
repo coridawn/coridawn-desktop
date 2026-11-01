@@ -60,7 +60,7 @@ actions.
 | Plan/company limit billing destination | `apps/accounts/src/__tests__/e2e/redirect-matrix.spec.ts` | — | `evidence/phase-1/` | BROWSER |
 | Get-started checklist from REAL state | `apps/accounts/src/__tests__/e2e/onboarding.spec.ts` | `dashboard-summary.test.ts` | `evidence/phase-3-2/fresh-start-dashboard.png` | BROWSER |
 | No-company onboarding entry | `apps/accounts/src/__tests__/e2e/redirect-matrix.spec.ts` | — | `evidence/phase-1/` | BROWSER |
-| Tally bridge pairing, company selection, and profile prefill (simulated client) | `apps/accounts/src/__tests__/e2e/onboarding-bridge.spec.ts` | — | `evidence/phase-3-2/bridge-pairing.png`; `evidence/phase-3-2/onboarding-bridge-test.txt` | BROWSER |
+| Tally bridge pairing, company selection, profile prefill, and XML staging (simulated + live client) | `apps/accounts/src/__tests__/e2e/onboarding-bridge.spec.ts` | — | `evidence/phase-3-2/bridge-pairing.png`; `evidence/phase-3-2/onboarding-bridge-test.txt` | BROWSER |
 
 ## 3.3 Masters
 

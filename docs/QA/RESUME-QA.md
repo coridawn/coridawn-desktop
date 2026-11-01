@@ -24,16 +24,19 @@ Captured owner server-action requests replayed with another user's session are d
 leaking data or changing owner records. Route inventory found no direct JSON record-read APIs.
 Evidence and results are in [`auth-session-test.txt`](./evidence/phase-3-1/auth-session-test.txt).
 
-**PHASE 3.2 IN PROGRESS — onboarding.** The fresh-start flow now reaches the dashboard with
-scoped database assertions and duplicate-submit replay. Draft autosave also survives a reload
-with wizard step and company details preserved. Results and screenshots are in
-[`onboarding-test.txt`](./evidence/phase-3-2/onboarding-test.txt),
-[`fresh-start-dashboard.png`](./evidence/phase-3-2/fresh-start-dashboard.png), and
-[`draft-reload.png`](./evidence/phase-3-2/draft-reload.png). GSTIN validation, all business
-structure options, and custom books dates are also covered; see
-[`gstin-validation.png`](./evidence/phase-3-2/gstin-validation.png). Next, cover file-import
-size/logo edge cases and simulated bridge pairing; live Tally remains blocked by the lack of
-a local TallyPrime client.
+**PHASE 3.2 COMPLETE — onboarding.** Fresh-start, draft reload, GSTIN/business structure,
+file import/rejection/size limits, logo safety/size cases, and simulated bridge pairing are
+covered by signed-in browser tests with database assertions. A real TallyPrime bridge run also
+paired, selected the open company, uploaded its profile and XML data, and reached
+`ready_to_import`/`data_received` in the isolated QA database. Its pair code, import job and
+staged artifacts were removed by the test; no company or accounting entries were committed.
+Evidence and results are in [`phase-3-2/`](./evidence/phase-3-2/). BLK-020 is resolved.
+
+**NEXT: PHASE 3.3 — Masters.** Start with chart-of-accounts inventory and the first browser
+flow: verify 29 groups and predefined ledgers for a fresh company, then create/edit/delete a
+ledger and prove deletion is blocked once referenced. Evidence belongs under
+`docs/QA/evidence/phase-3-3/`; coverage and bug records must be updated before the phase is
+considered complete.
 
 ### Open S0/S1
 
@@ -162,7 +165,7 @@ a local TallyPrime client.
   vouchers, or AI chats; all available access paths in this area are covered by URL checks,
   scoped service/store assertions, or server-action replay.
 
-### PHASE 3.2 — in progress
+### PHASE 3.2 — complete
 
 - Inventory confirmed accounts onboarding UI/API routes and existing tests. The UI had no
   end-to-end successful company-creation path; existing completion/limit coverage used API
@@ -201,6 +204,13 @@ a local TallyPrime client.
   The browser reaches Review with the imported profile, while database assertions verify the
   linked pair code and import job. Duplicate claims return HTTP 409. See
   [`onboarding-bridge-test.txt`](./evidence/phase-3-2/onboarding-bridge-test.txt).
-- The live TallyPrime path remains blocked without the local client (BLK-020).
 - The consolidated Phase 3.2 browser gate passes all nine onboarding, file-import, logo, and
   simulated-bridge tests (28.8s); accounts typecheck and targeted ESLint pass.
+- The locally running TallyPrime instance was reached by the real Go bridge using the QA app.
+  Pairing, open-company selection, profile transfer, XML collection uploads, and completion
+  passed; database checks confirmed the job reached `ready_to_import` / `data_received` and
+  had staged rows. Evidence is intentionally value-free; captured bridge logs were discarded,
+  and the exact temporary pair code, job and staged records were cleaned up. Live run result:
+  1 passed (25.3s). BLK-020 is resolved.
+- **Phase 3.2 is complete. Next: Phase 3.3 Masters**, beginning with chart-of-accounts browser
+  coverage in a new `phase-3-3` evidence directory.

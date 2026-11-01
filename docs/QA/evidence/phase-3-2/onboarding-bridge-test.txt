@@ -3,7 +3,7 @@ Phase 3.2 — Simulated Tally bridge pairing
 Browser command:
 pnpm --filter @indisoftpro/accounts test:e2e -- src/__tests__/e2e/onboarding-bridge.spec.ts
 
-Browser result: 1 passed (19.1s), Chromium, one worker.
+Browser result: 1 passed (21.5s), Chromium, one worker (latest run).
 
 Assertions:
 - The onboarding wizard generates a six-digit pairing code with a future expiry.
@@ -21,6 +21,19 @@ The run logged the expected missing Google OAuth configuration warning. No QA da
 was run. Live TallyPrime was not involved.
 
 Screenshot: `bridge-pairing.png`.
+
+Live TallyPrime run:
+- TallyPrime was reachable on its configured local XML/HTTP port.
+- `apps/tally-bridge` was built locally and run with `QA_TALLY_LIVE=1` against the
+  checkout-owned QA accounts app. Bridge stdout/stderr were discarded by the test so company
+  names, profile fields, and source records were not written to evidence.
+- Browser result: 1 passed (25.3s), Chromium, one worker (latest run).
+- The live bridge paired, listed the open company, accepted browser selection, uploaded the
+  profile and XML collections, and completed staging. Database assertions confirmed
+  `ready_to_import`, `data_received`, and at least one staged row.
+- The test deleted its exact pair code and import job (including staged artifacts) in `finally`.
+  It did not create a company or commit imported accounting entries. No company-specific values
+  were captured in the screenshot or evidence.
 
 Combined Phase 3.2 browser gate:
 `pnpm --filter @indisoftpro/accounts test:e2e -- src/__tests__/e2e/onboarding.spec.ts src/__tests__/e2e/onboarding-files.spec.ts src/__tests__/e2e/onboarding-logo.spec.ts src/__tests__/e2e/onboarding-bridge.spec.ts`

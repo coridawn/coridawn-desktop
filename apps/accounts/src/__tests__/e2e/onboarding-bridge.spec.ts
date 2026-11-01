@@ -1,4 +1,6 @@
-import { and, eq } from "drizzle-orm";
+import { spawn, type ChildProcess } from "node:child_process";
+import { resolve } from "node:path";
+import { and, count, eq } from "drizzle-orm";
 import { createDb, schema } from "@indisoftpro/db";
 import { expect, test } from "@playwright/test";
 import {
@@ -10,15 +12,98 @@ import {
 
 const accounts = accountsBaseUrl();
 
+function startLiveBridge(
+  executable: string,
+  code: string,
+  onStage: (stage: string) => void,
+): ChildProcess {
+  const bridge = spawn(
+    executable,
+    ["--cloud", accounts, "--code", code],
+    {
+      cwd: resolve(process.cwd(), "../../apps/tally-bridge"),
+      stdio: ["ignore", "pipe", "pipe"],
+      windowsHide: true,
+    },
+  );
+  let pending = "";
+  const inspectLog = (chunk: Buffer) => {
+    pending += chunk.toString();
+    const lines = pending.split(/\r?\n/);
+    pending = lines.pop() ?? "";
+    for (const line of lines) {
+      if (line.includes("Cannot reach TallyPrime")) {
+        onStage("tally-connect-error");
+      } else if (line.includes("Pairing failed")) {
+        onStage("cloud-pair-error");
+      } else if (line.includes("Cannot list Tally companies")) {
+        onStage("tally-company-list-error");
+      } else if (line.includes("No companies are open")) {
+        onStage("no-open-company-error");
+      } else if (line.includes("Get company profile")) {
+        onStage("profile-export-error");
+      } else if (line.includes("Send company profile")) {
+        onStage("profile-upload-error");
+      } else if (line.includes("Upload ")) {
+        onStage("collection-upload-error");
+      } else if (line.includes("Mark import complete")) {
+        onStage("completion-error");
+      } else if (line.includes("All Tally data sent")) {
+        onStage("complete");
+      } else if (line.includes("Company profile sent")) {
+        onStage("profile-sent");
+      } else if (line.includes("Company selected")) {
+        onStage("company-selected");
+      } else if (line.includes("Waiting for you to select")) {
+        onStage("waiting-for-selection");
+      } else if (line.includes("Paired")) {
+        onStage("paired");
+      } else if (line.includes("TallyPrime reachable")) {
+        onStage("tally-reachable");
+      } else if (line.includes("Checking TallyPrime connection")) {
+        onStage("checking-tally");
+      }
+    }
+  };
+  bridge.stdout?.on("data", inspectLog);
+  bridge.stderr?.on("data", inspectLog);
+  return bridge;
+}
+
+function waitForSuccessfulBridgeExit(
+  bridge: ChildProcess,
+  getStage: () => string,
+): Promise<void> {
+  return new Promise((resolveExit, rejectExit) => {
+    bridge.once("error", rejectExit);
+    bridge.once("exit", (code) => {
+      if (code === 0) {
+        resolveExit();
+      } else {
+        rejectExit(
+          new Error(
+            `Live Tally bridge exited with code ${code} at stage ${getStage()}.`,
+          ),
+        );
+      }
+    });
+  });
+}
+
 test.describe("R3 Onboarding Tally bridge E2E", () => {
-  test("pairs a simulated bridge and imports the selected company profile", async ({
+  test("pairs a bridge and imports the selected company profile", async ({
     page,
   }) => {
     assertQaDatabase();
+    const liveBridge = process.env.QA_TALLY_LIVE === "1";
+    test.setTimeout(liveBridge ? 10 * 60 * 1000 : 30_000);
+
     const owner = await signInAs(page.context(), { role: "owner" });
     const db = createDb();
     let pairCode: string | undefined;
     let jobId: string | undefined;
+    let bridge: ChildProcess | undefined;
+    let bridgeStage = "spawned";
 
     try {
       await page.goto(`${accounts}/onboarding`);
@@ -56,6 +141,88 @@ test.describe("R3 Onboarding Tally bridge E2E", () => {
         );
       expect(pairRecord).toBeDefined();
       expect(pairRecord?.isUsed).toBe(false);
+
+      if (liveBridge) {
+        const executable = process.env.QA_TALLY_BRIDGE_EXECUTABLE;
+        if (!executable) {
+          throw new Error(
+            "QA_TALLY_BRIDGE_EXECUTABLE must point to the locally built bridge executable.",
+          );
+        }
+
+        bridge = startLiveBridge(executable, pairCode, (stage) => {
+          bridgeStage = stage;
+        });
+        const bridgeExit = waitForSuccessfulBridgeExit(
+          bridge,
+          () => bridgeStage,
+        );
+        const companiesResponse = await page.waitForResponse(
+          async (response) => {
+            if (
+              response.url().includes("/api/onboarding/bridge/") &&
+              response.url().endsWith("/companies") &&
+              response.request().method() === "GET" &&
+              response.ok()
+            ) {
+              const body = (await response.json()) as {
+                companies?: unknown;
+              };
+              return Array.isArray(body.companies) && body.companies.length > 0;
+            }
+            return false;
+          },
+          { timeout: 120_000 },
+        );
+        const companiesBody = (await companiesResponse.json()) as {
+          companies: string[];
+        };
+        expect(companiesBody.companies.length).toBeGreaterThan(0);
+
+        await page
+          .getByRole("button", {
+            name: companiesBody.companies[0],
+            exact: true,
+          })
+          .click();
+        await Promise.race([
+          expect(
+            page.getByRole("heading", { name: "Review Company Details" }),
+          ).toBeVisible({ timeout: 30_000 }),
+          bridgeExit,
+        ]);
+        await bridgeExit;
+        await expect(page.getByLabel("Legal Company Name")).not.toHaveValue("");
+
+        const [livePair] = await db
+          .select()
+          .from(schema.bridgePairCode)
+          .where(eq(schema.bridgePairCode.code, pairCode));
+        expect(livePair?.isUsed).toBe(true);
+        jobId = livePair?.jobId ?? undefined;
+        if (!jobId) {
+          throw new Error("Live Tally pairing did not create an import job.");
+        }
+
+        const [liveJob] = await db
+          .select()
+          .from(schema.importJob)
+          .where(
+            and(
+              eq(schema.importJob.id, jobId),
+              eq(schema.importJob.userId, owner.userId),
+            ),
+          );
+        expect(liveJob?.stage).toBe("ready_to_import");
+        expect(liveJob?.status).toBe("data_received");
+
+        const [stagedCount] = await db
+          .select({ count: count() })
+          .from(schema.importStaging)
+          .where(eq(schema.importStaging.jobId, jobId));
+        expect(Number(stagedCount?.count ?? 0)).toBeGreaterThan(0);
+        return;
+      }
 
       const claimResponse = await page.context().request.post(
         `${accounts}/api/onboarding/pair/claim`,
@@ -197,6 +364,16 @@ test.describe("R3 Onboarding Tally bridge E2E", () => {
         fullPage: true,
       });
     } finally {
+      if (bridge && bridge.exitCode === null) {
+        bridge.kill();
+      }
+      if (pairCode && !jobId) {
+        const [pair] = await db
+          .select({ jobId: schema.bridgePairCode.jobId })
+          .from(schema.bridgePairCode)
+          .where(eq(schema.bridgePairCode.code, pairCode));
+        jobId = pair?.jobId ?? undefined;
+      }
       if (jobId) {
         await db
           .delete(schema.importJob)
