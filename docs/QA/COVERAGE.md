@@ -72,7 +72,8 @@ actions.
 | Opening balances never auto-plugged; difference banner; suspense | `e2e/qa/masters.spec.ts` | NOT RUN |
 | Voucher types, compound unit, initial numbering rows and FY seed | `e2e/qa/masters.spec.ts` | BROWSER |
 | Numbering series continue safely and restart per financial year | `e2e/qa/masters.spec.ts` | BROWSER |
-| Fiscal-year management workflow                                  | `e2e/qa/masters.spec.ts` | NOT RUN |
+| Create/list fiscal years; overlapping periods rejected          | `e2e/qa/masters.spec.ts` | BROWSER |
+| Fiscal-year close/reopen workflow                                | `e2e/qa/masters.spec.ts` | NOT RUN |
 | Period lock blocks draft edits and posting                       | `e2e/qa/masters.spec.ts` | BROWSER |
 
 The Phase 3.3 browser test proves the fresh-company seed has 28 predefined groups, the two
@@ -85,8 +86,9 @@ have audit rows. Additional browser tests prove a locked-date edit cannot post t
 previously saved draft, and per-year numbering continues existing legacy history before
 restarting for the next year. Evidence is in `evidence/phase-3-3/masters-test.txt`,
 `evidence/phase-3-3/period-lock-edit-blocked.png`, and
-`evidence/phase-3-3/numbering-by-fiscal-year.png`. Account merge, opening balances, and
-user-facing fiscal-year management remain incomplete.
+`evidence/phase-3-3/numbering-by-fiscal-year.png`. Financial-year settings create a
+non-overlapping year and reject overlapping date ranges. Account merge, opening balances,
+and fiscal-year close/reopen remain incomplete.
 
 ## 3.4 Parties
 

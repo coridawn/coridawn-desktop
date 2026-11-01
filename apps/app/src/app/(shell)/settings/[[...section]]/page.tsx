@@ -10,6 +10,8 @@ import { notFound } from "next/navigation";
 import { EmptyScene } from "@/components/patterns/empty-scene";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { resolveTenant } from "@/lib/tenant-context";
+import { FiscalYearSettings } from "@/modules/settings/fiscal-year-settings";
+import { getFiscalYearsAction } from "./actions";
 import { SettingsTree, settingsSections } from "./settings-tree";
 
 function ReadonlyField({
@@ -54,12 +56,15 @@ export default async function SettingsPage({
     .find((i) => i.id === id);
   if (!item || (section?.length ?? 0) > 1) notFound();
   const resolution = id === "general" ? await resolveTenant() : null;
+  const fiscalYears = id === "books" ? await getFiscalYearsAction() : null;
   return (
     <main className="flex flex-col gap-6 p-6 lg:flex-row">
       <SettingsTree active={id} />
       <div className="flex max-w-3xl flex-1 flex-col gap-6">
         <h1 className="font-semibold text-2xl">Settings - {item.label}</h1>
-        {id === "general" ? (
+        {id === "books" && fiscalYears ? (
+          <FiscalYearSettings initial={fiscalYears} />
+        ) : id === "general" ? (
           resolution?.ok ? (
             <section className="flex flex-col gap-3">
               <h2 className="flex items-center gap-2 font-semibold text-lg">

@@ -37,13 +37,14 @@ Evidence and results are in [`phase-3-2/`](./evidence/phase-3-2/). BLK-020 is re
 create/edit/delete, audit rows, and deletion denial for an account referenced by a
 kernel-created entry. Per-year numbering continues legacy history and restarts in the next
 financial year; a locked-date edit cannot post the previously saved draft.
+Books settings can create/list non-overlapping financial years and reject overlap.
 The prompt's former 29-group count conflicted with CAS-003 and was corrected to TallyPrime's
 documented 28 groups. See [`masters-test.txt`](./evidence/phase-3-3/masters-test.txt),
 BUG-029, BUG-030, and BUG-031.
 
 **NEXT: continue Phase 3.3.** Remaining coverage includes account merge/balance preservation,
-opening-balance difference handling, and user-facing fiscal-year management. Do not mark the
-phase complete until those behaviors and their database assertions are covered.
+opening-balance difference handling, and fiscal-year close/reopen. Do not mark the phase
+complete until those behaviors and their database assertions are covered.
 
 ### Open S0/S1
 
@@ -61,7 +62,7 @@ phase complete until those behaviors and their database assertions are covered.
 - `docs/QA/evidence/baseline/` — 70 route screenshots, crawl JSON, and full Phase 2 gate output.
 - `docs/QA/evidence/phase-3-1/` — auth/session tests and cross-tenant access screenshots.
 - `docs/QA/evidence/phase-3-3/` — chart seed, account-master, period-lock, and per-FY numbering
-  browser evidence.
+  browser evidence, plus financial-year settings coverage.
 
 ## Log
 
@@ -253,3 +254,14 @@ phase complete until those behaviors and their database assertions are covered.
 - Kernel voucher-entry and golden-dataset tests pass 10/10; the full masters browser file passes
   3/3. App/accounts production builds, targeted lint/typechecks, and QA doctor pass with
   16/16 Drizzle migrations. BUG-030 is closed; other Phase 3.3 master flows remain open.
+
+### PHASE 3.3 — financial-year settings
+
+- Implemented Books & periods settings to list existing fiscal years and let owners/accountants
+  add a user-entered name and exact date range. No statutory range is inferred by the UI.
+- Overlapping ranges and invalid/reversed dates are rejected server-side; successful creation
+  is audited. The browser test verifies the new row and date values in the isolated QA DB, then
+  confirms a conflicting range creates no extra row.
+- The complete Phase 3.3 masters browser file passes 4/4 (33.1s) on the latest run; targeted app ESLint,
+  typecheck, and production build pass. Account merge, opening-balance reconciliation, and
+  year close/reopen remain open.

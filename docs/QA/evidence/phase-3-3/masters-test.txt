@@ -29,8 +29,12 @@ Verification:
 - Numbering regression: the browser test migrates the legacy global sequence state, verifies
   per-year history continuation and next-year restart, and checks persisted sequence values.
   Screenshot: `numbering-by-fiscal-year.png`.
+- Financial-year settings regression: the browser creates a user-entered date range, asserts
+  persisted values, and verifies an overlapping range is rejected without adding a row.
+  Screenshot: `fiscal-year-settings.png`.
 - Final Phase 3.3 masters run: `pnpm --filter @indisoftpro/app exec playwright test
-  e2e/qa/masters.spec.ts` — 3 passed (29.9s).
+  e2e/qa/masters.spec.ts` — 4 passed (33.1s). Better Auth emitted existing cookie-cache
+  schema warnings; all assertions passed.
 - Kernel regressions: `pnpm --filter @indisoftpro/kernel exec vitest run
   src/__tests__/voucher-entry.test.ts src/__tests__/golden-dataset.test.ts` — 10 passed (8.11s).
 - Gates: targeted ESLint passed; `pnpm --filter @indisoftpro/app typecheck` passed;

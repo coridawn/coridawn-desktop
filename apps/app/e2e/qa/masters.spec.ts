@@ -397,6 +397,112 @@ test("numbering continues legacy history and restarts in a new fiscal year", asy
   }
 });
 
+test("books settings create non-overlapping financial years", async ({
+  page,
+}) => {
+  assertQaDatabase();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const session = await signInAs(page.context(), { role: "owner" });
+  const company = await createCompany(page.context().request, {
+    legalName: `QA FY Settings ${randomUUID()}`,
+  });
+
+  try {
+    await page.goto(`${appBaseUrl()}/settings/books`);
+    await expect(
+      page.getByRole("heading", { name: "Settings - Books & periods" }),
+    ).toBeVisible();
+    await expect(page.getByText("FY 2026-27", { exact: true })).toBeVisible();
+
+    await page.getByLabel("Name", { exact: true }).fill("QA FY 2027-28");
+    await page.getByLabel("Start date").fill("2027-04-01");
+    await page.getByLabel("End date").fill("2028-03-31");
+    await page.getByRole("button", { name: "Create financial year" }).click();
+    await expect(
+      page.getByText("QA FY 2027-28", { exact: true }),
+    ).toBeVisible();
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeThreeEvidenceDirectory(),
+        "fiscal-year-settings.png",
+      ),
+      fullPage: true,
+    });
+
+    const savedYears = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{
+          name: string;
+          start_date: string;
+          end_date: string;
+        }>(sql`
+          SELECT name, start_date, end_date
+          FROM fiscal_year
+          WHERE company_id = ${company.companyId}::uuid
+          ORDER BY start_date
+        `),
+    );
+    expect(savedYears).toEqual([
+      {
+        name: "FY 2026-27",
+        start_date: "2026-04-01",
+        end_date: "2027-03-31",
+      },
+      {
+        name: "QA FY 2027-28",
+        start_date: "2027-04-01",
+        end_date: "2028-03-31",
+      },
+    ]);
+    const auditRows = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{ count: string }>(sql`
+          SELECT COUNT(*)::text AS count
+          FROM audit_log
+          WHERE company_id = ${company.companyId}::uuid
+            AND entity_type = 'fiscal_year'
+            AND action = 'create'
+            AND entity_id = (
+              SELECT id::text FROM fiscal_year
+              WHERE company_id = ${company.companyId}::uuid
+                AND name = 'QA FY 2027-28'
+            )
+        `),
+    );
+    expect(auditRows[0]?.count).toBe("1");
+
+    await page.getByLabel("Name", { exact: true }).fill("Overlapping period");
+    await page.getByLabel("Start date").fill("2027-03-01");
+    await page.getByLabel("End date").fill("2028-03-31");
+    await page.getByRole("button", { name: "Create financial year" }).click();
+    await expect(
+      page.getByText("The financial-year dates overlap an existing year.", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    const yearCount = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{ count: string }>(sql`
+          SELECT COUNT(*)::text AS count
+          FROM fiscal_year
+          WHERE company_id = ${company.companyId}::uuid
+        `),
+    );
+    expect(yearCount[0]?.count).toBe("2");
+  } finally {
+    await resetCompany(company.companyId);
+  }
+});
+
 test("period locks block draft edits and posting", async ({ page }) => {
   assertQaDatabase();
   await page.setViewportSize({ width: 1440, height: 900 });
