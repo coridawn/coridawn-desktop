@@ -1,0 +1,17 @@
+Command:
+D:\.shim\node.exe packages\services\node_modules\vitest\vitest.mjs run --config packages\services\vitest.config.ts packages\services\src\__tests__\ai-config.test.ts
+
+Result:
+Test Files  1 passed (1)
+Tests       4 passed (4)
+
+Coverage:
+- hosted use remains disabled until consent is stored
+- the per-company daily cap blocks requests, including concurrent reservations
+- a new Asia/Kolkata calendar date resets the count
+- revoking consent blocks subsequent reservations
+- consent changes are written to the company audit log
+- the IST date boundary is tested with a fixed clock
+
+Database:
+Only the isolated hisab_qa database was migrated and used. No database reset was run.

@@ -256,8 +256,8 @@ official sources are verified.
 | Saved reports render and print                                                 | `e2e/qa/ai-reports.spec.ts`    | NOT RUN           |
 | Share links expire, revocable, leak nothing                                    | `e2e/qa/ai-share.spec.ts`      | NOT RUN           |
 | Chat history persists per user per company                                     | `e2e/qa/ai-chat.spec.ts`       | UNIT              |
-| Per-company daily hosted cap enforced (count, block, reset at Asia/Kolkata)    | unit + fake clock              | NOT RUN (BUG-005) |
-| Consent gate before any hosted call                                            | `e2e/qa/ai-consent.spec.ts`    | UNIT              |
+| Per-company daily hosted cap enforced (count, concurrency, reset at Asia/Kolkata) | `packages/services/src/__tests__/ai-config.test.ts` | UNIT (4/4) |
+| Owner consent can be enabled/revoked; non-owner cannot change it                 | `apps/app/e2e/qa/ai-consent.spec.ts`                 | NOT RUN (browser) |
 | Streaming / timeout / error states designed                                    | `e2e/qa/ai-states.spec.ts`     | NOT RUN           |
 
 ## 3.10 Automation
