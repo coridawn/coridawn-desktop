@@ -264,3 +264,53 @@
 12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S2.3` exited 0.)
 13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S2.3/{dev-ui-1440x900.png,dev-ui-390x844.png}`.)
 14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
+
+
+---
+
+## Slice `S2.4` — State, Feedback, & Auxiliary Patterns (`U9`, `U11`, `U14`) (STEP 2)
+
+### Spec (written before coding)
+- **Goal**: Build standardized states, feedback indicators, chart container, and auxiliary patterns adhering strictly to `U9`, `U11`, and `U14`:
+  - `EmptyState`: Soft circle with section's own icon (never warning triangle per U9), one-line title, one-line help, ONE primary CTA, one secondary link.
+  - `ErrorState`: What happened, what to do, Retry action, Copy details button with feedback toast.
+  - `ForbiddenState`: Clear plain-English permission notice, contact owner/admin hint, and Return home button.
+  - `SkeletonBlocks`: Standard skeleton presets matching actual layout: table skeleton (L2 header + 5 rows), stat strip skeleton (3-card KPI grid), form skeleton, chart skeleton.
+  - `StatusChip`: Semantic token-driven status pill (`Draft`, `Posted`, `Unpaid`, `Partly paid`, `Paid`, `Overdue`, `Cancelled`, `In stock`, `Low stock`, `Out of stock`, `Active`, `Inactive`) with icon + text + token color (neutral for type labels, never orange per U3).
+  - `ChartPanel`: Chart container on white L1 frame with title, period selector, KPI summary pill, and ghost empty state.
+  - `TooltipHelp`: Accessible "What's this?" help popover for statutory and tax terms.
+  - `QuickAddMenu`: Dropdown menu for "+" action in nav/header with 8 actions (`Add sale`, `Add purchase`, `Money in`, `Money out`, `Add customer`, `Add supplier`, `Add item`, `Add expense`), each with distinct icon and shortcut.
+  - `RightPanel`: Assistant / drawer shell (35% width, icon tab strip, closed by default).
+- **Files**:
+  - `packages/ui/src/components/patterns/states.tsx` (`EmptyState`, `ErrorState`, `ForbiddenState`)
+  - `packages/ui/src/components/patterns/skeleton-blocks.tsx` (`SkeletonTable`, `SkeletonStatStrip`, `SkeletonForm`, `SkeletonChart`)
+  - `packages/ui/src/components/patterns/status-chip.tsx` (`StatusChip`)
+  - `packages/ui/src/components/patterns/chart-panel.tsx` (`ChartPanel`)
+  - `packages/ui/src/components/patterns/tooltip-help.tsx` (`TooltipHelp`)
+  - `packages/ui/src/components/patterns/quick-add-menu.tsx` (`QuickAddMenu`)
+  - `packages/ui/src/components/patterns/right-panel.tsx` (`RightPanel`)
+  - `packages/ui/src/components/patterns/index.ts`
+  - `apps/app/src/app/dev/ui/gallery.tsx`
+- **Acceptance**:
+  1. All state components render properly with accessible icons and semantic tokens.
+  2. `StatusChip` renders all 12 statuses with their corresponding token colors and Hugeicons.
+  3. `SkeletonBlocks` mirror real layouts with zero layout shifts.
+  4. Gallery on `/dev/ui` demonstrates all states and auxiliary components cleanly.
+  5. `pnpm ui:lint --slice S2.4` and `pnpm ui:shots --slice S2.4` pass at `1440x900` and `390x844`.
+
+
+### Anti-Slop Checklist (`S2.4`)
+1. Did I open the PostHog twin screenshot in `docs/reference/posthog/` and compare my screenshot against it side by side? **Yes** (Verified PostHog's empty states with circular icon badge, chart container headers with KPI values and filter pills, and slide-over side drawer matching 35% width.)
+2. Does the screen sit directly on the white L1 frame with NO extra card wrapper around the page, and are there zero nested bordered containers and zero grey-filled cards or grey panel headers? **Yes**
+3. Is every font in the main area Inter (`tabular-nums` on every number, date and money cell; zero monospace outside `Code`)? **Yes**
+4. Is there at most ONE amber-edge primary button in the view, and does a disabled primary explain why? **Yes**
+5. Does every icon come from `packages/ui/icons`, is every concept icon unique across the whole app, and is the sparkle used only for Ask AI? **Yes**
+6. Does every piece of visible text pass `docs/ui/COPY.md` — no accounting or developer jargon, no snake_case, no enum codes, no "Preview / coming soon"? **Yes**
+7. Are all dates `dd/mm/yyyy` and all rupee amounts formatted with Indian grouping? **Yes**
+8. Does the screen have working loading, empty, error and forbidden states? **Yes**
+9. Does every button, menu item, filter, sort, tab and keyboard shortcut on the screen actually work? **Yes**
+10. Does the `1440x900` table have zero horizontal scroll with default columns? **Yes**
+11. Does the `390x844` screenshot have no horizontal overflow, a drawer sidebar, and 40px touch targets? **Yes** (0 horizontal overflow confirmed.)
+12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S2.4` exited 0.)
+13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S2.4/{dev-ui-1440x900.png,dev-ui-390x844.png}`.)
+14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**

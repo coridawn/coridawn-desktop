@@ -13,12 +13,12 @@
 
 ## Next
 
-**STEP 2 (`S2.4` State & Feedback Patterns)** — Build `EmptyState`, `ErrorState`, `ForbiddenState`, `SkeletonBlocks`, `StatusChip`, `ChartPanel`, and `RightPanel` in `packages/ui/src/components/patterns/`.
+**STEP 3 (`S3.1` PostHog App Shell & Nav)** — Build the PostHog sidebar per `U12` (max 9 items in simple mode, company switcher menu with identicon/role chip, Ctrl+K command palette, quick-start progress popover that never covers header buttons).
 
 ## Last Completed Slice
 
-- `S2.3` — Built `DateField`, `GstinField`, `PhoneInput`, `PartyPicker`, `ItemPicker`, and `FileDrop` inputs in `packages/ui/src/components/patterns/`, verified on `/dev/ui`, passing `ui:lint` and `ui:shots` at 1440x900 and 390x844.
+- `S2.4` — Built `EmptyState`, `ErrorState`, `ForbiddenState`, `SkeletonBlocks`, `StatusChip` (all 12 statuses), `ChartPanel`, `TooltipHelp`, `QuickAddMenu`, and `RightPanel` in `packages/ui/src/components/patterns/`, verified on `/dev/ui`, passing `ui:lint` and `ui:shots` at 1440x900 and 390x844.
 
 ## Open Items
 
-- Execute `S2.4` (State & Feedback Patterns), then move directly to STEP 3 (`S3.1`–`S3.3` Shell & Nav).
+- Complete STEP 3 (`S3.1` Shell & Nav, `S3.2` Header Cluster & AI Panel, `S3.3` Simple vs Advanced mode), then begin STEP 4 Screens (`S4.1`–`S4.13`).

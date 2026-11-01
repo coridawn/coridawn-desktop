@@ -43,6 +43,18 @@ import {
   PartyPicker,
   ItemPicker,
   FileDrop,
+  EmptyState,
+  ErrorState,
+  ForbiddenState,
+  SkeletonTable,
+  SkeletonStatStrip,
+  SkeletonForm,
+  SkeletonChart,
+  StatusChip,
+  ChartPanel,
+  TooltipHelp,
+  QuickAddMenu,
+  RightPanel,
 } from "@indisoftpro/ui/components/patterns";
 import {
   Combobox,
@@ -209,6 +221,7 @@ import {
   SearchIcon,
   SettingsIcon,
   ShoppingCartIcon,
+  SparklesIcon,
   UnderlineIcon,
   WalletIcon,
 } from "@indisoftpro/ui/components/ui/icons";
@@ -314,6 +327,8 @@ export function Gallery() {
   const [gstinValue, setGstinValue] = useState("27AABCU9603R1ZM");
   const [phoneValue, setPhoneValue] = useState("9820012345");
   const [dateFieldValue, setDateFieldValue] = useState("2026-11-01");
+  const [rightPanelOpen, setRightPanelOpen] = useState(false);
+  const [rightPanelTab, setRightPanelTab] = useState<"assistant" | "activity">("assistant");
   return (
     <TooltipProvider>
       <ToastProvider>
@@ -736,6 +751,151 @@ export function Gallery() {
                   <div className="text-section mb-3">Attachment & invoice upload</div>
                   <FileDrop />
                 </div>
+              </Section>
+
+              <Section id="states-feedback" title="States, feedback & auxiliary patterns (U9, U11)">
+                {/* 1. Status Chips */}
+                <div className="rounded-md border border-border bg-card p-4 space-y-3">
+                  <div className="text-section">Status chips (U3 token-driven)</div>
+                  <div className="flex flex-wrap gap-2">
+                    <StatusChip status="Draft" />
+                    <StatusChip status="Posted" />
+                    <StatusChip status="Unpaid" />
+                    <StatusChip status="Partly paid" />
+                    <StatusChip status="Paid" />
+                    <StatusChip status="Overdue" />
+                    <StatusChip status="Cancelled" />
+                    <StatusChip status="In stock" />
+                    <StatusChip status="Low stock" />
+                    <StatusChip status="Out of stock" />
+                    <StatusChip status="Active" />
+                    <StatusChip status="Inactive" />
+                  </div>
+                </div>
+
+                {/* 2. States */}
+                <div className="grid gap-4 md:grid-cols-3">
+                  <div className="rounded-md border border-border bg-card">
+                    <EmptyState
+                      icon={ReceiptIcon}
+                      title="No entries recorded"
+                      description="Create your first entry to track sales, purchases and taxes."
+                      primaryAction={<Button size="sm" variant="chunky">Add entry</Button>}
+                    />
+                  </div>
+                  <div className="rounded-md border border-border bg-card">
+                    <ErrorState
+                      title="Could not load records"
+                      description="A network timeout occurred while fetching GST returns."
+                      details="Error: 504 Gateway Timeout at /api/gst/returns"
+                      onRetry={() => {}}
+                    />
+                  </div>
+                  <div className="rounded-md border border-border bg-card">
+                    <ForbiddenState
+                      title="Restricted area"
+                      description="Only business owners and accountants can view the Audit Trail."
+                      action={<Button size="sm" variant="ghost">Return to overview</Button>}
+                    />
+                  </div>
+                </div>
+
+                {/* 3. Skeleton Loading Presets */}
+                <div className="space-y-4">
+                  <div className="text-section">Skeleton loading presets (U9 zero layout shift)</div>
+                  <SkeletonStatStrip count={3} />
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <SkeletonTable rows={3} columns={4} />
+                    <SkeletonForm fields={3} />
+                  </div>
+                </div>
+
+                {/* 4. Chart Panel & Tooltip Help */}
+                <div className="grid gap-4 md:grid-cols-2">
+                  <ChartPanel
+                    title="Monthly sales trend"
+                    description="Gross revenue before tax for FY 2026-27"
+                    kpi={<Money value="1845000.00" />}
+                    kpiLabel="vs last month +12%"
+                    action={
+                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <span>ITC eligible</span>
+                        <TooltipHelp term="Input Tax Credit" statutoryRef="CGST Act Sec 16">
+                          Tax paid on business purchases that you can deduct from the tax you collect on sales.
+                        </TooltipHelp>
+                      </div>
+                    }
+                  >
+                    <SkeletonChart />
+                  </ChartPanel>
+
+                  <ChartPanel
+                    title="Purchases by vendor"
+                    description="Top raw materials and stock suppliers"
+                    isEmpty
+                    emptyTitle="No purchases recorded yet"
+                    emptyDescription="Record your first vendor bill or purchase entry to analyze vendor spend."
+                    emptyAction={
+                      <Button size="sm" variant="chunky">
+                        Record purchase
+                      </Button>
+                    }
+                  />
+                </div>
+
+                {/* 5. Quick Add Menu & Right Assistant Panel */}
+                <div className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-border bg-card p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="text-sm font-semibold">Quick create action:</div>
+                    <QuickAddMenu />
+                  </div>
+                  <Button
+                    variant="chunky"
+                    onClick={() => setRightPanelOpen(true)}
+                    className="gap-2"
+                  >
+                    <SparklesIcon className="size-4 text-accent-purple" />
+                    <span>Open assistant panel</span>
+                  </Button>
+                </div>
+
+                <RightPanel
+                  open={rightPanelOpen}
+                  onOpenChange={setRightPanelOpen}
+                  activeTab={rightPanelTab}
+                  onTabChange={setRightPanelTab}
+                >
+                  <div className="space-y-4 text-sm">
+                    <div className="rounded-md border border-border bg-tint/40 p-3 space-y-1">
+                      <div className="font-semibold text-xs text-foreground flex items-center gap-1.5">
+                        <SparklesIcon className="size-3.5 text-accent-purple" />
+                        <span>Hinglish Accounting Assistant</span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Ask questions in plain English or Hinglish: "Total kitna tax banta hai?", "Show unpaid invoices".
+                      </p>
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                        Suggested queries
+                      </div>
+                      <Button
+                        variant="ghost"
+                        className="justify-start text-left h-auto p-2 border border-border bg-card hover:border-primary/50 text-xs font-normal"
+                        onClick={() => {}}
+                      >
+                        Which customers have overdue payments above ₹50,000?
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        className="justify-start text-left h-auto p-2 border border-border bg-card hover:border-primary/50 text-xs font-normal"
+                        onClick={() => {}}
+                      >
+                        Check if any purchase is missing supplier GSTIN
+                      </Button>
+                    </div>
+                  </div>
+                </RightPanel>
               </Section>
 
               <Section id="forms" title="Form controls">
