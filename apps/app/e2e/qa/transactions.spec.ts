@@ -362,3 +362,145 @@ test("supplier purchase creates a payable bill that Money Out can partially sett
     await resetCompany(company.companyId);
   }
 });
+
+test("adjustment blocks an unbalanced draft and posts a balanced journal", async ({
+  page,
+}) => {
+  assertQaDatabase();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const session = await signInAs(page.context(), { role: "owner" });
+  const company = await createCompany(page.context().request, {
+    legalName: `QA Adjustment ${randomUUID()}`,
+  });
+
+  try {
+    await page.goto(`${appBaseUrl()}/vouchers/new?flow=adjustment`);
+    await page.getByLabel("Date").fill("2026-04-10");
+
+    const journalRows = page.getByRole("table").getByRole("row");
+    const debitRow = journalRows.nth(1);
+    const creditRow = journalRows.nth(2);
+    await debitRow.getByRole("textbox").nth(0).fill("125");
+    await expect(
+      page.getByText("Must balance before posting", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Post entry" }),
+    ).toBeDisabled();
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeSixEvidenceDirectory(),
+        "adjustment-unbalanced.png",
+      ),
+      fullPage: true,
+    });
+
+    const beforePost = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{ count: string }>(sql`
+          SELECT COUNT(*)::text AS count FROM voucher
+          WHERE company_id = ${company.companyId}::uuid
+            AND voucher_type = 'journal' AND status = 'posted'
+        `),
+    );
+    expect(beforePost[0]?.count).toBe("0");
+
+    await creditRow.getByRole("textbox").nth(1).fill("125");
+    await expect(page.getByText("Balanced", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Post entry" }).click();
+    await expect(page).toHaveURL(/\/vouchers\/[0-9a-f-]+$/);
+    const voucherId = page.url().split("/").at(-1);
+    if (!voucherId) throw new Error("The posted adjustment has no voucher id.");
+
+    const posted = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{
+          status: string;
+          voucher_type: string;
+          debit_total: string;
+          credit_total: string;
+          line_count: string;
+        }>(sql`
+          SELECT v.status, v.voucher_type,
+                 (SELECT COALESCE(SUM(vl.debit), 0)::text
+                  FROM voucher_line vl
+                  WHERE vl.company_id = v.company_id
+                    AND vl.voucher_id = v.id) AS debit_total,
+                 (SELECT COALESCE(SUM(vl.credit), 0)::text
+                  FROM voucher_line vl
+                  WHERE vl.company_id = v.company_id
+                    AND vl.voucher_id = v.id) AS credit_total,
+                 (SELECT COUNT(*)::text FROM voucher_line vl
+                  WHERE vl.company_id = v.company_id
+                    AND vl.voucher_id = v.id) AS line_count
+          FROM voucher v
+          WHERE v.company_id = ${company.companyId}::uuid
+            AND v.id = ${voucherId}::uuid
+        `),
+    );
+    expect(posted[0]).toEqual({
+      status: "posted",
+      voucher_type: "journal",
+      debit_total: "125.00",
+      credit_total: "125.00",
+      line_count: "2",
+    });
+  } finally {
+    await resetCompany(company.companyId);
+  }
+});
+
+test("cash transfer rejects the same source and destination account", async ({
+  page,
+}) => {
+  assertQaDatabase();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const session = await signInAs(page.context(), { role: "owner" });
+  const company = await createCompany(page.context().request, {
+    legalName: `QA Transfer ${randomUUID()}`,
+  });
+
+  try {
+    await page.goto(`${appBaseUrl()}/vouchers/new?flow=transfer`);
+    await page.getByLabel("Date").fill("2026-04-10");
+    await page.getByLabel("From account").click();
+    await page.getByRole("option", { name: "Cash", exact: true }).click();
+    await page.getByLabel("To account").click();
+    await page.getByRole("option", { name: "Cash", exact: true }).click();
+    await page.getByLabel("Amount to move").fill("50");
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeSixEvidenceDirectory(),
+        "transfer-same-account.png",
+      ),
+      fullPage: true,
+    });
+    await page.getByRole("button", { name: "Post entry" }).click();
+    await expect(
+      page.getByRole("alert").filter({
+        hasText: "Pick two different accounts for a transfer.",
+      }),
+    ).toBeVisible();
+
+    const postedTransfers = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{ count: string }>(sql`
+          SELECT COUNT(*)::text AS count FROM voucher
+          WHERE company_id = ${company.companyId}::uuid
+            AND voucher_type = 'contra' AND status = 'posted'
+        `),
+    );
+    expect(postedTransfers[0]?.count).toBe("0");
+  } finally {
+    await resetCompany(company.companyId);
+  }
+});
