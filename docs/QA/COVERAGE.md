@@ -265,7 +265,7 @@ official sources are verified.
 | Feature                                                                                                                 | Browser test               | Status                 |
 | ----------------------------------------------------------------------------------------------------------------------- | -------------------------- | ---------------------- |
 | `POST /api/jobs/run` without/wrong bearer secret returns 401                                                             | `e2e/qa/jobs.spec.ts`      | BROWSER                |
-| Authorized job execution, replay safety, dead-letter and retry UI                                                       | `e2e/qa/jobs.spec.ts`      | NOT RUN (BUG-013)      |
+| Authorized job execution and replay safety                                                                             | `e2e/qa/jobs.spec.ts`      | BROWSER (2/2)          |
 | Local jobs-runner script                                                                                                | script run                 | UNIT                   |
 | QStash signature path with a test key                                                                                   | unit                       | BLOCKED BLK-003 (live) |
 | Recurring entries: daily/weekly/monthly/custom, end date, holiday skip, draft vs auto-post, 31st, leap day, FY rollover | `e2e/qa/recurring.spec.ts` | UNIT                   |

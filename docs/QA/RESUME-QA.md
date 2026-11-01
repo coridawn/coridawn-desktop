@@ -171,11 +171,13 @@ only because the required pre-fix T2 red runs were not captured. Golden-question
 prompt-injection browser coverage, saved report/share browser coverage, and assistant timeout
 states remain open.
 
-**PHASE 3.10 IN PROGRESS — Automation.** The job runner now has real-app-server browser evidence
-that requests without authorization and with an incorrect bearer token both receive 401. This
-does not verify authorized job execution, replay-safety, or dead-letter/retry UI; BUG-013 remains
-open until an isolated job fixture can exercise those paths without sending external reminders.
-See `evidence/phase-3-10/jobs-unauthorized-test.txt`.
+**PHASE 3.10 IN PROGRESS — Automation.** Real-app-server browser tests verify requests without
+authorization and with an incorrect bearer token both receive 401. An isolated, draft-only job
+fixture also verifies authorized execution and same-day replay safety; the fixture creates one
+draft voucher and replay creates no duplicate run or voucher. BUG-013 is closed. Dead-letter/retry
+UI remains untested, as do the other Phase 3.10 rows marked NOT RUN in `COVERAGE.md`. Evidence:
+[`jobs-unauthorized-test.txt`](./evidence/phase-3-10/jobs-unauthorized-test.txt) and
+[`jobs-authorized-replay-test.txt`](./evidence/phase-3-10/jobs-authorized-replay-test.txt).
 
 **PHASE 4.1 PARTIAL — Security hardening.** Report CSV text cells and dynamic grid captions now
 use the existing CSV formula sanitizer; exact numeric cell values bypass text sanitization to
@@ -219,7 +221,8 @@ phase's broader IDOR, injection, headers, CSRF, rate-limit, or RLS checks. Evide
   validation checks, plus owner-added unverified rate/review messaging evidence.
 - `docs/QA/evidence/phase-3-9/` — hosted AI cap integration test output, consent/panel browser
   results, and panel/consent screenshots.
-- `docs/QA/evidence/phase-3-10/` — job runner rejects unauthenticated and wrong-bearer requests.
+- `docs/QA/evidence/phase-3-10/` — job runner authorization, authorized draft execution, and replay
+  safety results.
 
 ## Log
 

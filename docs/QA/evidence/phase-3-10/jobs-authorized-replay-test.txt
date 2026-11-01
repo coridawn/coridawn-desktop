@@ -1,0 +1,17 @@
+Authorized job execution and replay-safety browser tests
+
+Command (from `apps/app`; QA ports 3300/3301):
+`D:\.shim\node.exe node_modules\@playwright\test\cli.js test --config playwright.qa-validation.config.ts --grep "job runner rejects requests|authorized job runner creates one draft and safely replays"`
+
+Result: 2 passed (11.4s).
+
+The app and accounts test servers returned HTTP 200 during readiness checks. The browser test
+verified that a request without authorization and one with an incorrect bearer token both return
+401. It then created one isolated QA company and a recurring journal job in draft mode, confirmed
+there were no unrelated globally due jobs, and authorized the runner to create one draft voucher.
+The same-day replay returned success without creating a second job run or voucher. The fixture
+company was removed in the test's `finally` block. No email, reminder, or external provider was
+invoked. A test-only token was passed to both server and test processes; its value is not recorded.
+
+The broader `e2e/qa/jobs.spec.ts` typecheck and targeted ESLint had passed before this browser run.
+Dead-letter and retry UI were not exercised.

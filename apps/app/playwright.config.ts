@@ -1,7 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
+import { randomBytes } from "node:crypto";
 import { applyQaTestTarget } from "../../scripts/qa-target.mjs";
 
 applyQaTestTarget();
+
+const jobRunnerSecret =
+  process.env.E2E_JOB_RUNNER_SECRET ?? randomBytes(32).toString("hex");
+process.env.E2E_JOB_RUNNER_SECRET = jobRunnerSecret;
 
 // Keep browser tests on the isolated production-build ports, away from developer servers.
 const appPort = process.env.E2E_APP_PORT ?? "3300";
@@ -39,6 +44,7 @@ export default defineConfig({
         ACCOUNTS_URL: process.env.E2E_ACCOUNTS_URL,
         APP_URL: process.env.E2E_APP_URL,
         ENABLE_DEV_UI: "1",
+        JOB_RUNNER_SECRET: jobRunnerSecret,
       },
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
