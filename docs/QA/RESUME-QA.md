@@ -159,6 +159,12 @@ continued “No tax” default with the rate visibly marked unverified in the pi
 rate/threshold/schema claims, and BLK-001 still blocks live IRP calls; keep both explicitly
 unresolved.
 
+**PHASE 3.10 IN PROGRESS — Automation.** The job runner now has real-app-server browser evidence
+that requests without authorization and with an incorrect bearer token both receive 401. This
+does not verify authorized job execution, replay-safety, or dead-letter/retry UI; BUG-013 remains
+open until an isolated job fixture can exercise those paths without sending external reminders.
+See `evidence/phase-3-10/jobs-unauthorized-test.txt`.
+
 ### Open S0/S1
 
 - BUG-003 S1 — shell AI panel is a static placeholder.
@@ -190,6 +196,7 @@ unresolved.
 - `docs/QA/evidence/phase-3-8/` — unverified GST-rate/no-default and mock e-invoice lifecycle
   browser screenshots and results, including the failed-record retry and missing-GSTIN
   validation checks, plus owner-added unverified rate/review messaging evidence.
+- `docs/QA/evidence/phase-3-10/` — job runner rejects unauthenticated and wrong-bearer requests.
 
 ## Log
 
