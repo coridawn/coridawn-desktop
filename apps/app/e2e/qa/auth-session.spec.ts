@@ -1,5 +1,11 @@
-import { eq } from "drizzle-orm";
-import { expect, test, type Page } from "@playwright/test";
+import { and, eq } from "drizzle-orm";
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type APIResponse,
+  type Page,
+} from "@playwright/test";
 import { createDraftVoucher } from "@indisoftpro/kernel";
 import { createDb, createSql, schema, withTenantTx } from "@indisoftpro/db";
 import {
@@ -36,6 +42,50 @@ async function expectForeignRecordNotFound(
   ).toBeVisible();
   await expect(page.getByText(privateValue)).toHaveCount(0);
   return status;
+}
+
+async function replayOwnerServerAction(
+  ownerPage: Page,
+  foreignRequest: APIRequestContext,
+  trigger: () => Promise<void>,
+  beforeReplay?: () => Promise<void>,
+): Promise<APIResponse> {
+  const actionRequestPromise = ownerPage.waitForRequest(
+    (request) =>
+      request.method() === "POST" && Boolean(request.headers()["next-action"]),
+  );
+  await trigger();
+
+  const capturedAction = await actionRequestPromise;
+  const actionHeaders = capturedAction.headers();
+  const actionId = actionHeaders["next-action"];
+  const actionBody = capturedAction.postData();
+  if (!actionId || !actionBody) {
+    throw new Error("Could not capture the owner server action.");
+  }
+  const ownerResponse = await capturedAction.response();
+  if (!ownerResponse?.ok()) {
+    throw new Error("The owner server action did not complete successfully.");
+  }
+  await beforeReplay?.();
+
+  return foreignRequest.post(capturedAction.url(), {
+    headers: {
+      accept: actionHeaders.accept ?? "text/x-component",
+      "content-type":
+        actionHeaders["content-type"] ?? "text/plain;charset=UTF-8",
+      "next-action": actionId,
+      ...(actionHeaders["next-router-state-tree"]
+        ? {
+            "next-router-state-tree": actionHeaders["next-router-state-tree"],
+          }
+        : {}),
+      origin: appBaseUrl(),
+      referer: ownerPage.url(),
+      ...(actionHeaders.rsc ? { rsc: actionHeaders.rsc } : {}),
+    },
+    data: actionBody,
+  });
 }
 
 test.describe("auth, accounts, and sessions", () => {
@@ -301,7 +351,9 @@ test.describe("auth, accounts, and sessions", () => {
       await expect(
         secondPage.getByRole("heading", { name: "Entries", exact: true }),
       ).toBeVisible();
-      await expect(secondPage.getByText(privateVoucherNarration)).toHaveCount(0);
+      await expect(secondPage.getByText(privateVoucherNarration)).toHaveCount(
+        0,
+      );
       await expectForeignRecordNotFound(
         secondPage,
         `/parties/${party.accountId}`,
@@ -373,6 +425,115 @@ test.describe("auth, accounts, and sessions", () => {
       });
 
       const firstPage = await fixture.firstContext.newPage();
+      await firstPage.goto(`${appBaseUrl()}/items`);
+      const replayResponse = await replayOwnerServerAction(
+        firstPage,
+        fixture.secondContext.request,
+        async () => {
+          await firstPage
+            .getByRole("button", { name: `Edit ${privateItemName}` })
+            .click();
+          await firstPage.getByRole("button", { name: "Save item" }).click();
+        },
+      );
+      expect(replayResponse.status()).toBe(200);
+      expect(await replayResponse.text()).not.toContain(privateItemName);
+      expect(await items.getItem(scope, item.itemId)).toMatchObject({
+        id: item.itemId,
+        name: privateItemName,
+      });
+
+      await firstPage.goto(`${appBaseUrl()}/parties/${party.accountId}`);
+      const foreignPartyActionResponse = await replayOwnerServerAction(
+        firstPage,
+        fixture.secondContext.request,
+        async () => {
+          await firstPage.getByRole("button", { name: "Edit" }).click();
+          await firstPage.getByRole("button", { name: "Save party" }).click();
+        },
+      );
+      expect(foreignPartyActionResponse.status()).toBe(200);
+      expect(await foreignPartyActionResponse.text()).not.toContain(
+        privatePartyName,
+      );
+      expect((await parties.getParty(scope, party.accountId)).party?.name).toBe(
+        privatePartyName,
+      );
+
+      await firstPage.goto(`${appBaseUrl()}/reports/ai/${report.id}`);
+      const reportShareInput = firstPage.getByRole("textbox");
+      const originalOwnerShareLink = await reportShareInput.inputValue();
+      let ownerShareToken: string | null = null;
+      const foreignReportShareResponse = await replayOwnerServerAction(
+        firstPage,
+        fixture.secondContext.request,
+        async () => {
+          await firstPage
+            .getByRole("button", { name: "Create a new link" })
+            .click();
+        },
+        async () => {
+          await expect(reportShareInput).not.toHaveValue(
+            originalOwnerShareLink,
+          );
+          const shareLink = await reportShareInput.inputValue();
+          ownerShareToken = shareLink.split("/").at(-1) ?? null;
+        },
+      );
+      expect(foreignReportShareResponse.status()).toBe(200);
+      expect(await foreignReportShareResponse.text()).not.toContain(
+        privateReportName,
+      );
+      expect(ownerShareToken).toMatch(/^[a-f0-9]{32}$/);
+      if (!ownerShareToken) {
+        throw new Error(
+          "The owner report share action did not produce a token.",
+        );
+      }
+      expect((await reportStore.get(scope, report.id))?.shareToken).toBe(
+        ownerShareToken,
+      );
+      expect(await reportStore.getShared(ownerShareToken)).toMatchObject({
+        name: privateReportName,
+      });
+
+      await firstPage.goto(
+        `${appBaseUrl()}/vouchers/${createdVoucher.voucher.id}`,
+      );
+      const foreignVoucherActionResponse = await replayOwnerServerAction(
+        firstPage,
+        fixture.secondContext.request,
+        async () => {
+          await expect(
+            firstPage.getByPlaceholder(
+              "Detailed description of the transaction...",
+            ),
+          ).toHaveValue(privateVoucherNarration);
+          await firstPage.getByRole("button", { name: /Save Draft/ }).click();
+        },
+      );
+      expect(foreignVoucherActionResponse.status()).toBe(200);
+      expect(await foreignVoucherActionResponse.text()).not.toContain(
+        privateVoucherNarration,
+      );
+      const [ownerVoucherAfterReplay] = await createDb()
+        .select({
+          narration: schema.voucher.narration,
+          status: schema.voucher.status,
+        })
+        .from(schema.voucher)
+        .where(
+          and(
+            eq(schema.voucher.id, createdVoucher.voucher.id),
+            eq(schema.voucher.companyId, fixture.firstCompany.companyId),
+          ),
+        )
+        .limit(1);
+      expect(ownerVoucherAfterReplay).toEqual({
+        narration: privateVoucherNarration,
+        status: "draft",
+      });
+
       await firstPage.goto(`${appBaseUrl()}/assistant/${chat.id}`);
       await expect(
         firstPage.getByRole("heading", { name: privateChatTitle }),

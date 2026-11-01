@@ -20,8 +20,9 @@ be reset; no other destructive operations are authorized.
 
 **PHASE 3.1 IN PROGRESS — auth, accounts, and sessions.** Four browser tests now cover
 cross-user company APIs and party, item, voucher, AI chat, and saved-report URLs. The
-cross-tenant matrix is still incomplete. Next, cover the remaining API/action surface for
-party, item, entry, and chat records, or explicitly document unavailable JSON endpoints.
+cross-tenant matrix is still incomplete. The latest run replays owner party, item, and voucher
+update actions and the report-share action with another user's session, verifying that owner
+data remains unchanged. Next, cover the AI chat action or explicitly document that remaining gap.
 Do not proceed to Phase 3.2 until the 3.1 acceptance criteria in
 `docs/prompt-book/QA_HARDENING_PROMPT.md` are met or explicitly documented as blocked.
 
@@ -136,11 +137,15 @@ Do not proceed to Phase 3.2 until the 3.1 acceptance criteria in
   update calls are rejected without changing owner data. The foreign voucher list also omits its
   private narration. The app currently exposes no JSON record-read routes for parties, items,
   vouchers, or chats.
+- Captured owner party, item, and voucher update server-action requests and replayed them using
+  the other user's authenticated browser context. Responses contain no private marker and
+  owner records remain unchanged.
+- Replayed the owner's report-share server action with the other user's session; it returned no
+  private data and did not replace the owner's newly created share token.
 - A foreign report share attempt returns no token; a valid owner-created link works as a
   read-only public report, and an invalid token returns 404.
 - All four tests pass in Chromium; screenshots and command output are recorded in
   [`auth-session-test.txt`](./evidence/phase-3-1/auth-session-test.txt).
-- Still unverified: direct JSON API IDOR attempts and server-action invocation checks
-  independent of the tested pages. No JSON read endpoints exist for these records; direct
-  server-action protocol probes remain outstanding. The area is not complete until these checks
-  are covered or explicitly blocked.
+- Still unverified: direct JSON record-read APIs do not exist; direct server-action replay for
+  the AI chat action remains outstanding. The area is not complete until this is covered or
+  explicitly blocked.

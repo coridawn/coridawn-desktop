@@ -6,7 +6,7 @@ Build result: 1/1 stage passed (61.0s), both QA app builds.
 Browser command:
 pnpm --filter @indisoftpro/app test:e2e -- e2e/qa/auth-session.spec.ts
 
-Browser result: 4 passed (33.9s), Chromium, one worker.
+Browser result: 4 passed (33.8s), Chromium, one worker.
 The QA run also logged the expected missing Google OAuth configuration warning and the
 known Better Auth cookie-cache schema warning (BUG-016).
 
@@ -27,6 +27,11 @@ Passing browser assertions:
 - Party and item service reads return owner records only under the owner scope; foreign update
   calls are rejected and owner data remains unchanged. A foreign voucher list omits the private
   narration.
+- Replayed captured owner party, item, and voucher update server actions using the other user's
+  authenticated request context. Responses omit private data and the owner's database records
+  remain unchanged.
+- Replayed the owner report-share server action with the other user's session; no report data
+  was returned and the owner's newly created share token remained valid and unchanged.
 - A foreign report cannot be shared; a valid owner-created share token opens the read-only public
   report, while an invalid token returns 404.
 - The owner can still open their AI chat, saved report, draft voucher, and dashboard.
@@ -47,6 +52,5 @@ Screenshots:
 - cross-user-report-denied.png
 - public-shared-report.png
 
-NOT RUN: direct JSON API IDOR attempts and server-action protocol invocation independent of the
-tested pages. The app currently exposes no JSON record-read routes for parties, items, vouchers,
-or chats.
+NOT RUN: direct JSON record-read API requests (the app exposes no such routes for parties, items,
+vouchers, or chats) and direct server-action replay for the AI chat action.
