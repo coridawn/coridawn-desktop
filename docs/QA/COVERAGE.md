@@ -163,7 +163,7 @@ official sources are verified.
 | Credit sale: invoice required, balanced posting, over-allocation rejected, partial and final bill settlement | `e2e/qa/transactions.spec.ts` | BROWSER |
 | Supplier purchase: bill reference required, payable posting, partial Money Out settlement | `e2e/qa/transactions.spec.ts` | BROWSER |
 | GST same-state / other-state / inclusive / cess / zero-rated / exempt / B2B vs B2C   | `e2e/qa/tx-sale.spec.ts`        | UNIT    |
-| With and without stock                                                               | `e2e/qa/tx-sale.spec.ts`        | NOT RUN |
+| Sale with stock and service lines: COGS only for goods                               | `e2e/qa/items.spec.ts`          | BROWSER |
 | Add purchase incl. RCM flag and ITC                                                  | `e2e/qa/tx-purchase.spec.ts`    | UNIT    |
 | Money in / money out: invoice-wise settlement, over-allocation rejected, advance     | `e2e/qa/tx-money.spec.ts`       | UNIT    |
 | Money In advance and Money Out on-account allocation types                          | `e2e/qa/transactions.spec.ts`   | BROWSER |
