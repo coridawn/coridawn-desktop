@@ -8,7 +8,6 @@ import { SectionLabel } from "@indisoftpro/ui/components/ui/section-label";
 import {
   Field,
   FieldLabel,
-  FieldError,
 } from "@indisoftpro/ui/components/ui/field";
 import {
   Select,
@@ -214,7 +213,9 @@ export function StepReview({
               className="text-sm"
             />
             {errors.legalName && (
-              <FieldError className="text-xs">{errors.legalName}</FieldError>
+              <p role="alert" className="text-xs text-destructive-foreground">
+                {errors.legalName}
+              </p>
             )}
           </Field>
 
@@ -290,7 +291,9 @@ export function StepReview({
               className="font-mono text-sm tracking-wider"
             />
             {errors.gstin && (
-              <FieldError className="text-xs">{errors.gstin}</FieldError>
+              <p role="alert" className="text-xs text-destructive-foreground">
+                {errors.gstin}
+              </p>
             )}
           </Field>
 
@@ -373,7 +376,9 @@ export function StepReview({
               className="text-sm"
             />
             {errors.email && (
-              <FieldError className="text-xs">{errors.email}</FieldError>
+              <p role="alert" className="text-xs text-destructive-foreground">
+                {errors.email}
+              </p>
             )}
           </Field>
 

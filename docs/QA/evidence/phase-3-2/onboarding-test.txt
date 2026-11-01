@@ -3,32 +3,43 @@ Phase 3.2 — Fresh onboarding browser path
 Browser command:
 pnpm --filter @indisoftpro/accounts test:e2e -- src/__tests__/e2e/onboarding.spec.ts
 
-Browser result: 3 passed (22.6s), Chromium, three workers.
+Browser result: 4 passed (34.2s), Chromium, four workers.
 
 The fresh-start test completed the accounts-app wizard, regenerated the identicon, launched
 the company, and reached the app dashboard. It asserted the real zero-entry state and setup
 checklist, then verified the active company session. The draft-reload test saved the fresh path
 and legal name, reloaded at the Review step, and verified the restored UI and persisted draft
-record.
+record. The company-details test confirmed a valid GSTIN, visible invalid-checksum and state
+mismatch guidance, acceptance of an empty GSTIN, selection of all business structures, and
+custom fiscal-year/books-begin dates.
 
 Database assertions, scoped to the synthetic owner and created company:
 - Company legal name, business type, state code, and books-begin date match the UI flow.
 - Exactly one owner membership exists and is active.
-- One fiscal year exists with the configured 2026-04-01 through 2027-03-31 dates.
+- One fiscal year exists with the configured 2026-07-01 through 2027-03-31 dates.
 - Default account groups were seeded.
 - A COMPANY_CREATED audit row exists for the company.
 - Replaying the captured finish request returns the same company; the owner has exactly one
   company.
+- The custom sole-proprietorship structure and books-begin date are persisted on the company.
+- The onboarding draft persists every selectable business structure and custom fiscal/books
+  dates.
 
 Additional gates:
 - `pnpm exec node scripts/gate.mjs --only=build` — passed; both accounts and app builds.
 - `pnpm --filter @indisoftpro/accounts typecheck` — passed.
 - `pnpm --filter @indisoftpro/app typecheck` — passed.
-- ESLint on `apps/accounts/src/__tests__/e2e/onboarding.spec.ts` and
+- ESLint on `apps/accounts/src/app/onboarding/steps/step-review.tsx`,
+  `apps/accounts/src/__tests__/e2e/onboarding.spec.ts`, and
   `apps/app/e2e/support/qa-session.ts` — passed.
 - `git diff --check` — passed.
+
+BUG-027 regression evidence: the first GSTIN validation browser run showed the wizard remained
+blocked without visible error text. After replacing the native-context-only error display with
+explicit alert messages, the focused test passed (1/1, 18.8s) and the full onboarding suite
+passed (4/4, 34.2s).
 
 The run logged the known missing Google OAuth configuration and Better Auth cookie-cache
 schema warnings (BUG-016). No QA database reset was run.
 
-Screenshot: `fresh-start-dashboard.png`.
+Screenshots: `fresh-start-dashboard.png`, `draft-reload.png`, `gstin-validation.png`.

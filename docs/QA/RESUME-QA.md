@@ -29,8 +29,10 @@ scoped database assertions and duplicate-submit replay. Draft autosave also surv
 with wizard step and company details preserved. Results and screenshots are in
 [`onboarding-test.txt`](./evidence/phase-3-2/onboarding-test.txt),
 [`fresh-start-dashboard.png`](./evidence/phase-3-2/fresh-start-dashboard.png), and
-[`draft-reload.png`](./evidence/phase-3-2/draft-reload.png). Next, cover GSTIN/date validation,
-file-import edge cases, and bridge pairing; live Tally remains blocked by the lack of a local
+[`draft-reload.png`](./evidence/phase-3-2/draft-reload.png). GSTIN validation, all business
+structure options, and custom books dates are also covered; see
+[`gstin-validation.png`](./evidence/phase-3-2/gstin-validation.png). Next, cover file-import
+edge cases and simulated bridge pairing; live Tally remains blocked by the lack of a local
 TallyPrime client.
 
 ### Open S0/S1
@@ -169,13 +171,19 @@ TallyPrime client.
   regenerates its identicon, launches the company, and lands on the dashboard's real empty state
   and setup checklist.
 - Database assertions verify the created company fields, one active owner membership, fiscal
-  year dates, seeded account groups, the `COMPANY_CREATED` audit row, and active-company
-  session. Replaying the captured finish request returns the same company; the owner still has
-  exactly one company.
+  year dates (including a non-default start date), seeded account groups, the `COMPANY_CREATED`
+  audit row, and active-company session. Replaying the captured finish request returns the same
+  company; the owner still has exactly one company.
 - Draft autosave is verified in the database and after reloading the wizard at its saved step.
-- Three onboarding browser tests pass; the run, targeted typecheck/lint, and both-app build are
+- GSTIN valid checksum, invalid checksum, state mismatch, and empty/unregistered states are
+  covered. Every business structure can be selected; a custom structure and custom fiscal/books
+  dates are persisted and asserted.
+- BUG-027 found that manual GSTIN validation errors blocked progression but were hidden by
+  Base UI's field-error display. The messages now render as alerts, and the browser regression
+  test verifies visible recovery guidance.
+- Four onboarding browser tests pass; the run, targeted typecheck/lint, and both-app build are
   recorded in [`onboarding-test.txt`](./evidence/phase-3-2/onboarding-test.txt). No QA database
   reset was run.
-- Still not covered: validation cases, every business type/FY/books-begin date,
-  file upload edge cases, and simulated bridge pairing. A live TallyPrime path remains blocked
-  without the local client.
+- Still not covered: valid XML/CSV UI imports, proprietary archive rejection, oversize and
+  wrong-magic file cases, custom-logo upload/sanitization cases, and simulated bridge pairing.
+  A live TallyPrime path remains blocked without the local client.

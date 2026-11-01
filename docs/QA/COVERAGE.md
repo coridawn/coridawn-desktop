@@ -46,19 +46,21 @@ actions.
 | Feature                                                           | Browser test                                              | Existing automated equivalent | Status                      |
 | ----------------------------------------------------------------- | --------------------------------------------------------- | ----------------------------- | --------------------------- |
 | Start fresh → dashboard with real empty state                     | `apps/accounts/src/__tests__/e2e/onboarding.spec.ts`       | `onboarding-r3.test.ts`       | `evidence/phase-3-2/fresh-start-dashboard.png`; `evidence/phase-3-2/onboarding-test.txt` | BROWSER |
-| Tally XML upload, valid                                           | `e2e/qa/onboarding-files.spec.ts`                         | `onboarding-r3.test.ts`       | UNIT                        |
-| CSV template upload                                               | `e2e/qa/onboarding-files.spec.ts`                         | `onboarding-r3.test.ts`       | UNIT                        |
-| Proprietary folder/zip rejected                                   | `e2e/qa/onboarding-files.spec.ts`                         | `onboarding-r3.test.ts`       | UNIT                        |
-| Oversize / wrong magic bytes                                      | `e2e/qa/onboarding-files.spec.ts`                         | —                             | NOT RUN                     |
-| Malicious SVG logo, 1x1 PNG, huge PNG                             | `e2e/qa/onboarding-files.spec.ts`                         | sanitisation tests            | UNIT                        |
-| GSTIN good / bad checksum / state mismatch / empty                | `e2e/qa/onboarding.spec.ts`                               | `gstin.test.ts`               | UNIT                        |
-| Every business type, FY start, books-begin date                   | `e2e/qa/onboarding.spec.ts`                               | —                             | NOT RUN                     |
-| Logo upload + identicon regenerate                                | `e2e/qa/onboarding.spec.ts`                               | identicon tests               | UNIT                        |
+| Tally XML upload, valid                                           | —                                                         | `onboarding-r3.test.ts`       | UNIT                        |
+| CSV template upload                                               | —                                                         | `onboarding-r3.test.ts`       | UNIT                        |
+| Proprietary folder/zip rejected                                   | —                                                         | `onboarding-r3.test.ts`       | UNIT                        |
+| Oversize / wrong magic bytes                                      | —                                                         | —                             | NOT RUN                     |
+| Malicious SVG logo, 1x1 PNG, huge PNG                             | —                                                         | sanitisation tests            | UNIT                        |
+| GSTIN good / bad checksum / state mismatch / empty                | `apps/accounts/src/__tests__/e2e/onboarding.spec.ts`       | `gstin.test.ts`               | `evidence/phase-3-2/gstin-validation.png`; `evidence/phase-3-2/onboarding-test.txt` | BROWSER |
+| Every business type, FY start, books-begin date                   | `apps/accounts/src/__tests__/e2e/onboarding.spec.ts`       | —                             | `evidence/phase-3-2/onboarding-test.txt` | BROWSER |
+| Identicon regenerate                                               | `apps/accounts/src/__tests__/e2e/onboarding.spec.ts`       | identicon tests               | `evidence/phase-3-2/onboarding-test.txt` | BROWSER |
+| Custom logo upload and image edge cases                            | —                                                         | sanitisation tests            | UNIT                        |
 | Draft persistence on reload                                       | `apps/accounts/src/__tests__/e2e/onboarding.spec.ts`       | —                             | `evidence/phase-3-2/draft-reload.png`; `evidence/phase-3-2/onboarding-test.txt` | BROWSER |
-| Duplicate-submit safety, plan/company limit                       | `e2e/qa/onboarding.spec.ts`                               | —                             | NOT RUN                     |
-| Get-started checklist from REAL state                             | `e2e/qa/onboarding.spec.ts`                               | `dashboard-summary.test.ts`   | UNIT                        |
-| No-company onboarding entry and company-limit billing destination | `apps/accounts/src/__tests__/e2e/redirect-matrix.spec.ts` | —                             | `evidence/phase-1/`         | BROWSER |
-| Tally bridge pairing contract (simulated client)                  | `e2e/qa/bridge.spec.ts`                                   | —                             | BLOCKED BLK-020 (live path) |
+| Duplicate-submit safety                                           | `apps/accounts/src/__tests__/e2e/onboarding.spec.ts`       | —                             | `evidence/phase-3-2/onboarding-test.txt` | BROWSER |
+| Plan/company limit billing destination                             | `apps/accounts/src/__tests__/e2e/redirect-matrix.spec.ts`  | —                             | `evidence/phase-1/`         | BROWSER |
+| Get-started checklist from REAL state                             | `apps/accounts/src/__tests__/e2e/onboarding.spec.ts`       | `dashboard-summary.test.ts`   | `evidence/phase-3-2/fresh-start-dashboard.png` | BROWSER |
+| No-company onboarding entry                                      | `apps/accounts/src/__tests__/e2e/redirect-matrix.spec.ts` | —                             | `evidence/phase-1/`         | BROWSER |
+| Tally bridge pairing contract (simulated client)                  | —                                                         | —                             | NOT RUN; live path BLOCKED BLK-020 |
 
 ## 3.3 Masters
 

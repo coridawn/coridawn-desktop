@@ -68,6 +68,13 @@ test.describe("R3 Onboarding Wizard E2E", () => {
     await page.getByText("Start fresh", { exact: true }).click();
     await page.getByRole("button", { name: "Continue" }).click();
     await page.getByLabel("Legal Company Name").fill(legalName);
+    const businessType = page.getByRole("combobox", {
+      name: "Business Structure",
+    });
+    await businessType.click();
+    await page.getByRole("option", { name: "Sole Proprietorship" }).click();
+    await page.getByLabel("Fiscal Year Start").fill("01/07/2026");
+    await page.getByLabel("Books Beginning Date").fill("15/05/2026");
     await page.getByRole("button", { name: "Next" }).click();
 
     await expect(
@@ -155,9 +162,9 @@ test.describe("R3 Onboarding Wizard E2E", () => {
 
     expect(company).toMatchObject({
       legalName,
-      businessType: "pvt_ltd",
+      businessType: "sole_proprietorship",
       stateCode: "27",
-      booksBeginDate: "2026-04-01",
+      booksBeginDate: "2026-05-15",
     });
 
     const membership = await db
@@ -178,7 +185,7 @@ test.describe("R3 Onboarding Wizard E2E", () => {
       .where(eq(schema.fiscalYear.companyId, companyId));
     expect(fiscalYears).toHaveLength(1);
     expect(fiscalYears[0]).toMatchObject({
-      startDate: "2026-04-01",
+      startDate: "2026-07-01",
       endDate: "2027-03-31",
     });
 
@@ -251,6 +258,101 @@ test.describe("R3 Onboarding Wizard E2E", () => {
     await page.screenshot({
       path: `${ensurePhaseThreeTwoEvidenceDirectory()}/draft-reload.png`,
       fullPage: true,
+    });
+  });
+
+  test("company details validate GSTIN and accept every business structure and book date", async ({
+    page,
+  }) => {
+    assertQaDatabase();
+    const owner = await signInAs(page.context(), { role: "owner" });
+
+    await page.goto(`${accounts}/onboarding`);
+    await page.getByText("Start fresh", { exact: true }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByLabel("Legal Company Name").fill(`QA Details ${owner.userId}`);
+
+    const businessType = page.getByRole("combobox", {
+      name: "Business Structure",
+    });
+    const businessStructures = [
+      "Private Limited Company (Pvt Ltd)",
+      "Sole Proprietorship",
+      "Partnership Firm",
+      "Limited Liability Partnership (LLP)",
+      "Public Limited Company",
+      "Hindu Undivided Family (HUF)",
+      "Trust / Society / NGO",
+      "Other",
+    ];
+    for (const label of businessStructures) {
+      await businessType.click();
+      await page.getByRole("option", { name: label }).click();
+      await expect(businessType).toContainText(label);
+    }
+
+    await page.getByLabel("Fiscal Year Start").fill("01/07/2026");
+    await page.getByLabel("Books Beginning Date").fill("15/05/2026");
+    const draftResponse = await page.waitForResponse(
+      (response) =>
+        response.url() === `${accounts}/api/onboarding/draft` &&
+        response.request().method() === "POST",
+    );
+    expect(draftResponse.ok()).toBeTruthy();
+
+    const gstin = page.getByLabel("GSTIN");
+    await gstin.fill("27AAPFU0939F1ZV");
+    await expect(page.getByText("Valid", { exact: true })).toBeVisible();
+    await gstin.fill("27AAPFU0939F1ZA");
+    await page.getByRole("button", { name: "Next" }).click();
+    await expect(page.getByText(/checksum mismatch/i)).toBeVisible();
+    await page.screenshot({
+      path: `${ensurePhaseThreeTwoEvidenceDirectory()}/gstin-validation.png`,
+      fullPage: true,
+    });
+
+    await gstin.fill("27AAPFU0939F1ZV");
+    const state = page.getByRole("combobox", {
+      name: "State / Union Territory",
+    });
+    await state.fill("29");
+    await page.getByRole("option", { name: /29.*Karnataka/ }).click();
+    await expect(state).toHaveValue("29 - Karnataka");
+    const stateDraftResponse = await page.waitForResponse(
+      (response) =>
+        response.url() === `${accounts}/api/onboarding/draft` &&
+        response.request().method() === "POST",
+    );
+    expect(stateDraftResponse.ok()).toBeTruthy();
+    const stateDraftBody: unknown = await stateDraftResponse.json();
+    expect(stateDraftBody).toMatchObject({
+      draft: { data: { companyData: { stateCode: "29" } } },
+    });
+    await page.getByRole("button", { name: "Next" }).click();
+    await expect(
+      page.getByText(/does not match selected state/),
+    ).toBeVisible();
+
+    await state.fill("27");
+    await page.getByRole("option", { name: /27.*Maharashtra/ }).click();
+    await gstin.fill("");
+    await page.getByRole("button", { name: "Next" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Company Logo & Branding" }),
+    ).toBeVisible();
+
+    const db = createDb();
+    const [draft] = await db
+      .select()
+      .from(schema.onboardingDraft)
+      .where(eq(schema.onboardingDraft.userId, owner.userId))
+      .limit(1);
+    expect(draft?.data).toMatchObject({
+      companyData: {
+        businessType: "other",
+        fyStart: "2026-07-01",
+        booksBeginDate: "2026-05-15",
+      },
     });
   });
 });
