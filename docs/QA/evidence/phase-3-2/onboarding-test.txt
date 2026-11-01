@@ -1,0 +1,32 @@
+Phase 3.2 — Fresh onboarding browser path
+
+Browser command:
+pnpm --filter @indisoftpro/accounts test:e2e -- src/__tests__/e2e/onboarding.spec.ts
+
+Browser result: 2 passed (17.1s), Chromium, two workers.
+
+The fresh-start test completed the accounts-app wizard, regenerated the identicon, launched
+the company, and reached the app dashboard. It asserted the real zero-entry state and setup
+checklist, then verified the active company session.
+
+Database assertions, scoped to the synthetic owner and created company:
+- Company legal name, business type, state code, and books-begin date match the UI flow.
+- Exactly one owner membership exists and is active.
+- One fiscal year exists with the configured 2026-04-01 through 2027-03-31 dates.
+- Default account groups were seeded.
+- A COMPANY_CREATED audit row exists for the company.
+- Replaying the captured finish request returns the same company; the owner has exactly one
+  company.
+
+Additional gates:
+- `pnpm exec node scripts/gate.mjs --only=build` — passed; both accounts and app builds.
+- `pnpm --filter @indisoftpro/accounts typecheck` — passed.
+- `pnpm --filter @indisoftpro/app typecheck` — passed.
+- ESLint on `apps/accounts/src/__tests__/e2e/onboarding.spec.ts` and
+  `apps/app/e2e/support/qa-session.ts` — passed.
+- `git diff --check` — passed.
+
+The run logged the known missing Google OAuth configuration and Better Auth cookie-cache
+schema warnings (BUG-016). No QA database reset was run.
+
+Screenshot: `fresh-start-dashboard.png`.

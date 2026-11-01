@@ -45,7 +45,7 @@ actions.
 
 | Feature                                                           | Browser test                                              | Existing automated equivalent | Status                      |
 | ----------------------------------------------------------------- | --------------------------------------------------------- | ----------------------------- | --------------------------- |
-| Start fresh → dashboard with real empty state                     | `e2e/qa/onboarding.spec.ts`                               | `onboarding-r3.test.ts`       | UNIT                        |
+| Start fresh → dashboard with real empty state                     | `apps/accounts/src/__tests__/e2e/onboarding.spec.ts`       | `onboarding-r3.test.ts`       | `evidence/phase-3-2/fresh-start-dashboard.png`; `evidence/phase-3-2/onboarding-test.txt` | BROWSER |
 | Tally XML upload, valid                                           | `e2e/qa/onboarding-files.spec.ts`                         | `onboarding-r3.test.ts`       | UNIT                        |
 | CSV template upload                                               | `e2e/qa/onboarding-files.spec.ts`                         | `onboarding-r3.test.ts`       | UNIT                        |
 | Proprietary folder/zip rejected                                   | `e2e/qa/onboarding-files.spec.ts`                         | `onboarding-r3.test.ts`       | UNIT                        |

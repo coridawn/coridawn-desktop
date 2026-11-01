@@ -24,9 +24,12 @@ Captured owner server-action requests replayed with another user's session are d
 leaking data or changing owner records. Route inventory found no direct JSON record-read APIs.
 Evidence and results are in [`auth-session-test.txt`](./evidence/phase-3-1/auth-session-test.txt).
 
-**PHASE 3.2 IN PROGRESS — onboarding.** Next, inspect the existing accounts-app onboarding
-routes and E2E coverage; then add the first real-browser onboarding path and record acceptance
-gaps in `COVERAGE.md` / `BLOCKED.md`.
+**PHASE 3.2 IN PROGRESS — onboarding.** The first full fresh-start path now runs through the
+accounts UI into the app dashboard, with scoped database assertions and duplicate-submit replay.
+The browser result and screenshot are in [`onboarding-test.txt`](./evidence/phase-3-2/onboarding-test.txt)
+and [`fresh-start-dashboard.png`](./evidence/phase-3-2/fresh-start-dashboard.png). Next, cover
+GSTIN/date validation, draft persistence, file-import edge cases, and bridge pairing; live Tally
+remains blocked by the lack of a local TallyPrime client.
 
 ### Open S0/S1
 
@@ -157,6 +160,19 @@ gaps in `COVERAGE.md` / `BLOCKED.md`.
 
 ### PHASE 3.2 — in progress
 
-- Start with a read-only inventory of accounts onboarding pages, existing tests, and current
-  evidence before adding a new flow. Do not reset the QA database; the existing isolated DB is
-  available for synthetic browser fixtures.
+- Inventory confirmed accounts onboarding UI/API routes and existing tests. The UI had no
+  end-to-end successful company-creation path; existing completion/limit coverage used API
+  setup or exercised only the billing redirect.
+- A real Chromium fresh-start flow now selects the fresh path, reviews default company details,
+  regenerates its identicon, launches the company, and lands on the dashboard's real empty state
+  and setup checklist.
+- Database assertions verify the created company fields, one active owner membership, fiscal
+  year dates, seeded account groups, the `COMPANY_CREATED` audit row, and active-company
+  session. Replaying the captured finish request returns the same company; the owner still has
+  exactly one company.
+- Two onboarding browser tests pass; the run, targeted typecheck/lint, and both-app build are
+  recorded in [`onboarding-test.txt`](./evidence/phase-3-2/onboarding-test.txt). No QA database
+  reset was run.
+- Still not covered: validation cases, every business type/FY/books-begin date, draft reload,
+  file upload edge cases, and simulated bridge pairing. A live TallyPrime path remains blocked
+  without the local client.

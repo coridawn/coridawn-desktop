@@ -1,7 +1,16 @@
 import { test, expect } from "@playwright/test";
-import { signInAs } from "../../../../app/e2e/support/qa-session";
+import { and, count, eq } from "drizzle-orm";
+import { createDb, schema } from "@indisoftpro/db";
+import {
+  accountsBaseUrl,
+  appBaseUrl,
+  assertQaDatabase,
+  ensurePhaseThreeTwoEvidenceDirectory,
+  signInAs,
+} from "../../../../app/e2e/support/qa-session";
 
-const accounts = process.env.E2E_ACCOUNTS_URL ?? "http://localhost:3301";
+const accounts = accountsBaseUrl();
+const app = appBaseUrl();
 
 test.describe("R3 Onboarding Wizard E2E", () => {
   test("onboarding wizard layout and start choices", async ({ page }) => {
@@ -46,5 +55,155 @@ test.describe("R3 Onboarding Wizard E2E", () => {
     const legalName = page.getByPlaceholder("Acme Technologies Pvt Ltd");
     await legalName.fill("Hindustan Trading Co");
     await expect(legalName).toHaveValue("Hindustan Trading Co");
+  });
+
+  test("start fresh creates a real empty company and redirects to its dashboard", async ({
+    page,
+  }) => {
+    assertQaDatabase();
+    const owner = await signInAs(page.context(), { role: "owner" });
+    const legalName = `QA Fresh Start ${owner.userId}`;
+
+    await page.goto(`${accounts}/onboarding`);
+    await page.getByText("Start fresh", { exact: true }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByLabel("Legal Company Name").fill(legalName);
+    await page.getByRole("button", { name: "Next" }).click();
+
+    await expect(
+      page.getByRole("heading", { name: "Company Logo & Branding" }),
+    ).toBeVisible();
+    await expect(page.getByAltText("Selected logo")).toBeVisible();
+    const logoRequest = page.waitForResponse(
+      (response) =>
+        response.url().includes("/api/onboarding/logo") &&
+        response.request().method() === "POST",
+    );
+    await page.getByRole("button", { name: "Regenerate icon" }).click();
+    const logoResponse = await logoRequest;
+    expect(logoResponse.ok()).toBeTruthy();
+
+    await page.getByRole("button", { name: "Review & Finish" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Ready to Launch" }),
+    ).toBeVisible();
+    const finishRequestPromise = page.waitForRequest(
+      (request) =>
+        request.url() === `${accounts}/api/onboarding/finish` &&
+        request.method() === "POST",
+    );
+    const finishResponsePromise = page.waitForResponse(
+      (response) =>
+        response.url() === `${accounts}/api/onboarding/finish` &&
+        response.request().method() === "POST",
+    );
+    await page.getByRole("button", { name: "Launch Company" }).click();
+
+    const finishRequest = await finishRequestPromise;
+    const finishResponse = await finishResponsePromise;
+    expect(finishResponse.ok()).toBeTruthy();
+    const finishPayload: Record<string, unknown> = finishRequest.postDataJSON();
+    await expect(page).toHaveURL(`${app}/dashboard`);
+    await expect(
+      page.getByRole("heading", { name: "Business overview" }),
+    ).toBeVisible();
+    await expect(page.getByText("Get started", { exact: true })).toBeVisible();
+    await expect(page.getByText("Set up your books", { exact: true })).toBeVisible();
+    await expect(page.getByText("This company has no entries yet")).toBeVisible();
+    await expect(page.getByText("First sale", { exact: true })).toBeVisible();
+    await page.screenshot({
+      path: `${ensurePhaseThreeTwoEvidenceDirectory()}/fresh-start-dashboard.png`,
+      fullPage: true,
+    });
+
+    const sessionResponse = await page
+      .context()
+      .request.get(`${accounts}/api/auth/get-session`);
+    expect(sessionResponse.ok()).toBeTruthy();
+    const sessionBody: unknown = await sessionResponse.json();
+
+    const db = createDb();
+    const [company] = await db
+      .select()
+      .from(schema.company)
+      .where(
+        and(
+          eq(schema.company.ownerUserId, owner.userId),
+          eq(schema.company.legalName, legalName),
+        ),
+      )
+      .limit(1);
+    if (!company) {
+      throw new Error("The fresh onboarding flow did not create its company.");
+    }
+    const companyId = company.id;
+
+    expect(sessionBody).toMatchObject({
+      session: { activeCompanyId: companyId },
+    });
+
+    const duplicateResponse = await page.context().request.post(
+      `${accounts}/api/onboarding/finish`,
+      { data: finishPayload },
+    );
+    expect(duplicateResponse.ok()).toBeTruthy();
+    expect(await duplicateResponse.json()).toMatchObject({
+      success: true,
+      companyId,
+      redirectUrl: `${app}/dashboard`,
+    });
+
+    expect(company).toMatchObject({
+      legalName,
+      businessType: "pvt_ltd",
+      stateCode: "27",
+      booksBeginDate: "2026-04-01",
+    });
+
+    const membership = await db
+      .select()
+      .from(schema.membership)
+      .where(
+        and(
+          eq(schema.membership.companyId, companyId),
+          eq(schema.membership.userId, owner.userId),
+        ),
+      );
+    expect(membership).toHaveLength(1);
+    expect(membership[0]).toMatchObject({ role: "owner", isActive: true });
+
+    const fiscalYears = await db
+      .select()
+      .from(schema.fiscalYear)
+      .where(eq(schema.fiscalYear.companyId, companyId));
+    expect(fiscalYears).toHaveLength(1);
+    expect(fiscalYears[0]).toMatchObject({
+      startDate: "2026-04-01",
+      endDate: "2027-03-31",
+    });
+
+    const [groups] = await db
+      .select({ total: count() })
+      .from(schema.accountGroup)
+      .where(eq(schema.accountGroup.companyId, companyId));
+    expect(Number(groups?.total)).toBeGreaterThan(0);
+
+    const auditRows = await db
+      .select()
+      .from(schema.auditLog)
+      .where(
+        and(
+          eq(schema.auditLog.companyId, companyId),
+          eq(schema.auditLog.action, "COMPANY_CREATED"),
+          eq(schema.auditLog.entityId, companyId),
+        ),
+      );
+    expect(auditRows).toHaveLength(1);
+
+    const [ownedCompanies] = await db
+      .select({ total: count() })
+      .from(schema.company)
+      .where(eq(schema.company.ownerUserId, owner.userId));
+    expect(Number(ownedCompanies?.total)).toBe(1);
   });
 });
