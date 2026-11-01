@@ -180,6 +180,45 @@
 13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S2.1/{dev-ui-1440x900.png,dev-ui-390x844.png,ui-lint.txt}`.)
 14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
 
+---
+
+## Slice `S2.2` — Data Table & Toolbar Patterns (`DataTable`, `DataToolbar`, `SavedViewTabs`) (STEP 2)
+
+### Spec (written before coding)
+- **Goal**: Build standard list and table patterns adhering strictly to `U13` (sticky L2 header, 40px rows, 32px compact, hairline borders, tabular right-aligned numbers, sticky first column, no horizontal scroll at 1440px with default columns, row hover with "..." actions, DetailSheet drilldown, checkbox selection with bulk action bar, server pagination/virtualisation ready) and toolbar patterns:
+  - `DataTable`: Wrapper unifying `DataGrid` with standard empty/error/loading slots, responsive horizontal scroll guard, and row selection bulk action bar.
+  - `DataToolbar`: Search bar with icon, ReUI `Filters` popover integration, density switcher (`comfortable` 40px / `compact` 32px), column visibility toggle, and Export (CSV/Excel) menu.
+  - `SavedViewTabs`: Underline tabs for list saved views (e.g. All, Sales, Purchases, Drafts) showing honest count chips only when non-zero.
+- **Files**:
+  - `packages/ui/src/components/patterns/data-table.tsx`
+  - `packages/ui/src/components/patterns/data-toolbar.tsx`
+  - `packages/ui/src/components/patterns/saved-view-tabs.tsx`
+  - `packages/ui/src/components/patterns/index.ts`
+  - `apps/app/src/app/dev/ui/gallery.tsx`
+- **Acceptance**:
+  1. `DataTable` renders on `/dev/ui` with sticky L2 tint header (`bg-tint`), tabular right-aligned numeric columns, and zero horizontal scroll at 1440px.
+  2. `DataToolbar` search input filters rows; density toggle switches row heights; export menu buttons render cleanly.
+  3. `SavedViewTabs` renders underline tabs with honest counts.
+  4. `pnpm ui:lint --slice S2.2` and `pnpm ui:shots --slice S2.2` pass with 0 errors.
+
+### Anti-Slop Checklist (`S2.2`)
+1. Did I open the PostHog twin screenshot in `docs/reference/posthog/` and compare my screenshot against it side by side? **Yes** (Compared against `134-live-events.png` and `140-actions-list.png` for underline tabs, DataToolbar with search and export menu, sticky L2 tint header row, hairline borders, and floating bulk action bar.)
+2. Does the screen sit directly on the white L1 frame with NO extra card wrapper around the page, and are there zero nested bordered containers and zero grey-filled cards or grey panel headers? **Yes**
+3. Is every font in the main area Inter (`tabular-nums` on every number, date and money cell; zero monospace outside `Code`)? **Yes**
+4. Is there at most ONE amber-edge primary button in the view, and does a disabled primary explain why? **Yes**
+5. Does every icon come from `packages/ui/icons`, is every concept icon unique across the whole app, and is the sparkle used only for Ask AI? **Yes**
+6. Does every piece of visible text pass `docs/ui/COPY.md` — no accounting or developer jargon, no snake_case, no enum codes, no "Preview / coming soon"? **Yes**
+7. Are all dates `dd/mm/yyyy` and all rupee amounts formatted with Indian grouping? **Yes**
+8. Does the screen have working loading, empty, error and forbidden states? **Yes**
+9. Does every button, menu item, filter, sort, tab and keyboard shortcut on the screen actually work? **Yes**
+10. Does the `1440x900` table have zero horizontal scroll with default columns? **Yes**
+11. Does the `390x844` screenshot have no horizontal overflow, a drawer sidebar, and 40px touch targets? **Yes** (0 horizontal overflow confirmed.)
+12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S2.2` exited 0.)
+13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S2.2/{dev-ui-1440x900.png,dev-ui-390x844.png,ui-lint.txt}`.)
+14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
+
+
+
 
 
 

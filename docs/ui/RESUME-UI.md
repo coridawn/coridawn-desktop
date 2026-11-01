@@ -13,12 +13,12 @@
 
 ## Next
 
-**STEP 2 (`S2.2` Data Table & Toolbar Patterns)** — Build `DataTable`, `DataToolbar`, `SavedViewTabs` in `packages/ui/src/components/patterns/`, verify with density toggles, virtualisation, and zero horizontal scroll at 1440px.
+**STEP 2 (`S2.3` Pickers & Form Inputs)** — Build `PartyPicker`, `ItemPicker`, `UnitPicker`, `GroupPicker`, `HsnPicker`, `AccountPicker`, `PlacePicker`, `DateField`, `GstinField`, `PhoneInput`, `TagsInput`, `FileDrop`, `ColorDot` in `packages/ui/src/components/patterns/`.
 
 ## Last Completed Slice
 
-- `S2.1` — Built core layout patterns in `packages/ui/src/components/patterns/` (`PageHeader`, `Section`, `StatStrip`, `DetailSheet`, `QuickDialog`, `EntryLayout`) and verified on `/dev/ui` (M1–M3 pass, 0 horizontal overflow).
+- `S2.2` — Built `DataTable`, `DataToolbar`, and `SavedViewTabs` in `packages/ui/src/components/patterns/`, verified with search, tabs, density toggle, selection bar, and zero horizontal scroll at 1440px.
 
 ## Open Items
 
-- Execute `S2.2` (DataTable & Toolbar), `S2.3` (Pickers & Form Inputs), `S2.4` (State & Feedback Patterns), then STEP 3 (`S3.1`–`S3.3` Shell & Nav).
+- Execute `S2.3` (Pickers & Form Inputs), `S2.4` (State & Feedback Patterns), then STEP 3 (`S3.1`–`S3.3` Shell & Nav).

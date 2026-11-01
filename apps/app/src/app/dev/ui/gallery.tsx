@@ -34,6 +34,9 @@ import {
   DetailSheet,
   QuickDialog,
   EntryLayout,
+  DataTable,
+  DataToolbar,
+  SavedViewTabs,
 } from "@indisoftpro/ui/components/patterns";
 import {
   Combobox,
@@ -160,14 +163,6 @@ import {
 } from "@indisoftpro/ui/components/ui/sidebar";
 import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@indisoftpro/ui/components/ui/table";
 import {
   Tabs,
   TabsList,
@@ -304,6 +299,10 @@ export function Gallery() {
   const [pressed, setPressed] = useState(true);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [tableSearch, setTableSearch] = useState("");
+  const [tableTab, setTableTab] = useState("all");
+  const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
+  const [selectedVouchers, setSelectedVouchers] = useState<string[]>([]);
   return (
     <TooltipProvider>
       <ToastProvider>
@@ -565,68 +564,113 @@ export function Gallery() {
                 </Card>
               </Section>
 
-              <Section id="table" title="Table">
-                <div className="overflow-x-auto rounded-md border border-border bg-card">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="w-px">
-                          <Checkbox aria-label="Select all" />
-                        </TableHead>
-                        <TableHead>Voucher</TableHead>
-                        <TableHead>Party</TableHead>
-                        <TableHead>Type</TableHead>
-                        <TableHead>Created</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead className="text-right">Amount</TableHead>
-                        <TableHead className="w-px" />
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {vouchers.map((v) => (
-                        <TableRow key={v.no}>
-                          <TableCell>
-                            <Checkbox aria-label={`Select ${v.no}`} />
-                          </TableCell>
-                          <TableCell className="font-semibold">
-                            {v.no}
-                          </TableCell>
-                          <TableCell>{v.party}</TableCell>
-                          <TableCell>{v.type}</TableCell>
-                          <TableCell className="text-muted-foreground">
-                            {v.date}
-                          </TableCell>
-                          <TableCell>{statusBadge(v.status)}</TableCell>
-                          <TableCell className="text-right tabular-nums">
-                            {formatINR(v.amount)}
-                          </TableCell>
-                          <TableCell>
-                            <Menu>
-                              <MenuTrigger
-                                render={
-                                  <Button
-                                    aria-label="Row actions"
-                                    size="icon-sm"
-                                    variant="ghost"
-                                  />
-                                }
-                              >
-                                <MoreHorizontalIcon aria-hidden="true" />
-                              </MenuTrigger>
-                              <MenuPopup align="end">
-                                <MenuItem>Open</MenuItem>
-                                <MenuItem>Duplicate</MenuItem>
-                                <MenuSeparator />
-                                <MenuItem variant="destructive">
-                                  Cancel voucher
-                                </MenuItem>
-                              </MenuPopup>
-                            </Menu>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+              <Section id="table" title="Table & data toolbar (U13)">
+                <div className="space-y-3">
+                  <SavedViewTabs
+                    value={tableTab}
+                    onValueChange={setTableTab}
+                    tabs={[
+                      { id: "all", label: "All entries" },
+                      { id: "sales", label: "Sales", count: 1 },
+                      { id: "purchases", label: "Purchases", count: 1 },
+                      { id: "drafts", label: "Drafts", count: 1 },
+                    ]}
+                  />
+
+                  <DataToolbar
+                    search={tableSearch}
+                    onSearchChange={setTableSearch}
+                    searchPlaceholder="Search vouchers by party or number..."
+                    density={density}
+                    onDensityChange={setDensity}
+                    onExportCsv={() => {}}
+                    onExportExcel={() => {}}
+                  />
+
+                  <DataTable
+                    data={vouchers.filter((v) => {
+                      if (tableTab === "sales" && v.type !== "Sales") return false;
+                      if (tableTab === "purchases" && v.type !== "Purchase") return false;
+                      if (tableTab === "drafts" && v.status !== "Draft") return false;
+                      if (!tableSearch) return true;
+                      const q = tableSearch.toLowerCase();
+                      return (
+                        v.no.toLowerCase().includes(q) ||
+                        v.party.toLowerCase().includes(q) ||
+                        v.type.toLowerCase().includes(q)
+                      );
+                    })}
+                    keyExtractor={(v) => v.no}
+                    density={density}
+                    selectedIds={selectedVouchers}
+                    onSelectedIdsChange={setSelectedVouchers}
+                    onRowClick={() => setSheetOpen(true)}
+                    bulkActions={
+                      <Button size="sm" variant="chunky">
+                        Export selected
+                      </Button>
+                    }
+                    columns={[
+                      {
+                        id: "no",
+                        header: "Entry number",
+                        cell: (v) => <span className="font-semibold text-foreground">{v.no}</span>,
+                      },
+                      {
+                        id: "party",
+                        header: "Customer / supplier",
+                        cell: (v) => <span>{v.party}</span>,
+                      },
+                      {
+                        id: "type",
+                        header: "Type",
+                        cell: (v) => <span className="text-muted-foreground">{v.type}</span>,
+                      },
+                      {
+                        id: "date",
+                        header: "Date",
+                        cell: (v) => <span className="text-muted-foreground">{v.date}</span>,
+                      },
+                      {
+                        id: "status",
+                        header: "Status",
+                        cell: (v) => statusBadge(v.status),
+                      },
+                      {
+                        id: "amount",
+                        header: "Amount",
+                        align: "right",
+                        cell: (v) => <Money value={v.amount} />,
+                      },
+                      {
+                        id: "actions",
+                        header: "",
+                        width: "w-10",
+                        cell: () => (
+                          <Menu>
+                            <MenuTrigger
+                              render={
+                                <Button
+                                  aria-label="Row actions"
+                                  size="icon-xs"
+                                  variant="ghost"
+                                  onClick={(e) => e.stopPropagation()}
+                                />
+                              }
+                            >
+                              <MoreHorizontalIcon aria-hidden="true" />
+                            </MenuTrigger>
+                            <MenuPopup align="end">
+                              <MenuItem>Open</MenuItem>
+                              <MenuItem>Duplicate</MenuItem>
+                              <MenuSeparator />
+                              <MenuItem variant="destructive">Cancel</MenuItem>
+                            </MenuPopup>
+                          </Menu>
+                        ),
+                      },
+                    ]}
+                  />
                 </div>
               </Section>
 
