@@ -62,10 +62,11 @@ not mutate the saved value, and reminder drafts that are persisted without creat
 voucher. The list placeholder now matches its search behavior. GSTIN override with a
 recorded reason remains unresolved under CAS-001 in `docs/ca-signoff.md`; do not implement
 an override until its saved/audited behavior is specified. Browser coverage for statement
-remains open. A duplicate-party merge browser flow now verifies opening-balance and projection
-preservation, opening-bill and reminder-draft movement, audit history, and duplicate removal.
-Service report tests verify debtor/creditor ageing and bill-wise detail for imported opening
-bills. CSV/Excel import has not been implemented.
+now verifies a posted entry through the party's ledger link. A duplicate-party merge browser
+flow verifies opening-balance and projection preservation, opening-bill and reminder-draft
+movement, audit history, and duplicate removal. Service report tests verify debtor/creditor
+ageing and bill-wise detail for imported opening bills. CSV/Excel import has not been
+implemented.
 
 ### Open S0/S1
 

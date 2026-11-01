@@ -4,13 +4,16 @@ Date: 2026-11-01
 Browser verification:
 - Command: `node node_modules/@playwright/test/cli.js test --grep 'party search|duplicate-party' --reporter=list`
   (apps/app; isolated QA database; production servers on ports 3300/3301)
-- Result: 2 passed (21.0s), one worker.
+- Result: 2 passed (23.9s), one worker.
 - Party search/edit flow verifies GSTIN and phone search, valid GSTIN/contact/credit-term edits,
   invalid-GSTIN warning without changing the saved value, and reminder-draft persistence with
   no voucher creation.
-- Duplicate-party merge flow combines exact signed opening balances, rebuilds account_balance,
-  moves opening bills and reminder drafts, removes the duplicate, and verifies the audit row.
-- Screenshots: `party-reminder-draft.png`, `party-merge-preview.png`.
+- The party statement flow posts a sale through the transaction service, follows the party's
+  ledger link, selects the matching custom period, and verifies the entry is visible.
+- Duplicate-party merge combines exact signed opening balances, rebuilds account_balance while
+  preserving posted movement, moves opening bills and reminder drafts, retains missing contact
+  details, removes the duplicate, and verifies the audit row.
+- Screenshots: `party-reminder-draft.png`, `party-merge-preview.png`, `party-statement.png`.
 
 Service report verification:
 - Command: `vitest run --no-file-parallelism src/__tests__/reports-consistency.test.ts`

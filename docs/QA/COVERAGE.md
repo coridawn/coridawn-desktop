@@ -114,19 +114,20 @@ normal posting. Evidence includes
 | Search parties by name, GSTIN, or phone                    | `e2e/qa/parties.spec.ts` | BROWSER |
 | State, credit limit, terms                                 | `e2e/qa/parties.spec.ts` | BROWSER |
 | Duplicate-party merge preserves balances, bills, drafts, and audit | `e2e/qa/parties.spec.ts` | BROWSER |
-| Statement; ageing buckets, including imported opening bills | `e2e/qa/parties.spec.ts`; `packages/services/src/__tests__/reports-consistency.test.ts` | UNIT |
+| Party statement link and posted entry visibility                | `e2e/qa/parties.spec.ts` | BROWSER |
+| Ageing buckets, including imported opening bills                | `packages/services/src/__tests__/reports-consistency.test.ts` | UNIT |
 | Reminder DRAFT never auto-sent                             | `e2e/qa/parties.spec.ts` | BROWSER |
 | CSV/Excel import with bad-row report                       | `e2e/qa/parties.spec.ts` | NOT RUN |
 
 Phase 3.4 is in progress. The browser test verifies search by GSTIN and phone, valid
 GSTIN and contact/credit-term edits, an invalid-GSTIN warning without changing the saved
-record, and persistence of a reminder draft without creating a voucher. Service tests cover
-debtor/creditor ageing and bill-wise detail, including imported opening bills. GSTIN override
-with a recorded reason remains unresolved under CAS-001 in `docs/ca-signoff.md`; no override
-is silently accepted. The duplicate-merge browser flow verifies exact opening-balance and
-projection preservation, bill and reminder-draft movement, deletion of the duplicate, and an
-audit row. Statement browser coverage remains open. CSV/Excel import has not been implemented
-or browser-tested.
+record, and persistence of a reminder draft without creating a voucher. Browser tests also
+open a party's ledger statement and verify a posted entry. Service tests cover debtor/creditor
+ageing and bill-wise detail, including imported opening bills. GSTIN override with a recorded
+reason remains unresolved under CAS-001 in `docs/ca-signoff.md`; no override is silently
+accepted. The duplicate-merge browser flow verifies exact opening-balance and projection
+preservation, bill and reminder-draft movement, deletion of the duplicate, and an audit row.
+CSV/Excel import has not been implemented or browser-tested.
 
 ## 3.5 Items and stock
 

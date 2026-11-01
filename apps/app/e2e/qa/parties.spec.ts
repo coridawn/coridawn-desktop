@@ -3,6 +3,8 @@ import { resolve } from "node:path";
 import { sql } from "drizzle-orm";
 import { expect, test } from "@playwright/test";
 import { createSql, withTenantTx } from "@indisoftpro/db";
+import { createTransactionService, type FlowSubmission } from "@indisoftpro/services/transactions";
+import { ENTRY_FLOWS } from "@indisoftpro/services/transactions/flows";
 import {
   appBaseUrl,
   assertQaDatabase,
@@ -268,14 +270,58 @@ test("duplicate-party merge preserves opening balances, bills, and audit history
       },
     );
 
+    const scope = {
+      companyId: company.companyId,
+      userId: session.userId,
+      period: { key: "custom" as const, from: "2026-04-01", to: "2026-04-30" },
+    };
+    const transactionService = createTransactionService();
+    const saleFlow = ENTRY_FLOWS.find((flow) => flow.id === "sale");
+    if (!saleFlow) throw new Error("The sale flow is unavailable.");
+    const ledgers = await transactionService.listAccounts(scope);
+    const salesAccount = ledgers.find((ledger) => ledger.name === "Sales Account");
+    const cashAccount = ledgers.find((ledger) => ledger.name === "Cash");
+    if (!salesAccount || !cashAccount) {
+      throw new Error("The QA company is missing its sales or cash ledger.");
+    }
+    const sale: FlowSubmission = {
+      flow: saleFlow,
+      partyAccountId: accounts.keepId,
+      cashAccountId: cashAccount.id,
+      toAccountId: cashAccount.id,
+      date: "2026-04-15",
+      narration: "QA party statement entry",
+      reference: "QA-PARTY-STMT",
+      dueDate: null,
+      creditPeriodDays: null,
+      items: [
+        {
+          key: "qa-party-statement",
+          accountId: salesAccount.id,
+          description: "Statement coverage",
+          quantity: "1",
+          rate: "300.00",
+          discount: "0.00",
+          stockItemId: null,
+          taxRateId: null,
+        },
+      ],
+      journal: [],
+      amount: "0.00",
+      allocations: [],
+      stock: [],
+    };
+    await transactionService.postFlow(scope, sale);
+
     await page.goto(`${appBaseUrl()}/parties/${accounts.keepId}`);
+    await expect(page.getByText("QA party statement entry")).toBeVisible();
     await page.getByRole("button", { name: "Merge duplicate" }).click();
     const dialog = page.getByRole("dialog", { name: "Merge duplicate party" });
     await dialog.getByRole("combobox").click();
     await page.getByRole("option", { name: duplicateName }).click();
     await dialog.getByRole("button", { name: "Preview merge" }).click();
     await expect(dialog).toContainText("Open bills moved: 1");
-    await expect(dialog).toContainText("500.00");
+    await expect(dialog).toContainText("800.00");
     await page.screenshot({
       path: resolve(
         ensurePhaseThreeFourEvidenceDirectory(),
@@ -290,6 +336,22 @@ test("duplicate-party merge preserves opening balances, bills, and audit history
     await expect(
       page.getByRole("button", { name: "Merge duplicate" }),
     ).toHaveCount(0);
+    await expect(page.getByText("QA party statement entry")).toBeVisible();
+    await page.getByRole("link", { name: "View statement" }).click();
+    await expect(page).toHaveURL(/\/reports\/ledger/);
+    const statementUrl = new URL(page.url());
+    statementUrl.searchParams.set("period", "custom");
+    statementUrl.searchParams.set("from", "2026-04-01");
+    statementUrl.searchParams.set("to", "2026-04-30");
+    await page.goto(statementUrl.toString());
+    await expect(page.getByText("QA party statement entry")).toBeVisible();
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeFourEvidenceDirectory(),
+        "party-statement.png",
+      ),
+      fullPage: true,
+    });
 
     const merged = await withTenantTx(
       createSql(),
@@ -302,6 +364,7 @@ test("duplicate-party merge preserves opening balances, bills, and audit history
           email: string | null;
           projection: string;
           moved_bills: string;
+          bill_total: string;
           moved_drafts: string;
           removed_party: string;
           audits: string;
@@ -322,6 +385,9 @@ test("duplicate-party merge preserves opening balances, bills, and audit history
             (SELECT COUNT(*)::text FROM account_opening_bill
              WHERE company_id = ${company.companyId}::uuid
                AND account_id = ${accounts.keepId}::uuid) AS moved_bills,
+            (SELECT COUNT(*)::text FROM bill_allocation
+             WHERE company_id = ${company.companyId}::uuid
+               AND account_id = ${accounts.keepId}::uuid) AS bill_total,
             (SELECT COUNT(*)::text FROM message_draft
              WHERE company_id = ${company.companyId}::uuid
                AND party_account_id = ${accounts.keepId}::uuid) AS moved_drafts,
@@ -339,8 +405,9 @@ test("duplicate-party merge preserves opening balances, bills, and audit history
       opening_balance: "500.00",
       opening_balance_type: "Dr",
       email: "duplicate@example.test",
-      projection: "500.00",
+      projection: "800.00",
       moved_bills: "2",
+      bill_total: "1",
       moved_drafts: "1",
       removed_party: "0",
       audits: "1",
