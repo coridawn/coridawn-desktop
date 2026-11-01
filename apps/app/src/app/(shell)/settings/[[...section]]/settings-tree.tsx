@@ -1,60 +1,105 @@
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { ChevronDownIcon } from "@indisoftpro/ui/components/ui/icons";
 import Link from "next/link";
+import {
+  BuildingIcon,
+  DownloadIcon,
+  SalesIcon,
+  PrinterIcon,
+  SlidersIcon,
+  UsersIcon,
+} from "@indisoftpro/ui/components/ui/icons";
 
-// Company-level settings only (app.*)
-export const settingsSections = [
+export interface SettingsSectionDef {
+  id: string;
+  label: string;
+  description: string;
+  icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+  aliases?: string[];
+}
+
+export const settingsSections: SettingsSectionDef[] = [
   {
-    label: "Company",
-    items: [
-      { id: "general", label: "General" },
-      { id: "branding", label: "Branding" },
-    ],
+    id: "profile",
+    label: "Business profile",
+    description: "Company identity, contact info, and legal registration",
+    icon: BuildingIcon,
+    aliases: ["general"],
   },
   {
-    label: "Accounting",
-    items: [
-      { id: "books", label: "Books & periods" },
-      { id: "numbering", label: "Voucher numbering" },
-      { id: "tax", label: "Tax" },
-    ],
+    id: "invoicing",
+    label: "Invoicing & GST",
+    description: "Financial years, numbering series, and GST defaults",
+    icon: SalesIcon,
+    aliases: ["books", "numbering", "tax"],
   },
-  { label: "AI", items: [{ id: "ai", label: "AI assistant" }] },
   {
-    label: "Team",
-    items: [
-      { id: "members", label: "Members" },
-      { id: "roles", label: "Roles" },
-    ],
+    id: "templates",
+    label: "Print & PDF templates",
+    description: "Document header, branding, bank details, and footer notes",
+    icon: PrinterIcon,
+    aliases: ["branding"],
   },
-  { label: "Danger Zone", items: [{ id: "danger", label: "Danger zone" }] },
+  {
+    id: "team",
+    label: "Users & roles",
+    description: "Team members, role permissions, and user invites",
+    icon: UsersIcon,
+    aliases: ["members", "roles"],
+  },
+  {
+    id: "backup",
+    label: "Connected accounts & backup",
+    description: "Automated backups, bank feeds, and export files",
+    icon: DownloadIcon,
+    aliases: [],
+  },
+  {
+    id: "developer",
+    label: "Developer & data",
+    description: "Company identifiers, API tokens, and danger zone",
+    icon: SlidersIcon,
+    aliases: ["danger", "ai"],
+  },
 ];
 
+export function resolveSectionId(rawId: string | undefined): SettingsSectionDef {
+  const fallback = settingsSections[0] as SettingsSectionDef;
+  if (!rawId) return fallback;
+  const exact = settingsSections.find((s) => s.id === rawId);
+  if (exact) return exact;
+  const alias = settingsSections.find((s) => s.aliases?.includes(rawId));
+  return alias ?? fallback;
+}
+
 export function SettingsTree({ active }: { active: string }) {
+  const current = resolveSectionId(active);
+
   return (
     <nav
-      aria-label="Settings"
-      className="flex w-full shrink-0 flex-col gap-3 rounded-lg border bg-card p-3 lg:w-64"
+      aria-label="Settings navigation"
+      className="flex w-full shrink-0 flex-col gap-1 rounded-lg border bg-card p-2 md:sticky md:top-4 md:w-[220px]"
     >
-      <Input aria-label="Search settings" placeholder="Search settings…" />
-      {settingsSections.map((g) => (
-        <div className="flex flex-col gap-0.5" key={g.label}>
-          <span className="flex items-center gap-1.5 px-2 py-1 font-semibold text-sm">
-            <ChevronDownIcon aria-hidden="true" className="size-3.5" />
-            {g.label}
-          </span>
-          {g.items.map((i) => (
-            <Link
-              aria-current={i.id === active ? "page" : undefined}
-              className="rounded-md py-1 ps-7 pe-2 text-sm hover:bg-accent aria-[current=page]:bg-accent aria-[current=page]:font-medium"
-              href={`/settings/${i.id}`}
-              key={i.id}
-            >
-              {i.label}
-            </Link>
-          ))}
-        </div>
-      ))}
+      <div className="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        Settings
+      </div>
+      {settingsSections.map((item) => {
+        const Icon = item.icon;
+        const isActive = current.id === item.id;
+        return (
+          <Link
+            aria-current={isActive ? "page" : undefined}
+            className={`flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+              isActive
+                ? "bg-accent text-accent-foreground font-semibold"
+                : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+            }`}
+            href={`/settings/${item.id}`}
+            key={item.id}
+          >
+            <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+            <span className="truncate">{item.label}</span>
+          </Link>
+        );
+      })}
     </nav>
   );
 }

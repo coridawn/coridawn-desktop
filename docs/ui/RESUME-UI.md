@@ -13,11 +13,11 @@
 
 ## Next
 
-**STEP 4 (`S4.12` Settings `/settings`)** — Redesign settings per PostHog twin 133 with 220px sticky left index and flat L1 section forms.
+**STEP 4 (`S4.13` Notifications & Imports `/notifications`, `/activity`, `/import/[jobId]`)** — Redesign notifications and import centre per twin 134/136 with grouped activity timeline, progress bars, and plain-English error tables.
 
 ## Last Completed Slice
 
-- `S4.11` — Redesigned banking hub (`/banking`) with account cards on L1 frame, SavedViewTabs (All lines, Open / Unmatched, Matched), DataTable of statement lines with match actions, and single primary CTA "Import statement", passing `ui:lint` and `ui:shots` at 1440x900 and 390x844.
+- `S4.12` — Redesigned settings hub (`/settings`) per PostHog twin 133 with 220px sticky left index, flat L1 forms without Card imports or grey header bands, DateField in financial years, and single primary CTA, passing `ui:lint` and `ui:shots` at 1440x900 and 390x844.
 
 ## Open Items
 

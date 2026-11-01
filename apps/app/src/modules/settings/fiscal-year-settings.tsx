@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Button } from "@indisoftpro/ui/components/ui/button";
+import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
 import {
   Dialog,
   DialogDescription,
@@ -105,33 +106,33 @@ export function FiscalYearSettings({
         </p>
       )}
 
-      <section className="rounded-lg border bg-card">
-        <div className="border-b bg-muted/40 px-4 py-2.5">
-          <h2 className="text-xs font-semibold uppercase tracking-wider">
+      <section className="rounded-lg border bg-card p-4">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-sm font-semibold tracking-tight text-foreground">
             Financial years
           </h2>
         </div>
-        <div className="p-4">
+        <div>
           {years.length ? (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Start date</TableHead>
-                  <TableHead>End date</TableHead>
-                  <TableHead>Status</TableHead>
-                  {canManage && <TableHead className="text-end">Actions</TableHead>}
+                  <TableHead className="text-th">Name</TableHead>
+                  <TableHead className="text-th">Start date</TableHead>
+                  <TableHead className="text-th">End date</TableHead>
+                  <TableHead className="text-th">Status</TableHead>
+                  {canManage && <TableHead className="text-th text-end">Actions</TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {years.map((year) => (
                   <TableRow key={year.id}>
-                    <TableCell className="font-medium">{year.name}</TableCell>
-                    <TableCell className="tabular-nums">
+                    <TableCell className="font-medium text-table">{year.name}</TableCell>
+                    <TableCell className="tabular-nums text-table">
                       {year.startDate}
                     </TableCell>
-                    <TableCell className="tabular-nums">{year.endDate}</TableCell>
-                    <TableCell>{year.isClosed ? "Closed" : "Open"}</TableCell>
+                    <TableCell className="tabular-nums text-table">{year.endDate}</TableCell>
+                    <TableCell className="text-table">{year.isClosed ? "Closed" : "Open"}</TableCell>
                     {canManage && (
                       <TableCell className="text-end">
                         <Button
@@ -158,19 +159,20 @@ export function FiscalYearSettings({
       </section>
 
       {canManage && (
-        <section className="rounded-lg border bg-card">
-          <div className="border-b bg-muted/40 px-4 py-2.5">
-            <h2 className="text-xs font-semibold uppercase tracking-wider">
+        <section className="rounded-lg border bg-card p-4">
+          <div className="mb-3">
+            <h2 className="text-sm font-semibold tracking-tight text-foreground">
               Add financial year
             </h2>
           </div>
-          <div className="grid gap-4 p-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-3">
             <div className="grid gap-1.5">
               <Label htmlFor="fiscal-year-name">Name</Label>
               <Input
                 autoComplete="off"
                 id="fiscal-year-name"
                 maxLength={100}
+                placeholder="FY 2026-27"
                 onChange={(event) =>
                   setForm({ ...form, name: event.target.value })
                 }
@@ -178,24 +180,22 @@ export function FiscalYearSettings({
               />
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="fiscal-year-start">Start date</Label>
-              <Input
-                id="fiscal-year-start"
-                onChange={(event) =>
-                  setForm({ ...form, startDate: event.target.value })
+              <Label>Start date</Label>
+              <DateField
+                label="Start date"
+                onChange={(val: string) =>
+                  setForm((prev) => ({ ...prev, startDate: val }))
                 }
-                type="date"
                 value={form.startDate}
               />
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="fiscal-year-end">End date</Label>
-              <Input
-                id="fiscal-year-end"
-                onChange={(event) =>
-                  setForm({ ...form, endDate: event.target.value })
+              <Label>End date</Label>
+              <DateField
+                label="End date"
+                onChange={(val: string) =>
+                  setForm((prev) => ({ ...prev, endDate: val }))
                 }
-                type="date"
                 value={form.endDate}
               />
             </div>
@@ -213,6 +213,7 @@ export function FiscalYearSettings({
                 }
                 onClick={createYear}
                 size="sm"
+                variant="outline"
               >
                 {pending ? "Creating…" : "Create financial year"}
               </Button>

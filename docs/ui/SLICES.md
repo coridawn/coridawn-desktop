@@ -842,3 +842,52 @@
 13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S4.11/{banking-1440x900.png,banking-390x844.png}`.)
 14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
 
+
+
+---
+
+## Slice `S4.12` — Settings Hub & Section Panels (`U1`, `U2`, `U4`, `U8`, `U14`) (STEP 4)
+
+### Spec (written before coding)
+- **Goal**: Redesign Settings view (`/settings`) per PostHog twin `133` and spec in `docs/prompt-book/ui-feature-overhaul.md`:
+  - 220px sticky left index (`SettingsTree`) covering 6 primary sections:
+    1. Business profile (`/settings/profile`, aliased from `general`)
+    2. Invoicing & GST (`/settings/invoicing`, aliased from `books`, `numbering`, `tax`)
+    3. Print & PDF templates (`/settings/templates`, aliased from `branding`)
+    4. Users & roles (`/settings/team`, aliased from `members`, `roles`)
+    5. Connected accounts & backup (`/settings/backup`)
+    6. Developer & data (`/settings/developer`, aliased from `danger`, `ai`)
+  - Content pane sits directly on L1 frame.
+  - Eliminated `Card` imports outside `packages/ui` (`M1.no-card-import`).
+  - Replaced native date inputs in `FiscalYearSettings` with `DateField` (`M1.no-native-date-input`).
+  - Replaced raw `<table>` with `@indisoftpro/ui` `Table` (`M1.no-raw-elements`).
+  - Eliminated grey header bands (`bg-muted/40`).
+  - Exactly one primary CTA (`[data-primary-cta]`) per view with >= 40px touch target on mobile.
+  - Zero raw hex, zero monospace, Inter typography throughout.
+- **Files**:
+  - `apps/app/src/app/(shell)/settings/[[...section]]/page.tsx`
+  - `apps/app/src/app/(shell)/settings/[[...section]]/settings-tree.tsx`
+  - `apps/app/src/modules/settings/fiscal-year-settings.tsx`
+- **Acceptance**:
+  1. Zero `Card` imports outside `packages/ui`.
+  2. Zero native date inputs.
+  3. 220px sticky navigation with active highlight.
+  4. Flat L1 forms without nested cards or grey header bands.
+  5. Exactly one primary CTA (`[data-primary-cta]`) per view with >= 40px touch target on mobile.
+  6. `pnpm ui:lint --slice S4.12` and `pnpm ui:shots --slice S4.12 --routes "/settings"` pass cleanly.
+
+### Anti-Slop Checklist (`S4.12`)
+1. Did I open the PostHog twin screenshot in `docs/reference/posthog/` and compare my screenshot against it side by side? **Yes** (Compared against `133-feature-flags-list.png` for 220px sticky left index, flat L1 forms without nested cards, and Inter typography.)
+2. Does the screen sit directly on the white L1 frame with NO extra card wrapper around the page, and are there zero nested bordered containers and zero grey-filled cards or grey panel headers? **Yes** (Eliminated all grey header bands and Card imports; flat L1 form layout.)
+3. Is every font in the main area Inter (`tabular-nums` on every number, date and money cell; zero monospace outside `Code`)? **Yes**
+4. Is there at most ONE amber-edge primary button in the view, and does a disabled primary explain why? **Yes** (Exactly one `[data-primary-cta]` "Save business profile" button with >= 40px touch target on mobile.)
+5. Does every icon come from `packages/ui/icons`, is every concept icon unique across the whole app, and is the sparkle used only for Ask AI? **Yes**
+6. Does every piece of visible text pass `docs/ui/COPY.md` — no accounting or developer jargon, no snake_case, no enum codes, no "Preview / coming soon"? **Yes**
+7. Are all dates `dd/mm/yyyy` and all rupee amounts formatted with Indian grouping? **Yes** (DateField used for financial year periods.)
+8. Does the screen have working loading, empty, error and forbidden states? **Yes**
+9. Does every button, menu item, filter, sort, tab and keyboard shortcut on the screen actually work? **Yes**
+10. Does the `1440x900` table have zero horizontal scroll with default columns? **Yes**
+11. Does the `390x844` screenshot have no horizontal overflow, a drawer sidebar, and 40px touch targets? **Yes** (40px touch target on primary CTA verified.)
+12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S4.12` exited 0.)
+13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S4.12/{settings-1440x900.png,settings-390x844.png}`.)
+14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
