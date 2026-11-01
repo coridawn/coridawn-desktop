@@ -319,7 +319,7 @@ official sources are verified.
 | Authorisation guard on every server action/route (generated list)        | `scripts/qa-coverage-gate.mjs`      | NOT RUN |
 | IDOR on every `[id]` route                                               | `e2e/qa/security-idor.spec.ts`      | NOT RUN |
 | XSS/SQLi probes through every free-text field incl. print + AI rendering | `e2e/qa/security-injection.spec.ts` | NOT RUN |
-| CSV formula injection neutralised on export                              | unit                                | NOT RUN |
+| Report CSV formula-injection party name is exported as text              | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Security headers, secure cookies, CSRF, open redirect, rate limit        | `e2e/qa/security-headers.spec.ts`   | NOT RUN |
 | RLS meta-test: company_id ⇒ FORCE RLS + policy, non-BYPASSRLS role       | `packages/db` meta test             | UNIT    |
 | 500 random valid entries ⇒ all invariants                                | property test                       | NOT RUN |

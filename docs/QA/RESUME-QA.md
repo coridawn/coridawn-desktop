@@ -164,6 +164,13 @@ does not verify authorized job execution, replay-safety, or dead-letter/retry UI
 open until an isolated job fixture can exercise those paths without sending external reminders.
 See `evidence/phase-3-10/jobs-unauthorized-test.txt`.
 
+**PHASE 4.1 PARTIAL — Security hardening.** Report CSV text cells and dynamic grid captions now
+use the existing CSV formula sanitizer; exact numeric cell values bypass text sanitization to
+preserve signed financial amounts. A browser regression test verifies a formula-leading customer
+name is exported as text in Sales register and cash-book CSV. This does not complete the security
+phase's broader IDOR, injection, headers, CSRF, rate-limit, or RLS checks. Evidence:
+[`report-csv-formula-injection.txt`](./evidence/phase-4-1/report-csv-formula-injection.txt).
+
 ### Open S0/S1
 
 - BUG-003 S1 — shell AI panel is a static placeholder.

@@ -1,0 +1,19 @@
+Report CSV formula injection regression
+
+Command (from `apps/app`):
+`D:\.shim\node.exe node_modules\@playwright\test\cli.js test --grep "register cap"`
+
+Result: 1 passed (1.5m).
+
+The signed-in browser test used a customer name beginning with `=` and verified
+the name was exported as text with a leading apostrophe in the Sales register CSV.
+The same party value was also checked in the cash-book CSV. Numeric cells continue
+to use their exact decimal values rather than formatted display strings.
+
+Additional gates:
+- App production build: passed.
+- App TypeScript no-emit check: passed.
+- ESLint on `src/modules/reports/report-view.tsx` and `e2e/qa/reports.spec.ts`: passed.
+- `git diff --check`: passed.
+
+The browser run emitted the existing Better Auth cookie-cache schema warning.

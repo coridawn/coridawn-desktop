@@ -26,7 +26,7 @@ test("reports preserve posted values, exports, prints, and register cap", async 
   });
 
   try {
-    const partyName = `QA report customer ${randomUUID()}`;
+    const partyName = `=QA report customer ${randomUUID()}`;
     const invoiceNumber = `RPT-${randomUUID().slice(0, 8)}`;
     const scope = {
       companyId: company.companyId,
@@ -196,7 +196,7 @@ test("reports preserve posted values, exports, prints, and register cap", async 
       .find((line) => line.includes(invoiceNumber));
     if (!csvInvoiceRow) throw new Error("The invoice row was missing from CSV.");
     const csvCells = csvInvoiceRow.split(",");
-    expect(csvCells[2]).toBe(partyName);
+    expect(csvCells[2]).toBe(`'${partyName}`);
     expect(csvCells[3]).toBe(invoiceNumber);
     expect(csvCells[5]).toBe("250.00");
 
@@ -497,7 +497,7 @@ test("reports preserve posted values, exports, prints, and register cap", async 
       throw new Error("The receipt row was missing from cash-and-bank CSV.");
     }
     const receiptCsvCells = receiptCsvRow.split(",");
-    expect(receiptCsvCells[3]).toBe(partyName);
+    expect(receiptCsvCells[3]).toBe(`'${partyName}`);
     expect(receiptCsvCells[4]).toBe("50.00");
 
     await page.goto(
