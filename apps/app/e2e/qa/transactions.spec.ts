@@ -746,3 +746,130 @@ test("saved credit-sale draft edits and posts in place without a second voucher"
     await resetCompany(company.companyId);
   }
 });
+
+test("cancelling a posted sale reverses its lines and links the reversal", async ({
+  page,
+}) => {
+  assertQaDatabase();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const session = await signInAs(page.context(), { role: "owner" });
+  const company = await createCompany(page.context().request, {
+    legalName: `QA Voucher Reversal ${randomUUID()}`,
+  });
+
+  try {
+    const partyName = `QA reversal customer ${randomUUID()}`;
+    const invoiceNumber = `REV-${randomUUID().slice(0, 8)}`;
+    const scope = {
+      companyId: company.companyId,
+      userId: session.userId,
+      period: { key: "custom" as const, from: "2026-04-01", to: "2027-03-31" },
+    };
+    const service = createTransactionService();
+    const party = await service.createParty(scope, {
+      name: partyName,
+      partyType: "debtor",
+    });
+
+    await page.goto(`${appBaseUrl()}/vouchers/new?flow=sale`);
+    await page.getByLabel("Who did you sell to?").click();
+    await page.getByRole("option", { name: partyName }).click();
+    await page.getByLabel("Date").fill("2026-04-10");
+    await page.getByLabel("Invoice no.").fill(invoiceNumber);
+    const saleLine = page.getByRole("table").getByRole("row").nth(1);
+    await saleLine.getByRole("textbox").nth(0).fill("Reversal test service");
+    await saleLine.getByRole("textbox").nth(1).fill("1");
+    await saleLine.getByRole("textbox").nth(2).fill("250");
+    await page.getByRole("button", { name: "Post entry" }).click();
+    await expect(page).toHaveURL(/\/vouchers\/[0-9a-f-]+$/);
+    const originalId = page.url().split("/").at(-1);
+    if (!originalId) throw new Error("The posted sale has no voucher id.");
+
+    const original = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{
+          status: string;
+          voucher_number: string;
+          total_amount: string;
+        }>(sql`
+          SELECT status, voucher_number, total_amount::text
+          FROM voucher
+          WHERE company_id = ${company.companyId}::uuid
+            AND id = ${originalId}::uuid
+        `),
+    );
+    expect(original[0]).toMatchObject({
+      status: "posted",
+      total_amount: "250.00",
+    });
+
+    await page.getByRole("button", { name: "Cancel this entry" }).click();
+    await expect(
+      page.getByRole("heading", {
+        name: `Cancel voucher ${original[0]!.voucher_number}?`,
+      }),
+    ).toBeVisible();
+    await page
+      .getByPlaceholder("Why is this entry being cancelled?")
+      .fill("QA reversal verification");
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeSixEvidenceDirectory(),
+        "sale-cancellation-confirmation.png",
+      ),
+      fullPage: true,
+    });
+    await page.getByRole("button", { name: "Confirm cancellation" }).click();
+    await expect(page.getByText("reversed", { exact: true })).toBeVisible();
+
+    const vouchers = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{
+          id: string;
+          status: string;
+          voucher_type: string;
+          voucher_number: string;
+          reference_id: string | null;
+          debit_total: string;
+          credit_total: string;
+        }>(sql`
+          SELECT v.id, v.status, v.voucher_type, v.voucher_number, v.reference_id,
+                 (SELECT COALESCE(SUM(vl.debit), 0)::text
+                  FROM voucher_line vl
+                  WHERE vl.company_id = v.company_id AND vl.voucher_id = v.id) AS debit_total,
+                 (SELECT COALESCE(SUM(vl.credit), 0)::text
+                  FROM voucher_line vl
+                  WHERE vl.company_id = v.company_id AND vl.voucher_id = v.id) AS credit_total
+          FROM voucher v
+          WHERE v.company_id = ${company.companyId}::uuid
+            AND (v.id = ${originalId}::uuid OR v.reference_id = ${originalId}::uuid)
+          ORDER BY CASE WHEN v.id = ${originalId}::uuid THEN 0 ELSE 1 END
+        `),
+    );
+    expect(vouchers).toHaveLength(2);
+    expect(vouchers[0]).toMatchObject({
+      id: originalId,
+      status: "reversed",
+      voucher_type: "sales",
+      voucher_number: original[0]!.voucher_number,
+      debit_total: "250.00",
+      credit_total: "250.00",
+    });
+    expect(vouchers[1]).toMatchObject({
+      status: "posted",
+      voucher_type: "journal",
+      reference_id: originalId,
+      debit_total: "250.00",
+      credit_total: "250.00",
+    });
+    await expect(service.listOpenBills(scope, party.id)).resolves.toEqual([]);
+  } finally {
+    await resetCompany(company.companyId);
+  }
+});
