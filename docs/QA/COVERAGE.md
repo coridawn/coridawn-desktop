@@ -170,7 +170,8 @@ default or store GST rates until the required official sources are verified.
 | Saved credit-sale draft edit and post in place without a duplicate voucher           | `e2e/qa/transactions.spec.ts`   | BROWSER |
 | Posted sale cancellation: reverse lines, retain original number, link reversal      | `e2e/qa/transactions.spec.ts`   | BROWSER |
 | Posted sale amendment: reverse original and post linked replacement in place        | `e2e/qa/transactions.spec.ts`   | BROWSER |
-| Print view; period-locked rejection                                                  | `e2e/qa/tx-lifecycle.spec.ts`   | NOT RUN |
+| Posted voucher print action and print stylesheet hide screen controls                | `e2e/qa/transactions.spec.ts`   | BROWSER |
+| Period-locked voucher edit and post rejection                                       | `e2e/qa/masters.spec.ts`        | BROWSER |
 | Permission matrix by role                                                            | `e2e/qa/role-matrix.spec.ts`    | NOT RUN |
 | Concurrent posting from 2 contexts = gapless                                         | `e2e/qa/tx-concurrency.spec.ts` | UNIT    |
 | Unsaved-changes guard; keyboard-only Add sale; paste 100 Excel lines                 | `e2e/qa/tx-grid.spec.ts`        | NOT RUN |

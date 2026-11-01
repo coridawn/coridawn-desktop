@@ -88,9 +88,11 @@ number, posts an equal reversing journal linked to the original, and removes it 
 Amending a posted sale now uses the atomic reverse-and-replace action; browser and database
 assertions verify the original number/status, linked reversal and replacement, and open bill.
 Sale and purchase return flows also verify balanced customer/supplier and income/expense
-reversals with no unverified tax rate selected. The transaction browser suite passes 9/9.
-Evidence is in `evidence/phase-3-6/`. Continue with the remaining transaction flows; unit-only
-or unexecuted tests are not browser evidence.
+reversals with no unverified tax rate selected. The transaction browser suite passes 9/9. A
+separate posted-voucher print check passes 1/1: Print invokes the browser print hook, while print
+media hides the Print and Amend controls and keeps voucher content visible. Period-lock rejection
+is covered by the masters browser test. Evidence is in `evidence/phase-3-6/`. Continue with the
+remaining transaction flows; unit-only or unexecuted tests are not browser evidence.
 
 **PHASE 3.7 IN PROGRESS — Reports.** A signed-in browser test posts a QA sale, verifies its
 invoice and amount in the Sales register, downloads and checks the CSV values against the posted
@@ -129,7 +131,7 @@ BLK-001 still blocks live IRP calls; keep both explicitly unresolved.
   browser evidence, account-merge proof, plus financial-year settings and close/reopen coverage.
 - `docs/QA/evidence/phase-3-6/` — sale/purchase open-bill, unbalanced-adjustment, same-account
   transfer, advance, on-account, saved-draft, cancellation, amendment, and return screenshots
-  plus the browser test result.
+  plus voucher print-view screenshot and browser test results.
 - `docs/QA/evidence/phase-3-7/` — sales register, receivables, cash-bank, trial-balance, and
   ledger drill-down and empty-period browser screenshots plus value-checked CSV and period-test
   results.
@@ -399,6 +401,9 @@ BLK-001 still blocks live IRP calls; keep both explicitly unresolved.
   original numbering, reversal linkage, replacement voucher, and open bills; app production
   build/typecheck, targeted ESLint, kernel ESLint, and diff check pass. Results are saved in
   `evidence/phase-3-6/`. The remaining transaction flows are still in progress.
+- The posted voucher print action and print-media test passes 1/1; screen-only Print and Amend
+  controls are hidden while voucher content remains visible. Evidence is in
+  `evidence/phase-3-6/voucher-print-view.png`.
 - Phase 3.7 report browser test passes 1/1 after a QA sale and partial receipt; the invoice and
   exact amount match the register and downloaded CSV, trial-balance and day-book debits equal
   credits, balance-sheet assets match liabilities plus capital, P&L income matches, receivables

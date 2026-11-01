@@ -1,0 +1,9 @@
+Command (from `apps/app`):
+`D:\.shim\node.exe node_modules\@playwright\test\cli.js test --grep "posted voucher print action invokes print and hides controls in print media"`
+
+Result:
+1 passed (34.0s)
+
+The test posted a QA sale, verified that the voucher's Print button calls `window.print`, then
+emulated print media and confirmed the Print and Amend controls are hidden while the voucher
+heading remains visible. Screenshot: `voucher-print-view.png`.

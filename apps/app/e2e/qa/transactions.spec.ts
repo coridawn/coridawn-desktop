@@ -1224,3 +1224,65 @@ test("sale and purchase returns post balanced party and value reversals", async 
     await resetCompany(company.companyId);
   }
 });
+
+test("posted voucher print action invokes print and hides controls in print media", async ({
+  page,
+}) => {
+  assertQaDatabase();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const session = await signInAs(page.context(), { role: "owner" });
+  const company = await createCompany(page.context().request, {
+    legalName: `QA Voucher Print ${randomUUID()}`,
+  });
+
+  try {
+    const partyName = `QA print customer ${randomUUID()}`;
+    const scope = {
+      companyId: company.companyId,
+      userId: session.userId,
+      period: { key: "custom" as const, from: "2026-04-01", to: "2027-03-31" },
+    };
+    await createTransactionService().createParty(scope, {
+      name: partyName,
+      partyType: "debtor",
+    });
+
+    await page.goto(`${appBaseUrl()}/vouchers/new?flow=sale`);
+    await page.getByLabel("Who did you sell to?").click();
+    await page.getByRole("option", { name: partyName }).click();
+    await page.getByLabel("Date").fill("2026-04-10");
+    await page.getByLabel("Invoice no.").fill(`PRINT-${randomUUID().slice(0, 8)}`);
+    const saleLine = page.getByRole("table").getByRole("row").nth(1);
+    await saleLine.getByRole("textbox").nth(0).fill("Print fixture service");
+    await saleLine.getByRole("textbox").nth(1).fill("1");
+    await saleLine.getByRole("textbox").nth(2).fill("125");
+    await page.getByRole("button", { name: "Post entry" }).click();
+    await expect(page).toHaveURL(/\/vouchers\/[0-9a-f-]+$/);
+
+    await page.evaluate(() => {
+      window.print = () => {
+        document.documentElement.dataset.qaPrintRequested = "true";
+      };
+    });
+    await page.getByRole("button", { name: "Print", exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-qa-print-requested",
+      "true",
+    );
+    await page.emulateMedia({ media: "print" });
+    await expect(
+      page.getByRole("button", { name: "Print", exact: true }),
+    ).toBeHidden();
+    await expect(page.getByRole("button", { name: "Amend" })).toBeHidden();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeSixEvidenceDirectory(),
+        "voucher-print-view.png",
+      ),
+      fullPage: true,
+    });
+  } finally {
+    await resetCompany(company.companyId);
+  }
+});
