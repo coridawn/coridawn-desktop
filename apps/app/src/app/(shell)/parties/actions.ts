@@ -120,6 +120,25 @@ export async function savePartyAction(
   );
 }
 
+export async function createPartyAction(
+  side: PartySide,
+  input: PartyInput,
+): Promise<GateResult<{ count: number }>> {
+  const gate = await writeGate();
+  return attempt(gate, "create that party", async (scope) => {
+    const partyName = (input.name ?? "").replace(/"/g, '""');
+    const csvContent = `name,side,phone,email,gstin\n"${partyName}","${side}","${(input.phone ?? "").replace(/"/g, '""')}","${(input.email ?? "").replace(/"/g, '""')}","${(input.gstin ?? "").replace(/"/g, '""')}"`;
+    const res = await service.importParties(scope, {
+      name: "new-party.csv",
+      data: csvContent,
+    });
+    if (res.problems.length > 0 && res.problems[0]) {
+      throw new Error(res.problems[0].message);
+    }
+    return { count: res.inserted };
+  });
+}
+
 export async function checkGstinAction(gstin: string): Promise<GateResult<GstinCheck>> {
   const gate = await readGate();
   return attempt(gate, "check that GSTIN", async () => validateGstin(gstin));

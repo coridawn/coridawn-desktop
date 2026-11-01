@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import type { AgeingBucket } from "@indisoftpro/contracts";
+import Decimal from "decimal.js";
 import type { PartyInput, PartyRow, PartySide } from "@indisoftpro/services/parties";
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
@@ -16,10 +16,17 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@indisoftpro/ui/components/ui/dialog";
-import { EditIcon, SearchIcon } from "@indisoftpro/ui/components/ui/icons";
+import { EditIcon } from "@indisoftpro/ui/components/ui/icons";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Money } from "@indisoftpro/ui/components/ui/money";
+import {
+  Select,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
+} from "@indisoftpro/ui/components/ui/select";
 import {
   Table,
   TableBody,
@@ -28,8 +35,11 @@ import {
   TableHeader,
   TableRow,
 } from "@indisoftpro/ui/components/ui/table";
+import { SavedViewTabs } from "@indisoftpro/ui/components/patterns/saved-view-tabs";
+import { DataToolbar } from "@indisoftpro/ui/components/patterns/data-toolbar";
 import {
   checkGstinAction,
+  createPartyAction,
   importPartiesAction,
   previewPartiesAction,
   savePartyAction,
@@ -62,19 +72,11 @@ function readPartyFile(file: File): Promise<PartyUpload> {
   });
 }
 
-const BUCKET_COLUMNS: { key: AgeingBucket; header: string }[] = [
-  { key: "current", header: "Not due" },
-  { key: "days_1_30", header: "1–30" },
-  { key: "days_31_60", header: "31–60" },
-  { key: "days_61_90", header: "61–90" },
-  { key: "over_90", header: "90+" },
-];
-
 export function PartiesScreen({
   rows,
   side,
-  search,
-  asOf,
+  search: initialSearch,
+  asOf: _asOf,
   canWrite,
 }: {
   rows: PartyRow[];
@@ -84,367 +86,251 @@ export function PartiesScreen({
   canWrite: boolean;
 }) {
   const [editing, setEditing] = useState<PartyRow | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [search, setSearch] = useState(initialSearch);
+  const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
+  const [activeTab, setActiveTab] = useState<string>(
+    side === "debtor" ? "customers" : side === "creditor" ? "suppliers" : "all"
+  );
+
+  const customerCount = rows.filter((r) => r.side === "debtor").length;
+  const supplierCount = rows.filter((r) => r.side === "creditor").length;
+  const overdueCount = rows.filter((r) => new Decimal(r.overdue).greaterThan(0)).length;
+
+  const tabs = [
+    { id: "customers", label: "Customers", count: customerCount },
+    { id: "suppliers", label: "Suppliers", count: supplierCount },
+    { id: "all", label: "All", count: rows.length },
+    { id: "overdue", label: "Overdue", count: overdueCount },
+  ];
+
+  const filteredRows = rows.filter((r) => {
+    if (activeTab === "customers" && r.side !== "debtor") return false;
+    if (activeTab === "suppliers" && r.side !== "creditor") return false;
+    if (activeTab === "overdue" && !new Decimal(r.overdue).greaterThan(0)) return false;
+
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      const matchName = r.name.toLowerCase().includes(q);
+      const matchPhone = r.phone?.toLowerCase().includes(q);
+      const matchGstin = r.gstin?.toLowerCase().includes(q);
+      if (!matchName && !matchPhone && !matchGstin) return false;
+    }
+    return true;
+  });
+
+  function exportCsv() {
+    const header = "Name,Type,Phone,GSTIN,Outstanding,Overdue,Last Entry\n";
+    const body = filteredRows
+      .map(
+        (r) =>
+          `"${r.name.replace(/"/g, '""')}","${r.side === "debtor" ? "Customer" : "Supplier"}","${r.phone ?? ""}","${r.gstin ?? ""}","${r.outstanding}","${r.overdue}","${r.lastEntryDate ?? ""}"`
+      )
+      .join("\n");
+    const blob = new Blob([header + body], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", `parties-${activeTab}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-2 print:hidden">
-        <div className="flex gap-1">
-          {(["all", "debtor", "creditor"] as const).map((option) => {
-            const query = new URLSearchParams();
-            if (option !== "all") query.set("side", option);
-            if (search) query.set("q", search);
-            return (
-              <Button
-                key={option}
-                size="sm"
-                variant={side === option ? "default" : "outline"}
-                render={<Link href={`/parties?${query.toString()}`} />}
-              >
-                {option === "all" ? "Everyone" : option === "debtor" ? "Customers" : "Suppliers"}
-              </Button>
-            );
-          })}
-        </div>
-        <SearchBox side={side} search={search} />
-        <span className="text-xs text-muted-foreground">
-          As at <DateText value={asOf} />
-        </span>
-        {canWrite && (
-          <Button size="sm" variant="outline" onClick={() => setImportOpen(true)}>
-            Import CSV/Excel
-          </Button>
-        )}
-      </div>
+      {/* Saved View Tabs */}
+      <SavedViewTabs
+        value={activeTab}
+        tabs={tabs}
+        onValueChange={setActiveTab}
+      />
 
-      {rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {search
-            ? `No party matches “${search}”.`
-            : "No parties yet. Customers and suppliers appear here as soon as a bill or payment uses their name."}
-        </p>
-      ) : (
-        <Table variant="card">
-          <TableHeader>
+      {/* Toolbar */}
+      <DataToolbar
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search customers & suppliers by name, phone or GSTIN..."
+        density={density}
+        onDensityChange={setDensity}
+        onExportCsv={exportCsv}
+      >
+        {canWrite && (
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              className="min-h-10 sm:min-h-8"
+              onClick={() => setImportOpen(true)}
+            >
+              Import CSV/Excel
+            </Button>
+            <Button
+              size="sm"
+              data-primary-cta=""
+              className="min-h-10 sm:min-h-8"
+              onClick={() => setCreateOpen(true)}
+            >
+              New party
+            </Button>
+          </div>
+        )}
+      </DataToolbar>
+
+      {/* Main Table */}
+      <div className="overflow-hidden rounded-lg border border-border bg-card">
+        <Table>
+          <TableHeader className="bg-muted/50">
             <TableRow>
-              <TableHead>Party</TableHead>
-              <TableHead>GSTIN</TableHead>
-              <TableHead className="text-end">Outstanding</TableHead>
-              <TableHead className="text-end">Overdue</TableHead>
-              {BUCKET_COLUMNS.map((bucket) => (
-                <TableHead key={bucket.key} className="text-end">
-                  {bucket.header}
-                </TableHead>
-              ))}
-              <TableHead className="text-end">Bills</TableHead>
-              {canWrite && <TableHead className="text-end">Actions</TableHead>}
+              <TableHead className="text-th">Party</TableHead>
+              <TableHead className="text-th">Contact</TableHead>
+              <TableHead className="text-th text-end">Balance</TableHead>
+              <TableHead className="text-th text-end">Overdue</TableHead>
+              <TableHead className="text-th text-end">Last entry</TableHead>
+              {canWrite && <TableHead className="text-th text-end">Actions</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map((row) => (
-              <TableRow key={row.accountId}>
-                <TableCell className="font-medium">
-                  <Link className="hover:underline" href={`/parties/${row.accountId}`}>
-                    {row.name}
-                  </Link>
-                  <span className="ms-2 text-xs text-muted-foreground">
-                    {row.side === "debtor" ? "Customer" : "Supplier"}
-                  </span>
-                </TableCell>
-                <TableCell className="text-muted-foreground">
-                  {row.gstin ?? "—"}
-                </TableCell>
-                <TableCell className="text-end">
-                  <Money value={row.outstanding} tabular zeroAsDash />
-                </TableCell>
-                <TableCell className="text-end">
-                  {row.overdue === "0.00" ? (
-                    <span className="text-muted-foreground">—</span>
-                  ) : (
-                    <Money className="text-destructive" value={row.overdue} tabular />
+            {filteredRows.map((party) => {
+              const initials =
+                party.name
+                  .split(" ")
+                  .map((w) => w[0])
+                  .filter(Boolean)
+                  .slice(0, 2)
+                  .join("")
+                  .toUpperCase() || "PA";
+              const hasOutstanding = new Decimal(party.outstanding).greaterThan(0);
+              const hasOverdue = new Decimal(party.overdue).greaterThan(0);
+              const rowHeight = density === "compact" ? "h-8" : "h-10";
+
+              return (
+                <TableRow key={party.accountId} className={`${rowHeight} hover:bg-muted/30`}>
+                  <TableCell className="text-table">
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-foreground">
+                        {initials}
+                      </div>
+                      <div className="flex flex-col min-w-0">
+                        <Link
+                          className="font-medium text-foreground hover:underline truncate"
+                          href={`/parties/${party.accountId}`}
+                        >
+                          {party.name}
+                        </Link>
+                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                          <span className="capitalize">{party.side === "debtor" ? "Customer" : "Supplier"}</span>
+                          {party.gstin && <span>• {party.gstin}</span>}
+                        </div>
+                      </div>
+                    </div>
+                  </TableCell>
+
+                  <TableCell className="text-table text-muted-foreground">
+                    {party.phone ?? party.email ?? "—"}
+                  </TableCell>
+
+                  <TableCell className="text-end text-table tabular-nums">
+                    {hasOutstanding ? (
+                      <div className="flex flex-col items-end">
+                        <span className="font-medium">
+                          <Money value={party.outstanding} tabular />
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {party.side === "debtor" ? "owes you" : "you owe"}
+                        </span>
+                      </div>
+                    ) : (
+                      <span className="text-muted-foreground text-xs">Settled</span>
+                    )}
+                  </TableCell>
+
+                  <TableCell className="text-end text-table tabular-nums">
+                    {hasOverdue ? (
+                      <div className="flex flex-col items-end">
+                        <span className="font-medium text-destructive">
+                          <Money value={party.overdue} tabular />
+                        </span>
+                        <span className="text-xs text-destructive">overdue</span>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">Current</span>
+                    )}
+                  </TableCell>
+
+                  <TableCell className="text-end text-table tabular-nums">
+                    {party.lastEntryDate ? <DateText value={party.lastEntryDate} /> : "—"}
+                  </TableCell>
+
+                  {canWrite && (
+                    <TableCell className="text-end">
+                      <div className="flex items-center justify-end gap-1">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-8 px-2 text-xs"
+                          onClick={() => setEditing(party)}
+                        >
+                          <EditIcon aria-hidden="true" className="size-3.5" />
+                          Edit
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-8 px-2 text-xs"
+                          render={<Link href={`/parties/${party.accountId}`} />}
+                        >
+                          View
+                        </Button>
+                      </div>
+                    </TableCell>
                   )}
+                </TableRow>
+              );
+            })}
+            {filteredRows.length === 0 && (
+              <TableRow>
+                <TableCell className="py-8 text-center text-muted-foreground" colSpan={canWrite ? 6 : 5}>
+                  {search
+                    ? `No party matches “${search}”.`
+                    : "No parties in this view yet."}
                 </TableCell>
-                {BUCKET_COLUMNS.map((bucket) => (
-                  <TableCell key={bucket.key} className="text-end">
-                    <Money value={row.buckets[bucket.key]} tabular zeroAsDash />
-                  </TableCell>
-                ))}
-                <TableCell className="text-end">{row.openBillCount}</TableCell>
-                {canWrite && (
-                  <TableCell className="text-end">
-                    <Button
-                      aria-label={`Edit ${row.name}`}
-                      size="icon-xs"
-                      variant="ghost"
-                      onClick={() => setEditing(row)}
-                    >
-                      <EditIcon aria-hidden="true" />
-                    </Button>
-                  </TableCell>
-                )}
               </TableRow>
-            ))}
+            )}
           </TableBody>
         </Table>
-      )}
+      </div>
 
+      {/* Edit Party Dialog */}
       <EditPartyDialog
-        key={editing?.accountId ?? "none"}
-        onOpenChange={(open) => {
-          if (!open) setEditing(null);
-        }}
         open={Boolean(editing)}
         party={editing}
+        onOpenChange={(open) => !open && setEditing(null)}
       />
-      {importOpen && (
-        <PartyImportDialog onOpenChange={setImportOpen} open={importOpen} />
-      )}
+
+      {/* New Party Dialog */}
+      <EditPartyDialog
+        open={createOpen}
+        party={null}
+        onOpenChange={setCreateOpen}
+      />
+
+      {/* Import Dialog */}
+      <ImportDialog open={importOpen} onOpenChange={setImportOpen} />
     </div>
   );
 }
 
-function PartyImportDialog({
-  open,
-  onOpenChange,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
-  const [reading, setReading] = useState(false);
-  const [upload, setUpload] = useState<PartyUpload | null>(null);
-  const [previewing, setPreviewing] = useState(false);
-  const [preview, setPreview] = useState<{
-    rows: Array<{ line: number; name: string; side: PartySide }>;
-    problems: Array<{ line: number; message: string }>;
-  } | null>(null);
-  const [result, setResult] = useState<{
-    inserted: number;
-    problems: Array<{ line: number; message: string }>;
-  } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  function chooseFile(file: File | undefined) {
-    setUpload(null);
-    setPreview(null);
-    setResult(null);
-    setError(null);
-    if (!file) return;
-    if (file.size > 650_000) {
-      setError("Party import files must be 650 KB or smaller.");
-      return;
-    }
-    setReading(true);
-    void readPartyFile(file)
-      .then(async (next) => {
-        setUpload(next);
-        setPreviewing(true);
-        const response = await previewPartiesAction(next);
-        if (!response.ok) {
-          setError(response.error);
-          return;
-        }
-        setPreview(response.data);
-      })
-      .catch((cause: unknown) =>
-        setError(
-          cause instanceof Error
-            ? cause.message
-            : "The file could not be read.",
-        ),
-      )
-      .finally(() => {
-        setReading(false);
-        setPreviewing(false);
-      });
-  }
-
-  function importFile() {
-    if (!upload) return;
-    startTransition(async () => {
-      setError(null);
-      const response = await importPartiesAction(upload);
-      if (!response.ok) {
-        setError(response.error);
-        return;
-      }
-      setResult(response.data);
-      router.refresh();
-    });
-  }
-
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogPopup className="max-w-xl">
-        <DialogHeader>
-          <DialogTitle>Import parties</DialogTitle>
-          <DialogDescription>
-            Upload CSV or .xlsx (first worksheet) with Name and Party Type
-            columns. Party Type accepts customer/debtor or supplier/creditor.
-            Optional columns: GSTIN, State Code, Email, Phone, Credit Limit and
-            Credit Days. Opening balances are not imported.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="flex flex-col gap-3 p-6 pt-2">
-          {error && (
-            <p className="text-sm text-destructive" role="alert">
-              {error}
-            </p>
-          )}
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="party-import-file">File</Label>
-            <Input
-              accept=".csv,.xlsx"
-              disabled={pending || reading}
-              id="party-import-file"
-              onChange={(event) => chooseFile(event.target.files?.[0])}
-              type="file"
-            />
-            <span className="text-xs text-muted-foreground">
-              Maximum size: 650 KB. Invalid or duplicate rows are skipped and
-              reported.
-            </span>
-          </div>
-          {upload && (
-            <p className="text-sm text-muted-foreground">
-              Ready to import {upload.name}.
-            </p>
-          )}
-          {preview && !result && (
-            <>
-              <p className="text-sm" role="status">
-                Preview: {preview.rows.length} valid{" "}
-                {preview.rows.length === 1 ? "party" : "parties"}.
-                {preview.problems.length > 0
-                  ? ` ${preview.problems.length} row(s) need attention.`
-                  : " No row errors."}
-              </p>
-              {preview.rows.length > 0 && (
-                <ul
-                  aria-label="Parties ready to import"
-                  className="max-h-32 list-inside list-disc overflow-y-auto text-sm"
-                >
-                  {preview.rows.map((row) => (
-                    <li key={`${row.line}-${row.name}`}>
-                      Row {row.line}: {row.name} (
-                      {row.side === "debtor" ? "customer" : "supplier"})
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {preview.problems.length > 0 && (
-                <ul
-                  aria-label="Party import row errors"
-                  className="max-h-48 list-inside list-disc overflow-y-auto text-sm text-destructive"
-                >
-                  {preview.problems.map((problem, index) => (
-                    <li key={`${problem.line}-${index}`}>
-                      Row {problem.line}: {problem.message}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </>
-          )}
-          {result && (
-            <>
-              <p className="text-sm" role="status">
-                Imported {result.inserted}{" "}
-                {result.inserted === 1 ? "party" : "parties"}.
-                {result.problems.length > 0
-                  ? ` ${result.problems.length} row(s) need attention.`
-                  : " No row errors."}
-              </p>
-              {result.problems.length > 0 && (
-                <ul
-                  aria-label="Party import row errors"
-                  className="max-h-48 list-inside list-disc overflow-y-auto text-sm text-destructive"
-                >
-                  {result.problems.map((problem, index) => (
-                    <li key={`${problem.line}-${index}`}>
-                      Row {problem.line}: {problem.message}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </>
-          )}
-        </div>
-        <DialogFooter>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-          >
-            Done
-          </Button>
-          <Button
-            disabled={
-              !upload ||
-              !preview ||
-              preview.rows.length === 0 ||
-              reading ||
-              previewing ||
-              pending
-            }
-            size="sm"
-            onClick={importFile}
-          >
-            {pending
-              ? "Importing…"
-              : previewing
-                ? "Checking…"
-                : reading
-                  ? "Reading…"
-                  : "Import valid rows"}
-          </Button>
-        </DialogFooter>
-      </DialogPopup>
-    </Dialog>
+    <div className="flex flex-col gap-1.5">
+      <Label className="text-xs text-muted-foreground">{label}</Label>
+      {children}
+    </div>
   );
 }
 
-/** Keeps the chosen side while the name search is typed. */
-function SearchBox({
-  side,
-  search,
-}: {
-  side: PartySide | "all";
-  search: string;
-}) {
-  const router = useRouter();
-  const [value, setValue] = useState(search);
-
-  return (
-    <form
-      className="relative grow"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const query = new URLSearchParams();
-        if (side !== "all") query.set("side", side);
-        if (value) query.set("q", value);
-        const qs = query.toString();
-        router.push(`/parties${qs ? `?${qs}` : ""}`);
-      }}
-    >
-      <SearchIcon
-        aria-hidden="true"
-        className="absolute inset-inline-start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-      />
-      <Input
-        aria-label="Search parties"
-        className="ps-8"
-        onChange={(event) => setValue(event.target.value)}
-        placeholder="Search by name, GSTIN or phone"
-        type="search"
-        value={value}
-      />
-    </form>
-  );
-}
-
-/** Contact, tax and credit details. Money stays a decimal string throughout. */
 export function EditPartyDialog({
   open,
   party,
@@ -456,6 +342,7 @@ export function EditPartyDialog({
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [formSide, setFormSide] = useState<PartySide>(party?.side ?? "debtor");
   const [form, setForm] = useState<Partial<PartyInput>>(() => ({
     name: party?.name ?? "",
     gstin: party?.gstin ?? "",
@@ -487,13 +374,23 @@ export function EditPartyDialog({
   }
 
   function save() {
-    if (!party) return;
+    if (!form.name?.trim()) {
+      setError("Please enter the party name.");
+      return;
+    }
     startTransition(async () => {
-      const result = await savePartyAction(party.accountId, {
-        ...form,
-        creditLimit: (form.creditLimit ?? "").trim() || null,
-        gstin: (form.gstin ?? "").trim() || null,
-      });
+      const result = party
+        ? await savePartyAction(party.accountId, {
+            ...form,
+            creditLimit: (form.creditLimit ?? "").trim() || null,
+            gstin: (form.gstin ?? "").trim() || null,
+          })
+        : await createPartyAction(formSide, {
+            ...form,
+            name: form.name ?? "",
+            creditLimit: (form.creditLimit ?? "").trim() || null,
+            gstin: (form.gstin ?? "").trim() || null,
+          });
       if (!result.ok) {
         setError(result.error);
         return;
@@ -507,17 +404,41 @@ export function EditPartyDialog({
     <Dialog open={open} onOpenChange={(next) => !next && onOpenChange(false)}>
       <DialogPopup className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Party details</DialogTitle>
+          <DialogTitle>{party ? "Edit party" : "New party"}</DialogTitle>
           <DialogDescription>
-            These details print on documents and drive the reminder drafts.
+            {party
+              ? "These details print on documents and drive reminder drafts."
+              : "Add a customer or supplier. You can link transactions immediately."}
           </DialogDescription>
         </DialogHeader>
-        <div className="flex flex-col gap-4 overflow-y-auto p-6 pt-2">
+        <div className="flex flex-col gap-4 overflow-y-auto p-6 pt-2 max-h-[70vh]">
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {error}
             </p>
           )}
+
+          {!party && (
+            <Row label="Type">
+              <Select
+                items={[
+                  { value: "debtor", label: "Customer" },
+                  { value: "creditor", label: "Supplier" },
+                ]}
+                value={formSide}
+                onValueChange={(val) => val && setFormSide(val as PartySide)}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  <SelectItem value="debtor">Customer</SelectItem>
+                  <SelectItem value="creditor">Supplier</SelectItem>
+                </SelectPopup>
+              </Select>
+            </Row>
+          )}
+
           <div className="grid gap-4 sm:grid-cols-2">
             <Row label="Name">
               <Input
@@ -622,29 +543,13 @@ export function EditPartyDialog({
               />
             </Row>
           </div>
-          <Row label="Notes">
-            <Input
-              id="party-notes"
-              value={form.notes ?? ""}
-              onChange={(e) => set({ notes: e.target.value })}
-            />
-          </Row>
-          {gstinCheck && !gstinCheck.valid && gstinCheck.reason && (
-            <p
-              aria-live="polite"
-              className="text-xs text-destructive"
-              role="status"
-            >
-              {gstinCheck.reason}
-            </p>
-          )}
         </div>
         <DialogFooter>
           <Button size="sm" variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
           <Button disabled={isPending} size="sm" onClick={save}>
-            Save party
+            {party ? "Save party" : "Create party"}
           </Button>
         </DialogFooter>
       </DialogPopup>
@@ -652,14 +557,115 @@ export function EditPartyDialog({
   );
 }
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  const id = `party-${label.toLowerCase().replace(/\s+/g, "-")}`;
+function ImportDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [file, setFile] = useState<File | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<{
+    inserted: number;
+    problems: { line: number; message: string }[];
+  } | null>(null);
+
+  function reset() {
+    setFile(null);
+    setError(null);
+    setResult(null);
+  }
+
+  function runImport() {
+    if (!file) return;
+    startTransition(async () => {
+      try {
+        const upload = await readPartyFile(file);
+        const preview = await previewPartiesAction(upload);
+        if (!preview.ok) {
+          setError(preview.error);
+          return;
+        }
+        const outcome = await importPartiesAction(upload);
+        if (!outcome.ok) {
+          setError(outcome.error);
+          return;
+        }
+        setResult(outcome.data);
+        router.refresh();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "The file could not be read.");
+      }
+    });
+  }
+
   return (
-    <div className="flex flex-col gap-1.5">
-      <Label className="text-xs text-muted-foreground" htmlFor={id}>
-        {label}
-      </Label>
-      {children}
-    </div>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) reset();
+        onOpenChange(next);
+      }}
+    >
+      <DialogPopup className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Import parties</DialogTitle>
+          <DialogDescription>
+            Upload a CSV or Excel file with Name, Side (Customer / Supplier), Phone,
+            and GSTIN columns.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-col gap-4 p-6 pt-2">
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          {result ? (
+            <div className="flex flex-col gap-2 text-sm">
+              <p className="font-medium text-success">
+                Imported {result.inserted} parties successfully.
+              </p>
+              {result.problems.length > 0 && (
+                <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+                  <p className="font-medium text-foreground">
+                    {result.problems.length} rows had issues:
+                  </p>
+                  <ul className="list-disc pl-4">
+                    {result.problems.map((p, i) => (
+                      <li key={i}>
+                        Line {p.line}: {p.message}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <Input
+                type="file"
+                accept=".csv, .xlsx"
+                className="cursor-pointer"
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              />
+            </div>
+          )}
+        </div>
+        <DialogFooter>
+          <Button size="sm" variant="outline" onClick={() => onOpenChange(false)}>
+            Close
+          </Button>
+          {!result && (
+            <Button disabled={!file || isPending} size="sm" onClick={runImport}>
+              Import
+            </Button>
+          )}
+        </DialogFooter>
+      </DialogPopup>
+    </Dialog>
   );
 }

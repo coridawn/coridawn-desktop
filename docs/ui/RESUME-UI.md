@@ -13,11 +13,11 @@
 
 ## Next
 
-**STEP 4 (`S4.8` Parties / customers & suppliers `/parties`)** — Redesign customers & suppliers catalogue using `DataTable`, `SavedViewTabs`, and `DataToolbar`.
+**STEP 4 (`S4.9` Reports hub & report drilldowns `/reports`)** — Redesign reports catalogue and report views using clean grouped catalogue with live chart thumbnails per twin 127.
 
 ## Last Completed Slice
 
-- `S4.7` — Redesigned stock valuation and godown view (`/stock`) with 4-metric `StatStrip`, quiet reconciliation status, `SavedViewTabs`, low stock reorder table, and DateField in movement dialogs, passing `ui:lint` and `ui:shots` at 1440x900 and 390x844.
+- `S4.8` — Redesigned parties catalogue (`/parties`) using `SavedViewTabs` (Customers, Suppliers, All, Overdue), `DataToolbar`, and `DataTable` with avatar initials, direction words ("owes you" / "you owe"), and "New party" primary CTA, passing `ui:lint` and `ui:shots` at 1440x900 and 390x844.
 
 ## Open Items
 

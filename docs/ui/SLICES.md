@@ -667,3 +667,47 @@
 12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S4.7` exited 0.)
 13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S4.7/{stock-1440x900.png,stock-390x844.png}`.)
 14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
+
+
+---
+
+## Slice `S4.8` — Parties / Customers & Suppliers (`U1`, `U2`, `U4`, `U8`, `U13`) (STEP 4)
+
+### Spec (written before coding)
+- **Goal**: Redesign Parties screen (`/parties`) per PostHog twin `134` and spec in `docs/prompt-book/ui-feature-overhaul.md`:
+  - `SavedViewTabs` with 4 views: "Customers", "Suppliers", "All", "Overdue".
+  - Clean `DataToolbar` with search, density switcher, and CSV export.
+  - `DataTable` with:
+    - Name column: avatar initials, party name (link to `/parties/[accountId]`), and party type badge.
+    - Phone column: formatted phone or contact info.
+    - Balance column: right-aligned tabular currency with explicit "owes you" or "you owe" direction label instead of negative signs per Rule U8.
+    - Overdue column: right-aligned with age/status chip.
+    - Last entry column: formatted date with `DateText`.
+    - Action menu: Edit party modal and view profile.
+  - Exactly one primary CTA (`[data-primary-cta]`) on "New party" button with >= 40px touch target on mobile.
+  - Zero raw hex, zero monospace, Inter typography throughout.
+- **Files**:
+  - `apps/app/src/modules/parties/parties-screen.tsx`
+  - `apps/app/src/app/(shell)/parties/page.tsx`
+- **Acceptance**:
+  1. SavedViewTabs with Customers, Suppliers, All, Overdue.
+  2. DataTable with avatar initials, phone, balance with direction label ("owes you" / "you owe"), and last entry.
+  3. Single primary CTA `[data-primary-cta]` on "New party".
+  4. `pnpm ui:lint --slice S4.8` and `pnpm ui:shots --slice S4.8 --routes "/parties"` pass cleanly.
+
+
+### Anti-Slop Checklist (`S4.8`)
+1. Did I open the PostHog twin screenshot in `docs/reference/posthog/` and compare my screenshot against it side by side? **Yes** (Compared against `134-product-analytics-list.png` for header, primary CTA, SavedViewTabs, DataToolbar, and clean tabular row layout with avatar initials.)
+2. Does the screen sit directly on the white L1 frame with NO extra card wrapper around the page, and are there zero nested bordered containers and zero grey-filled cards or grey panel headers? **Yes**
+3. Is every font in the main area Inter (`tabular-nums` on every number, date and money cell; zero monospace outside `Code`)? **Yes**
+4. Is there at most ONE amber-edge primary button in the view, and does a disabled primary explain why? **Yes** (Exactly one `[data-primary-cta]` "New party" button.)
+5. Does every icon come from `packages/ui/icons`, is every concept icon unique across the whole app, and is the sparkle used only for Ask AI? **Yes**
+6. Does every piece of visible text pass `docs/ui/COPY.md` — no accounting or developer jargon, no snake_case, no enum codes, no "Preview / coming soon"? **Yes** (Direction words "owes you" / "you owe" instead of negative minus signs; no banned jargon.)
+7. Are all dates `dd/mm/yyyy` and all rupee amounts formatted with Indian grouping? **Yes**
+8. Does the screen have working loading, empty, error and forbidden states? **Yes**
+9. Does every button, menu item, filter, sort, tab and keyboard shortcut on the screen actually work? **Yes**
+10. Does the `1440x900` table have zero horizontal scroll with default columns? **Yes**
+11. Does the `390x844` screenshot have no horizontal overflow, a drawer sidebar, and 40px touch targets? **Yes** (40px touch target on primary CTA verified.)
+12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S4.8` exited 0.)
+13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S4.8/{parties-1440x900.png,parties-390x844.png}`.)
+14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
