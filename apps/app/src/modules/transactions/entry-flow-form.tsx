@@ -659,7 +659,7 @@ export function EntryFlowForm({
                 <TableHead className="w-28 text-right">Discount</TableHead>
                 <TableHead className="w-44">Tax</TableHead>
                 <TableHead className="w-28 text-right">Amount</TableHead>
-                <TableHead className="w-40">Ledger</TableHead>
+                <TableHead className="w-40">Account</TableHead>
                 <TableHead className="w-10" />
               </TableRow>
             </TableHeader>
@@ -785,7 +785,7 @@ export function EntryFlowForm({
                       }))}
                     >
                       <SelectTrigger className="h-8 text-xs w-full">
-                        <SelectValue placeholder="Ledger" />
+                        <SelectValue placeholder="Account" />
                       </SelectTrigger>
                       <SelectPopup>
                         {valueLedgers.map((a) => (
@@ -861,7 +861,7 @@ export function EntryFlowForm({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Ledger</TableHead>
+                <TableHead>Account</TableHead>
                 <TableHead className="w-40 text-right">Debit</TableHead>
                 <TableHead className="w-40 text-right">Credit</TableHead>
                 <TableHead className="w-10" />
@@ -886,7 +886,7 @@ export function EntryFlowForm({
                       }))}
                     >
                       <SelectTrigger className="h-8 text-xs w-full">
-                        <SelectValue placeholder="Ledger" />
+                        <SelectValue placeholder="Account" />
                       </SelectTrigger>
                       <SelectPopup>
                         {accounts.map((a) => (
@@ -1113,7 +1113,7 @@ function BooksEffect({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Ledger</TableHead>
+              <TableHead>Account</TableHead>
               <TableHead className="w-40 text-right">Debit</TableHead>
               <TableHead className="w-40 text-right">Credit</TableHead>
             </TableRow>
@@ -1208,7 +1208,7 @@ function CreatePartyDialog({
             New {partyType === "debtor" ? "customer" : "supplier"}
           </DialogTitle>
           <DialogDescription>
-            Saved into your ledgers and selected for this entry.
+            Saved into your accounts and selected for this entry.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-3 p-4">

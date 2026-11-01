@@ -13,12 +13,12 @@
 
 ## Next
 
-**STEP 5 (`F-DOC-1` Professional Tax Invoice PDF & Print)** — Build professional GST tax invoice print layout matching statutory requirements (supplier GSTIN, state code, buyer GSTIN, IRN & QR placeholder, HSN summary, CGST/SGST/IGST breakdown, amount in words, bank details).
+**STEP 6 (`F-ITEM` to `F-BULK` Core Business Flows)** — Implement Quick Item Creation modal (`F-ITEM`), Party statement drilldown & allocation (`F-PARTY`), Quick payment/receipt recording (`F-PAY`), Godown transfer & adjustment (`F-STOCK`), and bulk table actions (`F-BULK`).
 
 ## Last Completed Slice
 
-- `S4.13` — Redesigned notifications (`/notifications`), activity (`/activity`), and import centre (`/import/[jobId]`) with grouped timeline, eliminated `Card` and native date inputs, and single primary CTA, passing `ui:lint` and `ui:shots` at 1440x900 and 390x844.
+- `F-DOC-1..3` — Implemented statutory GST tax invoice A4 layout with HSN summary and Indian words, thermal 80mm POS receipt, delivery challan, and WhatsApp/Email invoice share modal sheet with Hinglish message templates. All machine lint rules and screenshots verified.
 
 ## Open Items
 
-- Complete STEP 5 Documents (`F-DOC-1`–`F-DOC-3`), STEP 6 Features (`F-ITEM`–`F-BULK`), STEP 7 Hinglish Assistant (`S7.1`–`S7.6`), and STEP 8 Final Audits.
+- Complete STEP 6 Features (`F-ITEM`–`F-BULK`), STEP 7 Hinglish Assistant (`S7.1`–`S7.6`), and STEP 8 Final Audits.

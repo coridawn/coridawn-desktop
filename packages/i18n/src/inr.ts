@@ -87,3 +87,91 @@ export function formatINRCompact(
   }
   return formatINR(d, { symbol, decimals });
 }
+
+
+const ONES = [
+  "",
+  "One",
+  "Two",
+  "Three",
+  "Four",
+  "Five",
+  "Six",
+  "Seven",
+  "Eight",
+  "Nine",
+  "Ten",
+  "Eleven",
+  "Twelve",
+  "Thirteen",
+  "Fourteen",
+  "Fifteen",
+  "Sixteen",
+  "Seventeen",
+  "Eighteen",
+  "Nineteen",
+];
+
+const TENS = [
+  "",
+  "",
+  "Twenty",
+  "Thirty",
+  "Forty",
+  "Fifty",
+  "Sixty",
+  "Seventy",
+  "Eighty",
+  "Ninety",
+];
+
+function twoDigitsToWords(n: number): string {
+  if (n === 0) return "";
+  if (n < 20) return ONES[n] ?? "";
+  const unit = n % 10;
+  return `${TENS[Math.floor(n / 10)]}${unit ? ` ${ONES[unit]}` : ""}`;
+}
+
+function threeDigitsToWords(n: number): string {
+  if (n === 0) return "";
+  const hundred = Math.floor(n / 100);
+  const rest = n % 100;
+  if (hundred > 0 && rest > 0)
+    return `${ONES[hundred]} Hundred ${twoDigitsToWords(rest)}`;
+  if (hundred > 0) return `${ONES[hundred]} Hundred`;
+  return twoDigitsToWords(rest);
+}
+
+/** Converts an amount to Indian currency words, e.g. "Rupees Fifteen Thousand Only". */
+export function amountToWordsINR(value: MoneyInput): string {
+  const d = toDecimal(value).abs();
+  const intPart = d.trunc().toNumber();
+  const fracPart = d.minus(d.trunc()).mul(100).round().toNumber();
+
+  if (d.isZero()) return "Rupees Zero Only";
+
+  let num = intPart;
+  const parts: string[] = [];
+
+  const crore = Math.floor(num / 10000000);
+  num %= 10000000;
+  if (crore > 0) parts.push(`${twoDigitsToWords(crore)} Crore`);
+
+  const lakh = Math.floor(num / 100000);
+  num %= 100000;
+  if (lakh > 0) parts.push(`${twoDigitsToWords(lakh)} Lakh`);
+
+  const thousand = Math.floor(num / 1000);
+  num %= 1000;
+  if (thousand > 0) parts.push(`${twoDigitsToWords(thousand)} Thousand`);
+
+  if (num > 0) parts.push(threeDigitsToWords(num));
+
+  const rupeesStr = parts.filter(Boolean).join(" ");
+  const paiseStr = fracPart > 0 ? `${twoDigitsToWords(fracPart)} Paise` : "";
+
+  if (rupeesStr && paiseStr) return `Rupees ${rupeesStr} and ${paiseStr} Only`;
+  if (rupeesStr) return `Rupees ${rupeesStr} Only`;
+  if (paiseStr) return `${paiseStr} Only`;
+  return "Rupees Zero Only";
+}

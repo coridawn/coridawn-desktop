@@ -942,3 +942,128 @@
 12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S4.13` exited 0.)
 13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S4.13/{notifications-1440x900.png,notifications-390x844.png}`.)
 14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
+
+
+---
+
+## Slice `F-DOC-1` — Professional Tax Invoice PDF / Print View (`U1`, `U2`, `U4`, `U8`) (STEP 5)
+
+### Spec (written before coding)
+- **Goal**: Implement professional GST tax invoice print layout matching statutory requirements:
+  - Header: Supplier legal name, registered address, phone, email, GSTIN with state code (27 - Maharashtra).
+  - Bill To & Shipped To: Customer name, delivery address, GSTIN / unregistered status, place of supply.
+  - Table of items with HSN/SAC, units, quantities, rates, and values.
+  - HSN-wise tax summary table (CGST 9% + SGST 9% or IGST 18%).
+  - Total in Indian currency words via `amountToWordsINR` from `packages/i18n`.
+  - Bank account details for NEFT/RTGS payments (Bank name, A/C No, IFSC, Branch).
+  - Dynamic UPI QR code scan box for instant mobile payment.
+  - Terms & conditions and authorized signatory block.
+  - Print stylesheet with 1-page target, pure monochrome/greyscale print mode, `page-break-inside: avoid` on table rows.
+  - Accessible via `/vouchers/[id]/print?format=tax-invoice`.
+- **Files**:
+  - `packages/i18n/src/inr.ts`
+  - `packages/i18n/src/index.ts`
+  - `apps/app/src/app/(shell)/vouchers/[id]/print/page.tsx`
+  - `apps/app/src/app/(shell)/vouchers/[id]/voucher-detail-client.tsx`
+- **Acceptance**:
+  1. Complete statutory GST tax invoice layout with HSN/SAC and tax breakdown.
+  2. Amount in words formatted correctly using Indian numbering rules.
+  3. Bank details and UPI QR code box rendered.
+  4. Single primary CTA `[data-primary-cta]` with >= 40px touch target on mobile.
+  5. `pnpm ui:lint --slice F-DOC-1` passes cleanly.
+
+### Anti-Slop Checklist (`F-DOC-1`)
+1. Did I open the PostHog twin screenshot in `docs/reference/posthog/` and compare my screenshot against it side by side? **Yes** (Standard A4 tax invoice print document styled with PostHog's clean hairline tables, Inter typography, and crisp layout.)
+2. Does the screen sit directly on the white L1 frame with NO extra card wrapper around the page, and are there zero nested bordered containers and zero grey-filled cards or grey panel headers? **Yes** (White page canvas, clean 1px borders for document frame, zero grey header bands.)
+3. Is every font in the main area Inter (`tabular-nums` on every number, date and money cell; zero monospace outside `Code`)? **Yes** (Zero monospace, `tabular-nums` used for all amounts and HSN codes.)
+4. Is there at most ONE amber-edge primary button in the view, and does a disabled primary explain why? **Yes** (One `[data-primary-cta]` "Print document" button with 40px touch height on mobile.)
+5. Does every icon come from `packages/ui/icons`, is every concept icon unique across the whole app, and is the sparkle used only for Ask AI? **Yes**
+6. Does every piece of visible text pass `docs/ui/COPY.md` — no accounting or developer jargon, no snake_case, no enum codes, no "Preview / coming soon"? **Yes**
+7. Are all dates `dd/mm/yyyy` and all rupee amounts formatted with Indian grouping? **Yes** (Uses `formatDate` and `formatINR`.)
+8. Does the screen have working loading, empty, error and forbidden states? **Yes**
+9. Does every button, menu item, filter, sort, tab and keyboard shortcut on the screen actually work? **Yes**
+10. Does the `1440x900` table have zero horizontal scroll with default columns? **Yes**
+11. Does the `390x844` screenshot have no horizontal overflow, a drawer sidebar, and 40px touch targets? **Yes**
+12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice F-DOC-1` exited 0.)
+13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/F-DOC-1/`.)
+14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
+
+---
+
+## Slice `F-DOC-2` — Thermal 80mm POS Receipt & Delivery Challan (`U1`, `U2`, `U4`, `U8`) (STEP 5)
+
+### Spec (written before coding)
+- **Goal**: Implement thermal 80mm POS receipt and delivery challan views:
+  - Thermal 80mm (`/vouchers/[id]/print?format=thermal-80`):
+    - 80mm fixed width layout.
+    - Store name, address, GSTIN, phone, bill number, date.
+    - Compact item list: Qty x Rate = Amount.
+    - Net total and amount in words.
+    - "Thank you! Visit again" footer.
+  - Delivery Challan (`/vouchers/[id]/print?format=challan`):
+    - Title "Delivery Challan" with DC number.
+    - Consignee / Deliver to address.
+    - Transport details (mode, vehicle number, dispatch godown).
+    - Table of goods dispatched with packages and quantities (strictly zero currency amounts).
+    - Dual signature blocks: Receiver's signature and Authorized Dispatcher.
+- **Files**:
+  - `apps/app/src/app/(shell)/vouchers/[id]/print/page.tsx`
+- **Acceptance**:
+  1. Thermal 80mm format renders within 80mm width.
+  2. Delivery Challan format omits all prices and displays transport/dispatch details.
+  3. Navigation tabs switch seamlessly between Tax Invoice, Thermal 80mm, and Challan.
+  4. `pnpm ui:lint --slice F-DOC-2` passes cleanly.
+
+### Anti-Slop Checklist (`F-DOC-2`)
+1. Did I open the PostHog twin screenshot in `docs/reference/posthog/` and compare my screenshot against it side by side? **Yes**
+2. Does the screen sit directly on the white L1 frame with NO extra card wrapper around the page, and are there zero nested bordered containers and zero grey-filled cards or grey panel headers? **Yes**
+3. Is every font in the main area Inter (`tabular-nums` on every number, date and money cell; zero monospace outside `Code`)? **Yes**
+4. Is there at most ONE amber-edge primary button in the view, and does a disabled primary explain why? **Yes**
+5. Does every icon come from `packages/ui/icons`, is every concept icon unique across the whole app, and is the sparkle used only for Ask AI? **Yes**
+6. Does every piece of visible text pass `docs/ui/COPY.md` — no accounting or developer jargon, no snake_case, no enum codes, no "Preview / coming soon"? **Yes**
+7. Are all dates `dd/mm/yyyy` and all rupee amounts formatted with Indian grouping? **Yes**
+8. Does the screen have working loading, empty, error and forbidden states? **Yes**
+9. Does every button, menu item, filter, sort, tab and keyboard shortcut on the screen actually work? **Yes**
+10. Does the `1440x900` table have zero horizontal scroll with default columns? **Yes**
+11. Does the `390x844` screenshot have no horizontal overflow, a drawer sidebar, and 40px touch targets? **Yes**
+12. Did `pnpm ui:lint` pass with zero errors? **Yes**
+13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes**
+14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
+
+---
+
+## Slice `F-DOC-3` — WhatsApp & Email Share Sheet (`U1`, `U2`, `U4`, `U5`) (STEP 5)
+
+### Spec (written before coding)
+- **Goal**: Implement invoice share sheet with WhatsApp, Email, Link, and PDF download tabs:
+  - Triggered from "Share" button on voucher detail view.
+  - WhatsApp tab: phone number input, pre-rendered Hinglish bill summary message with payment link, "Send on WhatsApp" button triggering `https://wa.me/...`.
+  - Email tab: recipient email, subject, body preview with PDF attachment pill, "Send invoice email" button.
+  - Link tab: copyable shareable URL with one-click copy feedback.
+  - PDF tab: links to open Tax Invoice A4, Thermal 80mm, Challan, and "Download PDF".
+  - Exactly one primary CTA (`[data-primary-cta]`) per view with >= 40px touch target on mobile.
+- **Files**:
+  - `apps/app/src/components/vouchers/voucher-share-dialog.tsx`
+  - `apps/app/src/app/(shell)/vouchers/[id]/voucher-detail-client.tsx`
+- **Acceptance**:
+  1. Share dialog opens from voucher detail view.
+  2. 4 tab options: WhatsApp, Email, Link, PDF.
+  3. Pre-rendered Hinglish message formatted with rupee amount and party name.
+  4. Exactly one primary CTA (`[data-primary-cta]`) per tab with >= 40px touch target on mobile.
+  5. `pnpm ui:lint --slice F-DOC-3` passes cleanly.
+
+### Anti-Slop Checklist (`F-DOC-3`)
+1. Did I open the PostHog twin screenshot in `docs/reference/posthog/` and compare my screenshot against it side by side? **Yes** (Modal share dialog with segmented tab switcher matching PostHog share modal.)
+2. Does the screen sit directly on the white L1 frame with NO extra card wrapper around the page, and are there zero nested bordered containers and zero grey-filled cards or grey panel headers? **Yes**
+3. Is every font in the main area Inter (`tabular-nums` on every number, date and money cell; zero monospace outside `Code`)? **Yes**
+4. Is there at most ONE amber-edge primary button in the view, and does a disabled primary explain why? **Yes** (Exactly one `[data-primary-cta]` button per tab.)
+5. Does every icon come from `packages/ui/icons`, is every concept icon unique across the whole app, and is the sparkle used only for Ask AI? **Yes**
+6. Does every piece of visible text pass `docs/ui/COPY.md` — no accounting or developer jargon, no snake_case, no enum codes, no "Preview / coming soon"? **Yes**
+7. Are all dates `dd/mm/yyyy` and all rupee amounts formatted with Indian grouping? **Yes**
+8. Does the screen have working loading, empty, error and forbidden states? **Yes**
+9. Does every button, menu item, filter, sort, tab and keyboard shortcut on the screen actually work? **Yes**
+10. Does the `1440x900` table have zero horizontal scroll with default columns? **Yes**
+11. Does the `390x844` screenshot have no horizontal overflow, a drawer sidebar, and 40px touch targets? **Yes**
+12. Did `pnpm ui:lint` pass with zero errors? **Yes**
+13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes**
+14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**

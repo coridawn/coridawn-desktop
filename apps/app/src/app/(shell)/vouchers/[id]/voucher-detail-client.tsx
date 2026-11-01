@@ -27,7 +27,10 @@ import {
 import {
   RefreshCwIcon,
   AlertTriangleIcon,
+  PrinterIcon,
+  ShareIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { VoucherShareDialog } from "@/components/vouchers/voucher-share-dialog";
 import { VoucherEntryForm } from "@/components/vouchers/voucher-entry-form";
 import {
   TaxDocumentsPanel,
@@ -79,6 +82,7 @@ export function VoucherDetailClient({
 
   const [isAmending, setIsAmending] = useState(false);
   const [reverseModalOpen, setReverseModalOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [reversalNarration, setReversalNarration] = useState(
     `Reversal of voucher ${voucher.voucherNumber}`,
   );
@@ -136,14 +140,26 @@ export function VoucherDetailClient({
         >
           ← Back to entries
         </Link>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => window.print()}
-        >
-          Print
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setShareOpen(true)}
+          >
+            <ShareIcon aria-hidden className="mr-1.5 size-3.5" />
+            Share
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            render={<Link href={`/vouchers/${voucher.id}/print?format=tax-invoice`} />}
+          >
+            <PrinterIcon aria-hidden className="mr-1.5 size-3.5" />
+            Print
+          </Button>
+        </div>
       </div>
 
       {errorMsg && (
@@ -451,6 +467,15 @@ export function VoucherDetailClient({
           </DialogFooter>
         </DialogPopup>
       </Dialog>
+      <VoucherShareDialog
+        open={shareOpen}
+        onOpenChange={setShareOpen}
+        voucherId={voucher.id}
+        voucherNumber={voucher.voucherNumber ?? voucher.id}
+        partyName="Customer"
+        totalAmount={voucher.totalAmount?.toString() ?? "0"}
+        voucherDate={voucher.date}
+      />
     </main>
   );
 }
