@@ -32,8 +32,8 @@ with wizard step and company details preserved. Results and screenshots are in
 [`draft-reload.png`](./evidence/phase-3-2/draft-reload.png). GSTIN validation, all business
 structure options, and custom books dates are also covered; see
 [`gstin-validation.png`](./evidence/phase-3-2/gstin-validation.png). Next, cover file-import
-edge cases and simulated bridge pairing; live Tally remains blocked by the lack of a local
-TallyPrime client.
+size/logo edge cases and simulated bridge pairing; live Tally remains blocked by the lack of
+a local TallyPrime client.
 
 ### Open S0/S1
 
@@ -181,9 +181,16 @@ TallyPrime client.
 - BUG-027 found that manual GSTIN validation errors blocked progression but were hidden by
   Base UI's field-error display. The messages now render as alerts, and the browser regression
   test verifies visible recovery guidance.
+- Synthetic valid Tally XML and CSV uploads both prefill the review step and create scoped
+  import jobs. Proprietary `.900` files are rejected before upload; ZIPs now receive an explicit
+  unsupported-format response; unrelated XML is rejected without creating an import job.
+- BUG-028 fixed the misleading ZIP support copy and added an explicit ZIP rejection. The browser
+  regression checks all three rejection/acceptance paths.
 - Four onboarding browser tests pass; the run, targeted typecheck/lint, and both-app build are
   recorded in [`onboarding-test.txt`](./evidence/phase-3-2/onboarding-test.txt). No QA database
   reset was run.
-- Still not covered: valid XML/CSV UI imports, proprietary archive rejection, oversize and
-  wrong-magic file cases, custom-logo upload/sanitization cases, and simulated bridge pairing.
+- Three file-import browser tests also pass; see
+  [`onboarding-files-test.txt`](./evidence/phase-3-2/onboarding-files-test.txt).
+- Still not covered: oversize upload, custom-logo upload/sanitization edge cases, and simulated
+  bridge pairing.
   A live TallyPrime path remains blocked without the local client.

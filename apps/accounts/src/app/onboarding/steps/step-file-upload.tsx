@@ -116,7 +116,7 @@ export function StepFileUpload({
         <Input
           ref={fileInputRef}
           type="file"
-          accept=".xml,.csv,.txt,.zip"
+          accept=".xml,.csv,.txt"
           onChange={(e) => {
             const f = e.target.files?.[0];
             if (f) handleFile(f);
@@ -138,8 +138,8 @@ export function StepFileUpload({
             : "Drop your file here, or browse"}
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
-          Supports Tally XML (.xml), Indisoftpro CSV template (.csv), and ZIP
-          archives • Up to 50 MB
+          Supports Tally XML (.xml) and Indisoftpro CSV templates (.csv) • Up
+          to 50 MB
         </p>
       </div>
 

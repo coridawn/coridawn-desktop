@@ -1,0 +1,28 @@
+Phase 3.2 — File-import browser paths
+
+Browser command:
+pnpm --filter @indisoftpro/accounts test:e2e -- src/__tests__/e2e/onboarding-files.spec.ts
+
+Browser result: 3 passed (16.2s), Chromium, three workers.
+
+Assertions:
+- A synthetic Tally XML upload returns HTTP 200, prefills the Review step, and creates a
+  `tally_xml` import job containing the parsed profile.
+- An Indisoftpro CSV template upload returns HTTP 200, prefills the Review step and custom
+  dates, and creates a `csv_template` import job containing the parsed profile.
+- A proprietary `COMPANY.900` file is rejected client-side before an upload request.
+- ZIP archives return HTTP 422 with explicit extraction guidance.
+- Unrelated XML returns HTTP 422 and creates no import job.
+
+Additional gates:
+- `pnpm exec node scripts/gate.mjs --only=build` — passed; both accounts and app builds.
+- `pnpm --filter @indisoftpro/accounts typecheck` — passed.
+- ESLint on `apps/accounts/src/app/onboarding/steps/step-file-upload.tsx`,
+  `apps/accounts/src/app/api/onboarding/import/file/route.ts`, and
+  `apps/accounts/src/__tests__/e2e/onboarding-files.spec.ts` — passed.
+- `git diff --check` — passed.
+
+The run logged the expected missing Google OAuth configuration warning. No QA database reset
+was run.
+
+Screenshots: `tally-xml-import.png`, `csv-import.png`, `unsupported-files.png`.

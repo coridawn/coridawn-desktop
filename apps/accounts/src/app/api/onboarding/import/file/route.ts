@@ -49,10 +49,14 @@ export async function POST(req: Request) {
   const arrayBuffer = await file.arrayBuffer();
   const buffer = Buffer.from(arrayBuffer);
 
-  // Check for ZIP archive
   if (isZipArchive(buffer)) {
-    // In R3, ZIP parsing can either delegate or warn; for now note that XML inside zip is supported
-    // but recommend direct XML for instant profile reading.
+    return NextResponse.json(
+      {
+        error:
+          "ZIP archives are not supported. Extract a Tally XML export or Indisoftpro CSV template and upload it directly.",
+      },
+      { status: 422 },
+    );
   }
 
   const adapter = findMatchingAdapter(buffer, filename);
