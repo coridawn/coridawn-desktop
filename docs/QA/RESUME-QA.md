@@ -99,8 +99,10 @@ and result are in `evidence/phase-3-7/`; Trial balance debits equal credits, P&L
 balance-sheet assets equal liabilities and capital, and day-book debits equal credits. The custom
 date range survives a Trial balance to ledger drill-down. Receivables shows the posted invoice
 and exact open amount; after a partial receipt, cash-and-bank shows the receipt movement. Expand
-to remaining report-family checks and period/filter behavior; unit-only coverage is not browser
-evidence.
+to remaining report-family checks and period/filter behavior; a separate period check confirms
+the custom empty state, switching to This month, and persistence of the compare toggle in the URL.
+Quarter/FY selection, other filters, print, row-cap, and parsed export parity still need browser
+coverage.
 
 **PHASE 3.8 IN PROGRESS — GST and statutory documents.** A signed-in browser test confirms a
 fresh company sees seeded GST rates as unverified placeholders, the page warns that nothing is
@@ -129,7 +131,8 @@ BLK-001 still blocks live IRP calls; keep both explicitly unresolved.
   transfer, advance, on-account, saved-draft, cancellation, amendment, and return screenshots
   plus the browser test result.
 - `docs/QA/evidence/phase-3-7/` — sales register, receivables, cash-bank, trial-balance, and
-  ledger drill-down browser screenshots plus value-checked CSV result.
+  ledger drill-down and empty-period browser screenshots plus value-checked CSV and period-test
+  results.
 - `docs/QA/evidence/phase-3-8/` — unverified GST-rate and no-default browser screenshot.
 
 ## Log
@@ -401,7 +404,9 @@ BLK-001 still blocks live IRP calls; keep both explicitly unresolved.
   credits, balance-sheet assets match liabilities plus capital, P&L income matches, receivables
   shows the invoice, cash-bank shows the receipt, and custom-period ledger drill-down works.
   App/e2e typecheck, targeted ESLint, and diff check pass. Evidence is in `evidence/phase-3-7/`;
-  report coverage remains in progress.
+  report coverage remains in progress. A follow-up browser assertion verifies the empty custom
+  period, This month selection, and compare-toggle URL state; quarter/FY selection and other
+  report controls remain unverified.
 - Phase 3.8 rate-placeholder browser test passes 1/1; DB assertions confirm every seeded rate is
   still unverified and a voucher line defaults to No tax. No rate was changed or used. App/e2e
   typecheck, targeted ESLint, and diff check pass. Evidence is in `evidence/phase-3-8/`; statutory

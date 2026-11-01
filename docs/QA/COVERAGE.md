@@ -187,7 +187,8 @@ default or store GST rates until the required official sources are verified.
 | Payables (ageing + bill-wise)                                                      | `e2e/qa/reports-money.spec.ts`      | UNIT    |
 | Sales register shows posted invoice; CSV export preserves invoice and exact amount | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Purchase register; stock summary; GST reports                                      | `e2e/qa/reports-registers.spec.ts`  | UNIT    |
-| Month/quarter/FY/empty periods; compare toggle and filter behavior                  | `e2e/qa/reports-core.spec.ts`       | NOT RUN |
+| This-month/custom-empty periods; compare toggle persists in URL                     | `e2e/qa/reports.spec.ts`            | BROWSER |
+| Quarter/FY selection and report filters                                              | `e2e/qa/reports-core.spec.ts`       | NOT RUN |
 | CSV export values equal on-screen values (parsed)                                  | `e2e/qa/reports-export.spec.ts`     | NOT RUN |
 | Print view; 500-row cap message; empty state                                       | `e2e/qa/reports-core.spec.ts`       | NOT RUN |
 | TB sums to zero; A = L + C + P; P&L profit = BS profit                             | `e2e/qa/reports-crosscheck.spec.ts` | UNIT    |

@@ -208,6 +208,28 @@ test("sales register and CSV export preserve posted invoice values", async ({
     await expect(dayBookTotal.getByRole("cell").nth(6)).toContainText(
       "300.00",
     );
+
+    await page.goto(
+      `${appBaseUrl()}/reports/sales-register?period=custom&from=2026-04-01&to=2026-04-09`,
+    );
+    await expect(
+      page.getByText("No figures for this period", { exact: true }),
+    ).toBeVisible();
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeSevenEvidenceDirectory(),
+        "empty-period.png",
+      ),
+      fullPage: true,
+    });
+
+    await page.getByRole("combobox", { name: "Period" }).click();
+    await page.getByRole("option", { name: "This month" }).click();
+    await expect(page).toHaveURL(/period=this_month&compare=0/);
+    await page
+      .getByRole("switch", { name: "Compare to previous period" })
+      .click();
+    await expect(page).toHaveURL(/period=this_month&compare=1/);
   } finally {
     await resetCompany(company.companyId);
   }
