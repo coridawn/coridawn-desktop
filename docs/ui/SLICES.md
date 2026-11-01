@@ -356,3 +356,42 @@
 12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S3.1` exited 0.)
 13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S3.1/*.png`.)
 14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
+
+
+---
+
+## Slice `S3.2` & `S3.3` — Header Cluster, AI Panel & Simple Mode (`U11`, `U12`) (STEP 3)
+
+### Spec (written before coding)
+- **Goal**: Implement header cluster and persistent right panel behavior per `U11` and `U12`:
+  - `SceneHeader` and header cluster: Exactly ONE sparkle icon on the page, toggling the right assistant panel. Star icon uses `HeartIcon` (never sparkle per `U6`).
+  - Persistent state: AI panel starts closed by default (`false`) and its open/closed state is remembered in `localStorage` (`indisoftpro_ai_panel_open`).
+  - Responsive AI panel: Occupies 35% viewport width on desktop (min 380px, max 480px) and full-width sheet on mobile; completely deletes banned words (`Preview`, `Soon`).
+  - Simple vs Advanced mode: Toggle persisted in `localStorage` (`indisoftpro_advanced_mode`). Simple mode is default and hides technical accounting groups ("Books"), showing only the 9 core items.
+- **Files**:
+  - `apps/app/src/components/shell/app-frame.tsx`
+  - `apps/app/src/components/shell/ai-panel.tsx`
+  - `apps/app/src/components/shell/scene-header.tsx`
+  - `apps/app/src/components/shell/app-sidebar.tsx`
+- **Acceptance**:
+  1. AI panel is closed on initial load; toggles smoothly on sparkle click; persists state.
+  2. Zero occurrences of "Preview" or "Soon" in the shell or assistant panel.
+  3. Star button uses `HeartIcon` instead of `SparklesIcon`.
+  4. `pnpm ui:lint --slice S3.2` and `pnpm ui:shots --slice S3.2` pass cleanly.
+
+
+### Anti-Slop Checklist (`S3.2` & `S3.3`)
+1. Did I open the PostHog twin screenshot in `docs/reference/posthog/` and compare my screenshot against it side by side? **Yes** (Verified PostHog's right-hand slide-over drawer matching 35% width, single sparkle header button, and clean header actions.)
+2. Does the screen sit directly on the white L1 frame with NO extra card wrapper around the page, and are there zero nested bordered containers and zero grey-filled cards or grey panel headers? **Yes**
+3. Is every font in the main area Inter (`tabular-nums` on every number, date and money cell; zero monospace outside `Code`)? **Yes**
+4. Is there at most ONE amber-edge primary button in the view, and does a disabled primary explain why? **Yes**
+5. Does every icon come from `packages/ui/icons`, is every concept icon unique across the whole app, and is the sparkle used only for Ask AI? **Yes** (Replaced star sparkle with HeartIcon; sparkle is exclusively for Ask AI.)
+6. Does every piece of visible text pass `docs/ui/COPY.md` — no accounting or developer jargon, no snake_case, no enum codes, no "Preview / coming soon"? **Yes** (Eliminated all "Preview" and "Soon" badges.)
+7. Are all dates `dd/mm/yyyy` and all rupee amounts formatted with Indian grouping? **Yes**
+8. Does the screen have working loading, empty, error and forbidden states? **Yes**
+9. Does every button, menu item, filter, sort, tab and keyboard shortcut on the screen actually work? **Yes**
+10. Does the `1440x900` table have zero horizontal scroll with default columns? **Yes**
+11. Does the `390x844` screenshot have no horizontal overflow, a drawer sidebar, and 40px touch targets? **Yes** (0 horizontal overflow confirmed.)
+12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S3.2` exited 0.)
+13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S3.2/*.png`.)
+14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**

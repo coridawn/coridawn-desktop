@@ -12,16 +12,44 @@ import { AiPanelContext } from "./ai-panel-context";
 import { AppSidebar } from "./app-sidebar";
 
 export function AppFrame({ children }: { children: React.ReactNode }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      return localStorage.getItem("indisoftpro_ai_panel_open") === "true";
+    } catch {
+      return false;
+    }
+  });
   const [preset, setPreset] = useState<string | null>(null);
-  const ask = useCallback((question: string) => {
-    setPreset(question);
-    setOpen(true);
-  }, []);
-  const ai = useMemo(
-    () => ({ ask, open, preset, setOpen }),
-    [ask, open, preset],
+
+  const handleSetOpen = useCallback(
+    (next: boolean | ((prev: boolean) => boolean)) => {
+      setOpen((prev) => {
+        const val = typeof next === "function" ? next(prev) : next;
+        try {
+          localStorage.setItem("indisoftpro_ai_panel_open", String(val));
+        } catch {
+          // ignore
+        }
+        return val;
+      });
+    },
+    [],
   );
+
+  const ask = useCallback(
+    (question: string) => {
+      setPreset(question);
+      handleSetOpen(true);
+    },
+    [handleSetOpen],
+  );
+
+  const ai = useMemo(
+    () => ({ ask, open, preset, setOpen: handleSetOpen }),
+    [ask, handleSetOpen, open, preset],
+  );
+
   return (
     <TooltipProvider>
       <ToastProvider>

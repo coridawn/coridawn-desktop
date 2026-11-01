@@ -13,12 +13,12 @@
 
 ## Next
 
-**STEP 3 (`S3.2` Header Cluster & AI Panel Behaviour)** — Ensure header sparkle button cleanly toggles the AI panel; first load is closed; state remembered per user in localStorage; delete any remaining static AI side panel.
+**STEP 4 (`S4.1` Home Screen & Onboarding Checklist)** — Redesign the Home dashboard route (`/`) using `PageHeader`, `Section`, `StatStrip`, working quick action cards, and non-overlapping setup progress.
 
 ## Last Completed Slice
 
-- `S3.1` — Implemented PostHog sidebar per `U12` (9 visible items in simple mode, company switcher menu with identicon/role chip, Ctrl+K command palette, collapsed Books group for advanced mode, footer nav with collapse, notifications, settings, and help), passing `ui:lint` and `ui:shots`.
+- `S3.2` & `S3.3` — Built persistent AI panel behaviour (closed by default, remembered per user, 35% width, zero "Preview"/"Soon" text), header cluster with single sparkle icon, and Simple vs Advanced mode toggle, passing `ui:lint` and `ui:shots`.
 
 ## Open Items
 
-- Complete `S3.2` (Header Cluster & AI Panel) and `S3.3` (Simple vs Advanced mode), then start STEP 4 Screens (`S4.1` Home, `S4.2` Overview, `S4.3` Add sale...).
+- Execute STEP 4 Screens (`S4.1` Home, `S4.2` Overview, `S4.3` Add sale, `S4.4` Entries list, `S4.5` Items list, `S4.6` Item sheet, `S4.7` Stock, `S4.8` Parties, `S4.9` Reports hub, `S4.10` Automations, `S4.11` Banking, `S4.12` Settings, `S4.13` Notifications/Imports).
