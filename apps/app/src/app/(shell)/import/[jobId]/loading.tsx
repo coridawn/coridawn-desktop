@@ -1,4 +1,3 @@
-import { Card, CardPanel } from "@indisoftpro/ui/components/ui/card";
 import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
 
 export default function Loading() {
@@ -10,27 +9,21 @@ export default function Loading() {
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, index) => (
-          <Card className="py-0" key={index}>
-            <CardPanel className="flex flex-col gap-2 p-4">
-              <Skeleton className="h-3 w-24" />
-              <Skeleton className="h-7 w-16" />
-            </CardPanel>
-          </Card>
+          <div className="flex flex-col gap-2 rounded-lg border bg-card p-4" key={index}>
+            <Skeleton className="h-3 w-24" />
+            <Skeleton className="h-7 w-16" />
+          </div>
         ))}
       </div>
-      <Card className="py-0">
-        <CardPanel className="flex flex-col gap-2 p-4">
-          <Skeleton className="h-4 w-32" />
-          <Skeleton className="h-2 w-full" />
-        </CardPanel>
-      </Card>
-      <Card className="py-0">
-        <CardPanel className="flex flex-col gap-3 p-4">
-          {Array.from({ length: 6 }).map((_, index) => (
-            <Skeleton className="h-5 w-full" key={index} />
-          ))}
-        </CardPanel>
-      </Card>
+      <div className="flex flex-col gap-2 rounded-lg border bg-card p-4">
+        <Skeleton className="h-4 w-32" />
+        <Skeleton className="h-2 w-full" />
+      </div>
+      <div className="flex flex-col gap-3 rounded-lg border bg-card p-4">
+        {Array.from({ length: 6 }).map((_, index) => (
+          <Skeleton className="h-5 w-full" key={index} />
+        ))}
+      </div>
     </main>
   );
 }

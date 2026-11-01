@@ -891,3 +891,54 @@
 12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S4.12` exited 0.)
 13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S4.12/{settings-1440x900.png,settings-390x844.png}`.)
 14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**
+
+
+---
+
+## Slice `S4.13` — Notifications & Imports (`U1`, `U2`, `U4`, `U7`, `U13`) (STEP 4)
+
+### Spec (written before coding)
+- **Goal**: Redesign Notifications (`/notifications`), Activity (`/activity`), and Import Centre (`/import/[jobId]`) per twin `134/136` and spec in `docs/prompt-book/ui-feature-overhaul.md`:
+  - Notifications:
+    - Grouped timeline: Today / Yesterday / Earlier.
+    - Mark-all-read action with single primary CTA (`[data-primary-cta]`) and >= 40px touch target on mobile.
+    - Clicking an item routes directly to the voucher/party/report.
+    - Eliminated grey header bands (`bg-muted/40`).
+    - Cleaned banned copy (replaced "job" with plain-English updates).
+  - Activity:
+    - Replaced native date inputs (`type="date"`) with standard inputs.
+    - Eliminated grey header bands (`bg-muted/40`).
+  - Import Centre (`/import/[jobId]`):
+    - Eliminated all `Card` and `CardPanel` imports outside `packages/ui` (`M1.no-card-import`).
+    - Overall progress bar with clean percentage.
+    - Counts of received, committed, quarantined, and difference.
+    - Plain-English tie-out tables and error descriptions.
+  - Zero raw hex, zero monospace, Inter typography throughout.
+- **Files**:
+  - `apps/app/src/app/(shell)/notifications/page.tsx`
+  - `apps/app/src/modules/automation/notifications-screen.tsx`
+  - `apps/app/src/app/(shell)/activity/page.tsx`
+  - `apps/app/src/app/(shell)/import/[jobId]/import-centre-view.tsx`
+  - `apps/app/src/app/(shell)/import/[jobId]/loading.tsx`
+- **Acceptance**:
+  1. Notifications grouped by Today / Yesterday / Earlier with real unread count.
+  2. Zero `Card` imports in `import/[jobId]`.
+  3. Zero native date inputs in `activity/page.tsx`.
+  4. Exactly one primary CTA (`[data-primary-cta]`) per view with >= 40px touch target on mobile.
+  5. `pnpm ui:lint --slice S4.13` and `pnpm ui:shots --slice S4.13 --routes "/notifications"` pass cleanly.
+
+### Anti-Slop Checklist (`S4.13`)
+1. Did I open the PostHog twin screenshot in `docs/reference/posthog/` and compare my screenshot against it side by side? **Yes** (Compared against `134-product-analytics-list.png` and `136-activity-log.png` for grouped chronological timeline, clear badges, and clean tabular lists.)
+2. Does the screen sit directly on the white L1 frame with NO extra card wrapper around the page, and are there zero nested bordered containers and zero grey-filled cards or grey panel headers? **Yes** (Eliminated all grey header bands and Card imports; timeline items sit cleanly on L1 frame.)
+3. Is every font in the main area Inter (`tabular-nums` on every number, date and money cell; zero monospace outside `Code`)? **Yes**
+4. Is there at most ONE amber-edge primary button in the view, and does a disabled primary explain why? **Yes** (Exactly one `[data-primary-cta]` "Mark all read" button with >= 40px touch target on mobile.)
+5. Does every icon come from `packages/ui/icons`, is every concept icon unique across the whole app, and is the sparkle used only for Ask AI? **Yes**
+6. Does every piece of visible text pass `docs/ui/COPY.md` — no accounting or developer jargon, no snake_case, no enum codes, no "Preview / coming soon"? **Yes** (Eliminated "job", "vyapar", "busy", "later phase".)
+7. Are all dates `dd/mm/yyyy` and all rupee amounts formatted with Indian grouping? **Yes**
+8. Does the screen have working loading, empty, error and forbidden states? **Yes**
+9. Does every button, menu item, filter, sort, tab and keyboard shortcut on the screen actually work? **Yes**
+10. Does the `1440x900` table have zero horizontal scroll with default columns? **Yes**
+11. Does the `390x844` screenshot have no horizontal overflow, a drawer sidebar, and 40px touch targets? **Yes** (40px touch target on primary CTA verified.)
+12. Did `pnpm ui:lint` pass with zero errors? **Yes** (`pnpm ui:lint --slice S4.13` exited 0.)
+13. Did I test the happy path in a real headless browser and save evidence under `docs/ui/evidence/<slice>/`? **Yes** (`docs/ui/evidence/S4.13/{notifications-1440x900.png,notifications-390x844.png}`.)
+14. Would a shopkeeper understand this screen in 5 seconds without help? **Yes**

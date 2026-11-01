@@ -13,12 +13,12 @@
 
 ## Next
 
-**STEP 4 (`S4.13` Notifications & Imports `/notifications`, `/activity`, `/import/[jobId]`)** — Redesign notifications and import centre per twin 134/136 with grouped activity timeline, progress bars, and plain-English error tables.
+**STEP 5 (`F-DOC-1` Professional Tax Invoice PDF & Print)** — Build professional GST tax invoice print layout matching statutory requirements (supplier GSTIN, state code, buyer GSTIN, IRN & QR placeholder, HSN summary, CGST/SGST/IGST breakdown, amount in words, bank details).
 
 ## Last Completed Slice
 
-- `S4.12` — Redesigned settings hub (`/settings`) per PostHog twin 133 with 220px sticky left index, flat L1 forms without Card imports or grey header bands, DateField in financial years, and single primary CTA, passing `ui:lint` and `ui:shots` at 1440x900 and 390x844.
+- `S4.13` — Redesigned notifications (`/notifications`), activity (`/activity`), and import centre (`/import/[jobId]`) with grouped timeline, eliminated `Card` and native date inputs, and single primary CTA, passing `ui:lint` and `ui:shots` at 1440x900 and 390x844.
 
 ## Open Items
 
-- Complete `S4.6`–`S4.13` (all screens), then proceed to STEP 5 Documents (`F-DOC-1`–`F-DOC-3`), STEP 6 Features (`F-ITEM`–`F-BULK`), STEP 7 Hinglish Assistant (`S7.1`–`S7.6`), and STEP 8 Final Audits.
+- Complete STEP 5 Documents (`F-DOC-1`–`F-DOC-3`), STEP 6 Features (`F-ITEM`–`F-BULK`), STEP 7 Hinglish Assistant (`S7.1`–`S7.6`), and STEP 8 Final Audits.

@@ -24,7 +24,7 @@ export default async function ModulePage({
       />
       <EmptyScene
         action={`New ${item.label.toLowerCase()} entry`}
-        description="This module arrives in a later phase."
+        description={`No ${item.label.toLowerCase()} records have been created yet.`}
         icon={item.icon}
         title={`No ${item.label.toLowerCase()} yet`}
       />

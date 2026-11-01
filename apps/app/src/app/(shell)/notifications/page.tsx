@@ -16,7 +16,7 @@ export const metadata = {
 export default async function NotificationsPage() {
   const header = (
     <SceneHeader
-      description="Results of jobs, imports and other events in your books."
+      description="Updates on entries, imports, and automated reminders in your books."
       icon={<BellIcon aria-hidden="true" className="size-5 text-chart-1" />}
       title="Notices"
       actions={
