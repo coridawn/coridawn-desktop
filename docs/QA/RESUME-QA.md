@@ -117,14 +117,16 @@ Export; Trial balance print retains the total row and hides Export; P&L print al
 income totals while hiding Export. The P&L CSV preserves its report title and exact
 `Total Income,250.00` row. The 500-row Sales register cap was exercised with 501 kernel-posted
 invoices; the browser confirms the first-500 notice and cleans up the fixture company. Remaining
-report-family print/export checks still need browser coverage. Sales and Purchase register CSV
-row parsing verifies the party, reference, and exact decimal amount; the Trial balance CSV also
-preserves the customer balance at 250.00.
+report-family print/export checks still need browser coverage. Day-book print preserves balanced
+totals while hiding Export, and its CSV includes the report title and exact debit/credit totals.
+Sales and Purchase register CSV row parsing verifies the party, reference, and exact decimal
+amount; the Trial balance CSV also preserves the customer balance at 250.00.
 [`reports-trial-balance-csv-test.txt`](./evidence/phase-3-7/reports-trial-balance-csv-test.txt)
 records the additional export check. [`reports-row-cap-test.txt`](./evidence/phase-3-7/reports-row-cap-test.txt)
-records the 500-row cap result. The ledger account selector displays the account name and the
-accounting/simple view toggle is browser-tested. The posted supplier bill appears at its exact
-open amount in Payables.
+records the 500-row cap result. [`reports-day-book-print-csv-test.txt`](./evidence/phase-3-7/reports-day-book-print-csv-test.txt)
+records day-book print and CSV coverage. The ledger account selector displays the account name
+and the accounting/simple view toggle is browser-tested. The posted supplier bill appears at its
+exact open amount in Payables.
 
 **PHASE 3.8 IN PROGRESS — GST and statutory documents.** A signed-in browser test confirms a
 fresh company sees seeded GST rates as unverified placeholders, the page warns that nothing is
@@ -171,7 +173,7 @@ unresolved.
   purchase register, payables, ledger drill-down, and empty-period browser screenshots plus
   value-checked Sales/Purchase register and Trial balance CSV results, report-test results,
   print views for both registers, Trial balance, and P&L, a value-checked P&L CSV, the 500-row
-  register-cap notice, and quarter period-selection results.
+  register-cap notice, day-book print and CSV proof, and quarter period-selection results.
 - `docs/QA/evidence/phase-3-8/` — unverified GST-rate/no-default and mock e-invoice lifecycle
   browser screenshots and results, including the failed-record retry and missing-GSTIN
   validation checks, plus owner-added unverified rate/review messaging evidence.

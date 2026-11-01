@@ -346,6 +346,56 @@ test("reports preserve posted values, exports, prints, and register cap", async 
     await expect(dayBookTotal.getByRole("cell").nth(6)).toContainText(
       "300.00",
     );
+    await page.evaluate(() => {
+      window.print = () => {
+        document.documentElement.dataset.qaPrintRequested = "true";
+      };
+    });
+    await page.getByRole("button", { name: "Export" }).click();
+    await page.getByRole("menuitem", { name: "Print or save as PDF" }).click();
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-qa-print-requested",
+      "true",
+    );
+    await page.emulateMedia({ media: "print" });
+    await expect(page.getByRole("button", { name: "Export" })).toBeHidden();
+    await expect(
+      page.getByRole("heading", {
+        name: "Everything entered today",
+        level: 1,
+      }),
+    ).toBeVisible();
+    await expect(dayBookTotal.getByRole("cell").nth(5)).toContainText(
+      "300.00",
+    );
+    await expect(dayBookTotal.getByRole("cell").nth(6)).toContainText(
+      "300.00",
+    );
+    await page.screenshot({
+      path: resolve(
+        ensurePhaseThreeSevenEvidenceDirectory(),
+        "day-book-print.png",
+      ),
+    });
+    await page.emulateMedia({ media: "screen" });
+
+    await page.getByRole("button", { name: "Export" }).click();
+    const dayBookDownloadPromise = page.waitForEvent("download");
+    await page.getByRole("menuitem", { name: "Download CSV" }).click();
+    const dayBookDownload = await dayBookDownloadPromise;
+    const dayBookDownloadPath = await dayBookDownload.path();
+    if (!dayBookDownloadPath) {
+      throw new Error("The day-book CSV download has no local path.");
+    }
+    const dayBookCsv = await readFile(dayBookDownloadPath, "utf8");
+    expect(dayBookCsv).toContain("Everything entered today");
+    const dayBookTotalRow = dayBookCsv
+      .split(/\r?\n/)
+      .find((line) => line.includes(" vouchers,"));
+    if (!dayBookTotalRow) {
+      throw new Error("The day-book total row was missing from CSV.");
+    }
+    expect(dayBookTotalRow.match(/300\.00/g)).toHaveLength(2);
 
     await page.goto(
       `${appBaseUrl()}/reports/sales-register?period=custom&from=2026-04-01&to=2026-04-09`,

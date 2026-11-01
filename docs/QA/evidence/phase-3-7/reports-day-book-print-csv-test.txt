@@ -1,0 +1,20 @@
+Day-book print and CSV
+
+Command (from `apps/app`):
+`D:\.shim\node.exe node_modules\@playwright\test\cli.js test --grep "register cap"`
+
+Result: 1 passed (1.5m).
+
+The signed-in browser test verified the day-book's balanced 300.00 debit and credit
+totals on screen and in print media. The Print action invoked the browser print hook,
+the Export control was hidden for print, and the report heading and totals remained
+visible. The CSV download retained the report title and both exact 300.00 totals.
+
+Screenshot: `day-book-print.png`
+
+Additional gates:
+- App TypeScript no-emit check: passed.
+- ESLint on `e2e/qa/reports.spec.ts`: passed.
+- `git diff --check`: passed.
+
+The browser run emitted the existing Better Auth cookie-cache schema warning.
