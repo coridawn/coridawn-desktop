@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { createSql, withTenantTx } from "@indisoftpro/db";
 import {
   VOUCHER_TYPES,
@@ -106,6 +106,12 @@ describe("Voucher Entry & Kernel Accounting (P6)", () => {
       RETURNING id
     `;
     supplierAccountId = supp.id;
+    await sql`
+      INSERT INTO account_balance (
+        company_id, account_id, debit_total, credit_total, net_balance, net_balance_type
+      )
+      VALUES (${testCompanyId}, ${supplierAccountId}, '0.00', '0.00', '0.00', 'Cr')
+    `;
 
     // 5. Create Godown & Stock Item
     const [gd] = await sql`
@@ -454,6 +460,110 @@ describe("Voucher Entry & Kernel Accounting (P6)", () => {
         createdCompanyIds.map(
           (companyId) => sql`DELETE FROM company WHERE id = ${companyId}`,
         ),
+      );
+    }
+  });
+
+  it("preserves accounting invariants across 500 random valid postings", async () => {
+    const marker = `QA random invariant ${randomUUID()}`;
+    const amountsInCents = Array.from({ length: 500 }, () =>
+      randomInt(1, 1000),
+    );
+    const expectedTotalCents = amountsInCents.reduce(
+      (total, amount) => total + amount,
+      0,
+    );
+    const toCents = (amount: string) => {
+      const [whole, fraction = "00"] = amount.split(".");
+      return Number(whole) * 100 + Number(fraction.padEnd(2, "0").slice(0, 2));
+    };
+    const [cashBefore] = await sql`
+      SELECT debit_total, credit_total FROM account_balance
+      WHERE company_id = ${testCompanyId} AND account_id = ${cashAccountId}
+    `;
+    const [supplierBefore] = await sql`
+      SELECT debit_total, credit_total FROM account_balance
+      WHERE company_id = ${testCompanyId} AND account_id = ${supplierAccountId}
+    `;
+    const voucherNumbers: string[] = [];
+
+    for (const [index, amountInCents] of amountsInCents.entries()) {
+      const amount = `${Math.floor(amountInCents / 100)}.${String(amountInCents % 100).padStart(2, "0")}`;
+      const result = await withTenantTx(
+        sql,
+        testCompanyId,
+        testUserId,
+        async (tx) => {
+          const input: CreateVoucherInput = {
+            companyId: testCompanyId,
+            userId: testUserId,
+            voucherType: "payment",
+            date: "2026-05-25",
+            narration: `${marker} ${index + 1}`,
+            lines: [
+              { accountId: supplierAccountId, debit: amount, credit: "0.00" },
+              { accountId: cashAccountId, debit: "0.00", credit: amount },
+            ],
+          };
+          const { voucher } = await createDraftVoucher(tx, input);
+          return postVoucher(tx, testCompanyId, testUserId, voucher.id);
+        },
+      );
+      voucherNumbers.push(result.voucherNumber);
+    }
+
+    const [voucherSummary] = await sql`
+      SELECT COUNT(*)::int AS count,
+        COUNT(DISTINCT voucher_number)::int AS unique_count,
+        COALESCE(SUM(total_amount), 0)::text AS amount_total
+      FROM voucher
+      WHERE company_id = ${testCompanyId}
+        AND narration LIKE ${`${marker}%`}
+        AND status = 'posted'
+    `;
+    const [lineSummary] = await sql`
+      SELECT COUNT(*)::int AS count,
+        COALESCE(SUM(line.debit), 0)::text AS debit_total,
+        COALESCE(SUM(line.credit), 0)::text AS credit_total
+      FROM voucher_line line
+      JOIN voucher ON voucher.id = line.voucher_id
+        AND voucher.company_id = line.company_id
+      WHERE voucher.company_id = ${testCompanyId}
+        AND voucher.narration LIKE ${`${marker}%`}
+        AND voucher.status = 'posted'
+    `;
+    const [cashAfter] = await sql`
+      SELECT debit_total, credit_total FROM account_balance
+      WHERE company_id = ${testCompanyId} AND account_id = ${cashAccountId}
+    `;
+    const [supplierAfter] = await sql`
+      SELECT debit_total, credit_total FROM account_balance
+      WHERE company_id = ${testCompanyId} AND account_id = ${supplierAccountId}
+    `;
+
+    expect(voucherSummary.count).toBe(500);
+    expect(voucherSummary.unique_count).toBe(500);
+    expect(toCents(voucherSummary.amount_total)).toBe(expectedTotalCents);
+    expect(lineSummary.count).toBe(1000);
+    expect(toCents(lineSummary.debit_total)).toBe(expectedTotalCents);
+    expect(toCents(lineSummary.credit_total)).toBe(expectedTotalCents);
+    expect(toCents(cashAfter.debit_total)).toBe(
+      toCents(cashBefore.debit_total),
+    );
+    expect(
+      toCents(cashAfter.credit_total) - toCents(cashBefore.credit_total),
+    ).toBe(expectedTotalCents);
+    expect(
+      toCents(supplierAfter.debit_total) - toCents(supplierBefore.debit_total),
+    ).toBe(expectedTotalCents);
+    expect(toCents(supplierAfter.credit_total)).toBe(
+      toCents(supplierBefore.credit_total),
+    );
+
+    voucherNumbers.sort();
+    for (let index = 0; index < voucherNumbers.length; index += 1) {
+      expect(voucherNumbers[index]).toBe(
+        `PAY-${String(index + 1).padStart(5, "0")}`,
       );
     }
   });

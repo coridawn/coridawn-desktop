@@ -332,7 +332,7 @@ read-only. There are no settings/team mutation surfaces for the planned browser 
 | Redacted secret scan: Git history and source/config                      | `gitleaks`                          | PASS (0 findings) |
 | RLS meta-test: all company tables ⇒ FORCE RLS + policy; app role cannot bypass | `packages/db/src/__tests__/rls-meta.test.ts` | UNIT |
 | Tenant context does not leak across mixed-company concurrency             | `packages/db/src/__tests__/tenancy.test.ts` | UNIT |
-| 500 random valid entries ⇒ all invariants                                | Not implemented                    | NOT RUN |
+| 500 random valid entries ⇒ balanced lines, projections, and numbering    | `voucher-entry.test.ts`            | UNIT |
 | 20 parallel posts × 3 companies; double-click; network drop idempotency  | `packages/kernel/src/__tests__/voucher-entry.test.ts` | UNIT (PARTIAL: parallel posts only) |
 | Backup/restore drill + timings                                           | `docs/QA/BACKUP-RESTORE.md`         | NOT RUN |
 | Perf budget at 25k entries / 2k parties                                  | `docs/QA/PERF.md`                   | NOT RUN |
