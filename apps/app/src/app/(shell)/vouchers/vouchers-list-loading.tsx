@@ -5,7 +5,9 @@ export default function VouchersListLoading() {
     <main aria-busy="true" className="flex flex-col gap-4 p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-col gap-2">
-          <Skeleton className="h-7 w-48" />
+          <h1 className="text-title font-semibold tracking-tight text-foreground">
+            Entries
+          </h1>
           <Skeleton className="h-4 w-72" />
         </div>
         <div className="flex items-center gap-2">
