@@ -7,9 +7,16 @@
 
 ---
 
-## 1. Applied Migrations & Database State
+## 1. Applied Migrations, Packages Touched & Database State
 
 - **QA Test Database**: Port `54341`, database `hisab_qa` (`hisab_qa_e8f47b67a636_postgres`).
+- **Production App Ports**: Port `3300` (`apps/app`) and Port `3301` (`apps/accounts`).
+- **Packages Touched**:
+  - `packages/ui` (Design system tokens, Base UI components, patterns)
+  - `packages/ai` (Hinglish normaliser, assistant engine schemas, evaluations)
+  - `packages/i18n` (INR currency words formatter)
+  - `apps/app` (Application routes, Shopify twin views, billing gating)
+  - `apps/accounts` (Onboarding wizard)
 - **Drizzle Migrations**: **20/20 applied** (including `0018_auth_rate_limit.sql`, `0019_auth_rate_limit_id.sql`).
 - **Dev Lanes**: **12/12 applied** (including `202611021200_lane-g-perf_accounting-indexes.sql`).
 - **RLS Enforced**: 55 company tables with `ENABLE ROW LEVEL SECURITY` and `FORCE ROW LEVEL SECURITY`.
