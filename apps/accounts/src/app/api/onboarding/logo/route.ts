@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { auth } from "@indisoftpro/auth";
+import { ACCOUNTS_URL, isAllowedOrigin } from "@indisoftpro/config/urls";
 import { processLogoUpload, generateIdenticonDataUri } from "@/lib/logo";
 
 const seedSchema = z.object({
@@ -9,6 +10,13 @@ const seedSchema = z.object({
 });
 
 export async function POST(req: Request) {
+  if (!isAllowedOrigin(req.headers.get("origin"), ACCOUNTS_URL)) {
+    return NextResponse.json(
+      { error: "Invalid request origin", code: "INVALID_ORIGIN" },
+      { status: 403 },
+    );
+  }
+
   const session = await auth.api.getSession({
     headers: await headers(),
   });

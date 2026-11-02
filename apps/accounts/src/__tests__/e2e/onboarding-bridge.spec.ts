@@ -107,6 +107,27 @@ test.describe("R3 Onboarding Tally bridge E2E", () => {
     let bridgeStage = "spawned";
 
     try {
+      const pairCodesBeforeCsrf = await db
+        .select({ code: schema.bridgePairCode.code })
+        .from(schema.bridgePairCode)
+        .where(eq(schema.bridgePairCode.userId, owner.userId));
+      const foreignOriginPair = await page.context().request.post(
+        `${accounts}/api/onboarding/pair`,
+        { headers: { origin: "https://evil.example" } },
+      );
+      expect(foreignOriginPair.status()).toBe(403);
+      await expect(foreignOriginPair.json()).resolves.toMatchObject({
+        code: "INVALID_ORIGIN",
+        error: "Invalid request origin",
+      });
+      const pairCodesAfterCsrf = await db
+        .select({ code: schema.bridgePairCode.code })
+        .from(schema.bridgePairCode)
+        .where(eq(schema.bridgePairCode.userId, owner.userId));
+      expect(pairCodesAfterCsrf.map(({ code }) => code).sort()).toEqual(
+        pairCodesBeforeCsrf.map(({ code }) => code).sort(),
+      );
+
       await page.goto(`${accounts}/onboarding`);
       await page.getByText("Import from Tally Prime", { exact: true }).click();
 

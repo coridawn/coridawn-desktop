@@ -47,6 +47,19 @@ test.describe("R3 Onboarding logo upload E2E", () => {
     page.on("request", recordUploadRequest);
     await openLogoStep(page);
 
+    const foreignOriginResponse = await page.context().request.post(
+      `${accounts}/api/onboarding/logo`,
+      {
+        headers: { origin: "https://evil.example" },
+        data: { seed: "qa-foreign-origin-logo" },
+      },
+    );
+    expect(foreignOriginResponse.status()).toBe(403);
+    await expect(foreignOriginResponse.json()).resolves.toMatchObject({
+      code: "INVALID_ORIGIN",
+      error: "Invalid request origin",
+    });
+
     const onePixelPng = await sharp({
       create: {
         width: 1,
