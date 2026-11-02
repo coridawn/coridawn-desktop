@@ -10,6 +10,7 @@ import { useCallback, useMemo, useState } from "react";
 import { AiPanel } from "./ai-panel";
 import { AiPanelContext } from "./ai-panel-context";
 import { AppSidebar } from "./app-sidebar";
+import { FrameHeader } from "./frame-header";
 
 export function AppFrame({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(() => {
@@ -62,8 +63,11 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
                 data-layer="L1"
                 className="flex min-w-0 flex-1 overflow-hidden rounded-[var(--radius-frame)] border border-border bg-surface print:overflow-visible print:rounded-none print:border-0"
               >
-                <div className="min-w-0 flex-1 overflow-y-auto print:overflow-visible">
+                <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+                  <FrameHeader />
+                  <div className="min-w-0 flex-1 overflow-y-auto print:overflow-visible">
                   {children}
+                </div>
                 </div>
                 <AiPanel />
               </div>

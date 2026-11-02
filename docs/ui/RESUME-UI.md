@@ -23,7 +23,7 @@
   - [x] Slice 2.5: Rebuilt Form Controls (MoneyInput, QtyInput, DateField, PhoneInput, GstinField, Black capsule primary buttons)
 - [ ] **Phase 3: Shell and Navigation** (Dark navigation, company switcher, search pill Ctrl+K, header & docked Sidekick panel)
   - [x] Slice 3.1: Dark Navigation (240px wide, collapsible 56px rail, company switcher, search pill Ctrl+K, remove static Starred block)
-  - [ ] Slice 3.2: Frame Header (Breadcrumbs, back navigation arrow, Sidekick avatar button, notifications, help)
+  - [x] Slice 3.2: Frame Header (Breadcrumbs, back navigation arrow, Sidekick avatar button, notifications, help)
   - [ ] Slice 3.3: Docked Assistant Panel (Sidekick panel docked at right, 30% width, frame resizes)
 - [ ] **Phase 4: Onboarding and Home** (Wizard O1, setup Home H1/H2, setup cards grid, live briefing)
 - [ ] **Phase 5: Items, Add Sale and the Rest in Shopify Style** (Item chooser dialog, full item page P1, Items list, Add Sale two-column, restyle all routes)
@@ -35,9 +35,10 @@
 ---
 
 ## Current Next Step
-Execute **Phase 3: Slice 3.2 (Frame Header)**:
-1. Standardize page frame header matching Shopify Twin `H1` / `P1`:
-   - Left: Breadcrumb or page title (Display Small 20/28 semibold), back arrow navigation button on child pages.
-   - Right: "Ask AI" assistant avatar button, notifications bell, help menu. Primary action lives in page header, not here.
-   - Sticky with hairline border after scroll.
-2. Verify across primary and child routes.
+Execute **Phase 3: Slice 3.3 (Docked Assistant Panel)**:
+1. Upgrade `AiPanel` to docked Sidekick panel (Twin `P1`):
+   - Opens via header button or Ctrl+J keyboard shortcut.
+   - Docks at right (30% width, min 360px, max 520px); the frame shrinks smoothly without horizontal scroll.
+   - Header icons: New chat (`PlusIcon`), Expand to full page (`Maximize2Icon` / `/assistant`), Close (`XIcon`).
+   - Closed by default; remembers state per user in localStorage.
+2. Verify in `/dev/ui` and main application routes.

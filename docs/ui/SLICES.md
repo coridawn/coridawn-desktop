@@ -244,3 +244,42 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
   - 4. Search bar is a clean pill with Search icon and Ctrl K keycap? YES
   - 5. No static Starred block or tabs in sidebar? YES
   - 6. Typecheck and static lint pass with 0 errors? YES
+
+---
+
+## Slice S3.2: Standardized Frame Header (Twin H1 / P1)
+- **Phase**: Phase 3 (Shell and Navigation)
+- **Goal**: Build standardized page frame header `FrameHeader`: left breadcrumbs / title and back arrow button on child routes; right Sidekick assistant avatar button, notifications bell, and help link. Sticky with hairline border.
+- **Files Modified/Created**:
+  - `apps/app/src/components/shell/frame-header.tsx`
+  - `apps/app/src/components/shell/app-frame.tsx`
+  - `docs/ui/SLICES.md`
+  - `docs/ui/RESUME-UI.md`
+- **Acceptance Criteria**:
+  - Left displays dynamic route title or breadcrumbs; child routes show back navigation button.
+  - Right shows Assistant avatar button (toggles panel / Ctrl+J hint), notifications bell, and help.
+  - Sticky at top of frame with 1px border-b hairline.
+  - Passes typecheck and static lint with 0 errors.
+- **Anti-Slop Checklist**:
+  - 1. Uses extracted Polaris/Shopify tokens exclusively? YES
+  - 2. No arbitrary hex or px in components? YES
+  - 3. Breadcrumbs and back button work without breaking layout? YES
+  - 4. Assistant, notifications, and help buttons strictly right-aligned? YES
+  - 5. Typecheck and static lint pass with 0 errors? YES
+
+---
+
+## Slice S3.3: Docked Sidekick Assistant Panel (Twin P1)
+- **Phase**: Phase 3 (Shell and Navigation)
+- **Goal**: Upgrade `AiPanel` to docked Sidekick panel (Twin `P1`): opens via header button or Ctrl+J, docks at right (30% width, min 360px, max 520px), frame shrinks smoothly, header with New chat, Expand to full page (`/assistant`), and Close.
+- **Files Modified/Created**:
+  - `apps/app/src/components/shell/ai-panel.tsx`
+  - `apps/app/src/components/shell/app-frame.tsx`
+  - `docs/ui/SLICES.md`
+  - `docs/ui/RESUME-UI.md`
+- **Acceptance Criteria**:
+  - Docked panel width is 30% (min 360px, max 520px).
+  - Ctrl+J keyboard shortcut toggles panel.
+  - Header icons: New chat (`PlusIcon`), Expand to full page (`Maximize2Icon`), Close (`XIcon`).
+  - Frame shrinks without horizontal scroll.
+  - Typecheck and static lint pass with 0 errors.
