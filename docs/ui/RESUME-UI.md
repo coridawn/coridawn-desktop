@@ -25,10 +25,15 @@
   - [x] Slice 3.1: Dark Navigation (240px wide, collapsible 56px rail, company switcher, search pill Ctrl+K, remove static Starred block)
   - [x] Slice 3.2: Frame Header (Breadcrumbs, back navigation arrow, Sidekick avatar button, notifications, help)
   - [x] Slice 3.3: Docked Assistant Panel (Sidekick panel docked at right, 30% width, frame resizes)
-- [ ] **Phase 4: Onboarding and Home** (Wizard O1, setup Home H1/H2, setup cards grid, live briefing)
+- [x] **Phase 4: Onboarding and Home** (Wizard O1, setup Home H1/H2, setup cards grid, live briefing)
   - [x] Slice 4.1: Onboarding Wizard (Twin O1: full-screen dark background, step cards, industry chips, goals, business info, import source)
-  - [ ] Slice 4.2: Setup Home & Live Briefing (Twin H1/H2: greeting, Sidekick composer with suggestions, setup cards grid, live briefing)
+  - [x] Slice 4.2: Setup Home & Live Briefing (Twin H1/H2: greeting, Sidekick composer with suggestions, setup cards grid, live briefing)
 - [ ] **Phase 5: Items, Add Sale and the Rest in Shopify Style** (Item chooser dialog, full item page P1, Items list, Add Sale two-column, restyle all routes)
+  - [ ] Slice 5.1: 3-Card Item Chooser Dialog (Stock item, Service, Non-stock item)
+  - [ ] Slice 5.2: Full 2-Column Item Page `/items/new` & `/items/[id]` (Twin P1/P2) with alternate units table
+  - [ ] Slice 5.3: Items List with Shopify Products Pattern (Stock qty & selling price columns, filter pills, search)
+  - [ ] Slice 5.4: Add Sale 2-Column Page (Twin S1)
+  - [ ] Slice 5.5: Restyle Remaining Screens (Vouchers list, Parties, Reports, Banking, Settings)
 - [ ] **Phase 6: Assistant Engine** (Providers, privacy/masking, semantic layer, 24 tools, verification loop, SSE streaming, 120 evals) — *Held/isolated per QA rules*
 - [ ] **Phase 7: Assistant UI** (Docked panel, full-page chat C1, composer, chat history, contextual explain entry points)
 - [ ] **Phase 8: Plans and Subscriptions** (Cashfree notes, plan model, trial, checkout modal B1, plans page B2, entitlements, webhooks, mock provider)
@@ -37,11 +42,20 @@
 ---
 
 ## Current Next Step
-Execute **Phase 4: Slice 4.2 (Setup Home & Live Briefing — Twins H1, H2)**:
-1. Rebuild setup Home page `apps/app/src/app/(shell)/page.tsx` & home components:
-   - Centered greeting: `"Welcome to <PRODUCT_NAME>. Let's set up <Company>"`.
-   - Sidekick composer on top: avatar initial/icon, placeholder `"Ask Sidekick anything about your business"`, recents/history dropdown, attach button, suggestion chips (`"What are my sales today?"`, `"Who owes me money?"`, `"Create a sale invoice"`).
-   - Focused suggestion rows with arrow triggers (Twin `H2`).
-   - 3-column grid of Setup Cards driven by onboarding answers (Add first item, Add customer, Make first sale, Set up GST, Import data, Invite accountant) with progress chip `"N of M tasks done"`.
-   - After setup completion, render live Briefing: today strip (sales today, money in, overdue), "Needs your attention" list, sales chart with period pill.
+Execute **Phase 5: Slice 5.1 (3-Card Item Chooser Dialog)** & **Slice 5.2 (Full 2-Column Item Page - Twin P1/P2)**:
+1. Rebuild Item creation flow:
+   - 3-card chooser dialog triggered from "Add item" / "New product":
+     - Card 1: **Stock item (Goods)** — Physical products, inventory tracking, reorder levels, godowns, opening stock.
+     - Card 2: **Service** — Intangible services (consulting, labor, repairs), SAC codes, no physical stock tracking.
+     - Card 3: **Non-stock item** — Office supplies, consumables, packaging, expenses.
+   - Dedicated 2-column Item Page `/items/new` and `/items/[id]` (Twin `P1`/`P2`):
+     - Left main column (cards):
+       - Title, description, product category
+       - Pricing card: Selling price, Cost price, Profit margin indicator, Tax rate (GST % with HSN/SAC code)
+       - Inventory card (for goods): SKU, Barcode, Track inventory toggle, Opening stock quantity & opening stock rate/value (never negative!)
+       - Alternate units conversion table (`1 Box = 12 Pieces`, base unit vs purchase/sale unit)
+     - Right rail cards:
+       - Status chip (Active / Draft / Archived)
+       - Product organization: Category pill select, Vendor/Brand pill select, Tags multi-select
+       - Publishing / Sales channels
 2. Verify with typecheck and static UI lint.

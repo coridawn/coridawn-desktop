@@ -320,3 +320,37 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
   - 5. Animated setup transition calling `/api/onboarding/finish` and redirecting? YES
   - 6. Typecheck and static lint pass with 0 errors? YES
 
+---
+
+## Slice S4.2: Setup Home & Live Briefing (Twins H1, H2)
+- **Phase**: Phase 4 (Onboarding and Home)
+- **Goal**: Rebuild `apps/app/src/app/(shell)/page.tsx` and create `apps/app/src/app/(shell)/home-view.tsx` matching Shopify Admin redesign Twins `H1` and `H2`:
+  1. Top centered greeting: `"Welcome to Indisoftpro. Let's set up <Company>"` with underlined company name.
+  2. Sidekick composer on top: Sparkles avatar, placeholder `"Ask Sidekick anything about your business"`, Recents trigger, `+` Attach menu, optional Web Speech API mic button (`en-IN`), Send capsule button, and disclaimer line.
+  3. Interactive suggestion trigger rows with arrows (Twin `H2`): `"Add a sale"`, `"Who owes me money?"`, `"Show this month's sales"`, `"Add an item"`.
+  4. 3-column grid of Setup Cards driven by onboarding answers: Add your first item, Add a customer or supplier, Make your first sale, Set up GST & taxes, Import your old data, Invite your accountant, with `"N of 6 tasks done"` chip and original clean SVG illustrations in brand tints.
+  5. Live Briefing mode: Today strip (sales today, money in, overdue total) with `Money` component, "Needs your attention" list (overdue invoices, low stock, unallocated bank entries), sales chart card with period pill, top customers & top items tables.
+- **Files Modified/Created**:
+  - `apps/app/src/app/(shell)/home-view.tsx`
+  - `apps/app/src/app/(shell)/page.tsx`
+  - `packages/ui/src/components/ui/icons.tsx`
+  - `docs/ui/SLICES.md`
+  - `docs/ui/RESUME-UI.md`
+- **Acceptance Criteria**:
+  - Centered greeting with styled underline for company name.
+  - Sidekick composer renders with proper tokens, opens AI panel or sends query on Enter/click.
+  - Suggestion rows trigger respective routes or Sidekick prompts.
+  - Setup cards render 6 tasks with clean SVG illustrations and action buttons.
+  - Live Briefing displays real DB metrics with zero raw floats and zero negative opening stock.
+  - Typecheck and static UI lint pass with 0 errors.
+- **Anti-Slop Checklist**:
+  - 1. Uses extracted Polaris/Shopify tokens exclusively? YES
+  - 2. Centered greeting with styled company underline matching Twin H1? YES
+  - 3. Sidekick composer on top with avatar, placeholder, suggestions, recents, attach & speech mic? YES
+  - 4. Suggestion rows with arrows (Twin H2) trigger actions/queries? YES
+  - 5. 3-column setup cards grid with custom brand-tint SVG illustrations? YES
+  - 6. Live Briefing view with today strip, needs attention list, top customers & items? YES
+  - 7. Typecheck and static lint pass with 0 errors? YES
+
+
+

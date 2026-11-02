@@ -347,6 +347,9 @@ export const TriangleAlertIcon = (props: React.SVGAttributes<SVGElement>) => (
 export const InfoIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Info} data-icon-name="Info" {...props} />
 );
+export const MicIcon = (props: React.ComponentProps<typeof Phosphor.Microphone>) => (
+  <Phosphor.Microphone data-icon-name="Microphone" {...props} />
+);
 
 // UI chrome & helper icons
 export const ArrowRightIcon = (props: React.SVGAttributes<SVGElement>) => (
