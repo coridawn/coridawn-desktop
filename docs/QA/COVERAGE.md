@@ -328,7 +328,7 @@ read-only. There are no settings/team mutation surfaces for the planned browser 
 | CSP/frame/content/referrer/permissions headers on both apps               | `e2e/qa/security-headers.spec.ts`   | BROWSER (local + Vercel) |
 | Secure cookies, CSRF, open redirect, rate limit                          | Not yet implemented                | NOT RUN |
 | Production dependency audit: high/critical vulnerabilities               | `pnpm audit --prod`                 | 0 high/critical; 1 moderate open |
-| Secrets scan of repository and Git history                               | `gitleaks`                          | NOT RUN (not installed) |
+| Redacted secret scan: Git history and source/config                      | `gitleaks`                          | PASS (0 findings) |
 | RLS meta-test: all company tables ⇒ FORCE RLS + policy; app role cannot bypass | `packages/db/src/__tests__/rls-meta.test.ts` | UNIT |
 | Tenant context does not leak across mixed-company concurrency             | `packages/db/src/__tests__/tenancy.test.ts` | UNIT |
 | 500 random valid entries ⇒ all invariants                                | Not implemented                    | NOT RUN |

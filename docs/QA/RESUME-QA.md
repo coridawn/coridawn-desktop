@@ -246,7 +246,8 @@ browser test passes against local builds that omit HSTS and Vercel-mode builds t
 rate-limit, and full authorization-inventory checks remain open. The production dependency audit
 found a high-severity Zod advisory; `packages/kernel` now uses patched Zod 4.6.7 and the rerun
 reports zero high/critical vulnerabilities with one moderate `minimatch` advisory remaining.
-Gitleaks is not installed, so repository/history secret scanning remains NOT RUN.
+Gitleaks scanned 309 commits and 23 source/config targets with full redaction and found no leaks;
+git-ignored dependencies, caches, and local credential files were excluded.
 Evidence:
 [`report-csv-formula-injection.txt`](./evidence/phase-4-1/report-csv-formula-injection.txt) and
 [`rls-meta-test.txt`](./evidence/phase-4-1/rls-meta-test.txt),
@@ -255,7 +256,9 @@ Evidence:
 [`security-headers-test.txt`](./evidence/phase-4-1/security-headers-test.txt),
 [`security-headers-vercel-test.txt`](./evidence/phase-4-1/security-headers-vercel-test.txt), and
 [`dependency-audit.txt`](./evidence/phase-4-1/dependency-audit.txt) with
-[`dependency-remediation-checks.txt`](./evidence/phase-4-1/dependency-remediation-checks.txt).
+[`dependency-remediation-checks.txt`](./evidence/phase-4-1/dependency-remediation-checks.txt),
+[`gitleaks-history-scan.txt`](./evidence/phase-4-1/gitleaks-history-scan.txt), and
+[`gitleaks-working-tree-scan.txt`](./evidence/phase-4-1/gitleaks-working-tree-scan.txt).
 
 **PHASE 4.2 PARTIAL — Data integrity and concurrency.** The kernel test suite verifies 10
 concurrent postings receive gapless numbers for one company. The required 500-entry randomized
