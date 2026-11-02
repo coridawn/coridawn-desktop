@@ -13,7 +13,7 @@
 - [ ] **Phase 1: Design System Swap to Shopify Tokens** (Token extraction script, globals.css semantic tokens, L0/L1/L2 layers, typography & motion)
   - [x] Slice 1.1: Token Extraction & Reference Mapping (`SHOPIFY-TOKENS.md`)
   - [x] Slice 1.2: Semantic Tokens in `globals.css` & Purge PostHog Tokens
-  - [ ] Slice 1.3: 3-Layer Visual Architecture (`LAYERS-V3.md`)
+  - [x] Slice 1.3: 3-Layer Visual Architecture (`LAYERS-V3.md`)
   - [ ] Slice 1.4: Typography Scale & Status Chips
 - [ ] **Phase 2: Controls** (Base UI Select, Combobox with async search & add row, Pill Select, Multi-select, pickers & inputs)
 - [ ] **Phase 3: Shell and Navigation** (Dark navigation, company switcher, search pill Ctrl+K, header & docked Sidekick panel)
@@ -27,9 +27,13 @@
 ---
 
 ## Current Next Step
-Execute **Phase 1: Slice 1.3 (3-Layer Visual Architecture in `docs/ui/LAYERS-V3.md`)**:
-1. Document the 3 layers matching the September 2026 Shopify Admin redesign:
-   - L0 Canvas / Navigation: `#0d1117` (240px wide nav, 56px collapsed rail, 6px gutter around frame).
-   - L1 Inset Page Frame: `#ffffff`, 16px radius, no outer shadow.
-   - L2 Cards: white, 1px subtle hairline `rgba(0, 0, 0, 0.08)`, 12px-16px radius, 16px padding, soft card shadow. Sub-surfaces use `--surface-secondary` with 8px radius and NO border.
-2. Document strict rules against dashed borders, nested bordered containers, and monospace.
+Execute **Phase 1: Slice 1.4 (Typography Scale, Tabular Numerals, Status Chips & Dev Primitives in `/dev/ui`)**:
+1. Verify Inter Variable typography scale matching Shopify extracted tokens:
+   - Page title: 20/28 semibold (`text-title`)
+   - Section heading: 16/24 semibold (`text-section`)
+   - Body text: 14/20 regular (`text-body`)
+   - Table / Compact: 13/18 tabular-nums (`text-table`)
+   - Caption / Meta: 12/16 (`text-caption`)
+   - Badge / Keycap: 11/14 (`text-badge`)
+2. Status badges/chips: Shopify pill capsule shape, tinted background, distinct icon + label (Success, Warning, Critical, Info, Neutral, AI soft purple).
+3. Verify `/dev/ui` renders cleanly with new Shopify styling.

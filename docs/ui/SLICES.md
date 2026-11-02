@@ -78,12 +78,19 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 
 ## Slice S1.3: 3-Layer Visual Architecture Documentation
 - **Phase**: Phase 1 (Design System Swap to Shopify Tokens)
-- **Goal**: Write `docs/ui/LAYERS-V3.md` defining the Shopify 3-layer architecture (L0 Canvas, L1 Inset Frame, L2 Surfaces/Cards).
+- **Goal**: Write `docs/ui/LAYERS-V3.md` defining the Shopify 3-layer architecture (L0 Canvas, L1 Inset Frame, L2 Surfaces/Cards), with screen mappings to reference screenshots and container rules.
 - **Files Modified/Created**:
   - `docs/ui/LAYERS-V3.md`
 - **Acceptance Criteria**:
-  - Clear visual hierarchy rules matching Shopify redesign.
-  - No grey cards or heavy borders on L1.
+  - Clear visual hierarchy rules matching Shopify redesign (L0 `#0d1117`, L1 16px radius frame, L2 12px cards).
+  - Explicit prohibitions against card nesting, dashed borders, grey header bands, and monospace.
+  - Complete twin mapping table for O1, H1, H2, P1, P2, P3, S1, C1, B1, B2.
+- **Anti-Slop Checklist**:
+  - 1. Uses extracted Polaris/Shopify tokens exclusively? YES
+  - 2. No arbitrary hex or px in components? YES
+  - 3. Frame radius 16px, Nav #0d1117, button #101010 capsule confirmed? YES
+  - 4. Container rules clearly prohibit card nesting and dashed borders? YES
+  - 5. Twin mapping covers all 10 screenshot references? YES
 
 ---
 
