@@ -456,171 +456,260 @@ export function EntryFlowForm({
 
       <EntryLayout
         rail={
-          <div className="rounded-md border border-border bg-card p-4 space-y-4">
-            <h2 className="text-section font-semibold text-foreground">Summary</h2>
-            <div className="space-y-2 border-b border-border pb-3 text-sm">
-              <div className="flex justify-between text-muted-foreground">
-                <span>Taxable value</span>
-                <span className="tabular-nums font-medium text-foreground">{formatINR(totals.taxable)}</span>
+          <div className="space-y-4">
+            {flow.hasItems && (
+              <div className="rounded-xl border border-border bg-card p-4 space-y-3.5 shadow-card">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
+                  Invoice details
+                </h2>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="date" className="text-xs font-medium">Invoice date</Label>
+                  <DateField
+                    value={date}
+                    onChange={(val) => setDate(val)}
+                    className="w-full"
+                  />
+                </div>
+
+                {dueDate && (
+                  <div className="space-y-1">
+                    <Label className="text-xs font-medium">Payment due date</Label>
+                    <p className="text-xs tabular-nums text-text-secondary pt-0.5">
+                      {dueDate}
+                    </p>
+                  </div>
+                )}
+
+                {flow.createsBill && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="reference" className="text-xs font-medium">
+                      {flow.party === "supplier" ? "Supplier bill no." : "Invoice no."}
+                    </Label>
+                    <Input
+                      id="reference"
+                      value={reference}
+                      onChange={(e) => setReference(e.target.value)}
+                      placeholder="e.g. INV-101"
+                      className="tabular-nums text-xs"
+                    />
+                  </div>
+                )}
+
+                {flow.cash !== "none" && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="cash" className="text-xs font-medium">
+                      {flow.cash === "in" ? "Receive into" : "Pay from"}
+                    </Label>
+                    <Select
+                      value={cashAccountId}
+                      onValueChange={(value) => setCashAccountId(value ?? "")}
+                      items={cashAccounts.map((a) => ({ value: a.id, label: a.name }))}
+                    >
+                      <SelectTrigger id="cash" className="w-full text-xs">
+                        <SelectValue placeholder="Cash or bank" />
+                      </SelectTrigger>
+                      <SelectPopup>
+                        {cashAccounts.map((a) => (
+                          <SelectItem key={a.id} value={a.id}>
+                            {a.name}
+                          </SelectItem>
+                        ))}
+                      </SelectPopup>
+                    </Select>
+                  </div>
+                )}
               </div>
-              {new Decimal(totals.tax).gt(0) && (
-                <div className="flex justify-between text-muted-foreground">
-                  <span>GST Total</span>
-                  <span className="tabular-nums font-medium text-foreground">{formatINR(totals.tax)}</span>
-                </div>
-              )}
-              {preview?.tax.roundOff && !new Decimal(preview.tax.roundOff).isZero() && (
-                <div className="flex justify-between text-muted-foreground">
-                  <span>Round off</span>
-                  <span className="tabular-nums font-medium text-foreground">
-                    {formatINR(preview.tax.roundOff)}
-                  </span>
-                </div>
-              )}
-            </div>
+            )}
 
-            <div className="flex items-baseline justify-between pt-1">
-              <span className="text-sm font-semibold text-foreground">Total amount</span>
-              <span className="text-kpi font-semibold text-foreground tabular-nums">
-                {formatINR(totals.grand)}
-              </span>
-            </div>
+            <div className="rounded-xl border border-border bg-card p-4 space-y-4 shadow-card">
+              <h2 className="text-sm font-semibold text-foreground">Summary</h2>
+              <div className="space-y-2 border-b border-border pb-3 text-xs">
+                <div className="flex justify-between text-text-secondary">
+                  <span>Taxable value</span>
+                  <span className="tabular-nums font-medium text-foreground">{formatINR(totals.taxable)}</span>
+                </div>
+                {new Decimal(totals.tax).gt(0) && (
+                  <div className="flex justify-between text-text-secondary">
+                    <span>GST Total</span>
+                    <span className="tabular-nums font-medium text-foreground">{formatINR(totals.tax)}</span>
+                  </div>
+                )}
+                {preview?.tax.roundOff && !new Decimal(preview.tax.roundOff).isZero() && (
+                  <div className="flex justify-between text-text-secondary">
+                    <span>Round off</span>
+                    <span className="tabular-nums font-medium text-foreground">
+                      {formatINR(preview.tax.roundOff)}
+                    </span>
+                  </div>
+                )}
+              </div>
 
-            <div className="space-y-2 pt-2">
-              <Button
-                primaryCta
-                size="default"
-                className="w-full"
-                disabled={isPending || !readyToPost}
-                onClick={() => submit(true)}
-              >
-                {isPending ? "Posting…" : "Post entry"}
-              </Button>
-              <Button
-                variant="chunky"
-                size="sm"
-                className="w-full"
-                disabled={isPending}
-                onClick={() => submit(false)}
-              >
-                Save draft
-              </Button>
+              <div className="flex items-baseline justify-between pt-0.5">
+                <span className="text-xs font-semibold text-foreground">Total amount</span>
+                <span className="text-base font-semibold text-foreground tabular-nums">
+                  {formatINR(totals.grand)}
+                </span>
+              </div>
+
+              <div className="space-y-2 pt-2">
+                <Button
+                  primaryCta
+                  size="default"
+                  className="w-full rounded-full"
+                  disabled={isPending || !readyToPost}
+                  onClick={() => submit(true)}
+                >
+                  {isPending ? "Posting…" : "Save and post"}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="w-full"
+                  disabled={isPending}
+                  onClick={() => submit(false)}
+                >
+                  Save draft
+                </Button>
+              </div>
             </div>
           </div>
         }
       >
-        <section className="rounded-lg border bg-card p-4 grid gap-4 sm:grid-cols-3">
-          {flow.party !== "none" && (
-            <div className="grid gap-1.5 sm:col-span-2">
-              <Label htmlFor="party">{flow.prompt}</Label>
-              <PartyPicker
-                parties={partyOptions}
-                value={partyAccountId}
-                onValueChange={(val) => setPartyAccountId(val)}
-                onNewPartyClick={() => setNewPartyOpen(true)}
-                placeholder={flow.party === "supplier" ? "Choose or search supplier..." : "Choose or search customer..."}
+        {flow.hasItems ? (
+          <>
+            {flow.party !== "none" && (
+              <section className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-card">
+                <h2 className="text-sm font-semibold text-foreground">
+                  {flow.party === "supplier" ? "Supplier details" : "Customer details"}
+                </h2>
+                <div className="space-y-1.5">
+                  <Label htmlFor="party">{flow.prompt}</Label>
+                  <PartyPicker
+                    parties={partyOptions}
+                    value={partyAccountId}
+                    onValueChange={(val) => setPartyAccountId(val)}
+                    onNewPartyClick={() => setNewPartyOpen(true)}
+                    placeholder={flow.party === "supplier" ? "Choose or search supplier..." : "Choose or search customer..."}
+                  />
+                </div>
+              </section>
+            )}
+          </>
+        ) : (
+          <section className="rounded-xl border border-border bg-card p-4 grid gap-4 sm:grid-cols-3 shadow-card">
+            {flow.party !== "none" && (
+              <div className="grid gap-1.5 sm:col-span-2">
+                <Label htmlFor="party">{flow.prompt}</Label>
+                <PartyPicker
+                  parties={partyOptions}
+                  value={partyAccountId}
+                  onValueChange={(val) => setPartyAccountId(val)}
+                  onNewPartyClick={() => setNewPartyOpen(true)}
+                  placeholder={flow.party === "supplier" ? "Choose or search supplier..." : "Choose or search customer..."}
+                />
+              </div>
+            )}
+
+            <div className="grid gap-1.5">
+              <Label htmlFor="date">Date</Label>
+              <DateField
+                value={date}
+                onChange={(val) => setDate(val)}
+                className="w-full"
               />
             </div>
-          )}
 
-          <div className="grid gap-1.5">
-            <Label htmlFor="date">Date</Label>
-            <DateField
-              value={date}
-              onChange={(val) => setDate(val)}
-              className="w-full"
-            />
-          </div>
+            {flow.cash !== "none" && (
+              <div className="grid gap-1.5">
+                <Label htmlFor="cash">
+                  {flow.id === "transfer"
+                    ? "From account"
+                    : flow.cash === "in"
+                      ? "Money in to"
+                      : "Money out of"}
+                </Label>
+                <Select
+                  value={cashAccountId}
+                  onValueChange={(value) => setCashAccountId(value ?? "")}
+                  items={cashAccounts.map((a) => ({ value: a.id, label: a.name }))}
+                >
+                  <SelectTrigger id="cash" className="w-full">
+                    <SelectValue placeholder="Cash or bank" />
+                  </SelectTrigger>
+                  <SelectPopup>
+                    {cashAccounts.map((a) => (
+                      <SelectItem key={a.id} value={a.id}>
+                        {a.name}
+                      </SelectItem>
+                    ))}
+                  </SelectPopup>
+                </Select>
+              </div>
+            )}
 
-        {flow.cash !== "none" && (
-          <div className="grid gap-1.5">
-            <Label htmlFor="cash">
-              {flow.id === "transfer"
-                ? "From account"
-                : flow.cash === "in"
-                  ? "Money in to"
-                  : "Money out of"}
-            </Label>
-            <Select
-              value={cashAccountId}
-              onValueChange={(value) => setCashAccountId(value ?? "")}
-              items={cashAccounts.map((a) => ({ value: a.id, label: a.name }))}
-            >
-              <SelectTrigger id="cash" className="w-full">
-                <SelectValue placeholder="Cash or bank" />
-              </SelectTrigger>
-              <SelectPopup>
-                {cashAccounts.map((a) => (
-                  <SelectItem key={a.id} value={a.id}>
-                    {a.name}
-                  </SelectItem>
-                ))}
-              </SelectPopup>
-            </Select>
-          </div>
+            {flow.id === "transfer" && (
+              <div className="grid gap-1.5">
+                <Label htmlFor="to">To account</Label>
+                <Select
+                  value={toAccountId}
+                  onValueChange={(value) => setToAccountId(value ?? "")}
+                  items={cashAccounts.map((a) => ({ value: a.id, label: a.name }))}
+                >
+                  <SelectTrigger id="to" className="w-full">
+                    <SelectValue placeholder="Where to" />
+                  </SelectTrigger>
+                  <SelectPopup>
+                    {cashAccounts.map((a) => (
+                      <SelectItem key={a.id} value={a.id}>
+                        {a.name}
+                      </SelectItem>
+                    ))}
+                  </SelectPopup>
+                </Select>
+              </div>
+            )}
+
+            {flow.createsBill && (
+              <div className="grid gap-1.5">
+                <Label htmlFor="reference">
+                  {flow.party === "supplier" ? "Supplier bill no." : "Invoice no."}
+                </Label>
+                <Input
+                  id="reference"
+                  value={reference}
+                  onChange={(e) => setReference(e.target.value)}
+                  placeholder="e.g. INV-101"
+                  className="tabular-nums text-xs"
+                />
+              </div>
+            )}
+
+            {dueDate && (
+              <div className="grid gap-1.5">
+                <Label>Due date</Label>
+                <p className="text-xs tabular-nums text-muted-foreground pt-2">
+                  {dueDate}
+                </p>
+              </div>
+            )}
+
+            <div className="grid gap-1.5 sm:col-span-2">
+              <Label htmlFor="narration">Note</Label>
+              <Input
+                id="narration"
+                value={narration}
+                onChange={(e) => setNarration(e.target.value)}
+                placeholder="Anything you want to remember about this entry"
+              />
+            </div>
+          </section>
         )}
-
-        {flow.id === "transfer" && (
-          <div className="grid gap-1.5">
-            <Label htmlFor="to">To account</Label>
-            <Select
-              value={toAccountId}
-              onValueChange={(value) => setToAccountId(value ?? "")}
-              items={cashAccounts.map((a) => ({ value: a.id, label: a.name }))}
-            >
-              <SelectTrigger id="to" className="w-full">
-                <SelectValue placeholder="Where to" />
-              </SelectTrigger>
-              <SelectPopup>
-                {cashAccounts.map((a) => (
-                  <SelectItem key={a.id} value={a.id}>
-                    {a.name}
-                  </SelectItem>
-                ))}
-              </SelectPopup>
-            </Select>
-          </div>
-        )}
-
-        {flow.createsBill && (
-          <div className="grid gap-1.5">
-            <Label htmlFor="reference">
-              {flow.party === "supplier" ? "Supplier bill no." : "Invoice no."}
-            </Label>
-            <Input
-              id="reference"
-              value={reference}
-              onChange={(e) => setReference(e.target.value)}
-              placeholder="e.g. INV-101"
-              className="tabular-nums text-xs"
-            />
-          </div>
-        )}
-
-        {dueDate && (
-          <div className="grid gap-1.5">
-            <Label>Due date</Label>
-            <p className="text-xs tabular-nums text-muted-foreground pt-2">
-              {dueDate}
-            </p>
-          </div>
-        )}
-
-        <div className="grid gap-1.5 sm:col-span-2">
-          <Label htmlFor="narration">Note</Label>
-          <Input
-            id="narration"
-            value={narration}
-            onChange={(e) => setNarration(e.target.value)}
-            placeholder="Anything you want to remember about this entry"
-          />
-        </div>
-      </section>
 
       {flow.hasItems && (
-        <section className="rounded-lg border bg-card overflow-hidden">
-          <div className="flex items-center justify-between px-4 py-2.5 bg-muted/40 border-b">
-            <h2 className="text-xs font-semibold uppercase tracking-wider">
+        <section className="rounded-xl border border-border bg-card overflow-hidden shadow-card">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
               {flow.party === "supplier" ? "What you bought" : "What you sold"}
             </h2>
             <div className="flex items-center gap-3">
@@ -834,10 +923,25 @@ export function EntryFlowForm({
         </section>
       )}
 
+      {flow.hasItems && (
+        <section className="rounded-xl border border-border bg-card p-4 space-y-1.5 shadow-card">
+          <Label htmlFor="narration" className="text-xs font-medium text-foreground">
+            Notes / Terms
+          </Label>
+          <Input
+            id="narration"
+            value={narration}
+            onChange={(e) => setNarration(e.target.value)}
+            placeholder="Add internal notes or terms for this invoice..."
+            className="text-xs"
+          />
+        </section>
+      )}
+
       {flow.id === "adjustment" && (
-        <section className="rounded-lg border bg-card overflow-hidden">
-          <div className="flex items-center justify-between px-4 py-2.5 bg-muted/40 border-b">
-            <h2 className="text-xs font-semibold uppercase tracking-wider">
+        <section className="rounded-xl border border-border bg-card overflow-hidden shadow-card">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
               Debit and credit lines
             </h2>
             <Button
@@ -1093,11 +1197,11 @@ function BooksEffect({
   const effects = preview?.effects ?? [];
   return (
     <section
-      className="rounded-lg border bg-card overflow-hidden"
+      className="rounded-xl border border-border bg-card overflow-hidden shadow-card"
       aria-live="polite"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-muted/40 border-b">
-        <h2 className="text-xs font-semibold uppercase tracking-wider">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-border">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
           What this does to your books
         </h2>
         <Label className="flex items-center gap-2 text-xs font-normal text-muted-foreground">

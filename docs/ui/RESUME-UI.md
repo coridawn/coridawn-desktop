@@ -32,7 +32,7 @@
   - [x] Slice 5.1: 3-Card Item Chooser Dialog (Stock item, Service, Non-stock item)
   - [x] Slice 5.2: Full 2-Column Item Page `/items/new` & `/items/[id]` (Twin P1/P2) with alternate units table
   - [x] Slice 5.3: Items List with Shopify Products Pattern (Stock qty & selling price columns, filter pills, search)
-  - [ ] Slice 5.4: Add Sale 2-Column Page (Twin S1)
+  - [x] Slice 5.4: Add Sale 2-Column Page (Twin S1)
   - [ ] Slice 5.5: Restyle Remaining Screens (Vouchers list, Parties, Reports, Banking, Settings)
 - [ ] **Phase 6: Assistant Engine** (Providers, privacy/masking, semantic layer, 24 tools, verification loop, SSE streaming, 120 evals) — *Held/isolated per QA rules*
 - [ ] **Phase 7: Assistant UI** (Docked panel, full-page chat C1, composer, chat history, contextual explain entry points)
@@ -42,23 +42,10 @@
 ---
 
 ## Current Next Step
-Execute **Phase 5: Slice 5.4 (Add Sale 2-Column Page - Twin S1)**:
-1. Rebuild `/vouchers/new?type=sales` to match Shopify Orders/Sales layout (Twin `S1`):
-   - Header with Back navigation, breadcrumb ("Sales / New sale invoice"), status badge.
-   - Left main column (white cards with 1px border):
-     - Customer card with async search combobox (`(+) Add "<customer>"` action row), billing address, place of supply, state.
-     - Line items table card: Add item row, quantity with attached unit select, rate with rupee prefix, discount %, tax slab, line total, and remove button.
-     - Notes and Terms card.
-   - Right column:
-     - Date & Due date pickers (`DateField`).
-     - Invoice number (auto-generated series e.g. `INV-2026-001`).
-     - Payment terms / status toggle (Paid vs Unpaid / Credit).
-     - Summary card: Subtotal, CGST + SGST or IGST, Round-off, Grand total.
-   - Sticky bottom save bar: "Discard", "Save as draft", "Save and post" (black capsule primary CTA).
-2. Verify with typecheck and static UI lint.
-       - Alternate units conversion table (`1 Box = 12 Pieces`, base unit vs purchase/sale unit)
-     - Right rail cards:
-       - Status chip (Active / Draft / Archived)
-       - Product organization: Category pill select, Vendor/Brand pill select, Tags multi-select
-       - Publishing / Sales channels
-2. Verify with typecheck and static UI lint.
+Execute **Phase 5: Slice 5.5 (Restyle Remaining Screens to Shopify Tokens & Twin Patterns)**:
+1. Restyle `/vouchers` (Sales & Purchases list with saved view tabs, tabular amounts, and status badges).
+2. Restyle `/parties` (Customers & Suppliers with balances, credit terms, and status badges).
+3. Restyle `/reports` (Report hub catalogue cards and report view pages).
+4. Restyle `/banking` (Cash and bank ledger balances, transaction matching).
+5. Restyle `/settings` (Left settings index with 36px rows and clean surface cards).
+6. Verify with typecheck and static UI lint.

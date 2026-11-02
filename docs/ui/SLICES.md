@@ -461,6 +461,42 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
   - 6. Hover kebab menu and row click navigation? YES
   - 7. Typecheck and static lint pass with 0 errors? YES
 
+---
+
+## Slice S5.4: Add Sale 2-Column Page (Twin S1)
+- **Phase**: Phase 5 (Items, Add Sale and the Rest in Shopify Style)
+- **Goal**: Rebuild `/vouchers/new?type=sales` and `entry-flow-form.tsx` matching Shopify Orders/Sales Twin `S1`:
+  1. Two-column layout via `EntryLayout`:
+     - **Left Main Column**:
+       - Customer card: `PartyPicker` with place of supply and state auto-detection.
+       - Line items card: Clean white container with items table, quantity, rate, discount, tax slab, line total, and "Add line" action.
+       - Notes and Terms card: Plain text area for customer notes and internal remarks.
+     - **Right Rail Column**:
+       - Invoice details card: Date (`DateField`), Due date, Invoice / Reference number.
+       - Payment account card: Payment mode / cash-bank ledger selector.
+       - Summary card: Taxable value, GST Breakdown, Round off, Total amount.
+       - Primary CTA: Black capsule "Post entry" and outline "Save draft".
+  2. Purge old `variant="chunky"` and uppercase panel headers.
+  3. Responsive layout at 1440px and stacks cleanly at 390px.
+- **Files Modified/Created**:
+  - `apps/app/src/modules/transactions/entry-flow-form.tsx`
+  - `docs/ui/SLICES.md`
+  - `docs/ui/RESUME-UI.md`
+- **Acceptance Criteria**:
+  - Twin S1 two-column layout with left Customer + Items + Notes cards and right Details + Summary rail.
+  - Zero `variant="chunky"` or grey panel header bands.
+  - Post entry submits via `postFlowAction` and redirects cleanly.
+  - Typecheck and static UI lint pass with 0 errors.
+- **Anti-Slop Checklist**:
+  - 1. Uses extracted Polaris/Shopify tokens exclusively? YES
+  - 2. No raw button/input HTML elements (uses ui/button, Base UI)? YES
+  - 3. Twin S1 two-column layout (customer, line items, notes on left; details, summary, CTAs on right)? YES
+  - 4. No nested cards or grey header bands? YES
+  - 5. Tabular numbers on currency and numeric quantities? YES
+  - 6. Responsive layout collapses gracefully on mobile (390px)? YES
+  - 7. Typecheck and static lint pass with 0 errors? YES
+
+
 
 
 
