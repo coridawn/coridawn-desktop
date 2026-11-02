@@ -21,8 +21,11 @@ Pair codes use Node's cryptographic random generator; rate limiting remains open
 gate results are recorded below.
 Continue Phase 4 without claiming it complete: semantic authorization review (126 route/action
 handlers are inventoried, but markers are not proof), CSRF coverage on other mutating routes,
-additional rate-limit coverage, voucher-post transport interruption, concurrent period-lock
-mutation races, performance, and keyboard/state accessibility checks are open. See
+additional rate-limit coverage, concurrent period-lock mutation races, performance, and keyboard/
+state accessibility checks are open. Voucher post response loss is now browser-tested: the server
+commits the post, the browser loses the action response, and replaying the identical server action
+returns success without a second voucher or balance update. See
+`evidence/phase-4-6/voucher-post-response-loss.txt`. See
 `evidence/phase-4-5/authorization-inventory.md`. Bridge
 pair claims now have an IP-based 10-attempt/15-minute limit plus a 600-request/minute global cap,
 with concurrent browser verification. See `evidence/phase-4-4/pair-claim-rate-limit.txt`. The signed-in

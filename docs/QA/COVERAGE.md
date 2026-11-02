@@ -334,7 +334,7 @@ read-only. There are no settings/team mutation surfaces for the planned browser 
 | Tenant context does not leak across mixed-company concurrency             | `packages/db/src/__tests__/tenancy.test.ts` | UNIT |
 | 500 random valid entries ⇒ balanced lines, projections, and numbering    | `voucher-entry.test.ts`            | UNIT |
 | Tally bridge upload response loss/replay preserves staging and progress | `apps/accounts/src/__tests__/e2e/onboarding-bridge.spec.ts`, `packages/kernel/src/__tests__/migration-import.test.ts` | BROWSER + UNIT |
-| 20 parallel posts × 3 companies; duplicate post retry; network-drop replay | `packages/kernel/src/__tests__/voucher-entry.test.ts` | UNIT (PARTIAL: no transport fault injection) |
+| 20 parallel posts × 3 companies; duplicate post retry; network-drop replay | `packages/kernel/src/__tests__/voucher-entry.test.ts`, `apps/app/e2e/qa/transactions.spec.ts` | UNIT + BROWSER (verified post response loss and exact action replay) |
 | Period-lock recheck when posting a previously saved draft                 | `packages/kernel/src/__tests__/voucher-entry.test.ts` | UNIT (PASS; concurrent lock mutation race NOT RUN) |
 | History protects account and stock-item deletion                          | `masters.spec.ts`, `items.spec.ts`  | BROWSER (verified) |
 | Backup/restore drill + timings                                           | `docs/QA/BACKUP-RESTORE.md`         | NOT RUN |

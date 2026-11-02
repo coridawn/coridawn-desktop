@@ -639,7 +639,7 @@ test("Money In advance and Money Out on-account payments keep explicit bill type
   }
 });
 
-test("saved credit-sale draft edits and posts in place without a second voucher", async ({
+test("saved credit-sale draft survives a lost post response and retry", async ({
   page,
 }) => {
   assertQaDatabase();
@@ -708,7 +708,97 @@ test("saved credit-sale draft edits and posts in place without a second voucher"
     const draftId = savedDrafts[0]!.id;
 
     await saleLine.getByRole("textbox").nth(2).fill("150");
+    await page.waitForTimeout(600);
+    let actionRequests = 0;
+    let postActionResponseStatus: number | undefined;
+    let replayRequest:
+      | { url: string; headers: Record<string, string>; body: Buffer }
+      | undefined;
+    await page.route("**/*", async (route) => {
+      const request = route.request();
+      if (
+        request.method() !== "POST" ||
+        !request.headers()["next-action"]
+      ) {
+        await route.continue();
+        return;
+      }
+
+      actionRequests += 1;
+      if (actionRequests !== 2) {
+        await route.continue();
+        return;
+      }
+
+      const body = request.postDataBuffer();
+      if (!body) throw new Error("Post server action had no request body.");
+      replayRequest = {
+        url: request.url(),
+        headers: await request.allHeaders(),
+        body,
+      };
+      const response = await route.fetch();
+      postActionResponseStatus = response.status();
+      await route.abort("failed");
+    });
+
     await page.getByRole("button", { name: "Post entry" }).click();
+    await expect
+      .poll(() => postActionResponseStatus, { timeout: 15_000 })
+      .toBe(200);
+    await page.unroute("**/*");
+    expect(actionRequests).toBe(2);
+    if (!replayRequest) {
+      throw new Error("The posted server-action request was not captured.");
+    }
+
+    const replayHeaders = Object.fromEntries(
+      Object.entries(replayRequest.headers).filter(
+        ([name]) =>
+          !["host", "content-length", "connection", "accept-encoding"].includes(
+            name.toLowerCase(),
+          ),
+      ),
+    );
+    const replayResponse = await page.request.post(replayRequest.url, {
+      headers: replayHeaders,
+      data: replayRequest.body,
+    });
+    expect(replayResponse.status()).toBe(200);
+
+    const retryState = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{
+          id: string;
+          status: string;
+          voucher_number: string;
+          total_amount: string;
+          party_debit: string;
+        }>(sql`
+          SELECT v.id, v.status, v.voucher_number, v.total_amount::text,
+                 (SELECT COALESCE(SUM(vl.debit), 0)::text
+                  FROM voucher_line vl
+                  WHERE vl.company_id = v.company_id
+                    AND vl.voucher_id = v.id
+                    AND vl.account_id = ${party.id}::uuid) AS party_debit
+          FROM voucher v
+          WHERE v.company_id = ${company.companyId}::uuid
+            AND v.reference_no = ${invoiceNumber}
+        `),
+    );
+    expect(retryState).toHaveLength(1);
+    expect(retryState[0]).toMatchObject({
+      id: draftId,
+      status: "posted",
+      total_amount: "300.00",
+      party_debit: "300.00",
+    });
+    expect(retryState[0]?.voucher_number).toBeTruthy();
+
+    await page.goto(`${appBaseUrl()}/vouchers/${draftId}`);
     await expect(page).toHaveURL(new RegExp(`/vouchers/${draftId}$`));
 
     const posted = await withTenantTx(

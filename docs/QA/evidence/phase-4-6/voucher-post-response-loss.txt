@@ -1,0 +1,18 @@
+Phase 4.6 voucher-post response-loss replay
+
+Browser regression:
+  `cd apps/app`
+  `D:\.shim\node.exe node_modules\@playwright\test\cli.js test transactions.spec.ts --grep "saved credit-sale draft survives a lost post response and retry" --workers=1`
+
+Result: PASS (1 browser test)
+  A saved draft was edited, then the browser sent the save and post server actions.
+  The Playwright route forwarded the post action to the QA app, observed HTTP 200,
+  and aborted the response before the browser received it.
+  The exact captured post action was replayed; it returned HTTP 200.
+  Database verification found exactly one voucher for the invoice, still using the
+  original draft ID, in `posted` state, with total and party debit both 300.00.
+  The posted voucher had one assigned voucher number.
+
+The test ran against this checkout's existing isolated `hisab_qa` database. No
+reset was run. UI screenshots produced by the pre-existing transaction test remain
+untracked by this change.
