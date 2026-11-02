@@ -73,7 +73,7 @@ describe("DATA-01: Stock opening value debit-negative sign convention and quaran
           jobId,
           userId: owner,
           companyId,
-          entityHint: collection.entity as any,
+          entityHint: collection.entity,
           xml: collection.xml,
         }),
       );
@@ -197,7 +197,7 @@ describe("DATA-01: Stock opening value debit-negative sign convention and quaran
       source_value: string;
       imported_value: string;
       status: string;
-      detail: any;
+      detail: unknown;
     }>;
 
     expect(reconciliations.length).toBe(2);

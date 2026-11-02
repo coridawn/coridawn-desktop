@@ -75,7 +75,9 @@ test.describe("Phase 3.14 — Exports and Print Specification", () => {
 
     await page.goto(`${appBaseUrl()}/vouchers`);
     await page.getByText(invoiceNumber).first().click();
-    await expect(page.getByRole("heading", { name: /Tax Invoice|Sale/i })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /Tax Invoice|Sale/i }),
+    ).toBeVisible();
 
     const printButton = page.getByRole("button", { name: "Print" });
     if (await printButton.isVisible()) {

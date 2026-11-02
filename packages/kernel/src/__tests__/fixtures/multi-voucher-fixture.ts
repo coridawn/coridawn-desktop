@@ -1,5 +1,4 @@
 import Decimal from "decimal.js";
-import { SAMPLE_COLLECTIONS } from "./tally-sample";
 
 /**
  * Builds a synthetic Tally XML Day Book containing 200+ vouchers spanning

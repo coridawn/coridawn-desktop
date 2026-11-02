@@ -6,11 +6,7 @@ import {
   withUserTx,
   validateDbTarget,
 } from "@indisoftpro/db";
-import {
-  runImport,
-  stageTallyXml,
-  getImportSummary,
-} from "../migration/commit";
+import { runImport, stageTallyXml } from "../migration/commit";
 import { SAMPLE_COLLECTIONS } from "./fixtures/tally-sample";
 import { generate200VouchersXml } from "./fixtures/multi-voucher-fixture";
 
@@ -70,13 +66,15 @@ describe("synthetic multi-voucher (200 vouchers) import and tie-out", () => {
 
   it("stages masters and commits 200 synthetic vouchers with 100% tie-out", async () => {
     // 1. Stage master collections (groups, ledgers, units, stock)
-    for (const collection of SAMPLE_COLLECTIONS.filter((c) => c.entity !== "voucher")) {
+    for (const collection of SAMPLE_COLLECTIONS.filter(
+      (c) => c.entity !== "voucher",
+    )) {
       const stageResult = await withTenantTx(appSql, companyId, owner, (tx) =>
         stageTallyXml(tx, {
           jobId,
           userId: owner,
           companyId,
-          entityHint: collection.entity as any,
+          entityHint: collection.entity,
           xml: collection.xml,
         }),
       );
@@ -109,18 +107,26 @@ describe("synthetic multi-voucher (200 vouchers) import and tie-out", () => {
 
     // 4. Verify controls and tie-out
     const controls = result.controls;
-    const debitControl = controls.find((c) => c.name.toLowerCase().includes("debit"));
-    const creditControl = controls.find((c) => c.name.toLowerCase().includes("credit"));
+    const debitControl = controls.find((c) =>
+      c.name.toLowerCase().includes("debit"),
+    );
+    const creditControl = controls.find((c) =>
+      c.name.toLowerCase().includes("credit"),
+    );
 
     expect(debitControl?.status).toBe("matched");
     expect(creditControl?.status).toBe("matched");
 
     // Check reconciliation rows in DB
-    const reconciliations = (await withTenantTx(appSql, companyId, owner, (tx) =>
-      tx.execute(
-        sql`SELECT kind, name, source_value, imported_value, difference, status
+    const reconciliations = (await withTenantTx(
+      appSql,
+      companyId,
+      owner,
+      (tx) =>
+        tx.execute(
+          sql`SELECT kind, name, source_value, imported_value, difference, status
             FROM import_reconciliation WHERE job_id = ${jobId}`,
-      ),
+        ),
     )) as unknown as Array<{
       kind: string;
       name: string;
