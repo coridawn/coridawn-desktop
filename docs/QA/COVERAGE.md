@@ -321,9 +321,9 @@ read-only. There are no settings/team mutation surfaces for the planned browser 
 
 | Area                                                                     | Test                                | Status  |
 | ------------------------------------------------------------------------ | ----------------------------------- | ------- |
-| Authorisation guard on every server action/route (generated list)        | `scripts/qa-coverage-gate.mjs`      | NOT RUN |
+| Authorisation guard on every server action/route (generated list)        | Not implemented                    | NOT RUN |
 | IDOR on every `[id]` app page and import-run endpoint                    | `e2e/qa/auth-session.spec.ts`, `tally-import.spec.ts` | BROWSER (PARTIAL: bridge APIs) |
-| XSS/SQLi probes through every free-text field incl. print + AI rendering | `e2e/qa/security-injection.spec.ts` | NOT RUN |
+| XSS/SQLi probes through every free-text field incl. print + AI rendering | Not implemented                    | NOT RUN |
 | Report CSV formula-injection party name is exported as text              | `e2e/qa/reports.spec.ts`            | BROWSER |
 | CSP/frame/content/referrer/permissions headers on both apps               | `e2e/qa/security-headers.spec.ts`   | BROWSER (local + Vercel) |
 | Secure cookies, CSRF, open redirect, rate limit                          | Not yet implemented                | NOT RUN |
@@ -332,11 +332,11 @@ read-only. There are no settings/team mutation surfaces for the planned browser 
 | RLS meta-test: all company tables ⇒ FORCE RLS + policy; app role cannot bypass | `packages/db/src/__tests__/rls-meta.test.ts` | UNIT |
 | Tenant context does not leak across mixed-company concurrency             | `packages/db/src/__tests__/tenancy.test.ts` | UNIT |
 | 500 random valid entries ⇒ all invariants                                | property test                       | NOT RUN |
-| 20 parallel posts × 3 companies; double-click; network drop idempotency  | `e2e/qa/concurrency.spec.ts`        | NOT RUN |
+| 20 parallel posts × 3 companies; double-click; network drop idempotency  | Not implemented                    | NOT RUN |
 | Backup/restore drill + timings                                           | `docs/QA/BACKUP-RESTORE.md`         | NOT RUN |
 | Perf budget at 25k entries / 2k parties                                  | `docs/QA/PERF.md`                   | NOT RUN |
 | axe on every route and state; keyboard-only flows; 3 viewports           | crawl + `e2e/qa/a11y.spec.ts`       | NOT RUN |
-| Structured logs, error boundary Copy details, health endpoint, RUNBOOK   | manual + `e2e/qa/ops.spec.ts`       | NOT RUN |
+| Structured logs, error boundary Copy details, health endpoint, RUNBOOK   | Not implemented                    | NOT RUN |
 
 ## Phase 5 (UI)
 
