@@ -1,0 +1,9 @@
+Command: VERCEL=1 Playwright security-headers spec (apps/app)
+Result: PASS - 1 browser test
+
+Both apps were production-built with VERCEL=1 into isolated validation output
+directories. The browser test verified the baseline headers and
+Strict-Transport-Security: max-age=31536000; includeSubDomains on both apps.
+
+Screenshot: security-headers-vercel.png
+Note: Better Auth logs the expected warning that Google OAuth credentials are not configured.

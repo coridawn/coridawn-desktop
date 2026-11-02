@@ -181,6 +181,14 @@ describe("Tally import end to end", () => {
     expect(byEntity.get("voucher")?.staged).toBe(EXPECTED.vouchers);
 
     // Re-uploading the same bytes changes nothing.
+    const progressBefore = await withTenantTx(appSql, companyA, OWNER, (tx) =>
+      rows<{ source_total: number }>(
+        tx,
+        sql`SELECT source_total FROM import_stage_progress WHERE job_id = ${jobA} AND entity = 'unit'`,
+      ),
+    );
+    expect(progressBefore).toHaveLength(1);
+
     const again = await withTenantTx(appSql, companyA, OWNER, (tx) =>
       stageTallyXml(tx, {
         jobId: jobA,
@@ -193,6 +201,16 @@ describe("Tally import end to end", () => {
     expect(again.received).toBe(EXPECTED.units);
     expect(again.staged).toBe(0);
     expect(again.skipped).toBe(EXPECTED.units);
+
+    const progressAfter = await withTenantTx(appSql, companyA, OWNER, (tx) =>
+      rows<{ source_total: number }>(
+        tx,
+        sql`SELECT source_total FROM import_stage_progress WHERE job_id = ${jobA} AND entity = 'unit'`,
+      ),
+    );
+    expect(progressAfter[0]?.source_total).toBe(
+      progressBefore[0]?.source_total,
+    );
   }, 60_000);
 
   it("commits every master and only balanced, resolvable vouchers", async () => {

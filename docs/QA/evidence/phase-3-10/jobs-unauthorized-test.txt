@@ -1,0 +1,17 @@
+Job runner unauthorized requests
+
+Command (from `apps/app`):
+`D:\.shim\node.exe node_modules\@playwright\test\cli.js test --grep "job runner rejects requests"`
+
+Result: 1 passed (15.9s).
+
+Against the checkout's isolated production app server, a POST without authorization
+and a POST with an unrelated bearer token both returned HTTP 401 with the expected
+plain-JSON authorization error. Neither request was authorized to execute jobs.
+
+Additional gates:
+- App TypeScript no-emit check: passed.
+- ESLint on `e2e/qa/jobs.spec.ts`: passed.
+- `git diff --check`: passed.
+
+Authorized execution and replay-safety were not exercised; no job fixture was run.

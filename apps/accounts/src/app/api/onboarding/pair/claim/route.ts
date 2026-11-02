@@ -1,3 +1,5 @@
+import { createHmac } from "node:crypto";
+import { isIP } from "node:net";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createSql, type ClaimBridgePairCodeResult } from "@indisoftpro/db";
@@ -8,6 +10,18 @@ const claimSchema = z.object({
   agentOs: z.string().default("windows"),
   tallyPort: z.number().default(9000),
 });
+
+function getRateLimitIdentity(req: Request): string {
+  const secret = process.env.BETTER_AUTH_SECRET;
+  if (!secret) throw new Error("BETTER_AUTH_SECRET is required.");
+
+  const forwardedIp = req.headers
+    .get("x-forwarded-for")
+    ?.split(",")[0]
+    ?.trim();
+  const clientIp = forwardedIp && isIP(forwardedIp) ? forwardedIp : "unknown";
+  return createHmac("sha256", secret).update(clientIp).digest("hex");
+}
 
 /**
  * POST /api/onboarding/pair/claim
@@ -23,6 +37,42 @@ const claimSchema = z.object({
  * all writes internally, so RLS never fires for those statements.
  */
 export async function POST(req: Request) {
+  let sql: ReturnType<typeof createSql>;
+  let rateLimit: { allowed: boolean; retry_after_seconds: number } | undefined;
+  try {
+    sql = createSql();
+    const identityHash = getRateLimitIdentity(req);
+    const rows = await sql<
+      { allowed: boolean; retry_after_seconds: number }[]
+    >`
+      SELECT * FROM consume_pair_claim_rate_limit(${identityHash})
+    `;
+    rateLimit = rows[0];
+  } catch (err: unknown) {
+    console.error("Pair claim rate limit error:", err);
+    return NextResponse.json(
+      { error: "Pair claim is temporarily unavailable" },
+      { status: 503 },
+    );
+  }
+
+  if (!rateLimit) {
+    console.error("Pair claim rate limit returned no result.");
+    return NextResponse.json(
+      { error: "Pair claim is temporarily unavailable" },
+      { status: 503 },
+    );
+  }
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { error: "Too many pairing attempts", code: "RATE_LIMITED" },
+      {
+        status: 429,
+        headers: { "Retry-After": String(rateLimit.retry_after_seconds) },
+      },
+    );
+  }
+
   const body = await req.json();
   const parsed = claimSchema.safeParse(body);
   if (!parsed.success) {
@@ -36,8 +86,6 @@ export async function POST(req: Request) {
 
   // Use raw sql so we can call the SECURITY DEFINER function directly.
   // createSql() reuses the global pool — no extra connections.
-  const sql = createSql();
-
   let row: ClaimBridgePairCodeResult;
   try {
     const rows = await sql<ClaimBridgePairCodeResult[]>`

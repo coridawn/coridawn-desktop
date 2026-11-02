@@ -17,7 +17,11 @@ import {
   type TaxEngine,
   type TaxResult,
 } from "@indisoftpro/contracts";
-import { purchaseContraInTx, recordStockMovementInTx } from "../stock/postings";
+import {
+  cogsContraInTx,
+  purchaseContraInTx,
+  recordStockMovementInTx,
+} from "../stock/postings";
 import { recordGstDocument } from "../gst/documents";
 import { loadTaxRates } from "../gst/rates";
 import { loadOpenBills } from "../report-queries";
@@ -513,9 +517,11 @@ export function createTransactionService(deps?: {
         idempotencyKey: `${voucherId}:${row.id}`,
       };
       await recordStockMovementInTx(tx, scope, movement, {
-        purchaseAccountId:
+        inflowContraAccountId:
           movement.direction === "in"
-            ? await purchaseContraInTx(tx, scope.companyId, voucherId)
+            ? submission.flow.id === "sale-return"
+              ? await cogsContraInTx(tx, scope)
+              : await purchaseContraInTx(tx, scope.companyId, voucherId)
             : null,
         itemLabel: source.stockItemName,
       });

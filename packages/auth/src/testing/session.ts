@@ -41,9 +41,10 @@ function assertQaSessionAccess(providedSecret: string): void {
   } catch {
     throw new Error("The QA session harness requires a valid DATABASE_URL.");
   }
+  const qaPort = process.env.QA_PORT ?? "54340";
   if (
     database.pathname.replace(/^\/+/, "") !== "hisab_qa" ||
-    (database.port !== "54340" && database.port !== "54341") ||
+    database.port !== qaPort ||
     !["localhost", "127.0.0.1", "::1"].includes(database.hostname)
   ) {
     throw new Error(

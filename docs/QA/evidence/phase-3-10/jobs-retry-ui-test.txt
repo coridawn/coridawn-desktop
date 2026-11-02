@@ -1,0 +1,12 @@
+Dead-letter and retry UI browser test
+
+Command (from `apps/app`; QA ports 3300/3301):
+`D:\.shim\node.exe node_modules\@playwright\test\cli.js test --config playwright.qa-validation.config.ts --grep "dead-letter run is visible and retry succeeds"`
+
+Result: 1 passed (13.7s).
+
+The test created an isolated QA company and a recurring draft job, seeded a QA-only dead-letter
+run, and loaded `/automation` as the owner. The run history displayed the dead status and failure
+detail. Clicking Retry completed the run successfully; the history removed the retry action and
+the isolated database contained exactly one run at attempt 2 with a draft voucher. The fixture
+company was deleted in `finally`. No email, reminder, or external provider was invoked.

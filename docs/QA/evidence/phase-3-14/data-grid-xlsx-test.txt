@@ -1,0 +1,19 @@
+DataGrid XLSX generator regression
+
+Command:
+`D:\.shim\node.exe node_modules\tsx\dist\cli.mjs --test packages\ui\src\components\data-grid\utils\export.test.ts`
+
+Result: 1 passed.
+
+The generated workbook contains a ZIP/Open XML package directory, worksheet XML with a
+formula-leading description stored as an inline string, a numeric amount stored as a number, and
+a boolean cell. XML metacharacters in the sheet name and description are escaped. No third-party
+spreadsheet library or export dependency was added.
+
+Additional gates:
+- `tsc --noEmit -p packages/ui/tsconfig.json`: passed.
+- Targeted ESLint on the generator and test: passed.
+- Isolated `apps/app` production build and TypeScript check: passed.
+- `git diff --check`: passed.
+
+This is structural workbook evidence, not a claim that Microsoft Excel was opened interactively.

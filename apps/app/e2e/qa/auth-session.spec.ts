@@ -23,6 +23,7 @@ import {
   createQaStockItem,
   createQaCompanyMembership,
   createTwoCompanyFixture,
+  ensurePhaseFourOneEvidenceDirectory,
   ensurePhaseThreeEvidenceDirectory,
   setQaMembershipActive,
   signInAs,
@@ -135,6 +136,25 @@ test.describe("auth, accounts, and sessions", () => {
       page.getByRole("button", { name: new RegExp(second.legalName) }),
     ).toBeVisible();
 
+    const csrfResponse = await page.context().request.post(
+      `${appBaseUrl()}/api/switch-company`,
+      {
+        headers: { origin: "https://evil.example" },
+        data: { companyId: first.companyId },
+      },
+    );
+    expect(csrfResponse.status()).toBe(403);
+    await expect(csrfResponse.json()).resolves.toMatchObject({
+      error: "Invalid request origin",
+    });
+    const afterCsrfResponse = await page
+      .context()
+      .request.get(`${accountsBaseUrl()}/api/auth/get-session`);
+    const afterCsrfBody: unknown = await afterCsrfResponse.json();
+    expect(afterCsrfBody).toMatchObject({
+      session: { activeCompanyId: second.companyId },
+    });
+
     await page.screenshot({
       path: `${ensurePhaseThreeEvidenceDirectory()}/company-switch.png`,
       fullPage: true,
@@ -145,7 +165,7 @@ test.describe("auth, accounts, and sessions", () => {
     browser,
     page,
   }) => {
-    await signInAs(page.context(), { role: "owner" });
+    const signedIn = await signInAs(page.context(), { role: "owner" });
     await createCompany(page.context().request);
     await page.goto(`${appBaseUrl()}/dashboard`);
     await expect(
@@ -160,6 +180,12 @@ test.describe("auth, accounts, and sessions", () => {
       const revokingPage = await secondContext.newPage();
       await revokingPage.goto(`${accountsBaseUrl()}/logout`);
       await expect(revokingPage).toHaveURL(`${accountsBaseUrl()}/`);
+
+      const persistedSessions = await createDb()
+        .select({ id: schema.session.id })
+        .from(schema.session)
+        .where(eq(schema.session.token, signedIn.sessionToken));
+      expect(persistedSessions).toHaveLength(0);
 
       await page.goto(`${appBaseUrl()}/dashboard`);
       await expect(page).toHaveURL(
@@ -192,6 +218,7 @@ test.describe("auth, accounts, and sessions", () => {
     const response = await page
       .context()
       .request.post(`${appBaseUrl()}/api/switch-company`, {
+        headers: { origin: new URL(appBaseUrl()).origin },
         data: { companyId: company.companyId },
       });
     expect(response.status()).toBe(403);
@@ -206,6 +233,7 @@ test.describe("auth, accounts, and sessions", () => {
   }) => {
     assertQaDatabase();
     const fixture = await createTwoCompanyFixture(browser);
+    let privateImportJobId: string | null = null;
     try {
       const privatePartyName = `QA Private Party ${fixture.firstOwner.userId}`;
       const privateItemName = `QA Private Item ${fixture.firstOwner.userId}`;
@@ -309,12 +337,30 @@ test.describe("auth, accounts, and sessions", () => {
             ],
           }),
       );
+      const [privateImportJob] = await createDb()
+        .insert(schema.importJob)
+        .values({
+          userId: fixture.firstOwner.userId,
+          companyId: fixture.firstCompany.companyId,
+          sourceType: "tally_bridge",
+          stage: "receiving",
+          sourceCompany: "QA Private Import",
+          expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+        })
+        .returning({ id: schema.importJob.id });
+      if (!privateImportJob) {
+        throw new Error("The private import job fixture was not created.");
+      }
+      privateImportJobId = privateImportJob.id;
       expect(await chatStore.get(foreignScope, chat.id)).toBeNull();
       expect(await reportStore.get(foreignScope, report.id)).toBeNull();
 
       const response = await fixture.firstContext.request.post(
         `${appBaseUrl()}/api/switch-company`,
-        { data: { companyId: fixture.secondCompany.companyId } },
+        {
+          headers: { origin: new URL(appBaseUrl()).origin },
+          data: { companyId: fixture.secondCompany.companyId },
+        },
       );
       expect(response.status()).toBe(403);
       await expect(response.json()).resolves.toMatchObject({
@@ -354,6 +400,24 @@ test.describe("auth, accounts, and sessions", () => {
       await expect(secondPage.getByText(privateVoucherNarration)).toHaveCount(
         0,
       );
+      await expectForeignRecordNotFound(
+        secondPage,
+        `/import/${privateImportJobId}`,
+        "QA Private Import",
+      );
+      await secondPage.screenshot({
+        path: `${ensurePhaseFourOneEvidenceDirectory()}/import-job-foreign-denied.png`,
+        fullPage: true,
+      });
+      const foreignImportRun = await fixture.secondContext.request.post(
+        `${appBaseUrl()}/api/import/${privateImportJobId}/run`,
+        {
+          headers: { origin: new URL(appBaseUrl()).origin },
+          data: { idempotencyKey: "foreign-user-import-run" },
+        },
+      );
+      expect(foreignImportRun.status()).toBe(404);
+      expect(await foreignImportRun.text()).not.toContain("QA Private Import");
       await expectForeignRecordNotFound(
         secondPage,
         `/parties/${party.accountId}`,
@@ -603,7 +667,15 @@ test.describe("auth, accounts, and sessions", () => {
         fullPage: true,
       });
     } finally {
-      await fixture.close();
+      try {
+        if (privateImportJobId) {
+          await createDb()
+            .delete(schema.importJob)
+            .where(eq(schema.importJob.id, privateImportJobId));
+        }
+      } finally {
+        await fixture.close();
+      }
     }
   });
 });

@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { spawn, type ChildProcess } from "node:child_process";
 import { resolve } from "node:path";
 import { and, count, eq } from "drizzle-orm";
@@ -11,6 +12,24 @@ import {
 } from "../../../../app/e2e/support/qa-session";
 
 const accounts = accountsBaseUrl();
+
+const retryableGroupXml = `<ENVELOPE>
+  <HEADER>
+    <VERSION>1</VERSION>
+    <TALLYREQUEST>Export Data</TALLYREQUEST>
+    <TYPE>Data</TYPE>
+    <ID>List of Groups</ID>
+  </HEADER>
+  <BODY>
+    <DESC><STATICVARIABLES><SVCURRENTCOMPANY>QA Bridge Retry</SVCURRENTCOMPANY></STATICVARIABLES></DESC>
+    <DATA><TALLYMESSAGE>
+      <GROUP NAME="QA Bridge Retry Group" RESERVEDNAME="">
+        <PARENT>Current Assets</PARENT>
+        <ISPRIMARY>No</ISPRIMARY>
+      </GROUP>
+    </TALLYMESSAGE></DATA>
+  </BODY>
+</ENVELOPE>`;
 
 function startLiveBridge(
   executable: string,
@@ -93,6 +112,7 @@ function waitForSuccessfulBridgeExit(
 test.describe("R3 Onboarding Tally bridge E2E", () => {
   test("pairs a bridge and imports the selected company profile", async ({
     page,
+    browser,
   }) => {
     assertQaDatabase();
     const liveBridge = process.env.QA_TALLY_LIVE === "1";
@@ -106,6 +126,27 @@ test.describe("R3 Onboarding Tally bridge E2E", () => {
     let bridgeStage = "spawned";
 
     try {
+      const pairCodesBeforeCsrf = await db
+        .select({ code: schema.bridgePairCode.code })
+        .from(schema.bridgePairCode)
+        .where(eq(schema.bridgePairCode.userId, owner.userId));
+      const foreignOriginPair = await page.context().request.post(
+        `${accounts}/api/onboarding/pair`,
+        { headers: { origin: "https://evil.example" } },
+      );
+      expect(foreignOriginPair.status()).toBe(403);
+      await expect(foreignOriginPair.json()).resolves.toMatchObject({
+        code: "INVALID_ORIGIN",
+        error: "Invalid request origin",
+      });
+      const pairCodesAfterCsrf = await db
+        .select({ code: schema.bridgePairCode.code })
+        .from(schema.bridgePairCode)
+        .where(eq(schema.bridgePairCode.userId, owner.userId));
+      expect(pairCodesAfterCsrf.map(({ code }) => code).sort()).toEqual(
+        pairCodesBeforeCsrf.map(({ code }) => code).sort(),
+      );
+
       await page.goto(`${accounts}/onboarding`);
       await page.getByText("Import from Tally Prime", { exact: true }).click();
 
@@ -248,6 +289,114 @@ test.describe("R3 Onboarding Tally bridge E2E", () => {
       });
       jobId = claim.jobId;
 
+      const dataUrl = `${accounts}/api/onboarding/bridge/${jobId}/data?entity=List%20of%20Groups&sequence=0`;
+      let completedServerStatus: number | undefined;
+      await page.route(dataUrl, async (route) => {
+        const response = await route.fetch();
+        completedServerStatus = response.status();
+        await route.abort("failed");
+      });
+      const lostResponse = await page.evaluate(
+        async ({ url, token, xml }) => {
+          try {
+            const response = await fetch(url, {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${token}`,
+                "Content-Type": "application/xml",
+              },
+              body: xml,
+            });
+            return { networkError: false, status: response.status };
+          } catch {
+            return { networkError: true };
+          }
+        },
+        { url: dataUrl, token: claim.jobToken, xml: retryableGroupXml },
+      );
+      await page.unroute(dataUrl);
+      expect(completedServerStatus).toBe(200);
+      expect(lostResponse).toEqual({ networkError: true });
+
+      const [stagedBeforeRetry] = await db
+        .select({ total: count() })
+        .from(schema.importStaging)
+        .where(eq(schema.importStaging.jobId, jobId));
+      expect(Number(stagedBeforeRetry?.total)).toBe(1);
+
+      const replayedUpload = await page.context().request.post(dataUrl, {
+        headers: {
+          Authorization: `Bearer ${claim.jobToken}`,
+          "Content-Type": "application/xml",
+        },
+        data: retryableGroupXml,
+      });
+      expect(replayedUpload.status()).toBe(200);
+      await expect(replayedUpload.json()).resolves.toMatchObject({
+        success: true,
+        entity: "account_group",
+        received: 1,
+        staged: 0,
+        skipped: 1,
+      });
+      const [stagedAfterRetry] = await db
+        .select({ total: count() })
+        .from(schema.importStaging)
+        .where(eq(schema.importStaging.jobId, jobId));
+      expect(Number(stagedAfterRetry?.total)).toBe(
+        Number(stagedBeforeRetry?.total),
+      );
+
+      const [beforeForeignSelection] = await db
+        .select({ companyProfile: schema.importJob.companyProfile })
+        .from(schema.importJob)
+        .where(
+          and(
+            eq(schema.importJob.id, jobId),
+            eq(schema.importJob.userId, owner.userId),
+          ),
+        );
+      const foreignOriginSelection = await page.context().request.post(
+        `${accounts}/api/onboarding/bridge/${jobId}/selected`,
+        {
+          headers: { origin: "https://evil.example" },
+          data: { companyName: "QA Foreign-Origin Selection" },
+        },
+      );
+      expect(foreignOriginSelection.status()).toBe(403);
+      await expect(foreignOriginSelection.json()).resolves.toMatchObject({
+        code: "INVALID_ORIGIN",
+        error: "Invalid request origin",
+      });
+
+      const foreignContext = await browser.newContext();
+      try {
+        await signInAs(foreignContext, { role: "owner" });
+        const foreignUserSelection = await foreignContext.request.post(
+          `${accounts}/api/onboarding/bridge/${jobId}/selected`,
+          {
+            headers: { origin: new URL(accounts).origin },
+            data: { companyName: "QA Foreign-User Selection" },
+          },
+        );
+        expect(foreignUserSelection.status()).toBe(404);
+      } finally {
+        await foreignContext.close();
+      }
+
+      const [afterForeignSelection] = await db
+        .select({ companyProfile: schema.importJob.companyProfile })
+        .from(schema.importJob)
+        .where(
+          and(
+            eq(schema.importJob.id, jobId),
+            eq(schema.importJob.userId, owner.userId),
+          ),
+        );
+      expect(afterForeignSelection?.companyProfile).toEqual(
+        beforeForeignSelection?.companyProfile,
+      );
+
       const duplicateClaimResponse = await page.context().request.post(
         `${accounts}/api/onboarding/pair/claim`,
         {
@@ -272,6 +421,21 @@ test.describe("R3 Onboarding Tally bridge E2E", () => {
         success: true,
         count: companies.length,
       });
+
+      const foreignReaderContext = await browser.newContext();
+      try {
+        await signInAs(foreignReaderContext, { role: "owner" });
+        const foreignCompaniesResponse =
+          await foreignReaderContext.request.get(
+            `${accounts}/api/onboarding/bridge/${jobId}/companies`,
+          );
+        expect(foreignCompaniesResponse.status()).toBe(404);
+        await expect(foreignCompaniesResponse.json()).resolves.toMatchObject({
+          error: "Job not found",
+        });
+      } finally {
+        await foreignReaderContext.close();
+      }
 
       await expect(
         page.getByRole("button", { name: companies[0] }),
@@ -384,6 +548,39 @@ test.describe("R3 Onboarding Tally bridge E2E", () => {
           .delete(schema.bridgePairCode)
           .where(eq(schema.bridgePairCode.code, pairCode));
       }
+    }
+  });
+
+  test("rate limits concurrent invalid pairing-code claims by client IP", async ({
+    request,
+  }) => {
+    const clientIp = Array.from({ length: 8 }, () =>
+      randomBytes(2).toString("hex"),
+    ).join(":");
+    const responses = await Promise.all(
+      Array.from({ length: 12 }, () =>
+        request.post(`${accounts}/api/onboarding/pair/claim`, {
+          headers: { "x-forwarded-for": clientIp },
+          data: {
+            code: "000000",
+            agentId: "qa-rate-limit",
+            agentOs: "windows",
+            tallyPort: 9000,
+          },
+        }),
+      ),
+    );
+    const statuses = responses.map((response) => response.status());
+
+    expect(statuses.filter((status) => status === 404)).toHaveLength(10);
+    expect(statuses.filter((status) => status === 429)).toHaveLength(2);
+    for (const response of responses.filter(
+      (candidate) => candidate.status() === 429,
+    )) {
+      expect(Number(response.headers()["retry-after"])).toBeGreaterThan(0);
+      await expect(response.json()).resolves.toMatchObject({
+        code: "RATE_LIMITED",
+      });
     }
   });
 });

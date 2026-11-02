@@ -1,0 +1,17 @@
+Reminder approval, Resend request stub, and WhatsApp link tests
+
+Command:
+`D:\.shim\node.exe packages\services\node_modules\vitest\vitest.mjs run --config packages\services\vitest.config.ts --no-file-parallelism packages\services\src\__tests__\automation-contracts.test.ts packages\services\src\__tests__\automation-jobs.test.ts`
+
+Result: 2 files passed, 7 tests passed.
+
+The database-backed reminder test verifies reminders are drafted once, cannot be sent before
+template approval, and use an injected capture sink afterward. The WhatsApp path returns a
+pre-filled `wa.me` share link only after approval, never calls the email sink, and leaves the
+reminder draft pending for the user to share manually. Resend transport tests use an injected
+fetch stub to assert the request URL, bearer authorization, and payload; a 503 response is
+surfaced, and missing API-key configuration falls back to the console sink. No external
+provider or local SMTP daemon was contacted.
+
+The targeted test run also exposed a pre-existing missing financial-year fixture in
+`automation-jobs.test.ts`; the test now creates its own FY and deletes its company afterward.

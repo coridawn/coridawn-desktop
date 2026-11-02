@@ -1,0 +1,21 @@
+Browser command:
+Playwright Chromium with an isolated production build and QA database; the app and accounts
+servers were started on ports 3300 and 3301. The temporary Playwright config disabled webServer
+startup because this checkout's pnpm shim was unavailable under the active Node version.
+
+Result:
+3 passed, 0 failed
+
+Verified:
+- Owner enables and revokes hosted AI consent; each change is persisted with the correct owner.
+- A viewer cannot grant hosted AI consent.
+- The shell AI panel answers a book question, saves its conversation, and opens the full history
+  with the persisted answer.
+
+Screenshots:
+- ai-consent-settings.png
+- ai-panel-answer.png
+
+The app build used a temporary output directory under apps/app/node_modules and did not replace
+the active Next development server's build output. Both temporary QA servers were stopped after
+the run. No database reset was run.

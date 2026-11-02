@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { test, expect } from "@playwright/test";
 import { and, count, eq } from "drizzle-orm";
 import { createDb, schema } from "@indisoftpro/db";
@@ -55,6 +56,56 @@ test.describe("R3 Onboarding Wizard E2E", () => {
     const legalName = page.getByPlaceholder("Acme Technologies Pvt Ltd");
     await legalName.fill("Hindustan Trading Co");
     await expect(legalName).toHaveValue("Hindustan Trading Co");
+  });
+
+  test("onboarding drafts reject cross-origin updates and deletes", async ({
+    page,
+  }) => {
+    assertQaDatabase();
+    await signInAs(page.context(), { role: "owner" });
+    const request = page.context().request;
+    const draftUrl = `${accounts}/api/onboarding/draft`;
+    const safeMarker = `safe-${randomUUID()}`;
+    const sameOrigin = new URL(accounts).origin;
+
+    const created = await request.post(draftUrl, {
+      headers: { origin: sameOrigin },
+      data: {
+        currentStep: "company-details",
+        sourcePath: "fresh",
+        data: { marker: safeMarker },
+      },
+    });
+    expect(created.ok()).toBeTruthy();
+
+    try {
+      const foreignUpdate = await request.post(draftUrl, {
+        headers: { origin: "https://evil.example" },
+        data: {
+          currentStep: "company-details",
+          sourcePath: "fresh",
+          data: { marker: "attacker-value" },
+        },
+      });
+      expect(foreignUpdate.status()).toBe(403);
+
+      const foreignDelete = await request.delete(draftUrl, {
+        headers: { origin: "https://evil.example" },
+      });
+      expect(foreignDelete.status()).toBe(403);
+
+      const current = await request.get(draftUrl);
+      expect(current.ok()).toBeTruthy();
+      const body: unknown = await current.json();
+      expect(body).toMatchObject({
+        draft: { data: { marker: safeMarker } },
+      });
+    } finally {
+      const deleted = await request.delete(draftUrl, {
+        headers: { origin: sameOrigin },
+      });
+      expect(deleted.ok()).toBeTruthy();
+    }
   });
 
   test("start fresh creates a real empty company and redirects to its dashboard", async ({
@@ -145,13 +196,44 @@ test.describe("R3 Onboarding Wizard E2E", () => {
     }
     const companyId = company.id;
 
+    const blockedCompanyName = `QA CSRF blocked ${randomUUID()}`;
+    const foreignFinish = await page.context().request.post(
+      `${accounts}/api/onboarding/finish`,
+      {
+        headers: { origin: "https://evil.example" },
+        data: {
+          ...finishPayload,
+          idempotencyKey: randomUUID(),
+          legalName: blockedCompanyName,
+        },
+      },
+    );
+    expect(foreignFinish.status()).toBe(403);
+    await expect(foreignFinish.json()).resolves.toMatchObject({
+      code: "INVALID_ORIGIN",
+      error: "Invalid request origin",
+    });
+    const blockedCompanies = await db
+      .select({ id: schema.company.id })
+      .from(schema.company)
+      .where(
+        and(
+          eq(schema.company.ownerUserId, owner.userId),
+          eq(schema.company.legalName, blockedCompanyName),
+        ),
+      );
+    expect(blockedCompanies).toHaveLength(0);
+
     expect(sessionBody).toMatchObject({
       session: { activeCompanyId: companyId },
     });
 
     const duplicateResponse = await page.context().request.post(
       `${accounts}/api/onboarding/finish`,
-      { data: finishPayload },
+      {
+        headers: { origin: new URL(accounts).origin },
+        data: finishPayload,
+      },
     );
     expect(duplicateResponse.ok()).toBeTruthy();
     expect(await duplicateResponse.json()).toMatchObject({

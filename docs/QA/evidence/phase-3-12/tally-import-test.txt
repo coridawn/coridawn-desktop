@@ -1,0 +1,20 @@
+Tally Import Centre browser test
+
+Command (from `apps/app`; QA ports 3300/3301):
+`D:\.shim\node.exe node_modules\@playwright\test\cli.js test --config playwright.config.ts --grep "Tally Import Centre enforces owner access"`
+
+Result: 1 passed (50.0s).
+
+The test staged synthetic Tally XML under isolated QA company fixtures. It verified that a viewer
+cannot run an import (read-only UI and HTTP 403), then committed masters as owner, staged vouchers
+in a later batch, and resumed through the Import Centre. The page showed ledger tie-out, voucher
+control mismatch, and both quarantine reason codes. A second run left the account and committed
+voucher counts unchanged. Fixtures were deleted in `finally`; the live TallyPrime company and the
+QA database/container were not reset or modified by a live Tally import.
+
+Evidence: `tally-import-tieout-resume.png`.
+
+Gates:
+- Isolated app production build: passed.
+- App TypeScript check: passed.
+- Targeted ESLint on changed app and browser-test files: passed.

@@ -1,0 +1,7 @@
+Command: gitleaks dir <target> --redact=100 --no-banner --no-color
+Result: PASS - exit 0, no leaks found in 23 source/config targets.
+
+Targets included both apps' source and e2e directories, docs, scripts, each
+packages/*/src directory, .env.example, and root package/compose configuration.
+Git-ignored dependencies, caches, and local credential files were not included.
+Secrets were fully redacted in scanner output.

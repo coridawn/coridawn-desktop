@@ -46,6 +46,46 @@ async function chooseFile(
 }
 
 test.describe("R3 Onboarding file import E2E", () => {
+  test("rejects foreign-origin uploads without creating an import job", async ({
+    page,
+  }) => {
+    assertQaDatabase();
+    const owner = await openFileImportStep(page);
+    const db = createDb();
+    const before = await db
+      .select({ id: schema.importJob.id })
+      .from(schema.importJob)
+      .where(eq(schema.importJob.userId, owner.userId));
+
+    const response = await page.context().request.post(
+      `${accounts}/api/onboarding/import/file`,
+      {
+        headers: { origin: "https://evil.example" },
+        multipart: {
+          file: {
+            name: "foreign-origin.xml",
+            mimeType: "application/xml",
+            buffer: Buffer.from(tallyXml),
+          },
+        },
+      },
+    );
+
+    expect(response.status()).toBe(403);
+    await expect(response.json()).resolves.toMatchObject({
+      code: "INVALID_ORIGIN",
+      error: "Invalid request origin",
+    });
+
+    const after = await db
+      .select({ id: schema.importJob.id })
+      .from(schema.importJob)
+      .where(eq(schema.importJob.userId, owner.userId));
+    expect(after.map(({ id }) => id).sort()).toEqual(
+      before.map(({ id }) => id).sort(),
+    );
+  });
+
   test("valid Tally XML upload prefills the review step and persists its import job", async ({
     page,
   }) => {

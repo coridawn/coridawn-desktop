@@ -1,0 +1,21 @@
+Phase 4.2 randomized posting invariants
+
+Command:
+  cd packages/kernel
+  node node_modules/vitest/vitest.mjs run src/__tests__/voucher-entry.test.ts -t "500 random valid postings"
+  node node_modules/vitest/vitest.mjs run src/__tests__/voucher-entry.test.ts
+
+Result:
+  1 passed; 9 unrelated tests skipped by the focused filter.
+  Complete voucher-entry test file: 10 passed.
+  Focused duration: 66.71 seconds; complete-file duration: 84.93 seconds.
+
+Coverage:
+  - Posts 500 valid payment vouchers with random positive cent amounts.
+  - Verifies 500 posted vouchers with distinct, gapless payment numbers.
+  - Verifies 1,000 voucher lines, equal debit/credit totals, and the expected
+    sum of voucher totals.
+  - Verifies cash and supplier account-balance projection deltas match the
+    generated postings exactly in integer cents.
+  - Test entries use a unique narration marker and are removed with their
+    uniquely scoped fixture company by the test suite cleanup.

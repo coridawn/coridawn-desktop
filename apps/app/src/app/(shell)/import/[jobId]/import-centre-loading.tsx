@@ -1,6 +1,6 @@
 import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
 
-export default function Loading() {
+export default function ImportCentreLoading() {
   return (
     <main aria-busy="true" className="flex flex-col gap-4 px-5 py-4">
       <div className="flex flex-col gap-2">

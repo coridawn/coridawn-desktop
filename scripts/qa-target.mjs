@@ -8,7 +8,10 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 /** Repository root, resolved from this file so any importer gets the same answer. */
 export const ROOT = resolve(HERE, "..");
 export const QA_ENV_FILE = resolve(ROOT, ".qa", "qa.env");
-const PRIMARY_CHECKOUT_ID = "aaa3275cdcbf";
+export const DEFAULT_QA_PORT = "54340";
+export const QA_DATABASE = "hisab_qa";
+const QA_LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
+const QA_PORT_RANGE = { min: 1024, max: 65535 };
 
 /**
  * Stable per-checkout id. Two clones of this repo on one machine get different ids,
@@ -21,12 +24,6 @@ export function qaCheckoutId(root = ROOT) {
     .slice(0, 12);
 }
 
-export const QA_PORT =
-  qaCheckoutId() === PRIMARY_CHECKOUT_ID ? "54340" : "54341";
-export const QA_DATABASE = "hisab_qa";
-const QA_LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
-const QA_ALLOWED_PORTS = new Set(["54340", "54341"]);
-
 function parseEnvFile(contents) {
   const values = {};
   for (const raw of contents.split(/\r?\n/)) {
@@ -36,6 +33,16 @@ function parseEnvFile(contents) {
     if (equals > 0) values[line.slice(0, equals)] = line.slice(equals + 1);
   }
   return values;
+}
+
+function validPort(value) {
+  if (!/^\d+$/.test(value ?? "")) return false;
+  const port = Number(value);
+  return (
+    Number.isInteger(port) &&
+    port >= QA_PORT_RANGE.min &&
+    port <= QA_PORT_RANGE.max
+  );
 }
 
 /**
@@ -55,16 +62,24 @@ export function readQaSettings() {
     values.QA_CHECKOUT_ID !== qaCheckoutId() ||
     !/^[a-f0-9]{64}$/.test(values.QA_POSTGRES_PASSWORD ?? "") ||
     (values.QA_SESSION_SECRET !== undefined &&
-      !/^[a-f0-9]{64}$/.test(values.QA_SESSION_SECRET))
+      !/^[a-f0-9]{64}$/.test(values.QA_SESSION_SECRET)) ||
+    (values.QA_PORT !== undefined && !validPort(values.QA_PORT))
   ) {
     return null;
   }
+  const port = values.QA_PORT ?? DEFAULT_QA_PORT;
   return {
     checkoutId: values.QA_CHECKOUT_ID,
     password: values.QA_POSTGRES_PASSWORD,
     sessionSecret: values.QA_SESSION_SECRET ?? null,
-    databaseUrl: `postgres://${QA_DATABASE}:${encodeURIComponent(values.QA_POSTGRES_PASSWORD)}@127.0.0.1:${QA_PORT}/${QA_DATABASE}`,
+    port,
+    databaseUrl: `postgres://${QA_DATABASE}:${encodeURIComponent(values.QA_POSTGRES_PASSWORD)}@127.0.0.1:${port}/${QA_DATABASE}`,
   };
+}
+
+function configuredPort() {
+  if (!existsSync(QA_ENV_FILE)) return DEFAULT_QA_PORT;
+  return readQaSettings()?.port;
 }
 
 /** True when a URL points at this checkout's isolated QA database. */
@@ -76,9 +91,11 @@ export function isQaDatabaseUrl(url) {
     return false;
   }
   const database = decodeURIComponent(parsed.pathname.replace(/^\/+/, ""));
+  const port = configuredPort();
   return (
     database === QA_DATABASE &&
-    QA_ALLOWED_PORTS.has(parsed.port) &&
+    port !== undefined &&
+    parsed.port === port &&
     QA_LOCAL_HOSTS.has(parsed.hostname)
   );
 }
@@ -89,8 +106,9 @@ export function isQaDatabaseUrl(url) {
  */
 export function assertQaDatabaseUrl(url) {
   if (!isQaDatabaseUrl(url)) {
+    const port = configuredPort() ?? "a valid worktree-specific port";
     throw new Error(
-      `QA_MODE=1 requires DATABASE_URL to target localhost:${QA_PORT}/${QA_DATABASE}.`,
+      `QA_MODE=1 requires DATABASE_URL to target localhost:${port}/${QA_DATABASE}.`,
     );
   }
 }
@@ -115,6 +133,7 @@ export function applyQaTestTarget(env = process.env) {
         );
       }
       env.QA_MODE = "1";
+      env.QA_PORT = settings.port;
       if (settings.sessionSecret) {
         env.QA_SESSION_SECRET = settings.sessionSecret;
         env.BETTER_AUTH_SECRET = settings.sessionSecret;
@@ -126,6 +145,7 @@ export function applyQaTestTarget(env = process.env) {
   if (!settings) return "none";
   env.DATABASE_URL = settings.databaseUrl;
   env.QA_MODE = "1";
+  env.QA_PORT = settings.port;
   if (settings.sessionSecret) {
     env.QA_SESSION_SECRET = settings.sessionSecret;
     env.BETTER_AUTH_SECRET = settings.sessionSecret;

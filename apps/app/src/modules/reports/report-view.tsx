@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { Avatar, AvatarImage } from "@indisoftpro/ui/components/ui/avatar";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
+import { sanitizeCsvCell } from "@indisoftpro/ui/components/data-grid";
 import {
   DownloadIcon,
   FileTextIcon,
@@ -54,17 +55,19 @@ import { formatDate } from "@indisoftpro/i18n";
 const PERIOD_LABELS = {
   this_month: "This month",
   last_30_days: "Last 30 days",
+  this_quarter: "This financial quarter",
   this_fy: "This financial year",
   custom: "Custom range",
 } as const;
 
-const DASH = "–";
+const DASH = "â€“";
 
 /** CSV keeps the exact decimal behind a cell, never its grouping. */
 function cellValue(cell: ReportCell): string {
   const raw = cell.value ?? cell.text;
   if (raw === DASH) return "";
-  return /[",\n]/.test(raw) ? `"${raw.replaceAll('"', '""')}"` : raw;
+  const safe = cell.value === undefined ? sanitizeCsvCell(raw) : raw;
+  return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
 
 function buildCsv(model: ReportModel): string {
@@ -74,7 +77,7 @@ function buildCsv(model: ReportModel): string {
   ];
   for (const grid of model.grids) {
     if (grid.rows.length === 0) continue;
-    lines.push(grid.caption);
+    lines.push(cellValue({ text: grid.caption }));
     lines.push(
       grid.columns
         .map((column) => cellValue({ text: column.header }))

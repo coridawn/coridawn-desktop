@@ -1,0 +1,18 @@
+Command (from `apps/app`):
+`D:\.shim\node.exe node_modules\@playwright\test\cli.js test --grep "sales register"`
+
+Result:
+1 passed (59.8s)
+
+In the signed-in isolated QA browser, the report test:
+- Parsed the Purchase register CSV row and matched supplier, bill reference, and exact `80.00`.
+- Invoked Trial balance print and confirmed the Export control is hidden in print media while
+  the report heading and balanced total row remain visible.
+
+The same test retains parsed Sales register CSV assertions and Sales/Purchase register print
+checks. Screenshot: `trial-balance-print.png`.
+
+Additional gates:
+- App ESLint: passed.
+- App TypeScript no-emit check: passed.
+- `git diff --check`: passed.

@@ -141,7 +141,7 @@ remains unresolved under CAS-001 in `docs/ca-signoff.md`; no override is silentl
 | Godowns, item groups, and overview split by godown          | `e2e/qa/items.spec.ts` | BROWSER |
 | Low-stock warning, negative-stock block, count, and transfer | `e2e/qa/items.spec.ts` | BROWSER |
 | Weighted average after opening, purchase, sale, and godown transfer; inventory reconciliation | `packages/services/src/__tests__/stock-valuation.test.ts` | UNIT |
-| Weighted-average valuation after sale/purchase return and physical stock count | `packages/services/src/__tests__/stock-valuation.test.ts` | NOT RUN |
+| Weighted-average valuation after sale/purchase return and physical stock count | `packages/services/src/__tests__/stock-valuation.test.ts` | UNIT |
 | Stock report value equals inventory ledger balance          | `e2e/qa/items.spec.ts` | BROWSER |
 | COGS posted for goods; service line creates no stock movement | `e2e/qa/items.spec.ts` | BROWSER |
 
@@ -150,8 +150,8 @@ opening stock at its selected date, below-reorder reporting, negative-stock poli
 and enforcement, count adjustment, godown transfer, exact per-godown weighted-average values,
 inventory-ledger reconciliation, and a posted sale where COGS applies only to stocked goods.
 The stock valuation service unit suite now passes against the explicitly verified isolated QA
-database; it covers opening stock, purchase, sale, godown transfer, and inventory-ledger
-reconciliation. It does not yet cover weighted-average valuation after returns or counts.
+database; it covers opening stock, purchase, sale, purchase and sale returns, godown transfer,
+physical stock count, and inventory-ledger reconciliation.
 Tax-rate selection remains blocked by UR-004: do not default or store GST rates until the required
 official sources are verified.
 
@@ -163,7 +163,7 @@ official sources are verified.
 | Credit sale: invoice required, balanced posting, over-allocation rejected, partial and final bill settlement | `e2e/qa/transactions.spec.ts` | BROWSER |
 | Supplier purchase: bill reference required, payable posting, partial Money Out settlement | `e2e/qa/transactions.spec.ts` | BROWSER |
 | GST same-state / other-state / inclusive / cess / zero-rated / exempt / B2B vs B2C   | `e2e/qa/tx-sale.spec.ts`        | UNIT    |
-| With and without stock                                                               | `e2e/qa/tx-sale.spec.ts`        | NOT RUN |
+| Sale with stock and service lines: COGS only for goods                               | `e2e/qa/items.spec.ts`          | BROWSER |
 | Add purchase incl. RCM flag and ITC                                                  | `e2e/qa/tx-purchase.spec.ts`    | UNIT    |
 | Money in / money out: invoice-wise settlement, over-allocation rejected, advance     | `e2e/qa/tx-money.spec.ts`       | UNIT    |
 | Money In advance and Money Out on-account allocation types                          | `e2e/qa/transactions.spec.ts`   | BROWSER |
@@ -176,7 +176,7 @@ official sources are verified.
 | Posted voucher print action and print stylesheet hide screen controls                | `e2e/qa/transactions.spec.ts`   | BROWSER |
 | Period-locked voucher edit and post rejection                                       | `e2e/qa/masters.spec.ts`        | BROWSER |
 | Permission matrix by role                                                            | `e2e/qa/role-matrix.spec.ts`    | NOT RUN |
-| Concurrent posting from 2 contexts = gapless                                         | `e2e/qa/tx-concurrency.spec.ts` | UNIT    |
+| Concurrent gapless posting: 20 vouchers across three companies                     | `packages/kernel/src/__tests__/voucher-entry.test.ts` | UNIT (not browser contexts) |
 | Unsaved-changes guard; keyboard-only Add sale; paste 100 Excel lines                 | `e2e/qa/tx-grid.spec.ts`        | NOT RUN |
 
 ## 3.7 Reports
@@ -186,21 +186,39 @@ official sources are verified.
 | Trial balance balances after sale; P&L reports matching income                     | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Balance-sheet assets equal liabilities plus capital; day-book debits equal credits | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Ledger account drill-down                                                          | `e2e/qa/reports.spec.ts`            | BROWSER |
+| Ledger print preserves balance and hides Export                                   | `e2e/qa/reports.spec.ts`            | BROWSER |
+| Ledger CSV preserves account, voucher and exact amount                            | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Receivables and bill-wise open amount match posted sale                             | `e2e/qa/reports.spec.ts`            | BROWSER |
+| Receivables print preserves open bill and hides Export                              | `e2e/qa/reports.spec.ts`            | BROWSER |
+| Receivables CSV preserves exact total outstanding                                 | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Cash and bank book shows receipt movement                                          | `e2e/qa/reports.spec.ts`            | BROWSER |
+| Cash and bank book print preserves receipt and hides Export                        | `e2e/qa/reports.spec.ts`            | BROWSER |
+| Cash and bank book CSV preserves receipt party and amount                          | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Payables bill-wise open amount matches posted supplier purchase                    | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Payables ageing and control-account reconciliation                                 | `e2e/qa/reports-money.spec.ts`      | UNIT    |
 | Sales register shows posted invoice; CSV export preserves invoice and exact amount | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Sales register print action invokes browser print and hides Export in print media  | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Purchase register shows posted supplier bill and exact amount                       | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Purchase register print action preserves the report and hides Export in print media | `e2e/qa/reports.spec.ts`            | BROWSER |
+| Payables print preserves open bill and hides Export                                | `e2e/qa/reports.spec.ts`            | BROWSER |
+| Payables CSV preserves exact total payable                                         | `e2e/qa/reports.spec.ts`            | BROWSER |
+| Trial balance print preserves totals and hides Export in print media                | `e2e/qa/reports.spec.ts`            | BROWSER |
+| Trial balance CSV preserves the customer balance and exact amount                  | `e2e/qa/reports.spec.ts`            | BROWSER |
+| Balance-sheet print preserves totals and hides Export in print media               | `e2e/qa/reports.spec.ts`            | BROWSER |
+| Balance-sheet CSV preserves both exact balance totals                              | `e2e/qa/reports.spec.ts`            | BROWSER |
+| P&L print preserves totals and hides Export in print media                         | `e2e/qa/reports.spec.ts`            | BROWSER |
+| P&L CSV preserves the report title and exact income total                           | `e2e/qa/reports.spec.ts`            | BROWSER |
+| Day-book print preserves balanced totals and hides Export in print media           | `e2e/qa/reports.spec.ts`            | BROWSER |
+| Day-book CSV preserves its title and exact debit/credit totals                      | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Stock summary shows on-hand quantity and value for posted stock movement           | `e2e/qa/items.spec.ts`              | BROWSER |
+| Stock summary print preserves value and hides Export; CSV retains exact quantity/value | `e2e/qa/items.spec.ts`          | BROWSER |
 | GST reports                                                                         | `e2e/qa/reports-registers.spec.ts` | UNIT    |
 | This-month/FY/custom-empty periods; compare toggle persists in URL                  | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Account selection and accounting-view filters on the ledger report                   | `e2e/qa/reports.spec.ts`            | BROWSER |
-| Quarter selection                                                                      | `e2e/qa/reports-core.spec.ts`       | NOT RUN |
+| Current financial-quarter selection and comparison range                             | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Sales register CSV row fields parsed and match party, reference, exact amount       | `e2e/qa/reports.spec.ts`            | BROWSER |
-| Print view; 500-row cap message                                                    | `e2e/qa/reports-core.spec.ts`       | NOT RUN |
+| Purchase register CSV row fields parsed and match supplier, reference, exact amount | `e2e/qa/reports.spec.ts`            | BROWSER |
+| 500-row cap message                                                                  | `e2e/qa/reports.spec.ts`            | BROWSER |
 | TB sums to zero; A = L + C + P; P&L profit = BS profit                             | `e2e/qa/reports-crosscheck.spec.ts` | UNIT    |
 | Receivables = Σ customer balances = control account (and payables)                 | `e2e/qa/reports-crosscheck.spec.ts` | UNIT    |
 | Day book total = Σ posted entries; dashboard KPIs = report totals to the paisa     | `e2e/qa/reports-crosscheck.spec.ts` | UNIT    |
@@ -211,23 +229,24 @@ official sources are verified.
 | -------------------------------------------------------------------------------------------------------------------- | ---------------------------- | --------------------------------------- |
 | Official sources fetched and cited (rates, INV-1 schema, AATO threshold, e-way rules, 16-char numbering, HSN digits) | `docs/ca-signoff.md`         | BLOCKED BLK-010 until fetched           |
 | Unverified GST placeholders disclosed and not selected by default                                                    | `e2e/qa/gst-rates.spec.ts`   | BROWSER                                 |
-| Owner-added rate presets and accountant-review messaging                                                             | `e2e/qa/gst-rates.spec.ts`   | NOT RUN                                 |
+| Owner-added rate presets and accountant-review messaging                                                             | `e2e/qa/gst-rates.spec.ts`   | BROWSER                                 |
 | 6+ golden invoices with exact decimals                                                                               | `e2e/qa/gst-golden.spec.ts`  | UNIT                                    |
 | GSTIN vectors                                                                                                        | `e2e/qa/gst-golden.spec.ts`  | UNIT                                    |
 | E-invoice JSON validates against the official schema (JSON-schema validator)                                         | `e2e/qa/e-invoice.spec.ts`   | BLOCKED BLK-001 (live) / schema pending |
-| Invalid payload → plain-English error naming the field                                                               | `e2e/qa/e-invoice.spec.ts`   | NOT RUN                                 |
+| Missing seller GSTIN → plain-English error; no e-invoice record created                                              | `e2e/qa/gst-einvoice.spec.ts` | BROWSER                                 |
 | E-way bill part A/B + vehicle-number validation                                                                      | `e2e/qa/e-way.spec.ts`       | UNIT                                    |
 | GST summary equals ledger tax balances                                                                               | `e2e/qa/gst-summary.spec.ts` | UNIT                                    |
 | GSTR-1-style export (B2B, B2C, HSN summary, CDN) totals match                                                        | `e2e/qa/gst-export.spec.ts`  | NOT RUN                                 |
 | Mock generate → cancel; MOCK badge on voucher detail and e-invoice queue                                             | `e2e/qa/gst-einvoice.spec.ts` | BROWSER                                 |
-| Provider failure → retry; MOCK badge on every IRN/QR surface                                                         | `e2e/qa/e-invoice.spec.ts`   | NOT RUN (BUG-014)                       |
+| Saved failed invoice → retry to generated mock record; clear error and retain MOCK QR disclosure                    | `e2e/qa/gst-einvoice.spec.ts` | BROWSER                                 |
+| Actual provider failure path, retry, and badge on every IRN/QR surface                                               | `e2e/qa/e-invoice.spec.ts` | NOT RUN                                 |
 | NIC provider real HTTP client behind the interface, fixture/stub tested                                              | unit + stub server           | BLOCKED BLK-001 for live                |
 
 ## 3.9 AI assistant
 
 | Feature                                                                        | Browser test                   | Status            |
 | ------------------------------------------------------------------------------ | ------------------------------ | ----------------- |
-| Shell panel wired to the live assistant                                        | `e2e/qa/ai-panel.spec.ts`      | NOT RUN (BUG-003) |
+| Shell panel answers a book question and opens its saved conversation           | `apps/app/e2e/qa/ai-panel.spec.ts` | BROWSER |
 | 25 golden questions with exact figures + a drill-down link                     | `e2e/qa/ai-golden.spec.ts`     | UNIT (partial)    |
 | Digit guard: invented number replaced by template                              | unit, adversarial provider     | NOT RUN           |
 | Unanswerable / out-of-scope refused politely                                   | `ai-assistant.test.ts`         | UNIT              |
@@ -237,58 +256,64 @@ official sources are verified.
 | Saved reports render and print                                                 | `e2e/qa/ai-reports.spec.ts`    | NOT RUN           |
 | Share links expire, revocable, leak nothing                                    | `e2e/qa/ai-share.spec.ts`      | NOT RUN           |
 | Chat history persists per user per company                                     | `e2e/qa/ai-chat.spec.ts`       | UNIT              |
-| Per-company daily hosted cap enforced (count, block, reset at Asia/Kolkata)    | unit + fake clock              | NOT RUN (BUG-005) |
-| Consent gate before any hosted call                                            | `e2e/qa/ai-consent.spec.ts`    | UNIT              |
+| Per-company daily hosted cap enforced (count, concurrency, reset at Asia/Kolkata) | `packages/services/src/__tests__/ai-config.test.ts` | UNIT (4/4) |
+| Owner consent can be enabled/revoked; non-owner cannot change it                 | `apps/app/e2e/qa/ai-consent.spec.ts`                 | BROWSER |
 | Streaming / timeout / error states designed                                    | `e2e/qa/ai-states.spec.ts`     | NOT RUN           |
 
 ## 3.10 Automation
 
 | Feature                                                                                                                 | Browser test               | Status                 |
 | ----------------------------------------------------------------------------------------------------------------------- | -------------------------- | ---------------------- |
-| `POST /api/jobs/run` secret required, wrong secret 401, replay idempotent                                               | `e2e/qa/jobs.spec.ts`      | NOT RUN (BUG-013)      |
+| `POST /api/jobs/run` without/wrong bearer secret returns 401                                                             | `e2e/qa/jobs.spec.ts`      | BROWSER                |
+| Authorized job execution and replay safety                                                                             | `e2e/qa/jobs.spec.ts`      | BROWSER (2/2)          |
 | Local jobs-runner script                                                                                                | script run                 | UNIT                   |
 | QStash signature path with a test key                                                                                   | unit                       | BLOCKED BLK-003 (live) |
 | Recurring entries: daily/weekly/monthly/custom, end date, holiday skip, draft vs auto-post, 31st, leap day, FY rollover | `e2e/qa/recurring.spec.ts` | UNIT                   |
-| Dead-letter and retry UI                                                                                                | `e2e/qa/jobs.spec.ts`      | NOT RUN                |
-| Reminder wording approval once; nothing sent without approval; "not configured"                                         | `e2e/qa/reminders.spec.ts` | UNIT / BLOCKED BLK-002 |
-| Email against a local SMTP/Resend stub; WhatsApp = share link                                                           | `e2e/qa/reminders.spec.ts` | NOT RUN                |
-| Notification centre unread counts; Activity filters; checklist from real state                                          | `e2e/qa/notices.spec.ts`   | NOT RUN                |
+| Dead-letter and retry UI                                                                                                | `e2e/qa/jobs.spec.ts`      | BROWSER (1/1)          |
+| Reminder wording approval once; nothing sent without approval; "not configured"                                         | `automation-jobs.test.ts`  | UNIT                   |
+| Resend HTTP transport stub; WhatsApp share link without delivery                                                        | automation service tests  | UNIT (3/3)             |
+| Notification centre unread counts; Activity filters; checklist from real state                                          | `e2e/qa/notices.spec.ts`   | BROWSER (1/1)          |
 
 ## 3.11 Banking
 
 | Feature                                                                                                                    | Browser test                 | Status  |
 | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ------- |
-| HDFC-style / SBI-style / ICICI-style fixtures, both date formats, split vs signed amounts, summary rows, separators, Dr/Cr | `e2e/qa/bank-import.spec.ts` | NOT RUN |
-| Mapping saved; bad rows reported; duplicate re-import ignored (row hash)                                                   | `e2e/qa/bank-import.spec.ts` | UNIT    |
-| Match suggestions (exact amount, ±14 days, reference/party); confirm creates DRAFT only                                    | `e2e/qa/bank-match.spec.ts`  | UNIT    |
-| Category rules taught; reconciliation difference; unmatched list                                                           | `e2e/qa/bank-match.spec.ts`  | UNIT    |
-| Reversal of a matched entry un-matches                                                                                     | `e2e/qa/bank-match.spec.ts`  | NOT RUN |
+| Common bank headers, semicolon separator, DMY date, split Dr/Cr, bad row and duplicate row preview                        | `e2e/qa/bank-import.spec.ts` | BROWSER |
+| Mapping saved; bad rows reported; duplicate re-import ignored (row hash)                                                   | `e2e/qa/bank-import.spec.ts` | BROWSER |
+| Match suggestion in the UI; confirmation creates a balanced DRAFT only                                                      | `e2e/qa/bank-import.spec.ts` | BROWSER |
+| Category rule learned on one line and suggested for the next similar line                                                    | `e2e/qa/bank-category.spec.ts` | BROWSER |
+| Reconciliation difference and unmatched lines visible in the signed-in screen                                                | `e2e/qa/bank-category.spec.ts` | BROWSER |
+| Reversal releases the statement row and preserves the match as reversed history                                             | `e2e/qa/bank-import.spec.ts` | BROWSER |
 
 ## 3.12 Tally import
 
 | Feature                                                                         | Browser test                  | Status                  |
 | ------------------------------------------------------------------------------- | ----------------------------- | ----------------------- |
-| Synthetic XML masters+vouchers incl. debit-negative convention                  | `e2e/qa/tally-import.spec.ts` | UNIT                    |
-| Re-run idempotent; quarantine reasons visible                                   | `e2e/qa/tally-import.spec.ts` | UNIT                    |
-| Tie-out page matches kernel balances; commit owner-only; partial-failure resume | `e2e/qa/tally-import.spec.ts` | NOT RUN                 |
-| Real dump replay (`D:\tally-dump\v3`)                                           | kernel test                   | UNIT (BLK-021 resolved) |
+| Synthetic XML masters+vouchers incl. debit-negative convention                  | `e2e/qa/tally-import.spec.ts` | BROWSER                 |
+| Re-run idempotent; quarantine reasons visible                                   | `e2e/qa/tally-import.spec.ts` | BROWSER                 |
+| Tie-out page matches kernel balances; commit owner-only; partial-failure resume | `e2e/qa/tally-import.spec.ts` | BROWSER                 |
+| Real dump replay (`D:\tally-dump\v3`)                                           | `migration-dump-replay.test.ts` | UNIT (1/1; latest replay) |
 
 ## 3.13 Settings, team, roles
 
 | Feature                                                        | Browser test                 | Status  |
 | -------------------------------------------------------------- | ---------------------------- | ------- |
-| Company details, branding, numbering preview, tax              | `e2e/qa/settings.spec.ts`    | NOT RUN |
-| Team invite/accept/role change/remove                          | `e2e/qa/team.spec.ts`        | NOT RUN |
-| Danger zone: delete-demo two-step                              | `e2e/qa/settings.spec.ts`    | NOT RUN |
-| Simple vs advanced mode; notification prefs                    | `e2e/qa/settings.spec.ts`    | NOT RUN |
+| Company details, branding, numbering preview, tax              | `e2e/qa/settings.spec.ts`    | BLOCKED: UI gap |
+| Team invite/accept/role change/remove                          | `e2e/qa/team.spec.ts`        | BLOCKED: UI/API gap |
+| Danger zone: delete-demo two-step                              | `e2e/qa/settings.spec.ts`    | BLOCKED: UI gap |
+| Simple vs advanced mode; notification prefs                    | `e2e/qa/settings.spec.ts`    | BLOCKED: UI gap |
 | Role matrix for every mutation (owner/accountant/staff/viewer) | `e2e/qa/role-matrix.spec.ts` | NOT RUN |
+
+The General page exposes read-only company identifiers; Branding, Numbering, Tax, Members,
+Roles, and Danger Zone still render the generic later-phase empty state. The membership API is
+read-only. There are no settings/team mutation surfaces for the planned browser tests to exercise.
 
 ## 3.14 Exports and print
 
 | Feature                                                                                  | Browser test                        | Status            |
 | ---------------------------------------------------------------------------------------- | ----------------------------------- | ----------------- |
-| Every CSV/Excel export opens and totals match                                            | `e2e/qa/exports.spec.ts`            | NOT RUN           |
-| Print stylesheet: invoice, statement, every report (letterhead, page breaks, no sidebar) | `e2e/qa/print.spec.ts`              | NOT RUN           |
+| CSV exports and totals for exercised reports/item list; XLSX workbook generator          | `e2e/qa/reports.spec.ts`, `items.spec.ts`, `packages/ui/.../export.test.ts` | BROWSER + UNIT (PARTIAL) |
+| Print stylesheet: posted voucher and report views (letterhead, page breaks, no sidebar) | `e2e/qa/reports.spec.ts`, `transactions.spec.ts` | BROWSER (PARTIAL: statements not covered) |
 | Real PDF with IRN QR + amount in words (Indian format), verified by text extractor       | `e2e/qa/pdf.spec.ts`                | NOT RUN (BUG-006) |
 | Indian digit grouping, ₹ symbol, dd/mm/yyyy everywhere                                   | crawl + `e2e/qa/formatting.spec.ts` | UNIT              |
 
@@ -296,18 +321,27 @@ official sources are verified.
 
 | Area                                                                     | Test                                | Status  |
 | ------------------------------------------------------------------------ | ----------------------------------- | ------- |
-| Authorisation guard on every server action/route (generated list)        | `scripts/qa-coverage-gate.mjs`      | NOT RUN |
-| IDOR on every `[id]` route                                               | `e2e/qa/security-idor.spec.ts`      | NOT RUN |
-| XSS/SQLi probes through every free-text field incl. print + AI rendering | `e2e/qa/security-injection.spec.ts` | NOT RUN |
-| CSV formula injection neutralised on export                              | unit                                | NOT RUN |
-| Security headers, secure cookies, CSRF, open redirect, rate limit        | `e2e/qa/security-headers.spec.ts`   | NOT RUN |
-| RLS meta-test: company_id ⇒ FORCE RLS + policy, non-BYPASSRLS role       | `packages/db` meta test             | UNIT    |
-| 500 random valid entries ⇒ all invariants                                | property test                       | NOT RUN |
-| 20 parallel posts × 3 companies; double-click; network drop idempotency  | `e2e/qa/concurrency.spec.ts`        | NOT RUN |
+| Authorisation guard on every server action/route (generated list)        | `scripts/qa-route-inventory.mjs`, `evidence/phase-4-5/authorization-inventory.md` | PARTIAL (126 handlers inventoried; discovery only, semantic authorization review NOT RUN) |
+| IDOR on every `[id]` app page and import-run endpoint                    | `e2e/qa/auth-session.spec.ts`, `tally-import.spec.ts` | BROWSER (PARTIAL: Tally bridge company list/selection) |
+| Party and stock-item stored XSS; SQL-like search payloads                  | `e2e/qa/security-injection.spec.ts`  | BROWSER (PARTIAL: other fields/print/AI open) |
+| Report CSV formula-injection party name is exported as text              | `e2e/qa/reports.spec.ts`            | BROWSER |
+| CSP/frame/content/referrer/permissions headers on both apps               | `e2e/qa/security-headers.spec.ts`   | BROWSER (local + Vercel) |
+| Tampered external sign-in `next` is ignored                               | `redirect-matrix.spec.ts`           | BROWSER |
+| Secure cookies and rate limits; CSRF/origin guard on all mutating routes | Not yet fully covered              | PARTIAL (CSRF browser guards cover switch-company, Tally import run/retry, onboarding draft/file/logo/finish, pair-code creation, and bridge selection; pair claims limited to 10/client IP/15m and 600 global/min; secure cookies and complete route inventory NOT RUN) |
+| Production dependency audit: high/critical vulnerabilities               | `pnpm audit --prod`                 | 0 high/critical; 1 moderate open |
+| Redacted secret scan: Git history and source/config                      | `gitleaks`                          | PASS (0 findings) |
+| RLS meta-test: all company tables ⇒ FORCE RLS + policy; app role cannot bypass | `packages/db/src/__tests__/rls-meta.test.ts` | UNIT |
+| Tenant context does not leak across mixed-company concurrency             | `packages/db/src/__tests__/tenancy.test.ts` | UNIT |
+| 500 random valid entries ⇒ balanced lines, projections, and numbering    | `voucher-entry.test.ts`            | UNIT |
+| Tally bridge upload response loss/replay preserves staging and progress | `apps/accounts/src/__tests__/e2e/onboarding-bridge.spec.ts`, `packages/kernel/src/__tests__/migration-import.test.ts` | BROWSER + UNIT |
+| 20 parallel posts × 3 companies; duplicate post retry; network-drop replay | `packages/kernel/src/__tests__/voucher-entry.test.ts` | UNIT (PARTIAL: no transport fault injection) |
+| Period-lock recheck when posting a previously saved draft                 | `packages/kernel/src/__tests__/voucher-entry.test.ts` | UNIT (PASS; concurrent lock mutation race NOT RUN) |
+| History protects account and stock-item deletion                          | `masters.spec.ts`, `items.spec.ts`  | BROWSER (verified) |
 | Backup/restore drill + timings                                           | `docs/QA/BACKUP-RESTORE.md`         | NOT RUN |
 | Perf budget at 25k entries / 2k parties                                  | `docs/QA/PERF.md`                   | NOT RUN |
-| axe on every route and state; keyboard-only flows; 3 viewports           | crawl + `e2e/qa/a11y.spec.ts`       | NOT RUN |
-| Structured logs, error boundary Copy details, health endpoint, RUNBOOK   | manual + `e2e/qa/ops.spec.ts`       | NOT RUN |
+| Axe route crawl; keyboard-only flows; all states; 3 viewports             | `e2e/qa/crawl-signed-in.spec.ts`    | BROWSER (PARTIAL: 108 route/viewport checks at 1440/768/390; axe issues remain; keyboard/state checks NOT RUN) |
+| App/accounts non-cacheable health endpoints                              | `e2e/qa/ops-health.spec.ts`         | BROWSER |
+| Structured logs, error boundary Copy details, RUNBOOK                    | `docs/RUNBOOK.md`                   | PARTIAL (logging/error details and production ops unverified) |
 
 ## Phase 5 (UI)
 

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { and, eq } from "drizzle-orm";
 import { auth } from "@indisoftpro/auth";
 import { createDb, createSql, schema, withUserTx } from "@indisoftpro/db";
@@ -11,10 +12,56 @@ import {
 } from "@indisoftpro/kernel";
 import { BoxesIcon } from "@indisoftpro/ui/components/ui/icons";
 import { EmptyScene } from "@/components/patterns/empty-scene";
+import ImportCentreLoading from "./import-centre-loading";
 import { ImportCentreView } from "./import-centre-view";
 
 export const metadata: Metadata = { title: "Tally import" };
 export const dynamic = "force-dynamic";
+
+type ImportJob = typeof schema.importJob.$inferSelect;
+
+async function ImportCentreContent({
+  job,
+  companyId,
+  userId,
+  role,
+}: {
+  job: ImportJob;
+  companyId: string;
+  userId: string;
+  role: string;
+}) {
+  const db = createDb();
+  const [company] = await db
+    .select({
+      legalName: schema.company.legalName,
+      tradeName: schema.company.tradeName,
+    })
+    .from(schema.company)
+    .where(eq(schema.company.id, companyId))
+    .limit(1);
+
+  const sqlClient = createSql();
+  const summary = await withUserTx(sqlClient, userId, (tx) =>
+    getImportSummary(tx, job.id),
+  );
+
+  return (
+    <ImportCentreView
+      canRun={role === "owner" || role === "admin"}
+      companyName={company?.tradeName || company?.legalName || "Your company"}
+      jobId={job.id}
+      labels={{ entities: ENTITY_LABELS, reasons: REASON_MESSAGES }}
+      lastError={job.lastError}
+      role={role}
+      sourceCompany={job.sourceCompany}
+      sourceType={job.sourceType}
+      stage={job.stage}
+      status={job.status}
+      summary={summary}
+    />
+  );
+}
 
 export default async function ImportCentrePage({
   params,
@@ -88,33 +135,14 @@ export default async function ImportCentrePage({
     );
   }
 
-  const [company] = await db
-    .select({
-      legalName: schema.company.legalName,
-      tradeName: schema.company.tradeName,
-    })
-    .from(schema.company)
-    .where(eq(schema.company.id, job.companyId))
-    .limit(1);
-
-  const sqlClient = createSql();
-  const summary = await withUserTx(sqlClient, session.user.id, (tx) =>
-    getImportSummary(tx, jobId),
-  );
-
   return (
-    <ImportCentreView
-      canRun={membership.role === "owner" || membership.role === "admin"}
-      companyName={company?.tradeName || company?.legalName || "Your company"}
-      jobId={jobId}
-      labels={{ entities: ENTITY_LABELS, reasons: REASON_MESSAGES }}
-      lastError={job.lastError}
-      role={membership.role}
-      sourceCompany={job.sourceCompany}
-      sourceType={job.sourceType}
-      stage={job.stage}
-      status={job.status}
-      summary={summary}
-    />
+    <Suspense fallback={<ImportCentreLoading />}>
+      <ImportCentreContent
+        job={job}
+        companyId={job.companyId}
+        userId={session.user.id}
+        role={membership.role}
+      />
+    </Suspense>
   );
 }

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { auth } from "@indisoftpro/auth";
 import { createDb, schema } from "@indisoftpro/db";
+import { ACCOUNTS_URL, isAllowedOrigin } from "@indisoftpro/config/urls";
 
 const draftSchema = z.object({
   currentStep: z.string().default("how_to_start"),
@@ -43,6 +44,13 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  if (!isAllowedOrigin(req.headers.get("origin"), ACCOUNTS_URL)) {
+    return NextResponse.json(
+      { error: "Invalid request origin", code: "INVALID_ORIGIN" },
+      { status: 403 },
+    );
+  }
+
   const session = await auth.api.getSession({
     headers: await headers(),
   });
@@ -96,7 +104,14 @@ export async function POST(req: Request) {
   return NextResponse.json({ draft: created });
 }
 
-export async function DELETE() {
+export async function DELETE(req: Request) {
+  if (!isAllowedOrigin(req.headers.get("origin"), ACCOUNTS_URL)) {
+    return NextResponse.json(
+      { error: "Invalid request origin", code: "INVALID_ORIGIN" },
+      { status: 403 },
+    );
+  }
+
   const session = await auth.api.getSession({
     headers: await headers(),
   });

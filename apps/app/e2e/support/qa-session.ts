@@ -49,15 +49,28 @@ const phaseThreeEightEvidenceDir = resolve(
   process.cwd(),
   "../../docs/QA/evidence/phase-3-8",
 );
+const phaseThreeElevenEvidenceDir = resolve(
+  process.cwd(),
+  "../../docs/QA/evidence/phase-3-11",
+);
+const phaseThreeTwelveEvidenceDir = resolve(
+  process.cwd(),
+  "../../docs/QA/evidence/phase-3-12",
+);
+const phaseFourOneEvidenceDir = resolve(
+  process.cwd(),
+  "../../docs/QA/evidence/phase-4-1",
+);
 
 export function assertQaDatabase(): void {
   if (process.env.QA_MODE !== "1" || !process.env.DATABASE_URL) {
     throw new Error("QA database access requires QA_MODE=1 and DATABASE_URL.");
   }
   const database = new URL(process.env.DATABASE_URL);
+  const qaPort = process.env.QA_PORT ?? "54340";
   if (
     database.pathname.replace(/^\/+/, "") !== "hisab_qa" ||
-    (database.port !== "54340" && database.port !== "54341") ||
+    database.port !== qaPort ||
     !["localhost", "127.0.0.1", "::1"].includes(database.hostname)
   ) {
     throw new Error(
@@ -116,6 +129,7 @@ export async function submitCompany(
   input: CompanyInput = {},
 ) {
   return request.post(`${accountsUrl}/api/onboarding/finish`, {
+    headers: { origin: accountsUrl },
     data: {
       idempotencyKey: randomUUID(),
       legalName: input.legalName ?? `QA Company ${randomUUID()}`,
@@ -339,4 +353,19 @@ export function ensurePhaseThreeSevenEvidenceDirectory(): string {
 export function ensurePhaseThreeEightEvidenceDirectory(): string {
   mkdirSync(phaseThreeEightEvidenceDir, { recursive: true });
   return phaseThreeEightEvidenceDir;
+}
+
+export function ensurePhaseThreeElevenEvidenceDirectory(): string {
+  mkdirSync(phaseThreeElevenEvidenceDir, { recursive: true });
+  return phaseThreeElevenEvidenceDir;
+}
+
+export function ensurePhaseThreeTwelveEvidenceDirectory(): string {
+  mkdirSync(phaseThreeTwelveEvidenceDir, { recursive: true });
+  return phaseThreeTwelveEvidenceDir;
+}
+
+export function ensurePhaseFourOneEvidenceDirectory(): string {
+  mkdirSync(phaseFourOneEvidenceDir, { recursive: true });
+  return phaseFourOneEvidenceDir;
 }

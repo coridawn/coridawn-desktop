@@ -1,99 +1,209 @@
 "use client";
 
-import * as React from "react";
+import { useState, useTransition } from "react";
+import Link from "next/link";
+import type { AnswerEnvelope } from "@indisoftpro/ai";
+import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
-import { SparklesIcon, XIcon, ArrowRightIcon } from "@indisoftpro/ui/components/ui/icons";
+import {
+  ArrowRightIcon,
+  SparklesIcon,
+  XIcon,
+} from "@indisoftpro/ui/components/ui/icons";
+import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
+import { AnswerCard, type ToolTrace } from "@/modules/ai/answer-card";
+import { askAction } from "@/app/(shell)/assistant/actions";
 import { useAiPanel } from "./ai-panel-context";
 
-const SUGGESTIONS = [
-  "Draft a sales invoice for Sharma Traders",
-  "Explain this month's gross profit margin",
-  "Find customers with overdue balances",
-  "Kitna GST pay karna banta hai?",
+const suggestions = [
+  "What were my sales this month?",
+  "Who owes me the most?",
+  "Which items are low in stock?",
 ];
 
-export function AiPanel(): React.ReactElement | null {
-  const { open, preset, setOpen } = useAiPanel();
-  const [localInput, setLocalInput] = React.useState<string | null>(null);
-  const input = localInput ?? preset ?? "";
+type PanelTurn = {
+  id: string;
+  question: string;
+  envelope: AnswerEnvelope;
+  traces: ToolTrace[];
+};
+
+export function AiPanel() {
+  const { open, preset, setOpen, clearPreset } = useAiPanel();
+  const [question, setQuestion] = useState("");
+  const [chatId, setChatId] = useState<string | null>(null);
+  const [turns, setTurns] = useState<PanelTurn[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function submit(raw: string) {
+    const clean = raw.trim();
+    if (!clean || pending) return;
+    setError(null);
+    clearPreset();
+    setQuestion(clean);
+    const turnId = Date.now();
+    startTransition(async () => {
+      try {
+        const result = await askAction({
+          chatId: chatId ?? undefined,
+          question: clean,
+        });
+        if (!result.ok) {
+          setError(result.error);
+          if (result.error === "That conversation is not available.") {
+            setChatId(null);
+            setTurns([]);
+          }
+          return;
+        }
+        setChatId(result.chatId);
+        setQuestion("");
+        setTurns((current) => [
+          ...current,
+          {
+            id: `${turnId}-${current.length}`,
+            question: clean,
+            envelope: result.answer.envelope,
+            traces: result.answer.runs.map((run, index) => ({
+              id: `${result.chatId}-${current.length}-${index}`,
+              tool: run.tool,
+              status: run.status,
+              error: run.error,
+            })),
+          },
+        ]);
+      } catch (reason) {
+        setError(
+          reason instanceof Error ? reason.message : "The assistant failed.",
+        );
+      }
+    });
+  }
 
   if (!open) return null;
-
   return (
     <aside
-      aria-label="Assistant panel"
-      className="flex h-full w-full sm:w-[360px] lg:w-[35%] lg:max-w-[440px] shrink-0 flex-col border-s border-border bg-card animate-in slide-in-from-right duration-200"
+      aria-label="AI assistant"
+      className="flex h-full w-80 shrink-0 flex-col border-s bg-card"
     >
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-        <div className="flex items-center gap-2">
-          <SparklesIcon className="size-4 text-accent-purple" />
-          <span className="font-semibold text-sm text-foreground">Assistant</span>
-        </div>
+      <div className="flex items-center gap-2 border-b px-3 py-2">
+        <SparklesIcon
+          aria-hidden="true"
+          weight="fill"
+          className="size-4 text-ai"
+        />
+        <span className="font-semibold text-sm">AI assistant</span>
+        <Badge variant="outline">Connected</Badge>
         <Button
-          aria-label="Close assistant panel"
+          aria-label="Close AI panel"
+          className="ms-auto"
           onClick={() => setOpen(false)}
-          size="icon-xs"
+          size="icon-sm"
           variant="ghost"
         >
-          <XIcon className="size-4" />
+          <XIcon aria-hidden="true" />
         </Button>
       </div>
-
-      {/* Body */}
-      <div className="flex flex-1 flex-col justify-between overflow-y-auto p-4 gap-4">
-        <div className="space-y-4">
-          <div className="rounded-md border border-border bg-tint/40 p-3.5 space-y-1.5">
-            <p className="font-medium text-xs text-foreground">
-              How can I help with your books?
-            </p>
-            <p className="text-xs text-muted-foreground leading-normal">
-              Ask in plain English or Hinglish. AI creates drafts for your review and never posts directly without approval.
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
+        {turns.length === 0 ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 p-2 text-center">
+            <SparklesIcon
+              aria-hidden="true"
+              weight="fill"
+              className="size-8 text-ai"
+            />
+            <p className="font-semibold">How can I help with your books?</p>
+            <p className="text-muted-foreground text-xs">
+              Answers use your books. Any entry the assistant prepares is only a
+              draft until you review it.
             </p>
           </div>
-
-          <div className="space-y-2">
-            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-              Suggested queries
-            </span>
-            <div className="flex flex-col gap-1.5">
-              {SUGGESTIONS.map((suggestion) => (
-                <Button
-                  key={suggestion}
-                  variant="ghost"
-                  className="justify-start text-left h-auto py-2 px-2.5 text-xs text-foreground border border-border bg-surface hover:border-primary/50 whitespace-normal"
-                  onClick={() => setLocalInput(suggestion)}
-                >
-                  {suggestion}
-                </Button>
-              ))}
+        ) : (
+          turns.map((turn) => (
+            <div className="flex flex-col gap-3" key={turn.id}>
+              <p className="ms-auto max-w-[90%] rounded-lg bg-primary px-3 py-2 text-primary-foreground text-sm">
+                {turn.question}
+              </p>
+              <AnswerCard
+                envelope={turn.envelope}
+                onRetry={submit}
+                question={turn.question}
+                traces={turn.traces}
+              />
             </div>
+          ))
+        )}
+        {pending ? (
+          <div className="flex items-center gap-2 text-muted-foreground text-sm">
+            <Spinner aria-hidden="true" />
+            Reading your books…
           </div>
-        </div>
-
-        {/* Composer */}
-        <div className="space-y-2 border-t border-border pt-3">
-          <Textarea
-            aria-label="Ask assistant"
-            placeholder="Type your question or transaction details…"
-            value={input}
-            onChange={(e) => setLocalInput(e.target.value)}
-            className="min-h-[72px] text-xs resize-none"
-          />
-          <div className="flex justify-end">
-            <Button
-              size="sm"
-              variant="chunky"
-              disabled={!input.trim()}
-              className="gap-1.5"
-            >
-              <span>Ask</span>
-              <ArrowRightIcon className="size-3.5" />
-            </Button>
-          </div>
-        </div>
+        ) : null}
+        {error ? (
+          <p className="text-destructive text-sm" role="alert">
+            {error}
+          </p>
+        ) : null}
       </div>
+      <form
+        className="flex flex-col gap-2 border-t p-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit(preset ?? question);
+        }}
+      >
+        <Textarea
+          aria-label="Ask the AI assistant"
+          disabled={pending}
+          maxLength={500}
+          onChange={(event) => {
+            setQuestion(event.target.value);
+            if (preset !== null) clearPreset();
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.shiftKey) {
+              event.preventDefault();
+              submit(preset ?? question);
+            }
+          }}
+          placeholder="Ask a question about your books…"
+          rows={3}
+          value={preset ?? question}
+        />
+        <div className="flex flex-wrap gap-1.5">
+          {suggestions.map((suggestion) => (
+            <Button
+              disabled={pending}
+              key={suggestion}
+              onClick={() => submit(suggestion)}
+              size="xs"
+              type="button"
+              variant="chunky"
+            >
+              {suggestion}
+            </Button>
+          ))}
+        </div>
+        <div className="flex items-center justify-between gap-2">
+          <Button
+            render={<Link href={chatId ? `/assistant/${chatId}` : "/assistant"} />}
+            size="xs"
+            variant="ghost"
+          >
+            Open full assistant
+          </Button>
+          <Button
+            disabled={pending || (preset ?? question).trim() === ""}
+            size="sm"
+            type="submit"
+          >
+            <ArrowRightIcon aria-hidden="true" className="size-4" />
+            Ask
+          </Button>
+        </div>
+      </form>
     </aside>
   );
 }

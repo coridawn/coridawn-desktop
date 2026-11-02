@@ -1,0 +1,16 @@
+Command (from `apps/app`):
+`D:\.shim\node.exe node_modules\@playwright\test\cli.js test --grep "missing seller GSTIN"`
+
+Result:
+1 passed (24.3s)
+
+The signed-in browser test posts a QA sales voucher for a company with no seller GSTIN, attempts
+mock e-invoice generation, and verifies the user-facing message `The company GSTIN is missing.`
+The Generate e-invoice action remains available for correction/retry, and a tenant-scoped
+database read confirms no e-invoice record was created. No provider request is made.
+Screenshot: `einvoice-missing-seller-gstin.png`
+
+Additional gates:
+- App ESLint: passed.
+- App TypeScript no-emit check: passed.
+- `git diff --check`: passed.

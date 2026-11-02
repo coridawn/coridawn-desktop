@@ -10,8 +10,33 @@ Authority for what exists: `docs/REALITY.md`. Authority for the target UI:
 
 ## Next
 
-**PHASE 0 COMPLETE.** Only the authorized checkout-owned `hisab_qa` database on port 54340 may
-be reset; no other destructive operations are authorized.
+**CURRENT CONTINUATION (2026-11-02).** Recent Phase 4 regressions are committed:
+`499689c` covers stock-item deletion blocked by history and `e1c7d32` covers stored XSS and
+SQL-like search through item names; `b8161eb` verifies the post-time period-lock check for a
+pre-existing draft. `6ad82c0` and `41da4e0` add exact-origin checks to company switching and
+Tally import run/retry; `d20ab2e` also protects onboarding draft mutations. Onboarding file/logo/
+finish mutations and pair-code creation now reject foreign origins, and Tally bridge company
+list/selection reads and writes are owner-scoped; the browser selection write is origin-guarded.
+Pair codes use Node's cryptographic random generator; rate limiting remains open. Evidence and
+gate results are recorded below.
+Continue Phase 4 without claiming it complete: semantic authorization review (126 route/action
+handlers are inventoried, but markers are not proof), CSRF coverage on other mutating routes,
+additional rate-limit coverage, voucher-post transport interruption, concurrent period-lock
+mutation races, performance, and keyboard/state accessibility checks are open. See
+`evidence/phase-4-5/authorization-inventory.md`. Bridge
+pair claims now have an IP-based 10-attempt/15-minute limit plus a 600-request/minute global cap,
+with concurrent browser verification. See `evidence/phase-4-4/pair-claim-rate-limit.txt`. The signed-in
+route crawl now covers 36 routes at 1440, 768, and 390px (108 checks); it found no page errors
+or horizontal overflow, but axe violations and empty accessible names remain. See
+`evidence/phase-4-3/accessibility-viewport-crawl.txt`. The backup /
+restore drill remains blocked because it needs a separate scratch database;
+do not reset or interrupt the preserved `hisab_qa` database. Phase 5 and unresolved statutory
+inputs also remain open.
+
+**PHASE 0 COMPLETE.** The current checkout-owned `hisab_qa` database remains on port 54340 and
+may be reset only with the recorded authorization; no other destructive operations are
+authorized. Newly provisioned worktrees use a free checkout-specific QA port persisted in
+`.qa/qa.env` (`QA_PORT` can be set there explicitly).
 
 **PHASE 1 COMPLETE — test-only sign-in harness.**
 
@@ -76,9 +101,11 @@ creation, HSN/SAC and unit metadata, dated opening stock, godown-level valuation
 and transfers, low-stock reporting, negative-stock blocking, inventory-ledger reconciliation,
 and COGS versus a service line. The posted-stock sale also verifies the Stock summary quantity
 and value in-browser. Evidence is in `evidence/phase-3-5/`. Tax-rate selection remains blocked by
-UR-004; no unverified rate is stored or defaulted. The weighted-average unit suite now passes 5/5
+UR-004; no unverified rate is stored or defaulted. The weighted-average unit suite now passes 7/7
 with its database target explicitly set to isolated `hisab_qa`; it covers opening stock, purchase,
-sale, transfer, and ledger reconciliation, but not return/count weighting.
+sale, purchase and sale returns, transfer, physical count, and ledger reconciliation. Sale returns
+restore inventory at weighted-average cost and credit COGS; the test also verifies the isolated
+ledger remains reconciled after returns and a count adjustment.
 
 **PHASE 3.6 IN PROGRESS — Transactions.** Signed-in browser tests verify required sales and
 supplier-bill references, balanced sale and purchase posting, over-allocation rejection, partial
@@ -103,29 +130,221 @@ and result are in `evidence/phase-3-7/`; Trial balance debits equal credits, P&L
 balance-sheet assets equal liabilities and capital, and day-book debits equal credits. The custom
 date range survives a Trial balance to ledger drill-down. Receivables shows the posted invoice
 and exact open amount; after a partial receipt, cash-and-bank shows the receipt movement. Expand
-to remaining report-family checks and period/filter behavior; a separate period check confirms
-the custom empty state, switching to This month and This financial year, and persistence of the
-compare toggle in the URL. Sales register print invokes the browser print hook, hides Export in
-print media, and keeps the report heading visible. Purchase register print also retains the posted
-supplier row while hiding Export. Quarter selection, print for other report families, row-cap,
-and parsed export parity still need browser coverage. The ledger account selector displays the
-account name and the accounting/simple view toggle is browser-tested. The posted supplier bill
-appears at its exact open amount in Payables.
+to remaining report-family checks and period/filter behavior; the period check confirms the custom
+empty state, This month, This financial year, and This financial quarter selections, plus
+persistence of the compare toggle in the URL. Financial quarters follow the documented April–
+March financial year; unit boundary tests cover all four starts and exact previous-period dates.
+Sales register print invokes the browser print hook, hides Export in print media, and keeps the
+report heading visible. Purchase register print also retains the posted supplier row while hiding
+Export; Trial balance print retains the total row and hides Export; P&L print also retains
+income totals while hiding Export. The P&L CSV preserves its report title and exact
+`Total Income,250.00` row. The 500-row Sales register cap was exercised with 501 kernel-posted
+invoices; the browser confirms the first-500 notice and cleans up the fixture company. Remaining
+report-family checks in the 3.14 export/PDF matrix are still outstanding. Current standard-report
+print checks preserve report content while hiding Export. Day-book CSV includes the report title
+and exact debit/credit totals. Balance-sheet CSV preserves both exact 250.00 totals.
+Cash-and-bank print preserves the receipt while hiding Export; its CSV retains the receipt party
+and exact 50.00 inflow; details are in
+[`reports-cash-bank-print-csv-test.txt`](./evidence/phase-3-7/reports-cash-bank-print-csv-test.txt).
+Receivables and Payables print retain their open bill amounts while hiding Export; each CSV
+preserves its exact outstanding total; see
+[`reports-ageing-print-csv-test.txt`](./evidence/phase-3-7/reports-ageing-print-csv-test.txt).
+Ledger print preserves its account history and closing balance while hiding Export; the CSV
+retains the selected account, kernel-assigned voucher number, and exact amount; see
+[`reports-ledger-print-csv-test.txt`](./evidence/phase-3-7/reports-ledger-print-csv-test.txt).
+Sales and Purchase register CSV row parsing verifies the party, reference, and exact decimal
+amount; the Trial balance CSV also preserves the customer balance at 250.00.
+[`reports-trial-balance-csv-test.txt`](./evidence/phase-3-7/reports-trial-balance-csv-test.txt)
+records the additional export check. [`reports-row-cap-test.txt`](./evidence/phase-3-7/reports-row-cap-test.txt)
+records the 500-row cap result. [`reports-day-book-print-csv-test.txt`](./evidence/phase-3-7/reports-day-book-print-csv-test.txt)
+records day-book print and CSV coverage. The ledger account selector displays the account name
+and the accounting/simple view toggle is browser-tested. The posted supplier bill appears at its
+exact open amount in Payables. Balance-sheet print and value-checked CSV results are recorded in
+[`reports-balance-sheet-print-csv-test.txt`](./evidence/phase-3-7/reports-balance-sheet-print-csv-test.txt).
 
 **PHASE 3.8 IN PROGRESS — GST and statutory documents.** A signed-in browser test confirms a
 fresh company sees seeded GST rates as unverified placeholders, the page warns that nothing is
 assumed, and a sale line defaults to “No tax” while unverified rates are marked in its picker. No
 rate was changed or applied. Another signed-in browser test exercises mock e-invoice generation
 and cancellation: the reason persists, the record remains provider `mock`, and the MOCK badge is
-visible on voucher detail and the invoice queue; the provider did not send anything to NIC. Retry
-after a provider failure is not browser-tested. BLK-010 still blocks statutory rate/threshold/schema
-claims, and BLK-001 still blocks live IRP calls; keep both explicitly unresolved.
+visible on voucher detail and the invoice queue; the provider did not send anything to NIC. A
+separately seeded failed invoice record can be retried from voucher detail; browser and database
+checks confirm success clears the error and retains the mock QR disclosure. The provider-failure
+path itself and MOCK display on every IRN/QR surface are not verified. A posted sale for a
+company missing its seller GSTIN receives a clear validation message when generation is
+attempted, and the tenant-scoped database check confirms no e-invoice record was created.
+An owner-added arbitrary QA-only rate is saved unverified with no source URL; the browser verifies
+the accountant-review notice, status badge, verification switch, tenant-scoped values, and
+continued “No tax” default with the rate visibly marked unverified in the picker. Evidence is in
+`evidence/phase-3-8/gst-owner-added-rate-test.txt` and
+`evidence/phase-3-8/owner-added-unverified-rate.png`. BLK-010 still blocks statutory
+rate/threshold/schema claims, and BLK-001 still blocks live IRP calls; keep both explicitly
+unresolved.
+
+**PHASE 3.9 IN PROGRESS — AI assistant.** Hosted model use now requires saved owner consent and
+an available server key. Per-company requests reserve against an atomic daily counter that resets
+at midnight Asia/Kolkata; after the cap, the assistant falls back to book rules and shows a reset
+notice. Settings allow the owner to grant or revoke consent and show usage. The QA-database
+service test passes 4/4 for limits, concurrency, reset, revocation, audit, and the IST boundary:
+[`ai-config-test.txt`](./evidence/phase-3-9/ai-config-test.txt). The owner/non-owner browser consent
+test and shell-panel browser flow both pass; they verify persisted consent, viewer denial, an
+answer rendered in the shell, and reopening its saved chat:
+[`ai-browser-test.txt`](./evidence/phase-3-9/ai-browser-test.txt). BUG-003 and BUG-005 remain open
+only because the required pre-fix T2 red runs were not captured. Golden-question browser coverage,
+prompt-injection browser coverage, saved report/share browser coverage, and assistant timeout
+states remain open.
+
+**PHASE 3.10 IN PROGRESS — Automation.** Real-app-server browser tests verify requests without
+authorization and with an incorrect bearer token both receive 401. An isolated, draft-only job
+fixture also verifies authorized execution and same-day replay safety; the fixture creates one
+draft voucher and replay creates no duplicate run or voucher. BUG-013 is closed. Dead-letter/retry
+UI now passes a browser test that displays a seeded dead-letter run and retries it into one
+successful draft. Notification unread/read counts, activity entity/action/date filters, and the
+dashboard checklist against persisted company state also pass a browser test. The local SMTP
+daemon was not run; reminder wording approval, captured delivery, stubbed Resend HTTP requests,
+provider failures, and WhatsApp share-link behavior pass service tests. Live email and QStash
+remain blocked by their documented prerequisites.
+Evidence:
+[`jobs-unauthorized-test.txt`](./evidence/phase-3-10/jobs-unauthorized-test.txt) and
+[`jobs-authorized-replay-test.txt`](./evidence/phase-3-10/jobs-authorized-replay-test.txt),
+[`jobs-retry-ui-test.txt`](./evidence/phase-3-10/jobs-retry-ui-test.txt), and
+[`notices-activity-checklist-test.txt`](./evidence/phase-3-10/notices-activity-checklist-test.txt),
+[`reminder-transport-test.txt`](./evidence/phase-3-10/reminder-transport-test.txt).
+
+**PHASE 3.11 CORE BROWSER COVERAGE COMPLETE — Banking.** A synthetic semicolon-delimited statement with common bank
+column names verifies signed-in preview, a bad date row, duplicate suppression, persisted column
+mapping, and re-import idempotency. The browser then matches an imported receipt to a posted sale
+and verifies that confirmation creates a balanced draft receipt only. This does not claim
+coverage of actual HDFC/SBI/ICICI file variants. Reversing the posted bank-generated receipt now
+atomically returns its statement row to unmatched and preserves the confirmed link as reversed
+history; a signed-in browser test verifies both. A second signed-in browser test verifies that
+a category rule is learned, suggested on a similar imported line, and applied, while the screen
+displays unmatched rows and the book-versus-statement reconciliation difference.
+Evidence: [`bank-import-test.txt`](./evidence/phase-3-11/bank-import-test.txt),
+[`bank-import-match-draft.png`](./evidence/phase-3-11/bank-import-match-draft.png), and
+[`bank-import-match-reversed.png`](./evidence/phase-3-11/bank-import-match-reversed.png);
+category-rule results are in
+[`bank-category-test.txt`](./evidence/phase-3-11/bank-category-test.txt) and
+[`bank-categories-reconciliation.png`](./evidence/phase-3-11/bank-categories-reconciliation.png).
+Final rerun: [`banking-regressions-test.txt`](./evidence/phase-3-11/banking-regressions-test.txt).
+
+**PHASE 3.12 CORE BROWSER COVERAGE COMPLETE — Tally import.** The signed-in Import Centre test
+imports synthetic XML fixtures in two passes: masters first, then vouchers after the initial
+commit. It verifies a viewer receives a 403 and a disabled run action, the owner can resume,
+quarantine reasons are visible, ledger and voucher tie-outs are rendered, and a repeated run does
+not duplicate account or voucher rows. The no-voucher message is now gated until the import data
+stage is complete, avoiding a false claim while collections are still arriving. This does not
+replay or commit data from the currently open TallyPrime company. Evidence:
+[`tally-import-test.txt`](./evidence/phase-3-12/tally-import-test.txt) and
+[`tally-import-tieout-resume.png`](./evidence/phase-3-12/tally-import-tieout-resume.png).
+The local real-dump replay also passed 1/1 against the isolated QA database; its assertion summary
+is in [`real-dump-replay.txt`](./evidence/phase-3-12/real-dump-replay.txt).
+
+**PHASE 3.13 BLOCKED — settings and team implementation gaps.** The General settings page only
+shows read-only company identifiers. Branding, Numbering, Tax, Members, Roles, and Danger Zone
+render the generic later-phase empty state; `/api/memberships` is read-only. There are no
+settings/team mutation surfaces to test for company edits, invites, role changes, removal,
+notification preferences, or demo deletion. Do not mark the planned browser cases passed until
+those product surfaces exist. Phase 3.13 remains open.
+
+**PHASE 3.14 PARTIAL — exports and print.** Existing signed-in report and transaction browser
+tests exercise CSV values/totals, report print views, and posted-voucher print media. Evidence is
+in [`reports-test.txt`](./evidence/phase-3-7/reports-test.txt) and the Phase 3.6 transaction
+evidence. The DataGrid `.xlsx` helper previously mislabeled CSV bytes; it now emits a minimal
+Open XML workbook with typed numeric/boolean cells and formula-safe inline strings. Its archive
+structure and worksheet are covered by
+[`data-grid-xlsx-test.txt`](./evidence/phase-3-14/data-grid-xlsx-test.txt). The GST exporter also
+produces SpreadsheetML `.xls`. Browser verification of Excel downloads, exhaustive report export
+coverage, and statement printing remain open; generated invoice PDFs with IRN QR/amount-in-words
+remain open under BUG-006. Do not claim full Phase 3.14.
+
+**PHASE 4.1 PARTIAL — Security hardening.** Report CSV text cells and dynamic grid captions now
+use the existing CSV formula sanitizer; exact numeric cell values bypass text sanitization to
+preserve signed financial amounts. A browser regression test verifies a formula-leading customer
+name is exported as text in Sales register and cash-book CSV. The RLS meta-test now checks every
+company-scoped table for FORCE RLS and a policy, checks the app role is NOSUPERUSER/NOBYPASSRLS,
+and proves default-deny and tenant-context access. Its fixtures use unique IDs and clean up only
+their own company; the previous broad `legal_name LIKE 'Test%'` cleanup is removed. A browser check now verifies CSP,
+frame, content-type, referrer, permissions, and `X-Powered-By` headers on both apps. The same
+browser test passes against local builds that omit HSTS and Vercel-mode builds that include
+`Strict-Transport-Security`. The redirect matrix also confirms signed-out redirects preserve a
+local `next` path and ignore a tampered external `next=https://evil.example`. Secure-cookie and
+rate-limit checks, CSRF coverage beyond the company-switch, import run/retry, onboarding draft,
+file/logo/finish mutations, pair-code creation, Tally bridge selection, and other routes, broader
+IDOR, and full authorization-inventory checks remain open. These cookie-
+authenticated mutations reject missing or foreign Origins; browser tests verify same-origin
+flows and that foreign requests cannot change the active company, quarantine records, or onboarding
+drafts. See
+[`switch-company-csrf-browser.txt`](./evidence/phase-4-1/switch-company-csrf-browser.txt). A focused
+injection browser test stores a synthetic HTML payload as a party name, verifies it renders as
+literal text without executing, and checks a SQL-like search string does not return unrelated
+parties. A new stock-item browser regression does the same for item names and item search;
+other input surfaces, print, and AI rendering remain uncovered.
+The production dependency audit
+found a high-severity Zod advisory; `packages/kernel` now uses patched Zod 4.6.7 and the rerun
+reports zero high/critical vulnerabilities with one moderate `minimatch` advisory remaining.
+Gitleaks scanned 309 commits and 23 source/config targets with full redaction and found no leaks;
+git-ignored dependencies, caches, and local credential files were excluded.
+Evidence:
+[`report-csv-formula-injection.txt`](./evidence/phase-4-1/report-csv-formula-injection.txt),
+[`rls-meta-test.txt`](./evidence/phase-4-1/rls-meta-test.txt),
+[`tenancy-test-rerun.txt`](./evidence/phase-4-1/tenancy-test-rerun.txt),
+[`import-job-idor-test.txt`](./evidence/phase-4-1/import-job-idor-test.txt),
+[`security-headers-test.txt`](./evidence/phase-4-1/security-headers-test.txt),
+[`security-headers-vercel-test.txt`](./evidence/phase-4-1/security-headers-vercel-test.txt),
+[`open-redirect-test.txt`](./evidence/phase-4-1/open-redirect-test.txt),
+[`security-injection-test.txt`](./evidence/phase-4-1/security-injection-test.txt),
+[`stock-item-injection-browser.txt`](./evidence/phase-4-1/stock-item-injection-browser.txt),
+[`dependency-audit.txt`](./evidence/phase-4-1/dependency-audit.txt) with
+[`dependency-remediation-checks.txt`](./evidence/phase-4-1/dependency-remediation-checks.txt),
+[`gitleaks-history-scan.txt`](./evidence/phase-4-1/gitleaks-history-scan.txt), and
+[`gitleaks-working-tree-scan.txt`](./evidence/phase-4-1/gitleaks-working-tree-scan.txt).
+
+**PHASE 4.2 PARTIAL — Data integrity and concurrency.** A kernel test now launches 20 concurrent
+payment postings across three isolated companies (7/7/6) and verifies unique, gapless numbering
+per company. A second test posts 500 random cent-exact payment entries and verifies posted count,
+unique/gapless numbering, voucher totals, balanced ledger totals, and account-balance projection
+deltas. Retrying the same voucher post concurrently now returns the one posted voucher and applies
+balances once; voucher-post transport interruption is not covered. Tally bridge upload now
+simulates a successful server write followed by a lost response; replay leaves staged rows and
+source totals unchanged. Evidence is in
+[`import-replay-idempotency.txt`](./evidence/phase-4-2/import-replay-idempotency.txt).
+Period-lock races and the backup/restore drill remain open. Browser regressions also verify a
+referenced account and an item with stock history cannot be deleted and show the user-facing block
+message. See
+[`concurrency-test.txt`](./evidence/phase-4-2/concurrency-test.txt),
+[`random-posting-invariants.txt`](./evidence/phase-4-2/random-posting-invariants.txt), and
+[`idempotent-post-test.txt`](./evidence/phase-4-2/idempotent-post-test.txt),
+[`deletion-history-browser.txt`](./evidence/phase-4-2/deletion-history-browser.txt), plus
+[`dependency-remediation-checks.txt`](./evidence/phase-4-1/dependency-remediation-checks.txt).
+The kernel now also tests post-time revalidation: a draft created before a lock is rejected at
+posting after the lock is added and remains a draft. This does not claim to cover a concurrent
+lock-mutation race; the repository has no period-lock mutation API to coordinate in that test.
+See [`period-lock-post-recheck.txt`](./evidence/phase-4-2/period-lock-post-recheck.txt).
+
+**PHASE 4.4 PARTIAL — Accessibility.** The existing signed-in crawl covers 35 pages at desktop
+1440x900 and mobile 390x844, but recorded 272 Axe violations across 65 of 70 checks. It does not
+cover 768x1024, keyboard-only flows, or the required empty/error/forbidden/loading states. Keep
+BUG-018, BUG-019, BUG-020, and BUG-023 open; details are in [`BASELINE.md`](./BASELINE.md) and
+[`crawl-results.json`](./evidence/baseline/crawl-results.json).
+
+**PHASE 4.5 PARTIAL — Operations.** Both apps now expose an unauthenticated, non-cacheable liveness
+endpoint that returns only `{ status: "ok" }`; browser coverage verifies the response shape and
+cache policy. This is not a database-readiness check. Structured logging, error-boundary copy
+details, and complete runtime environment validation remain open. [`RUNBOOK.md`](../RUNBOOK.md)
+records verified local/QA commands and explicitly marks production deployment and the backup/restore
+drill unverified. See [`ops-health-test.txt`](./evidence/phase-4-1/ops-health-test.txt).
 
 ### Open S0/S1
 
-- BUG-003 S1 — shell AI panel is a static placeholder.
-- BUG-005 S1 — hosted-model daily cap stored but not enforced.
-- BUG-007 S1 — `tenancy.test.ts` stress flake, once returned 0 rows; unexplained.
+- BUG-003 S1 — live panel and persisted-chat browser test pass; T2 pre-fix failure evidence remains
+  pending.
+- BUG-005 S1 — cap unit test and consent browser tests pass; T2 pre-fix failure evidence remains
+  pending.
+- BUG-007 — closed after tracing the intermittent zero-row result to the former RLS meta-test's
+  broad `Test%` cleanup, which matched the tenancy fixtures. That cleanup was replaced with
+  unique-ID cleanup in `0f7794c`; the full DB suite (18/18) and three repeated 50-way stress runs
+  now pass. See [`tenancy-test-rerun.txt`](./evidence/phase-4-1/tenancy-test-rerun.txt).
 - BUG-020 S1 — accessible names and form/button labels missing or mismatched.
 - S0 count: 0.
 
@@ -145,9 +364,25 @@ claims, and BLK-001 still blocks live IRP calls; keep both explicitly unresolved
   plus voucher print-view screenshot and browser test results.
 - `docs/QA/evidence/phase-3-7/` — sales register, receivables, cash-bank, trial-balance, and
   purchase register, payables, ledger drill-down, and empty-period browser screenshots plus
-  value-checked CSV and report-test results, including Sales and Purchase register print views.
+  value-checked Sales/Purchase register and Trial balance CSV results, report-test results,
+  print views for both registers, Trial balance, and P&L, a value-checked P&L CSV, the 500-row
+  register-cap notice, ledger, receivables/payables, cash-and-bank, day-book, and Balance-sheet
+  print/CSV proof, and quarter period-selection results.
 - `docs/QA/evidence/phase-3-8/` — unverified GST-rate/no-default and mock e-invoice lifecycle
-  browser screenshots and results.
+  browser screenshots and results, including the failed-record retry and missing-GSTIN
+  validation checks, plus owner-added unverified rate/review messaging evidence.
+- `docs/QA/evidence/phase-3-9/` — hosted AI cap integration test output, consent/panel browser
+  results, and panel/consent screenshots.
+- `docs/QA/evidence/phase-3-10/` — job runner authorization, authorized draft execution, replay
+  safety, dead-letter retry UI, notification, activity filter, checklist, and reminder transport
+  results.
+- `docs/QA/evidence/phase-3-11/` — bank-file preview, matching, reversal, category-rule, and
+  reconciliation browser evidence.
+- `docs/QA/evidence/phase-3-12/` — Tally import owner/viewer, partial-resume, tie-out, and
+  idempotency browser evidence plus the latest isolated real-dump replay.
+- `docs/QA/evidence/phase-3-14/` — DataGrid Open XML workbook structure regression.
+- `docs/QA/evidence/phase-4-1/` — CSV formula-injection browser evidence, RLS metadata and
+  concurrency unit results, and cross-user import-job IDOR browser evidence.
 
 ## Log
 
@@ -407,8 +642,9 @@ claims, and BLK-001 still blocks live IRP calls; keep both explicitly unresolved
 - Phase 3.4 remains in progress only because GSTIN override/reason is unresolved in CAS-001.
 - Phase 3.5 app build, app typecheck, targeted ESLint, and signed-in stock browser suite pass;
   results are saved in `evidence/phase-3-5/`. The posted-stock sale also verifies the Stock
-  summary quantity and value in-browser. Weighted-average service tests pass 5/5 against
-  `hisab_qa`. Tax-rate selection is blocked by UR-004.
+  summary quantity and value in-browser; its print view retains the row and its CSV preserves
+  the exact quantity/value. Weighted-average service tests pass 5/5 against `hisab_qa`.
+  Tax-rate selection is blocked by UR-004.
 - Phase 3.6 sale, supplier-purchase, adjustment, transfer, settlement-mode, saved-draft,
   cancellation/reversal, amendment, and sale/purchase-return browser tests pass 9/9, including
   database assertions for balanced postings, allocations, in-place draft posting, unchanged
@@ -430,6 +666,12 @@ claims, and BLK-001 still blocks live IRP calls; keep both explicitly unresolved
   its supplier and exact amount, and confirms the same bill in Payables at its exact open amount.
   It passes 1/1; app/e2e typecheck, targeted ESLint, and diff check pass. Evidence is in
   `evidence/phase-3-7/`; GST report browser coverage remains open.
+- Current-quarter selection is now available in the shared report period selector. It follows
+  the April–March financial year and runs from the current quarter start through today; comparison
+  uses an immediately preceding interval of the same inclusive length. Date-boundary unit tests
+  pass 9/9, and the report browser test passes 1/1 with the selected quarter and comparison
+  persisted in the URL. App production build, app/services typecheck, targeted ESLint, and diff
+  check pass. Evidence is in `evidence/phase-3-7/reports-quarter-test.txt`.
 - Phase 3.8 rate-placeholder browser test passes 1/1; DB assertions confirm every seeded rate is
   still unverified and a voucher line defaults to No tax. No rate was changed or used. App/e2e
   typecheck, targeted ESLint, and diff check pass. Evidence is in `evidence/phase-3-8/`; statutory
@@ -437,3 +679,38 @@ claims, and BLK-001 still blocks live IRP calls; keep both explicitly unresolved
 - Mock e-invoice browser test passes 1/1. It generated and then cancelled a mock record, verified
   the reason and provider state in the isolated QA database, and checked MOCK badges on voucher
   detail and the queue. No NIC request was made; retry after provider failure remains untested.
+- Owner-added GST-rate browser coverage passes 1/1. An arbitrary QA-only rate is stored with
+  `verified=false`, `dev_placeholder=false`, and no source URL; the review notice and unverified
+  controls are visible, and the rate does not change the voucher’s “No tax” default. App/e2e
+  typecheck, targeted ESLint, and diff check pass. Evidence is in `evidence/phase-3-8/`.
+- Phase 4.1 injection browser suite passes 2/2; item-name markup remains literal, the handler does
+  not execute, and SQL-like item search does not show unrelated records. App typecheck and
+  targeted ESLint pass. Evidence is in `evidence/phase-4-1/stock-item-injection-browser.txt`.
+- Phase 4.2 stock-history deletion browser regression passes 1/1; an item with opening stock,
+  count, and transfer history remains visible after the user-facing deletion block. App
+  typecheck, targeted ESLint, and diff check pass. Evidence is in
+  `evidence/phase-4-2/deletion-history-browser.txt`. QA database and container were preserved.
+- Phase 4.2 post-time period-lock regression passes 1/1 targeted and the voucher-entry test file
+  passes 11/11. A draft created before a lock is rejected when posted afterward and stays a
+  draft. Kernel package ESLint and typecheck pass. Evidence is in
+  `evidence/phase-4-2/period-lock-post-recheck.txt`; a truly concurrent lock mutation remains
+  untested.
+- Phase 4.1 company-switch CSRF regression and full auth-session browser suite pass 4/4. The
+  same-origin switch works, a foreign Origin is denied without changing the active company, and
+  the test confirms sign-out deletes the stored session. Tally import browser regression passes
+  1/1 with hostile-origin run and retry rejected; quarantine state is unchanged. App and accounts
+  production builds, targeted ESLint, app typecheck, and diff check pass. Evidence is in
+  `evidence/phase-4-1/switch-company-csrf-browser.txt`. Other mutating endpoints remain untested.
+- The same origin helper now protects accounts onboarding draft POST/DELETE, file-import POST,
+  logo POST, company-finish POST, and pair-code POST. Foreign-origin draft updates/deletes and
+  logo/file uploads are denied; draft data, import-job IDs, and pair-code rows remain unchanged.
+  Pair codes are generated with `crypto.randomInt`.
+  The serial onboarding suite passes 5/5, including a hostile-origin company-finish denial that
+  creates no company; the file-import, logo, and bridge browser suites pass 4/4, 1/1, and 1/1.
+  The config helper unit test passes 1/1. Additional mutating onboarding routes, secure-cookie
+  attributes, and rate limits remain open.
+- Tally bridge company-selection POST now requires the accounts origin and an authenticated
+  session, and scopes the import-job update to that user. The bridge browser flow verifies a
+  foreign-origin selection gets 403, another signed-in user cannot read the available-company
+  list or update the selection, the profile remains unchanged, and the owner's normal selection
+  and import flow still succeed.

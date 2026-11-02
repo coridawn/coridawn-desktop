@@ -25,6 +25,7 @@ import React, {
   useRef,
   useEffect,
   forwardRef,
+  useImperativeHandle,
 } from "react";
 import {
   flexRender,
@@ -105,6 +106,7 @@ import type {
 } from "../data-grid/types";
 import { DEFAULT_ROW_HEIGHT, DEFAULT_LOADING_ROWS } from "../data-grid/types";
 import { copyAsTsv } from "../data-grid/export";
+import { exportToCsv, exportToXlsx } from "../data-grid/utils/export";
 import {
   getCellRenderer,
   getCellEditor,
@@ -1924,7 +1926,7 @@ const DataGrid = forwardRef<
     toolbar,
     serverSide = false,
     fetchData,
-  }, _ref) => {
+  }, ref) => {
     // ------------------------------------------------------------------------
     // State
     // ------------------------------------------------------------------------
@@ -2023,6 +2025,7 @@ const DataGrid = forwardRef<
     const serverError = serverSide ? ssr.error : error;
     const serverTotal = serverSide ? ssr.total : (rowCount ?? data.length);
     const serverTotalEstimated = serverSide ? ssr.totalEstimated : false;
+    const refreshServerData = ssr.refresh;
 
     useEffect(() => {
       isMountedRef.current = true;
@@ -2358,6 +2361,55 @@ const DataGrid = forwardRef<
     const handlePasteSelection = useCallback(async () => {
       await handlePaste();
     }, [handlePaste]);
+
+    const exportVisibleRows = useCallback(() => {
+      const columns = table.getVisibleLeafColumns();
+      const headers = columns.map(
+        (column) =>
+          (column.columnDef.meta as ColumnMeta | undefined)?.label ??
+          column.id,
+      );
+      const rows = table.getFilteredRowModel().rows.map((row) =>
+        Object.fromEntries(
+          columns.map((column, index) => [
+            headers[index]!,
+            row.getValue(column.id),
+          ]),
+        ),
+      );
+      return { headers, rows };
+    }, [table]);
+
+    useImperativeHandle(
+      ref,
+      () => ({
+        exportCsv() {
+          const { headers, rows } = exportVisibleRows();
+          exportToCsv(headers, rows, { fileName: "data-grid" });
+        },
+        exportXlsx() {
+          const { headers, rows } = exportVisibleRows();
+          exportToXlsx(headers, rows, { fileName: "data-grid" });
+        },
+        copySelection: handleCopySelection,
+        pasteSelection: handlePasteSelection,
+        async refresh() {
+          if (serverSide && fetchData) await refreshServerData();
+        },
+        getTable: () => tableRef.current,
+        getSelectedRows: () =>
+          table.getSelectedRowModel().rows.map((row) => row.original),
+      }),
+      [
+        fetchData,
+        exportVisibleRows,
+        handleCopySelection,
+        handlePasteSelection,
+        refreshServerData,
+        serverSide,
+        table,
+      ],
+    );
 
     const {
       onKeyDown,

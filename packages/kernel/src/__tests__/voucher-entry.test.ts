@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { randomInt, randomUUID } from "node:crypto";
+import Decimal from "decimal.js";
 import { createSql, withTenantTx } from "@indisoftpro/db";
 import {
   VOUCHER_TYPES,
@@ -105,6 +107,12 @@ describe("Voucher Entry & Kernel Accounting (P6)", () => {
       RETURNING id
     `;
     supplierAccountId = supp.id;
+    await sql`
+      INSERT INTO account_balance (
+        company_id, account_id, debit_total, credit_total, net_balance, net_balance_type
+      )
+      VALUES (${testCompanyId}, ${supplierAccountId}, '0.00', '0.00', '0.00', 'Cr')
+    `;
 
     // 5. Create Godown & Stock Item
     const [gd] = await sql`
@@ -339,49 +347,321 @@ describe("Voucher Entry & Kernel Accounting (P6)", () => {
     expect(salesBal.net_balance_type).toBe("Cr");
   });
 
-  it("enforces concurrent gapless numbering without duplicates or gaps", async () => {
-    // Run 10 concurrent postings for 'payment' voucher type simultaneously
-    const count = 10;
-    const postPromises = Array.from({ length: count }, async (_, i) => {
-      return withTenantTx(sql, testCompanyId, testUserId, async (tx) => {
-        const input: CreateVoucherInput = {
-          companyId: testCompanyId,
-          userId: testUserId,
-          voucherType: "payment",
-          date: "2026-05-25",
-          narration: `Concurrent payment ${i + 1}`,
-          lines: [
-            { accountId: supplierAccountId, debit: "100.00", credit: "0.00" },
-            { accountId: cashAccountId, debit: "0.00", credit: "100.00" },
-          ],
-        };
-        const { voucher } = await createDraftVoucher(tx, input);
-        return postVoucher(tx, testCompanyId, testUserId, voucher.id);
-      });
-    });
+  it("numbers 20 concurrent posts gaplessly across three companies", async () => {
+    const fixtures: {
+      companyId: string;
+      cashAccountId: string;
+      supplierAccountId: string;
+    }[] = [];
+    const createdCompanyIds: string[] = [];
+    const postsPerCompany = [7, 7, 6];
 
-    const results = await Promise.all(postPromises);
-    const voucherNumbers = results.map((r) => r.voucherNumber).sort();
+    try {
+      for (let index = 0; index < postsPerCompany.length; index += 1) {
+        const [company] = await sql`
+          INSERT INTO company (legal_name, owner_user_id, books_begin_date, created_at, updated_at)
+          VALUES (${`Concurrent Voucher Test ${randomUUID()}`}, ${testUserId}, '2026-04-01', NOW(), NOW())
+          RETURNING id
+        `;
+        createdCompanyIds.push(company.id);
 
-    // Check all unique
-    const uniqueNumbers = new Set(voucherNumbers);
-    expect(uniqueNumbers.size).toBe(count);
+        await sql`
+          INSERT INTO fiscal_year (company_id, name, start_date, end_date)
+          VALUES (${company.id}, 'FY 2026-27', '2026-04-01', '2027-03-31')
+        `;
+        const [grpAssets] = await sql`
+          INSERT INTO account_group (company_id, name, nature, is_predefined)
+          VALUES (${company.id}, 'Current Assets', 'asset', true)
+          RETURNING id
+        `;
+        const [grpLiabilities] = await sql`
+          INSERT INTO account_group (company_id, name, nature, is_predefined)
+          VALUES (${company.id}, 'Current Liabilities', 'liability', true)
+          RETURNING id
+        `;
+        const [cash] = await sql`
+          INSERT INTO account (company_id, account_group_id, name, is_system, opening_balance, opening_balance_type)
+          VALUES (${company.id}, ${grpAssets.id}, 'Cash', true, '10000.00', 'Dr')
+          RETURNING id
+        `;
+        const [supplier] = await sql`
+          INSERT INTO account (company_id, account_group_id, name, is_party, party_type, opening_balance, opening_balance_type)
+          VALUES (${company.id}, ${grpLiabilities.id}, 'Supplier', true, 'creditor', '0.00', 'Cr')
+          RETURNING id
+        `;
+        await sql`
+          INSERT INTO account_balance (company_id, account_id, debit_total, credit_total, net_balance, net_balance_type)
+          VALUES
+            (${company.id}, ${cash.id}, '10000.00', '0.00', '10000.00', 'Dr'),
+            (${company.id}, ${supplier.id}, '0.00', '0.00', '0.00', 'Cr')
+        `;
+        fixtures.push({
+          companyId: company.id,
+          cashAccountId: cash.id,
+          supplierAccountId: supplier.id,
+        });
+      }
 
-    // Check strictly gapless: PAY-00001, PAY-00002, ..., PAY-00010
-    for (let i = 0; i < count; i++) {
-      const expected = `PAY-${String(i + 1).padStart(5, "0")}`;
-      expect(voucherNumbers[i]).toBe(expected);
+      const posts = fixtures.flatMap((fixture, companyIndex) =>
+        Array.from(
+          { length: postsPerCompany[companyIndex] },
+          async (_, postIndex) =>
+            withTenantTx(sql, fixture.companyId, testUserId, async (tx) => {
+              const input: CreateVoucherInput = {
+                companyId: fixture.companyId,
+                userId: testUserId,
+                voucherType: "payment",
+                date: "2026-05-25",
+                narration: `Concurrent payment ${postIndex + 1}`,
+                lines: [
+                  {
+                    accountId: fixture.supplierAccountId,
+                    debit: "100.00",
+                    credit: "0.00",
+                  },
+                  {
+                    accountId: fixture.cashAccountId,
+                    debit: "0.00",
+                    credit: "100.00",
+                  },
+                ],
+              };
+              const { voucher } = await createDraftVoucher(tx, input);
+              const result = await postVoucher(
+                tx,
+                fixture.companyId,
+                testUserId,
+                voucher.id,
+              );
+              return {
+                companyId: fixture.companyId,
+                voucherNumber: result.voucherNumber,
+              };
+            }),
+        ),
+      );
+      const results = await Promise.all(posts);
+
+      for (const [companyIndex, fixture] of fixtures.entries()) {
+        const voucherNumbers = results
+          .filter((result) => result.companyId === fixture.companyId)
+          .map((result) => result.voucherNumber)
+          .sort();
+        const count = postsPerCompany[companyIndex];
+
+        expect(new Set(voucherNumbers).size).toBe(count);
+        for (let index = 0; index < count; index += 1) {
+          expect(voucherNumbers[index]).toBe(
+            `PAY-${String(index + 1).padStart(5, "0")}`,
+          );
+        }
+      }
+    } finally {
+      await Promise.all(
+        createdCompanyIds.map(
+          (companyId) => sql`DELETE FROM company WHERE id = ${companyId}`,
+        ),
+      );
     }
   });
 
+  it("preserves accounting invariants across 500 random valid postings", async () => {
+    const marker = `QA random invariant ${randomUUID()}`;
+    const amountsInCents = Array.from({ length: 500 }, () =>
+      randomInt(1, 1000),
+    );
+    const expectedTotalCents = amountsInCents.reduce(
+      (total, amount) => total + amount,
+      0,
+    );
+    const toCents = (amount: string) => {
+      const [whole, fraction = "00"] = amount.split(".");
+      return Number(whole) * 100 + Number(fraction.padEnd(2, "0").slice(0, 2));
+    };
+    const [cashBefore] = await sql`
+      SELECT debit_total, credit_total FROM account_balance
+      WHERE company_id = ${testCompanyId} AND account_id = ${cashAccountId}
+    `;
+    const [supplierBefore] = await sql`
+      SELECT debit_total, credit_total FROM account_balance
+      WHERE company_id = ${testCompanyId} AND account_id = ${supplierAccountId}
+    `;
+    const voucherNumbers: string[] = [];
+
+    for (const [index, amountInCents] of amountsInCents.entries()) {
+      const amount = `${Math.floor(amountInCents / 100)}.${String(amountInCents % 100).padStart(2, "0")}`;
+      const result = await withTenantTx(
+        sql,
+        testCompanyId,
+        testUserId,
+        async (tx) => {
+          const input: CreateVoucherInput = {
+            companyId: testCompanyId,
+            userId: testUserId,
+            voucherType: "payment",
+            date: "2026-05-25",
+            narration: `${marker} ${index + 1}`,
+            lines: [
+              { accountId: supplierAccountId, debit: amount, credit: "0.00" },
+              { accountId: cashAccountId, debit: "0.00", credit: amount },
+            ],
+          };
+          const { voucher } = await createDraftVoucher(tx, input);
+          return postVoucher(tx, testCompanyId, testUserId, voucher.id);
+        },
+      );
+      voucherNumbers.push(result.voucherNumber);
+    }
+
+    const [voucherSummary] = await sql`
+      SELECT COUNT(*)::int AS count,
+        COUNT(DISTINCT voucher_number)::int AS unique_count,
+        COALESCE(SUM(total_amount), 0)::text AS amount_total
+      FROM voucher
+      WHERE company_id = ${testCompanyId}
+        AND narration LIKE ${`${marker}%`}
+        AND status = 'posted'
+    `;
+    const [lineSummary] = await sql`
+      SELECT COUNT(*)::int AS count,
+        COALESCE(SUM(line.debit), 0)::text AS debit_total,
+        COALESCE(SUM(line.credit), 0)::text AS credit_total
+      FROM voucher_line line
+      JOIN voucher ON voucher.id = line.voucher_id
+        AND voucher.company_id = line.company_id
+      WHERE voucher.company_id = ${testCompanyId}
+        AND voucher.narration LIKE ${`${marker}%`}
+        AND voucher.status = 'posted'
+    `;
+    const [cashAfter] = await sql`
+      SELECT debit_total, credit_total FROM account_balance
+      WHERE company_id = ${testCompanyId} AND account_id = ${cashAccountId}
+    `;
+    const [supplierAfter] = await sql`
+      SELECT debit_total, credit_total FROM account_balance
+      WHERE company_id = ${testCompanyId} AND account_id = ${supplierAccountId}
+    `;
+
+    expect(voucherSummary.count).toBe(500);
+    expect(voucherSummary.unique_count).toBe(500);
+    expect(toCents(voucherSummary.amount_total)).toBe(expectedTotalCents);
+    expect(lineSummary.count).toBe(1000);
+    expect(toCents(lineSummary.debit_total)).toBe(expectedTotalCents);
+    expect(toCents(lineSummary.credit_total)).toBe(expectedTotalCents);
+    expect(toCents(cashAfter.debit_total)).toBe(
+      toCents(cashBefore.debit_total),
+    );
+    expect(
+      toCents(cashAfter.credit_total) - toCents(cashBefore.credit_total),
+    ).toBe(expectedTotalCents);
+    expect(
+      toCents(supplierAfter.debit_total) - toCents(supplierBefore.debit_total),
+    ).toBe(expectedTotalCents);
+    expect(toCents(supplierAfter.credit_total)).toBe(
+      toCents(supplierBefore.credit_total),
+    );
+
+    voucherNumbers.sort();
+    for (let index = 0; index < voucherNumbers.length; index += 1) {
+      expect(voucherNumbers[index]).toBe(
+        `PAY-${String(index + 1).padStart(5, "0")}`,
+      );
+    }
+  });
+
+  it("posts a draft only once when the same post request is retried concurrently", async () => {
+    const amount = "10.00";
+    const [cashBefore] = await sql`
+      SELECT debit_total, credit_total FROM account_balance
+      WHERE company_id = ${testCompanyId} AND account_id = ${cashAccountId}
+    `;
+    const [supplierBefore] = await sql`
+      SELECT debit_total, credit_total FROM account_balance
+      WHERE company_id = ${testCompanyId} AND account_id = ${supplierAccountId}
+    `;
+    const draft = await withTenantTx(sql, testCompanyId, testUserId, (tx) =>
+      createDraftVoucher(tx, {
+        companyId: testCompanyId,
+        userId: testUserId,
+        voucherType: "payment",
+        date: "2026-05-25",
+        narration: `Idempotent payment ${randomUUID()}`,
+        lines: [
+          { accountId: supplierAccountId, debit: amount, credit: "0.00" },
+          { accountId: cashAccountId, debit: "0.00", credit: amount },
+        ],
+      }),
+    );
+    const post = () =>
+      withTenantTx(sql, testCompanyId, testUserId, (tx) =>
+        postVoucher(tx, testCompanyId, testUserId, draft.voucher.id),
+      );
+
+    const [first, retry] = await Promise.all([post(), post()]);
+    const [cashAfter] = await sql`
+      SELECT debit_total, credit_total FROM account_balance
+      WHERE company_id = ${testCompanyId} AND account_id = ${cashAccountId}
+    `;
+    const [supplierAfter] = await sql`
+      SELECT debit_total, credit_total FROM account_balance
+      WHERE company_id = ${testCompanyId} AND account_id = ${supplierAccountId}
+    `;
+
+    expect(first.id).toBe(draft.voucher.id);
+    expect(retry.id).toBe(first.id);
+    expect(retry.status).toBe("posted");
+    expect(retry.voucherNumber).toBe(first.voucherNumber);
+    expect(
+      new Decimal(cashAfter.credit_total)
+        .minus(cashBefore.credit_total)
+        .toFixed(2),
+    ).toBe(amount);
+    expect(
+      new Decimal(supplierAfter.debit_total)
+        .minus(supplierBefore.debit_total)
+        .toFixed(2),
+    ).toBe(amount);
+  });
+
   it("enforces period lock on voucher creation and posting", async () => {
+    const savedDraft = await withTenantTx(
+      sql,
+      testCompanyId,
+      testUserId,
+      (tx) =>
+        createDraftVoucher(tx, {
+          companyId: testCompanyId,
+          userId: testUserId,
+          voucherType: "journal",
+          date: "2026-04-15",
+          narration: `Saved before period lock ${randomUUID()}`,
+          lines: [
+            { accountId: cashAccountId, debit: "500.00", credit: "0.00" },
+            { accountId: bankAccountId, debit: "0.00", credit: "500.00" },
+          ],
+        }),
+    );
+
     // Set a period lock up to 2026-05-01
     await sql`
       INSERT INTO period_lock (company_id, locked_upto_date)
       VALUES (${testCompanyId}, '2026-05-01')
     `;
 
-    // Attempt backdated voucher on 2026-04-15 <= 2026-05-01
+    // A draft created before the lock must still be rejected at post time.
+    await expect(
+      withTenantTx(sql, testCompanyId, testUserId, (tx) =>
+        postVoucher(tx, testCompanyId, testUserId, savedDraft.voucher.id),
+      ),
+    ).rejects.toThrow(/locked period/);
+
+    const [persistedDraft] = await sql`
+      SELECT status FROM voucher
+      WHERE company_id = ${testCompanyId} AND id = ${savedDraft.voucher.id}
+    `;
+    expect(persistedDraft.status).toBe("draft");
+
+    // Creating another backdated voucher after the lock is also rejected.
     const backdatedInput: CreateVoucherInput = {
       companyId: testCompanyId,
       userId: testUserId,

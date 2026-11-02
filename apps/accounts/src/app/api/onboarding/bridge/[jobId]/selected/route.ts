@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
+import { headers } from "next/headers";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
+import { auth } from "@indisoftpro/auth";
 import { createSql, schema, withUserTx } from "@indisoftpro/db";
+import { ACCOUNTS_URL, isAllowedOrigin } from "@indisoftpro/config/urls";
 
 const selectSchema = z.object({
   companyName: z.string().min(1),
@@ -67,6 +70,18 @@ export async function GET(req: Request, { params }: RouteParams) {
  * RLS) then write inside withUserTx so the UPDATE passes RLS.
  */
 export async function POST(req: Request, { params }: RouteParams) {
+  if (!isAllowedOrigin(req.headers.get("origin"), ACCOUNTS_URL)) {
+    return NextResponse.json(
+      { error: "Invalid request origin", code: "INVALID_ORIGIN" },
+      { status: 403 },
+    );
+  }
+
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session?.user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const { jobId } = await params;
   const body = await req.json();
   const parsed = selectSchema.safeParse(body);
@@ -86,13 +101,15 @@ export async function POST(req: Request, { params }: RouteParams) {
       company_profile: Record<string, unknown> | null;
     }[]
   >`
-    SELECT id, user_id, company_profile FROM import_job WHERE id = ${jobId}::uuid
+    SELECT id, user_id, company_profile
+    FROM import_job
+    WHERE id = ${jobId}::uuid AND user_id = ${session.user.id}
   `;
   if (!row) {
     return NextResponse.json({ error: "Job not found" }, { status: 404 });
   }
 
-  await withUserTx(sql, row.user_id, async (tx) => {
+  await withUserTx(sql, session.user.id, async (tx) => {
     const currentProfile = (row.company_profile ?? {}) as Record<
       string,
       unknown

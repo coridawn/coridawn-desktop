@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import {
   SidebarInset,
@@ -21,7 +21,6 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
     }
   });
   const [preset, setPreset] = useState<string | null>(null);
-
   const handleSetOpen = useCallback(
     (next: boolean | ((prev: boolean) => boolean)) => {
       setOpen((prev) => {
@@ -45,9 +44,11 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
     [handleSetOpen],
   );
 
+  const clearPreset = useCallback(() => setPreset(null), []);
+
   const ai = useMemo(
-    () => ({ ask, open, preset, setOpen: handleSetOpen }),
-    [ask, handleSetOpen, open, preset],
+    () => ({ ask, clearPreset, open, preset, setOpen: handleSetOpen }),
+    [ask, clearPreset, handleSetOpen, open, preset],
   );
 
   return (

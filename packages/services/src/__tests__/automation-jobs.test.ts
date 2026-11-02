@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
 import type { Period, ReportScope } from "@indisoftpro/contracts";
 import { createSql, seedCompanyMasters, withTenantTx } from "@indisoftpro/db";
@@ -48,9 +48,13 @@ async function newCompany(): Promise<string> {
     VALUES (${`Automation ${stamp}`}, ${userId}, '2026-04-01', NOW(), NOW())
     RETURNING id`) as { id: string }[];
   const idValue = created[0]!.id;
-  await withTenantTx(client, idValue, userId, (tx) =>
-    seedCompanyMasters({ tx, companyId: idValue }),
-  );
+  await withTenantTx(client, idValue, userId, async (tx) => {
+    await seedCompanyMasters({ tx, companyId: idValue });
+    await tx.execute(sql`
+      INSERT INTO fiscal_year (company_id, name, start_date, end_date)
+      VALUES (${idValue}::uuid, 'FY 2026-27', '2026-04-01', '2027-03-31')
+    `);
+  });
   return idValue;
 }
 
@@ -152,6 +156,11 @@ beforeAll(async () => {
   id = Object.fromEntries(again.map((account) => [account.name, account.id]));
 });
 
+afterAll(async () => {
+  if (companyId) await client`DELETE FROM company WHERE id = ${companyId}::uuid`;
+  await client.end();
+});
+
 describe("recurring jobs", () => {
   it("clamps a month-end schedule without skipping February", () => {
     const monthly = { frequency: "monthly" as const, dayOfMonth: 31 };
@@ -243,6 +252,42 @@ describe("reminders", () => {
       (row) => row.id === draft.id,
     )!;
     expect(after.status).toBe("sent");
+  });
+
+  it("returns a WhatsApp share link without sending through the email sink", async () => {
+    await postInvoice(`INV-WA-${stamp}`, "sales", "125.00", "2026-04-01");
+    const rule = await automation.createRule(scope, {
+      name: "WhatsApp QA reminder",
+      daysAfterDue: 7,
+      channel: "whatsapp",
+      subject: "",
+      body: "Hi {party}, {amount} is due on {invoice}.",
+    });
+    await automation.sweepReminders(scope, new FixedClock("2026-04-10"));
+
+    const draft = (await automation.listDrafts(scope)).find(
+      (row) => row.channel === "whatsapp" && row.status === "draft",
+    );
+    expect(draft).toBeTruthy();
+    if (!draft) throw new Error("The WhatsApp reminder fixture was not created.");
+
+    await expect(automation.sendDraft(scope, draft.id)).rejects.toThrow(
+      /Approve the reminder template/i,
+    );
+    const sentBeforeApproval = sent.length;
+    await automation.approveRule(scope, rule.id);
+    const result = await automation.sendDraft(scope, draft.id);
+
+    expect(result.transport).toBe("whatsapp");
+    expect(result.link).toMatch(/^https:\/\/wa\.me\/919876543210\?text=/);
+    expect(decodeURIComponent(result.link!.split("text=")[1] ?? "")).toContain(
+      "Acme Corp",
+    );
+    expect(sent).toHaveLength(sentBeforeApproval);
+    expect(
+      (await automation.listDrafts(scope)).find((row) => row.id === draft.id)
+        ?.status,
+    ).toBe("draft");
   });
 });
 

@@ -1,0 +1,18 @@
+Notification centre, activity filters, and setup checklist browser test
+
+Command (from `apps/app`; QA ports 3300/3301):
+`D:\.shim\node.exe node_modules\@playwright\test\cli.js test --config playwright.qa-validation.config.ts --grep "notification counts, activity filters"`
+
+Result: 1 passed (22.9s).
+
+The test created an isolated QA company and two unread notices. The notification centre showed
+the initial unread count, decreased it after marking one notice read, and cleared the count after
+Mark all read. A recurring-job fixture generated create/update activity; the Activity page's
+entity, action, and date filters each returned the matching entry. The dashboard checklist
+displayed progress matching the checklist computed from the persisted QA company state. The
+fixture company was deleted in `finally`; no external email or notification provider was used.
+
+Gates:
+- Isolated app production build: passed.
+- App route type generation and TypeScript check: passed.
+- ESLint on `e2e/qa/notices.spec.ts`: passed.

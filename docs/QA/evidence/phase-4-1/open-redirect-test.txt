@@ -1,0 +1,7 @@
+Command: Playwright redirect-matrix tests filtered to signed-out app redirect and
+tampered next URL (apps/accounts config)
+Result: PASS - 2 browser tests
+
+The app's local return path is preserved through sign-in. A tampered
+next=https://evil.example is rejected and does not appear in the final sign-in URL.
+Better Auth emitted the expected warning that Google OAuth credentials are not configured.

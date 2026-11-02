@@ -1,0 +1,49 @@
+Phase 4.1 CSRF origin-check browser regression
+
+Authenticated POST routes for company switching and Tally import run/retry now require the exact configured app origin. Missing or foreign Origin headers are rejected before protected state can change.
+
+Browser verification:
+node node_modules\@playwright\test\cli.js test e2e/qa/auth-session.spec.ts
+PASS — 4 tests passed (1.2m)
+The same-origin company switch succeeds; an authenticated request with Origin https://evil.example receives 403 and the active company remains unchanged. The suite also confirms sign-out removes the persisted session.
+
+node node_modules\@playwright\test\cli.js test e2e/qa/tally-import.spec.ts
+PASS — 1 test passed (42.5s)
+The same-origin Tally import works. Hostile-origin requests to both the run and retry endpoints receive 403; the retry attempt leaves the quarantined-row count unchanged.
+
+From apps/accounts:
+node node_modules\@playwright\test\cli.js test src/__tests__/e2e/onboarding.spec.ts --workers=1
+PASS — 5 tests passed (33.7s)
+An authenticated onboarding draft can be created and removed from the accounts origin. Foreign-origin update and delete attempts both receive 403, and the original draft data remains unchanged. A hostile-origin company-finish request also receives 403 without creating a company; the same-origin finish flow remains successful.
+
+Onboarding file-import CSRF regression:
+D:\.shim\node.exe node_modules\@playwright\test\cli.js test onboarding-files.spec.ts --grep "foreign-origin uploads" --workers=1
+PASS — 1 test passed (12.4s)
+An authenticated foreign-origin multipart upload receives 403 with INVALID_ORIGIN, and the user's import-job IDs remain unchanged.
+
+D:\.shim\node.exe node_modules\@playwright\test\cli.js test onboarding-files.spec.ts --workers=1
+PASS — 4 tests passed (14.6s)
+Existing same-origin Tally XML and CSV uploads still succeed; proprietary, ZIP, unsupported, oversized, and foreign-origin uploads remain rejected.
+
+D:\.shim\node.exe node_modules\@playwright\test\cli.js test onboarding-bridge.spec.ts --workers=1
+PASS — 1 test passed (23.0s)
+Foreign-origin pair-code creation and company selection are denied with 403; another signed-in user cannot read the company's available-company list (404) or update the selection. The owner can still select the bridge company and complete the import flow.
+Pair-code creation uses `crypto.randomInt` and still returns a six-digit code.
+
+D:\.shim\node.exe node_modules\@playwright\test\cli.js test onboarding-logo.spec.ts --workers=1
+PASS — 1 test passed (27.6s)
+Foreign-origin logo requests receive 403; valid one-pixel PNG upload and invalid/oversized image rejection continue to work.
+
+Build and static gates:
+- Accounts production build with APP_URL=http://localhost:3300 and ACCOUNTS_URL=http://localhost:3301: PASS; TypeScript passed during build.
+- ESLint on the changed onboarding routes and e2e specs: PASS.
+- App production build: PASS
+- Accounts production build with NEXT_PUBLIC_ACCOUNTS_URL=http://localhost:3301 and NEXT_PUBLIC_APP_URL=http://localhost:3300: PASS
+- ESLint on the origin helper, three guarded routes, and both affected e2e specs: PASS
+- App tsc --noEmit: PASS
+- Accounts ESLint and TypeScript check: PASS
+- Shared config origin-helper unit test: 1/1 PASS
+- git diff --check: PASS
+
+Both apps ran on the isolated E2E ports and used the existing hisab_qa database; no database reset was run.
+Origin/CSRF checks for other mutating routes remain NOT RUN.

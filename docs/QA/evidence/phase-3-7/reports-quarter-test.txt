@@ -1,0 +1,18 @@
+Financial-quarter period selection
+
+The report period menu includes “This financial quarter”. The current financial quarter starts
+at the April-based quarter boundary and ends today. With comparison enabled, the URL retains
+`period=this_quarter&compare=1`.
+
+Commands and results:
+- From `packages/services`: `D:\.shim\node.exe node_modules\vitest\vitest.mjs run src\__tests__\period.test.ts` — 9 passed.
+- From `apps/app`: `D:\.shim\node.exe node_modules\next\dist\bin\next build` — passed.
+- From `apps/app`: `D:\.shim\node.exe node_modules\@playwright\test\cli.js test --grep "sales register and CSV export preserve posted invoice values"` — 1 passed.
+- App and services `tsc --noEmit` — passed.
+- Targeted ESLint on changed app, service, and contract files — passed.
+- `git diff --check` — passed.
+
+The unit cases cover all four financial-quarter starts, including the January quarter in the next
+calendar year, and verify an equal-length preceding comparison interval. Browser coverage verifies
+the selection and comparison query state. Existing Better Auth cookie-cache schema warnings were
+printed during the otherwise passing browser run.

@@ -23,6 +23,7 @@ const sampleParams: Record<string, string> = {
 };
 const viewports = [
   { name: "desktop-1440x900", width: 1440, height: 900 },
+  { name: "tablet-768x1024", width: 768, height: 1024 },
   { name: "mobile-390x844", width: 390, height: 844 },
 ] as const;
 const axeTags = [
@@ -191,7 +192,7 @@ async function inspectAccessibility(page: import("@playwright/test").Page) {
   });
 }
 
-test("signed-in filesystem route baseline at desktop and mobile sizes", async ({
+test("signed-in filesystem route baseline at desktop, tablet, and mobile sizes", async ({
   page,
 }) => {
   test.setTimeout(900_000);

@@ -1,6 +1,15 @@
 import type { Period, ReportScope } from "@indisoftpro/contracts";
-import { hostedProvider, ruleProvider, type AiProvider } from "@indisoftpro/ai";
-import { ask, type AskResult } from "@indisoftpro/services/ai";
+import {
+  hostedProvider,
+  ruleProvider,
+  type AiProvider,
+} from "@indisoftpro/ai";
+import {
+  ask,
+  createAiConfigStore,
+  indiaCalendarDate,
+  type AskResult,
+} from "@indisoftpro/services/ai";
 import type { Tenant } from "./tenant-context";
 
 /** Indian financial year: 1 April to 31 March. */
@@ -46,20 +55,45 @@ export async function askForTenant(
     question: string;
     scopeMode?: "company" | "all";
     today?: string;
-    hostedConsent?: boolean;
   },
 ): Promise<AskResult> {
+  const scope = scopeFor(tenant);
+  const configStore = createAiConfigStore();
+  const config = await configStore.get(scope);
+  const key = process.env.GEMINI_API_KEY;
+  let hostedConsent = false;
+  let capped = false;
+
+  if (config.hostedEnabled && config.consentAt && config.consentBy && key) {
+    const reservation = await configStore.reserveHostedCall(
+      scope,
+      indiaCalendarDate(),
+    );
+    hostedConsent = reservation === "allowed";
+    capped = reservation === "cap_exceeded";
+  }
+
   const provider = assistantProvider({
-    hostedConsent: input.hostedConsent ?? false,
-    key: process.env.GEMINI_API_KEY,
+    hostedConsent,
+    key,
     model: process.env.GEMINI_MODEL,
   });
-  return ask({
-    scope: scopeFor(tenant),
+
+  const result = await ask({
+    scope,
     userId: tenant.userId,
     question: input.question,
     scopeMode: input.scopeMode ?? "company",
     today: input.today,
     provider,
   });
+  if (!capped) return result;
+
+  return {
+    ...result,
+    envelope: {
+      ...result.envelope,
+      skeleton: `Hosted AI has reached this company's daily limit. It resets at midnight India Standard Time. ${result.envelope.skeleton}`,
+    },
+  };
 }

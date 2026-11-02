@@ -1,0 +1,20 @@
+Receivables and payables print and CSV
+
+Command (from `apps/app`):
+`D:\.shim\node.exe node_modules\@playwright\test\cli.js test --grep "register cap"`
+
+Result: 1 passed (1.6m).
+
+The signed-in browser test verified the outstanding invoice and supplier bill are
+preserved in print media while Export is hidden. Receivables and Payables CSV
+downloads retain their report titles and exact total outstanding amounts
+(250.00 and 80.00 respectively).
+
+Screenshots: `receivables-print.png`, `payables-print.png`
+
+Additional gates:
+- App TypeScript no-emit check: passed.
+- ESLint on `e2e/qa/reports.spec.ts`: passed.
+- `git diff --check`: passed.
+
+The browser run emitted the existing Better Auth cookie-cache schema warning.

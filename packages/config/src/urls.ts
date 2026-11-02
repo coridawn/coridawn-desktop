@@ -22,6 +22,13 @@ const env = envSchema.parse({
 export const APP_URL = env.APP_URL;
 export const ACCOUNTS_URL = env.ACCOUNTS_URL;
 
+export function isAllowedOrigin(
+  requestOrigin: string | null,
+  expectedUrl: string,
+): boolean {
+  return requestOrigin === new URL(expectedUrl).origin;
+}
+
 // URL helpers
 export function appUrl(path: string = ""): string {
   // Ensure path starts with /

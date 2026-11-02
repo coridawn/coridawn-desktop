@@ -1,0 +1,19 @@
+Phase 4.2 period-lock post-time regression
+
+Targeted command (from packages/kernel):
+node node_modules\vitest\vitest.mjs run src/__tests__/voucher-entry.test.ts -t "enforces period lock on voucher creation and posting"
+
+Result:
+PASS — 1 targeted test passed.
+The regression creates a draft before inserting the lock, then confirms posting is rejected and the persisted voucher remains a draft. It also confirms creating a new backdated voucher after the lock is rejected.
+
+Complete changed test file:
+node node_modules\vitest\vitest.mjs run src/__tests__/voucher-entry.test.ts
+PASS — 11 tests passed.
+
+Additional gates:
+- kernel ESLint on src/__tests__/voucher-entry.test.ts: PASS
+- kernel TypeScript check: PASS
+- git diff --check: PASS
+
+This verifies post-time revalidation after a lock already exists. It does not simulate a concurrent lock mutation racing with a post; that remains NOT RUN because the repository has no period-lock mutation API to coordinate or exercise.

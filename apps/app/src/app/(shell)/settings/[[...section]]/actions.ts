@@ -3,6 +3,11 @@
 import { and, eq, gte, lte, sql } from "drizzle-orm";
 import { createSql, schema, withTenantTx } from "@indisoftpro/db";
 import {
+  createAiConfigStore,
+  indiaCalendarDate,
+  type AiConfig,
+} from "@indisoftpro/services/ai";
+import {
   attempt,
   readGate,
   writeGate,
@@ -10,6 +15,51 @@ import {
 } from "@/lib/tenant-gate";
 
 const dbSql = createSql();
+const aiConfigStore = createAiConfigStore();
+
+export type AiSettingsData = {
+  config: AiConfig;
+  canManage: boolean;
+  todayIndia: string;
+  providerConfigured: boolean;
+};
+
+export async function getAiSettingsAction(): Promise<
+  GateResult<AiSettingsData>
+> {
+  const gate = await readGate();
+  return attempt(gate, "load AI settings", async (scope, tenant) => ({
+    config: await aiConfigStore.get(scope),
+    canManage: tenant.role === "owner",
+    todayIndia: indiaCalendarDate(),
+    providerConfigured: Boolean(process.env.GEMINI_API_KEY),
+  }));
+}
+
+export async function setHostedAiConsentAction(input: {
+  enabled: boolean;
+}): Promise<GateResult<AiConfig>> {
+  const gate = await writeGate();
+  if (!gate.ok) return gate;
+  if (gate.tenant.role !== "owner") {
+    return {
+      ok: false,
+      error: "Only the company owner can manage hosted AI consent.",
+      code: "ROLE_FORBIDDEN",
+    };
+  }
+  if (typeof input?.enabled !== "boolean") {
+    return {
+      ok: false,
+      error: "Choose whether hosted AI is enabled.",
+      code: "INVALID_INPUT",
+    };
+  }
+
+  return attempt(gate, "update hosted AI consent", (scope) =>
+    aiConfigStore.consent(scope, { hostedEnabled: input.enabled }),
+  );
+}
 
 export type FiscalYearRow = {
   id: string;

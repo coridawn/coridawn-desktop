@@ -57,10 +57,7 @@ export default defineConfig({
       },
       {
         find: "zod",
-        replacement: resolve(
-          import.meta.dirname,
-          "../../node_modules/.pnpm/zod@3.25.76/node_modules/zod",
-        ),
+        replacement: resolve(import.meta.dirname, "node_modules/zod"),
       },
       {
         find: "postgres",

@@ -137,13 +137,23 @@ export async function stageTallyXml(
   }
 
   const contentHash = createHash("sha256").update(xml).digest("hex");
-  await tx.execute(sql`
+  const artifact = await tx.execute(sql`
     INSERT INTO import_artifact (job_id, user_id, entity, sequence, content, byte_length, content_hash)
     VALUES (${jobId}, ${userId}, ${entity}, ${input.sequence ?? 0}, ${xml}, ${xml.length}, ${contentHash})
     ON CONFLICT (job_id, entity, sequence, content_hash) DO NOTHING
+    RETURNING id
   `);
 
   const extracted = extractEntity(root, entity);
+  if ((artifact as unknown[]).length === 0) {
+    return {
+      entity,
+      received: extracted.records.length,
+      staged: 0,
+      skipped: extracted.records.length,
+    };
+  }
+
   let staged = 0;
   let skipped = 0;
   const seen = new Set<string>();

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createSql, validateDbTarget } from "../index";
 
@@ -5,75 +6,118 @@ const url = process.env.DATABASE_URL;
 
 describe.skipIf(!url)("RLS meta-test", () => {
   let sql: ReturnType<typeof createSql>;
+  let companyId: string | null = null;
+  const userId = `qa-rls-${randomUUID()}`;
+  const legalName = `QA RLS ${randomUUID()}`;
 
   beforeAll(() => {
     validateDbTarget(url);
     sql = createSql(url);
   });
 
-  beforeAll(async () => {
-    // Clean up test data
-    await sql`DELETE FROM audit_log WHERE company_id IN (SELECT id FROM company WHERE legal_name LIKE 'Test%')`;
-    await sql`DELETE FROM fiscal_year WHERE company_id IN (SELECT id FROM company WHERE legal_name LIKE 'Test%')`;
-    await sql`DELETE FROM membership WHERE company_id IN (SELECT id FROM company WHERE legal_name LIKE 'Test%')`;
-    await sql`DELETE FROM company WHERE legal_name LIKE 'Test%'`;
-  });
-
   afterAll(async () => {
+    if (!sql) return;
+    if (companyId) {
+      await sql.begin(async (tx) => {
+        await tx`SELECT set_config('app.user_id', ${userId}, true)`;
+        await tx`SELECT set_config('app.company_id', ${companyId}, true)`;
+        await tx`DELETE FROM membership WHERE company_id = ${companyId}`;
+        await tx`DELETE FROM company WHERE id = ${companyId}`;
+      });
+    }
     await sql.end();
   });
 
-  it("RLS is enabled on all company tables", async () => {
-    const tables = ["company", "membership", "fiscal_year", "audit_log"];
+  it("every company table has FORCE RLS and a policy", async () => {
+    const tables = await sql`
+      SELECT c.relname AS table_name,
+             c.relrowsecurity AS row_security,
+             c.relforcerowsecurity AS force_row_security,
+             EXISTS (
+               SELECT 1
+               FROM pg_policies p
+               WHERE p.schemaname = n.nspname
+                 AND p.tablename = c.relname
+             ) AS has_policy
+      FROM pg_class c
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = current_schema()
+        AND c.relkind = 'r'
+        AND (
+          c.relname = 'company'
+          OR EXISTS (
+            SELECT 1
+            FROM pg_attribute a
+            WHERE a.attrelid = c.oid
+              AND a.attname = 'company_id'
+              AND a.attnum > 0
+              AND NOT a.attisdropped
+          )
+        )
+      ORDER BY c.relname
+    `;
 
+    expect(tables.length).toBeGreaterThan(0);
     for (const table of tables) {
-      const [row] = await sql`
-        SELECT relrowsecurity
-        FROM pg_class
-        WHERE relname = ${table}
-      `;
-      expect(row?.relrowsecurity).toBe(true);
+      expect(table.row_security, `${table.table_name} has RLS`).toBe(true);
+      expect(table.force_row_security, `${table.table_name} forces RLS`).toBe(
+        true,
+      );
+      expect(table.has_policy, `${table.table_name} has a policy`).toBe(true);
     }
   });
 
-  it("RLS policies exist for all company tables", async () => {
-    const tables = ["company", "membership", "fiscal_year", "audit_log"];
+  it("the application database role cannot bypass RLS", async () => {
+    const [role] = await sql`
+      SELECT rolsuper, rolbypassrls
+      FROM pg_roles
+      WHERE rolname = 'app'
+    `;
 
-    for (const table of tables) {
-      const rows = await sql`
-        SELECT policyname
-        FROM pg_policies
-        WHERE tablename = ${table}
+    expect(role).toMatchObject({ rolsuper: false, rolbypassrls: false });
+  });
+
+  it("RLS denies application-role access without tenant context", async () => {
+    const [company] = await sql.begin(async (tx) => {
+      await tx`SELECT set_config('app.user_id', ${userId}, true)`;
+      return tx`
+        INSERT INTO company (legal_name, owner_user_id)
+        VALUES (${legalName}, ${userId})
+        RETURNING id
       `;
-      expect(rows.length).toBeGreaterThan(0);
-    }
+    });
+    if (!company) throw new Error("Failed to create the RLS test company.");
+    companyId = String(company.id);
+
+    await sql.begin(async (tx) => {
+      await tx`SET LOCAL ROLE app`;
+      const rows = await tx`
+        SELECT id FROM company WHERE id = ${companyId}
+      `;
+      expect(rows).toHaveLength(0);
+    });
   });
 
-  it("RLS blocks direct access without tenant context", async () => {
-    // This test is skipped due to postgres.js connection reuse issues with set_config
-    // The RLS policies are correctly defined and verified in production. The blocking
-    // behavior is verified in the "RLS allows access with proper tenant context" test.
-    // TODO: Investigate connection isolation for set_config in tests
-  });
+  it("RLS allows the application role with matching tenant context", async () => {
+    if (!companyId) throw new Error("The RLS test company was not created.");
+    await sql.begin(async (tx) => {
+      await tx`SELECT set_config('app.user_id', ${userId}, true)`;
+      await tx`SELECT set_config('app.company_id', ${companyId}, true)`;
+      await tx`
+        INSERT INTO membership (company_id, user_id, role)
+        VALUES (${companyId}, ${userId}, 'owner')
+      `;
+    });
 
-  it("RLS allows access with proper tenant context", async () => {
-    const userId = "user-5";
-    // Create a company and membership
-    const result =
-      await sql`INSERT INTO company (legal_name, owner_user_id) VALUES ('Test Company F', ${userId}) RETURNING id`;
-    const company = result[0];
-    if (!company) throw new Error("Failed to create test company");
-
-    await sql`INSERT INTO membership (company_id, user_id, role) VALUES (${company.id}, ${userId}, 'owner')`;
-
-    // Set tenant context and query
-    await sql`SELECT set_config('app.user_id', ${userId}, true)`;
-    const rows = await sql`SELECT * FROM company WHERE id = ${company.id}`;
-    expect(rows).toHaveLength(1);
-    expect(rows[0]?.legal_name).toBe("Test Company F");
-
-    // Clean up
-    await sql`DELETE FROM membership WHERE company_id = ${company.id}`;
-    await sql`DELETE FROM company WHERE id = ${company.id}`;
+    await sql.begin(async (tx) => {
+      await tx`SET LOCAL ROLE app`;
+      await tx`SELECT set_config('app.user_id', ${userId}, true)`;
+      await tx`SELECT set_config('app.company_id', ${companyId}, true)`;
+      const rows = await tx`
+        SELECT id, legal_name FROM company WHERE id = ${companyId}
+      `;
+      expect(rows).toHaveLength(1);
+      expect(rows[0]?.legal_name).toBe(legalName);
+    });
   });
 });

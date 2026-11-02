@@ -40,6 +40,17 @@ export function resolvePeriod(
   } else if (key === "last_30_days") {
     from = shiftDays(today, -29);
     to = today;
+  } else if (key === "this_quarter") {
+    const [year, month] = today.split("-").map(Number) as [number, number];
+    const fiscalYearStart = month >= 4 ? year : year - 1;
+    const fiscalMonth = (month + 8) % 12;
+    const quarterStartMonth = Math.floor(fiscalMonth / 3) * 3 + 4;
+    const quarterStartYear =
+      quarterStartMonth > 12 ? fiscalYearStart + 1 : fiscalYearStart;
+    const monthInYear =
+      quarterStartMonth > 12 ? quarterStartMonth - 12 : quarterStartMonth;
+    from = `${quarterStartYear}-${String(monthInYear).padStart(2, "0")}-01`;
+    to = today;
   } else {
     const fy = financialYearOf(today);
     from = fy.from;

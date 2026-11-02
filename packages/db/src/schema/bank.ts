@@ -111,7 +111,7 @@ export const bankRule = pgTable(
   (table) => [index("bank_rule_lookup").on(table.companyId, table.createdAt)],
 );
 
-/** A suggested or confirmed link between a statement line and a book entry. */
+/** A suggested, confirmed, rejected, or reversed link between a statement line and a book entry. */
 export const bankMatch = pgTable(
   "bank_match",
   {
@@ -126,7 +126,7 @@ export const bankMatch = pgTable(
       .notNull()
       .references(() => voucher.id, { onDelete: "cascade" }),
     reason: text("reason").notNull(),
-    state: text("state").notNull().default("suggested"), // suggested | confirmed | rejected
+    state: text("state").notNull().default("suggested"), // suggested | confirmed | rejected | reversed
     createdBy: text("created_by").notNull(),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },

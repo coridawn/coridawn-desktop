@@ -1,0 +1,28 @@
+Phase 4.2 Tally bridge response-loss replay
+
+The regression assertion first reproduced a staging-progress bug. Re-uploading the same unit XML
+left staged records unchanged but doubled `import_stage_progress.source_total` from 3 to 6.
+`stageTallyXml` now returns a duplicate/skipped result when the identical artifact already exists,
+without incrementing progress a second time.
+
+From packages/kernel:
+D:\.shim\node.exe node_modules\vitest\vitest.mjs run src\__tests__\migration-import.test.ts
+PASS — 9 tests passed
+
+D:\.shim\node.exe node_modules\vitest\vitest.mjs run src\__tests__\golden-dataset.test.ts src\__tests__\kernel.test.ts src\__tests__\migration-import.test.ts src\__tests__\migration-parse.test.ts src\__tests__\voucher-entry.test.ts
+PASS — 5 test files, 50 tests passed
+
+From apps/accounts, bridge response-loss simulation:
+D:\.shim\node.exe node_modules\@playwright\test\cli.js test onboarding-bridge.spec.ts --workers=1
+PASS — 1 test passed (24.6s)
+Playwright forwarded the upload to the server, observed HTTP 200, then aborted the response to the browser. The browser saw a network error. Retrying the identical job/entity/sequence/XML returned success with received=1, staged=0, skipped=1; staging row count remained one.
+
+Static gates:
+- Kernel ESLint on migration/commit.ts and migration-import.test.ts: PASS.
+- Kernel TypeScript check (`tsc --noEmit`): PASS.
+- Accounts production build with isolated E2E origins: PASS; TypeScript passed during build.
+- ESLint on onboarding-bridge.spec.ts: PASS.
+- `git diff --check`: PASS.
+- Real Tally dump replay: NOT RUN in this change; see the separately recorded Phase 3.12 replay evidence.
+
+All database fixtures were isolated to the existing `hisab_qa` database; no reset was run.

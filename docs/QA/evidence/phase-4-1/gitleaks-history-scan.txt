@@ -1,0 +1,4 @@
+Command: gitleaks git --log-opts=--all --redact=100 --no-banner --no-color
+Result: PASS - exit 0, 309 commits and about 52.20 MB scanned, no leaks found.
+
+Secrets were fully redacted in scanner output.

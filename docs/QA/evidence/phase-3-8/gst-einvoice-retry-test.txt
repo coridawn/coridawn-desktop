@@ -1,0 +1,20 @@
+Command (from `apps/app`):
+`D:\.shim\node.exe node_modules\@playwright\test\cli.js test --grep "mock e-invoice generation"`
+
+Result:
+1 passed (23.6s)
+
+The test seeds a tenant-scoped failed e-invoice record to represent an earlier provider error,
+then exercises Retry e-invoice from the signed-in voucher screen. The retry generates a mock
+invoice, clears the stored error, displays the mock QR and not-filed disclosure, and continues
+through cancellation. Database assertions confirm the generated/cancelled status, mock provider,
+retained IRN, cleared retry error, and persisted cancellation reason. No NIC request is made.
+
+This verifies UI recovery from an existing failed state; it does not exercise a live or failing
+provider call.
+Screenshot: `mock-einvoice-generated.png`
+
+Additional gates:
+- App ESLint: passed.
+- App TypeScript no-emit check: passed.
+- `git diff --check`: passed.

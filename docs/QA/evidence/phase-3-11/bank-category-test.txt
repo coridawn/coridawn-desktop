@@ -1,0 +1,18 @@
+Bank category rules and reconciliation browser test
+
+Command (from `apps/app`; QA ports 3300/3301):
+`D:\.shim\node.exe node_modules\@playwright\test\cli.js test --config playwright.config.ts --grep "bank categories teach rules"`
+
+Result: 1 passed (43.1s).
+
+The signed-in owner imported two synthetic statement lines, categorized one line while teaching a
+rule, and verified the suggested category on a similar line before applying it. Database and UI
+assertions verified both categories, the unmatched-line list, and the ₹825.00 book-versus-statement
+difference. The QA company fixture was deleted in `finally`; no real bank data was used.
+
+Evidence: `bank-categories-reconciliation.png`.
+
+Gates:
+- Isolated app production build: passed.
+- App TypeScript check: passed.
+- Targeted ESLint on changed app, schema, and browser-test files: passed.

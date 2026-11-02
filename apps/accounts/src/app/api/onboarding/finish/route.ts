@@ -5,7 +5,11 @@ import { eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { auth, assertEntitlement, setActiveCompany } from "@indisoftpro/auth";
 import { createDb, schema } from "@indisoftpro/db";
-import { appUrl } from "@indisoftpro/config/urls";
+import {
+  ACCOUNTS_URL,
+  appUrl,
+  isAllowedOrigin,
+} from "@indisoftpro/config/urls";
 import { validateGstin, derivePanFromGstin } from "@indisoftpro/tax";
 import { seedDefaultChartOfAccounts } from "@/lib/seed-coa";
 
@@ -40,6 +44,13 @@ const finishSchema = z.object({
 
 export async function POST(req: Request) {
   const requestId = randomUUID();
+  if (!isAllowedOrigin(req.headers.get("origin"), ACCOUNTS_URL)) {
+    return NextResponse.json(
+      { error: "Invalid request origin", code: "INVALID_ORIGIN", requestId },
+      { status: 403 },
+    );
+  }
+
   const session = await auth.api.getSession({
     headers: await headers(),
   });

@@ -1,0 +1,19 @@
+Profit & loss print view
+
+Command (from `apps/app`):
+`D:\.shim\node.exe node_modules\@playwright\test\cli.js test --grep "register cap"`
+
+Result: 1 passed (1.6m).
+
+The browser test opened the posted-income P&L, invoked the “Print or save as PDF” action, and
+emulated print media. The Export control is hidden while the P&L heading and 250.00 income total
+remain visible. It then downloaded the P&L CSV and verified the report title and the exact
+`Total Income,250.00` row.
+Screenshot: `profit-loss-print.png`
+
+Additional gates:
+- App TypeScript no-emit check: passed.
+- ESLint on `e2e/qa/reports.spec.ts`: passed.
+- `git diff --check`: passed.
+
+The browser run emitted the existing Better Auth cookie-cache schema warning.
