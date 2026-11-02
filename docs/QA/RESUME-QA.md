@@ -13,12 +13,13 @@ Authority for what exists: `docs/REALITY.md`. Authority for the target UI:
 **CURRENT CONTINUATION (2026-11-02).** Recent Phase 4 regressions are committed:
 `499689c` covers stock-item deletion blocked by history and `e1c7d32` covers stored XSS and
 SQL-like search through item names; `b8161eb` verifies the post-time period-lock check for a
-pre-existing draft. Evidence and gate results are recorded below. Continue Phase 4 without
-claiming it complete: authorization inventory, CSRF/rate limits, transport interruption,
-concurrent period-lock mutation races, performance, and the remaining accessibility states are
-open. The backup / restore drill remains blocked because it needs a separate scratch database;
-do not reset or interrupt the preserved `hisab_qa` database. Phase 5 and unresolved statutory
-inputs also remain open.
+pre-existing draft. `6ad82c0` and `41da4e0` add exact-origin checks to company switching and
+Tally import run/retry. Evidence and gate results are recorded below. Continue Phase 4 without
+claiming it complete: authorization inventory, CSRF coverage on other mutating routes, rate
+limits, transport interruption, concurrent period-lock mutation races, performance, and the
+remaining accessibility states are open. The backup / restore drill remains blocked because it
+needs a separate scratch database; do not reset or interrupt the preserved `hisab_qa` database.
+Phase 5 and unresolved statutory inputs also remain open.
 
 **PHASE 0 COMPLETE.** The current checkout-owned `hisab_qa` database remains on port 54340 and
 may be reset only with the recorded authorization; no other destructive operations are
