@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { and, eq, desc, gte, lte, sql } from "drizzle-orm";
 import { auth } from "@indisoftpro/auth";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
+import { createDb, createSql, schema, withTenantTx } from "@indisoftpro/db";
 import {
   createDraftVoucher,
   updateDraftVoucher,
@@ -49,6 +49,28 @@ export type InventoryMasters = {
 /** Postgres and Better Auth throw differently; both must reach the user as text. */
 function messageOf(err: unknown, fallback: string): string {
   return err instanceof Error && err.message ? err.message : fallback;
+}
+
+async function releaseBankMatchesForVoucher(
+  tx: ReturnType<typeof createDb>,
+  companyId: string,
+  voucherId: string,
+): Promise<void> {
+  await tx.execute(sql`
+    WITH released_rows AS (
+      UPDATE bank_statement_row
+      SET status = 'unmatched', voucher_id = NULL
+      WHERE company_id = ${companyId}::uuid
+        AND voucher_id = ${voucherId}::uuid
+        AND status = 'matched'
+      RETURNING id
+    )
+    UPDATE bank_match
+    SET state = 'reversed'
+    WHERE company_id = ${companyId}::uuid
+      AND state = 'confirmed'
+      AND row_id IN (SELECT id FROM released_rows)
+  `);
 }
 
 export type ServerActionResult<T> =
@@ -479,7 +501,15 @@ export async function reverseVoucherAction(
 
   try {
     const res = await withTenantTx(dbSql, companyId, userId, async (tx) => {
-      return reverseVoucher(tx, companyId, userId, voucherId, narration);
+      const reversed = await reverseVoucher(
+        tx,
+        companyId,
+        userId,
+        voucherId,
+        narration,
+      );
+      await releaseBankMatchesForVoucher(tx, companyId, voucherId);
+      return reversed;
     });
 
     return { ok: true, data: res };
@@ -506,11 +536,13 @@ export async function amendVoucherAction(
 
   try {
     const amended = await withTenantTx(dbSql, companyId, userId, async (tx) => {
-      return amendVoucher(tx, companyId, userId, voucherId, {
+      const result = await amendVoucher(tx, companyId, userId, voucherId, {
         ...amendedInput,
         companyId,
         userId,
       });
+      await releaseBankMatchesForVoucher(tx, companyId, voucherId);
+      return result;
     });
 
     return { ok: true, data: amended };

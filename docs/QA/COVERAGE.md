@@ -281,8 +281,9 @@ official sources are verified.
 | Common bank headers, semicolon separator, DMY date, split Dr/Cr, bad row and duplicate row preview                        | `e2e/qa/bank-import.spec.ts` | BROWSER |
 | Mapping saved; bad rows reported; duplicate re-import ignored (row hash)                                                   | `e2e/qa/bank-import.spec.ts` | BROWSER |
 | Match suggestion in the UI; confirmation creates a balanced DRAFT only                                                      | `e2e/qa/bank-import.spec.ts` | BROWSER |
-| Category rules taught; reconciliation difference; unmatched list                                                           | `e2e/qa/bank-match.spec.ts`  | UNIT    |
-| Reversal of a matched entry un-matches                                                                                     | `e2e/qa/bank-match.spec.ts`  | NOT RUN |
+| Category rule learned on one line and suggested for the next similar line                                                    | `e2e/qa/bank-category.spec.ts` | BROWSER |
+| Reconciliation difference and unmatched lines visible in the signed-in screen                                                | `e2e/qa/bank-category.spec.ts` | BROWSER |
+| Reversal releases the statement row and preserves the match as reversed history                                             | `e2e/qa/bank-import.spec.ts` | BROWSER |
 
 ## 3.12 Tally import
 

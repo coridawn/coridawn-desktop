@@ -1,0 +1,12 @@
+Final Phase 3.11 banking browser regressions
+
+Command (from `apps/app`; QA ports 3300/3301):
+`D:\.shim\node.exe node_modules\@playwright\test\cli.js test --config playwright.config.ts --grep "unmatches it when its voucher is reversed|bank categories teach rules"`
+
+Result: 2 passed (54.6s).
+- Category-rule suggestion, unmatched rows, and reconciliation difference: passed.
+- Generated receipt reversal releases the statement row and preserves match history: passed.
+
+The app was built to an isolated validation output. Tests used synthetic statement data and
+isolated company fixtures removed in `finally`. The existing QA database and container were not
+reset or interrupted.

@@ -1,21 +1,22 @@
-Bank statement import and match browser test
+Bank statement import, match, and reversal browser test
 
 Command (from `apps/app`; QA ports 3300/3301):
-`D:\.shim\node.exe node_modules\@playwright\test\cli.js test --config playwright.qa-validation.config.ts --grep "imports a statement preview"`
+`D:\.shim\node.exe node_modules\@playwright\test\cli.js test --config playwright.config.ts --grep "unmatches it when its voucher is reversed"`
 
-Result: 1 passed (35.9s).
+Result: 1 passed (44.0s).
 
-The test created an isolated company, one posted QA-only sale, and a linked bank account. A
-synthetic semicolon-delimited CSV with common bank headings used a DMY date and separate Dr/Cr
-columns. The preview displayed a malformed date row and removed an identical duplicate row. The
-owner imported the valid row; the test verified the saved mapping and exact statement values.
-The match UI suggested the invoice by amount/date; confirming it created a balanced draft receipt,
-not a posted entry. Re-importing the same file inserted zero additional rows. The company fixture
-was deleted in `finally`; no real bank data was used.
+The signed-in owner imported a synthetic semicolon-delimited statement with common bank headings,
+a DMY date, separate Dr/Cr columns, one malformed row, and a duplicate. The test verified saved
+mapping, exact imported values, and re-import idempotency. Matching the imported row to a posted
+sale created a balanced draft receipt only. The test then posted that generated receipt and
+cancelled it through the voucher UI. Database assertions verified that the statement row returned
+to `unmatched`, its voucher link was cleared, and the original confirmed match remained as
+`reversed` history. The company fixture was deleted in `finally`; no real bank data was used.
 
-Evidence: `bank-import-match-draft.png`.
+Evidence: `bank-import-match-draft.png` and `bank-import-match-reversed.png`.
 
 Gates:
-- Isolated app production build: passed.
-- App route type generation and TypeScript check: passed.
-- ESLint on `e2e/qa/bank-import.spec.ts` and `e2e/support/qa-session.ts`: passed.
+- Additive lane migration applied to the existing isolated `hisab_qa` database; no reset.
+- App production build to an isolated validation output: passed.
+- App TypeScript check: passed.
+- Targeted ESLint on changed app, schema, and browser-test files: passed.

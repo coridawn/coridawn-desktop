@@ -25,7 +25,7 @@ const statement = [
   "31/02/2026;Summary total;;;;10125.00",
 ].join("\n");
 
-test("imports a statement preview, saves mapping, ignores duplicates, and confirms a draft match", async ({
+test("imports and matches a statement line, then unmatches it when its voucher is reversed", async ({
   page,
 }) => {
   assertQaDatabase();
@@ -176,13 +176,14 @@ test("imports a statement preview, saves mapping, ignores duplicates, and confir
       owner.userId,
       (tx) =>
         tx.execute<{
+          id: string;
           status: string;
           voucher_type: string;
           debit: string;
           credit: string;
           matched_invoice: string;
         }>(sql`
-          SELECT v.status, v.voucher_type,
+          SELECT v.id::text, v.status, v.voucher_type,
                  bank_line.debit::text, bank_line.credit::text,
                  invoice.voucher_number AS matched_invoice
           FROM bank_statement_row r
@@ -199,6 +200,7 @@ test("imports a statement preview, saves mapping, ignores duplicates, and confir
     );
     expect(draftMatch).toEqual([
       {
+        id: expect.any(String),
         status: "draft",
         voucher_type: "receipt",
         debit: "125.00",
@@ -224,6 +226,46 @@ test("imports a statement preview, saves mapping, ignores duplicates, and confir
       "Imported 0 line(s), skipped 1 duplicate or invalid line(s).",
     );
     expect((await bank.listRows(scope, bankAccountId))).toHaveLength(1);
+
+    const receiptId = draftMatch[0]?.id;
+    if (!receiptId) throw new Error("Bank match draft receipt was not found.");
+    await withTenantTx(client, company.companyId, owner.userId, (tx) =>
+      postVoucher(tx, company.companyId, owner.userId, receiptId),
+    );
+    await page.goto(`${appBaseUrl()}/vouchers/${receiptId}`);
+    await page.getByRole("button", { name: "Cancel this entry" }).click();
+    await page.getByRole("button", { name: "Confirm cancellation" }).click();
+    await expect(page.getByText("reversed", { exact: true })).toBeVisible();
+
+    const releasedMatch = await withTenantTx(
+      client,
+      company.companyId,
+      owner.userId,
+      (tx) =>
+        tx.execute<{
+          row_status: string;
+          row_voucher_id: string | null;
+          match_state: string;
+        }>(sql`
+          SELECT r.status AS row_status, r.voucher_id::text AS row_voucher_id,
+                 m.state AS match_state
+          FROM bank_statement_row r
+          JOIN bank_match m ON m.company_id = r.company_id AND m.row_id = r.id
+          WHERE r.id = ${row.id}::uuid`),
+    );
+    expect(releasedMatch).toEqual([
+      {
+        row_status: "unmatched",
+        row_voucher_id: null,
+        match_state: "reversed",
+      },
+    ]);
+    await page.goto(`${appBaseUrl()}/banking`);
+    await expect(page.getByRole("button", { name: "Match" })).toBeVisible();
+    await page.screenshot({
+      path: resolve(evidenceDir, "bank-import-match-reversed.png"),
+      fullPage: true,
+    });
   } finally {
     await resetCompany(company.companyId);
   }

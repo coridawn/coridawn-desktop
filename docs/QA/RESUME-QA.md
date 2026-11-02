@@ -188,13 +188,22 @@ Evidence:
 [`notices-activity-checklist-test.txt`](./evidence/phase-3-10/notices-activity-checklist-test.txt),
 [`reminder-transport-test.txt`](./evidence/phase-3-10/reminder-transport-test.txt).
 
-**PHASE 3.11 IN PROGRESS — Banking.** A synthetic semicolon-delimited statement with common bank
+**PHASE 3.11 CORE BROWSER COVERAGE COMPLETE — Banking.** A synthetic semicolon-delimited statement with common bank
 column names verifies signed-in preview, a bad date row, duplicate suppression, persisted column
 mapping, and re-import idempotency. The browser then matches an imported receipt to a posted sale
 and verifies that confirmation creates a balanced draft receipt only. This does not claim
-coverage of actual HDFC/SBI/ICICI file variants. Category-rule/reconciliation UI and reversing a
-matched entry remain open. Evidence: [`bank-import-test.txt`](./evidence/phase-3-11/bank-import-test.txt)
-and [`bank-import-match-draft.png`](./evidence/phase-3-11/bank-import-match-draft.png).
+coverage of actual HDFC/SBI/ICICI file variants. Reversing the posted bank-generated receipt now
+atomically returns its statement row to unmatched and preserves the confirmed link as reversed
+history; a signed-in browser test verifies both. A second signed-in browser test verifies that
+a category rule is learned, suggested on a similar imported line, and applied, while the screen
+displays unmatched rows and the book-versus-statement reconciliation difference.
+Evidence: [`bank-import-test.txt`](./evidence/phase-3-11/bank-import-test.txt),
+[`bank-import-match-draft.png`](./evidence/phase-3-11/bank-import-match-draft.png), and
+[`bank-import-match-reversed.png`](./evidence/phase-3-11/bank-import-match-reversed.png);
+category-rule results are in
+[`bank-category-test.txt`](./evidence/phase-3-11/bank-category-test.txt) and
+[`bank-categories-reconciliation.png`](./evidence/phase-3-11/bank-categories-reconciliation.png).
+Final rerun: [`banking-regressions-test.txt`](./evidence/phase-3-11/banking-regressions-test.txt).
 
 **PHASE 4.1 PARTIAL — Security hardening.** Report CSV text cells and dynamic grid captions now
 use the existing CSV formula sanitizer; exact numeric cell values bypass text sanitization to
