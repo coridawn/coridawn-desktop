@@ -335,7 +335,7 @@ read-only. There are no settings/team mutation surfaces for the planned browser 
 | 20 parallel posts × 3 companies; double-click; network drop idempotency  | Not implemented                    | NOT RUN |
 | Backup/restore drill + timings                                           | `docs/QA/BACKUP-RESTORE.md`         | NOT RUN |
 | Perf budget at 25k entries / 2k parties                                  | `docs/QA/PERF.md`                   | NOT RUN |
-| axe on every route and state; keyboard-only flows; 3 viewports           | crawl + `e2e/qa/a11y.spec.ts`       | NOT RUN |
+| Axe route crawl; keyboard-only flows; all states; 3 viewports             | `e2e/qa/crawl-signed-in.spec.ts`    | BROWSER (PARTIAL: axe issues; no keyboard/state/768 coverage) |
 | App/accounts non-cacheable health endpoints                              | `e2e/qa/ops-health.spec.ts`         | BROWSER |
 | Structured logs, error boundary Copy details, RUNBOOK                    | Not implemented                    | NOT RUN |
 

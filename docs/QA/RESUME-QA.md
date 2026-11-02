@@ -263,6 +263,12 @@ cache policy. This is not a database-readiness check. Structured logging, error-
 details, environment validation, and the operations runbook remain open. See
 [`ops-health-test.txt`](./evidence/phase-4-1/ops-health-test.txt).
 
+**PHASE 4.4 PARTIAL — Accessibility.** The existing signed-in crawl covers 35 pages at desktop
+1440x900 and mobile 390x844, but recorded 272 Axe violations across 65 of 70 checks. It does not
+cover 768x1024, keyboard-only flows, or the required empty/error/forbidden/loading states. Keep
+BUG-018, BUG-019, BUG-020, and BUG-023 open; details are in [`BASELINE.md`](./BASELINE.md) and
+[`crawl-results.json`](./evidence/baseline/crawl-results.json).
+
 ### Open S0/S1
 
 - BUG-003 S1 — live panel and persisted-chat browser test pass; T2 pre-fix failure evidence remains
