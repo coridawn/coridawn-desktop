@@ -334,6 +334,7 @@ read-only. There are no settings/team mutation surfaces for the planned browser 
 | Tenant context does not leak across mixed-company concurrency             | `packages/db/src/__tests__/tenancy.test.ts` | UNIT |
 | 500 random valid entries ⇒ balanced lines, projections, and numbering    | `voucher-entry.test.ts`            | UNIT |
 | 20 parallel posts × 3 companies; duplicate post retry; network-drop replay | `packages/kernel/src/__tests__/voucher-entry.test.ts` | UNIT (PARTIAL: no transport fault injection) |
+| History protects account and stock-item deletion                          | `masters.spec.ts`, `items.spec.ts`  | BROWSER |
 | Backup/restore drill + timings                                           | `docs/QA/BACKUP-RESTORE.md`         | NOT RUN |
 | Perf budget at 25k entries / 2k parties                                  | `docs/QA/PERF.md`                   | NOT RUN |
 | Axe route crawl; keyboard-only flows; all states; 3 viewports             | `e2e/qa/crawl-signed-in.spec.ts`    | BROWSER (PARTIAL: axe issues; no keyboard/state/768 coverage) |

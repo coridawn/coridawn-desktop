@@ -1,0 +1,15 @@
+Phase 4.2 history-protected deletion browser regression
+
+Command (from apps/app):
+node node_modules\@playwright\test\cli.js test e2e/qa/items.spec.ts -g "item opening stock, count, transfer, and godown valuation"
+
+Result:
+PASS — 1 test passed (47.3s total; test body 22.1s)
+The test created stock history through opening stock, count, and transfer, attempted item deletion in the UI, verified the explanatory block, and verified the item remained visible.
+
+Additional gates:
+- eslint e2e/qa/items.spec.ts: PASS
+- tsc --noEmit: PASS
+- git diff --check: PASS
+
+The test used the isolated QA database and cleaned up only its unique fixture company.

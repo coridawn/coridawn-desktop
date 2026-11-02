@@ -573,6 +573,22 @@ test("item opening stock, count, transfer, and godown valuation", async ({
       isBalanced: true,
     });
 
+    await page.goto(`${appBaseUrl()}/items`);
+    await page.getByRole("button", { name: `Delete ${itemName}` }).click();
+    const deleteDialog = page.getByRole("dialog", {
+      name: `Delete ${itemName}`,
+    });
+    await deleteDialog.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(
+      page.getByText(
+        "This item is on entries already. Make it inactive instead.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: itemName, exact: true }),
+    ).toBeVisible();
+
     await page.screenshot({
       path: resolve(
         ensurePhaseThreeFiveEvidenceDirectory(),
