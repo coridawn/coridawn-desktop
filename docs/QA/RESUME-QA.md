@@ -257,17 +257,23 @@ Evidence:
 [`dependency-audit.txt`](./evidence/phase-4-1/dependency-audit.txt) with
 [`dependency-remediation-checks.txt`](./evidence/phase-4-1/dependency-remediation-checks.txt).
 
-**PHASE 4.5 PARTIAL — Operations.** Both apps now expose an unauthenticated, non-cacheable liveness
-endpoint that returns only `{ status: "ok" }`; browser coverage verifies the response shape and
-cache policy. This is not a database-readiness check. Structured logging, error-boundary copy
-details, environment validation, and the operations runbook remain open. See
-[`ops-health-test.txt`](./evidence/phase-4-1/ops-health-test.txt).
+**PHASE 4.2 PARTIAL — Data integrity and concurrency.** The kernel test suite verifies 10
+concurrent postings receive gapless numbers for one company. The required 500-entry randomized
+invariant run, 20-post/three-company case, double-click, network-drop idempotency, period-lock
+races, and backup/restore drill remain open. The kernel suite passed 48 tests; see
+[`dependency-remediation-checks.txt`](./evidence/phase-4-1/dependency-remediation-checks.txt).
 
 **PHASE 4.4 PARTIAL — Accessibility.** The existing signed-in crawl covers 35 pages at desktop
 1440x900 and mobile 390x844, but recorded 272 Axe violations across 65 of 70 checks. It does not
 cover 768x1024, keyboard-only flows, or the required empty/error/forbidden/loading states. Keep
 BUG-018, BUG-019, BUG-020, and BUG-023 open; details are in [`BASELINE.md`](./BASELINE.md) and
 [`crawl-results.json`](./evidence/baseline/crawl-results.json).
+
+**PHASE 4.5 PARTIAL — Operations.** Both apps now expose an unauthenticated, non-cacheable liveness
+endpoint that returns only `{ status: "ok" }`; browser coverage verifies the response shape and
+cache policy. This is not a database-readiness check. Structured logging, error-boundary copy
+details, environment validation, and the operations runbook remain open. See
+[`ops-health-test.txt`](./evidence/phase-4-1/ops-health-test.txt).
 
 ### Open S0/S1
 
