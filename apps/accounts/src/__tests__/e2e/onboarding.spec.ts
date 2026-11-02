@@ -196,13 +196,44 @@ test.describe("R3 Onboarding Wizard E2E", () => {
     }
     const companyId = company.id;
 
+    const blockedCompanyName = `QA CSRF blocked ${randomUUID()}`;
+    const foreignFinish = await page.context().request.post(
+      `${accounts}/api/onboarding/finish`,
+      {
+        headers: { origin: "https://evil.example" },
+        data: {
+          ...finishPayload,
+          idempotencyKey: randomUUID(),
+          legalName: blockedCompanyName,
+        },
+      },
+    );
+    expect(foreignFinish.status()).toBe(403);
+    await expect(foreignFinish.json()).resolves.toMatchObject({
+      code: "INVALID_ORIGIN",
+      error: "Invalid request origin",
+    });
+    const blockedCompanies = await db
+      .select({ id: schema.company.id })
+      .from(schema.company)
+      .where(
+        and(
+          eq(schema.company.ownerUserId, owner.userId),
+          eq(schema.company.legalName, blockedCompanyName),
+        ),
+      );
+    expect(blockedCompanies).toHaveLength(0);
+
     expect(sessionBody).toMatchObject({
       session: { activeCompanyId: companyId },
     });
 
     const duplicateResponse = await page.context().request.post(
       `${accounts}/api/onboarding/finish`,
-      { data: finishPayload },
+      {
+        headers: { origin: new URL(accounts).origin },
+        data: finishPayload,
+      },
     );
     expect(duplicateResponse.ok()).toBeTruthy();
     expect(await duplicateResponse.json()).toMatchObject({

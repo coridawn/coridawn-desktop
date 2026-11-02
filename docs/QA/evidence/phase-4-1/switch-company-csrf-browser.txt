@@ -13,8 +13,8 @@ The same-origin Tally import works. Hostile-origin requests to both the run and 
 
 From apps/accounts:
 node node_modules\@playwright\test\cli.js test src/__tests__/e2e/onboarding.spec.ts --workers=1
-PASS — 5 tests passed (38.7s)
-An authenticated onboarding draft can be created and removed from the accounts origin. Foreign-origin update and delete attempts both receive 403, and the original draft data remains unchanged.
+PASS — 5 tests passed (33.7s)
+An authenticated onboarding draft can be created and removed from the accounts origin. Foreign-origin update and delete attempts both receive 403, and the original draft data remains unchanged. A hostile-origin company-finish request also receives 403 without creating a company; the same-origin finish flow remains successful.
 
 Onboarding file-import CSRF regression:
 D:\.shim\node.exe node_modules\@playwright\test\cli.js test onboarding-files.spec.ts --grep "foreign-origin uploads" --workers=1
