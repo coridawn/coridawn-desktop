@@ -1,0 +1,18 @@
+Phase 4.1 focused injection browser regression
+
+Command:
+  cd apps/app
+  node node_modules/@playwright/test/cli.js test qa/security-injection.spec.ts
+
+Result:
+  1 passed (Chromium, 4.6s)
+
+Coverage:
+  - A synthetic party name containing an HTML image with an onerror handler is
+    displayed as a literal accessible link name; no image element or execution
+    marker is present.
+  - A SQL-like search string does not return a separate synthetic party.
+  - The test uses the isolated hisab_qa database and deletes only its uniquely
+    created company in a finally block.
+  - This is a focused regression, not full injection coverage; other free-text
+    fields, print rendering, and AI rendering remain open.

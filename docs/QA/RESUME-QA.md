@@ -244,20 +244,24 @@ frame, content-type, referrer, permissions, and `X-Powered-By` headers on both a
 browser test passes against local builds that omit HSTS and Vercel-mode builds that include
 `Strict-Transport-Security`. The redirect matrix also confirms signed-out redirects preserve a
 local `next` path and ignore a tampered external `next=https://evil.example`. Secure-cookie,
-CSRF, rate-limit, injection, broader IDOR, and full authorization-inventory checks remain open.
+CSRF, rate-limit, broader IDOR, and full authorization-inventory checks remain open. A focused
+injection browser test stores a synthetic HTML payload as a party name, verifies it renders as
+literal text without executing, and checks a SQL-like search string does not return unrelated
+parties; other input surfaces, print, and AI rendering remain uncovered.
 The production dependency audit
 found a high-severity Zod advisory; `packages/kernel` now uses patched Zod 4.6.7 and the rerun
 reports zero high/critical vulnerabilities with one moderate `minimatch` advisory remaining.
 Gitleaks scanned 309 commits and 23 source/config targets with full redaction and found no leaks;
 git-ignored dependencies, caches, and local credential files were excluded.
 Evidence:
-[`report-csv-formula-injection.txt`](./evidence/phase-4-1/report-csv-formula-injection.txt) and
+[`report-csv-formula-injection.txt`](./evidence/phase-4-1/report-csv-formula-injection.txt),
 [`rls-meta-test.txt`](./evidence/phase-4-1/rls-meta-test.txt),
-[`tenancy-test-rerun.txt`](./evidence/phase-4-1/tenancy-test-rerun.txt), and
+[`tenancy-test-rerun.txt`](./evidence/phase-4-1/tenancy-test-rerun.txt),
 [`import-job-idor-test.txt`](./evidence/phase-4-1/import-job-idor-test.txt),
 [`security-headers-test.txt`](./evidence/phase-4-1/security-headers-test.txt),
-[`security-headers-vercel-test.txt`](./evidence/phase-4-1/security-headers-vercel-test.txt), and
-[`open-redirect-test.txt`](./evidence/phase-4-1/open-redirect-test.txt), plus
+[`security-headers-vercel-test.txt`](./evidence/phase-4-1/security-headers-vercel-test.txt),
+[`open-redirect-test.txt`](./evidence/phase-4-1/open-redirect-test.txt),
+[`security-injection-test.txt`](./evidence/phase-4-1/security-injection-test.txt),
 [`dependency-audit.txt`](./evidence/phase-4-1/dependency-audit.txt) with
 [`dependency-remediation-checks.txt`](./evidence/phase-4-1/dependency-remediation-checks.txt),
 [`gitleaks-history-scan.txt`](./evidence/phase-4-1/gitleaks-history-scan.txt), and
