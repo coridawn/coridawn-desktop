@@ -19,7 +19,7 @@
   - [x] Slice 2.1: Base UI Select (Trigger 32px, 8px radius, right checkmark, 36px options)
   - [x] Slice 2.2: Base UI Combobox (Async search, clear button, action rows `(+) Add "<typed text>"`)
   - [x] Slice 2.3: Pill Select (Property rows for Type, Vendor, Category)
-  - [ ] Slice 2.4: Multi-select & Tags (Removable chips, square checkboxes)
+  - [x] Slice 2.4: Multi-select & Tags (Removable chips, square checkboxes)
   - [ ] Slice 2.5: Rebuilt Form Controls (MoneyInput, QtyInput, DateField, PhoneInput, GstinField, Black capsule primary buttons)
 - [ ] **Phase 3: Shell and Navigation** (Dark navigation, company switcher, search pill Ctrl+K, header & docked Sidekick panel)
 - [ ] **Phase 4: Onboarding and Home** (Wizard O1, setup Home H1/H2, setup cards grid, live briefing)
@@ -32,10 +32,12 @@
 ---
 
 ## Current Next Step
-Execute **Phase 2: Slice 2.4 (Multi-Select & Tags Component)**:
-1. Build `MultiSelect` component in `packages/ui/src/components/ui/multi-select.tsx`:
-   - Selected values rendered as removable chips inside the field (`rounded-md bg-accent text-accent-foreground` with "x" remove button).
-   - Popover with square checkboxes for option toggling.
-   - "Select all / Clear all" actions visible only when options > 8.
-   - Filter search input at top.
-2. Export from `@indisoftpro/ui` primitives.
+Execute **Phase 2: Slice 2.5 (Rebuilt Form Controls & Primary Button)**:
+1. Standardize form controls across `packages/ui`:
+   - `MoneyInput`: Leading ₹ rupee symbol, `font-variant-numeric: tabular-nums`, right-aligned input, decimal.js formatting.
+   - `QtyInput`: Attached unit selector pill at right.
+   - `DateField`: `dd/mm/yyyy` typed entry + calendar popover that never obscures the input.
+   - `PhoneInput`: +91 prefix and 10-digit validation.
+   - `GstinField`: 15-character uppercase with auto state detection.
+   - `Button`: Primary CTA standard `#101010` black capsule (`rounded-full`), white text (`data-primary-cta`).
+2. Verify all controls in `/dev/ui`.

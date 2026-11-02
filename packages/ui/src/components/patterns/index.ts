@@ -19,3 +19,4 @@ export * from "./tooltip-help";
 export * from "./quick-add-menu";
 export * from "./right-panel";
 export * from "../ui/pill-select";
+export * from "../ui/multi-select";

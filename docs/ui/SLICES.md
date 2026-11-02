@@ -177,10 +177,17 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 - **Goal**: Build Multi-select and tags component with removable chips inside the field, popover with square checkboxes, and "Select all / Clear" when more than 8 options.
 - **Files Modified/Created**:
   - `packages/ui/src/components/ui/multi-select.tsx`
+  - `packages/ui/src/components/patterns/index.ts`
 - **Acceptance Criteria**:
   - Selected values rendered as compact chips with "x" remove button.
   - Square checkboxes in popover.
   - Select all / Clear visible only when options > 8.
+- **Anti-Slop Checklist**:
+  - 1. Uses extracted Polaris/Shopify tokens exclusively? YES
+  - 2. Removable chips inside field with "x" button? YES
+  - 3. Square checkboxes for option rows in popover? YES
+  - 4. Select all / Clear row visible only when options > 8? YES
+  - 5. Typecheck and static lint pass with 0 errors? YES
 
 ---
 
