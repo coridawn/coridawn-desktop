@@ -179,9 +179,9 @@ export function PartiesScreen({
       </DataToolbar>
 
       {/* Main Table */}
-      <div className="overflow-hidden rounded-lg border border-border bg-card">
+      <div className="overflow-hidden rounded-xl border border-border bg-card shadow-card">
         <Table>
-          <TableHeader className="bg-muted/50">
+          <TableHeader className="bg-surface-subdued">
             <TableRow>
               <TableHead className="text-th">Party</TableHead>
               <TableHead className="text-th">Contact</TableHead>

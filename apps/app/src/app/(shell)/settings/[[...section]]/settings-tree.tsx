@@ -76,7 +76,7 @@ export function SettingsTree({ active }: { active: string }) {
   return (
     <nav
       aria-label="Settings navigation"
-      className="flex w-full shrink-0 flex-col gap-1 rounded-lg border bg-card p-2 md:sticky md:top-4 md:w-[220px]"
+      className="flex w-full shrink-0 flex-col gap-1 rounded-xl border border-border bg-card p-2 shadow-card md:sticky md:top-4 md:w-[240px]"
     >
       <div className="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
         Settings
@@ -87,10 +87,10 @@ export function SettingsTree({ active }: { active: string }) {
         return (
           <Link
             aria-current={isActive ? "page" : undefined}
-            className={`flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+            className={`flex items-center gap-2.5 rounded-lg px-3 h-9 text-xs font-medium transition-colors ${
               isActive
-                ? "bg-accent text-accent-foreground font-semibold"
-                : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                ? "bg-surface-subdued text-foreground font-semibold"
+                : "text-muted-foreground hover:bg-surface-hover hover:text-foreground"
             }`}
             href={`/settings/${item.id}`}
             key={item.id}

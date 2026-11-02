@@ -104,7 +104,7 @@ export function PartyProfileView({
         }
       />
 
-      <div className="flex flex-wrap gap-6 rounded-lg border bg-card p-4 print:p-0">
+      <div className="flex flex-wrap gap-6 rounded-xl border border-border bg-card p-4 shadow-card print:p-0">
         <Stat label="Outstanding" value={<Money value={party.outstanding} tabular />} />
         <Stat label="Overdue" value={<Money value={party.overdue} tabular zeroAsDash />} />
         {party.creditLimit !== null && (

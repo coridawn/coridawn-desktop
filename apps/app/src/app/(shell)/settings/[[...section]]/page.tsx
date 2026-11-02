@@ -82,7 +82,7 @@ export default async function SettingsPage({
         </div>
 
         {item.id === "profile" && (
-          <section className="flex flex-col gap-5 rounded-lg border bg-card p-5">
+          <section className="flex flex-col gap-5 rounded-xl border border-border bg-card p-5 shadow-card">
             <h2 className="text-section text-foreground">Company details</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
@@ -146,7 +146,7 @@ export default async function SettingsPage({
           <div className="flex flex-col gap-6">
             {fiscalYears && <FiscalYearSettings initial={fiscalYears} />}
 
-            <section className="flex flex-col gap-4 rounded-lg border bg-card p-5">
+            <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-card">
               <h2 className="text-section text-foreground">Invoice numbering series</h2>
               <p className="text-xs text-muted-foreground">
                 Set prefix and sequence formats for your sales, purchases, and receipts.
@@ -175,7 +175,7 @@ export default async function SettingsPage({
         )}
 
         {item.id === "templates" && (
-          <section className="flex flex-col gap-5 rounded-lg border bg-card p-5">
+          <section className="flex flex-col gap-5 rounded-xl border border-border bg-card p-5 shadow-card">
             <h2 className="text-section text-foreground">Print & PDF template</h2>
             <div className="flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">
@@ -218,7 +218,7 @@ export default async function SettingsPage({
         )}
 
         {item.id === "team" && (
-          <section className="flex flex-col gap-5 rounded-lg border bg-card p-5">
+          <section className="flex flex-col gap-5 rounded-xl border border-border bg-card p-5 shadow-card">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-section text-foreground">Team members</h2>
@@ -261,7 +261,7 @@ export default async function SettingsPage({
         )}
 
         {item.id === "backup" && (
-          <section className="flex flex-col gap-5 rounded-lg border bg-card p-5">
+          <section className="flex flex-col gap-5 rounded-xl border border-border bg-card p-5 shadow-card">
             <h2 className="text-section text-foreground">Backup & data export</h2>
             <p className="text-xs text-muted-foreground">
               Automated daily backups protect your accounts. You can download an offline archive at any time.
@@ -288,7 +288,7 @@ export default async function SettingsPage({
 
         {item.id === "developer" && (
           <div className="flex flex-col gap-6">
-            <section className="flex flex-col gap-4 rounded-lg border bg-card p-5">
+            <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-card">
               <h2 className="text-section text-foreground">API identifiers & keys</h2>
               <ReadonlySettingField
                 hint="Your internal company tenant identifier."
@@ -310,7 +310,7 @@ export default async function SettingsPage({
               </div>
             </section>
 
-            <section className="flex flex-col gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-5">
+            <section className="flex flex-col gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-5 shadow-card">
               <div className="flex items-center gap-2 text-destructive">
                 <TriangleAlertIcon aria-hidden className="size-5" />
                 <h2 className="text-sm font-semibold">Danger zone</h2>

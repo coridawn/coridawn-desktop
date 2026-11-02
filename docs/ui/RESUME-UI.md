@@ -28,24 +28,30 @@
 - [x] **Phase 4: Onboarding and Home** (Wizard O1, setup Home H1/H2, setup cards grid, live briefing)
   - [x] Slice 4.1: Onboarding Wizard (Twin O1: full-screen dark background, step cards, industry chips, goals, business info, import source)
   - [x] Slice 4.2: Setup Home & Live Briefing (Twin H1/H2: greeting, Sidekick composer with suggestions, setup cards grid, live briefing)
-- [ ] **Phase 5: Items, Add Sale and the Rest in Shopify Style** (Item chooser dialog, full item page P1, Items list, Add Sale two-column, restyle all routes)
+- [x] **Phase 5: Items, Add Sale and the Rest in Shopify Style** (Item chooser dialog, full item page P1, Items list, Add Sale two-column, restyle all routes)
   - [x] Slice 5.1: 3-Card Item Chooser Dialog (Stock item, Service, Non-stock item)
   - [x] Slice 5.2: Full 2-Column Item Page `/items/new` & `/items/[id]` (Twin P1/P2) with alternate units table
   - [x] Slice 5.3: Items List with Shopify Products Pattern (Stock qty & selling price columns, filter pills, search)
   - [x] Slice 5.4: Add Sale 2-Column Page (Twin S1)
-  - [ ] Slice 5.5: Restyle Remaining Screens (Vouchers list, Parties, Reports, Banking, Settings)
+  - [x] Slice 5.5: Restyle Remaining Screens (Vouchers list, Parties, Reports, Banking, Settings)
 - [ ] **Phase 6: Assistant Engine** (Providers, privacy/masking, semantic layer, 24 tools, verification loop, SSE streaming, 120 evals) — *Held/isolated per QA rules*
 - [ ] **Phase 7: Assistant UI** (Docked panel, full-page chat C1, composer, chat history, contextual explain entry points)
+  - [ ] Slice 7.1: Full-Page Chat `/assistant` (Twin C1) & Modern Message Stream
+  - [ ] Slice 7.2: Contextual "Ask Sidekick" Triggers & Inline Actions
 - [ ] **Phase 8: Plans and Subscriptions** (Cashfree notes, plan model, trial, checkout modal B1, plans page B2, entitlements, webhooks, mock provider)
 - [ ] **Phase 9: Proof, Hardening and Acceptance** (Verification suite, route screenshots, report table, performance audit)
 
 ---
 
 ## Current Next Step
-Execute **Phase 5: Slice 5.5 (Restyle Remaining Screens to Shopify Tokens & Twin Patterns)**:
-1. Restyle `/vouchers` (Sales & Purchases list with saved view tabs, tabular amounts, and status badges).
-2. Restyle `/parties` (Customers & Suppliers with balances, credit terms, and status badges).
-3. Restyle `/reports` (Report hub catalogue cards and report view pages).
-4. Restyle `/banking` (Cash and bank ledger balances, transaction matching).
-5. Restyle `/settings` (Left settings index with 36px rows and clean surface cards).
-6. Verify with typecheck and static UI lint.
+Execute **Phase 7: Slice 7.1 (Full-Page Chat /assistant Twin C1 & Modern Message Stream)**:
+1. Rebuild `/assistant` and `/assistant/[chatId]` (Twin `C1`):
+   - Two-column or side-rail layout: left chat history / conversations list (with New chat button, search, recent threads), right active thread.
+   - Modern message stream:
+     - User bubble: right-aligned, light grey/surface pill (`rounded-2xl bg-surface-subdued px-4 py-2.5 max-w-[80%]`).
+     - Assistant response: left-aligned, plain text / markdown on card surface with avatar Sparkles icon.
+     - Collapsible "How I worked this out" trace accordions.
+     - Inline draft review cards (Twin C1).
+     - Response feedback action buttons (Thumbs up/down, Copy, Retry).
+   - Bottom floating composer with attachment menu, Web Speech API mic button (`en-IN`), and Send capsule.
+2. Verify with typecheck and static UI lint.

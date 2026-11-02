@@ -496,12 +496,41 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
   - 6. Responsive layout collapses gracefully on mobile (390px)? YES
   - 7. Typecheck and static lint pass with 0 errors? YES
 
+---
 
-
-
-
-
-
+## Slice S5.5: Restyle Remaining Screens to Shopify Tokens & Twin Patterns
+- **Phase**: Phase 5 (Items, Add Sale and the Rest in Shopify Style)
+- **Goal**: Bring all remaining screens (`/vouchers`, `/parties`, `/reports`, `/banking`, `/settings`) into compliance with Shopify Admin tokens:
+  1. Replace legacy `variant="chunky"` buttons with black capsule primary CTAs (`primaryCta` / `data-primary-cta=""`).
+  2. Upgrade table containers to `rounded-xl border border-border bg-card shadow-card`.
+  3. Purge grey panel header bands (`bg-muted/50` or `bg-muted/40`) in favor of clean hairlines `border-b border-border` and Polaris `bg-surface-subdued` table headers.
+  4. Restyle `/settings` navigation tree with 36px interactive rows, active pill state, and clean surface cards.
+  5. Ensure tabular figures (`tabular-nums`) and right-alignment for all amounts, balances, and dates.
+- **Files Modified/Created**:
+  - `apps/app/src/modules/transactions/entries-grid.tsx`
+  - `apps/app/src/modules/parties/parties-screen.tsx`
+  - `apps/app/src/modules/parties/party-profile.tsx`
+  - `apps/app/src/app/(shell)/reports/reports-index.tsx`
+  - `apps/app/src/modules/reports/report-view.tsx`
+  - `apps/app/src/modules/bank/bank-screen.tsx`
+  - `apps/app/src/app/(shell)/settings/[[...section]]/settings-tree.tsx`
+  - `apps/app/src/app/(shell)/settings/[[...section]]/page.tsx`
+  - `docs/ui/SLICES.md`
+  - `docs/ui/RESUME-UI.md`
+- **Acceptance Criteria**:
+  - All screens use `rounded-xl border border-border bg-card shadow-card` containers.
+  - No legacy `variant="chunky"` buttons remaining.
+  - Clean table headers with no grey header bands on panels.
+  - Settings navigation tree uses 36px rows and Shopify tokens.
+  - Typecheck and static UI lint pass with 0 errors.
+- **Anti-Slop Checklist**:
+  - 1. Uses extracted Polaris/Shopify tokens exclusively? YES
+  - 2. No raw button/input HTML elements (uses ui/button, Base UI)? YES
+  - 3. Purged all legacy variant="chunky" buttons? YES
+  - 4. No nested cards or grey header bands? YES
+  - 5. Tabular numbers on currency and numeric quantities? YES
+  - 6. Settings navigation tree has 36px rows and surface card styling? YES
+  - 7. Typecheck and static lint pass with 0 errors? YES
 
 
 

@@ -226,7 +226,7 @@ function GridTable({ grid }: { grid: ReportGrid }) {
   const allClosed = groups?.every((name) => closed[name] === true) ?? false;
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-card">
+    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-card">
       <div className="flex flex-wrap items-center gap-2 px-4 py-3">
         <h2 className="font-medium text-sm">{grid.caption}</h2>
         {grid.note && (
@@ -271,7 +271,7 @@ function GridTable({ grid }: { grid: ReportGrid }) {
                 const isClosed = closed[name] === true;
                 return [
                   <TableRow key={name}>
-                    <TableCell colSpan={span} className="bg-muted/40">
+                    <TableCell colSpan={span} className="bg-surface-subdued">
                       <Button
                         aria-expanded={!isClosed}
                         className="w-full justify-start px-0"
