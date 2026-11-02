@@ -1,11 +1,8 @@
-# HANDOVER — V1 sprint end state (31 Oct 2026)
+# HANDOVER — V1 sprint & Release Merge end state (03 Nov 2026)
 
-This is the operational handover for the V1 build produced by the 13-hour sprint
-(`docs/prompt-book/v13.md`). It says how to run everything, what is real, what is
-mock, what is still UNRESOLVED by statute, and what moves to V2.
+This is the operational handover for the production integration of `qa-hardening` and `final-overhaul` (UI V3) into `main`. It documents how to run everything, what is verified real, statutory rulings, and operational procedures.
 
-Authoritative status per area: `docs/REALITY.md` (audit) and `docs/STATE.md`
-(running log). Statutory status: `docs/ca-signoff.md`.
+Authoritative status per area: `docs/merge/FINAL-MERGE-REPORT.md`, `docs/STATE.md`, `docs/merge/UNIVERSAL-TESTS.md`. Statutory status: `docs/ca-signoff.md` and `docs/ca-interim-review.md`. Post-merge queue: `docs/merge/POST-MERGE-QUEUE.md`.
 
 ## 1. How to run everything
 

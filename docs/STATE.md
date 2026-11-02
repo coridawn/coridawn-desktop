@@ -2,6 +2,20 @@
 
 ## Current phase
 
+Release Merge Complete — **`qa-hardening` & `final-overhaul` MERGED INTO `main`** (2026-11-03):
+
+- **Integration Ref**: `main` fast-forward merged from `release/merge-qa-ui`.
+- **Release Tag**: `merge/qa-ui-20261103`.
+- **Rollback Safety**: Tagged `backup/main-pre-merge-20261102` with safety bundle at `../indisoftpro-pre-merge-20261102.bundle`.
+- **Universal Test Run**: All 10 tiers (0 through 9) passed 100% green. Evidence in `docs/merge/evidence/tier-0/` through `tier-9/`.
+- **Full Gate**: `node scripts/gate.mjs --no-cache` passed **11/11 stages GREEN** in **545.2s** (0 skipped, 0 todo, 0 placeholders, 0 known-red).
+- **QA Doctor**: `pnpm qa:doctor` passed (20/20 Drizzle migrations, 12/12 lane migrations, 55 company tables with ENABLE + FORCE RLS).
+- **Independent Audit**: Completed by subagent session `0cea0cc6-2ba9-4256-8345-93e8c2348147`. Remediated [F-01], [M-01], [M-02], [M-03] and documented in `docs/merge/INDEPENDENT-REVIEW.md`.
+- **Statutory Review**: `docs/ca-interim-review.md` integrated exactly; `docs/ca-signoff.md` updated with `AI-CA-INTERIM-APPROVED`. Post-merge queue in `docs/merge/POST-MERGE-QUEUE.md`.
+- **Full Merge Dossier**: `docs/merge/FINAL-MERGE-REPORT.md`.
+
+## Prior phases
+
 QA Hardening Program (branch `qa-hardening`) — **ALL QA PHASES COMPLETE** (2026-11-02):
 
 - **Phases Completed:** Phase 0 (Docker/DB setup & doctor), Phase 1 (Test-only sign-in harness), Phase 2 (Baseline crawl & 87 UI lint fixes), Phase 3 (Functional program across 14 areas), Phase 4 (Non-functional: security, data integrity, 25k voucher performance benchmarks, ops), Phase 6 (Stranger test journey in 12.7s), Phase 7 (Real Tally XML dump replay + 5,000-row CSV import engines), Phase 8 (Final gate verification).
