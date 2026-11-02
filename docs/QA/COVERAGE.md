@@ -336,7 +336,8 @@ read-only. There are no settings/team mutation surfaces for the planned browser 
 | Backup/restore drill + timings                                           | `docs/QA/BACKUP-RESTORE.md`         | NOT RUN |
 | Perf budget at 25k entries / 2k parties                                  | `docs/QA/PERF.md`                   | NOT RUN |
 | axe on every route and state; keyboard-only flows; 3 viewports           | crawl + `e2e/qa/a11y.spec.ts`       | NOT RUN |
-| Structured logs, error boundary Copy details, health endpoint, RUNBOOK   | Not implemented                    | NOT RUN |
+| App/accounts non-cacheable health endpoints                              | `e2e/qa/ops-health.spec.ts`         | BROWSER |
+| Structured logs, error boundary Copy details, RUNBOOK                    | Not implemented                    | NOT RUN |
 
 ## Phase 5 (UI)
 

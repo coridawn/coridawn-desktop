@@ -257,6 +257,12 @@ Evidence:
 [`dependency-audit.txt`](./evidence/phase-4-1/dependency-audit.txt) with
 [`dependency-remediation-checks.txt`](./evidence/phase-4-1/dependency-remediation-checks.txt).
 
+**PHASE 4.5 PARTIAL — Operations.** Both apps now expose an unauthenticated, non-cacheable liveness
+endpoint that returns only `{ status: "ok" }`; browser coverage verifies the response shape and
+cache policy. This is not a database-readiness check. Structured logging, error-boundary copy
+details, environment validation, and the operations runbook remain open. See
+[`ops-health-test.txt`](./evidence/phase-4-1/ops-health-test.txt).
+
 ### Open S0/S1
 
 - BUG-003 S1 — live panel and persisted-chat browser test pass; T2 pre-fix failure evidence remains

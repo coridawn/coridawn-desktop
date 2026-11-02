@@ -1,0 +1,9 @@
+Command: Playwright tests matching security-headers and ops-health (apps/app)
+Result: PASS - 2 browser tests
+
+Both apps return HTTP 200 with exactly { "status": "ok" } and Cache-Control: no-store
+from their unauthenticated /api/health endpoints.
+The local-build security header assertions also passed; local responses omit HSTS.
+
+Screenshot: security-headers.png
+Note: Better Auth logs the expected warning that Google OAuth credentials are not configured.
