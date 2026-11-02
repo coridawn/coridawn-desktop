@@ -5,6 +5,7 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 ---
 
 ## Slice S0.1: Production Audit & Defect Catalogue (`AUDIT-2.md`)
+
 - **Phase**: Phase 0 (Audit)
 - **Goal**: Perform a complete signed-in audit across every route at 1440x900 and 390x844 on a production build. Catalog pass/fail for `R-01` through `R-11`. Determine root cause of the "1 Issue" Next dev overlay (`R-09`).
 - **Files Modified/Created**:
@@ -20,6 +21,7 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 ---
 
 ## Slice S0.2: Opening Stock Valuation & Debit Convention Analysis
+
 - **Phase**: Phase 0 (Audit)
 - **Goal**: Query database for negative opening values (`R-06`). Find where sign flips (import mapper from Tally debit-negative convention or valuation logic). If in packages/kernel or importer, log in `docs/ui/REQUESTS-TO-QA.md` with failing test; otherwise fix in UI layer.
 - **Files Modified/Created**:
@@ -33,6 +35,7 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 ---
 
 ## Slice S1.1: Token Extraction and Shopify Reference Mapping
+
 - **Phase**: Phase 1 (Design System Swap to Shopify Tokens)
 - **Goal**: Extract Shopify custom properties from reference stylesheet `docs/ui/main-72252a018601.css` into `docs/ui/SHOPIFY-TOKENS.md` grouped by semantic categories (surface, border, text, interactive, critical, warning, success, info, ai, shadows, radii, spacing, z-index, motion). Cross-check against the 10 critical measurements in the owner's screenshots (`docs/reference/`).
 - **Files Modified/Created**:
@@ -51,6 +54,7 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 ---
 
 ## Slice S1.2: Semantic Tokens in globals.css & Remove PostHog Tokens
+
 - **Phase**: Phase 1 (Design System Swap to Shopify Tokens)
 - **Goal**: Update `packages/ui/src/styles/globals.css` with semantic tokens (`--nav-bg: #0d1117`, `--frame-bg: #ffffff`, `--radius-frame: 16px`, `--interactive-primary: #101010`). Purge PostHog tokens (`#eb9d2a`, `#f54e00`, `#f3f4f0`, `#dbded4`, 3px borders). Move `docs/posthog-ui-spec.md` and `docs/posthog-ai-ui-spec.md` to `docs/archive/`. Update `pnpm ui:lint` M1 rule to block old tokens.
 - **Files Modified/Created**:
@@ -77,6 +81,7 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 ---
 
 ## Slice S1.3: 3-Layer Visual Architecture Documentation
+
 - **Phase**: Phase 1 (Design System Swap to Shopify Tokens)
 - **Goal**: Write `docs/ui/LAYERS-V3.md` defining the Shopify 3-layer architecture (L0 Canvas, L1 Inset Frame, L2 Surfaces/Cards), with screen mappings to reference screenshots and container rules.
 - **Files Modified/Created**:
@@ -95,6 +100,7 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 ---
 
 ## Slice S1.4: Typography Scale & Status Chips
+
 - **Phase**: Phase 1 (Design System Swap to Shopify Tokens)
 - **Goal**: Inter Variable typography scale matching Shopify extracted tokens, tabular-nums for numbers/tables/dates, and Shopify pill status chips (`rounded-full` capsules with icon + text).
 - **Files Modified/Created**:
@@ -115,6 +121,7 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 ---
 
 ## Slice S2.1: Base UI Select Component
+
 - **Phase**: Phase 2 (Controls)
 - **Goal**: Build Base UI Select component strictly matching Shopify Polaris redesign (Twin `P1` right column): trigger 32px (36px on touch), 8px radius, 1px border, label above, value left, chevron right, hover border-strong, focus ring 2px. Popover width equals trigger (min 220px), radius 12px, soft shadow, rows 36px with 8px inner radius, selected row has checkmark at the RIGHT.
 - **Files Modified/Created**:
@@ -135,6 +142,7 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 ---
 
 ## Slice S2.2: Base UI Combobox with Async Search & Add Action Row
+
 - **Phase**: Phase 2 (Controls)
 - **Goal**: Build Base UI Combobox with async search, search row on top, results below, and action rows: `Add "<typed text>"` and `Manage <things>` (Twin `P3`).
 - **Files Modified/Created**:
@@ -154,6 +162,7 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 ---
 
 ## Slice S2.3: Pill Select (Property Rows)
+
 - **Phase**: Phase 2 (Controls)
 - **Goal**: Build `PillSelect` component for right-column property rows (Twin `P1`: Type, Vendor, Category, Group, Brand, Status). Shows compact capsule pill with current value and chevron; opens combobox/select popover. Empty shows muted "None".
 - **Files Modified/Created**:
@@ -173,6 +182,7 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 ---
 
 ## Slice S2.4: Multi-Select & Tags
+
 - **Phase**: Phase 2 (Controls)
 - **Goal**: Build Multi-select and tags component with removable chips inside the field, popover with square checkboxes, and "Select all / Clear" when more than 8 options.
 - **Files Modified/Created**:
@@ -192,6 +202,7 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 ---
 
 ## Slice S2.5: Rebuilt Form Controls & Primary Button
+
 - **Phase**: Phase 2 (Controls)
 - **Goal**: Standardize remaining form controls to Shopify Polaris design: MoneyInput (₹ prefix + tabular-nums + shorthand), QtyInput with attached unit selector, PhoneInput (+91 prefix without legacy tokens), GstinField (state badge + format validator), PercentInput, and Button (black capsule primary CTA).
 - **Files Modified/Created**:
@@ -221,6 +232,7 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 ---
 
 ## Slice S3.1: Dark Navigation Shell & Structure
+
 - **Phase**: Phase 3 (Shell and Navigation)
 - **Goal**: Rebuild the sidebar navigation shell to strictly match the September 2026 Shopify Admin redesign (Twin `H1`): dark navigation `#0d1117`, 240px width collapsible to 56px rail (Ctrl+B), brand mark + company switcher at top, command search pill "Search Ctrl K", streamlined nav hierarchy (Home, Sales, Purchases, Money, Customers & Suppliers, Items, Stock, Reports, Automations; Business group: Overview; Books group: Advanced mode only), removed static Starred block and tabs, and footer with Settings, user profile, and trial countdown banner with Subscribe capsule.
 - **Files Modified/Created**:
@@ -248,6 +260,7 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 ---
 
 ## Slice S3.2: Standardized Frame Header (Twin H1 / P1)
+
 - **Phase**: Phase 3 (Shell and Navigation)
 - **Goal**: Build standardized page frame header `FrameHeader`: left breadcrumbs / title and back arrow button on child routes; right Sidekick assistant avatar button, notifications bell, and help link. Sticky with hairline border.
 - **Files Modified/Created**:
@@ -270,6 +283,7 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 ---
 
 ## Slice S3.3: Docked Sidekick Assistant Panel (Twin P1)
+
 - **Phase**: Phase 3 (Shell and Navigation)
 - **Goal**: Upgrade `AiPanel` to docked Sidekick panel (Twin `P1`): opens via header button or Ctrl+J, docks at right (30% width, min 360px, max 520px), frame shrinks smoothly, header with New chat, Expand to full page (`/assistant`), and Close.
 - **Files Modified/Created**:
@@ -294,6 +308,7 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 ---
 
 ## Slice S4.1: Full-Screen Onboarding Wizard (Twin O1)
+
 - **Phase**: Phase 4 (Onboarding and Home)
 - **Goal**: Rebuild `/onboarding` to strictly match the September 2026 Shopify redesign Twin `O1`: full-screen dark canvas background `#0d1117`, single centered white card (16px radius, soft shadow), back arrow button at top left, Skip at top right, and black Continue capsule button. Five sequential steps: (1) "What do you sell?" industry chips; (2) "What do you want help with?" multi-select goal chips; (3) "Your business" details with validated GSTIN and auto state detection; (4) "Bring your data" sources (Start fresh, Tally XML, Excel/CSV, Vyapar/Busy); (5) animated "Setting up your books..." progress transitioning to Setup Home.
 - **Files Modified/Created**:
@@ -323,6 +338,7 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 ---
 
 ## Slice S4.2: Setup Home & Live Briefing (Twins H1, H2)
+
 - **Phase**: Phase 4 (Onboarding and Home)
 - **Goal**: Rebuild `apps/app/src/app/(shell)/page.tsx` and create `apps/app/src/app/(shell)/home-view.tsx` matching Shopify Admin redesign Twins `H1` and `H2`:
   1. Top centered greeting: `"Welcome to Indisoftpro. Let's set up <Company>"` with underlined company name.
@@ -355,6 +371,7 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 ---
 
 ## Slice S5.1: 3-Card Item Chooser Dialog & Quick Add
+
 - **Phase**: Phase 5 (Items, Add Sale and the Rest in Shopify Style)
 - **Goal**: Rebuild the item creation trigger on `/items` to match Shopify & ERPNext best practices:
   1. Trigger "Add item" opens a 3-card chooser dialog: "What are you adding?":
@@ -387,6 +404,7 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 ---
 
 ## Slice S5.2: Full 2-Column Item Page `/items/new` & `/items/[id]` (Twin P1/P2)
+
 - **Phase**: Phase 5 (Items, Add Sale and the Rest in Shopify Style)
 - **Goal**: Build full dedicated 2-column Item Page `/items/new` and enhance `/items/[id]` matching the September 2026 Shopify Product redesign Twin `P1`/`P2`:
   1. Header: Breadcrumbs trail ("Items / New product" or "Items / <Item Name>"), back navigation arrow, Status badge pill.
@@ -427,6 +445,7 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 ---
 
 ## Slice S5.3: Items List with Shopify Products Pattern (R-06 closed)
+
 - **Phase**: Phase 5 (Items, Add Sale and the Rest in Shopify Style)
 - **Goal**: Rebuild `apps/app/src/modules/stock/items-screen.tsx` matching the Shopify Products list pattern:
   1. Saved View Tabs: All items, Low stock, Out of stock, Services, Inactive (with dynamic count badges).
@@ -464,6 +483,7 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 ---
 
 ## Slice S5.4: Add Sale 2-Column Page (Twin S1)
+
 - **Phase**: Phase 5 (Items, Add Sale and the Rest in Shopify Style)
 - **Goal**: Rebuild `/vouchers/new?type=sales` and `entry-flow-form.tsx` matching Shopify Orders/Sales Twin `S1`:
   1. Two-column layout via `EntryLayout`:
@@ -499,6 +519,7 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 ---
 
 ## Slice S5.5: Restyle Remaining Screens to Shopify Tokens & Twin Patterns
+
 - **Phase**: Phase 5 (Items, Add Sale and the Rest in Shopify Style)
 - **Goal**: Bring all remaining screens (`/vouchers`, `/parties`, `/reports`, `/banking`, `/settings`) into compliance with Shopify Admin tokens:
   1. Replace legacy `variant="chunky"` buttons with black capsule primary CTAs (`primaryCta` / `data-primary-cta=""`).
@@ -535,6 +556,7 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 ---
 
 ## Slice S7.1: Full-Page Chat /assistant (Twin C1) & Modern Message Stream
+
 - **Phase**: Phase 7 (Assistant UI)
 - **Goal**: Rebuild `/assistant` and `/assistant/[chatId]` to match Shopify Sidekick full-page chat Twin `C1`:
   1. Two-column layout:
@@ -574,6 +596,7 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 ---
 
 ## Slice S8.1 & S8.2: Plans Page (Twin B2) & Cashfree Checkout Modal (Twin B1)
+
 - **Phase**: Phase 8 (Plans and Subscriptions)
 - **Goal**: Build complete subscription plans and checkout flow:
   1. Cashfree documentation and integration specifications in `docs/billing/CASHFREE-NOTES.md` and `docs/billing/PLANS-TO-DECIDE.md`.
@@ -616,6 +639,3 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
   - 7. Typecheck and static lint pass with 0 errors? YES
   - 7. Typecheck and static lint pass with 0 errors? YES
   - 7. Typecheck and static lint pass with 0 errors? YES
-
-
-

@@ -3,7 +3,11 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { BrowserContext } from "@playwright/test";
 import { eq } from "drizzle-orm";
-import { applyQaTestTarget, readQaSettings, DEFAULT_QA_PORT } from "./qa-target.mjs";
+import {
+  applyQaTestTarget,
+  readQaSettings,
+  DEFAULT_QA_PORT,
+} from "./qa-target.mjs";
 
 export const QA_PORT = readQaSettings()?.port ?? DEFAULT_QA_PORT;
 
@@ -30,8 +34,10 @@ export function setupUiEnv() {
 // IMPORTANT: Set env vars BEFORE importing @indisoftpro/db or @indisoftpro/auth
 setupUiEnv();
 
-const { createDb, createSql, schema } = await import("../packages/db/src/index");
-const { createQaSession } = await import("../packages/auth/src/testing/session");
+const { createDb, createSql, schema } =
+  await import("../packages/db/src/index");
+const { createQaSession } =
+  await import("../packages/auth/src/testing/session");
 
 export const DEFAULT_UI_ROUTES = [
   { slug: "dev-ui", path: "/dev/ui" },
@@ -83,7 +89,15 @@ export async function withProductionServers<T>(
     if (!appUp) {
       const child = spawn(
         pnpmCmd,
-        ["--filter", "@indisoftpro/app", "exec", "next", "start", "--port", APP_PORT],
+        [
+          "--filter",
+          "@indisoftpro/app",
+          "exec",
+          "next",
+          "start",
+          "--port",
+          APP_PORT,
+        ],
         {
           cwd: ROOT,
           shell: isWin,

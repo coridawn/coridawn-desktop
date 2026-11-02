@@ -9,7 +9,9 @@
 ## 1. Phase 6: Assistant Engine
 
 ### 1.1 Goal
+
 Build and connect a production-grade, multi-tenant AI Assistant Engine in `packages/ai` that wires the already-shipped Sidekick UI (Docked panel and full-page `/assistant`) to 24 typed read-only tools over `@indisoftpro/services`. The engine must:
+
 1. Parse user queries using the deterministic Hinglish normaliser (`packages/ai/src/hinglish.ts`) and route to typed tools.
 2. Provide a multi-provider fallback chain (Google Gemini API -> NVIDIA NIM -> Local Mock) via `AiProvider`.
 3. Enforce a strict **numeral verification loop**: the model is barred from performing arithmetic. All numbers in answers must match tool results exactly; any hallucinated digit outside tool outputs must be stripped or replaced by a deterministic template.
@@ -17,6 +19,7 @@ Build and connect a production-grade, multi-tenant AI Assistant Engine in `packa
 5. Create **draft vouchers only**: AI suggestions can populate form inputs or produce review cards, but never post directly to accounting books.
 
 ### 1.2 Files to Create / Modify
+
 - `packages/ai/src/engine.ts`: Core tool orchestrator, intent classifier, and function-call loop.
 - `packages/ai/src/tools/*.ts`: 24 typed read-only tool implementations wrapping `@indisoftpro/services`:
   - `get_receivables` (top debtors, ageing breakdown)
@@ -38,6 +41,7 @@ Build and connect a production-grade, multi-tenant AI Assistant Engine in `packa
 - `packages/ai/src/__tests__/evals/`: Suite of 120 eval benchmarks testing Hinglish recognition, tool selection, accuracy, and refusal of prompt injections.
 
 ### 1.3 Acceptance Criteria
+
 1. **Zero Math by Model**: The model generates zero calculated numbers. All arithmetic is performed in `@indisoftpro/services` using `decimal.js`.
 2. **Deterministic Verification**: Every digit appearing in an assistant response must exist in the underlying tool payload. Any ungrounded number triggers replacement with a fallback citation.
 3. **Draft Only Guarantee**: Any intent to create a transaction yields a draft review card (`Twin C1`) with explicit user confirmation; no write to `voucher` or `journal_entry` tables occurs from AI execution.
@@ -46,6 +50,7 @@ Build and connect a production-grade, multi-tenant AI Assistant Engine in `packa
 6. **Streaming UX**: Responses stream with under 800ms time-to-first-token.
 
 ### 1.4 Dependencies on QA-Owned Code
+
 - `@indisoftpro/services/reports`: `createReportQueries`, `getDashboardSummary`, `getProfitAndLoss`, `getBalanceSheet`.
 - `@indisoftpro/services/transactions`: `createTransactionService`, `previewFlow`, `getTimeline`.
 - `@indisoftpro/services/stock`: `createStockService`, `getStockSummary`, `getValuation`.
@@ -53,6 +58,7 @@ Build and connect a production-grade, multi-tenant AI Assistant Engine in `packa
 - `@indisoftpro/db`: `withTenantTx`, tenant session context.
 
 ### 1.5 What to Build First
+
 1. **Step 1**: Implement tool schemas and wrappers in `packages/ai/src/tools/` calling existing service queries without modifying them.
 2. **Step 2**: Implement the numeral verifier (`packages/ai/src/verifier.ts`) and unit test with adversarial model responses.
 3. **Step 3**: Wire the streaming API route `/api/ai/chat` to `AssistantScreen` and verify against fixture queries.
@@ -63,9 +69,11 @@ Build and connect a production-grade, multi-tenant AI Assistant Engine in `packa
 ## 2. Phase 8.7: Entitlement Guards & Subscription Limits
 
 ### 2.1 Goal
+
 Implement service-level guards that enforce plan limits and feature access based on company subscription tier (Free/Starter, Growth, Pro, Enterprise). When an action exceeds plan allowances, the guard raises a typed `EntitlementError` that the UI intercepts to display an upgrade prompt dialog.
 
 ### 2.2 Files to Create / Modify
+
 - `packages/contracts/src/billing.ts`: Typed entitlement keys and limit schemas:
   - `invoices_per_month`: max sales invoices per calendar month.
   - `active_users`: max team member seats.
@@ -82,6 +90,7 @@ Implement service-level guards that enforce plan limits and feature access based
 - `apps/app/src/components/billing/upgrade-modal.tsx`: Dialog prompting the user to upgrade their plan when an entitlement is exceeded.
 
 ### 2.3 Acceptance Criteria
+
 1. **Quota Enforcement**: Creating the 51st invoice on a 50-invoice tier throws `EntitlementError("INVOICE_QUOTA_EXCEEDED")`.
 2. **Feature Gating**: Accessing advanced multi-godown transfers on a Starter tier throws `EntitlementError("FEATURE_NOT_PERMITTED")`.
 3. **Atomic & Clean**: Failed entitlement checks reject before kernel transaction posting; no partial database state or orphaned records.
@@ -89,12 +98,14 @@ Implement service-level guards that enforce plan limits and feature access based
 5. **No Regressions**: QA test suite continues to pass when companies are seeded with default unlimited test plans.
 
 ### 2.4 Dependencies on QA-Owned Code
+
 - `packages/services/src/transactions/flows.ts`: Core posting logic.
 - `packages/services/src/stock/postings.ts` & `masters.ts`: Stock inventory master modifications.
 - `packages/db/src/schema/billing.ts`: `subscription`, `billing_plan`, `usage_record` tables.
 - `packages/kernel`: Voucher numbering and posting atomicity.
 
 ### 2.5 What to Build First
+
 1. **Step 1**: Write `packages/services/src/billing/entitlements.ts` and test in isolation with mock subscription records.
 2. **Step 2**: Wrap `postFlow` in `packages/services/src/transactions/flows.ts` and verify that `EntitlementError` prevents journal writes.
 3. **Step 3**: Implement client interceptor in `apps/app` to display `UpgradeModal` on `EntitlementError`.

@@ -35,7 +35,8 @@ function displayToIso(text: string): string | null {
   const day = Number(dd);
   const month = Number(mm);
   const year = Number(yyyy);
-  if (month < 1 || month > 12 || day < 1 || day > 31 || year < 1900) return null;
+  if (month < 1 || month > 12 || day < 1 || day > 31 || year < 1900)
+    return null;
   return `${yyyy}-${mm}-${dd}`;
 }
 

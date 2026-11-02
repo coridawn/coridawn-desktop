@@ -64,7 +64,7 @@ test("Stranger Test journey: new company -> customer -> item -> sale -> payment 
     });
 
     await page.goto(`${appBaseUrl()}/items`);
-    await page.getByRole("button", { name: "New item" }).click();
+    await page.getByRole("button", { name: "New item" }).first().click();
     const itemDialog = page.getByRole("dialog", { name: "New item" });
     await itemDialog.getByLabel("Item name").fill(itemName);
     await itemDialog.getByLabel("Group").click();

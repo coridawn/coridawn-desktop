@@ -9,6 +9,7 @@ All pattern components are exported from `@indisoftpro/ui/patterns` and verified
 ## 1. Layers & Structural Containers (`U1`)
 
 ### `Section`
+
 - **File**: `packages/ui/src/components/patterns/section.tsx`
 - **Layer**: L1 surface container
 - **Purpose**: Groups related page sections with standard spacing, title, and optional description. Never nests inside another bordered container.
@@ -20,6 +21,7 @@ All pattern components are exported from `@indisoftpro/ui/patterns` and verified
   - `className?: string`
 
 ### `PageHeader`
+
 - **File**: `packages/ui/src/components/patterns/page-header.tsx`
 - **Layer**: L1 surface
 - **Purpose**: Standardised top-of-page header containing title, breadcrumbs or parent link, primary action (`[data-primary-cta]`), secondary actions, and AI sparkle button.
@@ -32,6 +34,7 @@ All pattern components are exported from `@indisoftpro/ui/patterns` and verified
   - `onOpenAi?: () => void`
 
 ### `EntryLayout`
+
 - **File**: `packages/ui/src/components/patterns/entry-layout.tsx`
 - **Layer**: L1 split form container
 - **Purpose**: Two-column or structured layout for voucher and entity entries, positioning lines, tax calculations, and payment summaries.
@@ -45,6 +48,7 @@ All pattern components are exported from `@indisoftpro/ui/patterns` and verified
 ## 2. Data Display & Grids (`U13`)
 
 ### `DataTable<T>`
+
 - **File**: `packages/ui/src/components/patterns/data-table.tsx`
 - **Layer**: L1 bordered container with L2 tint header
 - **Purpose**: Dense data table conforming to `U13` (sticky L2 header, 40px row height, right-aligned tabular numerals, hover action menu, checkbox selection, detail sheet click).
@@ -57,6 +61,7 @@ All pattern components are exported from `@indisoftpro/ui/patterns` and verified
   - `emptyState?: React.ReactNode`
 
 ### `DataToolbar`
+
 - **File**: `packages/ui/src/components/patterns/data-toolbar.tsx`
 - **Layer**: L1 control strip
 - **Purpose**: Standard search input with icon, filter chips, sort dropdown, column toggle, density selector, and export trigger.
@@ -68,6 +73,7 @@ All pattern components are exported from `@indisoftpro/ui/patterns` and verified
   - `onExport?: () => void`
 
 ### `SavedViewTabs`
+
 - **File**: `packages/ui/src/components/patterns/saved-view-tabs.tsx`
 - **Layer**: L1 underline navigation
 - **Purpose**: Clean underline tab bar for views (e.g., "All", "Overdue", "Drafts") without grey pill backgrounds.
@@ -77,6 +83,7 @@ All pattern components are exported from `@indisoftpro/ui/patterns` and verified
   - `onTabChange: (id: string) => void`
 
 ### `StatStrip`
+
 - **File**: `packages/ui/src/components/patterns/stat-strip.tsx`
 - **Layer**: L1 bordered card strip
 - **Purpose**: Displays 3–4 high-level KPI cards with semibold values, trend badges, and contextual hover Explain buttons.
@@ -88,6 +95,7 @@ All pattern components are exported from `@indisoftpro/ui/patterns` and verified
 ## 3. Form & Input Patterns (`U8`, `U14`)
 
 ### `DateField`
+
 - **File**: `packages/ui/src/components/patterns/date-field.tsx`
 - **Purpose**: Statutory DD/MM/YYYY Indian date input replacing all native `<input type="date">`. Supports keyboard typing and flipping popover calendar.
 - **Props**:
@@ -98,6 +106,7 @@ All pattern components are exported from `@indisoftpro/ui/patterns` and verified
   - `disabled?: boolean`
 
 ### `GstinField`
+
 - **File**: `packages/ui/src/components/patterns/gstin-field.tsx`
 - **Purpose**: Formatted 15-character GSTIN input with checksum validation and automated state code parsing.
 - **Props**:
@@ -106,14 +115,17 @@ All pattern components are exported from `@indisoftpro/ui/patterns` and verified
   - `onValidGstin?: (details: { stateCode: string; pan: string }) => void`
 
 ### `PhoneInput`
+
 - **File**: `packages/ui/src/components/patterns/phone-input.tsx`
 - **Purpose**: 10-digit Indian mobile number input with mandatory `+91` prefix.
 
 ### `PartyPicker` & `ItemPicker`
+
 - **File**: `packages/ui/src/components/patterns/pickers.tsx`
 - **Purpose**: Searchable Combobox for selecting customers, suppliers, and inventory items with balance and stock indicators.
 
 ### `FileDrop`
+
 - **File**: `packages/ui/src/components/patterns/file-drop.tsx`
 - **Purpose**: Drag-and-drop file upload zone for imports, receipts, and bank statements with CSV/Excel/PDF validation.
 
@@ -122,16 +134,19 @@ All pattern components are exported from `@indisoftpro/ui/patterns` and verified
 ## 4. Drawers, Panels & Dialogs (`U11`)
 
 ### `DetailSheet`
+
 - **File**: `packages/ui/src/components/patterns/detail-sheet.tsx`
 - **Layer**: Slide-over drawer
 - **Purpose**: Row click preview drawer showing entity or voucher details, timeline, and quick actions without navigating away.
 
 ### `RightPanel`
+
 - **File**: `packages/ui/src/components/patterns/right-panel.tsx`
 - **Layer**: L1 collapsible overlay (35% width)
 - **Purpose**: The single AI assistant panel (`U11`) closed by default, supporting Hinglish queries and contextual suggestions.
 
 ### `QuickAddMenu`
+
 - **File**: `packages/ui/src/components/patterns/quick-add-menu.tsx`
 - **Purpose**: Header quick-create dropdown (`+ Create`) for Sales, Purchase, Money In, Money Out, Party, and Item.
 
@@ -140,21 +155,26 @@ All pattern components are exported from `@indisoftpro/ui/patterns` and verified
 ## 5. Visual Indicators & States (`U3`, `U9`)
 
 ### `StatusChip`
+
 - **File**: `packages/ui/src/components/patterns/status-chip.tsx`
 - **Purpose**: Semantic status badge with mandatory icon and label (Success, Warning, Danger, Info, Neutral).
 
 ### `EmptyState`, `ErrorState`, `ForbiddenState`
+
 - **File**: `packages/ui/src/components/patterns/states.tsx`
 - **Purpose**: Standard states with soft circle icon, concise copy, and single primary action. Zero warning triangles for empty states.
 
 ### `SkeletonBlocks`
+
 - **File**: `packages/ui/src/components/patterns/skeleton-blocks.tsx`
 - **Purpose**: Layout-matched skeleton loading states for tables, forms, and detail views.
 
 ### `TooltipHelp`
+
 - **File**: `packages/ui/src/components/patterns/tooltip-help.tsx`
 - **Purpose**: Subtle help icon with accessible tooltip explaining statutory definitions or disabled button states.
 
 ### `ChartPanel`
+
 - **File**: `packages/ui/src/components/patterns/chart-panel.tsx`
 - **Purpose**: Clean L1 chart container for business overview, cash flow, and tax liability graphs.

@@ -118,7 +118,7 @@ test("item master screen creates units, godowns, and groups", async ({
       fullPage: true,
     });
     await masters.getByText("Close", { exact: true }).click();
-    await page.getByRole("button", { name: "New item" }).click();
+    await page.getByRole("button", { name: "New item" }).first().click();
     await expect(
       page
         .getByRole("dialog", { name: "New item" })
@@ -368,7 +368,7 @@ test("item opening stock, count, transfer, and godown valuation", async ({
     await masters.createGodown(scope, { name: secondGodown });
 
     await page.goto(`${appBaseUrl()}/items`);
-    await page.getByRole("button", { name: "New item" }).click();
+    await page.getByRole("button", { name: "New item" }).first().click();
     const itemDialog = page.getByRole("dialog", { name: "New item" });
     await itemDialog.getByLabel("Item name").fill(itemName);
     await itemDialog.getByLabel("Group").click();
@@ -427,7 +427,7 @@ test("item opening stock, count, transfer, and godown valuation", async ({
 
     await page.goto(`${appBaseUrl()}/stock?split=1`);
     await expect(
-      page.getByText("Stock value and your books match", { exact: true }),
+      page.getByText(/Stock (value and your books match|matches books)/),
     ).toBeVisible();
     await expect(page.getByRole("cell", { name: firstGodown })).toBeVisible();
 
@@ -505,7 +505,7 @@ test("item opening stock, count, transfer, and godown valuation", async ({
     );
 
     await expect(
-      page.getByText("Stock value and your books match", { exact: true }),
+      page.getByText(/Stock (value and your books match|matches books)/),
     ).toBeVisible();
 
     const configRows = await withTenantTx(
@@ -583,7 +583,8 @@ test("item opening stock, count, transfer, and godown valuation", async ({
     });
 
     await page.goto(`${appBaseUrl()}/items`);
-    await page.getByRole("button", { name: `Delete ${itemName}` }).click();
+    await page.getByRole("button", { name: `Actions for ${itemName}` }).click();
+    await page.getByRole("menuitem", { name: "Delete" }).click();
     const deleteDialog = page.getByRole("dialog", {
       name: `Delete ${itemName}`,
     });

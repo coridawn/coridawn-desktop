@@ -19,7 +19,9 @@ export default async function StockPage({
   const header = (
     <SceneHeader
       description="What you hold in each godown, what it is worth, and whether stock accounts agree."
-      icon={<WarehouseIcon aria-hidden="true" className="size-5 text-chart-1" />}
+      icon={
+        <WarehouseIcon aria-hidden="true" className="size-5 text-chart-1" />
+      }
       title="Stock"
     />
   );

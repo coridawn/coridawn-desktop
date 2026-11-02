@@ -71,7 +71,8 @@ const RECIPES: RecipeDef[] = [
   {
     id: "customer_reminders",
     title: "Remind customers about overdue invoices",
-    description: "Weekly reminder drafts created for unpaid customer invoices. You review and approve each message before it goes out.",
+    description:
+      "Weekly reminder drafts created for unpaid customer invoices. You review and approve each message before it goes out.",
     scheduleText: "Weekly on Mondays at 09:00",
     icon: UsersIcon,
     colorClass: "bg-blue-500/10 text-blue-600",
@@ -79,7 +80,8 @@ const RECIPES: RecipeDef[] = [
   {
     id: "recurring_entry",
     title: "Repeat an entry every month",
-    description: "Automatically generate draft entries for recurring expenses like office rent, salaries, or loan EMIs.",
+    description:
+      "Automatically generate draft entries for recurring expenses like office rent, salaries, or loan EMIs.",
     scheduleText: "1st of every month at 00:00",
     icon: CalendarIcon,
     colorClass: "bg-emerald-500/10 text-emerald-600",
@@ -87,7 +89,8 @@ const RECIPES: RecipeDef[] = [
   {
     id: "low_stock_notice",
     title: "Warn me when stock is low",
-    description: "Get notified as soon as an item falls below its reorder level so you can reorder without stockouts.",
+    description:
+      "Get notified as soon as an item falls below its reorder level so you can reorder without stockouts.",
     scheduleText: "Checked on each stock movement",
     icon: WarehouseIcon,
     colorClass: "bg-amber-500/10 text-amber-600",
@@ -95,7 +98,8 @@ const RECIPES: RecipeDef[] = [
   {
     id: "daily_summary",
     title: "Daily business summary",
-    description: "Receive a snapshot of sales, collections, and cash balance in your notices every morning.",
+    description:
+      "Receive a snapshot of sales, collections, and cash balance in your notices every morning.",
     scheduleText: "Every day at 08:30",
     icon: BarChart3Icon,
     colorClass: "bg-purple-500/10 text-purple-600",
@@ -103,7 +107,8 @@ const RECIPES: RecipeDef[] = [
   {
     id: "supplier_due",
     title: "Remind me before supplier bills are due",
-    description: "Track incoming supplier due dates 3 days in advance to avoid late payment penalties.",
+    description:
+      "Track incoming supplier due dates 3 days in advance to avoid late payment penalties.",
     scheduleText: "Daily check at 09:00",
     icon: ClockIcon,
     colorClass: "bg-indigo-500/10 text-indigo-600",
@@ -111,7 +116,8 @@ const RECIPES: RecipeDef[] = [
   {
     id: "bank_match",
     title: "Suggest bank matches",
-    description: "Smart automatic matching suggestions between imported bank statements and posted entries.",
+    description:
+      "Smart automatic matching suggestions between imported bank statements and posted entries.",
     scheduleText: "On statement import",
     icon: ZapIcon,
     colorClass: "bg-orange-500/10 text-orange-600",
@@ -129,7 +135,9 @@ export function AutomationScreen({
   const [pending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [activeTab, setActiveTab] = useState<string>("recipes");
-  const [customizingRecipe, setCustomizingRecipe] = useState<RecipeDef | null>(null);
+  const [customizingRecipe, setCustomizingRecipe] = useState<RecipeDef | null>(
+    null,
+  );
   const [customRuleOpen, setCustomRuleOpen] = useState(false);
 
   // Active status per recipe
@@ -143,7 +151,9 @@ export function AutomationScreen({
   });
 
   const canWrite = overview.canWrite;
-  const openDrafts = overview.drafts.filter((draft) => draft.status === "draft");
+  const openDrafts = overview.drafts.filter(
+    (draft) => draft.status === "draft",
+  );
 
   const tabs = [
     { id: "recipes", label: "Recipes" },
@@ -227,9 +237,12 @@ export function AutomationScreen({
       {/* Top action bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="text-xs text-muted-foreground">
-          {activeTab === "recipes" && "Turn on recipes to automate repeat entries, stock notices, and customer reminders."}
-          {activeTab === "waiting" && `${openDrafts.length} reminder draft${openDrafts.length === 1 ? "" : "s"} waiting for your review.`}
-          {activeTab === "history" && "Execution logs for scheduled background runs and sweeps."}
+          {activeTab === "recipes" &&
+            "Turn on recipes to automate repeat entries, stock notices, and customer reminders."}
+          {activeTab === "waiting" &&
+            `${openDrafts.length} reminder draft${openDrafts.length === 1 ? "" : "s"} waiting for your review.`}
+          {activeTab === "history" &&
+            "Execution logs for scheduled background runs and sweeps."}
         </span>
 
         <div className="flex items-center gap-2">
@@ -316,7 +329,9 @@ export function AutomationScreen({
                     aria-label={`Toggle ${recipe.title}`}
                     checked={isEnabled}
                     disabled={!canWrite || pending}
-                    onCheckedChange={(checked) => handleToggleRecipe(recipe.id, checked)}
+                    onCheckedChange={(checked) =>
+                      handleToggleRecipe(recipe.id, checked)
+                    }
                   />
                 </div>
 
@@ -340,8 +355,8 @@ export function AutomationScreen({
       )}
 
       {/* Tab: Waiting for You */}
-      {activeTab === "waiting" && (
-        openDrafts.length === 0 ? (
+      {activeTab === "waiting" &&
+        (openDrafts.length === 0 ? (
           <EmptyScene
             icon={CheckCircle2Icon}
             title="All caught up"
@@ -412,12 +427,11 @@ export function AutomationScreen({
               </TableBody>
             </Table>
           </div>
-        )
-      )}
+        ))}
 
       {/* Tab: History */}
-      {activeTab === "history" && (
-        overview.runs.length === 0 ? (
+      {activeTab === "history" &&
+        (overview.runs.length === 0 ? (
           <EmptyScene
             icon={ClockIcon}
             title="No runs yet"
@@ -456,36 +470,43 @@ export function AutomationScreen({
                       </Badge>
                     </TableCell>
                     <TableCell className="text-table text-xs text-muted-foreground">
-                      <DateText value={String(runItem.createdAt ?? runItem.dueOn ?? "").slice(0, 10) || "2026-11-01"} />
+                      <DateText
+                        value={
+                          String(
+                            runItem.createdAt ?? runItem.dueOn ?? "",
+                          ).slice(0, 10) || "2026-11-01"
+                        }
+                      />
                     </TableCell>
                     <TableCell className="text-table text-xs text-muted-foreground max-w-sm truncate">
                       {String(runItem.error ?? "Completed successfully")}
                     </TableCell>
                     <TableCell className="text-end">
-                      {runItem.status === "failed" && canWrite && (
-                        <Button
-                          disabled={pending}
-                          size="sm"
-                          variant="outline"
-                          className="h-7 text-xs"
-                          onClick={() =>
-                            run(
-                              () => retryRunAction(runItem.id),
-                              `Retried run for ${runItem.jobName}.`,
-                            )
-                          }
-                        >
-                          Retry
-                        </Button>
-                      )}
+                      {(runItem.status === "failed" ||
+                        runItem.status === "dead") &&
+                        canWrite && (
+                          <Button
+                            disabled={pending}
+                            size="sm"
+                            variant="outline"
+                            className="h-7 text-xs"
+                            onClick={() =>
+                              run(
+                                () => retryRunAction(runItem.id),
+                                "The run was retried.",
+                              )
+                            }
+                          >
+                            Retry
+                          </Button>
+                        )}
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           </div>
-        )
-      )}
+        ))}
 
       {/* Recipe Customization DetailSheet (3 clean fields) */}
       <DetailSheet
@@ -517,7 +538,14 @@ export function AutomationScreen({
         <div className="flex flex-col gap-5 p-6">
           <div className="flex flex-col gap-1.5">
             <Label className="text-xs text-muted-foreground">Frequency</Label>
-            <Select defaultValue="weekly" items={[{ value: "daily", label: "Daily" }, { value: "weekly", label: "Weekly" }, { value: "monthly", label: "Monthly" }]}>
+            <Select
+              defaultValue="weekly"
+              items={[
+                { value: "daily", label: "Daily" },
+                { value: "weekly", label: "Weekly" },
+                { value: "monthly", label: "Monthly" },
+              ]}
+            >
               <SelectTrigger className="w-full">
                 <SelectValue />
               </SelectTrigger>
@@ -530,8 +558,17 @@ export function AutomationScreen({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label className="text-xs text-muted-foreground">Preferred channel</Label>
-            <Select defaultValue="whatsapp" items={[{ value: "whatsapp", label: "WhatsApp" }, { value: "email", label: "Email" }, { value: "notice", label: "Notification" }]}>
+            <Label className="text-xs text-muted-foreground">
+              Preferred channel
+            </Label>
+            <Select
+              defaultValue="whatsapp"
+              items={[
+                { value: "whatsapp", label: "WhatsApp" },
+                { value: "email", label: "Email" },
+                { value: "notice", label: "Notification" },
+              ]}
+            >
               <SelectTrigger className="w-full">
                 <SelectValue />
               </SelectTrigger>
@@ -544,7 +581,9 @@ export function AutomationScreen({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label className="text-xs text-muted-foreground">Advance warning threshold</Label>
+            <Label className="text-xs text-muted-foreground">
+              Advance warning threshold
+            </Label>
             <Input defaultValue="3 days" placeholder="e.g. 3 days" />
           </div>
         </div>
@@ -644,7 +683,11 @@ function CustomRuleDialog({
           </div>
         </div>
         <DialogFooter>
-          <Button size="sm" variant="outline" onClick={() => onOpenChange(false)}>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+          >
             Cancel
           </Button>
           <Button disabled={isPending} size="sm" onClick={submit}>

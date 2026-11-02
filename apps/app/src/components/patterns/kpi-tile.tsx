@@ -30,7 +30,10 @@ export function KpiTile({
           size="icon-xs"
           variant="ghost"
         >
-          <SparklesIcon aria-hidden="true" className="text-accent-purple size-3.5" />
+          <SparklesIcon
+            aria-hidden="true"
+            className="text-accent-purple size-3.5"
+          />
         </Button>
       </div>
       <Money className="text-kpi font-semibold" compact value={kpi.value} />
@@ -44,7 +47,10 @@ export function KpiTile({
           <span>vs previous period</span>
         </span>
       )}
-      <Link className="text-primary text-xs hover:underline mt-1 font-medium" href={kpi.href}>
+      <Link
+        className="text-primary text-xs hover:underline mt-1 font-medium"
+        href={kpi.href}
+      >
         Open report
       </Link>
     </div>

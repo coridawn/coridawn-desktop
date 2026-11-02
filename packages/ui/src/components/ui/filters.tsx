@@ -51,12 +51,7 @@ const OPERATOR_LABELS: Record<FilterOperator, string> = {
   lt: "less than",
 };
 
-export function Filters({
-  fields,
-  value,
-  onChange,
-  className,
-}: FiltersProps) {
+export function Filters({ fields, value, onChange, className }: FiltersProps) {
   const [selectedFieldId, setSelectedFieldId] = React.useState<string | null>(
     null,
   );
@@ -179,7 +174,9 @@ export function Filters({
                         variant="ghost"
                         size="sm"
                         className="justify-between font-normal"
-                        onClick={() => handleAddFilter(selectedField, opt.value)}
+                        onClick={() =>
+                          handleAddFilter(selectedField, opt.value)
+                        }
                       >
                         <span>{opt.label}</span>
                         {isSelected ? <CheckIcon className="size-3.5" /> : null}

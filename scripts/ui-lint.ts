@@ -27,7 +27,9 @@ import {
 } from "./ui-harness";
 
 const appRequire = createRequire(resolve(ROOT, "apps/app/package.json"));
-const { chromium } = appRequire("@playwright/test") as typeof import("@playwright/test");
+const { chromium } = appRequire(
+  "@playwright/test",
+) as typeof import("@playwright/test");
 
 interface Finding {
   rule: string;
@@ -82,12 +84,20 @@ function loadCopyRules(): {
 } {
   const copyMdPath = resolve(ROOT, "docs/ui/COPY.md");
   if (!existsSync(copyMdPath)) {
-    return { bannedWords: [], bannedCaseSensitiveTokens: [], bannedPatterns: [] };
+    return {
+      bannedWords: [],
+      bannedCaseSensitiveTokens: [],
+      bannedPatterns: [],
+    };
   }
   const raw = readFileSync(copyMdPath, "utf8");
   const match = /```json\s*([\s\S]*?)```/.exec(raw);
   if (!match?.[1]) {
-    return { bannedWords: [], bannedCaseSensitiveTokens: [], bannedPatterns: [] };
+    return {
+      bannedWords: [],
+      bannedCaseSensitiveTokens: [],
+      bannedPatterns: [],
+    };
   }
   return JSON.parse(match[1]);
 }
@@ -110,7 +120,10 @@ function walkSourceFiles(dir: string, out: string[] = []): string[] {
     const info = statSync(full);
     if (info.isDirectory()) {
       walkSourceFiles(full, out);
-    } else if (/\.(tsx|ts)$/.test(entry) && !/\.(test|spec|d)\.(tsx|ts)$/.test(entry)) {
+    } else if (
+      /\.(tsx|ts)$/.test(entry) &&
+      !/\.(test|spec|d)\.(tsx|ts)$/.test(entry)
+    ) {
       out.push(full);
     }
   }
@@ -158,11 +171,16 @@ function runStaticChecks(): Finding[] {
       });
     }
 
-    if (/\b(?:--color-posthog|--posthog|eb9d2a|f54e00|f3f4f0|dbded4|button-edge|button-border)\b/i.test(text)) {
+    if (
+      /\b(?:--color-posthog|--posthog|eb9d2a|f54e00|f3f4f0|dbded4|button-edge|button-border)\b/i.test(
+        text,
+      )
+    ) {
       findings.push({
         rule: "M1.no-legacy-tokens",
         target: rel,
-        detail: "Contains deprecated PostHog token name, hex (#eb9d2a, #f54e00, #f3f4f0, #dbded4), or chunky button tokens",
+        detail:
+          "Contains deprecated PostHog token name, hex (#eb9d2a, #f54e00, #f3f4f0, #dbded4), or chunky button tokens",
       });
     }
 
@@ -170,7 +188,8 @@ function runStaticChecks(): Finding[] {
       findings.push({
         rule: "M1.no-chunky-button-border",
         target: rel,
-        detail: "Uses border-b-3 chunky button border (forbidden by Shopify admin design)",
+        detail:
+          "Uses border-b-3 chunky button border (forbidden by Shopify admin design)",
       });
     }
 
@@ -221,7 +240,8 @@ function runStaticChecks(): Finding[] {
       findings.push({
         rule: "M1.no-raw-elements",
         target: rel,
-        detail: "Uses raw HTML <button|input|select|textarea|table|dialog> element",
+        detail:
+          "Uses raw HTML <button|input|select|textarea|table|dialog> element",
       });
     }
 
@@ -233,14 +253,12 @@ function runStaticChecks(): Finding[] {
       });
     }
 
-    if (
-      rel.endsWith(".tsx") &&
-      /\bbg-(?:gray|zinc|slate)-\d+\b/.test(text)
-    ) {
+    if (rel.endsWith(".tsx") && /\bbg-(?:gray|zinc|slate)-\d+\b/.test(text)) {
       findings.push({
         rule: "M1.no-tailwind-greys",
         target: rel,
-        detail: "Uses non-token Tailwind grey background (bg-gray/zinc/slate-*)",
+        detail:
+          "Uses non-token Tailwind grey background (bg-gray/zinc/slate-*)",
       });
     }
   }
@@ -250,7 +268,11 @@ function runStaticChecks(): Finding[] {
     const lines = readFileSync(iconsMdPath, "utf8").split(/\r?\n/);
     const seenIcons = new Map<string, string>();
     for (const line of lines) {
-      if (!line.startsWith("|") || line.includes("---") || line.includes("Concept")) {
+      if (
+        !line.startsWith("|") ||
+        line.includes("---") ||
+        line.includes("Concept")
+      ) {
         continue;
       }
       const cells = line
@@ -277,7 +299,9 @@ function runStaticChecks(): Finding[] {
   return findings;
 }
 
-async function runDomChecks(routes: { slug: string; path: string }[]): Promise<Finding[]> {
+async function runDomChecks(
+  routes: { slug: string; path: string }[],
+): Promise<Finding[]> {
   const findings: Finding[] = [];
   const copyRules = loadCopyRules();
   const viewports = [
@@ -298,10 +322,15 @@ async function runDomChecks(routes: { slug: string; path: string }[]): Promise<F
         for (const route of routes) {
           const target = `${route.path} (${vp.label})`;
           const consoleErrors: string[] = [];
-          const onConsole = (msg: { type: () => string; text: () => string }) => {
+          const onConsole = (msg: {
+            type: () => string;
+            text: () => string;
+          }) => {
             if (msg.type() === "error") {
               const txt = msg.text();
-              if (!txt.includes("Cookie cache payload failed schema validation")) {
+              if (
+                !txt.includes("Cookie cache payload failed schema validation")
+              ) {
                 consoleErrors.push(txt);
               }
             }
@@ -325,7 +354,8 @@ async function runDomChecks(routes: { slug: string; path: string }[]): Promise<F
                 for (const el of allInMain) {
                   if (el.closest("[data-code]")) continue;
                   const style = window.getComputedStyle(el);
-                  if (style.display === "none" || style.visibility === "hidden") continue;
+                  if (style.display === "none" || style.visibility === "hidden")
+                    continue;
                   const ff = style.fontFamily.toLowerCase();
                   if (
                     ff.includes("monospace") ||
@@ -357,7 +387,9 @@ async function runDomChecks(routes: { slug: string; path: string }[]): Promise<F
 
                 // 3. No nested [data-slot=panel] or [data-container]
                 const containers = Array.from(
-                  main.querySelectorAll('[data-slot="panel"], [data-container]'),
+                  main.querySelectorAll(
+                    '[data-slot="panel"], [data-container]',
+                  ),
                 );
                 for (const c of containers) {
                   const parent = c.parentElement?.closest(
@@ -366,7 +398,8 @@ async function runDomChecks(routes: { slug: string; path: string }[]): Promise<F
                   if (parent) {
                     issues.push({
                       rule: "M2.no-nested-containers",
-                      detail: "Nested [data-slot=panel] or [data-container] found",
+                      detail:
+                        "Nested [data-slot=panel] or [data-container] found",
                     });
                     break;
                   }
@@ -403,7 +436,8 @@ async function runDomChecks(routes: { slug: string; path: string }[]): Promise<F
                 );
                 for (const ctrl of controls) {
                   const s = window.getComputedStyle(ctrl);
-                  if (s.display === "none" || s.visibility === "hidden") continue;
+                  if (s.display === "none" || s.visibility === "hidden")
+                    continue;
                   const name =
                     (ctrl as HTMLElement).innerText?.trim() ||
                     ctrl.getAttribute("aria-label")?.trim() ||
@@ -419,10 +453,16 @@ async function runDomChecks(routes: { slug: string; path: string }[]): Promise<F
                 }
 
                 // 7. [data-date] format dd/mm/yyyy
-                const dateEls = Array.from(main.querySelectorAll("[data-date]"));
+                const dateEls = Array.from(
+                  main.querySelectorAll("[data-date]"),
+                );
                 for (const dEl of dateEls) {
                   const txt = (dEl as HTMLElement).innerText?.trim() ?? "";
-                  if (txt && txt !== "—" && !/^\d{2}\/\d{2}\/\d{4}$/.test(txt)) {
+                  if (
+                    txt &&
+                    txt !== "—" &&
+                    !/^\d{2}\/\d{2}\/\d{4}$/.test(txt)
+                  ) {
                     issues.push({
                       rule: "M2.date-format",
                       detail: `[data-date] value "${txt}" does not match dd/mm/yyyy`,
@@ -442,7 +482,9 @@ async function runDomChecks(routes: { slug: string; path: string }[]): Promise<F
                   });
                 }
                 const grids = Array.from(
-                  main.querySelectorAll("[data-grid]:not([data-allow-hscroll])"),
+                  main.querySelectorAll(
+                    "[data-grid]:not([data-allow-hscroll])",
+                  ),
                 );
                 for (const g of grids) {
                   if (g.scrollWidth > g.clientWidth + 2) {
@@ -476,7 +518,10 @@ async function runDomChecks(routes: { slug: string; path: string }[]): Promise<F
                   const visibleText = (main as HTMLElement).innerText ?? "";
                   const lower = visibleText.toLowerCase();
                   for (const word of copy.bannedWords) {
-                    const re = new RegExp(`\\b${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+                    const re = new RegExp(
+                      `\\b${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`,
+                      "i",
+                    );
                     if (re.test(lower)) {
                       issues.push({
                         rule: "M2.copy-banned-words",
@@ -486,7 +531,9 @@ async function runDomChecks(routes: { slug: string; path: string }[]): Promise<F
                     }
                   }
                   for (const tok of copy.bannedCaseSensitiveTokens) {
-                    const re = new RegExp(`\\b${tok.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`);
+                    const re = new RegExp(
+                      `\\b${tok.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`,
+                    );
                     if (re.test(visibleText)) {
                       issues.push({
                         rule: "M2.copy-banned-words",
@@ -540,7 +587,8 @@ async function runDomChecks(routes: { slug: string; path: string }[]): Promise<F
                 ) {
                   issues.push({
                     rule: "M2.ai-panel-closed",
-                    detail: "AI panel is open or static Preview panel is rendered on first load",
+                    detail:
+                      "AI panel is open or static Preview panel is rendered on first load",
                   });
                 }
 
@@ -593,7 +641,8 @@ const selectedRoutes = routesArg
       })
   : sliceId && SLICE_DEFAULT_ROUTES[sliceId]
     ? SLICE_DEFAULT_ROUTES[sliceId]!.map((p) => ({
-        slug: p === "/" ? "home" : p.replace(/^\/+/, "").replace(/[/?=&]+/g, "-"),
+        slug:
+          p === "/" ? "home" : p.replace(/^\/+/, "").replace(/[/?=&]+/g, "-"),
         path: p,
       }))
     : [...DEFAULT_UI_ROUTES];
@@ -620,7 +669,9 @@ summaryLines.push("|---|---:|---|");
 for (const [rule, list] of [...byRule.entries()].sort((a, b) =>
   a[0].localeCompare(b[0]),
 )) {
-  const targets = [...new Set(list.map((x) => `${x.target} (${x.detail})`))].slice(0, 5);
+  const targets = [
+    ...new Set(list.map((x) => `${x.target} (${x.detail})`)),
+  ].slice(0, 5);
   summaryLines.push(
     `| \`${rule}\` | ${list.length} | ${targets.join("; ").replace(/\|/g, "\\|")} |`,
   );
@@ -645,7 +696,11 @@ if (sliceId) {
   writeFileSync(resolve(evDir, "ui-lint.txt"), reportText, "utf8");
 }
 
-if (!writeBaseline && allFindings.length > 0 && !process.argv.includes("--allow-failures")) {
+if (
+  !writeBaseline &&
+  allFindings.length > 0 &&
+  !process.argv.includes("--allow-failures")
+) {
   // When --slice is given, only fail if there are DOM findings on the slice routes or static findings in slice-touched files
   if (sliceId) {
     if (domFindings.length > 0) {

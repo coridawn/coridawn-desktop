@@ -18,7 +18,10 @@ import {
   TableRow,
 } from "@indisoftpro/ui/components/ui/table";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { StatStrip, type StatItem } from "@indisoftpro/ui/components/patterns/stat-strip";
+import {
+  StatStrip,
+  type StatItem,
+} from "@indisoftpro/ui/components/patterns/stat-strip";
 import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { SceneHeader } from "@/components/shell/scene-header";
@@ -82,11 +85,7 @@ export default async function ItemPage({
     const mastersRes = await getMastersAction();
     if (mastersRes.ok) {
       return (
-        <ItemFormClient
-          bundle={mastersRes.data}
-          item={item}
-          isNew={false}
-        />
+        <ItemFormClient bundle={mastersRes.data} item={item} isNew={false} />
       );
     }
   }
@@ -99,7 +98,9 @@ export default async function ItemPage({
     .reduce((sum, level) => sum.plus(level.value), new Decimal(0))
     .toFixed(2);
   const average =
-    quantity === "0.0000" ? "0.00" : new Decimal(value).div(quantity).toFixed(2);
+    quantity === "0.0000"
+      ? "0.00"
+      : new Decimal(value).div(quantity).toFixed(2);
 
   const stats: StatItem[] = [
     {
@@ -142,11 +143,7 @@ export default async function ItemPage({
             >
               Edit product
             </Button>
-            <Button
-              render={<Link href="/items" />}
-              size="sm"
-              variant="outline"
-            >
+            <Button render={<Link href="/items" />} size="sm" variant="outline">
               All items
             </Button>
             <Button
@@ -159,7 +156,9 @@ export default async function ItemPage({
           </div>
         }
         description={item.description ?? item.stockGroupName ?? undefined}
-        icon={<PackageIcon aria-hidden="true" className="size-5 text-chart-1" />}
+        icon={
+          <PackageIcon aria-hidden="true" className="size-5 text-chart-1" />
+        }
         title={item.name}
       />
 
@@ -168,7 +167,9 @@ export default async function ItemPage({
       <section className="flex flex-col gap-2">
         <div className="rounded-md border border-border bg-card overflow-hidden">
           <div className="p-4 border-b border-border">
-            <h2 className="text-section font-semibold text-foreground">Stock by godown</h2>
+            <h2 className="text-section font-semibold text-foreground">
+              Stock by godown
+            </h2>
           </div>
           <Table>
             <TableHeader>
@@ -209,7 +210,9 @@ export default async function ItemPage({
       <section className="flex flex-col gap-2">
         <div className="rounded-md border border-border bg-card overflow-hidden">
           <div className="p-4 border-b border-border">
-            <h2 className="text-section font-semibold text-foreground">Movement history</h2>
+            <h2 className="text-section font-semibold text-foreground">
+              Movement history
+            </h2>
           </div>
           <Table>
             <TableHeader>
@@ -237,7 +240,10 @@ export default async function ItemPage({
                         href={`/vouchers/${row.voucherId}`}
                       >
                         {KIND_LABEL[row.kind] ?? row.kind}
-                        <ArrowRightIcon aria-hidden="true" className="size-3.5" />
+                        <ArrowRightIcon
+                          aria-hidden="true"
+                          className="size-3.5"
+                        />
                       </Link>
                     ) : (
                       (KIND_LABEL[row.kind] ?? row.kind)
@@ -274,8 +280,8 @@ export default async function ItemPage({
               {movements.length === 0 && (
                 <TableRow>
                   <TableCell className="text-muted-foreground" colSpan={8}>
-                    No movements yet. Stock appears here once an entry, a count or
-                    a transfer touches this item.
+                    No movements yet. Stock appears here once an entry, a count
+                    or a transfer touches this item.
                   </TableCell>
                 </TableRow>
               )}

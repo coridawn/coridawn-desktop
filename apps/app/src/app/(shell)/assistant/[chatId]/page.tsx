@@ -47,7 +47,11 @@ export default async function ChatPage({
       />
       <AssistantScreen
         canWrite={resolution.tenant.role !== "viewer"}
-        chat={{ id: chat.chat.id, title: chat.chat.title, scope: chat.chat.scope }}
+        chat={{
+          id: chat.chat.id,
+          title: chat.chat.title,
+          scope: chat.chat.scope,
+        }}
         history={history.map((item) => ({
           id: item.id,
           title: item.title,

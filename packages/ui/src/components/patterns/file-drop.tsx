@@ -2,7 +2,11 @@
 
 import * as React from "react";
 import { cn } from "@indisoftpro/ui/lib/utils";
-import { UploadIcon, PaperclipIcon, XIcon } from "@indisoftpro/ui/components/ui/icons";
+import {
+  UploadIcon,
+  PaperclipIcon,
+  XIcon,
+} from "@indisoftpro/ui/components/ui/icons";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 
@@ -54,7 +58,10 @@ export function FileDrop({
   };
 
   return (
-    <div data-slot="file-drop" className={cn("flex flex-col gap-2 w-full", className)}>
+    <div
+      data-slot="file-drop"
+      className={cn("flex flex-col gap-2 w-full", className)}
+    >
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -98,7 +105,9 @@ export function FileDrop({
               className="flex items-center gap-2 rounded-md border border-border bg-tint/60 px-2.5 py-1 text-xs"
             >
               <PaperclipIcon className="size-3.5 text-muted-foreground" />
-              <span className="font-medium truncate max-w-[140px]">{file.name}</span>
+              <span className="font-medium truncate max-w-[140px]">
+                {file.name}
+              </span>
               <Button
                 size="icon-xs"
                 variant="ghost"

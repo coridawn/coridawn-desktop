@@ -1,9 +1,11 @@
 # Cashfree Subscriptions Integration Notes
 
 ## 1. Overview
+
 Indisoftpro uses Cashfree Payments for SaaS subscriptions and recurring payments (UPI autopay, eMandate, Credit/Debit cards) in compliance with RBI recurring mandate guidelines.
 
 ## 2. API Reference & Base URLs
+
 - **Sandbox**: `https://sandbox.cashfree.com/pg`
 - **Production**: `https://api.cashfree.com/pg`
 - **API Version**: `2023-08-01`
@@ -14,6 +16,7 @@ Indisoftpro uses Cashfree Payments for SaaS subscriptions and recurring payments
   - `Content-Type`: `application/json`
 
 ## 3. Subscription Lifecycle & Flow
+
 1. **Plan Creation** (`POST /plans`):
    - Sets plan ID, name, recurring type (PERIODIC), interval type (MONTH/YEAR), intervals, amount (numeric 18,2).
 2. **Subscription Authorization** (`POST /subscriptions`):
@@ -26,6 +29,7 @@ Indisoftpro uses Cashfree Payments for SaaS subscriptions and recurring payments
    - Client-sent status is NEVER trusted.
 
 ## 4. Webhook Security & Verification
+
 - **Endpoint**: `POST /api/billing/webhook/cashfree`
 - **Headers**:
   - `x-webhook-timestamp`: Epoch timestamp in seconds or ISO string.
@@ -39,7 +43,7 @@ Indisoftpro uses Cashfree Payments for SaaS subscriptions and recurring payments
     .digest("base64");
   const isValid = crypto.timingSafeEqual(
     Buffer.from(signature),
-    Buffer.from(expectedSignature)
+    Buffer.from(expectedSignature),
   );
   ```
 - **Security Safeguards**:
@@ -48,6 +52,7 @@ Indisoftpro uses Cashfree Payments for SaaS subscriptions and recurring payments
   - Zero PII in logs; secrets never exposed to client bundles.
 
 ## 5. Webhook Events Handled
+
 - `SUBSCRIPTION_NEW`: New subscription registered.
 - `SUBSCRIPTION_ACTIVATED`: Authorization successful, mandate approved.
 - `PAYMENT_SUCCESS`: Recurring billing charge successful.

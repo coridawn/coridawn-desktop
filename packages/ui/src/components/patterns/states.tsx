@@ -166,7 +166,9 @@ export function ForbiddenState({
       <p className="text-sm text-muted-foreground max-w-sm mb-5 leading-normal">
         {description}
       </p>
-      {action && <div className="flex items-center justify-center">{action}</div>}
+      {action && (
+        <div className="flex items-center justify-center">{action}</div>
+      )}
     </div>
   );
 }

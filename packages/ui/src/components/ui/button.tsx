@@ -95,7 +95,9 @@ export function Button({
         )}
       </>
     ),
-    className: cn(buttonVariants({ className, size, variant: effectiveVariant })),
+    className: cn(
+      buttonVariants({ className, size, variant: effectiveVariant }),
+    ),
     "aria-disabled": loading || undefined,
     "data-loading": loading ? "" : undefined,
     "data-primary-cta": primaryCta ? "" : undefined,

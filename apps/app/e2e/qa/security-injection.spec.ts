@@ -98,7 +98,7 @@ test("stock item names render as text and item search treats SQL syntax literall
 
     await page.goto(`${appBaseUrl()}/items`);
     for (const itemName of [xssName, victimName]) {
-      await page.getByRole("button", { name: "New item" }).click();
+      await page.getByRole("button", { name: "New item" }).first().click();
       const dialog = page.getByRole("dialog", { name: "New item" });
       await dialog.getByLabel("Item name").fill(itemName);
       await dialog.getByLabel("Group").click();
@@ -110,12 +110,12 @@ test("stock item names render as text and item search treats SQL syntax literall
     }
 
     await page
-      .getByRole("textbox", { name: "Search items" })
+      .getByRole("searchbox", { name: "Search items" })
       .fill("' OR 1=1 --");
     await expect(page.getByRole("link", { name: xssName })).toHaveCount(0);
     await expect(page.getByRole("link", { name: victimName })).toHaveCount(0);
 
-    await page.getByRole("textbox", { name: "Search items" }).fill("");
+    await page.getByRole("searchbox", { name: "Search items" }).fill("");
     await expect(page.getByRole("link", { name: xssName })).toBeVisible();
     await expect(page.locator("img[onerror]")).toHaveCount(0);
     expect(

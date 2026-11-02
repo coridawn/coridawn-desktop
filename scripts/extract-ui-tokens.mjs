@@ -37,22 +37,41 @@ function categorize(name) {
   const n = name.toLowerCase();
   if (n.includes("radius") || n.includes("border-radius")) return "Radius";
   if (n.includes("shadow")) return "Shadow";
-  if (n.includes("space") || n.includes("padding") || n.includes("margin")) return "Spacing";
-  if (n.includes("font-size") || n.includes("font-family") || n.includes("line-height") || n.includes("font-weight") || n.includes("letter-spacing")) return "Typography";
-  if (n.includes("motion") || n.includes("duration") || n.includes("ease") || n.includes("transition")) return "Motion & Animation";
+  if (n.includes("space") || n.includes("padding") || n.includes("margin"))
+    return "Spacing";
+  if (
+    n.includes("font-size") ||
+    n.includes("font-family") ||
+    n.includes("line-height") ||
+    n.includes("font-weight") ||
+    n.includes("letter-spacing")
+  )
+    return "Typography";
+  if (
+    n.includes("motion") ||
+    n.includes("duration") ||
+    n.includes("ease") ||
+    n.includes("transition")
+  )
+    return "Motion & Animation";
   if (n.includes("z-index")) return "Z-Index";
   if (n.includes("breakpoint")) return "Breakpoints";
-  if (n.includes("critical") || n.includes("destructive")) return "Critical / Danger";
-  if (n.includes("warning") || n.includes("caution")) return "Warning & Caution";
+  if (n.includes("critical") || n.includes("destructive"))
+    return "Critical / Danger";
+  if (n.includes("warning") || n.includes("caution"))
+    return "Warning & Caution";
   if (n.includes("success")) return "Success";
   if (n.includes("info")) return "Info";
-  if (n.includes("ai") || n.includes("magic") || n.includes("sidekick")) return "Magic / AI";
+  if (n.includes("ai") || n.includes("magic") || n.includes("sidekick"))
+    return "Magic / AI";
   if (n.includes("brand")) return "Brand";
   if (n.includes("border")) return "Border";
   if (n.includes("text")) return "Text";
   if (n.includes("icon")) return "Icon";
-  if (n.includes("interactive") || n.includes("action") || n.includes("button")) return "Interactive";
-  if (n.includes("surface") || n.includes("bg") || n.includes("background")) return "Surface & Background";
+  if (n.includes("interactive") || n.includes("action") || n.includes("button"))
+    return "Interactive";
+  if (n.includes("surface") || n.includes("bg") || n.includes("background"))
+    return "Surface & Background";
   return "General Tokens";
 }
 
@@ -100,9 +119,12 @@ for (const [cat, items] of groups.entries()) {
     let mapping = "—";
     const n = item.name.toLowerCase();
     if (n.includes("app-bg")) mapping = "`--nav-bg` (L0 Canvas)";
-    else if (n === "--p-color-bg") mapping = "`--surface` / `--frame-bg` (L1 Frame)";
-    else if (n.includes("bg-surface-secondary")) mapping = "`--surface-secondary`";
-    else if (n.includes("bg-accent") && !n.includes("ai")) mapping = "`--interactive-primary`";
+    else if (n === "--p-color-bg")
+      mapping = "`--surface` / `--frame-bg` (L1 Frame)";
+    else if (n.includes("bg-surface-secondary"))
+      mapping = "`--surface-secondary`";
+    else if (n.includes("bg-accent") && !n.includes("ai"))
+      mapping = "`--interactive-primary`";
     else if (n.includes("bg-ai-accent")) mapping = "`--ai` / `--accent-purple`";
     else if (n === "--p-color-border") mapping = "`--border` (L2 hairline)";
     else if (n.includes("border-hover")) mapping = "`--border-strong`";
@@ -110,17 +132,26 @@ for (const [cat, items] of groups.entries()) {
     else if (n.includes("text-secondary")) mapping = "`--text-secondary`";
     else if (n.includes("text-disabled")) mapping = "`--text-disabled`";
     else if (n.includes("color-bg-critical-accent")) mapping = "`--critical`";
-    else if (n.includes("color-bg-warning-accent") || n.includes("color-bg-caution-accent")) mapping = "`--warning`";
+    else if (
+      n.includes("color-bg-warning-accent") ||
+      n.includes("color-bg-caution-accent")
+    )
+      mapping = "`--warning`";
     else if (n.includes("color-bg-success-accent")) mapping = "`--success`";
     else if (n.includes("color-bg-info-accent")) mapping = "`--info`";
-    else if (n.includes("shadow-100") || n.includes("shadow-card")) mapping = "`--shadow-card`";
-    else if (n.includes("shadow-popover") || n.includes("shadow-500")) mapping = "`--shadow-popover`";
-    else if (n.includes("shadow-modal") || n.includes("shadow-600")) mapping = "`--shadow-modal`";
+    else if (n.includes("shadow-100") || n.includes("shadow-card"))
+      mapping = "`--shadow-card`";
+    else if (n.includes("shadow-popover") || n.includes("shadow-500"))
+      mapping = "`--shadow-popover`";
+    else if (n.includes("shadow-modal") || n.includes("shadow-600"))
+      mapping = "`--shadow-modal`";
     else if (n.includes("border-radius-100")) mapping = "`--radius-sm` (4px)";
     else if (n.includes("border-radius-200")) mapping = "`--radius-md` (8px)";
     else if (n.includes("border-radius-300")) mapping = "`--radius-lg` (12px)";
-    else if (n.includes("border-radius-400")) mapping = "`--radius-xl` / `--radius-card` (16px)";
-    else if (n.includes("border-radius-full")) mapping = "`--radius-pill` (9999px)";
+    else if (n.includes("border-radius-400"))
+      mapping = "`--radius-xl` / `--radius-card` (16px)";
+    else if (n.includes("border-radius-full"))
+      mapping = "`--radius-pill` (9999px)";
 
     md += `| \`${item.name}\` | \`${item.value}\` | ${mapping} |\n`;
   }

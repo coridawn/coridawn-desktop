@@ -345,9 +345,9 @@ read-only. There are no settings/team mutation surfaces for the planned browser 
 
 ## Phase 5 (UI)
 
-| Deliverable                                  | Status            |
-| -------------------------------------------- | ----------------- |
-| `docs/ui/PATTERNS.md`, `docs/ui/COPY.md`     | CLOSED (BUG-008 resolved, full pattern contract)   |
-| `pnpm ui:shots` BEFORE/AFTER at 1440 and 390 | CLOSED (captured in `docs/ui/before` & `after`)    |
-| `pnpm ui:lint`                               | CLOSED (0 violations across M1–M5)                 |
-| `docs/ui/REPORT.md` fidelity table           | CLOSED (UX-01..UX-15 fidelity & anti-slop complete)|
+| Deliverable                                  | Status                                              |
+| -------------------------------------------- | --------------------------------------------------- |
+| `docs/ui/PATTERNS.md`, `docs/ui/COPY.md`     | CLOSED (BUG-008 resolved, full pattern contract)    |
+| `pnpm ui:shots` BEFORE/AFTER at 1440 and 390 | CLOSED (captured in `docs/ui/before` & `after`)     |
+| `pnpm ui:lint`                               | CLOSED (0 violations across M1–M5)                  |
+| `docs/ui/REPORT.md` fidelity table           | CLOSED (UX-01..UX-15 fidelity & anti-slop complete) |

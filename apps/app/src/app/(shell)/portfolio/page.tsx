@@ -19,13 +19,7 @@ const header = (
   />
 );
 
-function Total({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
+function Total({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border bg-card">
       <div className="flex flex-col gap-1 p-4">
@@ -118,7 +112,9 @@ export default async function PortfolioPage() {
 
       {overlaps.sharedParties.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="font-semibold text-lg">Same parties in more than one company</h2>
+          <h2 className="font-semibold text-lg">
+            Same parties in more than one company
+          </h2>
           <div className="rounded-lg border bg-card">
             <div className="flex flex-col gap-2 p-4 text-sm">
               {overlaps.sharedParties.map((party) => (

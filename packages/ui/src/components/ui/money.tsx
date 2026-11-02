@@ -140,7 +140,10 @@ export function MoneyInput({
   }
 
   const parseShorthand = (input: string): string => {
-    const trimmed = input.trim().replace(/[₹,\s]/g, "").toUpperCase();
+    const trimmed = input
+      .trim()
+      .replace(/[₹,\s]/g, "")
+      .toUpperCase();
     if (!trimmed) return "0.00";
 
     const shorthandMatch = /^(-?[\d.]+)\s*(K|L|CR|M)?$/i.exec(trimmed);

@@ -67,7 +67,9 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
   const [, startTransition] = useTransition();
   const [activeTab, setActiveTab] = useState("all");
   const [search, setSearch] = useState("");
-  const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
+  const [density, setDensity] = useState<"comfortable" | "compact">(
+    "comfortable",
+  );
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const draftCount = useMemo(
@@ -95,7 +97,9 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
     } else if (activeTab === "sales") {
       result = result.filter((r) => r.voucherType === "sales");
     } else if (activeTab === "purchase") {
-      result = result.filter((r) => r.voucherType === "purchase" || r.voucherType === "purchases");
+      result = result.filter(
+        (r) => r.voucherType === "purchase" || r.voucherType === "purchases",
+      );
     } else if (activeTab === "receipt") {
       result = result.filter((r) => r.voucherType === "receipt");
     } else if (activeTab === "payment") {
@@ -133,7 +137,10 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `entries-${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute(
+      "download",
+      `entries-${new Date().toISOString().slice(0, 10)}.csv`,
+    );
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -218,7 +225,10 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
             render={<Link href={`/vouchers/${row.id}`} />}
             aria-label="View entry"
           >
-            <EyeIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+            <EyeIcon
+              className="size-3.5 text-muted-foreground"
+              aria-hidden="true"
+            />
           </Button>
         ),
       },
@@ -234,7 +244,8 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
             Entries
           </h1>
           <p className="text-meta text-muted-foreground mt-1">
-            Every sale, purchase, receipt, payment and transfer you have recorded.
+            Every sale, purchase, receipt, payment and transfer you have
+            recorded.
           </p>
         </div>
         <AddEntryMenu />
@@ -271,6 +282,7 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
         />
 
         <DataTable
+          ariaLabel="Accounting entries"
           data={filteredRows}
           columns={columns}
           keyExtractor={(row) => row.id}
@@ -281,7 +293,8 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
             selectedIds.length > 0 ? (
               <div className="flex items-center gap-2">
                 <span className="text-xs text-muted-foreground font-medium">
-                  {selectedIds.length} {selectedIds.length === 1 ? "entry" : "entries"} selected
+                  {selectedIds.length}{" "}
+                  {selectedIds.length === 1 ? "entry" : "entries"} selected
                 </span>
                 <Button
                   size="sm"

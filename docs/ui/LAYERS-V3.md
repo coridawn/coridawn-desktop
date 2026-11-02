@@ -32,6 +32,7 @@ The interface is structured in exactly three physical and semantic layers:
 ```
 
 ### Layer 0: Canvas & Navigation Shell (L0)
+
 - **Background**: `--nav-bg: #0d1117` (`#0a0a0a` in dark mode).
 - **Scope**: Behind the navigation sidebar and forming a thin **6px gutter** (`--frame-gutter: 6px`) wrapping around the main viewport frame on desktop.
 - **Navigation Sidebar**:
@@ -42,6 +43,7 @@ The interface is structured in exactly three physical and semantic layers:
   - Company Switcher: Top of nav, 32px avatar initials, company name, chevron.
 
 ### Layer 1: Inset Page Frame (L1)
+
 - **Background**:
   - `--frame-bg: #ffffff` on dashboard, home, full-page assistant (`C1`), and table lists.
   - `--page-bg: #f6f6f7` on multi-card form and detail pages (e.g. Add Product `P1`, Item Detail, Add Sale).
@@ -53,6 +55,7 @@ The interface is structured in exactly three physical and semantic layers:
   - Sticky with hairline border on scroll.
 
 ### Layer 2: Surface Cards & Bordered Containers (L2)
+
 - **Background**: `--card: #ffffff` (or `--surface: #ffffff`).
 - **Border**: `1px solid rgba(0, 0, 0, 0.08)` (`--border`).
 - **Corner Radius**: `--radius-lg: 12px` (or `16px` for standalone hero/billing cards).
@@ -82,15 +85,15 @@ The interface is structured in exactly three physical and semantic layers:
 
 ## 3. Screen Pattern Mapping
 
-| Screen / Feature | Shopify Reference Twin | Frame Background (L1) | Card Structure (L2) |
-|---|---|---|---|
-| **Onboarding** | Twin `O1` (`1bb36567-...png`) | Dark L0 canvas backdrop | Single centered white card (16px radius, black pill button) |
-| **Home (At Rest)** | Twin `H1` (`23c17788-...png`) | White (`#ffffff`) | Centered greeting, Sidekick composer, 3-column setup cards |
-| **Home (Focused)** | Twin `H2` (`0779070b-...png`) | White (`#ffffff`) | Suggestion arrow rows `->`, recent questions |
-| **Add / Edit Item** | Twin `P1` (`8d86bc02-...png`) | Light tint (`#f6f6f7`) | 2-column layout: left column white cards (Basics, Pricing, Tax, Units, Stock), right column property pills |
-| **Item Media / Upload** | Twin `P2` (`d48f2c4e-...png`) | Light tint (`#f6f6f7`) | FileDrop card with rich text toolbar and category combobox |
-| **Combobox Popovers** | Twin `P3` (`9ab4d130-...png`) | Popover layer | Search row top, results middle, `(+) Add "<typed text>"` action row bottom |
-| **Order / Voucher Detail** | Twin `S1` (`fcc7d0d4-...png`) | Light tint (`#f6f6f7`) | 2-column cards: line items table card left, customer & payment cards right |
-| **Assistant Full-Page** | Twin `C1` (`6a59b6a1-...png`) | White (`#ffffff`) | Plain surface conversation, grey user bubble (`#f1f2f4`), chart cards, docked composer |
-| **Subscribe Modal** | Twin `B1` (`f86a6726-...png`) | Modal backdrop | Split modal: left trial summary, right UPI/Card selection & black capsule CTA |
-| **Plans & Pricing** | Twin `B2` (`401b1e45-...png`) | White (`#ffffff`) | 4-plan card grid (16px radius), interval toggle chip, feature comparison table |
+| Screen / Feature           | Shopify Reference Twin        | Frame Background (L1)   | Card Structure (L2)                                                                                        |
+| -------------------------- | ----------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------- |
+| **Onboarding**             | Twin `O1` (`1bb36567-...png`) | Dark L0 canvas backdrop | Single centered white card (16px radius, black pill button)                                                |
+| **Home (At Rest)**         | Twin `H1` (`23c17788-...png`) | White (`#ffffff`)       | Centered greeting, Sidekick composer, 3-column setup cards                                                 |
+| **Home (Focused)**         | Twin `H2` (`0779070b-...png`) | White (`#ffffff`)       | Suggestion arrow rows `->`, recent questions                                                               |
+| **Add / Edit Item**        | Twin `P1` (`8d86bc02-...png`) | Light tint (`#f6f6f7`)  | 2-column layout: left column white cards (Basics, Pricing, Tax, Units, Stock), right column property pills |
+| **Item Media / Upload**    | Twin `P2` (`d48f2c4e-...png`) | Light tint (`#f6f6f7`)  | FileDrop card with rich text toolbar and category combobox                                                 |
+| **Combobox Popovers**      | Twin `P3` (`9ab4d130-...png`) | Popover layer           | Search row top, results middle, `(+) Add "<typed text>"` action row bottom                                 |
+| **Order / Voucher Detail** | Twin `S1` (`fcc7d0d4-...png`) | Light tint (`#f6f6f7`)  | 2-column cards: line items table card left, customer & payment cards right                                 |
+| **Assistant Full-Page**    | Twin `C1` (`6a59b6a1-...png`) | White (`#ffffff`)       | Plain surface conversation, grey user bubble (`#f1f2f4`), chart cards, docked composer                     |
+| **Subscribe Modal**        | Twin `B1` (`f86a6726-...png`) | Modal backdrop          | Split modal: left trial summary, right UPI/Card selection & black capsule CTA                              |
+| **Plans & Pricing**        | Twin `B2` (`401b1e45-...png`) | White (`#ffffff`)       | 4-plan card grid (16px radius), interval toggle chip, feature comparison table                             |

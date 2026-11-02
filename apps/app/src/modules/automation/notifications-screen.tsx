@@ -60,7 +60,8 @@ export function NotificationsScreen({
     }
 
     const res: { label: string; items: NotificationRow[] }[] = [];
-    if (bucketToday.length > 0) res.push({ label: "Today", items: bucketToday });
+    if (bucketToday.length > 0)
+      res.push({ label: "Today", items: bucketToday });
     if (bucketYesterday.length > 0)
       res.push({ label: "Yesterday", items: bucketYesterday });
     if (bucketEarlier.length > 0)
@@ -83,18 +84,20 @@ export function NotificationsScreen({
             <span className="text-xs text-muted-foreground">All caught up</span>
           )}
         </div>
-        <div>
-          <Button
-            className="h-10 sm:h-8"
-            data-primary-cta
-            disabled={!canWrite || pending || unread === 0}
-            onClick={() => act(() => markAllNotificationsReadAction())}
-            size="sm"
-          >
-            <CheckCircle2Icon aria-hidden className="mr-1.5 size-3.5" />
-            Mark all read
-          </Button>
-        </div>
+        {unread > 0 && (
+          <div>
+            <Button
+              className="h-10 sm:h-8"
+              data-primary-cta
+              disabled={!canWrite || pending}
+              onClick={() => act(() => markAllNotificationsReadAction())}
+              size="sm"
+            >
+              <CheckCircle2Icon aria-hidden className="mr-1.5 size-3.5" />
+              Mark all read
+            </Button>
+          </div>
+        )}
       </div>
 
       {error && (
@@ -107,7 +110,8 @@ export function NotificationsScreen({
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border bg-card p-12 text-center">
           <p className="text-sm font-medium text-foreground">No notices yet</p>
           <p className="max-w-md text-xs text-muted-foreground">
-            Updates on entries, reminders, and statement imports will appear here.
+            Updates on entries, reminders, and statement imports will appear
+            here.
           </p>
         </div>
       ) : (

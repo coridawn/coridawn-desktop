@@ -4,7 +4,11 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
-import type { PartyInput, PartyRow, PartySide } from "@indisoftpro/services/parties";
+import type {
+  PartyInput,
+  PartyRow,
+  PartySide,
+} from "@indisoftpro/services/parties";
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { DateText } from "@indisoftpro/ui/components/ui/date-text";
@@ -89,14 +93,18 @@ export function PartiesScreen({
   const [createOpen, setCreateOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [search, setSearch] = useState(initialSearch);
-  const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
+  const [density, setDensity] = useState<"comfortable" | "compact">(
+    "comfortable",
+  );
   const [activeTab, setActiveTab] = useState<string>(
-    side === "debtor" ? "customers" : side === "creditor" ? "suppliers" : "all"
+    side === "debtor" ? "customers" : side === "creditor" ? "suppliers" : "all",
   );
 
   const customerCount = rows.filter((r) => r.side === "debtor").length;
   const supplierCount = rows.filter((r) => r.side === "creditor").length;
-  const overdueCount = rows.filter((r) => new Decimal(r.overdue).greaterThan(0)).length;
+  const overdueCount = rows.filter((r) =>
+    new Decimal(r.overdue).greaterThan(0),
+  ).length;
 
   const tabs = [
     { id: "customers", label: "Customers", count: customerCount },
@@ -108,7 +116,8 @@ export function PartiesScreen({
   const filteredRows = rows.filter((r) => {
     if (activeTab === "customers" && r.side !== "debtor") return false;
     if (activeTab === "suppliers" && r.side !== "creditor") return false;
-    if (activeTab === "overdue" && !new Decimal(r.overdue).greaterThan(0)) return false;
+    if (activeTab === "overdue" && !new Decimal(r.overdue).greaterThan(0))
+      return false;
 
     if (search.trim()) {
       const q = search.toLowerCase();
@@ -125,7 +134,7 @@ export function PartiesScreen({
     const body = filteredRows
       .map(
         (r) =>
-          `"${r.name.replace(/"/g, '""')}","${r.side === "debtor" ? "Customer" : "Supplier"}","${r.phone ?? ""}","${r.gstin ?? ""}","${r.outstanding}","${r.overdue}","${r.lastEntryDate ?? ""}"`
+          `"${r.name.replace(/"/g, '""')}","${r.side === "debtor" ? "Customer" : "Supplier"}","${r.phone ?? ""}","${r.gstin ?? ""}","${r.outstanding}","${r.overdue}","${r.lastEntryDate ?? ""}"`,
       )
       .join("\n");
     const blob = new Blob([header + body], { type: "text/csv;charset=utf-8;" });
@@ -151,6 +160,7 @@ export function PartiesScreen({
       <DataToolbar
         search={search}
         onSearchChange={setSearch}
+        searchAriaLabel="Search parties"
         searchPlaceholder="Search customers & suppliers by name, phone or GSTIN..."
         density={density}
         onDensityChange={setDensity}
@@ -188,7 +198,9 @@ export function PartiesScreen({
               <TableHead className="text-th text-end">Balance</TableHead>
               <TableHead className="text-th text-end">Overdue</TableHead>
               <TableHead className="text-th text-end">Last entry</TableHead>
-              {canWrite && <TableHead className="text-th text-end">Actions</TableHead>}
+              {canWrite && (
+                <TableHead className="text-th text-end">Actions</TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -201,12 +213,17 @@ export function PartiesScreen({
                   .slice(0, 2)
                   .join("")
                   .toUpperCase() || "PA";
-              const hasOutstanding = new Decimal(party.outstanding).greaterThan(0);
+              const hasOutstanding = new Decimal(party.outstanding).greaterThan(
+                0,
+              );
               const hasOverdue = new Decimal(party.overdue).greaterThan(0);
               const rowHeight = density === "compact" ? "h-8" : "h-10";
 
               return (
-                <TableRow key={party.accountId} className={`${rowHeight} hover:bg-muted/30`}>
+                <TableRow
+                  key={party.accountId}
+                  className={`${rowHeight} hover:bg-muted/30`}
+                >
                   <TableCell className="text-table">
                     <div className="flex items-center gap-2.5">
                       <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-foreground">
@@ -220,7 +237,9 @@ export function PartiesScreen({
                           {party.name}
                         </Link>
                         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                          <span className="capitalize">{party.side === "debtor" ? "Customer" : "Supplier"}</span>
+                          <span className="capitalize">
+                            {party.side === "debtor" ? "Customer" : "Supplier"}
+                          </span>
                           {party.gstin && <span>• {party.gstin}</span>}
                         </div>
                       </div>
@@ -242,7 +261,9 @@ export function PartiesScreen({
                         </span>
                       </div>
                     ) : (
-                      <span className="text-muted-foreground text-xs">Settled</span>
+                      <span className="text-muted-foreground text-xs">
+                        Settled
+                      </span>
                     )}
                   </TableCell>
 
@@ -252,21 +273,30 @@ export function PartiesScreen({
                         <span className="font-medium text-destructive">
                           <Money value={party.overdue} tabular />
                         </span>
-                        <span className="text-xs text-destructive">overdue</span>
+                        <span className="text-xs text-destructive">
+                          overdue
+                        </span>
                       </div>
                     ) : (
-                      <span className="text-xs text-muted-foreground">Current</span>
+                      <span className="text-xs text-muted-foreground">
+                        Current
+                      </span>
                     )}
                   </TableCell>
 
                   <TableCell className="text-end text-table tabular-nums">
-                    {party.lastEntryDate ? <DateText value={party.lastEntryDate} /> : "—"}
+                    {party.lastEntryDate ? (
+                      <DateText value={party.lastEntryDate} />
+                    ) : (
+                      "—"
+                    )}
                   </TableCell>
 
                   {canWrite && (
                     <TableCell className="text-end">
                       <div className="flex items-center justify-end gap-1">
                         <Button
+                          aria-label={`Edit ${party.name}`}
                           size="sm"
                           variant="ghost"
                           className="h-8 px-2 text-xs"
@@ -291,7 +321,10 @@ export function PartiesScreen({
             })}
             {filteredRows.length === 0 && (
               <TableRow>
-                <TableCell className="py-8 text-center text-muted-foreground" colSpan={canWrite ? 6 : 5}>
+                <TableCell
+                  className="py-8 text-center text-muted-foreground"
+                  colSpan={canWrite ? 6 : 5}
+                >
                   {search
                     ? `No party matches “${search}”.`
                     : "No parties in this view yet."}
@@ -322,10 +355,20 @@ export function PartiesScreen({
   );
 }
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+function Row({
+  label,
+  id,
+  children,
+}: {
+  label: string;
+  id?: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="flex flex-col gap-1.5">
-      <Label className="text-xs text-muted-foreground">{label}</Label>
+      <Label htmlFor={id} className="text-xs text-muted-foreground">
+        {label}
+      </Label>
       {children}
     </div>
   );
@@ -360,6 +403,29 @@ export function EditPartyDialog({
   }));
   const [error, setError] = useState<string | null>(null);
   const [gstinCheck, setGstinCheck] = useState<GstinCheck | null>(null);
+
+  const [prevParty, setPrevParty] = useState(party);
+  if (party !== prevParty) {
+    setPrevParty(party);
+    setForm({
+      name: party?.name ?? "",
+      gstin: party?.gstin ?? "",
+      stateCode: party?.stateCode ?? "",
+      email: party?.email ?? "",
+      phone: party?.phone ?? "",
+      address: party?.address ?? "",
+      contactPerson: party?.contactPerson ?? "",
+      bankName: party?.bankName ?? "",
+      bankAccountNumber: party?.bankAccountNumber ?? "",
+      bankIfsc: party?.bankIfsc ?? "",
+      creditLimit: party?.creditLimit ?? "",
+      creditPeriodDays: party?.creditPeriodDays ?? null,
+      notes: party?.notes ?? "",
+    });
+    setFormSide(party?.side ?? "debtor");
+    setError(null);
+    setGstinCheck(null);
+  }
 
   const set = (patch: Partial<PartyInput>) => setForm({ ...form, ...patch });
 
@@ -440,59 +506,70 @@ export function EditPartyDialog({
           )}
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Row label="Name">
+            <Row label="Name" id="party-name">
               <Input
                 id="party-name"
                 value={form.name ?? ""}
                 onChange={(e) => set({ name: e.target.value })}
               />
             </Row>
-            <Row label="Contact person">
+            <Row label="Contact person" id="party-contact-person">
               <Input
                 id="party-contact-person"
                 value={form.contactPerson ?? ""}
                 onChange={(e) => set({ contactPerson: e.target.value })}
               />
             </Row>
-            <Row label="GSTIN">
-              <div className="flex gap-2">
-                <Input
-                  id="party-gstin"
-                  value={form.gstin ?? ""}
-                  onChange={(e) => set({ gstin: e.target.value })}
-                  onBlur={checkGstin}
-                />
-                {gstinCheck && (
-                  <Badge variant={gstinCheck.valid ? "success" : "error"}>
-                    {gstinCheck.valid
-                      ? gstinCheck.stateName ?? "Valid"
-                      : "Invalid"}
-                  </Badge>
+            <Row label="GSTIN" id="party-gstin">
+              <div className="flex flex-col gap-1 w-full">
+                <div className="flex gap-2">
+                  <Input
+                    id="party-gstin"
+                    value={form.gstin ?? ""}
+                    onChange={(e) => set({ gstin: e.target.value })}
+                    onBlur={checkGstin}
+                  />
+                  {gstinCheck && (
+                    <Badge variant={gstinCheck.valid ? "success" : "error"}>
+                      {gstinCheck.valid
+                        ? (gstinCheck.stateName ?? "Valid")
+                        : "Invalid"}
+                    </Badge>
+                  )}
+                </div>
+                {gstinCheck && !gstinCheck.valid && gstinCheck.reason && (
+                  <p
+                    aria-live="polite"
+                    className="text-xs text-destructive"
+                    role="status"
+                  >
+                    {gstinCheck.reason}
+                  </p>
                 )}
               </div>
             </Row>
-            <Row label="State code">
+            <Row label="State code" id="party-state-code">
               <Input
                 id="party-state-code"
                 value={form.stateCode ?? ""}
                 onChange={(e) => set({ stateCode: e.target.value })}
               />
             </Row>
-            <Row label="Email">
+            <Row label="Email" id="party-email">
               <Input
                 id="party-email"
                 value={form.email ?? ""}
                 onChange={(e) => set({ email: e.target.value })}
               />
             </Row>
-            <Row label="Phone">
+            <Row label="Phone" id="party-phone">
               <Input
                 id="party-phone"
                 value={form.phone ?? ""}
                 onChange={(e) => set({ phone: e.target.value })}
               />
             </Row>
-            <Row label="Credit limit">
+            <Row label="Credit limit" id="party-credit-limit">
               <Input
                 id="party-credit-limit"
                 inputMode="decimal"
@@ -500,11 +577,15 @@ export function EditPartyDialog({
                 onChange={(e) => set({ creditLimit: e.target.value })}
               />
             </Row>
-            <Row label="Credit days">
+            <Row label="Credit days" id="party-credit-days">
               <Input
                 id="party-credit-days"
                 inputMode="numeric"
-                value={form.creditPeriodDays === null ? "" : String(form.creditPeriodDays ?? "")}
+                value={
+                  form.creditPeriodDays === null
+                    ? ""
+                    : String(form.creditPeriodDays ?? "")
+                }
                 onChange={(e) =>
                   set({
                     creditPeriodDays: e.target.value.trim()
@@ -514,28 +595,28 @@ export function EditPartyDialog({
                 }
               />
             </Row>
-            <Row label="Bank name">
+            <Row label="Bank name" id="party-bank-name">
               <Input
                 id="party-bank-name"
                 value={form.bankName ?? ""}
                 onChange={(e) => set({ bankName: e.target.value })}
               />
             </Row>
-            <Row label="Bank account">
+            <Row label="Bank account" id="party-bank-account">
               <Input
                 id="party-bank-account"
                 value={form.bankAccountNumber ?? ""}
                 onChange={(e) => set({ bankAccountNumber: e.target.value })}
               />
             </Row>
-            <Row label="IFSC">
+            <Row label="IFSC" id="party-ifsc">
               <Input
                 id="party-ifsc"
                 value={form.bankIfsc ?? ""}
                 onChange={(e) => set({ bankIfsc: e.target.value })}
               />
             </Row>
-            <Row label="Address">
+            <Row label="Address" id="party-address">
               <Input
                 id="party-address"
                 value={form.address ?? ""}
@@ -545,7 +626,11 @@ export function EditPartyDialog({
           </div>
         </div>
         <DialogFooter>
-          <Button size="sm" variant="outline" onClick={() => onOpenChange(false)}>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+          >
             Cancel
           </Button>
           <Button disabled={isPending} size="sm" onClick={save}>
@@ -566,7 +651,12 @@ function ImportDialog({
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [file, setFile] = useState<File | null>(null);
+  const [reading, setReading] = useState(false);
+  const [upload, setUpload] = useState<PartyUpload | null>(null);
+  const [preview, setPreview] = useState<{
+    rows: unknown[];
+    problems: { line: number; message: string }[];
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{
     inserted: number;
@@ -574,31 +664,51 @@ function ImportDialog({
   } | null>(null);
 
   function reset() {
-    setFile(null);
+    setUpload(null);
+    setPreview(null);
     setError(null);
     setResult(null);
   }
 
-  function runImport() {
+  function chooseFile(file?: File | null) {
     if (!file) return;
+    setError(null);
+    setResult(null);
+    setPreview(null);
+    setReading(true);
+    void readPartyFile(file)
+      .then(async (next) => {
+        setUpload(next);
+        const response = await previewPartiesAction(next);
+        if (!response.ok) {
+          setError(response.error);
+          return;
+        }
+        setPreview(response.data);
+      })
+      .catch((cause: unknown) =>
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : "The file could not be read.",
+        ),
+      )
+      .finally(() => {
+        setReading(false);
+      });
+  }
+
+  function runImport() {
+    if (!upload) return;
     startTransition(async () => {
-      try {
-        const upload = await readPartyFile(file);
-        const preview = await previewPartiesAction(upload);
-        if (!preview.ok) {
-          setError(preview.error);
-          return;
-        }
-        const outcome = await importPartiesAction(upload);
-        if (!outcome.ok) {
-          setError(outcome.error);
-          return;
-        }
-        setResult(outcome.data);
-        router.refresh();
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "The file could not be read.");
+      setError(null);
+      const outcome = await importPartiesAction(upload);
+      if (!outcome.ok) {
+        setError(outcome.error);
+        return;
       }
+      setResult(outcome.data);
+      router.refresh();
     });
   }
 
@@ -614,8 +724,8 @@ function ImportDialog({
         <DialogHeader>
           <DialogTitle>Import parties</DialogTitle>
           <DialogDescription>
-            Upload a CSV or Excel file with Name, Side (Customer / Supplier), Phone,
-            and GSTIN columns.
+            Upload a CSV or Excel file with Name, Side (Customer / Supplier),
+            Phone, and GSTIN columns.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-4 p-6 pt-2">
@@ -626,18 +736,25 @@ function ImportDialog({
           )}
           {result ? (
             <div className="flex flex-col gap-2 text-sm">
-              <p className="font-medium text-success">
-                Imported {result.inserted} parties successfully.
+              <p className="font-medium text-success" role="status">
+                Imported {result.inserted}{" "}
+                {result.inserted === 1 ? "party" : "parties"}.
+                {result.problems.length > 0
+                  ? ` ${result.problems.length} row(s) need attention.`
+                  : " No row errors."}
               </p>
               {result.problems.length > 0 && (
                 <div className="flex flex-col gap-1 text-xs text-muted-foreground">
                   <p className="font-medium text-foreground">
                     {result.problems.length} rows had issues:
                   </p>
-                  <ul className="list-disc pl-4">
+                  <ul
+                    aria-label="Party import row errors"
+                    className="list-disc pl-4"
+                  >
                     {result.problems.map((p, i) => (
                       <li key={i}>
-                        Line {p.line}: {p.message}
+                        Row {p.line}: {p.message}
                       </li>
                     ))}
                   </ul>
@@ -645,23 +762,63 @@ function ImportDialog({
               )}
             </div>
           ) : (
-            <div className="flex flex-col gap-2">
-              <Input
-                type="file"
-                accept=".csv, .xlsx"
-                className="cursor-pointer"
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-              />
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="party-import-file">File</Label>
+                <Input
+                  id="party-import-file"
+                  type="file"
+                  accept=".csv, .xlsx"
+                  className="cursor-pointer"
+                  disabled={reading || isPending}
+                  onChange={(e) => chooseFile(e.target.files?.[0])}
+                />
+              </div>
+              {preview && (
+                <div className="flex flex-col gap-2">
+                  <p className="text-sm" role="status">
+                    Preview: {preview.rows.length} valid{" "}
+                    {preview.rows.length === 1 ? "party" : "parties"}.
+                    {preview.problems.length > 0
+                      ? ` ${preview.problems.length} row(s) need attention.`
+                      : " No row errors."}
+                  </p>
+                  {preview.problems.length > 0 && (
+                    <ul
+                      aria-label="Party import row errors"
+                      className="list-disc pl-4 text-xs text-muted-foreground"
+                    >
+                      {preview.problems.map((p, i) => (
+                        <li key={i}>
+                          Row {p.line}: {p.message}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>
         <DialogFooter>
-          <Button size="sm" variant="outline" onClick={() => onOpenChange(false)}>
-            Close
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+          >
+            Done
           </Button>
           {!result && (
-            <Button disabled={!file || isPending} size="sm" onClick={runImport}>
-              Import
+            <Button
+              disabled={!upload || isPending || reading}
+              size="sm"
+              onClick={runImport}
+            >
+              {isPending
+                ? "Importing…"
+                : preview && preview.problems.length > 0
+                  ? "Import valid rows"
+                  : "Import"}
             </Button>
           )}
         </DialogFooter>

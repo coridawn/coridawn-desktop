@@ -19,7 +19,11 @@ import {
 } from "@indisoftpro/ui/components/ui/table";
 import { BILLING_PLANS } from "@/modules/billing/types";
 
-export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: string }) {
+export function PlansClient({
+  currentPlanId = "starter",
+}: {
+  currentPlanId?: string;
+}) {
   return (
     <div className="space-y-10 pb-16">
       {/* Top Header */}
@@ -35,7 +39,8 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
           Subscription plans
         </h1>
         <p className="text-sm text-text-secondary">
-          Compare features across tiers for your accounting, stock, and GST compliance needs.
+          Compare features across tiers for your accounting, stock, and GST
+          compliance needs.
         </p>
       </div>
 
@@ -55,7 +60,11 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
             >
               {plan.badge && (
                 <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                  <Badge variant="outline" size="sm" className="bg-primary text-primary-foreground font-semibold px-2.5 shadow-xs">
+                  <Badge
+                    variant="outline"
+                    size="sm"
+                    className="bg-primary text-primary-foreground font-semibold px-2.5 shadow-xs"
+                  >
                     {plan.badge}
                   </Badge>
                 </div>
@@ -64,9 +73,15 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
               <div className="space-y-4">
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-base font-semibold text-foreground">{plan.name}</h2>
+                    <h2 className="text-base font-semibold text-foreground">
+                      {plan.name}
+                    </h2>
                     {isCurrent && (
-                      <Badge variant="outline" size="sm" className="bg-surface-subdued text-text-secondary">
+                      <Badge
+                        variant="outline"
+                        size="sm"
+                        className="bg-surface-subdued text-text-secondary"
+                      >
                         Current
                       </Badge>
                     )}
@@ -94,20 +109,33 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
                       <li
                         key={feature.name}
                         className={`flex items-start gap-2 ${
-                          feature.included ? "text-foreground" : "text-muted-foreground/60"
+                          feature.included
+                            ? "text-foreground"
+                            : "text-muted-foreground/60"
                         }`}
                       >
                         {feature.included ? (
                           <CheckIcon
                             className={`size-3.5 shrink-0 mt-0.5 ${
-                              feature.highlight ? "text-primary font-bold" : "text-emerald-600"
+                              feature.highlight
+                                ? "text-primary font-bold"
+                                : "text-emerald-600"
                             }`}
                             aria-hidden="true"
                           />
                         ) : (
-                          <XIcon className="size-3.5 shrink-0 mt-0.5 text-muted-foreground/40" aria-hidden="true" />
+                          <XIcon
+                            className="size-3.5 shrink-0 mt-0.5 text-muted-foreground/40"
+                            aria-hidden="true"
+                          />
                         )}
-                        <span className={feature.highlight ? "font-semibold text-foreground" : ""}>
+                        <span
+                          className={
+                            feature.highlight
+                              ? "font-semibold text-foreground"
+                              : ""
+                          }
+                        >
                           {feature.name}
                         </span>
                       </li>
@@ -130,7 +158,9 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
                   <Button
                     variant="outline"
                     size="default"
-                    render={<Link href="mailto:sales@indisoftpro.com?subject=Subscription%20Inquiry" />}
+                    render={
+                      <Link href="mailto:sales@indisoftpro.com?subject=Subscription%20Inquiry" />
+                    }
                     className="w-full justify-center h-10 text-xs font-semibold gap-1.5"
                   >
                     <span>{plan.ctaText}</span>
@@ -150,7 +180,8 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
             Compare plan capabilities
           </h2>
           <p className="text-xs text-text-secondary">
-            Detailed breakdown of limits, tax modules, and automation tools across all tiers.
+            Detailed breakdown of limits, tax modules, and automation tools
+            across all tiers.
           </p>
         </div>
 
@@ -161,7 +192,9 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
                 <TableHead className="w-[30%]">Feature / Limit</TableHead>
                 <TableHead className="text-center">Starter</TableHead>
                 <TableHead className="text-center">Growth</TableHead>
-                <TableHead className="text-center font-semibold text-foreground">Pro</TableHead>
+                <TableHead className="text-center font-semibold text-foreground">
+                  Pro
+                </TableHead>
                 <TableHead className="text-center">Enterprise</TableHead>
               </TableRow>
             </TableHeader>
@@ -170,50 +203,88 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
                 <TableCell className="font-medium">User accounts</TableCell>
                 <TableCell className="text-center">1 user</TableCell>
                 <TableCell className="text-center">3 users</TableCell>
-                <TableCell className="text-center font-medium">10 users</TableCell>
+                <TableCell className="text-center font-medium">
+                  10 users
+                </TableCell>
                 <TableCell className="text-center">Unlimited</TableCell>
               </TableRow>
               <TableRow>
                 <TableCell className="font-medium">Monthly entries</TableCell>
                 <TableCell className="text-center">100 / mo</TableCell>
                 <TableCell className="text-center">1,000 / mo</TableCell>
-                <TableCell className="text-center font-medium text-emerald-600">Unlimited</TableCell>
-                <TableCell className="text-center text-emerald-600">Unlimited</TableCell>
+                <TableCell className="text-center font-medium text-emerald-600">
+                  Unlimited
+                </TableCell>
+                <TableCell className="text-center text-emerald-600">
+                  Unlimited
+                </TableCell>
               </TableRow>
               <TableRow>
                 <TableCell className="font-medium">Inventory items</TableCell>
                 <TableCell className="text-center">100 items</TableCell>
                 <TableCell className="text-center">2,500 items</TableCell>
-                <TableCell className="text-center font-medium text-emerald-600">Unlimited</TableCell>
-                <TableCell className="text-center text-emerald-600">Unlimited</TableCell>
+                <TableCell className="text-center font-medium text-emerald-600">
+                  Unlimited
+                </TableCell>
+                <TableCell className="text-center text-emerald-600">
+                  Unlimited
+                </TableCell>
               </TableRow>
               <TableRow>
-                <TableCell className="font-medium">Sidekick AI assistant</TableCell>
-                <TableCell className="text-center text-muted-foreground">—</TableCell>
+                <TableCell className="font-medium">
+                  Sidekick AI assistant
+                </TableCell>
+                <TableCell className="text-center text-muted-foreground">
+                  —
+                </TableCell>
                 <TableCell className="text-center">50 queries / mo</TableCell>
-                <TableCell className="text-center font-medium text-primary">Unlimited</TableCell>
-                <TableCell className="text-center font-medium text-primary">Unlimited</TableCell>
+                <TableCell className="text-center font-medium text-primary">
+                  Unlimited
+                </TableCell>
+                <TableCell className="text-center font-medium text-primary">
+                  Unlimited
+                </TableCell>
               </TableRow>
               <TableRow>
-                <TableCell className="font-medium">GST E-invoicing & E-way bills</TableCell>
-                <TableCell className="text-center text-muted-foreground">—</TableCell>
+                <TableCell className="font-medium">
+                  GST E-invoicing & E-way bills
+                </TableCell>
+                <TableCell className="text-center text-muted-foreground">
+                  —
+                </TableCell>
                 <TableCell className="text-center">100 / mo</TableCell>
-                <TableCell className="text-center font-medium text-emerald-600">Unlimited</TableCell>
-                <TableCell className="text-center text-emerald-600">Unlimited</TableCell>
+                <TableCell className="text-center font-medium text-emerald-600">
+                  Unlimited
+                </TableCell>
+                <TableCell className="text-center text-emerald-600">
+                  Unlimited
+                </TableCell>
               </TableRow>
               <TableRow>
-                <TableCell className="font-medium">Bank statement reconciliation</TableCell>
-                <TableCell className="text-center text-muted-foreground">—</TableCell>
+                <TableCell className="font-medium">
+                  Bank statement reconciliation
+                </TableCell>
+                <TableCell className="text-center text-muted-foreground">
+                  —
+                </TableCell>
                 <TableCell className="text-center">CSV import</TableCell>
-                <TableCell className="text-center font-medium">Auto-match feeds</TableCell>
-                <TableCell className="text-center font-medium">Direct API</TableCell>
+                <TableCell className="text-center font-medium">
+                  Auto-match feeds
+                </TableCell>
+                <TableCell className="text-center font-medium">
+                  Direct API
+                </TableCell>
               </TableRow>
               <TableRow>
                 <TableCell className="font-medium">Dedicated support</TableCell>
                 <TableCell className="text-center">Community</TableCell>
                 <TableCell className="text-center">Email</TableCell>
-                <TableCell className="text-center font-medium">Priority WhatsApp</TableCell>
-                <TableCell className="text-center font-medium">Dedicated CA Manager</TableCell>
+                <TableCell className="text-center font-medium">
+                  Priority WhatsApp
+                </TableCell>
+                <TableCell className="text-center font-medium">
+                  Dedicated CA Manager
+                </TableCell>
               </TableRow>
             </TableBody>
           </Table>

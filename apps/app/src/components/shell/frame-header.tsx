@@ -103,7 +103,8 @@ function resolveBreadcrumbs(pathname: string): BreadcrumbConfig {
   // Fallback: capitalise path segments
   const segments = pathname.split("/").filter(Boolean);
   const last = segments[segments.length - 1] ?? "Overview";
-  const formatted = last.charAt(0).toUpperCase() + last.slice(1).replace(/-/g, " ");
+  const formatted =
+    last.charAt(0).toUpperCase() + last.slice(1).replace(/-/g, " ");
   return { title: formatted, isChild: segments.length > 1 };
 }
 
@@ -141,7 +142,10 @@ export function FrameHeader() {
           </Tooltip>
         )}
 
-        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 min-w-0">
+        <nav
+          aria-label="Breadcrumb"
+          className="flex items-center gap-1.5 min-w-0"
+        >
           {parent && (
             <>
               <Link

@@ -21,7 +21,9 @@ export default async function NewItemPage({
       <main className="flex flex-col gap-6 p-6">
         <SceneHeader
           description="Create a new stock item, service or consumable."
-          icon={<PackageIcon aria-hidden="true" className="size-5 text-chart-1" />}
+          icon={
+            <PackageIcon aria-hidden="true" className="size-5 text-chart-1" />
+          }
           title="New product"
         />
         <TenantBlocked block={resolution.block} />
@@ -35,7 +37,9 @@ export default async function NewItemPage({
       <main className="flex flex-col gap-6 p-6">
         <SceneHeader
           description="Create a new stock item, service or consumable."
-          icon={<PackageIcon aria-hidden="true" className="size-5 text-chart-1" />}
+          icon={
+            <PackageIcon aria-hidden="true" className="size-5 text-chart-1" />
+          }
           title="New product"
         />
         <EmptyState
@@ -49,13 +53,11 @@ export default async function NewItemPage({
 
   const params = await searchParams;
   const initialType =
-    params.type === "service" || params.type === "non-stock" ? params.type : "stock";
+    params.type === "service" || params.type === "non-stock"
+      ? params.type
+      : "stock";
 
   return (
-    <ItemFormClient
-      bundle={result.data}
-      initialType={initialType}
-      isNew
-    />
+    <ItemFormClient bundle={result.data} initialType={initialType} isNew />
   );
 }

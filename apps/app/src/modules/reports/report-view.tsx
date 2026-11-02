@@ -383,18 +383,22 @@ export function ReportView({
       <SceneHeader
         actions={
           <div className="print:hidden">
-          <div className="flex items-center gap-2 print:hidden">
-            <Button
-              size="sm"
-              variant="outline"
-              render={<Link href={`/assistant?q=${encodeURIComponent(`Explain the ${model.name} for ${range}`)}`} />}
-              className="gap-1.5"
-            >
-              <SparklesIcon aria-hidden="true" className="size-3.5" />
-              Ask Sidekick
-            </Button>
-            <ExportMenu model={model} />
-          </div>
+            <div className="flex items-center gap-2 print:hidden">
+              <Button
+                size="sm"
+                variant="outline"
+                render={
+                  <Link
+                    href={`/assistant?q=${encodeURIComponent(`Explain the ${model.name} for ${range}`)}`}
+                  />
+                }
+                className="gap-1.5"
+              >
+                <SparklesIcon aria-hidden="true" className="size-3.5" />
+                Ask Sidekick
+              </Button>
+              <ExportMenu model={model} />
+            </div>
           </div>
         }
         description={range}
@@ -536,7 +540,10 @@ export function ReportView({
           {model.stats.length > 0 && (
             <div className="flex flex-wrap gap-2 print:hidden">
               {model.stats.map((stat) => (
-                <div key={stat.label} className="rounded-lg border border-border bg-card flex flex-col gap-1 px-4 py-3">
+                <div
+                  key={stat.label}
+                  className="rounded-lg border border-border bg-card flex flex-col gap-1 px-4 py-3"
+                >
                   <span className="text-muted-foreground text-xs">
                     {stat.label}
                   </span>

@@ -125,6 +125,7 @@ test("imports and matches a statement line, then unmatches it when its voucher i
     const bankAccountId = createdBank.id;
 
     await page.goto(`${appBaseUrl()}/banking`);
+    await page.getByRole("button", { name: "Import statement" }).click();
     await page.locator("#statement-file").setInputFiles({
       name: "qa-bank-fixture.csv",
       mimeType: "text/csv",
@@ -216,6 +217,7 @@ test("imports and matches a statement line, then unmatches it when its voucher i
     });
 
     await page.reload();
+    await page.getByRole("button", { name: "Import statement" }).click();
     await page.locator("#statement-file").setInputFiles({
       name: "qa-bank-fixture.csv",
       mimeType: "text/csv",

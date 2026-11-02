@@ -52,7 +52,9 @@ export function DetailSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetPopup className={cn("sm:max-w-[560px]", className)}>
         <SheetHeader className="border-b border-border pb-3">
-          <SheetTitle className="text-title text-foreground">{title}</SheetTitle>
+          <SheetTitle className="text-title text-foreground">
+            {title}
+          </SheetTitle>
           {description && (
             <SheetDescription className="text-meta text-muted-foreground">
               {description}
@@ -63,7 +65,11 @@ export function DetailSheet({
 
         <SheetPanel className="p-6">{children}</SheetPanel>
 
-        {footer && <SheetFooter className="border-t border-border bg-popover py-3 px-6">{footer}</SheetFooter>}
+        {footer && (
+          <SheetFooter className="border-t border-border bg-popover py-3 px-6">
+            {footer}
+          </SheetFooter>
+        )}
       </SheetPopup>
     </Sheet>
   );
@@ -98,7 +104,9 @@ export function QuickDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className={cn("max-w-md", className)}>
         <DialogHeader className="border-b border-border pb-3">
-          <DialogTitle className="text-title text-foreground">{title}</DialogTitle>
+          <DialogTitle className="text-title text-foreground">
+            {title}
+          </DialogTitle>
           {description && (
             <DialogDescription className="text-meta text-muted-foreground">
               {description}

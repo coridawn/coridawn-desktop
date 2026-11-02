@@ -108,6 +108,7 @@ test("bank categories teach rules, suggest similar lines, and show reconciliatio
     });
 
     await page.goto(`${appBaseUrl()}/banking`);
+    await page.getByRole("button", { name: "Import statement" }).click();
     await page.locator("#statement-file").setInputFiles({
       name: "qa-bank-category-fixture.csv",
       mimeType: "text/csv",

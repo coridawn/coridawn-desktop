@@ -459,7 +459,8 @@ export function matchQuestion(
 
   if (has(q, "hsn", "sac", "item code", "rate of item", "price of")) {
     const name =
-      captureName(normalized) ?? normalized.replace(/[^A-Za-z0-9 .-]/g, "").trim();
+      captureName(normalized) ??
+      normalized.replace(/[^A-Za-z0-9 .-]/g, "").trim();
     if (name) {
       plans.push({ tool: "find_item", input: { name } });
       return { plans, chips: chips(plans, period, scopeLabel) };

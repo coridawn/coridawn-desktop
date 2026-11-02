@@ -61,14 +61,16 @@ export function ItemFormClient({
 
   // Form states
   const [itemType, setItemType] = React.useState<string>(
-    item ? (item.unitId ? "stock" : "service") : initialType
+    item ? (item.unitId ? "stock" : "service") : initialType,
   );
   const [name, setName] = React.useState(item?.name ?? "");
   const [alias, setAlias] = React.useState(item?.alias ?? "");
   const [description, setDescription] = React.useState(item?.description ?? "");
 
   // Pricing
-  const [sellingPrice, setSellingPrice] = React.useState(item?.sellingPrice ?? "");
+  const [sellingPrice, setSellingPrice] = React.useState(
+    item?.sellingPrice ?? "",
+  );
   const [taxInclusive, setTaxInclusive] = React.useState(false);
   const [buyingPrice, setBuyingPrice] = React.useState(item?.buyingPrice ?? "");
   const [mrp, setMrp] = React.useState(item?.mrp ?? "");
@@ -79,29 +81,37 @@ export function ItemFormClient({
   const [hsnSac, setHsnSac] = React.useState(item?.hsnSac ?? "");
 
   // Units & Alternate Units
-  const [unitId, setUnitId] = React.useState(item?.unitId ?? bundle.units[0]?.id ?? "");
+  const [unitId, setUnitId] = React.useState(
+    item?.unitId ?? bundle.units[0]?.id ?? "",
+  );
   const [hasAltUnit, setHasAltUnit] = React.useState(Boolean(item?.altUnit));
   const [altUnit, setAltUnit] = React.useState(item?.altUnit ?? "Piece");
-  const [altConversion, setAltConversion] = React.useState(item?.altConversion ?? "12");
+  const [altConversion, setAltConversion] = React.useState(
+    item?.altConversion ?? "12",
+  );
 
   // Inventory & Stock
-  const [trackInventory, setTrackInventory] = React.useState(itemType === "stock");
+  const [trackInventory, setTrackInventory] = React.useState(
+    itemType === "stock",
+  );
   const [openingQuantity, setOpeningQuantity] = React.useState(
-    item ? item.openingQuantity : "0"
+    item ? item.openingQuantity : "0",
   );
   const [openingRate, setOpeningRate] = React.useState(
-    item ? item.openingRate : "0.00"
+    item ? item.openingRate : "0.00",
   );
   const [openingDate, setOpeningDate] = React.useState("2026-04-01");
   const [godownId, setGodownId] = React.useState(bundle.godowns[0]?.id ?? "");
-  const [reorderLevel, setReorderLevel] = React.useState(item?.reorderLevel ?? "");
+  const [reorderLevel, setReorderLevel] = React.useState(
+    item?.reorderLevel ?? "",
+  );
 
   // Right Rail Properties
   const [status, setStatus] = React.useState(
-    item ? (item.isActive ? "active" : "inactive") : "active"
+    item ? (item.isActive ? "active" : "inactive") : "active",
   );
   const [stockGroupId, setStockGroupId] = React.useState(
-    item?.stockGroupId ?? bundle.groups[0]?.id ?? ""
+    item?.stockGroupId ?? bundle.groups[0]?.id ?? "",
   );
   const [brand, setBrand] = React.useState("General");
   const [tags, setTags] = React.useState<string[]>(["In Stock", "Retail"]);
@@ -142,7 +152,8 @@ export function ItemFormClient({
 
   // Selected base unit object
   const currentBaseUnit = bundle.units.find((u) => u.id === unitId);
-  const baseUnitSymbol = currentBaseUnit?.symbol || currentBaseUnit?.name || "Unit";
+  const baseUnitSymbol =
+    currentBaseUnit?.symbol || currentBaseUnit?.name || "Unit";
 
   // Alternate unit live calculation sentence
   const alternateUnitSentence = React.useMemo(() => {
@@ -189,7 +200,7 @@ export function ItemFormClient({
           openingDate: isStock && openingDate ? String(openingDate) : undefined,
           godownId: isStock && godownId ? godownId : null,
         },
-        item?.id
+        item?.id,
       );
 
       if (!res.ok) {
@@ -218,12 +229,18 @@ export function ItemFormClient({
           </Button>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xs text-text-secondary font-medium">Items /</span>
+              <span className="text-xs text-text-secondary font-medium">
+                Items /
+              </span>
               <h1 className="text-sm font-semibold text-foreground tracking-tight">
                 {name || (isNew ? "New product" : "Edit product")}
               </h1>
               <span className="inline-flex items-center rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] font-medium text-text-secondary border border-border">
-                {status === "active" ? "Active" : status === "draft" ? "Draft" : "Archived"}
+                {status === "active"
+                  ? "Active"
+                  : status === "draft"
+                    ? "Draft"
+                    : "Archived"}
               </span>
             </div>
           </div>
@@ -265,10 +282,14 @@ export function ItemFormClient({
         <div className="lg:col-span-2 space-y-5">
           {/* Card 1: Basics */}
           <div className="rounded-xl border border-border bg-card p-5 space-y-4 shadow-card">
-            <h2 className="text-sm font-semibold text-foreground">Basic information</h2>
-            
+            <h2 className="text-sm font-semibold text-foreground">
+              Basic information
+            </h2>
+
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium">Title / Product name *</Label>
+              <Label className="text-xs font-medium">
+                Title / Product name *
+              </Label>
               <Input
                 value={name}
                 onChange={(e) => {
@@ -301,8 +322,12 @@ export function ItemFormClient({
                 <div className="flex size-9 items-center justify-center rounded-full bg-card shadow-xs mb-2 text-text-secondary">
                   <UploadIcon className="size-4" />
                 </div>
-                <span className="text-xs font-medium text-foreground">Upload product image</span>
-                <span className="text-[11px] text-text-secondary mt-0.5">Accepts PNG, JPG or WEBP up to 5MB</span>
+                <span className="text-xs font-medium text-foreground">
+                  Upload product image
+                </span>
+                <span className="text-[11px] text-text-secondary mt-0.5">
+                  Accepts PNG, JPG or WEBP up to 5MB
+                </span>
               </div>
             </div>
           </div>
@@ -310,9 +335,13 @@ export function ItemFormClient({
           {/* Card 2: Pricing */}
           <div className="rounded-xl border border-border bg-card p-5 space-y-4 shadow-card">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-foreground">Pricing &amp; Margins</h2>
+              <h2 className="text-sm font-semibold text-foreground">
+                Pricing &amp; Margins
+              </h2>
               <div className="flex items-center gap-2">
-                <span className="text-xs text-text-secondary">Tax included</span>
+                <span className="text-xs text-text-secondary">
+                  Tax included
+                </span>
                 <Switch
                   checked={taxInclusive}
                   onCheckedChange={(val) => {
@@ -325,7 +354,9 @@ export function ItemFormClient({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium">Selling price (₹) *</Label>
+                <Label className="text-xs font-medium">
+                  Selling price (₹) *
+                </Label>
                 <MoneyInput
                   value={sellingPrice}
                   onChange={(val) => {
@@ -337,7 +368,9 @@ export function ItemFormClient({
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium">Purchase / Cost price (₹)</Label>
+                <Label className="text-xs font-medium">
+                  Purchase / Cost price (₹)
+                </Label>
                 <MoneyInput
                   value={buyingPrice}
                   onChange={(val) => {
@@ -349,7 +382,9 @@ export function ItemFormClient({
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium">MRP / Compare-at price (₹)</Label>
+                <Label className="text-xs font-medium">
+                  MRP / Compare-at price (₹)
+                </Label>
                 <MoneyInput
                   value={mrp}
                   onChange={(val) => {
@@ -361,7 +396,9 @@ export function ItemFormClient({
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium">Wholesale price (₹)</Label>
+                <Label className="text-xs font-medium">
+                  Wholesale price (₹)
+                </Label>
                 <MoneyInput
                   value={wholesalePrice}
                   onChange={(val) => {
@@ -376,7 +413,9 @@ export function ItemFormClient({
             {/* Profit Margin Indicator */}
             {marginInfo && (
               <div className="rounded-lg bg-surface-secondary/60 p-3 flex items-center justify-between text-xs">
-                <span className="text-text-secondary font-medium">Estimated profit per unit:</span>
+                <span className="text-text-secondary font-medium">
+                  Estimated profit per unit:
+                </span>
                 <div className="flex items-center gap-2">
                   <span className="font-semibold text-foreground tabular-nums">
                     ₹{marginInfo.profit}
@@ -391,7 +430,9 @@ export function ItemFormClient({
 
           {/* Card 3: Tax & Compliance */}
           <div className="rounded-xl border border-border bg-card p-5 space-y-4 shadow-card">
-            <h2 className="text-sm font-semibold text-foreground">GST &amp; Tax classification</h2>
+            <h2 className="text-sm font-semibold text-foreground">
+              GST &amp; Tax classification
+            </h2>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
@@ -428,7 +469,11 @@ export function ItemFormClient({
                     setHsnSac(e.target.value);
                     markDirty();
                   }}
-                  placeholder={itemType === "service" ? "e.g. 9987 (Repairs)" : "e.g. 8544 (Cables)"}
+                  placeholder={
+                    itemType === "service"
+                      ? "e.g. 9987 (Repairs)"
+                      : "e.g. 8544 (Cables)"
+                  }
                 />
               </div>
             </div>
@@ -438,11 +483,17 @@ export function ItemFormClient({
           <div className="rounded-xl border border-border bg-card p-5 space-y-4 shadow-card">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-sm font-semibold text-foreground">Measuring units</h2>
-                <p className="text-xs text-text-secondary">Base unit of measure and wholesale packaging conversions</p>
+                <h2 className="text-sm font-semibold text-foreground">
+                  Measuring units
+                </h2>
+                <p className="text-xs text-text-secondary">
+                  Base unit of measure and wholesale packaging conversions
+                </p>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-xs text-text-secondary">Alternate units</span>
+                <span className="text-xs text-text-secondary">
+                  Alternate units
+                </span>
                 <Switch
                   checked={hasAltUnit}
                   onCheckedChange={(val) => {
@@ -455,7 +506,9 @@ export function ItemFormClient({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium">Primary / Base unit</Label>
+                <Label className="text-xs font-medium">
+                  Primary / Base unit
+                </Label>
                 <Select
                   value={unitId}
                   onValueChange={(val) => {
@@ -480,7 +533,9 @@ export function ItemFormClient({
 
               {hasAltUnit && (
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium">Alternate unit name</Label>
+                  <Label className="text-xs font-medium">
+                    Alternate unit name
+                  </Label>
                   <Input
                     value={altUnit}
                     onChange={(e) => {
@@ -496,8 +551,12 @@ export function ItemFormClient({
             {hasAltUnit && (
               <div className="rounded-xl border border-border bg-surface-secondary/40 p-3.5 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-foreground">Unit conversion ratio</span>
-                  <span className="text-[11px] text-text-secondary">1 Base = X Alt</span>
+                  <span className="text-xs font-semibold text-foreground">
+                    Unit conversion ratio
+                  </span>
+                  <span className="text-[11px] text-text-secondary">
+                    1 Base = X Alt
+                  </span>
                 </div>
 
                 <div className="flex items-center gap-2 text-xs font-medium">
@@ -517,7 +576,9 @@ export function ItemFormClient({
                 {alternateUnitSentence && (
                   <div className="rounded-lg bg-card border border-border p-2.5 text-xs text-foreground font-medium flex items-start gap-2">
                     <SparklesIcon className="size-3.5 text-primary mt-0.5 shrink-0" />
-                    <span className="leading-relaxed">{alternateUnitSentence}</span>
+                    <span className="leading-relaxed">
+                      {alternateUnitSentence}
+                    </span>
                   </div>
                 )}
               </div>
@@ -529,11 +590,18 @@ export function ItemFormClient({
             <div className="rounded-xl border border-border bg-card p-5 space-y-4 shadow-card">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-sm font-semibold text-foreground">Inventory &amp; Stock levels</h2>
-                  <p className="text-xs text-text-secondary">Track godowns, quantities, reorder points and opening balances</p>
+                  <h2 className="text-sm font-semibold text-foreground">
+                    Inventory &amp; Stock levels
+                  </h2>
+                  <p className="text-xs text-text-secondary">
+                    Track godowns, quantities, reorder points and opening
+                    balances
+                  </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-text-secondary">Track inventory</span>
+                  <span className="text-xs text-text-secondary">
+                    Track inventory
+                  </span>
                   <Switch
                     checked={trackInventory}
                     onCheckedChange={(val) => {
@@ -548,7 +616,9 @@ export function ItemFormClient({
                 <div className="space-y-4 pt-1">
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div className="space-y-1.5">
-                      <Label className="text-xs font-medium">Item Code / Barcode</Label>
+                      <Label className="text-xs font-medium">
+                        Item Code / Barcode
+                      </Label>
                       <Input
                         value={alias}
                         onChange={(e) => {
@@ -560,7 +630,9 @@ export function ItemFormClient({
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label className="text-xs font-medium">Low stock reorder point</Label>
+                      <Label className="text-xs font-medium">
+                        Low stock reorder point
+                      </Label>
                       <QuantityInput
                         value={reorderLevel}
                         onChange={(val) => {
@@ -575,13 +647,19 @@ export function ItemFormClient({
                   {/* Opening Stock Container */}
                   <div className="rounded-xl border border-border bg-surface-secondary/40 p-4 space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-foreground">Opening stock as at start of books</span>
-                      <span className="text-[11px] text-text-secondary">Posted to stock ledger</span>
+                      <span className="text-xs font-semibold text-foreground">
+                        Opening stock as at start of books
+                      </span>
+                      <span className="text-[11px] text-text-secondary">
+                        Posted to stock ledger
+                      </span>
                     </div>
 
                     <div className="grid gap-3 sm:grid-cols-3">
                       <div className="space-y-1.5">
-                        <Label className="text-xs font-medium">Opening quantity</Label>
+                        <Label className="text-xs font-medium">
+                          Opening quantity
+                        </Label>
                         <QuantityInput
                           value={openingQuantity}
                           onChange={(val) => {
@@ -593,7 +671,9 @@ export function ItemFormClient({
                       </div>
 
                       <div className="space-y-1.5">
-                        <Label className="text-xs font-medium">Cost rate per {baseUnitSymbol} (₹)</Label>
+                        <Label className="text-xs font-medium">
+                          Cost rate per {baseUnitSymbol} (₹)
+                        </Label>
                         <MoneyInput
                           value={openingRate}
                           onChange={(val) => {
@@ -605,7 +685,9 @@ export function ItemFormClient({
                       </div>
 
                       <div className="space-y-1.5">
-                        <Label className="text-xs font-medium">Total opening value</Label>
+                        <Label className="text-xs font-medium">
+                          Total opening value
+                        </Label>
                         <div className="h-8 flex items-center px-3 rounded-md border border-border bg-card text-xs font-semibold text-foreground tabular-nums">
                           <Money value={openingStockValue} />
                         </div>
@@ -614,7 +696,9 @@ export function ItemFormClient({
 
                     <div className="grid gap-3 sm:grid-cols-2 pt-1">
                       <div className="space-y-1.5">
-                        <Label className="text-xs font-medium">Godown location</Label>
+                        <Label className="text-xs font-medium">
+                          Godown location
+                        </Label>
                         <Select
                           value={godownId}
                           onValueChange={(val) => {
@@ -638,7 +722,9 @@ export function ItemFormClient({
                       </div>
 
                       <div className="space-y-1.5">
-                        <Label className="text-xs font-medium">As at date</Label>
+                        <Label className="text-xs font-medium">
+                          As at date
+                        </Label>
                         <DateField
                           value={openingDate}
                           onChange={(val) => {
@@ -683,7 +769,9 @@ export function ItemFormClient({
             </h2>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-text-secondary">Item Type</Label>
+              <Label className="text-xs font-medium text-text-secondary">
+                Item Type
+              </Label>
               <PillSelect
                 value={itemType}
                 onChange={(val) => {
@@ -699,7 +787,9 @@ export function ItemFormClient({
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-text-secondary">Category / Group</Label>
+              <Label className="text-xs font-medium text-text-secondary">
+                Category / Group
+              </Label>
               <PillSelect
                 value={stockGroupId}
                 onChange={(val) => {
@@ -714,7 +804,9 @@ export function ItemFormClient({
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-text-secondary">Brand / Vendor</Label>
+              <Label className="text-xs font-medium text-text-secondary">
+                Brand / Vendor
+              </Label>
               <PillSelect
                 value={brand}
                 onChange={(val) => {
@@ -732,7 +824,9 @@ export function ItemFormClient({
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-text-secondary">Tags</Label>
+              <Label className="text-xs font-medium text-text-secondary">
+                Tags
+              </Label>
               <MultiSelect
                 value={tags}
                 onChange={(val) => {

@@ -28,6 +28,7 @@ export interface DataToolbarProps {
   search?: string;
   onSearchChange?: (val: string) => void;
   searchPlaceholder?: string;
+  searchAriaLabel?: string;
   /** Filter definitions & state */
   filterFields?: FilterFieldDef[];
   activeFilters?: ActiveFilter[];
@@ -51,6 +52,7 @@ export function DataToolbar({
   search,
   onSearchChange,
   searchPlaceholder = "Search by party, number or item...",
+  searchAriaLabel,
   filterFields,
   activeFilters = [],
   onFiltersChange,
@@ -64,13 +66,17 @@ export function DataToolbar({
   return (
     <div
       data-slot="data-toolbar"
-      className={cn("flex flex-wrap items-center justify-between gap-3 py-2", className)}
+      className={cn(
+        "flex flex-wrap items-center justify-between gap-3 py-2",
+        className,
+      )}
     >
       <div className="flex flex-1 flex-wrap items-center gap-2 min-w-[240px] max-w-lg">
         {onSearchChange && (
           <div className="relative flex-1 min-w-[180px]">
             <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
+              aria-label={searchAriaLabel ?? searchPlaceholder}
               value={search ?? ""}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={searchPlaceholder}
@@ -95,11 +101,17 @@ export function DataToolbar({
             size="sm"
             variant="ghost"
             aria-label={`Toggle density, currently ${density}`}
-            onClick={() => onDensityChange(density === "comfortable" ? "compact" : "comfortable")}
+            onClick={() =>
+              onDensityChange(
+                density === "comfortable" ? "compact" : "comfortable",
+              )
+            }
             title={`Toggle density (currently ${density})`}
           >
             <TableIcon className="size-4 text-muted-foreground" />
-            <span className="hidden sm:inline capitalize text-xs">{density}</span>
+            <span className="hidden sm:inline capitalize text-xs">
+              {density}
+            </span>
           </Button>
         )}
 

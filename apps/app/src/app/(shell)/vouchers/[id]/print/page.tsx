@@ -61,17 +61,20 @@ export default async function VoucherPrintPage({
   // Identify party
   const partyLine = lines.find((l) => l.isParty) || lines[0];
   const partyAccount = accounts.find((a) => a.id === partyLine?.accountId);
-  const partyName = partyLine?.ledgerName ?? partyAccount?.name ?? "Cash Customer";
+  const partyName =
+    partyLine?.ledgerName ?? partyAccount?.name ?? "Cash Customer";
 
   // Calculate totals
   const totalAmount = new Decimal(voucher.totalAmount ?? "0");
   const taxLines = lines.filter((l) => {
-    const name = l.ledgerName ?? accounts.find((a) => a.id === l.accountId)?.name ?? "";
+    const name =
+      l.ledgerName ?? accounts.find((a) => a.id === l.accountId)?.name ?? "";
     return name.toLowerCase().includes("gst");
   });
 
   const isInterState = taxLines.some((l) => {
-    const name = l.ledgerName ?? accounts.find((a) => a.id === l.accountId)?.name ?? "";
+    const name =
+      l.ledgerName ?? accounts.find((a) => a.id === l.accountId)?.name ?? "";
     return name.toLowerCase().includes("igst");
   });
 
@@ -82,7 +85,11 @@ export default async function VoucherPrintPage({
       {/* Print Controls Bar - Hidden on print */}
       <div className="mx-auto mb-6 flex max-w-4xl items-center justify-between rounded-lg border bg-card p-3 shadow-xs print:hidden">
         <div className="flex items-center gap-2">
-          <Button size="sm" variant="ghost" render={<Link href={`/vouchers/${id}`} />}>
+          <Button
+            size="sm"
+            variant="ghost"
+            render={<Link href={`/vouchers/${id}`} />}
+          >
             <ChevronLeftIcon aria-hidden className="mr-1.5 size-4" />
             Back to entry
           </Button>
@@ -185,7 +192,9 @@ export default async function VoucherPrintPage({
               <p className="mt-1 font-semibold text-sm text-neutral-900">
                 {partyName}
               </p>
-              <p className="text-neutral-600">Commercial Complex, Station Road, Pune</p>
+              <p className="text-neutral-600">
+                Commercial Complex, Station Road, Pune
+              </p>
               <p className="mt-1 font-medium">GSTIN: 27AADCB2230M1ZT</p>
               <p className="text-neutral-600">State: Maharashtra (27)</p>
             </div>
@@ -196,7 +205,9 @@ export default async function VoucherPrintPage({
               <p className="mt-1 font-semibold text-sm text-neutral-900">
                 {partyName}
               </p>
-              <p className="text-neutral-600">Godown 2, Transport Nagar, Pune</p>
+              <p className="text-neutral-600">
+                Godown 2, Transport Nagar, Pune
+              </p>
               <p className="mt-1 text-neutral-600">Reverse Charge: No</p>
             </div>
           </div>
@@ -207,8 +218,12 @@ export default async function VoucherPrintPage({
               <TableHeader className="border-y-2 border-neutral-900 bg-neutral-50 font-bold uppercase tracking-wider">
                 <TableRow>
                   <TableHead className="py-2 pr-2">#</TableHead>
-                  <TableHead className="py-2 pr-4">Item & Description</TableHead>
-                  <TableHead className="py-2 pr-4 text-center">HSN/SAC</TableHead>
+                  <TableHead className="py-2 pr-4">
+                    Item & Description
+                  </TableHead>
+                  <TableHead className="py-2 pr-4 text-center">
+                    HSN/SAC
+                  </TableHead>
                   <TableHead className="py-2 pr-4 text-right">Qty</TableHead>
                   <TableHead className="py-2 pr-4 text-right">Rate</TableHead>
                   <TableHead className="py-2 text-right">Amount</TableHead>
@@ -217,19 +232,26 @@ export default async function VoucherPrintPage({
               <TableBody className="divide-y divide-neutral-200">
                 {stockLines.length > 0 ? (
                   stockLines.map((line, idx) => {
-                    const item = stockItems.find((i) => i.id === line.stockItemId);
+                    const item = stockItems.find(
+                      (i) => i.id === line.stockItemId,
+                    );
                     return (
                       <TableRow key={line.id} className="break-inside-avoid">
-                        <TableCell className="py-2 pr-2 tabular-nums text-neutral-500">{idx + 1}</TableCell>
+                        <TableCell className="py-2 pr-2 tabular-nums text-neutral-500">
+                          {idx + 1}
+                        </TableCell>
                         <TableCell className="py-2 pr-4 font-medium">
                           {item?.name ?? "Stock item"}
-                          <div className="text-[11px] text-neutral-500">Standard packaging</div>
+                          <div className="text-[11px] text-neutral-500">
+                            Standard packaging
+                          </div>
                         </TableCell>
                         <TableCell className="py-2 pr-4 text-center tabular-nums text-neutral-600">
                           {item?.hsnSac ?? "8471"}
                         </TableCell>
                         <TableCell className="py-2 pr-4 text-right tabular-nums">
-                          {formatNumber(line.quantity)} {item?.baseUnit ?? "pcs"}
+                          {formatNumber(line.quantity)}{" "}
+                          {item?.baseUnit ?? "pcs"}
                         </TableCell>
                         <TableCell className="py-2 pr-4 text-right tabular-nums">
                           {formatINR(line.rate, { symbol: false })}
@@ -242,10 +264,18 @@ export default async function VoucherPrintPage({
                   })
                 ) : (
                   <TableRow className="break-inside-avoid">
-                    <TableCell className="py-2 pr-2 tabular-nums text-neutral-500">1</TableCell>
-                    <TableCell className="py-2 pr-4 font-medium">Accounting entry service</TableCell>
-                    <TableCell className="py-2 pr-4 text-center tabular-nums text-neutral-600">9983</TableCell>
-                    <TableCell className="py-2 pr-4 text-right tabular-nums">1 pcs</TableCell>
+                    <TableCell className="py-2 pr-2 tabular-nums text-neutral-500">
+                      1
+                    </TableCell>
+                    <TableCell className="py-2 pr-4 font-medium">
+                      Accounting entry service
+                    </TableCell>
+                    <TableCell className="py-2 pr-4 text-center tabular-nums text-neutral-600">
+                      9983
+                    </TableCell>
+                    <TableCell className="py-2 pr-4 text-right tabular-nums">
+                      1 pcs
+                    </TableCell>
                     <TableCell className="py-2 pr-4 text-right tabular-nums">
                       {formatINR(totalAmount, { symbol: false })}
                     </TableCell>
@@ -328,14 +358,18 @@ export default async function VoucherPrintPage({
                 <QrCodeIcon aria-hidden className="size-14 text-neutral-800" />
               </div>
               <div className="text-[11px] text-neutral-600">
-                <p className="font-semibold text-neutral-900">Scan to pay via UPI</p>
+                <p className="font-semibold text-neutral-900">
+                  Scan to pay via UPI
+                </p>
                 <p>VPA: demotraders@okhdfcbank</p>
                 <p>Amount: {formatINR(totalAmount)}</p>
               </div>
             </div>
 
             <div className="text-right">
-              <p className="font-semibold text-neutral-900">For {companyName}</p>
+              <p className="font-semibold text-neutral-900">
+                For {companyName}
+              </p>
               <div className="mt-10 border-t border-neutral-400 pt-1 text-[11px] text-neutral-600">
                 Authorized Signatory
               </div>
@@ -373,13 +407,17 @@ export default async function VoucherPrintPage({
             <div className="divide-y divide-solid divide-neutral-300 pt-1">
               {stockLines.length > 0 ? (
                 stockLines.map((line) => {
-                  const item = stockItems.find((i) => i.id === line.stockItemId);
+                  const item = stockItems.find(
+                    (i) => i.id === line.stockItemId,
+                  );
                   return (
                     <div key={line.id} className="py-1">
                       <div>{item?.name ?? "Stock item"}</div>
                       <div className="flex justify-between text-neutral-600">
                         <span>
-                          {formatNumber(line.quantity)} {item?.baseUnit ?? "pcs"} x {formatINR(line.rate, { symbol: false })}
+                          {formatNumber(line.quantity)}{" "}
+                          {item?.baseUnit ?? "pcs"} x{" "}
+                          {formatINR(line.rate, { symbol: false })}
                         </span>
                         <span className="font-semibold text-neutral-900">
                           {formatINR(line.amount, { symbol: false })}
@@ -416,7 +454,9 @@ export default async function VoucherPrintPage({
             <p className="border-t border-solid border-neutral-400 pt-2">
               Thank you! Visit Again.
             </p>
-            <p className="text-[9px] text-neutral-500">Goods once sold not returnable</p>
+            <p className="text-[9px] text-neutral-500">
+              Goods once sold not returnable
+            </p>
           </div>
         </article>
       )}
@@ -433,7 +473,9 @@ export default async function VoucherPrintPage({
                 <p className="mt-1 text-xs text-neutral-600">
                   Shop 4, Market Yard, Pune, Maharashtra 411037
                 </p>
-                <p className="text-xs text-neutral-600">GSTIN: 27AABCU9603R1ZM</p>
+                <p className="text-xs text-neutral-600">
+                  GSTIN: 27AABCU9603R1ZM
+                </p>
               </div>
               <div className="text-right">
                 <div className="inline-block rounded border border-neutral-900 px-3 py-1 text-xs font-bold uppercase tracking-wider">
@@ -456,8 +498,12 @@ export default async function VoucherPrintPage({
               <span className="font-bold uppercase tracking-wider text-neutral-500">
                 Consignee / Deliver To
               </span>
-              <p className="mt-1 font-semibold text-sm text-neutral-900">{partyName}</p>
-              <p className="text-neutral-600">Commercial Complex, Station Road, Pune</p>
+              <p className="mt-1 font-semibold text-sm text-neutral-900">
+                {partyName}
+              </p>
+              <p className="text-neutral-600">
+                Commercial Complex, Station Road, Pune
+              </p>
             </div>
             <div className="border-l border-neutral-200 pl-4">
               <span className="font-bold uppercase tracking-wider text-neutral-500">
@@ -465,7 +511,9 @@ export default async function VoucherPrintPage({
               </span>
               <p className="mt-1 text-neutral-700">Mode of Transport: Road</p>
               <p className="text-neutral-700">Vehicle Number: MH 12 AB 9988</p>
-              <p className="text-neutral-700">Dispatched from: Central Godown, Pune</p>
+              <p className="text-neutral-700">
+                Dispatched from: Central Godown, Pune
+              </p>
             </div>
           </div>
 
@@ -474,34 +522,55 @@ export default async function VoucherPrintPage({
               <TableHeader className="border-y-2 border-neutral-900 bg-neutral-50 font-bold uppercase tracking-wider">
                 <TableRow>
                   <TableHead className="py-2 pr-2">#</TableHead>
-                  <TableHead className="py-2 pr-4">Description of Goods</TableHead>
-                  <TableHead className="py-2 pr-4 text-center">HSN/SAC</TableHead>
-                  <TableHead className="py-2 text-right">Quantity Dispatched</TableHead>
+                  <TableHead className="py-2 pr-4">
+                    Description of Goods
+                  </TableHead>
+                  <TableHead className="py-2 pr-4 text-center">
+                    HSN/SAC
+                  </TableHead>
+                  <TableHead className="py-2 text-right">
+                    Quantity Dispatched
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody className="divide-y divide-neutral-200">
                 {stockLines.length > 0 ? (
                   stockLines.map((line, idx) => {
-                    const item = stockItems.find((i) => i.id === line.stockItemId);
+                    const item = stockItems.find(
+                      (i) => i.id === line.stockItemId,
+                    );
                     return (
                       <TableRow key={line.id} className="break-inside-avoid">
-                        <TableCell className="py-2 pr-2 tabular-nums text-neutral-500">{idx + 1}</TableCell>
-                        <TableCell className="py-2 pr-4 font-medium">{item?.name ?? "Stock item"}</TableCell>
+                        <TableCell className="py-2 pr-2 tabular-nums text-neutral-500">
+                          {idx + 1}
+                        </TableCell>
+                        <TableCell className="py-2 pr-4 font-medium">
+                          {item?.name ?? "Stock item"}
+                        </TableCell>
                         <TableCell className="py-2 pr-4 text-center tabular-nums text-neutral-600">
                           {item?.hsnSac ?? "8471"}
                         </TableCell>
                         <TableCell className="py-2 text-right font-semibold tabular-nums">
-                          {formatNumber(line.quantity)} {item?.baseUnit ?? "pcs"}
+                          {formatNumber(line.quantity)}{" "}
+                          {item?.baseUnit ?? "pcs"}
                         </TableCell>
                       </TableRow>
                     );
                   })
                 ) : (
                   <TableRow className="break-inside-avoid">
-                    <TableCell className="py-2 pr-2 tabular-nums text-neutral-500">1</TableCell>
-                    <TableCell className="py-2 pr-4 font-medium">Packaged Goods (1 Parcel)</TableCell>
-                    <TableCell className="py-2 pr-4 text-center tabular-nums text-neutral-600">9983</TableCell>
-                    <TableCell className="py-2 text-right font-semibold tabular-nums">1 pkg</TableCell>
+                    <TableCell className="py-2 pr-2 tabular-nums text-neutral-500">
+                      1
+                    </TableCell>
+                    <TableCell className="py-2 pr-4 font-medium">
+                      Packaged Goods (1 Parcel)
+                    </TableCell>
+                    <TableCell className="py-2 pr-4 text-center tabular-nums text-neutral-600">
+                      9983
+                    </TableCell>
+                    <TableCell className="py-2 text-right font-semibold tabular-nums">
+                      1 pkg
+                    </TableCell>
                   </TableRow>
                 )}
               </TableBody>
@@ -510,13 +579,17 @@ export default async function VoucherPrintPage({
 
           <div className="mt-12 grid grid-cols-2 gap-8 border-t border-neutral-300 pt-6 text-xs">
             <div>
-              <p className="font-semibold text-neutral-900">Receiver's Signature</p>
+              <p className="font-semibold text-neutral-900">
+                Receiver's Signature
+              </p>
               <div className="mt-10 border-t border-neutral-400 pt-1 text-[11px] text-neutral-600">
                 Received goods in good condition
               </div>
             </div>
             <div className="text-right">
-              <p className="font-semibold text-neutral-900">For {companyName}</p>
+              <p className="font-semibold text-neutral-900">
+                For {companyName}
+              </p>
               <div className="mt-10 border-t border-neutral-400 pt-1 text-[11px] text-neutral-600">
                 Authorized Dispatcher
               </div>

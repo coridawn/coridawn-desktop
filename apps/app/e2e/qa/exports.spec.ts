@@ -44,14 +44,16 @@ test.describe("Phase 3.14 — Exports and Print Specification", () => {
     await line.getByRole("textbox").nth(0).fill("Exportable consulting");
     await line.getByRole("textbox").nth(1).fill("1");
     await line.getByRole("textbox").nth(2).fill("500.00");
-    await page.getByRole("button", { name: "Preview & Post" }).click();
-    await page.getByRole("button", { name: "Confirm & Post" }).click();
-    await page.waitForURL(new RegExp(`/vouchers/`));
+    await page.getByRole("button", { name: "Post entry" }).click();
+    await expect(page).toHaveURL(/\/vouchers\/[0-9a-f-]+$/);
 
     // 1. Test Sales Register CSV Export with formula sanitization
-    await page.goto(`${appBaseUrl()}/reports/sales-register`);
+    await page.goto(
+      `${appBaseUrl()}/reports/sales-register?period=custom&from=2026-04-01&to=2027-03-31`,
+    );
     const csvDownloadPromise = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Export CSV" }).click();
+    await page.getByRole("button", { name: "Export", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Download CSV" }).click();
     const csvDownload = await csvDownloadPromise;
     expect(csvDownload.suggestedFilename()).toMatch(/\.csv$/i);
 
@@ -65,6 +67,15 @@ test.describe("Phase 3.14 — Exports and Print Specification", () => {
     expect(csvContent).toContain("500.00");
 
     // 2. Test Voucher Print View
+    await page.goto(`${appBaseUrl()}/vouchers`);
+    await page
+      .getByRole("row", { name: new RegExp(invoiceNumber) })
+      .getByRole("link", { name: "View entry" })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: /Tax Invoice|Sale/i }),
+    ).toBeVisible();
+
     const printHookPromise = page.evaluate(() => {
       return new Promise<boolean>((resolve) => {
         window.print = () => {
@@ -72,12 +83,6 @@ test.describe("Phase 3.14 — Exports and Print Specification", () => {
         };
       });
     });
-
-    await page.goto(`${appBaseUrl()}/vouchers`);
-    await page.getByText(invoiceNumber).first().click();
-    await expect(
-      page.getByRole("heading", { name: /Tax Invoice|Sale/i }),
-    ).toBeVisible();
 
     const printButton = page.getByRole("button", { name: "Print" });
     if (await printButton.isVisible()) {

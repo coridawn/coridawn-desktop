@@ -99,7 +99,7 @@ export function AiPanel() {
 
   return (
     <aside
-      aria-label="Sidekick assistant"
+      aria-label="AI assistant"
       className="flex h-full w-[30%] min-w-[360px] max-w-[520px] shrink-0 flex-col border-s border-border bg-card transition-all z-10"
     >
       {/* Header matching Twin P1 */}
@@ -150,7 +150,9 @@ export function AiPanel() {
                   size="icon-xs"
                   variant="ghost"
                   render={
-                    <Link href={chatId ? `/assistant/${chatId}` : "/assistant"} />
+                    <Link
+                      href={chatId ? `/assistant/${chatId}` : "/assistant"}
+                    />
                   }
                   className="size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-secondary"
                 >
@@ -192,9 +194,12 @@ export function AiPanel() {
                 className="size-6 text-ai"
               />
             </div>
-            <p className="font-semibold text-sm text-foreground">How can I help with your books?</p>
+            <p className="font-semibold text-sm text-foreground">
+              How can I help with your books?
+            </p>
             <p className="text-muted-foreground text-xs max-w-xs leading-relaxed">
-              Answers use your actual accounting records. Any voucher or entry prepared is saved only as a draft until you review it.
+              Answers use your actual accounting records. Any voucher or entry
+              prepared is saved only as a draft until you review it.
             </p>
           </div>
         ) : (
@@ -234,7 +239,7 @@ export function AiPanel() {
         }}
       >
         <Textarea
-          aria-label="Ask Sidekick"
+          aria-label="Ask the AI assistant"
           disabled={pending}
           maxLength={500}
           onChange={(event) => {

@@ -16,7 +16,10 @@ export function SkeletonTable({
   return (
     <div
       data-slot="skeleton-table"
-      className={cn("w-full rounded-md border border-border bg-card overflow-hidden", className)}
+      className={cn(
+        "w-full rounded-md border border-border bg-card overflow-hidden",
+        className,
+      )}
     >
       {/* Header on L2 tint */}
       <div className="flex items-center gap-4 border-b border-border bg-tint/80 px-4 py-2.5">
@@ -39,7 +42,11 @@ export function SkeletonTable({
                 key={c}
                 className={cn(
                   "h-4",
-                  c === 0 ? "w-40" : c === columns - 1 ? "w-16 ml-auto" : "w-28",
+                  c === 0
+                    ? "w-40"
+                    : c === columns - 1
+                      ? "w-16 ml-auto"
+                      : "w-28",
                 )}
               />
             ))}
@@ -89,7 +96,10 @@ export function SkeletonForm({
   return (
     <div
       data-slot="skeleton-form"
-      className={cn("space-y-4 rounded-md border border-border bg-card p-6", className)}
+      className={cn(
+        "space-y-4 rounded-md border border-border bg-card p-6",
+        className,
+      )}
     >
       {Array.from({ length: fields }).map((_, i) => (
         <div key={i} className="space-y-1.5">
@@ -113,7 +123,10 @@ export function SkeletonChart({
   return (
     <div
       data-slot="skeleton-chart"
-      className={cn("flex flex-col gap-3 rounded-md border border-border bg-card p-5", className)}
+      className={cn(
+        "flex flex-col gap-3 rounded-md border border-border bg-card p-5",
+        className,
+      )}
     >
       <div className="flex items-center justify-between">
         <Skeleton className="h-4 w-32" />

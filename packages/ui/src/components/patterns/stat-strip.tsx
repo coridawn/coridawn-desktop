@@ -3,7 +3,11 @@
 import * as React from "react";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { HelpCircleIcon, TrendingUpIcon, TrendingDownIcon } from "@indisoftpro/ui/components/ui/icons";
+import {
+  HelpCircleIcon,
+  TrendingUpIcon,
+  TrendingDownIcon,
+} from "@indisoftpro/ui/components/ui/icons";
 
 export interface StatItem {
   id: string;
@@ -29,7 +33,10 @@ export interface StatStripProps {
  * 4-6 cells in ONE single bordered container (`data-container`) split by hairlines.
  * Label uppercase tracking 0.04em, value 28px semibold tabular-nums, hover Explain button.
  */
-export function StatStrip({ items, className }: StatStripProps): React.ReactElement {
+export function StatStrip({
+  items,
+  className,
+}: StatStripProps): React.ReactElement {
   return (
     <div
       data-container=""
@@ -50,7 +57,9 @@ export function StatStrip({ items, className }: StatStripProps): React.ReactElem
           className="group relative flex flex-col justify-between p-4 transition-colors hover:bg-tint/40"
         >
           <div className="flex items-center justify-between gap-1">
-            <span className="text-th text-muted-foreground truncate">{item.label}</span>
+            <span className="text-th text-muted-foreground truncate">
+              {item.label}
+            </span>
             {item.onExplain && (
               <Button
                 size="icon-xs"
@@ -68,7 +77,9 @@ export function StatStrip({ items, className }: StatStripProps): React.ReactElem
             {item.empty ? (
               <div className="text-kpi text-muted-foreground">—</div>
             ) : (
-              <div className="text-kpi text-foreground truncate">{item.value}</div>
+              <div className="text-kpi text-foreground truncate">
+                {item.value}
+              </div>
             )}
           </div>
 
@@ -86,7 +97,11 @@ export function StatStrip({ items, className }: StatStripProps): React.ReactElem
                   <TrendingDownIcon className="size-3.5" />
                 )}
                 <span className="tabular-nums">{item.delta.value}</span>
-                {item.delta.period && <span className="text-muted-foreground font-normal">{item.delta.period}</span>}
+                {item.delta.period && (
+                  <span className="text-muted-foreground font-normal">
+                    {item.delta.period}
+                  </span>
+                )}
               </span>
             ) : (
               <span>{item.sub ?? (item.empty ? "No entries yet" : "")}</span>

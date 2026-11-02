@@ -32,14 +32,12 @@ export const badgeVariants = cva(
           "border-red-200 bg-red-50 text-red-900 dark:border-red-800/40 dark:bg-red-950/40 dark:text-red-300",
         error:
           "border-red-200 bg-red-50 text-red-900 dark:border-red-800/40 dark:bg-red-950/40 dark:text-red-300",
-        info:
-          "border-blue-200 bg-blue-50 text-blue-900 dark:border-blue-800/40 dark:bg-blue-950/40 dark:text-blue-300",
+        info: "border-blue-200 bg-blue-50 text-blue-900 dark:border-blue-800/40 dark:bg-blue-950/40 dark:text-blue-300",
         neutral:
           "border-border bg-muted text-foreground [button&,a&]:hover:bg-accent",
         secondary:
           "border-border bg-muted text-foreground [button&,a&]:hover:bg-accent",
-        ai:
-          "border-purple-200 bg-purple-50 text-purple-900 dark:border-purple-800/40 dark:bg-purple-950/40 dark:text-purple-300",
+        ai: "border-purple-200 bg-purple-50 text-purple-900 dark:border-purple-800/40 dark:bg-purple-950/40 dark:text-purple-300",
         outline:
           "border-border bg-transparent text-foreground [button&,a&]:hover:bg-surface-secondary",
       },

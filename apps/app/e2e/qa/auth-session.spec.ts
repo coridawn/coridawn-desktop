@@ -115,7 +115,6 @@ test.describe("auth, accounts, and sessions", () => {
       session: { activeCompanyId: first.companyId },
     });
     await page.getByRole("button", { name: new RegExp(firstName) }).click();
-    await page.getByRole("menuitem", { name: firstName }).click();
     const switchResponsePromise = page.waitForResponse((response) =>
       response.url().endsWith("/api/switch-company"),
     );
@@ -495,7 +494,10 @@ test.describe("auth, accounts, and sessions", () => {
         fixture.secondContext.request,
         async () => {
           await firstPage
-            .getByRole("button", { name: `Edit ${privateItemName}` })
+            .getByRole("button", { name: `Actions for ${privateItemName}` })
+            .click();
+          await firstPage
+            .getByRole("menuitem", { name: "Edit details" })
             .click();
           await firstPage.getByRole("button", { name: "Save item" }).click();
         },

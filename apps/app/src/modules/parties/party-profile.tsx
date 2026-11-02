@@ -4,7 +4,11 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
-import type { PartyProfile, PartyRow, ReminderDraft } from "@indisoftpro/services/parties";
+import type {
+  PartyProfile,
+  PartyRow,
+  ReminderDraft,
+} from "@indisoftpro/services/parties";
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { DateText } from "@indisoftpro/ui/components/ui/date-text";
@@ -86,16 +90,28 @@ export function PartyProfileView({
         actions={
           canWrite && (
             <div className="flex gap-2 print:hidden">
-              <Button size="sm" variant="outline" onClick={() => setEditOpen(true)}>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setEditOpen(true)}
+              >
                 <EditIcon aria-hidden="true" />
                 Edit
               </Button>
-              <Button size="sm" variant="outline" onClick={() => setReminderOpen(true)}>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setReminderOpen(true)}
+              >
                 <MessageSquareIcon aria-hidden="true" />
                 Draft reminder
               </Button>
               {others.length > 0 && (
-                <Button size="sm" variant="outline" onClick={() => setMergeOpen(true)}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setMergeOpen(true)}
+                >
                   Merge duplicate
                 </Button>
               )}
@@ -105,8 +121,14 @@ export function PartyProfileView({
       />
 
       <div className="flex flex-wrap gap-6 rounded-xl border border-border bg-card p-4 shadow-card print:p-0">
-        <Stat label="Outstanding" value={<Money value={party.outstanding} tabular />} />
-        <Stat label="Overdue" value={<Money value={party.overdue} tabular zeroAsDash />} />
+        <Stat
+          label="Outstanding"
+          value={<Money value={party.outstanding} tabular />}
+        />
+        <Stat
+          label="Overdue"
+          value={<Money value={party.overdue} tabular zeroAsDash />}
+        />
         {party.creditLimit !== null && (
           <Stat
             label="Credit limit"
@@ -123,7 +145,9 @@ export function PartyProfileView({
         )}
         <Stat
           label="Last entry"
-          value={party.lastEntryDate ? <DateText value={party.lastEntryDate} /> : "—"}
+          value={
+            party.lastEntryDate ? <DateText value={party.lastEntryDate} /> : "—"
+          }
         />
         <Stat
           label="Statement"
@@ -131,7 +155,9 @@ export function PartyProfileView({
             <Button
               size="xs"
               variant="outline"
-              render={<Link href={`/reports/ledger?account=${party.accountId}`} />}
+              render={
+                <Link href={`/reports/ledger?account=${party.accountId}`} />
+              }
             >
               View statement
               <ArrowRightIcon aria-hidden="true" />
@@ -140,9 +166,15 @@ export function PartyProfileView({
         />
       </div>
 
-      {(party.email || party.phone || party.address || party.contactPerson || party.bankIfsc) && (
+      {(party.email ||
+        party.phone ||
+        party.address ||
+        party.contactPerson ||
+        party.bankIfsc) && (
         <div className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
-          {party.contactPerson && <Detail label="Contact" value={party.contactPerson} />}
+          {party.contactPerson && (
+            <Detail label="Contact" value={party.contactPerson} />
+          )}
           {party.phone && <Detail label="Phone" value={party.phone} />}
           {party.email && <Detail label="Email" value={party.email} />}
           {party.bankName && (
@@ -219,7 +251,8 @@ export function PartyProfileView({
       <section className="flex flex-col gap-2 print:hidden">
         <h2 className="text-sm font-medium">Reminder drafts</h2>
         <p className="text-xs text-muted-foreground">
-          Reminders are saved as drafts and are never sent without your approval.
+          Reminders are saved as drafts and are never sent without your
+          approval.
         </p>
         {drafts.length === 0 ? (
           <p className="text-sm text-muted-foreground">No drafts yet.</p>
@@ -241,7 +274,9 @@ export function PartyProfileView({
                     <DateText value={draft.createdAt} showTime />
                   </span>
                 </div>
-                <p className="mt-2 text-sm text-muted-foreground">{draft.body}</p>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {draft.body}
+                </p>
               </li>
             ))}
           </ul>
@@ -318,7 +353,8 @@ function ReminderDialog({
         <DialogHeader>
           <DialogTitle>Draft a reminder</DialogTitle>
           <DialogDescription>
-            Saved as a draft only. Nothing leaves your account until you send it.
+            Saved as a draft only. Nothing leaves your account until you send
+            it.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-4 p-6 pt-2">
@@ -350,15 +386,25 @@ function ReminderDialog({
           </div>
           <div className="flex flex-col gap-1.5">
             <Label className="text-xs text-muted-foreground">Subject</Label>
-            <Input value={subject} onChange={(event) => setSubject(event.target.value)} />
+            <Input
+              value={subject}
+              onChange={(event) => setSubject(event.target.value)}
+            />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label className="text-xs text-muted-foreground">Message</Label>
-            <Input value={body} onChange={(event) => setBody(event.target.value)} />
+            <Input
+              value={body}
+              onChange={(event) => setBody(event.target.value)}
+            />
           </div>
         </div>
         <DialogFooter>
-          <Button size="sm" variant="outline" onClick={() => onOpenChange(false)}>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+          >
             Cancel
           </Button>
           <Button disabled={isPending} size="sm" onClick={save}>
@@ -430,9 +476,14 @@ function MergeDialog({
           )}
           {stage === "pick" ? (
             <div className="flex flex-col gap-1.5">
-              <Label className="text-xs text-muted-foreground">Merge which duplicate?</Label>
+              <Label className="text-xs text-muted-foreground">
+                Merge which duplicate?
+              </Label>
               <Select
-                items={others.map((row) => ({ value: row.accountId, label: row.name }))}
+                items={others.map((row) => ({
+                  value: row.accountId,
+                  label: row.name,
+                }))}
                 value={choice}
                 onValueChange={(value) => setChoice(value ?? "")}
               >
@@ -457,18 +508,27 @@ function MergeDialog({
                 </p>
                 <p className="text-muted-foreground">
                   Open bills moved: {duplicate.openBillCount}. Outstanding after
-                  the merge: <Money value={sum(party.outstanding, duplicate.outstanding)} tabular />.
+                  the merge:{" "}
+                  <Money
+                    value={sum(party.outstanding, duplicate.outstanding)}
+                    tabular
+                  />
+                  .
                 </p>
                 <p className="text-muted-foreground">
-                  Contacts, GSTIN and bank details are kept from whichever account
-                  is missing them.
+                  Contacts, GSTIN and bank details are kept from whichever
+                  account is missing them.
                 </p>
               </div>
             )
           )}
         </div>
         <DialogFooter>
-          <Button size="sm" variant="outline" onClick={() => onOpenChange(false)}>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+          >
             Cancel
           </Button>
           {stage === "pick" ? (
@@ -480,7 +540,12 @@ function MergeDialog({
               Preview merge
             </Button>
           ) : (
-            <Button disabled={isPending} size="sm" variant="destructive" onClick={merge}>
+            <Button
+              disabled={isPending}
+              size="sm"
+              variant="destructive"
+              onClick={merge}
+            >
               Confirm merge
             </Button>
           )}

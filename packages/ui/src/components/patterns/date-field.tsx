@@ -67,7 +67,15 @@ export function DateField({
     const raw = e.target.value;
     setLocalText(raw);
 
-    if (/^\d{2}\/\d{2}\/\d{4}$/.test(raw)) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+      const d = parse(raw, "yyyy-MM-dd", new Date());
+      if (isValid(d)) {
+        const iso = format(d, "yyyy-MM-dd");
+        setInternalValue(iso);
+        onChange?.(iso);
+        setLocalText(null);
+      }
+    } else if (/^\d{2}\/\d{2}\/\d{4}$/.test(raw)) {
       const d = parse(raw, "dd/MM/yyyy", new Date());
       if (isValid(d)) {
         const iso = format(d, "yyyy-MM-dd");

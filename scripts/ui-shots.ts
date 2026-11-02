@@ -21,7 +21,9 @@ import {
 } from "./ui-harness";
 
 const appRequire = createRequire(resolve(ROOT, "apps/app/package.json"));
-const { chromium } = appRequire("@playwright/test") as typeof import("@playwright/test");
+const { chromium } = appRequire(
+  "@playwright/test",
+) as typeof import("@playwright/test");
 
 function parseArg(flag: string): string | null {
   const idx = process.argv.indexOf(flag);
@@ -94,7 +96,10 @@ await withProductionServers(async () => {
 
       for (const route of selectedRoutes) {
         const url = `${APP_URL}${route.path}`;
-        await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60_000 });
+        await page.goto(url, {
+          waitUntil: "domcontentloaded",
+          timeout: 60_000,
+        });
         await page.waitForTimeout(800);
         const fileName = `${route.slug}-${vp.label}.png`;
         for (const dir of outDirs) {

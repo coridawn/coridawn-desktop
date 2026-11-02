@@ -52,7 +52,10 @@ export function FileUpload({
   };
 
   return (
-    <div data-slot="file-upload" className={cn("flex flex-col gap-2", className)}>
+    <div
+      data-slot="file-upload"
+      className={cn("flex flex-col gap-2", className)}
+    >
       <div
         role="button"
         tabIndex={disabled ? -1 : 0}
@@ -81,7 +84,9 @@ export function FileUpload({
           <div className="flex flex-col">
             <span className="font-medium text-foreground">{label}</span>
             {helperText ? (
-              <span className="text-xs text-muted-foreground">{helperText}</span>
+              <span className="text-xs text-muted-foreground">
+                {helperText}
+              </span>
             ) : null}
           </div>
         </div>

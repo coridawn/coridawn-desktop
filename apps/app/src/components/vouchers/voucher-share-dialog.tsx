@@ -41,14 +41,17 @@ export function VoucherShareDialog({
   totalAmount,
   voucherDate,
 }: VoucherShareDialogProps) {
-  const [tab, setTab] = useState<"whatsapp" | "email" | "link" | "pdf">("whatsapp");
+  const [tab, setTab] = useState<"whatsapp" | "email" | "link" | "pdf">(
+    "whatsapp",
+  );
   const [phone, setPhone] = useState("+91 98200 12345");
   const [email, setEmail] = useState("customer@example.com");
   const [copied, setCopied] = useState(false);
 
-  const shareUrl = typeof window !== "undefined"
-    ? `${window.location.origin}/vouchers/${voucherId}/print?format=tax-invoice`
-    : `https://app.demotraders.in/vouchers/${voucherId}/print?format=tax-invoice`;
+  const shareUrl =
+    typeof window !== "undefined"
+      ? `${window.location.origin}/vouchers/${voucherId}/print?format=tax-invoice`
+      : `https://app.demotraders.in/vouchers/${voucherId}/print?format=tax-invoice`;
 
   const formattedTotal = formatINR(totalAmount);
 
@@ -75,13 +78,16 @@ export function VoucherShareDialog({
             Share invoice {voucherNumber}
           </DialogTitle>
           <DialogDescription>
-            Send this invoice directly to {partyName} via WhatsApp, email, or a link.
+            Send this invoice directly to {partyName} via WhatsApp, email, or a
+            link.
           </DialogDescription>
         </DialogHeader>
 
         {/* Tab switcher */}
         <div className="flex border-b border-border text-xs">
-          <Button variant="ghost" size="sm"
+          <Button
+            variant="ghost"
+            size="sm"
             type="button"
             className={`border-b-2 px-3 py-2 font-medium transition-colors ${
               tab === "whatsapp"
@@ -92,7 +98,9 @@ export function VoucherShareDialog({
           >
             WhatsApp
           </Button>
-          <Button variant="ghost" size="sm"
+          <Button
+            variant="ghost"
+            size="sm"
             type="button"
             className={`border-b-2 px-3 py-2 font-medium transition-colors ${
               tab === "email"
@@ -103,7 +111,9 @@ export function VoucherShareDialog({
           >
             Email
           </Button>
-          <Button variant="ghost" size="sm"
+          <Button
+            variant="ghost"
+            size="sm"
             type="button"
             className={`border-b-2 px-3 py-2 font-medium transition-colors ${
               tab === "link"
@@ -114,7 +124,9 @@ export function VoucherShareDialog({
           >
             Link
           </Button>
-          <Button variant="ghost" size="sm"
+          <Button
+            variant="ghost"
+            size="sm"
             type="button"
             className={`border-b-2 px-3 py-2 font-medium transition-colors ${
               tab === "pdf"
@@ -235,7 +247,13 @@ export function VoucherShareDialog({
                 size="sm"
                 variant="outline"
                 className="justify-start gap-2"
-                render={<a href={`/vouchers/${voucherId}/print?format=tax-invoice`} target="_blank" rel="noreferrer" />}
+                render={
+                  <a
+                    href={`/vouchers/${voucherId}/print?format=tax-invoice`}
+                    target="_blank"
+                    rel="noreferrer"
+                  />
+                }
               >
                 <PrinterIcon aria-hidden className="size-4" />
                 Open Tax Invoice (A4 Print Layout)
@@ -244,7 +262,13 @@ export function VoucherShareDialog({
                 size="sm"
                 variant="outline"
                 className="justify-start gap-2"
-                render={<a href={`/vouchers/${voucherId}/print?format=thermal-80`} target="_blank" rel="noreferrer" />}
+                render={
+                  <a
+                    href={`/vouchers/${voucherId}/print?format=thermal-80`}
+                    target="_blank"
+                    rel="noreferrer"
+                  />
+                }
               >
                 <PrinterIcon aria-hidden className="size-4" />
                 Open Thermal 80mm POS Receipt
@@ -253,7 +277,13 @@ export function VoucherShareDialog({
                 size="sm"
                 variant="outline"
                 className="justify-start gap-2"
-                render={<a href={`/vouchers/${voucherId}/print?format=challan`} target="_blank" rel="noreferrer" />}
+                render={
+                  <a
+                    href={`/vouchers/${voucherId}/print?format=challan`}
+                    target="_blank"
+                    rel="noreferrer"
+                  />
+                }
               >
                 <PrinterIcon aria-hidden className="size-4" />
                 Open Delivery Challan
@@ -264,7 +294,13 @@ export function VoucherShareDialog({
                 className="h-10 sm:h-8"
                 data-primary-cta
                 size="sm"
-                render={<a href={`/vouchers/${voucherId}/print?format=tax-invoice`} target="_blank" rel="noreferrer" />}
+                render={
+                  <a
+                    href={`/vouchers/${voucherId}/print?format=tax-invoice`}
+                    target="_blank"
+                    rel="noreferrer"
+                  />
+                }
               >
                 <DownloadIcon aria-hidden className="mr-1.5 size-4" />
                 Download PDF

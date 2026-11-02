@@ -27,7 +27,11 @@ export function SavedViewTabs({
   className,
 }: SavedViewTabsProps): React.ReactElement {
   return (
-    <Tabs value={value} onValueChange={onValueChange} className={className ?? "w-full max-w-full"}>
+    <Tabs
+      value={value}
+      onValueChange={onValueChange}
+      className={className ?? "w-full max-w-full"}
+    >
       <div className="w-full max-w-full overflow-x-auto">
         <TabsList
           variant="underline"

@@ -34,6 +34,7 @@ export interface DataTableProps<TData> {
   emptyState?: React.ReactNode;
   isLoading?: boolean;
   className?: string;
+  ariaLabel?: string;
 }
 
 /**
@@ -53,10 +54,10 @@ export function DataTable<TData>({
   emptyState,
   isLoading,
   className,
+  ariaLabel,
 }: DataTableProps<TData>): React.ReactElement {
   const isSelectable = Boolean(onSelectedIdsChange);
-  const allSelected =
-    data.length > 0 && selectedIds.length === data.length;
+  const allSelected = data.length > 0 && selectedIds.length === data.length;
   const someSelected =
     selectedIds.length > 0 && selectedIds.length < data.length;
 
@@ -85,13 +86,19 @@ export function DataTable<TData>({
     <div
       data-grid=""
       data-slot="data-table-container"
-      className={cn("relative overflow-hidden rounded-md border border-border bg-card", className)}
+      className={cn(
+        "relative overflow-hidden rounded-md border border-border bg-card",
+        className,
+      )}
     >
       {/* Floating bulk action bar */}
       {selectedIds.length > 0 && bulkActions && (
         <div className="absolute top-2 left-1/2 -translate-x-1/2 z-20 flex items-center gap-3 rounded-md border border-border bg-surface px-4 py-1.5 shadow-md">
           <span className="text-xs font-medium text-foreground">
-            <span data-qty="" className="font-semibold tabular-nums">{selectedIds.length}</span> selected
+            <span data-qty="" className="font-semibold tabular-nums">
+              {selectedIds.length}
+            </span>{" "}
+            selected
           </span>
           <div className="h-4 w-px bg-border" />
           {bulkActions}
@@ -107,7 +114,10 @@ export function DataTable<TData>({
       )}
 
       <div className="overflow-x-auto">
-        <Table className="w-full text-table border-collapse">
+        <Table
+          aria-label={ariaLabel}
+          className="w-full text-table border-collapse"
+        >
           <TableHeader>
             <TableRow className="border-b border-border bg-tint hover:bg-tint">
               {isSelectable && (
@@ -140,8 +150,15 @@ export function DataTable<TData>({
           <TableBody>
             {isLoading ? (
               Array.from({ length: 4 }).map((_, i) => (
-                <TableRow key={i} className={cn("border-b border-border/60", rowHeightClass)}>
-                  {isSelectable && <TableCell className="px-3"><div className="size-4 rounded-xs bg-muted animate-pulse" /></TableCell>}
+                <TableRow
+                  key={i}
+                  className={cn("border-b border-border/60", rowHeightClass)}
+                >
+                  {isSelectable && (
+                    <TableCell className="px-3">
+                      <div className="size-4 rounded-xs bg-muted animate-pulse" />
+                    </TableCell>
+                  )}
                   {columns.map((col) => (
                     <TableCell key={col.id} className="px-3">
                       <div className="h-4 w-24 rounded-xs bg-muted animate-pulse" />
@@ -176,7 +193,10 @@ export function DataTable<TData>({
                     )}
                   >
                     {isSelectable && (
-                      <TableCell className="w-10 px-3" onClick={(e) => handleSelectRow(id, e)}>
+                      <TableCell
+                        className="w-10 px-3"
+                        onClick={(e) => handleSelectRow(id, e)}
+                      >
                         <Checkbox
                           checked={isSelected}
                           onCheckedChange={() => {}}

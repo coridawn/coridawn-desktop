@@ -38,7 +38,8 @@ export default async function NewVoucherPage({
     journal: "adjustment",
     contra: "transfer",
   };
-  const activeFlowId = params.flow ?? (params.type ? typeToFlow[params.type] : undefined);
+  const activeFlowId =
+    params.flow ?? (params.type ? typeToFlow[params.type] : undefined);
 
   if (activeFlowId && !isFlowId(activeFlowId)) notFound();
 

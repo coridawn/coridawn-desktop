@@ -121,18 +121,26 @@ export function FiscalYearSettings({
                   <TableHead className="text-th">Start date</TableHead>
                   <TableHead className="text-th">End date</TableHead>
                   <TableHead className="text-th">Status</TableHead>
-                  {canManage && <TableHead className="text-th text-end">Actions</TableHead>}
+                  {canManage && (
+                    <TableHead className="text-th text-end">Actions</TableHead>
+                  )}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {years.map((year) => (
                   <TableRow key={year.id}>
-                    <TableCell className="font-medium text-table">{year.name}</TableCell>
+                    <TableCell className="font-medium text-table">
+                      {year.name}
+                    </TableCell>
                     <TableCell className="tabular-nums text-table">
                       {year.startDate}
                     </TableCell>
-                    <TableCell className="tabular-nums text-table">{year.endDate}</TableCell>
-                    <TableCell className="text-table">{year.isClosed ? "Closed" : "Open"}</TableCell>
+                    <TableCell className="tabular-nums text-table">
+                      {year.endDate}
+                    </TableCell>
+                    <TableCell className="text-table">
+                      {year.isClosed ? "Closed" : "Open"}
+                    </TableCell>
                     {canManage && (
                       <TableCell className="text-end">
                         <Button
@@ -180,8 +188,9 @@ export function FiscalYearSettings({
               />
             </div>
             <div className="grid gap-1.5">
-              <Label>Start date</Label>
+              <Label htmlFor="fiscal-year-start-date">Start date</Label>
               <DateField
+                id="fiscal-year-start-date"
                 label="Start date"
                 onChange={(val: string) =>
                   setForm((prev) => ({ ...prev, startDate: val }))
@@ -190,8 +199,9 @@ export function FiscalYearSettings({
               />
             </div>
             <div className="grid gap-1.5">
-              <Label>End date</Label>
+              <Label htmlFor="fiscal-year-end-date">End date</Label>
               <DateField
+                id="fiscal-year-end-date"
                 label="End date"
                 onChange={(val: string) =>
                   setForm((prev) => ({ ...prev, endDate: val }))

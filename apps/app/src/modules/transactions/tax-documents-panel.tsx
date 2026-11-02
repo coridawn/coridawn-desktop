@@ -101,7 +101,9 @@ export function TaxDocumentsPanel({
       const result = await cancelEInvoiceAction(voucherId, reason);
       if (result.ok) {
         setRecord((current) =>
-          current ? { ...current, status: "cancelled", cancelReason: reason } : current,
+          current
+            ? { ...current, status: "cancelled", cancelReason: reason }
+            : current,
         );
         setCancelOpen(false);
         setReason("");
@@ -149,9 +151,16 @@ export function TaxDocumentsPanel({
           {(generated || cancelled) && <Badge variant="outline">MOCK</Badge>}
         </div>
         {einvoiceApplicable && !generated && !cancelled && (
-          <Button disabled={pending} onClick={generate} size="sm" variant="outline">
+          <Button
+            disabled={pending}
+            onClick={generate}
+            size="sm"
+            variant="outline"
+          >
             <RefreshCwIcon aria-hidden="true" className="size-3.5" />
-            {record?.status === "failed" ? "Retry e-invoice" : "Generate e-invoice"}
+            {record?.status === "failed"
+              ? "Retry e-invoice"
+              : "Generate e-invoice"}
           </Button>
         )}
         {generated && (
@@ -168,143 +177,163 @@ export function TaxDocumentsPanel({
 
       <div className="flex flex-col gap-4 p-4">
         <>
-            {!einvoiceApplicable && (
-              <p className="text-xs text-muted-foreground">
-                E-invoices are switched off for this company.
-              </p>
-            )}
+          {!einvoiceApplicable && (
+            <p className="text-xs text-muted-foreground">
+              E-invoices are switched off for this company.
+            </p>
+          )}
 
-            {record?.error && (
-              <p className="flex items-start gap-2 text-xs text-destructive">
-                <AlertTriangleIcon aria-hidden="true" className="size-4 shrink-0" />
-                {record.error}
-              </p>
-            )}
+          {record?.error && (
+            <p className="flex items-start gap-2 text-xs text-destructive">
+              <AlertTriangleIcon
+                aria-hidden="true"
+                className="size-4 shrink-0"
+              />
+              {record.error}
+            </p>
+          )}
 
-            {generated && record && (
-              <div className="flex flex-wrap items-start gap-6">
-                <div className="grid gap-1 text-xs">
-                  <span className="text-muted-foreground">IRN</span>
-                  <span className="max-w-md break-all tabular-nums">{record.irn}</span>
-                  <span className="text-muted-foreground mt-2">Acknowledgement</span>
-                  <span className="tabular-nums">
-                    {record.ackNo}
-                    {record.ackDate ? ` on ${formatDate(record.ackDate)}` : ""}
-                  </span>
-                  <span className="text-muted-foreground mt-2">Provider</span>
-                  <span className="flex items-center gap-1.5">
-                    <Badge variant="outline">MOCK</Badge>
-                    <span>Sandbox. Not filed with the government.</span>
+          {generated && record && (
+            <div className="flex flex-wrap items-start gap-6">
+              <div className="grid gap-1 text-xs">
+                <span className="text-muted-foreground">IRN</span>
+                <span className="max-w-md break-all tabular-nums">
+                  {record.irn}
+                </span>
+                <span className="text-muted-foreground mt-2">
+                  Acknowledgement
+                </span>
+                <span className="tabular-nums">
+                  {record.ackNo}
+                  {record.ackDate ? ` on ${formatDate(record.ackDate)}` : ""}
+                </span>
+                <span className="text-muted-foreground mt-2">Provider</span>
+                <span className="flex items-center gap-1.5">
+                  <Badge variant="outline">MOCK</Badge>
+                  <span>Sandbox. Not filed with the government.</span>
+                </span>
+              </div>
+              {qr && (
+                <figure className="grid gap-1">
+                  <Image
+                    alt="Mock e-invoice QR"
+                    height={160}
+                    src={qr}
+                    unoptimized
+                    width={160}
+                  />
+                  <figcaption className="text-xs text-muted-foreground">
+                    Mock QR
+                  </figcaption>
+                </figure>
+              )}
+            </div>
+          )}
+
+          {cancelled && record?.cancelReason && (
+            <p className="text-xs text-muted-foreground">
+              Cancelled: {record.cancelReason}
+            </p>
+          )}
+
+          {ewayApplicable && (
+            <div className="border-t pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wider">
+                  E-way bill
+                </h3>
+                <div className="flex items-center gap-2">
+                  {ewayRecord && (
+                    <Badge variant="outline">
+                      {ewayRecord.provider === "mock" ? "MOCK" : "NIC"}
+                    </Badge>
+                  )}
+                  <span className="text-xs text-muted-foreground">
+                    {ewayRecord?.status === "generated"
+                      ? `EWB ${ewayRecord.ewbNo} valid until ${
+                          ewayRecord.validUntil
+                            ? formatDate(ewayRecord.validUntil)
+                            : "—"
+                        }`
+                      : ewayRecord?.status === "cancelled"
+                        ? "Cancelled"
+                        : "Not generated"}
                   </span>
                 </div>
-                {qr && (
-                  <figure className="grid gap-1">
-                    <Image
-                      alt="Mock e-invoice QR"
-                      height={160}
-                      src={qr}
-                      unoptimized
-                      width={160}
+              </div>
+              {ewayRecord?.status === "generated" ? (
+                <div className="mt-3 flex items-center gap-2">
+                  <Button
+                    disabled={pending}
+                    onClick={cancelBill}
+                    size="sm"
+                    variant="outline"
+                  >
+                    Cancel e-way bill
+                  </Button>
+                </div>
+              ) : ewayRecord?.status === "cancelled" ? null : (
+                <div className="mt-3 flex flex-wrap items-end gap-3">
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="transporter">Transporter</Label>
+                    <Input
+                      id="transporter"
+                      onChange={(event) => setTransporter(event.target.value)}
+                      placeholder="Blue Dart"
+                      value={transporter}
                     />
-                    <figcaption className="text-xs text-muted-foreground">
-                      Mock QR
-                    </figcaption>
-                  </figure>
-                )}
-              </div>
-            )}
-
-            {cancelled && record?.cancelReason && (
-              <p className="text-xs text-muted-foreground">
-                Cancelled: {record.cancelReason}
-              </p>
-            )}
-
-            {ewayApplicable && (
-              <div className="border-t pt-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider">
-                    E-way bill
-                  </h3>
-                  <div className="flex items-center gap-2">
-                    {ewayRecord && (
-                      <Badge variant="outline">
-                        {ewayRecord.provider === "mock" ? "MOCK" : "NIC"}
-                      </Badge>
-                    )}
-                    <span className="text-xs text-muted-foreground">
-                      {ewayRecord?.status === "generated"
-                        ? `EWB ${ewayRecord.ewbNo} valid until ${
-                            ewayRecord.validUntil
-                              ? formatDate(ewayRecord.validUntil)
-                              : "—"
-                          }`
-                        : ewayRecord?.status === "cancelled"
-                          ? "Cancelled"
-                          : "Not generated"}
-                    </span>
                   </div>
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="vehicle">Vehicle number</Label>
+                    <Input
+                      id="vehicle"
+                      onChange={(event) => setVehicle(event.target.value)}
+                      placeholder="MH12AB1234"
+                      value={vehicle}
+                    />
+                  </div>
+                  <Button
+                    disabled={
+                      pending ||
+                      transporter.trim() === "" ||
+                      vehicle.trim() === ""
+                    }
+                    onClick={generateBill}
+                    size="sm"
+                    variant="outline"
+                  >
+                    Generate e-way bill
+                  </Button>
                 </div>
-                {ewayRecord?.status === "generated" ? (
-                  <div className="mt-3 flex items-center gap-2">
-                    <Button disabled={pending} onClick={cancelBill} size="sm" variant="outline">
-                      Cancel e-way bill
-                    </Button>
-                  </div>
-                ) : ewayRecord?.status === "cancelled" ? null : (
-                  <div className="mt-3 flex flex-wrap items-end gap-3">
-                    <div className="grid gap-1.5">
-                      <Label htmlFor="transporter">Transporter</Label>
-                      <Input
-                        id="transporter"
-                        onChange={(event) => setTransporter(event.target.value)}
-                        placeholder="Blue Dart"
-                        value={transporter}
-                      />
-                    </div>
-                    <div className="grid gap-1.5">
-                      <Label htmlFor="vehicle">Vehicle number</Label>
-                      <Input
-                        id="vehicle"
-                        onChange={(event) => setVehicle(event.target.value)}
-                        placeholder="MH12AB1234"
-                        value={vehicle}
-                      />
-                    </div>
-                    <Button
-                      disabled={
-                        pending ||
-                        transporter.trim() === "" ||
-                        vehicle.trim() === ""
-                      }
-                      onClick={generateBill}
-                      size="sm"
-                      variant="outline"
-                    >
-                      Generate e-way bill
-                    </Button>
-                  </div>
-                )}
-                {ewayRecord?.error && (
-                  <p className="mt-2 text-xs text-destructive">{ewayRecord.error}</p>
-                )}
-              </div>
-            )}
+              )}
+              {ewayRecord?.error && (
+                <p className="mt-2 text-xs text-destructive">
+                  {ewayRecord.error}
+                </p>
+              )}
+            </div>
+          )}
 
-            {error && (
-              <p className="flex items-start gap-2 text-xs text-destructive" role="alert">
-                <AlertTriangleIcon aria-hidden="true" className="size-4 shrink-0" />
-                {error}
-              </p>
-            )}
+          {error && (
+            <p
+              className="flex items-start gap-2 text-xs text-destructive"
+              role="alert"
+            >
+              <AlertTriangleIcon
+                aria-hidden="true"
+                className="size-4 shrink-0"
+              />
+              {error}
+            </p>
+          )}
 
-            {record?.status === "failed" && (
-              <p className="flex items-center gap-2 text-xs text-muted-foreground">
-                <CheckCircle2Icon aria-hidden="true" className="size-4" />
-                Retrying reuses the same invoice, so a repeat cannot create a
-                second IRN.
-              </p>
-            )}
+          {record?.status === "failed" && (
+            <p className="flex items-center gap-2 text-xs text-muted-foreground">
+              <CheckCircle2Icon aria-hidden="true" className="size-4" />
+              Retrying reuses the same invoice, so a repeat cannot create a
+              second IRN.
+            </p>
+          )}
         </>
       </div>
 
@@ -313,8 +342,8 @@ export function TaxDocumentsPanel({
           <DialogHeader>
             <DialogTitle>Cancel this e-invoice?</DialogTitle>
             <DialogDescription>
-              Give the reason the customer or the bill requires. The mock cancels
-              locally; a real provider would file the cancellation.
+              Give the reason the customer or the bill requires. The mock
+              cancels locally; a real provider would file the cancellation.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-1.5">

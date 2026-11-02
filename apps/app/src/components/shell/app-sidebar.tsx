@@ -107,7 +107,10 @@ export function AppSidebar() {
   };
 
   return (
-    <Sidebar collapsible="icon" className="border-r-0 bg-sidebar text-sidebar-foreground">
+    <Sidebar
+      collapsible="icon"
+      className="border-r-0 bg-sidebar text-sidebar-foreground"
+    >
       <SidebarHeader className="gap-2.5 p-2.5">
         <AccountMenu collapsed={collapsed} />
         <CommandPalette />
@@ -136,7 +139,10 @@ export function AppSidebar() {
                 render={<CollapsibleTrigger />}
               >
                 Books
-                <ChevronDownIcon aria-hidden="true" className="ms-auto size-3 text-sidebar-foreground/40" />
+                <ChevronDownIcon
+                  aria-hidden="true"
+                  className="ms-auto size-3 text-sidebar-foreground/40"
+                />
               </SidebarGroupLabel>
               <CollapsiblePanel>
                 <NavList items={booksNav} pathname={pathname} />
@@ -171,7 +177,11 @@ export function AppSidebar() {
           {/* Simple vs Advanced mode toggle */}
           <SidebarMenuItem>
             <SidebarMenuButton
-              aria-label={advancedMode ? "Switch to Simple mode" : "Switch to Advanced mode"}
+              aria-label={
+                advancedMode
+                  ? "Switch to Simple mode"
+                  : "Switch to Advanced mode"
+              }
               onClick={toggleAdvanced}
               tooltip={advancedMode ? "Simple mode" : "Advanced mode"}
               className="h-8 rounded-lg px-2.5 text-xs text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-white/5 cursor-pointer"
@@ -197,8 +207,12 @@ export function AppSidebar() {
               </span>
               {!collapsed && (
                 <KbdGroup className="ms-auto opacity-50">
-                  <Kbd className="bg-white/10 text-[10px] border-white/10 text-sidebar-foreground">Ctrl</Kbd>
-                  <Kbd className="bg-white/10 text-[10px] border-white/10 text-sidebar-foreground">B</Kbd>
+                  <Kbd className="bg-white/10 text-[10px] border-white/10 text-sidebar-foreground">
+                    Ctrl
+                  </Kbd>
+                  <Kbd className="bg-white/10 text-[10px] border-white/10 text-sidebar-foreground">
+                    B
+                  </Kbd>
                 </KbdGroup>
               )}
             </SidebarMenuButton>
@@ -210,8 +224,12 @@ export function AppSidebar() {
           <div className="group-data-[collapsible=icon]:hidden pt-1.5">
             <div className="flex items-center justify-between rounded-lg bg-white/5 p-2 text-xs border border-white/5">
               <div className="flex flex-col min-w-0 pr-2">
-                <span className="font-medium text-white truncate text-xs">Active Subscription</span>
-                <span className="text-[11px] text-sidebar-foreground/60 truncate">Plan & Usage</span>
+                <span className="font-medium text-white truncate text-xs">
+                  Active Subscription
+                </span>
+                <span className="text-[11px] text-sidebar-foreground/60 truncate">
+                  Plan & Usage
+                </span>
               </div>
               <Link
                 href="/billing/plans"

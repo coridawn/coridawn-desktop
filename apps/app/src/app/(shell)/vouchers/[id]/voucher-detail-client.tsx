@@ -30,6 +30,7 @@ import {
   PrinterIcon,
   ShareIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { VoucherEntryForm } from "@/components/vouchers/voucher-entry-form";
 import { VoucherShareDialog } from "@/components/vouchers/voucher-share-dialog";
 
 import {
@@ -71,9 +72,9 @@ export function VoucherDetailClient({
   lines,
   stockLines,
   billAllocations,
-  accounts: _accounts,
-  stockItems: _stockItems,
-  godowns: _godowns,
+  accounts,
+  stockItems,
+  godowns,
   timeline,
   taxDocuments,
 }: VoucherDetailClientProps) {
@@ -120,7 +121,13 @@ export function VoucherDetailClient({
             Cancel Amendment
           </Button>
         </div>
-        <div className="p-8 text-center text-sm text-muted-foreground">To amend this entry, please record a new adjustment entry.</div>
+        <VoucherEntryForm
+          initialVoucher={{ voucher, lines, stockLines, billAllocations }}
+          amendingVoucherId={voucher.id}
+          accounts={accounts}
+          stockItems={stockItems}
+          godowns={godowns}
+        />
       </main>
     );
   }
@@ -148,7 +155,7 @@ export function VoucherDetailClient({
             type="button"
             variant="outline"
             size="sm"
-            render={<Link href={`/vouchers/${voucher.id}/print?format=tax-invoice`} />}
+            onClick={() => window.print()}
           >
             <PrinterIcon aria-hidden className="mr-1.5 size-3.5" />
             Print
@@ -170,6 +177,11 @@ export function VoucherDetailClient({
               <h1 className="text-2xl font-bold tracking-tight tabular-nums text-foreground">
                 {voucher.voucherNumber}
               </h1>
+              {voucher.voucherType === "sales" && (
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Tax Invoice
+                </h2>
+              )}
               <Badge
                 variant={statusVariant(voucher.status)}
                 className="capitalize"

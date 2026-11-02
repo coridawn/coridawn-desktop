@@ -88,7 +88,6 @@ export function formatINRCompact(
   return formatINR(d, { symbol, decimals });
 }
 
-
 const ONES = [
   "",
   "One",

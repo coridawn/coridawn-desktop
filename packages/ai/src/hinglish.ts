@@ -6,7 +6,8 @@
 
 export const DEVANAGARI_REGEX = /[\u0900-\u097F]/;
 
-export const DEVANAGARI_MESSAGE = "Please type in English letters (Hinglish is fine).";
+export const DEVANAGARI_MESSAGE =
+  "Please type in English letters (Hinglish is fine).";
 
 /**
  * Lexicon of 200+ Hinglish words and multi-word phrases mapped to canonical English tokens.

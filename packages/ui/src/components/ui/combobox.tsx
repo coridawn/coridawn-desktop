@@ -116,7 +116,8 @@ export function ComboboxInput({
         {...props}
       />
       {showTrigger && (
-        <ComboboxTrigger aria-label="Open options"
+        <ComboboxTrigger
+          aria-label="Open options"
           className={cn(
             "absolute top-1/2 inline-flex size-8 shrink-0 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md border border-transparent opacity-80 outline-none transition-opacity pointer-coarse:after:absolute pointer-coarse:after:min-h-11 pointer-coarse:after:min-w-11 hover:opacity-100 has-[+[data-slot=combobox-clear]]:hidden sm:size-7 [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
             sizeValue === "sm" ? "end-0" : "end-0.5",
@@ -243,7 +244,10 @@ export function ComboboxItemMeta({
 }: React.HTMLAttributes<HTMLSpanElement>): React.ReactElement {
   return (
     <span
-      className={cn("ml-auto text-xs text-muted-foreground tabular-nums shrink-0", className)}
+      className={cn(
+        "ml-auto text-xs text-muted-foreground tabular-nums shrink-0",
+        className,
+      )}
       data-slot="combobox-item-meta"
       {...props}
     >
@@ -270,7 +274,9 @@ export function ComboboxActionRow({
       data-slot="combobox-action-row"
       {...props}
     >
-      {icon && <span className="size-4 shrink-0 text-muted-foreground">{icon}</span>}
+      {icon && (
+        <span className="size-4 shrink-0 text-muted-foreground">{icon}</span>
+      )}
       <span className="flex-1 truncate">{children}</span>
     </button>
   );
@@ -474,4 +480,3 @@ export const useComboboxFilter: typeof ComboboxPrimitive.useFilter =
   ComboboxPrimitive.useFilter;
 
 export { ComboboxPrimitive };
-

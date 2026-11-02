@@ -150,13 +150,21 @@ export const HomeIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={HomeData} data-icon-name="Home09Icon" {...props} />
 );
 export const GaugeIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={CircleGaugeData} data-icon-name="CircleGaugeIcon" {...props} />
+  <HugeIcon
+    icon={CircleGaugeData}
+    data-icon-name="CircleGaugeIcon"
+    {...props}
+  />
 );
 export const SalesIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={SalesInvoiceData} data-icon-name="Invoice01Icon" {...props} />
 );
 export const PurchasesIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={PurchasesBagData} data-icon-name="ShoppingBag01Icon" {...props} />
+  <HugeIcon
+    icon={PurchasesBagData}
+    data-icon-name="ShoppingBag01Icon"
+    {...props}
+  />
 );
 export const MoneyInIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={MoneyInData} data-icon-name="MoneyReceive01Icon" {...props} />
@@ -204,7 +212,11 @@ export const SettingsIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Settings} data-icon-name="Settings" {...props} />
 );
 export const SlidersIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={SlidersData} data-icon-name="SlidersHorizontalIcon" {...props} />
+  <HugeIcon
+    icon={SlidersData}
+    data-icon-name="SlidersHorizontalIcon"
+    {...props}
+  />
 );
 export const LifebuoyIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={LifebuoyData} data-icon-name="LifebuoyIcon" {...props} />
@@ -237,13 +249,22 @@ export const TrendingUpIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={TrendingUp} data-icon-name="TrendingUp" {...props} />
 );
 export const TrendingDownIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={TrendingUp} data-icon-name="TrendingDown" style={{ transform: "scaleY(-1)" }} {...props} />
+  <HugeIcon
+    icon={TrendingUp}
+    data-icon-name="TrendingDown"
+    style={{ transform: "scaleY(-1)" }}
+    {...props}
+  />
 );
 export const ScaleIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Scale} data-icon-name="Scale" {...props} />
 );
 export const HistogramIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={HistogramData} data-icon-name="ChartHistogramIcon" {...props} />
+  <HugeIcon
+    icon={HistogramData}
+    data-icon-name="ChartHistogramIcon"
+    {...props}
+  />
 );
 export const ActivityIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Activity} data-icon-name="Activity" {...props} />
@@ -261,7 +282,11 @@ export const TruckIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={TruckData} data-icon-name="DeliveryTruck01Icon" {...props} />
 );
 export const DeliveryBoxIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={DeliveryBoxData} data-icon-name="DeliveryBox01Icon" {...props} />
+  <HugeIcon
+    icon={DeliveryBoxData}
+    data-icon-name="DeliveryBox01Icon"
+    {...props}
+  />
 );
 export const FileTextIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={FileText} data-icon-name="FileText" {...props} />
@@ -270,7 +295,11 @@ export const ReceiptIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={SaleReturnData} data-icon-name="Invoice02Icon" {...props} />
 );
 export const ShoppingCartIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={ShoppingCartData} data-icon-name="ShoppingCart02Icon" {...props} />
+  <HugeIcon
+    icon={ShoppingCartData}
+    data-icon-name="ShoppingCart02Icon"
+    {...props}
+  />
 );
 export const WalletIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Wallet} data-icon-name="Wallet" {...props} />
@@ -342,14 +371,18 @@ export const RocketIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={RocketData} data-icon-name="StartUp02Icon" {...props} />
 );
 export const TriangleAlertIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={TriangleAlertData} data-icon-name="TriangleAlertIcon" {...props} />
+  <HugeIcon
+    icon={TriangleAlertData}
+    data-icon-name="TriangleAlertIcon"
+    {...props}
+  />
 );
 export const InfoIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Info} data-icon-name="Info" {...props} />
 );
-export const MicIcon = (props: React.ComponentProps<typeof Phosphor.Microphone>) => (
-  <Phosphor.Microphone data-icon-name="Microphone" {...props} />
-);
+export const MicIcon = (
+  props: React.ComponentProps<typeof Phosphor.Microphone>,
+) => <Phosphor.Microphone data-icon-name="Microphone" {...props} />;
 
 // UI chrome & helper icons
 export const ArrowRightIcon = (props: React.SVGAttributes<SVGElement>) => (
@@ -557,69 +590,524 @@ export interface ConceptIconEntry {
 }
 
 export const CONCEPT_ICONS: ConceptIconEntry[] = [
-  { id: "home", concept: "Home", exportName: "HomeIcon", libraryIcon: "Home09Icon", group: "business", Component: HomeIcon },
-  { id: "business-overview", concept: "Business overview", exportName: "GaugeIcon", libraryIcon: "CircleGaugeIcon", group: "insights", Component: GaugeIcon },
-  { id: "sales", concept: "Sales", exportName: "SalesIcon", libraryIcon: "Invoice01Icon", group: "money", Component: SalesIcon },
-  { id: "purchases", concept: "Purchases", exportName: "PurchasesIcon", libraryIcon: "ShoppingBag01Icon", group: "money", Component: PurchasesIcon },
-  { id: "money-in", concept: "Money in", exportName: "MoneyInIcon", libraryIcon: "MoneyReceive01Icon", group: "money", Component: MoneyInIcon },
-  { id: "money-out", concept: "Money out", exportName: "MoneyOutIcon", libraryIcon: "MoneySend01Icon", group: "money", Component: MoneyOutIcon },
-  { id: "banking", concept: "Banking", exportName: "LandmarkIcon", libraryIcon: "BankIcon", group: "money", Component: LandmarkIcon },
-  { id: "parties", concept: "Customers and suppliers", exportName: "UsersIcon", libraryIcon: "UserMultiple02Icon", group: "business", Component: UsersIcon },
-  { id: "single-party", concept: "Single party", exportName: "UserIcon", libraryIcon: "User02Icon", group: "business", Component: UserIcon },
-  { id: "items", concept: "Items", exportName: "PackageIcon", libraryIcon: "Package01Icon", group: "business", Component: PackageIcon },
-  { id: "stock", concept: "Stock", exportName: "WarehouseIcon", libraryIcon: "WarehouseIcon", group: "business", Component: WarehouseIcon },
-  { id: "godowns", concept: "Godowns and stores", exportName: "StoreIcon", libraryIcon: "Store01Icon", group: "business", Component: StoreIcon },
-  { id: "reports", concept: "Reports", exportName: "BarChart3Icon", libraryIcon: "Analytics01Icon", group: "insights", Component: BarChart3Icon },
-  { id: "automations", concept: "Automations", exportName: "ZapIcon", libraryIcon: "FlashIcon", group: "automate", Component: ZapIcon },
-  { id: "all-entries", concept: "All entries", exportName: "BookOpenIcon", libraryIcon: "BookOpen01Icon", group: "books", Component: BookOpenIcon },
-  { id: "chart-of-accounts", concept: "Chart of accounts", exportName: "ListTreeIcon", libraryIcon: "ListTreeIcon", group: "books", Component: ListTreeIcon },
-  { id: "gst", concept: "GST and taxes", exportName: "TaxesIcon", libraryIcon: "TaxesIcon", group: "books", Component: TaxesIcon },
-  { id: "notifications", concept: "Notifications", exportName: "BellIcon", libraryIcon: "Bell", group: "shell", Component: BellIcon },
-  { id: "settings", concept: "Settings", exportName: "SettingsIcon", libraryIcon: "Settings", group: "shell", Component: SettingsIcon },
-  { id: "help", concept: "Help and support", exportName: "LifebuoyIcon", libraryIcon: "LifebuoyIcon", group: "shell", Component: LifebuoyIcon },
-  { id: "ask-ai", concept: "Ask AI", exportName: "SparklesIcon", libraryIcon: "Phosphor.SparkleIcon", group: "ai", Component: SparklesIcon },
-  { id: "import", concept: "Import data", exportName: "UploadIcon", libraryIcon: "Upload01Icon", group: "action", Component: UploadIcon },
-  { id: "export", concept: "Export data", exportName: "DownloadIcon", libraryIcon: "Download01Icon", group: "action", Component: DownloadIcon },
-  { id: "print", concept: "Print document", exportName: "PrinterIcon", libraryIcon: "PrinterIcon", group: "action", Component: PrinterIcon },
-  { id: "share", concept: "Share link", exportName: "ShareIcon", libraryIcon: "Share01Icon", group: "action", Component: ShareIcon },
-  { id: "send", concept: "Send message", exportName: "SendIcon", libraryIcon: "SentIcon", group: "action", Component: SendIcon },
-  { id: "warning", concept: "Warning alert", exportName: "TriangleAlertIcon", libraryIcon: "TriangleAlertIcon", group: "status", Component: TriangleAlertIcon },
-  { id: "approved", concept: "Approved status", exportName: "CheckCircle2Icon", libraryIcon: "Phosphor.SealCheckIcon", group: "status", Component: CheckCircle2Icon },
-  { id: "info", concept: "Information notice", exportName: "InfoIcon", libraryIcon: "Info", group: "status", Component: InfoIcon },
-  { id: "repeat-entry", concept: "Repeat an entry", exportName: "RepeatIcon", libraryIcon: "RepeatIcon", group: "automate", Component: RepeatIcon },
-  { id: "reminder", concept: "Payment reminder", exportName: "AlarmClockIcon", libraryIcon: "AlarmClockIcon", group: "automate", Component: AlarmClockIcon },
-  { id: "profit-loss", concept: "Profit and loss", exportName: "TrendingUpIcon", libraryIcon: "TrendingUp", group: "insights", Component: TrendingUpIcon },
-  { id: "balance-sheet", concept: "Balance sheet", exportName: "ScaleIcon", libraryIcon: "Scale", group: "insights", Component: ScaleIcon },
-  { id: "cash-flow", concept: "Cash flow", exportName: "HistogramIcon", libraryIcon: "ChartHistogramIcon", group: "insights", Component: HistogramIcon },
-  { id: "activity", concept: "Activity log", exportName: "ActivityIcon", libraryIcon: "Activity", group: "books", Component: ActivityIcon },
-  { id: "company", concept: "Company profile", exportName: "BuildingIcon", libraryIcon: "Building06Icon", group: "books", Component: BuildingIcon },
-  { id: "tax-calc", concept: "Tax calculation", exportName: "CalculatorIcon", libraryIcon: "CalculatorIcon", group: "books", Component: CalculatorIcon },
-  { id: "e-invoice-qr", concept: "E-invoice QR", exportName: "QrCodeIcon", libraryIcon: "QrCode01Icon", group: "books", Component: QrCodeIcon },
-  { id: "delivery-challan", concept: "Delivery challan", exportName: "TruckIcon", libraryIcon: "DeliveryTruck01Icon", group: "business", Component: TruckIcon },
-  { id: "quotation", concept: "Quotation", exportName: "FileTextIcon", libraryIcon: "FileText", group: "money", Component: FileTextIcon },
-  { id: "sale-return", concept: "Sale return", exportName: "ReceiptIcon", libraryIcon: "Invoice02Icon", group: "money", Component: ReceiptIcon },
-  { id: "purchase-return", concept: "Purchase return", exportName: "ShoppingCartIcon", libraryIcon: "ShoppingCart02Icon", group: "money", Component: ShoppingCartIcon },
-  { id: "wallet", concept: "Cash and bank Wallet", exportName: "WalletIcon", libraryIcon: "Wallet", group: "money", Component: WalletIcon },
-  { id: "card-payment", concept: "Card payment", exportName: "CreditCardIcon", libraryIcon: "CreditCardIcon", group: "money", Component: CreditCardIcon },
-  { id: "rupee", concept: "Indian Rupee", exportName: "IndianRupeeIcon", libraryIcon: "RupeeIcon", group: "money", Component: IndianRupeeIcon },
-  { id: "discount", concept: "Discount offer", exportName: "TagIcon", libraryIcon: "DiscountTag01Icon", group: "money", Component: TagIcon },
-  { id: "pdf", concept: "PDF document", exportName: "PdfIcon", libraryIcon: "Pdf01Icon", group: "action", Component: PdfIcon },
-  { id: "excel", concept: "Excel spreadsheet", exportName: "SpreadsheetIcon", libraryIcon: "Xls01Icon", group: "action", Component: SpreadsheetIcon },
-  { id: "csv", concept: "CSV file", exportName: "CsvIcon", libraryIcon: "Csv01Icon", group: "action", Component: CsvIcon },
-  { id: "whatsapp", concept: "WhatsApp share", exportName: "WhatsappIcon", libraryIcon: "WhatsappIcon", group: "action", Component: WhatsappIcon },
-  { id: "email", concept: "Email message", exportName: "MailIcon", libraryIcon: "Mail01Icon", group: "action", Component: MailIcon },
-  { id: "phone", concept: "Phone call", exportName: "PhoneIcon", libraryIcon: "Call02Icon", group: "action", Component: PhoneIcon },
-  { id: "search", concept: "Search query", exportName: "SearchIcon", libraryIcon: "Search", group: "action", Component: SearchIcon },
-  { id: "filter", concept: "Filter list", exportName: "FilterIcon", libraryIcon: "Filter", group: "action", Component: FilterIcon },
-  { id: "sort", concept: "Sort rows", exportName: "SortIcon", libraryIcon: "SortByDown01Icon", group: "action", Component: SortIcon },
-  { id: "columns", concept: "Table columns", exportName: "ColumnsIcon", libraryIcon: "ColumnInsertIcon", group: "action", Component: ColumnsIcon },
-  { id: "calendar", concept: "Date calendar", exportName: "CalendarIcon", libraryIcon: "Calendar", group: "action", Component: CalendarIcon },
-  { id: "clock", concept: "Time history", exportName: "ClockIcon", libraryIcon: "Clock", group: "action", Component: ClockIcon },
-  { id: "star", concept: "Star favourite", exportName: "StarIcon", libraryIcon: "Star", group: "action", Component: StarIcon },
-  { id: "pin", concept: "Pin item", exportName: "PinIcon", libraryIcon: "Pin", group: "action", Component: PinIcon },
-  { id: "unpin", concept: "Unpin item", exportName: "UnpinIcon", libraryIcon: "PinOffIcon", group: "action", Component: UnpinIcon },
-  { id: "edit", concept: "Edit record", exportName: "EditIcon", libraryIcon: "Edit01Icon", group: "action", Component: EditIcon },
-  { id: "delete", concept: "Delete record", exportName: "TrashIcon", libraryIcon: "Delete02Icon", group: "action", Component: TrashIcon },
-  { id: "copy", concept: "Copy value", exportName: "CopyIcon", libraryIcon: "Copy", group: "action", Component: CopyIcon },
-  { id: "quick-start", concept: "Quick start", exportName: "RocketIcon", libraryIcon: "StartUp02Icon", group: "action", Component: RocketIcon },
+  {
+    id: "home",
+    concept: "Home",
+    exportName: "HomeIcon",
+    libraryIcon: "Home09Icon",
+    group: "business",
+    Component: HomeIcon,
+  },
+  {
+    id: "business-overview",
+    concept: "Business overview",
+    exportName: "GaugeIcon",
+    libraryIcon: "CircleGaugeIcon",
+    group: "insights",
+    Component: GaugeIcon,
+  },
+  {
+    id: "sales",
+    concept: "Sales",
+    exportName: "SalesIcon",
+    libraryIcon: "Invoice01Icon",
+    group: "money",
+    Component: SalesIcon,
+  },
+  {
+    id: "purchases",
+    concept: "Purchases",
+    exportName: "PurchasesIcon",
+    libraryIcon: "ShoppingBag01Icon",
+    group: "money",
+    Component: PurchasesIcon,
+  },
+  {
+    id: "money-in",
+    concept: "Money in",
+    exportName: "MoneyInIcon",
+    libraryIcon: "MoneyReceive01Icon",
+    group: "money",
+    Component: MoneyInIcon,
+  },
+  {
+    id: "money-out",
+    concept: "Money out",
+    exportName: "MoneyOutIcon",
+    libraryIcon: "MoneySend01Icon",
+    group: "money",
+    Component: MoneyOutIcon,
+  },
+  {
+    id: "banking",
+    concept: "Banking",
+    exportName: "LandmarkIcon",
+    libraryIcon: "BankIcon",
+    group: "money",
+    Component: LandmarkIcon,
+  },
+  {
+    id: "parties",
+    concept: "Customers and suppliers",
+    exportName: "UsersIcon",
+    libraryIcon: "UserMultiple02Icon",
+    group: "business",
+    Component: UsersIcon,
+  },
+  {
+    id: "single-party",
+    concept: "Single party",
+    exportName: "UserIcon",
+    libraryIcon: "User02Icon",
+    group: "business",
+    Component: UserIcon,
+  },
+  {
+    id: "items",
+    concept: "Items",
+    exportName: "PackageIcon",
+    libraryIcon: "Package01Icon",
+    group: "business",
+    Component: PackageIcon,
+  },
+  {
+    id: "stock",
+    concept: "Stock",
+    exportName: "WarehouseIcon",
+    libraryIcon: "WarehouseIcon",
+    group: "business",
+    Component: WarehouseIcon,
+  },
+  {
+    id: "godowns",
+    concept: "Godowns and stores",
+    exportName: "StoreIcon",
+    libraryIcon: "Store01Icon",
+    group: "business",
+    Component: StoreIcon,
+  },
+  {
+    id: "reports",
+    concept: "Reports",
+    exportName: "BarChart3Icon",
+    libraryIcon: "Analytics01Icon",
+    group: "insights",
+    Component: BarChart3Icon,
+  },
+  {
+    id: "automations",
+    concept: "Automations",
+    exportName: "ZapIcon",
+    libraryIcon: "FlashIcon",
+    group: "automate",
+    Component: ZapIcon,
+  },
+  {
+    id: "all-entries",
+    concept: "All entries",
+    exportName: "BookOpenIcon",
+    libraryIcon: "BookOpen01Icon",
+    group: "books",
+    Component: BookOpenIcon,
+  },
+  {
+    id: "chart-of-accounts",
+    concept: "Chart of accounts",
+    exportName: "ListTreeIcon",
+    libraryIcon: "ListTreeIcon",
+    group: "books",
+    Component: ListTreeIcon,
+  },
+  {
+    id: "gst",
+    concept: "GST and taxes",
+    exportName: "TaxesIcon",
+    libraryIcon: "TaxesIcon",
+    group: "books",
+    Component: TaxesIcon,
+  },
+  {
+    id: "notifications",
+    concept: "Notifications",
+    exportName: "BellIcon",
+    libraryIcon: "Bell",
+    group: "shell",
+    Component: BellIcon,
+  },
+  {
+    id: "settings",
+    concept: "Settings",
+    exportName: "SettingsIcon",
+    libraryIcon: "Settings",
+    group: "shell",
+    Component: SettingsIcon,
+  },
+  {
+    id: "help",
+    concept: "Help and support",
+    exportName: "LifebuoyIcon",
+    libraryIcon: "LifebuoyIcon",
+    group: "shell",
+    Component: LifebuoyIcon,
+  },
+  {
+    id: "ask-ai",
+    concept: "Ask AI",
+    exportName: "SparklesIcon",
+    libraryIcon: "Phosphor.SparkleIcon",
+    group: "ai",
+    Component: SparklesIcon,
+  },
+  {
+    id: "import",
+    concept: "Import data",
+    exportName: "UploadIcon",
+    libraryIcon: "Upload01Icon",
+    group: "action",
+    Component: UploadIcon,
+  },
+  {
+    id: "export",
+    concept: "Export data",
+    exportName: "DownloadIcon",
+    libraryIcon: "Download01Icon",
+    group: "action",
+    Component: DownloadIcon,
+  },
+  {
+    id: "print",
+    concept: "Print document",
+    exportName: "PrinterIcon",
+    libraryIcon: "PrinterIcon",
+    group: "action",
+    Component: PrinterIcon,
+  },
+  {
+    id: "share",
+    concept: "Share link",
+    exportName: "ShareIcon",
+    libraryIcon: "Share01Icon",
+    group: "action",
+    Component: ShareIcon,
+  },
+  {
+    id: "send",
+    concept: "Send message",
+    exportName: "SendIcon",
+    libraryIcon: "SentIcon",
+    group: "action",
+    Component: SendIcon,
+  },
+  {
+    id: "warning",
+    concept: "Warning alert",
+    exportName: "TriangleAlertIcon",
+    libraryIcon: "TriangleAlertIcon",
+    group: "status",
+    Component: TriangleAlertIcon,
+  },
+  {
+    id: "approved",
+    concept: "Approved status",
+    exportName: "CheckCircle2Icon",
+    libraryIcon: "Phosphor.SealCheckIcon",
+    group: "status",
+    Component: CheckCircle2Icon,
+  },
+  {
+    id: "info",
+    concept: "Information notice",
+    exportName: "InfoIcon",
+    libraryIcon: "Info",
+    group: "status",
+    Component: InfoIcon,
+  },
+  {
+    id: "repeat-entry",
+    concept: "Repeat an entry",
+    exportName: "RepeatIcon",
+    libraryIcon: "RepeatIcon",
+    group: "automate",
+    Component: RepeatIcon,
+  },
+  {
+    id: "reminder",
+    concept: "Payment reminder",
+    exportName: "AlarmClockIcon",
+    libraryIcon: "AlarmClockIcon",
+    group: "automate",
+    Component: AlarmClockIcon,
+  },
+  {
+    id: "profit-loss",
+    concept: "Profit and loss",
+    exportName: "TrendingUpIcon",
+    libraryIcon: "TrendingUp",
+    group: "insights",
+    Component: TrendingUpIcon,
+  },
+  {
+    id: "balance-sheet",
+    concept: "Balance sheet",
+    exportName: "ScaleIcon",
+    libraryIcon: "Scale",
+    group: "insights",
+    Component: ScaleIcon,
+  },
+  {
+    id: "cash-flow",
+    concept: "Cash flow",
+    exportName: "HistogramIcon",
+    libraryIcon: "ChartHistogramIcon",
+    group: "insights",
+    Component: HistogramIcon,
+  },
+  {
+    id: "activity",
+    concept: "Activity log",
+    exportName: "ActivityIcon",
+    libraryIcon: "Activity",
+    group: "books",
+    Component: ActivityIcon,
+  },
+  {
+    id: "company",
+    concept: "Company profile",
+    exportName: "BuildingIcon",
+    libraryIcon: "Building06Icon",
+    group: "books",
+    Component: BuildingIcon,
+  },
+  {
+    id: "tax-calc",
+    concept: "Tax calculation",
+    exportName: "CalculatorIcon",
+    libraryIcon: "CalculatorIcon",
+    group: "books",
+    Component: CalculatorIcon,
+  },
+  {
+    id: "e-invoice-qr",
+    concept: "E-invoice QR",
+    exportName: "QrCodeIcon",
+    libraryIcon: "QrCode01Icon",
+    group: "books",
+    Component: QrCodeIcon,
+  },
+  {
+    id: "delivery-challan",
+    concept: "Delivery challan",
+    exportName: "TruckIcon",
+    libraryIcon: "DeliveryTruck01Icon",
+    group: "business",
+    Component: TruckIcon,
+  },
+  {
+    id: "quotation",
+    concept: "Quotation",
+    exportName: "FileTextIcon",
+    libraryIcon: "FileText",
+    group: "money",
+    Component: FileTextIcon,
+  },
+  {
+    id: "sale-return",
+    concept: "Sale return",
+    exportName: "ReceiptIcon",
+    libraryIcon: "Invoice02Icon",
+    group: "money",
+    Component: ReceiptIcon,
+  },
+  {
+    id: "purchase-return",
+    concept: "Purchase return",
+    exportName: "ShoppingCartIcon",
+    libraryIcon: "ShoppingCart02Icon",
+    group: "money",
+    Component: ShoppingCartIcon,
+  },
+  {
+    id: "wallet",
+    concept: "Cash and bank Wallet",
+    exportName: "WalletIcon",
+    libraryIcon: "Wallet",
+    group: "money",
+    Component: WalletIcon,
+  },
+  {
+    id: "card-payment",
+    concept: "Card payment",
+    exportName: "CreditCardIcon",
+    libraryIcon: "CreditCardIcon",
+    group: "money",
+    Component: CreditCardIcon,
+  },
+  {
+    id: "rupee",
+    concept: "Indian Rupee",
+    exportName: "IndianRupeeIcon",
+    libraryIcon: "RupeeIcon",
+    group: "money",
+    Component: IndianRupeeIcon,
+  },
+  {
+    id: "discount",
+    concept: "Discount offer",
+    exportName: "TagIcon",
+    libraryIcon: "DiscountTag01Icon",
+    group: "money",
+    Component: TagIcon,
+  },
+  {
+    id: "pdf",
+    concept: "PDF document",
+    exportName: "PdfIcon",
+    libraryIcon: "Pdf01Icon",
+    group: "action",
+    Component: PdfIcon,
+  },
+  {
+    id: "excel",
+    concept: "Excel spreadsheet",
+    exportName: "SpreadsheetIcon",
+    libraryIcon: "Xls01Icon",
+    group: "action",
+    Component: SpreadsheetIcon,
+  },
+  {
+    id: "csv",
+    concept: "CSV file",
+    exportName: "CsvIcon",
+    libraryIcon: "Csv01Icon",
+    group: "action",
+    Component: CsvIcon,
+  },
+  {
+    id: "whatsapp",
+    concept: "WhatsApp share",
+    exportName: "WhatsappIcon",
+    libraryIcon: "WhatsappIcon",
+    group: "action",
+    Component: WhatsappIcon,
+  },
+  {
+    id: "email",
+    concept: "Email message",
+    exportName: "MailIcon",
+    libraryIcon: "Mail01Icon",
+    group: "action",
+    Component: MailIcon,
+  },
+  {
+    id: "phone",
+    concept: "Phone call",
+    exportName: "PhoneIcon",
+    libraryIcon: "Call02Icon",
+    group: "action",
+    Component: PhoneIcon,
+  },
+  {
+    id: "search",
+    concept: "Search query",
+    exportName: "SearchIcon",
+    libraryIcon: "Search",
+    group: "action",
+    Component: SearchIcon,
+  },
+  {
+    id: "filter",
+    concept: "Filter list",
+    exportName: "FilterIcon",
+    libraryIcon: "Filter",
+    group: "action",
+    Component: FilterIcon,
+  },
+  {
+    id: "sort",
+    concept: "Sort rows",
+    exportName: "SortIcon",
+    libraryIcon: "SortByDown01Icon",
+    group: "action",
+    Component: SortIcon,
+  },
+  {
+    id: "columns",
+    concept: "Table columns",
+    exportName: "ColumnsIcon",
+    libraryIcon: "ColumnInsertIcon",
+    group: "action",
+    Component: ColumnsIcon,
+  },
+  {
+    id: "calendar",
+    concept: "Date calendar",
+    exportName: "CalendarIcon",
+    libraryIcon: "Calendar",
+    group: "action",
+    Component: CalendarIcon,
+  },
+  {
+    id: "clock",
+    concept: "Time history",
+    exportName: "ClockIcon",
+    libraryIcon: "Clock",
+    group: "action",
+    Component: ClockIcon,
+  },
+  {
+    id: "star",
+    concept: "Star favourite",
+    exportName: "StarIcon",
+    libraryIcon: "Star",
+    group: "action",
+    Component: StarIcon,
+  },
+  {
+    id: "pin",
+    concept: "Pin item",
+    exportName: "PinIcon",
+    libraryIcon: "Pin",
+    group: "action",
+    Component: PinIcon,
+  },
+  {
+    id: "unpin",
+    concept: "Unpin item",
+    exportName: "UnpinIcon",
+    libraryIcon: "PinOffIcon",
+    group: "action",
+    Component: UnpinIcon,
+  },
+  {
+    id: "edit",
+    concept: "Edit record",
+    exportName: "EditIcon",
+    libraryIcon: "Edit01Icon",
+    group: "action",
+    Component: EditIcon,
+  },
+  {
+    id: "delete",
+    concept: "Delete record",
+    exportName: "TrashIcon",
+    libraryIcon: "Delete02Icon",
+    group: "action",
+    Component: TrashIcon,
+  },
+  {
+    id: "copy",
+    concept: "Copy value",
+    exportName: "CopyIcon",
+    libraryIcon: "Copy",
+    group: "action",
+    Component: CopyIcon,
+  },
+  {
+    id: "quick-start",
+    concept: "Quick start",
+    exportName: "RocketIcon",
+    libraryIcon: "StartUp02Icon",
+    group: "action",
+    Component: RocketIcon,
+  },
 ];

@@ -45,7 +45,8 @@ interface SpeechRecognitionInstance {
   lang: string;
   continuous: boolean;
   interimResults: boolean;
-  onresult: ((event: { results: Array<Array<{ transcript: string }>> }) => void) | null;
+  onresult:
+    ((event: { results: Array<Array<{ transcript: string }>> }) => void) | null;
   onerror: (() => void) | null;
   onend: (() => void) | null;
   start: () => void;
@@ -59,7 +60,7 @@ interface WindowWithSpeech {
 
 export function HomeView({
   companyName,
-  userName: _userName,
+  userName,
   isDemo = false,
   dashboardData,
   checklist: _checklist = [],
@@ -89,10 +90,11 @@ export function HomeView({
     team: false,
   });
 
-  const completedTasksCount = Object.values(setupCardsState).filter(Boolean).length;
+  const completedTasksCount =
+    Object.values(setupCardsState).filter(Boolean).length;
   const defaultToSetup = !isDemo && dashboardData.recent.length === 0;
   const [viewMode, setViewMode] = React.useState<"setup" | "briefing">(
-    defaultToSetup ? "setup" : "briefing"
+    defaultToSetup ? "setup" : "briefing",
   );
 
   // Speech Recognition (en-IN)
@@ -178,100 +180,313 @@ export function HomeView({
     {
       id: "item",
       title: "Add your first item",
-      description: "Track inventory, unit conversions, cost prices and HSN codes.",
+      description:
+        "Track inventory, unit conversions, cost prices and HSN codes.",
       href: "/items/new",
       actionText: setupCardsState.item ? "Add another" : "Add item",
       done: Boolean(setupCardsState.item),
       illustration: (
-        <svg viewBox="0 0 160 80" className="size-full" fill="none" aria-hidden="true">
-          <rect x="30" y="20" width="100" height="44" rx="8" fill="var(--surface-secondary)" />
-          <path d="M44 32H74M44 42H64M44 52H56" stroke="var(--border-strong)" strokeWidth="2" strokeLinecap="round" />
-          <rect x="88" y="28" width="32" height="28" rx="6" fill="var(--surface)" stroke="var(--border)" strokeWidth="1.5" />
-          <path d="M104 36V48M98 42H110" stroke="var(--interactive-primary)" strokeWidth="1.5" strokeLinecap="round" />
+        <svg
+          viewBox="0 0 160 80"
+          className="size-full"
+          fill="none"
+          aria-hidden="true"
+        >
+          <rect
+            x="30"
+            y="20"
+            width="100"
+            height="44"
+            rx="8"
+            fill="var(--surface-secondary)"
+          />
+          <path
+            d="M44 32H74M44 42H64M44 52H56"
+            stroke="var(--border-strong)"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+          <rect
+            x="88"
+            y="28"
+            width="32"
+            height="28"
+            rx="6"
+            fill="var(--surface)"
+            stroke="var(--border)"
+            strokeWidth="1.5"
+          />
+          <path
+            d="M104 36V48M98 42H110"
+            stroke="var(--interactive-primary)"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
         </svg>
       ),
     },
     {
       id: "party",
       title: "Add a customer or supplier",
-      description: "Save party contacts, GSTIN numbers, billing addresses and credit terms.",
+      description:
+        "Save party contacts, GSTIN numbers, billing addresses and credit terms.",
       href: "/parties",
       actionText: setupCardsState.party ? "Add another" : "Add customer",
       done: Boolean(setupCardsState.party),
       illustration: (
-        <svg viewBox="0 0 160 80" className="size-full" fill="none" aria-hidden="true">
-          <rect x="25" y="16" width="110" height="50" rx="8" fill="var(--surface-secondary)" />
-          <circle cx="56" cy="38" r="14" fill="var(--surface)" stroke="var(--border)" strokeWidth="1.5" />
+        <svg
+          viewBox="0 0 160 80"
+          className="size-full"
+          fill="none"
+          aria-hidden="true"
+        >
+          <rect
+            x="25"
+            y="16"
+            width="110"
+            height="50"
+            rx="8"
+            fill="var(--surface-secondary)"
+          />
+          <circle
+            cx="56"
+            cy="38"
+            r="14"
+            fill="var(--surface)"
+            stroke="var(--border)"
+            strokeWidth="1.5"
+          />
           <circle cx="56" cy="35" r="5" fill="var(--border-strong)" />
-          <path d="M47 47C47 43 51 41 56 41C61 41 65 43 65 47" stroke="var(--border-strong)" strokeWidth="1.5" strokeLinecap="round" />
-          <rect x="80" y="30" width="42" height="6" rx="3" fill="var(--border-strong)" />
-          <rect x="80" y="42" width="28" height="5" rx="2.5" fill="var(--border)" />
+          <path
+            d="M47 47C47 43 51 41 56 41C61 41 65 43 65 47"
+            stroke="var(--border-strong)"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+          <rect
+            x="80"
+            y="30"
+            width="42"
+            height="6"
+            rx="3"
+            fill="var(--border-strong)"
+          />
+          <rect
+            x="80"
+            y="42"
+            width="28"
+            height="5"
+            rx="2.5"
+            fill="var(--border)"
+          />
         </svg>
       ),
     },
     {
       id: "sale",
       title: "Make your first sale",
-      description: "Create and print professional GST tax invoices or delivery challans.",
+      description:
+        "Create and print professional GST tax invoices or delivery challans.",
       href: "/vouchers/new?type=sales",
       actionText: setupCardsState.sale ? "Create another" : "Make a sale",
       done: Boolean(setupCardsState.sale),
       illustration: (
-        <svg viewBox="0 0 160 80" className="size-full" fill="none" aria-hidden="true">
-          <rect x="35" y="14" width="90" height="54" rx="8" fill="var(--surface-secondary)" />
-          <rect x="47" y="24" width="66" height="34" rx="4" fill="var(--surface)" stroke="var(--border)" strokeWidth="1.5" />
-          <path d="M57 32H75M57 40H85M57 48H70" stroke="var(--border-strong)" strokeWidth="1.5" strokeLinecap="round" />
-          <circle cx="97" cy="40" r="7" fill="var(--success)" fillOpacity="0.15" />
-          <path d="M94 40L96 42L100 38" stroke="var(--success)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        <svg
+          viewBox="0 0 160 80"
+          className="size-full"
+          fill="none"
+          aria-hidden="true"
+        >
+          <rect
+            x="35"
+            y="14"
+            width="90"
+            height="54"
+            rx="8"
+            fill="var(--surface-secondary)"
+          />
+          <rect
+            x="47"
+            y="24"
+            width="66"
+            height="34"
+            rx="4"
+            fill="var(--surface)"
+            stroke="var(--border)"
+            strokeWidth="1.5"
+          />
+          <path
+            d="M57 32H75M57 40H85M57 48H70"
+            stroke="var(--border-strong)"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+          <circle
+            cx="97"
+            cy="40"
+            r="7"
+            fill="var(--success)"
+            fillOpacity="0.15"
+          />
+          <path
+            d="M94 40L96 42L100 38"
+            stroke="var(--success)"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
       ),
     },
     {
       id: "gst",
       title: "Set up GST & taxes",
-      description: "Configure your GSTIN, default tax rates (18%, 12%, 5%) and state rules.",
+      description:
+        "Configure your GSTIN, default tax rates (18%, 12%, 5%) and state rules.",
       href: "/gst",
       actionText: "Review tax setup",
       done: Boolean(setupCardsState.gst),
       illustration: (
-        <svg viewBox="0 0 160 80" className="size-full" fill="none" aria-hidden="true">
-          <rect x="30" y="18" width="100" height="46" rx="8" fill="var(--surface-secondary)" />
-          <path d="M80 26L98 33V45C98 52 90 58 80 61C70 58 62 52 62 45V33L80 26Z" fill="var(--surface)" stroke="var(--border)" strokeWidth="1.5" />
-          <path d="M75 43L78 46L85 39" stroke="var(--interactive-primary)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        <svg
+          viewBox="0 0 160 80"
+          className="size-full"
+          fill="none"
+          aria-hidden="true"
+        >
+          <rect
+            x="30"
+            y="18"
+            width="100"
+            height="46"
+            rx="8"
+            fill="var(--surface-secondary)"
+          />
+          <path
+            d="M80 26L98 33V45C98 52 90 58 80 61C70 58 62 52 62 45V33L80 26Z"
+            fill="var(--surface)"
+            stroke="var(--border)"
+            strokeWidth="1.5"
+          />
+          <path
+            d="M75 43L78 46L85 39"
+            stroke="var(--interactive-primary)"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
       ),
     },
     {
       id: "import",
       title: "Import your old data",
-      description: "Bring opening stock, accounts and parties directly from previous software or Excel files.",
+      description:
+        "Bring opening stock, accounts and parties directly from previous software or Excel files.",
       href: "/import",
       actionText: "Import data",
       done: Boolean(setupCardsState.import),
       illustration: (
-        <svg viewBox="0 0 160 80" className="size-full" fill="none" aria-hidden="true">
-          <rect x="32" y="18" width="96" height="46" rx="8" fill="var(--surface-secondary)" />
-          <rect x="46" y="28" width="28" height="26" rx="4" fill="var(--surface)" stroke="var(--border)" strokeWidth="1.5" />
-          <path d="M82 41H98M94 37L98 41L94 45" stroke="var(--interactive-primary)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          <rect x="106" y="28" width="24" height="26" rx="4" fill="var(--surface)" stroke="var(--border)" strokeWidth="1.5" />
+        <svg
+          viewBox="0 0 160 80"
+          className="size-full"
+          fill="none"
+          aria-hidden="true"
+        >
+          <rect
+            x="32"
+            y="18"
+            width="96"
+            height="46"
+            rx="8"
+            fill="var(--surface-secondary)"
+          />
+          <rect
+            x="46"
+            y="28"
+            width="28"
+            height="26"
+            rx="4"
+            fill="var(--surface)"
+            stroke="var(--border)"
+            strokeWidth="1.5"
+          />
+          <path
+            d="M82 41H98M94 37L98 41L94 45"
+            stroke="var(--interactive-primary)"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <rect
+            x="106"
+            y="28"
+            width="24"
+            height="26"
+            rx="4"
+            fill="var(--surface)"
+            stroke="var(--border)"
+            strokeWidth="1.5"
+          />
         </svg>
       ),
     },
     {
       id: "team",
       title: "Invite your accountant",
-      description: "Give your Chartered Accountant read/write access to review your books.",
+      description:
+        "Give your Chartered Accountant read/write access to review your books.",
       href: "/settings",
       actionText: "Invite CA",
       done: Boolean(setupCardsState.team),
       illustration: (
-        <svg viewBox="0 0 160 80" className="size-full" fill="none" aria-hidden="true">
-          <rect x="30" y="18" width="100" height="46" rx="8" fill="var(--surface-secondary)" />
-          <circle cx="68" cy="36" r="10" fill="var(--surface)" stroke="var(--border)" strokeWidth="1.5" />
-          <circle cx="92" cy="36" r="10" fill="var(--surface)" stroke="var(--border)" strokeWidth="1.5" />
-          <path d="M77 41L83 41" stroke="var(--interactive-primary)" strokeWidth="1.5" strokeLinecap="round" />
-          <path d="M60 52C60 48 64 47 68 47C72 47 76 48 76 52" stroke="var(--border-strong)" strokeWidth="1.5" strokeLinecap="round" />
-          <path d="M84 52C84 48 88 47 92 47C96 47 100 48 100 52" stroke="var(--border-strong)" strokeWidth="1.5" strokeLinecap="round" />
+        <svg
+          viewBox="0 0 160 80"
+          className="size-full"
+          fill="none"
+          aria-hidden="true"
+        >
+          <rect
+            x="30"
+            y="18"
+            width="100"
+            height="46"
+            rx="8"
+            fill="var(--surface-secondary)"
+          />
+          <circle
+            cx="68"
+            cy="36"
+            r="10"
+            fill="var(--surface)"
+            stroke="var(--border)"
+            strokeWidth="1.5"
+          />
+          <circle
+            cx="92"
+            cy="36"
+            r="10"
+            fill="var(--surface)"
+            stroke="var(--border)"
+            strokeWidth="1.5"
+          />
+          <path
+            d="M77 41L83 41"
+            stroke="var(--interactive-primary)"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+          <path
+            d="M60 52C60 48 64 47 68 47C72 47 76 48 76 52"
+            stroke="var(--border-strong)"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+          <path
+            d="M84 52C84 48 88 47 92 47C96 47 100 48 100 52"
+            stroke="var(--border-strong)"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
         </svg>
       ),
     },
@@ -292,7 +507,8 @@ export function HomeView({
       {/* Top Bar with Mode Switcher Pill */}
       <div className="flex items-center justify-between">
         <div className="text-xs text-text-secondary font-medium">
-          Workspace • <span className="text-foreground font-semibold">{companyName}</span>
+          Workspace •{" "}
+          <span className="text-foreground font-semibold">{companyName}</span>
         </div>
         <div className="inline-flex items-center rounded-full bg-surface-secondary p-0.5 border border-border">
           <Button
@@ -301,7 +517,7 @@ export function HomeView({
             onClick={() => setViewMode("setup")}
             className={cn(
               "rounded-full text-xs h-7 px-3 font-medium",
-              viewMode === "setup" && "bg-card text-foreground shadow-xs"
+              viewMode === "setup" && "bg-card text-foreground shadow-xs",
             )}
           >
             Setup Guide ({completedTasksCount}/{totalTasks})
@@ -312,7 +528,7 @@ export function HomeView({
             onClick={() => setViewMode("briefing")}
             className={cn(
               "rounded-full text-xs h-7 px-3 font-medium",
-              viewMode === "briefing" && "bg-card text-foreground shadow-xs"
+              viewMode === "briefing" && "bg-card text-foreground shadow-xs",
             )}
           >
             Briefing
@@ -323,13 +539,14 @@ export function HomeView({
       {/* Centered Greeting (Twin H1) */}
       <div className="text-center space-y-2 pt-2 pb-1">
         <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
-          Welcome to Indisoftpro. Let&apos;s set up{" "}
+          Hello {userName}. Welcome to Indisoftpro. Let&apos;s set up{" "}
           <span className="underline decoration-border-strong underline-offset-4 decoration-2">
             {companyName}
           </span>
         </h1>
         <p className="text-sm text-text-secondary max-w-lg mx-auto">
-          Ask questions in plain English or Hinglish, record transactions, and track your business in real time.
+          Ask questions in plain English or Hinglish, record transactions, and
+          track your business in real time.
         </p>
       </div>
 
@@ -339,8 +556,12 @@ export function HomeView({
           <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-ai/10 text-ai">
             <SparklesIcon className="size-4" />
           </div>
-          <span className="text-xs font-semibold text-foreground">Sidekick</span>
-          <span className="text-[11px] text-text-secondary">• Your accounting assistant</span>
+          <span className="text-xs font-semibold text-foreground">
+            Sidekick
+          </span>
+          <span className="text-[11px] text-text-secondary">
+            • Your accounting assistant
+          </span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -358,10 +579,14 @@ export function HomeView({
               variant="ghost"
               size="icon"
               onClick={toggleMic}
-              title={isListening ? "Listening... click to stop" : "Voice input (en-IN)"}
+              title={
+                isListening
+                  ? "Listening... click to stop"
+                  : "Voice input (en-IN)"
+              }
               className={cn(
                 "size-8 rounded-full shrink-0 text-text-secondary hover:text-foreground",
-                isListening && "text-critical animate-pulse bg-critical/10"
+                isListening && "text-critical animate-pulse bg-critical/10",
               )}
             >
               <MicIcon className="size-4" />
@@ -398,7 +623,9 @@ export function HomeView({
                       <div className="text-xs font-medium text-foreground group-hover:text-primary transition-colors">
                         {item.title}
                       </div>
-                      <div className="text-[11px] text-text-secondary">{item.desc}</div>
+                      <div className="text-[11px] text-text-secondary">
+                        {item.desc}
+                      </div>
                     </div>
                     <ArrowRightIcon className="size-3.5 text-text-secondary group-hover:text-foreground group-hover:translate-x-0.5 transition-all shrink-0 ml-2" />
                   </Link>
@@ -422,7 +649,9 @@ export function HomeView({
                     <div className="text-xs font-medium text-foreground group-hover:text-primary transition-colors">
                       {item.title}
                     </div>
-                    <div className="text-[11px] text-text-secondary">{item.desc}</div>
+                    <div className="text-[11px] text-text-secondary">
+                      {item.desc}
+                    </div>
                   </div>
                   <ArrowRightIcon className="size-3.5 text-text-secondary group-hover:text-foreground group-hover:translate-x-0.5 transition-all shrink-0 ml-2" />
                 </div>
@@ -460,7 +689,8 @@ export function HomeView({
       </div>
 
       <p className="text-[11px] text-text-secondary text-center -mt-3">
-        Sidekick can make mistakes. Verify important numbers with your accountant.
+        Sidekick can make mistakes. Verify important numbers with your
+        accountant.
       </p>
 
       {/* VIEW MODE: Setup Guide Cards Grid (Twin H1 / H2) */}
@@ -468,7 +698,9 @@ export function HomeView({
         <div className="space-y-4 pt-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <h2 className="text-sm font-semibold text-foreground">Getting started setup checklist</h2>
+              <h2 className="text-sm font-semibold text-foreground">
+                Getting started setup checklist
+              </h2>
               <span className="inline-flex items-center rounded-full bg-surface-secondary px-2.5 py-0.5 text-xs font-medium text-text-secondary border border-border">
                 {completedTasksCount} of {totalTasks} tasks done
               </span>
@@ -489,7 +721,7 @@ export function HomeView({
                 key={card.id}
                 className={cn(
                   "flex flex-col justify-between rounded-xl border border-border bg-card p-4 transition-all hover:shadow-card",
-                  card.done && "bg-surface/50 border-border/70"
+                  card.done && "bg-surface/50 border-border/70",
                 )}
               >
                 <div>
@@ -518,7 +750,7 @@ export function HomeView({
                     variant={card.done ? "outline" : "primary"}
                     className={cn(
                       "text-xs h-7 px-3",
-                      !card.done && "rounded-full"
+                      !card.done && "rounded-full",
                     )}
                   >
                     {card.actionText}
@@ -539,7 +771,9 @@ export function HomeView({
           {/* Today Strip */}
           <div className="rounded-xl border border-border bg-card p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border">
             <div className="p-2 sm:px-4 sm:first:pl-0">
-              <span className="text-xs text-text-secondary font-medium">Sales recorded</span>
+              <span className="text-xs text-text-secondary font-medium">
+                Sales recorded
+              </span>
               <div className="mt-1 text-xl font-semibold text-foreground tracking-tight tabular-nums">
                 <Money value={salesKpi?.value ?? "0.00"} />
               </div>
@@ -549,7 +783,9 @@ export function HomeView({
             </div>
 
             <div className="p-2 sm:px-4">
-              <span className="text-xs text-text-secondary font-medium">Money in bank &amp; cash</span>
+              <span className="text-xs text-text-secondary font-medium">
+                Money in bank &amp; cash
+              </span>
               <div className="mt-1 text-xl font-semibold text-foreground tracking-tight tabular-nums">
                 <Money value={isDemo ? "148250.00" : "0.00"} />
               </div>
@@ -559,7 +795,9 @@ export function HomeView({
             </div>
 
             <div className="p-2 sm:px-4 sm:last:pr-0">
-              <span className="text-xs text-text-secondary font-medium">Customers owe you</span>
+              <span className="text-xs text-text-secondary font-medium">
+                Customers owe you
+              </span>
               <div className="mt-1 text-xl font-semibold text-critical tracking-tight tabular-nums">
                 <Money value={overdueTotal.toFixed(2)} />
               </div>
@@ -574,7 +812,9 @@ export function HomeView({
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
                 <TriangleAlertIcon className="size-4 text-warning" />
-                <h3 className="text-xs font-semibold text-foreground">Needs your attention</h3>
+                <h3 className="text-xs font-semibold text-foreground">
+                  Needs your attention
+                </h3>
               </div>
               <span className="text-[11px] text-text-secondary">
                 {dashboardData.overdue.length} items flagged
@@ -583,14 +823,20 @@ export function HomeView({
 
             {dashboardData.overdue.length === 0 ? (
               <div className="rounded-lg bg-surface-secondary/50 p-4 text-center text-xs text-text-secondary">
-                All caught up! No overdue customer balances or critical stock warnings today.
+                All caught up! No overdue customer balances or critical stock
+                warnings today.
               </div>
             ) : (
               <div className="divide-y divide-border">
                 {dashboardData.overdue.slice(0, 4).map((item, idx) => (
-                  <div key={idx} className="py-2.5 flex items-center justify-between gap-4">
+                  <div
+                    key={idx}
+                    className="py-2.5 flex items-center justify-between gap-4"
+                  >
                     <div className="space-y-0.5">
-                      <div className="text-xs font-medium text-foreground">{item.partyName}</div>
+                      <div className="text-xs font-medium text-foreground">
+                        {item.partyName}
+                      </div>
                       <div className="text-[11px] text-text-secondary">
                         Invoice {item.voucherNumber} • Due {item.dueDate}
                       </div>
@@ -621,7 +867,9 @@ export function HomeView({
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
                     <UsersIcon className="size-4 text-primary" />
-                    <h3 className="text-xs font-semibold text-foreground">Top customers</h3>
+                    <h3 className="text-xs font-semibold text-foreground">
+                      Top customers
+                    </h3>
                   </div>
                   <Button
                     render={<Link href="/parties" />}
@@ -639,8 +887,13 @@ export function HomeView({
                 ) : (
                   <div className="divide-y divide-border">
                     {dashboardData.topCustomers.map((cust, idx) => (
-                      <div key={idx} className="py-2 flex items-center justify-between text-xs">
-                        <span className="font-medium text-foreground">{cust.name}</span>
+                      <div
+                        key={idx}
+                        className="py-2 flex items-center justify-between text-xs"
+                      >
+                        <span className="font-medium text-foreground">
+                          {cust.name}
+                        </span>
                         <span className="tabular-nums text-foreground">
                           <Money value={cust.revenue} />
                         </span>
@@ -656,7 +909,9 @@ export function HomeView({
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
                     <PackageIcon className="size-4 text-primary" />
-                    <h3 className="text-xs font-semibold text-foreground">Recent transactions</h3>
+                    <h3 className="text-xs font-semibold text-foreground">
+                      Recent transactions
+                    </h3>
                   </div>
                   <Button
                     render={<Link href="/vouchers" />}
@@ -674,10 +929,17 @@ export function HomeView({
                 ) : (
                   <div className="divide-y divide-border">
                     {dashboardData.recent.slice(0, 5).map((entry, idx) => (
-                      <div key={idx} className="py-2 flex items-center justify-between text-xs">
+                      <div
+                        key={idx}
+                        className="py-2 flex items-center justify-between text-xs"
+                      >
                         <div>
-                          <div className="font-medium text-foreground">{entry.partyName || "Direct entry"}</div>
-                          <div className="text-[11px] text-text-secondary">{entry.voucherNumber} • {entry.date}</div>
+                          <div className="font-medium text-foreground">
+                            {entry.partyName || "Direct entry"}
+                          </div>
+                          <div className="text-[11px] text-text-secondary">
+                            {entry.voucherNumber} • {entry.date}
+                          </div>
                         </div>
                         <span className="tabular-nums font-medium text-foreground">
                           <Money value={entry.amount} />

@@ -127,8 +127,7 @@ export function PercentInput({
     setText(raw);
     try {
       const d = new Decimal(raw || "0");
-      const parsed =
-        displayAs === "bps" ? d.div(100).toFixed(4) : d.toFixed(2);
+      const parsed = displayAs === "bps" ? d.div(100).toFixed(4) : d.toFixed(2);
       onChange(parsed);
     } catch {
       // keep typing

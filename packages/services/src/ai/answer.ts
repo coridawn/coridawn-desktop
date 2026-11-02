@@ -16,7 +16,11 @@ import {
   type Source,
   type ToolPlan,
 } from "@indisoftpro/ai";
-import { matchQuestion, DEVANAGARI_REGEX, DEVANAGARI_MESSAGE } from "@indisoftpro/ai";
+import {
+  matchQuestion,
+  DEVANAGARI_REGEX,
+  DEVANAGARI_MESSAGE,
+} from "@indisoftpro/ai";
 import { createAiExecutor, emptyResult, type AiToolResult } from "./executor";
 import { listUserCompanies, type AiCompany } from "./companies";
 

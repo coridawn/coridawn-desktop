@@ -50,7 +50,12 @@ export function Tree({
     const isSelected = selectedId === node.id;
 
     return (
-      <li key={node.id} role="treeitem" aria-expanded={hasChildren ? isExpanded : undefined} aria-selected={isSelected}>
+      <li
+        key={node.id}
+        role="treeitem"
+        aria-expanded={hasChildren ? isExpanded : undefined}
+        aria-selected={isSelected}
+      >
         <div
           className={cn(
             "flex h-8 items-center justify-between rounded-md px-2 text-sm transition-colors hover:bg-muted/60",
@@ -64,7 +69,9 @@ export function Tree({
                 type="button"
                 variant="ghost"
                 size="icon-xs"
-                aria-label={isExpanded ? `Collapse ${node.label}` : `Expand ${node.label}`}
+                aria-label={
+                  isExpanded ? `Collapse ${node.label}` : `Expand ${node.label}`
+                }
                 onClick={() => toggleNode(node.id)}
               >
                 {isExpanded ? (
@@ -77,7 +84,9 @@ export function Tree({
               <span className="inline-block size-5 shrink-0" />
             )}
             {node.icon ? (
-              <span className="shrink-0 text-muted-foreground">{node.icon}</span>
+              <span className="shrink-0 text-muted-foreground">
+                {node.icon}
+              </span>
             ) : null}
             <Button
               type="button"

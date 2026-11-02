@@ -2,12 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import type {
-  AnswerEnvelope,
-  Chip,
-  Fact,
-  InsightBlock,
-} from "@indisoftpro/ai";
+import type { AnswerEnvelope, Chip, Fact, InsightBlock } from "@indisoftpro/ai";
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
@@ -71,7 +66,9 @@ function ChipRow({ chips }: { chips: Chip[] }) {
   if (chips.length === 0) return null;
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <span className="text-muted-foreground text-xs">I understood this as</span>
+      <span className="text-muted-foreground text-xs">
+        I understood this as
+      </span>
       {chips.map((chip) => (
         <Badge key={`${chip.kind}-${chip.value}`} size="sm" variant="outline">
           {chip.label}
@@ -85,10 +82,15 @@ function Block({ block }: { block: InsightBlock }) {
   if (block.kind === "figures") {
     return (
       <div className="rounded-xl border border-border bg-surface-subdued p-4">
-        <p className="mb-2 text-xs font-semibold text-text-secondary">{block.caption}</p>
+        <p className="mb-2 text-xs font-semibold text-text-secondary">
+          {block.caption}
+        </p>
         <dl className="grid gap-2 sm:grid-cols-2">
           {block.facts.map((entry) => (
-            <div key={entry.key} className="flex items-baseline justify-between gap-3">
+            <div
+              key={entry.key}
+              className="flex items-baseline justify-between gap-3"
+            >
               <dt className="text-xs text-muted-foreground">{entry.label}</dt>
               <dd className="text-sm font-medium">{factValue(entry)}</dd>
             </div>
@@ -117,7 +119,9 @@ function Block({ block }: { block: InsightBlock }) {
           ))}
         </TableBody>
       </Table>
-      <p className="border-t border-border px-4 py-2 text-xs text-muted-foreground">{block.caption}</p>
+      <p className="border-t border-border px-4 py-2 text-xs text-muted-foreground">
+        {block.caption}
+      </p>
     </div>
   );
 }
@@ -154,7 +158,9 @@ export function AnswerCard({
 
       <article className="flex flex-1 flex-col gap-3 rounded-xl border border-border bg-card p-5 shadow-card">
         <ChipRow chips={envelope.chips} />
-        <p className="text-foreground text-sm leading-relaxed">{envelope.skeleton}</p>
+        <p className="text-foreground text-sm leading-relaxed">
+          {envelope.skeleton}
+        </p>
         {envelope.reason && envelope.outcome === "refused" && (
           <p className="text-muted-foreground text-xs">{envelope.reason}</p>
         )}
@@ -173,7 +179,8 @@ export function AnswerCard({
                 </span>
               </div>
               <p className="text-xs text-muted-foreground">
-                A draft voucher has been prepared for your review. No accounting rows have been posted.
+                A draft voucher has been prepared for your review. No accounting
+                rows have been posted.
               </p>
             </div>
             <Button
@@ -190,7 +197,9 @@ export function AnswerCard({
           <p className="text-xs text-muted-foreground">
             From{" "}
             {envelope.sources
-              .map((source) => `${source.report} (${source.from} to ${source.to})`)
+              .map(
+                (source) => `${source.report} (${source.from} to ${source.to})`,
+              )
               .join("; ")}
           </p>
         )}
@@ -198,7 +207,11 @@ export function AnswerCard({
           <Collapsible>
             <CollapsibleTrigger
               render={
-                <Button size="xs" variant="ghost" className="h-7 text-xs text-muted-foreground hover:text-foreground">
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  className="h-7 text-xs text-muted-foreground hover:text-foreground"
+                >
                   <ChevronDownIcon aria-hidden="true" className="size-3.5" />
                   How I worked this out ({traces.length} steps)
                 </Button>
@@ -212,7 +225,9 @@ export function AnswerCard({
                       <span className="size-1.5 rounded-full bg-text-secondary" />
                       <span>{TOOL_LABELS[trace.tool] ?? trace.tool}</span>
                       {trace.status !== "ok" && trace.error && (
-                        <span className="text-destructive font-medium">({trace.error})</span>
+                        <span className="text-destructive font-medium">
+                          ({trace.error})
+                        </span>
                       )}
                     </li>
                   ))}
@@ -229,7 +244,11 @@ export function AnswerCard({
             variant="ghost"
             className="size-7"
           >
-            {copied ? <CheckIcon aria-hidden="true" className="size-3.5" /> : <CopyIcon aria-hidden="true" className="size-3.5" />}
+            {copied ? (
+              <CheckIcon aria-hidden="true" className="size-3.5" />
+            ) : (
+              <CopyIcon aria-hidden="true" className="size-3.5" />
+            )}
           </Button>
           <Button
             aria-label="This answer helped"
@@ -252,13 +271,22 @@ export function AnswerCard({
             <XIcon aria-hidden="true" className="size-3.5" />
           </Button>
           {onRetry && question && (
-            <Button onClick={() => onRetry(question)} size="xs" variant="ghost" className="h-7 text-xs">
+            <Button
+              onClick={() => onRetry(question)}
+              size="xs"
+              variant="ghost"
+              className="h-7 text-xs"
+            >
               <RefreshCwIcon aria-hidden="true" className="size-3.5 mr-1" />
               Try again
             </Button>
           )}
           <Badge className="ms-auto" size="sm" variant="outline">
-            {envelope.mode === "rule" ? "On this device" : envelope.mode === "local" ? "Local model" : "Hosted"}
+            {envelope.mode === "rule"
+              ? "On this device"
+              : envelope.mode === "local"
+                ? "Local model"
+                : "Hosted"}
           </Badge>
         </div>
       </article>

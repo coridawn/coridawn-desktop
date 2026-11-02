@@ -93,7 +93,9 @@ export function AssistantScreen({
   const searchParams = useSearchParams();
   const [question, setQuestion] = useState(searchParams?.get("q") ?? "");
   const [searchHistory, setSearchHistory] = useState("");
-  const [scope, setScope] = useState<"company" | "all">(chat?.scope ?? "company");
+  const [scope, setScope] = useState<"company" | "all">(
+    chat?.scope ?? "company",
+  );
   const [pending, setPending] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -106,7 +108,10 @@ export function AssistantScreen({
     return history.filter((h) => h.title.toLowerCase().includes(q));
   }, [history, searchHistory]);
 
-  const grouped = useMemo(() => groupHistory(filteredHistory), [filteredHistory]);
+  const grouped = useMemo(
+    () => groupHistory(filteredHistory),
+    [filteredHistory],
+  );
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -147,7 +152,9 @@ export function AssistantScreen({
       onstart: (() => void) | null;
       onend: (() => void) | null;
       onerror: (() => void) | null;
-      onresult: ((event: { results: Array<Array<{ transcript: string }>> }) => void) | null;
+      onresult:
+        | ((event: { results: Array<Array<{ transcript: string }>> }) => void)
+        | null;
       start: () => void;
     }
     interface WinSpeech {
@@ -155,7 +162,8 @@ export function AssistantScreen({
       webkitSpeechRecognition?: new () => SpeechInstance;
     }
     const win = window as unknown as WinSpeech;
-    const SpeechRecognition = win.SpeechRecognition || win.webkitSpeechRecognition;
+    const SpeechRecognition =
+      win.SpeechRecognition || win.webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
       setError("Speech recognition is not supported in this browser.");
@@ -270,9 +278,13 @@ export function AssistantScreen({
                 <SparklesIcon className="size-3.5" aria-hidden="true" />
               </div>
               <div>
-                <h2 className="text-sm font-semibold text-foreground">{chat.title}</h2>
+                <h2 className="text-sm font-semibold text-foreground">
+                  {chat.title}
+                </h2>
                 <span className="text-[11px] text-text-secondary">
-                  {chat.scope === "all" ? "Auditing all companies" : "Auditing this company"}
+                  {chat.scope === "all"
+                    ? "Auditing all companies"
+                    : "Auditing this company"}
                 </span>
               </div>
             </div>
@@ -302,8 +314,10 @@ export function AssistantScreen({
                 Ask Sidekick about your books
               </h2>
               <p className="text-xs text-text-secondary leading-relaxed max-w-prose">
-                Sidekick reads your books, invoices, transactions, and GST tax slabs in real time.
-                Every answer cites exact report sources. Sidekick only prepares drafts; it never posts without your explicit review.
+                Sidekick reads your books, invoices, transactions, and GST tax
+                slabs in real time. Every answer cites exact report sources.
+                Sidekick only prepares drafts; it never posts without your
+                explicit review.
               </p>
             </div>
 
@@ -330,7 +344,10 @@ export function AssistantScreen({
                       {item.text}
                     </span>
                   </div>
-                  <ArrowRightIcon className="size-3.5 text-text-secondary shrink-0" aria-hidden="true" />
+                  <ArrowRightIcon
+                    className="size-3.5 text-text-secondary shrink-0"
+                    aria-hidden="true"
+                  />
                 </div>
               ))}
             </div>
@@ -431,7 +448,9 @@ export function AssistantScreen({
                 onClick={toggleVoice}
                 disabled={!canWrite || pending}
                 className={`size-7 rounded-full ${
-                  isListening ? "bg-primary text-primary-foreground animate-pulse" : "text-muted-foreground hover:text-foreground"
+                  isListening
+                    ? "bg-primary text-primary-foreground animate-pulse"
+                    : "text-muted-foreground hover:text-foreground"
                 }`}
                 aria-label="Voice input"
               >
@@ -457,8 +476,9 @@ export function AssistantScreen({
                 disabled={!canWrite || pending || question.trim() === ""}
                 type="submit"
                 className="h-7 px-3 text-xs gap-1.5"
+                aria-label="Ask"
               >
-                Send
+                Ask
                 <ArrowRightIcon aria-hidden="true" className="size-3.5" />
               </Button>
             </div>
@@ -469,7 +489,10 @@ export function AssistantScreen({
   );
 }
 
-function previousQuestion(messages: AssistantMessage[], answerId: string): string | null {
+function previousQuestion(
+  messages: AssistantMessage[],
+  answerId: string,
+): string | null {
   const index = messages.findIndex((message) => message.id === answerId);
   for (let cursor = index - 1; cursor >= 0; cursor -= 1) {
     const candidate = messages[cursor];
