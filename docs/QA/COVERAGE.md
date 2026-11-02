@@ -322,7 +322,7 @@ read-only. There are no settings/team mutation surfaces for the planned browser 
 | Area                                                                     | Test                                | Status  |
 | ------------------------------------------------------------------------ | ----------------------------------- | ------- |
 | Authorisation guard on every server action/route (generated list)        | `scripts/qa-coverage-gate.mjs`      | NOT RUN |
-| IDOR on every `[id]` route                                               | `e2e/qa/security-idor.spec.ts`      | NOT RUN |
+| IDOR on every `[id]` app page and import-run endpoint                    | `e2e/qa/auth-session.spec.ts`, `tally-import.spec.ts` | BROWSER (PARTIAL: bridge APIs) |
 | XSS/SQLi probes through every free-text field incl. print + AI rendering | `e2e/qa/security-injection.spec.ts` | NOT RUN |
 | Report CSV formula-injection party name is exported as text              | `e2e/qa/reports.spec.ts`            | BROWSER |
 | Security headers, secure cookies, CSRF, open redirect, rate limit        | `e2e/qa/security-headers.spec.ts`   | NOT RUN |

@@ -23,6 +23,7 @@ import {
   createQaStockItem,
   createQaCompanyMembership,
   createTwoCompanyFixture,
+  ensurePhaseFourOneEvidenceDirectory,
   ensurePhaseThreeEvidenceDirectory,
   setQaMembershipActive,
   signInAs,
@@ -206,6 +207,7 @@ test.describe("auth, accounts, and sessions", () => {
   }) => {
     assertQaDatabase();
     const fixture = await createTwoCompanyFixture(browser);
+    let privateImportJobId: string | null = null;
     try {
       const privatePartyName = `QA Private Party ${fixture.firstOwner.userId}`;
       const privateItemName = `QA Private Item ${fixture.firstOwner.userId}`;
@@ -309,6 +311,21 @@ test.describe("auth, accounts, and sessions", () => {
             ],
           }),
       );
+      const [privateImportJob] = await createDb()
+        .insert(schema.importJob)
+        .values({
+          userId: fixture.firstOwner.userId,
+          companyId: fixture.firstCompany.companyId,
+          sourceType: "tally_bridge",
+          stage: "receiving",
+          sourceCompany: "QA Private Import",
+          expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+        })
+        .returning({ id: schema.importJob.id });
+      if (!privateImportJob) {
+        throw new Error("The private import job fixture was not created.");
+      }
+      privateImportJobId = privateImportJob.id;
       expect(await chatStore.get(foreignScope, chat.id)).toBeNull();
       expect(await reportStore.get(foreignScope, report.id)).toBeNull();
 
@@ -354,6 +371,21 @@ test.describe("auth, accounts, and sessions", () => {
       await expect(secondPage.getByText(privateVoucherNarration)).toHaveCount(
         0,
       );
+      await expectForeignRecordNotFound(
+        secondPage,
+        `/import/${privateImportJobId}`,
+        "QA Private Import",
+      );
+      await secondPage.screenshot({
+        path: `${ensurePhaseFourOneEvidenceDirectory()}/import-job-foreign-denied.png`,
+        fullPage: true,
+      });
+      const foreignImportRun = await fixture.secondContext.request.post(
+        `${appBaseUrl()}/api/import/${privateImportJobId}/run`,
+        { data: { idempotencyKey: "foreign-user-import-run" } },
+      );
+      expect(foreignImportRun.status()).toBe(404);
+      expect(await foreignImportRun.text()).not.toContain("QA Private Import");
       await expectForeignRecordNotFound(
         secondPage,
         `/parties/${party.accountId}`,
@@ -603,7 +635,15 @@ test.describe("auth, accounts, and sessions", () => {
         fullPage: true,
       });
     } finally {
-      await fixture.close();
+      try {
+        if (privateImportJobId) {
+          await createDb()
+            .delete(schema.importJob)
+            .where(eq(schema.importJob.id, privateImportJobId));
+        }
+      } finally {
+        await fixture.close();
+      }
     }
   });
 });

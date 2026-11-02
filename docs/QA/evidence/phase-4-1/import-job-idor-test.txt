@@ -1,0 +1,30 @@
+Import-job IDOR browser regression
+
+Command (from `apps/app`):
+`D:\.shim\node.exe node_modules\@playwright\test\cli.js test --config playwright.config.ts --grep "cross-user company and entity access is denied"`
+
+Pre-fix result: 1 failed; the foreign import page returned HTTP 200 instead of 404. The page
+showed the generic not-found state, and no private source-company value appeared. The failure was
+caused by the route-level `loading.tsx` streaming before ownership validation.
+
+Fix: move the skeleton into an explicit Suspense boundary rendered only after ownership and
+membership checks. This retains the loading UI without streaming a 200 response before `notFound`.
+
+Post-fix result: 1 passed (1.0m).
+
+Using two isolated QA-company users, the test opened the first user's import-job page in the
+second user's session and verified the generic not-found page with HTTP 404 and no source-company
+name. It then posted the import-run endpoint with the second user's session and verified HTTP 404
+with no private source-company value in the response. The existing test also checks cross-user
+party, item, voucher, assistant chat, saved-report, share-token, memberships, and server-action
+access.
+
+Screenshot: `import-job-foreign-denied.png`.
+
+The fixture import job is deleted by its exact ID before the two-company fixture cleanup. The QA
+database was not reset.
+
+Additional gates:
+- App TypeScript no-emit check: passed.
+- Targeted ESLint: passed with the repository's existing `no-html-link-for-pages` path warning.
+- App production build after the route change: passed.

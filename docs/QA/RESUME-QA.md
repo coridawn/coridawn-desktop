@@ -243,7 +243,9 @@ their own company; the previous broad `legal_name LIKE 'Test%'` cleanup is remov
 injection, security headers, CSRF, rate-limit, and full authorization-inventory checks remain open.
 Evidence:
 [`report-csv-formula-injection.txt`](./evidence/phase-4-1/report-csv-formula-injection.txt) and
-[`rls-meta-test.txt`](./evidence/phase-4-1/rls-meta-test.txt).
+[`rls-meta-test.txt`](./evidence/phase-4-1/rls-meta-test.txt),
+[`tenancy-test-rerun.txt`](./evidence/phase-4-1/tenancy-test-rerun.txt), and
+[`import-job-idor-test.txt`](./evidence/phase-4-1/import-job-idor-test.txt).
 
 ### Open S0/S1
 
@@ -285,6 +287,13 @@ Evidence:
 - `docs/QA/evidence/phase-3-10/` — job runner authorization, authorized draft execution, replay
   safety, dead-letter retry UI, notification, activity filter, checklist, and reminder transport
   results.
+- `docs/QA/evidence/phase-3-11/` — bank-file preview, matching, reversal, category-rule, and
+  reconciliation browser evidence.
+- `docs/QA/evidence/phase-3-12/` — Tally import owner/viewer, partial-resume, tie-out, and
+  idempotency browser evidence.
+- `docs/QA/evidence/phase-3-14/` — DataGrid Open XML workbook structure regression.
+- `docs/QA/evidence/phase-4-1/` — CSV formula-injection browser evidence, RLS metadata and
+  concurrency unit results, and cross-user import-job IDOR browser evidence.
 
 ## Log
 
