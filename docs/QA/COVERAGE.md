@@ -325,7 +325,8 @@ read-only. There are no settings/team mutation surfaces for the planned browser 
 | IDOR on every `[id]` app page and import-run endpoint                    | `e2e/qa/auth-session.spec.ts`, `tally-import.spec.ts` | BROWSER (PARTIAL: bridge APIs) |
 | XSS/SQLi probes through every free-text field incl. print + AI rendering | `e2e/qa/security-injection.spec.ts` | NOT RUN |
 | Report CSV formula-injection party name is exported as text              | `e2e/qa/reports.spec.ts`            | BROWSER |
-| Security headers, secure cookies, CSRF, open redirect, rate limit        | `e2e/qa/security-headers.spec.ts`   | NOT RUN |
+| CSP/frame/content/referrer/permissions headers on both apps               | `e2e/qa/security-headers.spec.ts`   | BROWSER |
+| Secure cookies, CSRF, open redirect, rate limit                          | `e2e/qa/security-headers.spec.ts`   | NOT RUN |
 | RLS meta-test: all company tables ⇒ FORCE RLS + policy; app role cannot bypass | `packages/db/src/__tests__/rls-meta.test.ts` | UNIT |
 | Tenant context does not leak across mixed-company concurrency             | `packages/db/src/__tests__/tenancy.test.ts` | UNIT |
 | 500 random valid entries ⇒ all invariants                                | property test                       | NOT RUN |

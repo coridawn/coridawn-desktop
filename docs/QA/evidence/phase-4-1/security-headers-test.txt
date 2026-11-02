@@ -1,0 +1,11 @@
+Command: Playwright security-headers spec (apps/app)
+Result: PASS - 1 browser test
+
+Verified on both app and accounts auth-session responses:
+- Content-Security-Policy includes base-uri 'self', object-src 'none', and frame-ancestors 'none'
+- Permissions-Policy, Referrer-Policy, X-Content-Type-Options, and X-Frame-Options
+- X-Powered-By is absent
+- HSTS is absent in local QA (VERCEL is not set); test expects HSTS on Vercel
+
+Screenshot: security-headers.png
+Note: Better Auth logs the expected warning that Google OAuth credentials are not configured.
