@@ -6,6 +6,7 @@ import {
   PrinterIcon,
   SlidersIcon,
   UsersIcon,
+  WalletIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 
 export interface SettingsSectionDef {
@@ -44,6 +45,13 @@ export const settingsSections: SettingsSectionDef[] = [
     description: "Team members, role permissions, and user invites",
     icon: UsersIcon,
     aliases: ["members", "roles"],
+  },
+  {
+    id: "billing",
+    label: "Plans & billing",
+    description: "Subscription tier, usage quotas, payment methods, and receipts",
+    icon: WalletIcon,
+    aliases: ["subscription", "plans"],
   },
   {
     id: "backup",

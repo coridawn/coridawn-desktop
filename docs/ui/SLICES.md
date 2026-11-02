@@ -570,6 +570,51 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
   - 5. Assistant response with Sparkles avatar, collapsible traces, and inline draft card? YES
   - 6. Web Speech API voice input supported with en-IN locale? YES
   - 7. Typecheck and static lint pass with 0 errors? YES
+
+---
+
+## Slice S8.1 & S8.2: Plans Page (Twin B2) & Cashfree Checkout Modal (Twin B1)
+- **Phase**: Phase 8 (Plans and Subscriptions)
+- **Goal**: Build complete subscription plans and checkout flow:
+  1. Cashfree documentation and integration specifications in `docs/billing/CASHFREE-NOTES.md` and `docs/billing/PLANS-TO-DECIDE.md`.
+  2. Plans page `/billing/plans` (Twin `B2`):
+     - 4-column layout on desktop (Starter, Growth, Pro, Enterprise) collapsing cleanly to single column on mobile.
+     - Monthly / Annual toggle pill with "Save 20%" badge.
+     - Current plan badge & active plan indicators.
+     - Feature checkmarks and complete feature comparison matrix table.
+  3. Cashfree Checkout Modal (Twin `B1`):
+     - Left panel with plan summary, price, 14-day trial badge, and reassurance copy.
+     - Right panel with payment mandate choices (UPI Autopay recommended, Credit/Debit card recurring, NetBanking e-Mandate).
+     - Total due summary with GST inclusion note.
+     - Black capsule primary CTA button with simulated Cashfree drop-in authorization.
+  4. Billing overview page `/billing` with trial banner, usage meters, and billing invoices table.
+- **Files Modified/Created**:
+  - `docs/billing/CASHFREE-NOTES.md`
+  - `docs/billing/PLANS-TO-DECIDE.md`
+  - `apps/app/src/modules/billing/types.ts`
+  - `apps/app/src/modules/billing/checkout-dialog.tsx`
+  - `apps/app/src/app/(shell)/billing/plans/plans-client.tsx`
+  - `apps/app/src/app/(shell)/billing/plans/page.tsx`
+  - `apps/app/src/app/(shell)/billing/page.tsx`
+  - `apps/app/src/app/(shell)/settings/[[...section]]/settings-tree.tsx`
+  - `apps/app/src/app/(shell)/settings/[[...section]]/page.tsx`
+  - `docs/ui/SLICES.md`
+  - `docs/ui/RESUME-UI.md`
+- **Acceptance Criteria**:
+  - Twin B2 plans page with 4 pricing tiers and monthly/annual toggle.
+  - Twin B1 checkout modal with UPI Autopay and card mandate choices.
+  - Zero raw HTML button/input elements (uses Base UI / UI library).
+  - Billing overview `/billing` displays active trial badge and usage meters.
+  - Typecheck and static UI lint pass with 0 errors.
+- **Anti-Slop Checklist**:
+  - 1. Uses extracted Polaris/Shopify tokens exclusively? YES
+  - 2. No raw button/input HTML elements (uses ui/button, Base UI)? YES
+  - 3. Twin B2 4-tier cards with monthly/annual toggle and comparison matrix? YES
+  - 4. Twin B1 checkout modal with payment method mandates and trial pill? YES
+  - 5. Tabular numbers on currency and numeric pricing? YES
+  - 6. Cashfree integration notes and owner decisions documented? YES
+  - 7. Typecheck and static lint pass with 0 errors? YES
+  - 7. Typecheck and static lint pass with 0 errors? YES
   - 7. Typecheck and static lint pass with 0 errors? YES
 
 

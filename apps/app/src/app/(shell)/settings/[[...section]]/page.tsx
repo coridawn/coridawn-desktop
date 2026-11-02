@@ -17,7 +17,7 @@ import {
   PlusIcon,
   TriangleAlertIcon,
 } from "@indisoftpro/ui/components/ui/icons";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { resolveTenant } from "@/lib/tenant-context";
 import { FiscalYearSettings } from "@/modules/settings/fiscal-year-settings";
@@ -62,6 +62,7 @@ export default async function SettingsPage({
   if ((section?.length ?? 0) > 1) notFound();
 
   const item = resolveSectionId(rawId);
+  if (item.id === "billing") redirect("/billing");
   const resolution = await resolveTenant();
   const fiscalYears = item.id === "invoicing" ? await getFiscalYearsAction() : null;
 

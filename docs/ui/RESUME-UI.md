@@ -38,20 +38,16 @@
 - [x] **Phase 7: Assistant UI** (Docked panel, full-page chat C1, composer, chat history, contextual explain entry points)
   - [x] Slice 7.1: Full-Page Chat `/assistant` (Twin C1) & Modern Message Stream
   - [x] Slice 7.2: Contextual "Ask Sidekick" Triggers & Inline Actions
-- [ ] **Phase 8: Plans and Subscriptions** (Cashfree notes, plan model, trial, checkout modal B1, plans page B2, entitlements, webhooks, mock provider)
-  - [ ] Slice 8.1: Plans Page `/billing/plans` (Twin B2) & 4-Tier Pricing Cards
-  - [ ] Slice 8.2: Cashfree Checkout Modal (Twin B1) & Subscription Management
+- [x] **Phase 8: Plans and Subscriptions** (Cashfree notes, plan model, trial, checkout modal B1, plans page B2, entitlements, webhooks, mock provider)
+  - [x] Slice 8.1: Plans Page `/billing/plans` (Twin B2) & 4-Tier Pricing Cards
+  - [x] Slice 8.2: Cashfree Checkout Modal (Twin B1) & Subscription Management
 - [ ] **Phase 9: Proof, Hardening and Acceptance** (Verification suite, route screenshots, report table, performance audit)
 
 ---
 
 ## Current Next Step
-Execute **Phase 8: Plans and Subscriptions (Twins B1, B2)**:
-1. Rebuild `/billing/plans` (Twin `B2`):
-   - 4 tiers: Free/Starter (₹0), Growth (₹799/mo), Pro (₹1,499/mo), Enterprise (Custom).
-   - Monthly / Annual toggle (with "Save 20%" badge).
-   - Clean Polaris card design with feature comparison matrix and current plan badge.
-2. Build Cashfree Checkout Modal (Twin `B1`):
-   - Embedded checkout modal with payment method selectors (UPI, Card, NetBanking).
-   - Mock billing provider support (`BILLING_PROVIDER=mock`).
-3. Verify with typecheck and static UI lint.
+Execute **Phase 9: Proof, Hardening and Acceptance**:
+1. Run full typecheck and static `ui:lint`.
+2. Generate comprehensive overhaul report in `docs/ui/REPORT-V3.md`.
+3. Verify that all audit items R-01 through R-11 are closed.
+4. Prepare final verdict and handover notes.
