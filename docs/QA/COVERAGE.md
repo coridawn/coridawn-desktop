@@ -326,7 +326,9 @@ read-only. There are no settings/team mutation surfaces for the planned browser 
 | XSS/SQLi probes through every free-text field incl. print + AI rendering | `e2e/qa/security-injection.spec.ts` | NOT RUN |
 | Report CSV formula-injection party name is exported as text              | `e2e/qa/reports.spec.ts`            | BROWSER |
 | CSP/frame/content/referrer/permissions headers on both apps               | `e2e/qa/security-headers.spec.ts`   | BROWSER |
-| Secure cookies, CSRF, open redirect, rate limit                          | `e2e/qa/security-headers.spec.ts`   | NOT RUN |
+| Secure cookies, CSRF, open redirect, rate limit                          | Not yet implemented                | NOT RUN |
+| Production dependency audit: high/critical vulnerabilities               | `pnpm audit --prod`                 | 0 high/critical; 1 moderate open |
+| Secrets scan of repository and Git history                               | `gitleaks`                          | NOT RUN (not installed) |
 | RLS meta-test: all company tables ⇒ FORCE RLS + policy; app role cannot bypass | `packages/db/src/__tests__/rls-meta.test.ts` | UNIT |
 | Tenant context does not leak across mixed-company concurrency             | `packages/db/src/__tests__/tenancy.test.ts` | UNIT |
 | 500 random valid entries ⇒ all invariants                                | property test                       | NOT RUN |

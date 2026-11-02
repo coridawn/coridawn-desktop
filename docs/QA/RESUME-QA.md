@@ -239,16 +239,21 @@ preserve signed financial amounts. A browser regression test verifies a formula-
 name is exported as text in Sales register and cash-book CSV. The RLS meta-test now checks every
 company-scoped table for FORCE RLS and a policy, checks the app role is NOSUPERUSER/NOBYPASSRLS,
 and proves default-deny and tenant-context access. Its fixtures use unique IDs and clean up only
-their own company; The previous broad `legal_name LIKE 'Test%'` cleanup is removed. A browser check now verifies CSP,
+their own company; the previous broad `legal_name LIKE 'Test%'` cleanup is removed. A browser check now verifies CSP,
 frame, content-type, referrer, permissions, and `X-Powered-By` headers on both apps, including
 conditional HSTS on Vercel; local QA responses intentionally omit HSTS. IDOR, injection, CSRF,
-rate-limit, and full authorization-inventory checks remain open.
+rate-limit, and full authorization-inventory checks remain open. The production dependency audit
+found a high-severity Zod advisory; `packages/kernel` now uses patched Zod 4.6.7 and the rerun
+reports zero high/critical vulnerabilities with one moderate `minimatch` advisory remaining.
+Gitleaks is not installed, so repository/history secret scanning remains NOT RUN.
 Evidence:
 [`report-csv-formula-injection.txt`](./evidence/phase-4-1/report-csv-formula-injection.txt) and
 [`rls-meta-test.txt`](./evidence/phase-4-1/rls-meta-test.txt),
 [`tenancy-test-rerun.txt`](./evidence/phase-4-1/tenancy-test-rerun.txt), and
 [`import-job-idor-test.txt`](./evidence/phase-4-1/import-job-idor-test.txt),
-[`security-headers-test.txt`](./evidence/phase-4-1/security-headers-test.txt).
+[`security-headers-test.txt`](./evidence/phase-4-1/security-headers-test.txt), and
+[`dependency-audit.txt`](./evidence/phase-4-1/dependency-audit.txt) with
+[`dependency-remediation-checks.txt`](./evidence/phase-4-1/dependency-remediation-checks.txt).
 
 ### Open S0/S1
 

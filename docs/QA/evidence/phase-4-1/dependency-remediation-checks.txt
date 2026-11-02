@@ -1,0 +1,22 @@
+Dependency remediation validation
+
+pnpm --filter @indisoftpro/kernel test
+PASS: 5 test files, 48 tests
+
+pnpm --filter @indisoftpro/kernel typecheck
+PASS
+
+pnpm --filter @indisoftpro/app typecheck
+PASS
+
+pnpm --filter @indisoftpro/accounts typecheck
+PASS
+
+NEXT_DIST_DIR=node_modules/.cache/next-validation next build (apps/app)
+PASS
+
+NEXT_DIST_DIR=node_modules/.cache/next-validation next build (apps/accounts)
+PASS
+
+pnpm audit --prod
+0 high/critical; 1 moderate minimatch advisory remains. See dependency-audit.txt.
