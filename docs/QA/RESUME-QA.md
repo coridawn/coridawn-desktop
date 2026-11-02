@@ -214,6 +214,8 @@ stage is complete, avoiding a false claim while collections are still arriving. 
 replay or commit data from the currently open TallyPrime company. Evidence:
 [`tally-import-test.txt`](./evidence/phase-3-12/tally-import-test.txt) and
 [`tally-import-tieout-resume.png`](./evidence/phase-3-12/tally-import-tieout-resume.png).
+The local real-dump replay also passed 1/1 against the isolated QA database; its assertion summary
+is in [`real-dump-replay.txt`](./evidence/phase-3-12/real-dump-replay.txt).
 
 **PHASE 3.13 BLOCKED — settings and team implementation gaps.** The General settings page only
 shows read-only company identifiers. Branding, Numbering, Tax, Members, Roles, and Danger Zone
@@ -336,7 +338,7 @@ drill unverified. See [`ops-health-test.txt`](./evidence/phase-4-1/ops-health-te
 - `docs/QA/evidence/phase-3-11/` — bank-file preview, matching, reversal, category-rule, and
   reconciliation browser evidence.
 - `docs/QA/evidence/phase-3-12/` — Tally import owner/viewer, partial-resume, tie-out, and
-  idempotency browser evidence.
+  idempotency browser evidence plus the latest isolated real-dump replay.
 - `docs/QA/evidence/phase-3-14/` — DataGrid Open XML workbook structure regression.
 - `docs/QA/evidence/phase-4-1/` — CSV formula-injection browser evidence, RLS metadata and
   concurrency unit results, and cross-user import-job IDOR browser evidence.

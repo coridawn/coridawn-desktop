@@ -292,7 +292,7 @@ official sources are verified.
 | Synthetic XML masters+vouchers incl. debit-negative convention                  | `e2e/qa/tally-import.spec.ts` | BROWSER                 |
 | Re-run idempotent; quarantine reasons visible                                   | `e2e/qa/tally-import.spec.ts` | BROWSER                 |
 | Tie-out page matches kernel balances; commit owner-only; partial-failure resume | `e2e/qa/tally-import.spec.ts` | BROWSER                 |
-| Real dump replay (`D:\tally-dump\v3`)                                           | kernel test                   | UNIT (BLK-021 resolved) |
+| Real dump replay (`D:\tally-dump\v3`)                                           | `migration-dump-replay.test.ts` | UNIT (1/1; latest replay) |
 
 ## 3.13 Settings, team, roles
 

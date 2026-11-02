@@ -1,0 +1,19 @@
+Phase 3.12 real Tally dump replay
+
+Command:
+  $env:TALLY_DUMP_DIR = 'D:\tally-dump\v3'
+  Set-Location packages\kernel
+  node node_modules/vitest/vitest.mjs run src/__tests__/migration-dump-replay.test.ts
+
+Result:
+  1 test passed (63.98 seconds).
+  17 XML files were present in the local dump directory.
+
+Assertions:
+  - Every staged row finishes as committed or quarantined.
+  - Quarantined rows have an explicit reason code.
+  - Reported ledger closing balances have no mismatches.
+
+The test uses the isolated hisab_qa database, creates a uniquely named fixture company and
+import job, and removes only those fixtures in teardown. No database reset was run. No source
+record contents or customer identifiers are included in this evidence.
