@@ -25,3 +25,11 @@ Verification:
 
 Migrations 0016 and 0017 were applied additively to the existing isolated
 hisab_qa database. No reset or data deletion was performed.
+
+Malformed payload regression (2026-11-02):
+  apps/accounts production build: PASS
+  ESLint for the route and bridge E2E spec: PASS
+  Playwright `--grep "malformed pair-claim JSON returns a client error"`: 1/1 PASS
+  Malformed JSON returns HTTP 400 with `Invalid claim payload`, rather than an
+  uncaught parse exception. An initial build launched from `node -e` failed in
+  Next's worker startup; rerunning the local Next CLI directly passed.

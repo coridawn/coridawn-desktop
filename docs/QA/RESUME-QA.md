@@ -724,3 +724,7 @@ drill unverified. See [`ops-health-test.txt`](./evidence/phase-4-1/ops-health-te
   token remains unchanged; the targeted test passes 1/1. This covers the tested Next.js
   server-action origin check, not every route/action. Evidence is in
   `evidence/phase-4-1/server-action-cross-origin-csrf.txt`.
+- Malformed JSON at the unauthenticated pair-claim endpoint now returns HTTP 400 with an
+  explicit validation error instead of an uncaught parser failure. Accounts production build,
+  targeted ESLint, and the focused browser regression pass; the broader rate-limit inventory
+  remains open. Evidence is in `evidence/phase-4-4/pair-claim-rate-limit.txt`.

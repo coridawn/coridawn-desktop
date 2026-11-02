@@ -73,7 +73,16 @@ export async function POST(req: Request) {
     );
   }
 
-  const body = await req.json();
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    return NextResponse.json(
+      { error: "Invalid claim payload" },
+      { status: 400 },
+    );
+  }
   const parsed = claimSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(

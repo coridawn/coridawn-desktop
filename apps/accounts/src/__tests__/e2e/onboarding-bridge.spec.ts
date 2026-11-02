@@ -583,4 +583,25 @@ test.describe("R3 Onboarding Tally bridge E2E", () => {
       });
     }
   });
+
+  test("malformed pair-claim JSON returns a client error", async ({
+    request,
+  }) => {
+    const clientIp = Array.from(randomBytes(4)).join(".");
+    const response = await request.post(
+      `${accounts}/api/onboarding/pair/claim`,
+      {
+        headers: {
+          "content-type": "application/json",
+          "x-forwarded-for": clientIp,
+        },
+        data: "{",
+      },
+    );
+
+    expect(response.status()).toBe(400);
+    await expect(response.json()).resolves.toEqual({
+      error: "Invalid claim payload",
+    });
+  });
 });
