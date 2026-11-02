@@ -9,8 +9,12 @@
 ---
 
 ## Phase Execution Checklist
-- [ ] **Phase 0: Audit** (Production build verification, R-01..R-11 inspection, opening stock analysis, `AUDIT-2.md`)
+- [x] **Phase 0: Audit** (Production build verification, R-01..R-11 inspection, opening stock analysis, `AUDIT-2.md`)
 - [ ] **Phase 1: Design System Swap to Shopify Tokens** (Token extraction script, globals.css semantic tokens, L0/L1/L2 layers, typography & motion)
+  - [x] Slice 1.1: Token Extraction & Reference Mapping (`SHOPIFY-TOKENS.md`)
+  - [ ] Slice 1.2: Semantic Tokens in `globals.css` & Purge PostHog Tokens
+  - [ ] Slice 1.3: 3-Layer Visual Architecture (`LAYERS-V3.md`)
+  - [ ] Slice 1.4: Typography Scale & Status Chips
 - [ ] **Phase 2: Controls** (Base UI Select, Combobox with async search & add row, Pill Select, Multi-select, pickers & inputs)
 - [ ] **Phase 3: Shell and Navigation** (Dark navigation, company switcher, search pill Ctrl+K, header & docked Sidekick panel)
 - [ ] **Phase 4: Onboarding and Home** (Wizard O1, setup Home H1/H2, setup cards grid, live briefing)
@@ -23,9 +27,8 @@
 ---
 
 ## Current Next Step
-Execute **Phase 0: AUDIT (Slice 0.1 & 0.2)**:
-1. Run `pnpm ui:build` (production build of `@indisoftpro/app` and `@indisoftpro/accounts`).
-2. Run signed-in browser inspection across routes at 1440x900 and 390x844.
-3. Diagnose and document root cause of R-01 through R-11.
-4. Diagnose R-06 negative opening stock values in DB and importer.
-5. Create [`docs/ui/AUDIT-2.md`](file:///D:/wt-ui/docs/ui/AUDIT-2.md).
+Execute **Phase 1: Slice 1.2 (Semantic Tokens in `globals.css` & Purge PostHog Tokens)**:
+1. Update `packages/ui/src/styles/globals.css` with semantic tokens (`--nav-bg: #0d1117`, `--nav-fg: #f1f1f1`, `--frame-bg: #ffffff`, `--radius-frame: 16px`, `--interactive-primary: #101010`, etc.).
+2. Purge PostHog tokens (`#eb9d2a`, `#f54e00`, `#f3f4f0`, `#dbded4`, 3px borders).
+3. Move `docs/posthog-ui-spec.md` to `docs/archive/`.
+4. Update `scripts/ui-lint.mjs` M1 rule to block old tokens.
