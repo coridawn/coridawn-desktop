@@ -54,12 +54,21 @@ const STATUS_MAP: Record<KnownStatus, StatusConfig> = {
 };
 
 const VARIANT_STYLES: Record<string, string> = {
-  success: "bg-success/10 text-success border-success/20",
-  warning: "bg-warning/10 text-warning border-warning/20",
-  danger: "bg-danger/10 text-danger border-danger/20",
-  info: "bg-info/10 text-info border-info/20",
+  success:
+    "bg-emerald-50 text-emerald-900 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/40",
+  warning:
+    "bg-amber-50 text-amber-900 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/40",
+  danger:
+    "bg-red-50 text-red-900 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800/40",
+  critical:
+    "bg-red-50 text-red-900 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800/40",
+  info:
+    "bg-blue-50 text-blue-900 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/40",
   neutral: "bg-muted text-muted-foreground border-border",
-  accent: "bg-accent-purple/10 text-accent-purple border-accent-purple/20",
+  accent:
+    "bg-purple-50 text-purple-900 border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800/40",
+  ai:
+    "bg-purple-50 text-purple-900 border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800/40",
 };
 
 /**

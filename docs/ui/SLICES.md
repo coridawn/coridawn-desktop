@@ -52,7 +52,7 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 
 ## Slice S1.2: Semantic Tokens in globals.css & Remove PostHog Tokens
 - **Phase**: Phase 1 (Design System Swap to Shopify Tokens)
-- **Goal**: Update `packages/ui/src/styles/globals.css` with semantic tokens (`--nav-bg: #0d1117`, `--frame-bg: #ffffff`, `--radius-frame: 16px`, `--interactive-primary: #101010`). Purge PostHog tokens (`#eb9d2a`, `#f54e00`, `#f3f4f0`, `#dbded4`, 3px borders). Move `docs/posthog-ui-spec.md` to `docs/archive/`. Update `pnpm ui:lint` M1 rule to block old tokens.
+- **Goal**: Update `packages/ui/src/styles/globals.css` with semantic tokens (`--nav-bg: #0d1117`, `--frame-bg: #ffffff`, `--radius-frame: 16px`, `--interactive-primary: #101010`). Purge PostHog tokens (`#eb9d2a`, `#f54e00`, `#f3f4f0`, `#dbded4`, 3px borders). Move `docs/posthog-ui-spec.md` and `docs/posthog-ai-ui-spec.md` to `docs/archive/`. Update `pnpm ui:lint` M1 rule to block old tokens.
 - **Files Modified/Created**:
   - `packages/ui/src/styles/globals.css`
   - `packages/ui/src/components/ui/button.tsx`
@@ -96,12 +96,46 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 
 ## Slice S1.4: Typography Scale & Status Chips
 - **Phase**: Phase 1 (Design System Swap to Shopify Tokens)
-- **Goal**: Inter Variable typography scale (20/28 page title, 16/24 section, 14/20 body, 13/18 compact/table, 12/16 caption/chips, 11/14 badge/keycap), tabular-nums for numbers, Shopify pill status chips.
+- **Goal**: Inter Variable typography scale matching Shopify extracted tokens, tabular-nums for numbers/tables/dates, and Shopify pill status chips (`rounded-full` capsules with icon + text).
 - **Files Modified/Created**:
   - `packages/ui/src/styles/globals.css`
-  - `packages/ui/src/components/ui/badge.tsx` (or status chip)
+  - `packages/ui/src/components/ui/badge.tsx`
+  - `packages/ui/src/components/patterns/status-chip.tsx`
 - **Acceptance Criteria**:
-  - Typography scale strictly matching tokens.
-  - Status badges styled as Polaris capsules.
+  - Typography scale strictly matching extracted Polaris tokens (Display Small 20/28, Heading Large 16/24, Body 14/20, Table 13/18 tabular-nums, Caption 12/16, Badge 11/14).
+  - `Badge` and `StatusChip` components updated to pill shape (`rounded-full`) with tinted backgrounds.
+  - Typecheck and static lint pass with 0 errors.
+- **Anti-Slop Checklist**:
+  - 1. Uses extracted Polaris/Shopify tokens exclusively? YES
+  - 2. No arbitrary hex or px in components? YES
+  - 3. Status chips are pill shaped with icon + text? YES
+  - 4. Tabular numbers enforced for money, quantities, dates? YES
+  - 5. Typecheck and static lint pass with 0 errors? YES
 
+---
 
+## Slice S2.1: Base UI Select Component
+- **Phase**: Phase 2 (Controls)
+- **Goal**: Build Base UI Select component strictly matching Shopify Polaris redesign (Twin `P1` right column): trigger 32px (36px on touch), 8px radius, 1px border, label above, value left, chevron right, hover border-strong, focus ring 2px. Popover width equals trigger (min 220px), radius 12px, soft shadow, rows 36px with 8px inner radius, selected row has checkmark at the RIGHT.
+- **Files Modified/Created**:
+  - `packages/ui/src/components/ui/select.tsx`
+  - `apps/app/src/app/dev/ui/gallery.tsx`
+- **Acceptance Criteria**:
+  - Trigger 32px desktop, 36px touch.
+  - Check icon strictly at the right of selected option row.
+  - Esc closes, Tab selects and moves on.
+  - Passes machine checks (aria-expanded, aria-selected, aria-activedescendant).
+
+---
+
+## Slice S2.2: Base UI Combobox with Async Search & Add Action Row
+- **Phase**: Phase 2 (Controls)
+- **Goal**: Build Base UI Combobox with async search, search row on top, results below, and action rows: `Add "<typed text>"` and `Manage <things>` (Twin `P3`).
+- **Files Modified/Created**:
+  - `packages/ui/src/components/ui/combobox.tsx`
+  - `apps/app/src/app/dev/ui/gallery.tsx`
+- **Acceptance Criteria**:
+  - Search input at top with clear icon.
+  - Action row appears when no exact match.
+  - Right-aligned meta values for prices/balances.
+  - Debounce 200ms, abort on new input.

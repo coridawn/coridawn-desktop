@@ -7,7 +7,7 @@ import type React from "react";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
 export const badgeVariants = cva(
-  "relative inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-sm border border-transparent font-medium outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-64 [&_svg:not([class*='opacity-'])]:opacity-80 [&_svg:not([class*='size-'])]:size-3.5 sm:[&_svg:not([class*='size-'])]:size-3 [&_svg]:pointer-events-none [&_svg]:shrink-0 [button&,a&]:cursor-pointer [button&,a&]:pointer-coarse:after:absolute [button&,a&]:pointer-coarse:after:size-full [button&,a&]:pointer-coarse:after:min-h-10 [button&,a&]:pointer-coarse:after:min-w-10",
+  "relative inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border font-medium outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-64 [&_svg:not([class*='opacity-'])]:opacity-80 [&_svg:not([class*='size-'])]:size-3.5 sm:[&_svg:not([class*='size-'])]:size-3 [&_svg]:pointer-events-none [&_svg]:shrink-0 [button&,a&]:cursor-pointer",
   {
     defaultVariants: {
       size: "default",
@@ -15,27 +15,33 @@ export const badgeVariants = cva(
     },
     variants: {
       size: {
-        default:
-          "h-6 min-w-5.5 px-2 text-xs sm:h-5 sm:min-w-5",
-        lg: "h-6.5 min-w-6.5 px-2.5 text-sm sm:h-6 sm:min-w-6",
-        sm: "h-5 min-w-5 rounded-xs px-1.5 text-xs sm:h-4.5 sm:min-w-4.5",
+        default: "h-6 px-2.5 text-xs sm:h-5 sm:px-2",
+        lg: "h-7 px-3 text-sm sm:h-6 sm:px-2.5",
+        sm: "h-5 px-2 text-[11px] leading-tight sm:h-4.5 sm:px-1.5",
       },
       variant: {
         default:
-          "bg-primary text-primary-foreground [button&,a&]:hover:bg-primary/90",
-        destructive:
-          "bg-destructive/12 text-destructive-foreground border-destructive/20 [button&,a&]:hover:bg-destructive/18",
-        error:
-          "bg-destructive/12 text-destructive-foreground border-destructive/20",
-        info: "bg-info/12 text-info-foreground border-info/20",
-        outline:
-          "border-border bg-card text-foreground [button&,a&]:hover:bg-tint",
-        secondary:
-          "bg-tint text-secondary-foreground border-border [button&,a&]:hover:bg-muted",
+          "border-border bg-surface-secondary text-foreground [button&,a&]:hover:bg-muted",
         success:
-          "bg-success/12 text-success-foreground border-success/20",
+          "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-800/40 dark:bg-emerald-950/40 dark:text-emerald-300",
         warning:
-          "bg-warning/15 text-warning-foreground border-warning/25",
+          "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800/40 dark:bg-amber-950/40 dark:text-amber-300",
+        critical:
+          "border-red-200 bg-red-50 text-red-900 dark:border-red-800/40 dark:bg-red-950/40 dark:text-red-300",
+        destructive:
+          "border-red-200 bg-red-50 text-red-900 dark:border-red-800/40 dark:bg-red-950/40 dark:text-red-300",
+        error:
+          "border-red-200 bg-red-50 text-red-900 dark:border-red-800/40 dark:bg-red-950/40 dark:text-red-300",
+        info:
+          "border-blue-200 bg-blue-50 text-blue-900 dark:border-blue-800/40 dark:bg-blue-950/40 dark:text-blue-300",
+        neutral:
+          "border-border bg-muted text-foreground [button&,a&]:hover:bg-accent",
+        secondary:
+          "border-border bg-muted text-foreground [button&,a&]:hover:bg-accent",
+        ai:
+          "border-purple-200 bg-purple-50 text-purple-900 dark:border-purple-800/40 dark:bg-purple-950/40 dark:text-purple-300",
+        outline:
+          "border-border bg-transparent text-foreground [button&,a&]:hover:bg-surface-secondary",
       },
     },
   },
@@ -44,11 +50,13 @@ export const badgeVariants = cva(
 const STATUS_DOT_COLOR: Partial<
   Record<NonNullable<VariantProps<typeof badgeVariants>["variant"]>, string>
 > = {
-  success: "bg-success",
-  warning: "bg-warning",
-  error: "bg-destructive",
-  destructive: "bg-destructive",
-  info: "bg-info",
+  success: "bg-emerald-600 dark:bg-emerald-400",
+  warning: "bg-amber-600 dark:bg-amber-400",
+  critical: "bg-red-600 dark:bg-red-400",
+  destructive: "bg-red-600 dark:bg-red-400",
+  error: "bg-red-600 dark:bg-red-400",
+  info: "bg-blue-600 dark:bg-blue-400",
+  ai: "bg-purple-600 dark:bg-purple-400",
 };
 
 export interface BadgeProps extends useRender.ComponentProps<"span"> {

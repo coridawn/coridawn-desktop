@@ -10,12 +10,17 @@
 
 ## Phase Execution Checklist
 - [x] **Phase 0: Audit** (Production build verification, R-01..R-11 inspection, opening stock analysis, `AUDIT-2.md`)
-- [ ] **Phase 1: Design System Swap to Shopify Tokens** (Token extraction script, globals.css semantic tokens, L0/L1/L2 layers, typography & motion)
+- [x] **Phase 1: Design System Swap to Shopify Tokens** (Token extraction script, globals.css semantic tokens, L0/L1/L2 layers, typography & motion)
   - [x] Slice 1.1: Token Extraction & Reference Mapping (`SHOPIFY-TOKENS.md`)
   - [x] Slice 1.2: Semantic Tokens in `globals.css` & Purge PostHog Tokens
   - [x] Slice 1.3: 3-Layer Visual Architecture (`LAYERS-V3.md`)
-  - [ ] Slice 1.4: Typography Scale & Status Chips
+  - [x] Slice 1.4: Typography Scale & Status Chips
 - [ ] **Phase 2: Controls** (Base UI Select, Combobox with async search & add row, Pill Select, Multi-select, pickers & inputs)
+  - [ ] Slice 2.1: Base UI Select (Trigger 32px, 8px radius, right checkmark, 36px options)
+  - [ ] Slice 2.2: Base UI Combobox (Async search, clear button, action rows `(+) Add "<typed text>"`)
+  - [ ] Slice 2.3: Pill Select (Property rows for Type, Vendor, Category)
+  - [ ] Slice 2.4: Multi-select & Tags (Removable chips, square checkboxes)
+  - [ ] Slice 2.5: Rebuilt Form Controls (MoneyInput, QtyInput, DateField, PhoneInput, GstinField, Black capsule primary buttons)
 - [ ] **Phase 3: Shell and Navigation** (Dark navigation, company switcher, search pill Ctrl+K, header & docked Sidekick panel)
 - [ ] **Phase 4: Onboarding and Home** (Wizard O1, setup Home H1/H2, setup cards grid, live briefing)
 - [ ] **Phase 5: Items, Add Sale and the Rest in Shopify Style** (Item chooser dialog, full item page P1, Items list, Add Sale two-column, restyle all routes)
@@ -27,13 +32,13 @@
 ---
 
 ## Current Next Step
-Execute **Phase 1: Slice 1.4 (Typography Scale, Tabular Numerals, Status Chips & Dev Primitives in `/dev/ui`)**:
-1. Verify Inter Variable typography scale matching Shopify extracted tokens:
-   - Page title: 20/28 semibold (`text-title`)
-   - Section heading: 16/24 semibold (`text-section`)
-   - Body text: 14/20 regular (`text-body`)
-   - Table / Compact: 13/18 tabular-nums (`text-table`)
-   - Caption / Meta: 12/16 (`text-caption`)
-   - Badge / Keycap: 11/14 (`text-badge`)
-2. Status badges/chips: Shopify pill capsule shape, tinted background, distinct icon + label (Success, Warning, Critical, Info, Neutral, AI soft purple).
-3. Verify `/dev/ui` renders cleanly with new Shopify styling.
+Execute **Phase 2: Slice 2.1 (Base UI Select Component)**:
+1. Rebuild or verify Base UI Select in `packages/ui/src/components/ui/select.tsx`:
+   - Trigger height: 32px (`h-8`, mobile 36px `sm:h-8 h-9`), 8px radius, 1px border.
+   - Value left aligned, chevron-up-down on the right.
+   - Popover width equals trigger width (min 220px), radius 12px, soft shadow (`shadow-popover`).
+   - Options rows: 36px height with 8px inner radius, hover `--surface-secondary`.
+   - **Checkmark icon strictly on the RIGHT** of the selected option row.
+   - Keyboard cursor distinct from mouse hover.
+   - Accessible ARIA attributes (`role="combobox"` / `listbox`, `aria-expanded`, `aria-selected`, `aria-activedescendant`).
+2. Show all states in `/dev/ui` (7 or fewer options, disabled option with reason, selected state).
