@@ -17,7 +17,7 @@
   - [x] Slice 1.4: Typography Scale & Status Chips
 - [ ] **Phase 2: Controls** (Base UI Select, Combobox with async search & add row, Pill Select, Multi-select, pickers & inputs)
   - [x] Slice 2.1: Base UI Select (Trigger 32px, 8px radius, right checkmark, 36px options)
-  - [ ] Slice 2.2: Base UI Combobox (Async search, clear button, action rows `(+) Add "<typed text>"`)
+  - [x] Slice 2.2: Base UI Combobox (Async search, clear button, action rows `(+) Add "<typed text>"`)
   - [ ] Slice 2.3: Pill Select (Property rows for Type, Vendor, Category)
   - [ ] Slice 2.4: Multi-select & Tags (Removable chips, square checkboxes)
   - [ ] Slice 2.5: Rebuilt Form Controls (MoneyInput, QtyInput, DateField, PhoneInput, GstinField, Black capsule primary buttons)
@@ -32,14 +32,10 @@
 ---
 
 ## Current Next Step
-Execute **Phase 2: Slice 2.2 (Base UI Combobox with Async Search & Add Action Row)**:
-1. Rebuild or verify Base UI Combobox in `packages/ui/src/components/ui/combobox.tsx` (Twin `P3`):
-   - Trigger: 32px (`h-8`, mobile 36px `h-9`), 8px radius, 1px border.
-   - Popover top: search input row with search icon at left, clear "x" at right, autofocus.
-   - Popover middle: scrollable results list, 36px option rows (or 44px with 2 lines for code/stock/price and right-aligned meta).
-   - Popover bottom: hairline separator with action rows:
-     - `(+) Add "<typed text>"` when query doesn't match an exact item.
-     - `Manage <things>` link row.
-   - Checkmark on the right of selected row.
-   - Server-side / client-side search with 200ms debounce.
-2. Show all states in `/dev/ui` (3 options, 30 options with search, async with create row, empty state, disabled).
+Execute **Phase 2: Slice 2.3 (Pill Select for Property Rows)**:
+1. Build `PillSelect` component in `packages/ui/src/components/ui/pill-select.tsx` (Twin `P1` right column):
+   - Used for property rows like Type, Vendor, Category, Group, Brand, Status.
+   - Trigger: compact pill shape (`rounded-full`), subtle border, value text + small chevron.
+   - Shows muted "None" when empty.
+   - Opens the Combobox / Select popover.
+2. Export from `@indisoftpro/ui` primitives.

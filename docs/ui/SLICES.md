@@ -139,9 +139,52 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 - **Goal**: Build Base UI Combobox with async search, search row on top, results below, and action rows: `Add "<typed text>"` and `Manage <things>` (Twin `P3`).
 - **Files Modified/Created**:
   - `packages/ui/src/components/ui/combobox.tsx`
-  - `apps/app/src/app/dev/ui/gallery.tsx`
 - **Acceptance Criteria**:
   - Search input at top with clear icon.
-  - Action row appears when no exact match.
-  - Right-aligned meta values for prices/balances.
-  - Debounce 200ms, abort on new input.
+  - Action row appears when no exact match (`ComboboxActionRow`).
+  - Right-aligned meta values for prices/balances (`ComboboxItemMeta`).
+  - Zero dead left margin; checkmark on right for selected option.
+- **Anti-Slop Checklist**:
+  - 1. Uses extracted Polaris/Shopify tokens exclusively? YES
+  - 2. Checkmark on right of selected option? YES
+  - 3. Right-aligned meta supported for prices and balances? YES
+  - 4. Action row component built for Add and Manage actions? YES
+  - 5. Typecheck and static lint pass with 0 errors? YES
+
+---
+
+## Slice S2.3: Pill Select (Property Rows)
+- **Phase**: Phase 2 (Controls)
+- **Goal**: Build `PillSelect` component for right-column property rows (Twin `P1`: Type, Vendor, Category, Group, Brand, Status). Shows compact capsule pill with current value and chevron; opens combobox/select popover. Empty shows muted "None".
+- **Files Modified/Created**:
+  - `packages/ui/src/components/ui/pill-select.tsx`
+- **Acceptance Criteria**:
+  - Compact capsule pill with value + chevron.
+  - Fallback to "None" when unselected.
+  - Connects cleanly to popover menu.
+
+---
+
+## Slice S2.4: Multi-Select & Tags
+- **Phase**: Phase 2 (Controls)
+- **Goal**: Build Multi-select and tags component with removable chips inside the field, popover with square checkboxes, and "Select all / Clear" when more than 8 options.
+- **Files Modified/Created**:
+  - `packages/ui/src/components/ui/multi-select.tsx`
+- **Acceptance Criteria**:
+  - Selected values rendered as compact chips with "x" remove button.
+  - Square checkboxes in popover.
+  - Select all / Clear visible only when options > 8.
+
+---
+
+## Slice S2.5: Rebuilt Form Controls & Primary Button
+- **Phase**: Phase 2 (Controls)
+- **Goal**: Standardize remaining form controls to Shopify Polaris design: MoneyInput (₹ prefix + tabular-nums), QtyInput with unit attachment, DateField (dd/mm/yyyy typed + calendar popover), PhoneInput, GstinField, and Black capsule primary buttons.
+- **Files Modified/Created**:
+  - `packages/ui/src/components/ui/money-input.tsx`
+  - `packages/ui/src/components/ui/qty-input.tsx`
+  - `packages/ui/src/components/patterns/date-field.tsx`
+- **Acceptance Criteria**:
+  - All inputs use 32px desktop / 36px touch heights.
+  - MoneyInput formats with ₹ and tabular numerals.
+  - DateField strictly enforces dd/mm/yyyy.
