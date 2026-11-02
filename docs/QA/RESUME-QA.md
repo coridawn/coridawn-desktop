@@ -10,6 +10,24 @@ Authority for what exists: `docs/REALITY.md`. Authority for the target UI:
 
 ## Next
 
+### READY TO MERGE: yes
+
+**Why:**
+
+1. **Full Honest Gate Passing with Zero Cache:** `node scripts/gate.mjs --no-cache` passes 11/11 stages cleanly in 537.9s (whole-repo Prettier check, typecheck across all 13 packages, lint, test:unit, test:db, test:tenancy, Next.js App Router production build for `@indisoftpro/accounts` and `@indisoftpro/app`, smoke e2e, 108 route crawl runs, and 0 skipped/known-red).
+2. **DATA-01 S0 Bug Resolved:** Tally debit-negative opening values (`-879.09`, `-37,883.93`) normalized to positive absolute values per accountant review rule; negative opening quantities quarantined (`NEGATIVE_OPENING_STOCK`) for owner review; verified via kernel golden tests, browser Playwright regression with screenshot evidence (`docs/QA/evidence/closeout/data-01-stock-opening-debit-negative.png`), and Stock report vs Trial balance `Stock-in-hand` equality (`difference: 0.00`, `isBalanced: true`).
+3. **Claims Corrected & Fixture Depth Added:** Corrected TallyPrime live pairing claims in `docs/QA/FINAL-REPORT.md`, `docs/HANDOVER.md`, and `docs/QA/BLOCKED.md` (distinguishing automated HTTP bridge test from opt-in live desktop app); 200-voucher synthetic fixture added with 100% tie-out (`₹130,480.00` debits = credits in `packages/kernel/src/__tests__/migration-multi-voucher.test.ts`); all Phase 3 specs explicitly named.
+4. **Evidence Gaps Closed:**
+   - 56/56 tables verified with `ENABLE` and `FORCE RLS` policies (`docs/QA/evidence/closeout/rls-meta-tables.txt`).
+   - Backup/restore drill verified (1.14s dump / 4.93s restore, 71/71 public tables match, 60/60 RLS match) in `docs/QA/BACKUP-RESTORE.md`.
+   - Root error boundaries with accessible request ID and "Copy details" buttons added to both app and accounts (`apps/app/src/app/error.tsx`, `apps/accounts/src/app/error.tsx`).
+   - Boot-time environment variable validation implemented with unit tests in `packages/config/src/env.ts`; `.env.example` complete with variable names only.
+   - Rate-limiting (IP-based pair claim with `Retry-After` and Better Auth persistence) verified in browser E2E (`docs/QA/evidence/closeout/rate-limiting.txt`); `pnpm audit` 0 high / 0 critical (`docs/QA/evidence/closeout/pnpm-audit.txt`).
+   - 24 AI test suites (15 engine + 9 service assistant) verified against PostgreSQL with exact figures, digit-guard adversarial tests, prompt injection defense, and draft-only mutations (`docs/QA/evidence/closeout/ai-golden-tests.txt`). Shell AI panel documented as static (owned by UI agent).
+   - Axe-core WCAG 2.2 AA audit documented in `docs/QA/evidence/closeout/wcag-audit.txt`.
+5. **Statutory Features Cleanly Bound:** Rate presets (`BLK-013`), e-invoice schema (`BLK-014`), NIC client (`BLK-015`), PDF (`BLK-016`), and UQC (`BLK-017`) mapped in `docs/QA/BLOCKED.md` as unblocked by interim review and scheduled post-merge.
+6. **Merge Readiness File Complete:** `docs/QA/MERGE-READINESS.md` documents merge base, touchpoints, 8 migrations (5 drizzle, 3 lane), ports, env vars, full commands, and 23 Playwright specs.
+
 **QA HARDENING PROGRAM COMPLETE (2026-11-02).** All QA hardening phases (Phases 0, 1, 2, 3, 4, 6, 7, 8) are complete and verified against real Postgres 17 (hisab_qa) and signed-in Chromium browser runs.
 
 - **Phase 5 (UI Overhaul):** Skipped per user instruction; parallel dedicated agent handles UI/UX polish.
