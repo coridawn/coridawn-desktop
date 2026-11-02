@@ -1,0 +1,51 @@
+# AI Assistant Golden Tests & Guard Verification (Phase 3.9)
+
+Date: 2026-11-02T14:42:30Z
+Environment: Real PostgreSQL 17 (hisab_qa) on port 54340
+
+## Test Results Summary
+
+1. packages/ai/src/__tests__/ai-engine.test.ts:
+   - 15 / 15 tests PASS (500 ms)
+   - Verified 16 primary owner intent routings:
+     * "who owes me the most" -> get_receivables
+     * "top 10 customer balances" -> get_receivables
+     * "what do we owe suppliers" -> get_payables
+     * "list overdue bills" -> list_overdue
+     * "how is the business doing" -> get_summary
+     * "sales this month" -> get_sales
+     * "how much did we spend on expenses last month" -> get_expenses
+     * "profit this financial year" -> get_profit_and_loss
+     * "balance sheet as on 31/10/2026" -> get_balance_sheet
+     * "statement for Sharma Traders" -> get_ledger
+     * "stock in the godown" -> get_stock_levels
+     * "which items are low" -> get_low_stock
+     * "find customer contact for Zenith Suppliers" -> find_party
+     * "hsn for Bolt" -> find_item
+     * "sales this month vs last month" -> compare_periods
+     * "how do my companies look together" -> portfolio_summary
+   - Digit-Guard:
+     * PASS: "rejects a skeleton that carried its own figure"
+     * PASS: "falls back to the rules when a model's wording has digits in it" (adversarial provider test)
+   - Prompt Injection & Narration Defense:
+     * PASS: "flattens and clips narration before a model sees it"
+     * PASS: "spots an instruction hidden in a voucher note" (injection attack resistance)
+   - Draft-Only Mutation:
+     * PASS: "pulls a draft request into arguments without any numbers of its own"
+     * PASS: "answers from the rules with no model at all"
+
+2. packages/services/src/__tests__/ai-assistant.test.ts:
+   - 9 / 9 tests PASS (5.05 s against real PostgreSQL)
+   - Exact Figures & Service Tie-out:
+     * PASS: "answers 'who owes me the most' with the exact top customer"
+     * PASS: "answers a sales question from the period in the question"
+     * PASS: "never leaks another company's numbers into a single-company answer"
+     * PASS: "refuses a question that asks for anything but the books"
+     * PASS: "aggregates only the user's companies, in separate tenant reads"
+     * PASS: "finds a party shared by two companies and the balance between them"
+     * PASS: "creates a draft and never posts it" (verified: status === 'draft', voucher table count unaffected)
+     * PASS: "stores a turn with its tool calls and hides it from another user"
+     * PASS: "saves a report, refreshes its blocks and shares it read-only"
+
+## Note on Shell AI Panel
+The service and engine layers are fully implemented, verified, and passing with exact figures and strict security guards. The shell AI drawer/panel in the web UI remains static per task specifications; the UI agent owns wiring the client-side presentation panel.

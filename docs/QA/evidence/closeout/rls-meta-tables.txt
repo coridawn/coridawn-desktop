@@ -1,0 +1,63 @@
+Total company tables: 56
+All tables have ENABLE RLS: true
+All tables have FORCE RLS: true
+All tables have policies: true
+
+ # | TABLE NAME                          | RLS ENABLED | RLS FORCED | POLICIES
+---+-------------------------------------+-------------+------------+---------
+ 1 | account                             | true        | true       | 1
+ 2 | account_balance                     | true        | true       | 1
+ 3 | account_group                       | true        | true       | 1
+ 4 | account_opening_bill                | true        | true       | 1
+ 5 | ai_chat                             | true        | true       | 1
+ 6 | ai_config                           | true        | true       | 1
+ 7 | ai_glossary                         | true        | true       | 1
+ 8 | ai_message                          | true        | true       | 1
+ 9 | ai_report                           | true        | true       | 1
+10 | ai_report_block                     | true        | true       | 1
+11 | ai_tool_call                        | true        | true       | 1
+12 | audit_log                           | true        | true       | 1
+13 | bank_account                        | true        | true       | 1
+14 | bank_column_mapping                 | true        | true       | 1
+15 | bank_match                          | true        | true       | 1
+16 | bank_rule                           | true        | true       | 1
+17 | bank_statement_row                  | true        | true       | 1
+18 | bill_allocation                     | true        | true       | 1
+19 | company                             | true        | true       | 1
+20 | cost_centre                         | true        | true       | 1
+21 | cost_centre_allocation              | true        | true       | 1
+22 | currency_master                     | true        | true       | 1
+23 | e_invoice                           | true        | true       | 1
+24 | e_way_bill                          | true        | true       | 1
+25 | fiscal_year                         | true        | true       | 1
+26 | godown                              | true        | true       | 1
+27 | gst_document                        | true        | true       | 1
+28 | gst_document_line                   | true        | true       | 1
+29 | gst_settings                        | true        | true       | 1
+30 | import_job                          | true        | true       | 1
+31 | import_reconciliation               | true        | true       | 1
+32 | import_staging                      | true        | true       | 1
+33 | job_run                             | true        | true       | 1
+34 | membership                          | true        | true       | 1
+35 | message_draft                       | true        | true       | 1
+36 | message_template                    | true        | true       | 1
+37 | notification                        | true        | true       | 1
+38 | numbering_sequence                  | true        | true       | 1
+39 | period_lock                         | true        | true       | 1
+40 | price_list                          | true        | true       | 1
+41 | price_list_line                     | true        | true       | 1
+42 | reminder_rule                       | true        | true       | 1
+43 | scheduled_job                       | true        | true       | 1
+44 | stock_category                      | true        | true       | 1
+45 | stock_config                        | true        | true       | 1
+46 | stock_group                         | true        | true       | 1
+47 | stock_item                          | true        | true       | 1
+48 | stock_movement                      | true        | true       | 1
+49 | stock_opening                       | true        | true       | 1
+50 | tax_rate                            | true        | true       | 1
+51 | unit                                | true        | true       | 1
+52 | voucher                             | true        | true       | 1
+53 | voucher_line                        | true        | true       | 1
+54 | voucher_stock_line                  | true        | true       | 1
+55 | voucher_tax_line                    | true        | true       | 1
+56 | voucher_type                        | true        | true       | 1

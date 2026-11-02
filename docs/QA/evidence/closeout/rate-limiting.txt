@@ -1,0 +1,8 @@
+﻿
+Running 2 tests using 2 workers
+
+
+[1/2] [chromium] ΓÇ║ src\__tests__\e2e\onboarding-bridge.spec.ts:598:3 ΓÇ║ R3 Onboarding Tally bridge E2E ΓÇ║ Better Auth sign-in rate limiting persists in PostgreSQL
+
+[2/2] [chromium] ΓÇ║ src\__tests__\e2e\onboarding-bridge.spec.ts:544:3 ΓÇ║ R3 Onboarding Tally bridge E2E ΓÇ║ rate limits concurrent invalid pairing-code claims by client IP
+  2 passed (12.8s)
