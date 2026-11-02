@@ -26,7 +26,7 @@
   - [x] Slice 3.2: Frame Header (Breadcrumbs, back navigation arrow, Sidekick avatar button, notifications, help)
   - [x] Slice 3.3: Docked Assistant Panel (Sidekick panel docked at right, 30% width, frame resizes)
 - [ ] **Phase 4: Onboarding and Home** (Wizard O1, setup Home H1/H2, setup cards grid, live briefing)
-  - [ ] Slice 4.1: Onboarding Wizard (Twin O1: full-screen dark background, step cards, industry chips, goals, business info, import source)
+  - [x] Slice 4.1: Onboarding Wizard (Twin O1: full-screen dark background, step cards, industry chips, goals, business info, import source)
   - [ ] Slice 4.2: Setup Home & Live Briefing (Twin H1/H2: greeting, Sidekick composer with suggestions, setup cards grid, live briefing)
 - [ ] **Phase 5: Items, Add Sale and the Rest in Shopify Style** (Item chooser dialog, full item page P1, Items list, Add Sale two-column, restyle all routes)
 - [ ] **Phase 6: Assistant Engine** (Providers, privacy/masking, semantic layer, 24 tools, verification loop, SSE streaming, 120 evals) — *Held/isolated per QA rules*
@@ -37,14 +37,11 @@
 ---
 
 ## Current Next Step
-Execute **Phase 4: Slice 4.1 (Onboarding Wizard - Twin O1)**:
-1. Rebuild full-screen dark onboarding wizard `/onboarding` (Twin `O1`):
-   - Dark background (`#0d1117`), one white card per step, back arrow button, Skip at top right, black Continue capsule button.
-   - Steps:
-     1. "What do you sell?" - industry chips (Shop/Retail, Wholesale, Manufacturing, Services, Restaurant, Online seller, Other).
-     2. "What do you want help with?" - multi-select chips (Billing, Track who owes me, GST, Stock, Expenses, Reports, Bank matching).
-     3. "Your business" - name, state, GSTIN (optional, validated, state auto-filled), FY start, GST selling type.
-     4. "Bring your data" - Start fresh, Import from Tally (XML), Excel/CSV, Vyapar/Busy column presets.
-     5. Short "Setting up your books..." progress animation -> redirects to Setup Home.
-   - Progress persisted; resumable; validated.
-2. Verify at desktop (1440px) and mobile (390px).
+Execute **Phase 4: Slice 4.2 (Setup Home & Live Briefing — Twins H1, H2)**:
+1. Rebuild setup Home page `apps/app/src/app/(shell)/page.tsx` & home components:
+   - Centered greeting: `"Welcome to <PRODUCT_NAME>. Let's set up <Company>"`.
+   - Sidekick composer on top: avatar initial/icon, placeholder `"Ask Sidekick anything about your business"`, recents/history dropdown, attach button, suggestion chips (`"What are my sales today?"`, `"Who owes me money?"`, `"Create a sale invoice"`).
+   - Focused suggestion rows with arrow triggers (Twin `H2`).
+   - 3-column grid of Setup Cards driven by onboarding answers (Add first item, Add customer, Make first sale, Set up GST, Import data, Invite accountant) with progress chip `"N of M tasks done"`.
+   - After setup completion, render live Briefing: today strip (sales today, money in, overdue), "Needs your attention" list, sales chart with period pill.
+2. Verify with typecheck and static UI lint.

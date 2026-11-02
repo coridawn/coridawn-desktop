@@ -290,3 +290,33 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
   - 4. Ctrl+J global shortcut opens and closes docked panel? YES
   - 5. New chat, expand to full page, and close icons match Polaris redesign? YES
   - 6. Typecheck and static lint pass with 0 errors? YES
+
+---
+
+## Slice S4.1: Full-Screen Onboarding Wizard (Twin O1)
+- **Phase**: Phase 4 (Onboarding and Home)
+- **Goal**: Rebuild `/onboarding` to strictly match the September 2026 Shopify redesign Twin `O1`: full-screen dark canvas background `#0d1117`, single centered white card (16px radius, soft shadow), back arrow button at top left, Skip at top right, and black Continue capsule button. Five sequential steps: (1) "What do you sell?" industry chips; (2) "What do you want help with?" multi-select goal chips; (3) "Your business" details with validated GSTIN and auto state detection; (4) "Bring your data" sources (Start fresh, Tally XML, Excel/CSV, Vyapar/Busy); (5) animated "Setting up your books..." progress transitioning to Setup Home.
+- **Files Modified/Created**:
+  - `apps/accounts/src/app/onboarding/page.tsx`
+  - `apps/accounts/src/app/onboarding/onboarding-wizard.tsx`
+  - `docs/ui/SLICES.md`
+  - `docs/ui/RESUME-UI.md`
+- **Acceptance Criteria**:
+  - Full-screen dark canvas background `--nav-bg: #0d1117` with brand mark.
+  - Centered white card with 16px radius (`rounded-2xl`), max-width 640px.
+  - Back navigation button (when step > 0) and Skip link at top right.
+  - Step 1: Industry choice chips (Shop, Wholesale, Manufacturing, Services, Restaurant, Online seller, Other).
+  - Step 2: Goal chips multi-select (Billing, Track who owes me, GST, Stock, Expenses, Reports, Bank matching).
+  - Step 3: Business form (Legal name, State, GSTIN, FY start 01/04/2026, GST type).
+  - Step 4: Data source choice (Fresh, Tally XML, Excel/CSV, Vyapar/Busy).
+  - Step 5: Setting up animation and redirect to app home.
+  - State autosaved to `/api/onboarding/draft`, finishes via `/api/onboarding/finish`.
+  - Typecheck and static lint pass with 0 errors.
+- **Anti-Slop Checklist**:
+  - 1. Uses extracted Polaris/Shopify tokens exclusively? YES
+  - 2. No raw button/input HTML elements (uses ui/button, ui/input, ui/select)? YES
+  - 3. Centered 16px radius card on dark canvas `--nav-bg` matching Twin O1? YES
+  - 4. Full 5-step progression with industry selection, goals, GSTIN auto-fill, and data source choice? YES
+  - 5. Animated setup transition calling `/api/onboarding/finish` and redirecting? YES
+  - 6. Typecheck and static lint pass with 0 errors? YES
+
