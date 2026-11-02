@@ -12,12 +12,13 @@ Authority for what exists: `docs/REALITY.md`. Authority for the target UI:
 
 **CURRENT CONTINUATION (2026-11-02).** Recent Phase 4 regressions are committed:
 `499689c` covers stock-item deletion blocked by history and `e1c7d32` covers stored XSS and
-SQL-like search through item names; evidence and gate results are recorded below. Continue Phase
-4 without claiming it complete: authorization inventory, CSRF/rate limits, transport interruption,
-period-lock races, performance, and the remaining accessibility states are open. The backup /
-restore drill remains blocked because it needs a separate scratch database; do not reset or
-interrupt the preserved `hisab_qa` database. Phase 5 and unresolved statutory inputs also remain
-open.
+SQL-like search through item names; `b8161eb` verifies the post-time period-lock check for a
+pre-existing draft. Evidence and gate results are recorded below. Continue Phase 4 without
+claiming it complete: authorization inventory, CSRF/rate limits, transport interruption,
+concurrent period-lock mutation races, performance, and the remaining accessibility states are
+open. The backup / restore drill remains blocked because it needs a separate scratch database;
+do not reset or interrupt the preserved `hisab_qa` database. Phase 5 and unresolved statutory
+inputs also remain open.
 
 **PHASE 0 COMPLETE.** The current checkout-owned `hisab_qa` database remains on port 54340 and
 may be reset only with the recorded authorization; no other destructive operations are
@@ -666,3 +667,8 @@ drill unverified. See [`ops-health-test.txt`](./evidence/phase-4-1/ops-health-te
   count, and transfer history remains visible after the user-facing deletion block. App
   typecheck, targeted ESLint, and diff check pass. Evidence is in
   `evidence/phase-4-2/deletion-history-browser.txt`. QA database and container were preserved.
+- Phase 4.2 post-time period-lock regression passes 1/1 targeted and the voucher-entry test file
+  passes 11/11. A draft created before a lock is rejected when posted afterward and stays a
+  draft. Kernel package ESLint and typecheck pass. Evidence is in
+  `evidence/phase-4-2/period-lock-post-recheck.txt`; a truly concurrent lock mutation remains
+  untested.
