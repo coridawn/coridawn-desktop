@@ -50,6 +50,7 @@ async function replayOwnerServerAction(
   foreignRequest: APIRequestContext,
   trigger: () => Promise<void>,
   beforeReplay?: () => Promise<void>,
+  replayOrigin = appBaseUrl(),
 ): Promise<APIResponse> {
   const actionRequestPromise = ownerPage.waitForRequest(
     (request) =>
@@ -81,7 +82,7 @@ async function replayOwnerServerAction(
             "next-router-state-tree": actionHeaders["next-router-state-tree"],
           }
         : {}),
-      origin: appBaseUrl(),
+      origin: replayOrigin,
       referer: ownerPage.url(),
       ...(actionHeaders.rsc ? { rsc: actionHeaders.rsc } : {}),
     },
@@ -560,6 +561,27 @@ test.describe("auth, accounts, and sessions", () => {
       expect(await reportStore.getShared(ownerShareToken)).toMatchObject({
         name: privateReportName,
       });
+
+      let shareTokenBeforeCsrfReplay: string | null = null;
+      const csrfServerActionResponse = await replayOwnerServerAction(
+        firstPage,
+        fixture.firstContext.request,
+        async () => {
+          await firstPage
+            .getByRole("button", { name: "Create a new link" })
+            .click();
+        },
+        async () => {
+          shareTokenBeforeCsrfReplay =
+            (await reportStore.get(scope, report.id))?.shareToken ?? null;
+        },
+        "https://attacker.example",
+      );
+      expect(csrfServerActionResponse.status()).toBe(500);
+      expect(shareTokenBeforeCsrfReplay).toMatch(/^[a-f0-9]{32}$/);
+      expect((await reportStore.get(scope, report.id))?.shareToken).toBe(
+        shareTokenBeforeCsrfReplay,
+      );
 
       const ownerQuestion = "How much did I sell in this financial year?";
       let ownerChatMessageCount: number | null = null;

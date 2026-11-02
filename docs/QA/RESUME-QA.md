@@ -719,3 +719,8 @@ drill unverified. See [`ops-health-test.txt`](./evidence/phase-4-1/ops-health-te
   foreign-origin selection gets 403, another signed-in user cannot read the available-company
   list or update the selection, the profile remains unchanged, and the owner's normal selection
   and import flow still succeed.
+- The auth-session browser test now replays an owner-authenticated report-share server action
+  with `Origin: https://attacker.example`. The request is rejected with HTTP 500 and the share
+  token remains unchanged; the targeted test passes 1/1. This covers the tested Next.js
+  server-action origin check, not every route/action. Evidence is in
+  `evidence/phase-4-1/server-action-cross-origin-csrf.txt`.

@@ -1,0 +1,9 @@
+Date: 2026-11-02
+Command: From apps/app, run the Playwright auth-session spec with --grep cross-user.
+Result: 1 passed.
+
+The test captures an owner-authenticated report-share server action and replays its
+request with Origin https://attacker.example. Next rejects the replay with HTTP 500,
+and the share token remains unchanged after the rejected replay. This verifies the
+framework's server-action Origin/Host check on the tested path; it does not establish
+complete CSRF coverage for every route or action.
