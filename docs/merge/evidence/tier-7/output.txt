@@ -1,0 +1,26 @@
+=== UNIVERSAL TEST RUN: TIER-7 ===
+Started: 2026-11-02T20:52:47.488Z
+
+--- 1. Smoke E2E ---
+
+Running 5 tests using 1 worker
+
+  ok 1 [chromium] › e2e\smoke.spec.ts:7:1 › shell: home, sidebar, command palette, AI panel, quick start (5.4s)
+  ok 2 [chromium] › e2e\smoke.spec.ts:49:1 › dashboard asks a signed-out visitor to sign in (428ms)
+  ok 3 [chromium] › e2e\smoke.spec.ts:56:1 › copy stays English whatever lang is asked for (1.3s)
+  ok 4 [chromium] › e2e\smoke.spec.ts:64:1 › accounts onboarding gates behind sign-in (756ms)
+  ok 5 [chromium] › e2e\smoke.spec.ts:73:1 › dev gallery renders and toast works (2.4s)
+
+  5 passed (23.7s)
+
+--- 2. Route Crawl E2E ---
+
+Running 2 tests using 1 worker
+
+Signed-in baseline: {"routes":40,"checks":120,"pageErrors":3,"consoleErrors":33,"requestFailures":33,"cancelledRequests":946,"overflow":0,"emptyNames":36,"axeViolations":394}
+  ok 1 [chromium] › e2e\qa\crawl-signed-in.spec.ts:195:1 › signed-in filesystem route baseline at desktop, tablet, and mobile sizes (3.3m)
+  ok 2 [chromium] › e2e\route-crawl.spec.ts:26:1 › route crawl: every same-origin link responds without errors (2.6s)
+
+  2 passed (3.6m)
+
+RESULT: PASS (240.4s)

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import Decimal from "decimal.js";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Money } from "@indisoftpro/ui/components/ui/money";
@@ -494,13 +495,14 @@ export function HomeView({
 
   // Briefing metrics
   const salesKpi = dashboardData.kpis.find((k) => k.key === "sales");
+  const cashKpi = dashboardData.kpis.find((k) => k.key === "cash_and_bank");
   const overdueTotal = dashboardData.overdue.reduce((acc, row) => {
     try {
-      return acc + parseFloat(row.amount);
+      return acc.plus(new Decimal(row.amount || "0"));
     } catch {
       return acc;
     }
-  }, 0);
+  }, new Decimal(0));
 
   return (
     <div className="flex flex-col gap-6 p-4 sm:p-6 max-w-5xl mx-auto w-full">
@@ -787,7 +789,7 @@ export function HomeView({
                 Money in bank &amp; cash
               </span>
               <div className="mt-1 text-xl font-semibold text-foreground tracking-tight tabular-nums">
-                <Money value={isDemo ? "148250.00" : "0.00"} />
+                <Money value={cashKpi?.value ?? "0.00"} />
               </div>
               <span className="text-[11px] text-text-secondary">
                 Settled account balances

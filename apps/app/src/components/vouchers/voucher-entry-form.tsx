@@ -18,6 +18,14 @@ import {
 } from "@indisoftpro/kernel/client";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
+import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectPopup,
+  SelectItem,
+} from "@indisoftpro/ui/components/ui/select";
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import {
   Table,
@@ -460,24 +468,42 @@ export function VoucherEntryForm({
           <span className="text-xs uppercase font-bold tracking-wider text-muted-foreground">
             Voucher Entry
           </span>
-          <select
+          <Select
+            items={[
+              { value: "sales", label: "Sales (F8)" },
+              { value: "purchase", label: "Purchase (F9)" },
+              { value: "payment", label: "Payment (F5)" },
+              { value: "receipt", label: "Receipt (F6)" },
+              { value: "contra", label: "Contra (F4)" },
+              { value: "journal", label: "Journal (F7)" },
+              { value: "credit_note", label: "Credit Note" },
+              { value: "debit_note", label: "Debit Note" },
+              { value: "delivery_note", label: "Delivery Note" },
+              { value: "receipt_note", label: "Receipt Note" },
+              { value: "stock_journal", label: "Stock Journal" },
+              { value: "memorandum", label: "Memorandum" },
+            ]}
             value={voucherType}
-            onChange={(e) => setVoucherType(e.target.value as VoucherType)}
-            className="rounded-lg border bg-background px-3 py-1.5 text-sm font-semibold capitalize shadow-xs focus:ring-2 focus:ring-primary"
+            onValueChange={(val) => val && setVoucherType(val as VoucherType)}
           >
-            <option value="sales">Sales (F8)</option>
-            <option value="purchase">Purchase (F9)</option>
-            <option value="payment">Payment (F5)</option>
-            <option value="receipt">Receipt (F6)</option>
-            <option value="contra">Contra (F4)</option>
-            <option value="journal">Journal (F7)</option>
-            <option value="credit_note">Credit Note</option>
-            <option value="debit_note">Debit Note</option>
-            <option value="delivery_note">Delivery Note</option>
-            <option value="receipt_note">Receipt Note</option>
-            <option value="stock_journal">Stock Journal</option>
-            <option value="memorandum">Memorandum</option>
-          </select>
+            <SelectTrigger className="h-9 px-3 text-sm font-semibold capitalize">
+              <SelectValue placeholder="Select type" />
+            </SelectTrigger>
+            <SelectPopup>
+              <SelectItem value="sales">Sales (F8)</SelectItem>
+              <SelectItem value="purchase">Purchase (F9)</SelectItem>
+              <SelectItem value="payment">Payment (F5)</SelectItem>
+              <SelectItem value="receipt">Receipt (F6)</SelectItem>
+              <SelectItem value="contra">Contra (F4)</SelectItem>
+              <SelectItem value="journal">Journal (F7)</SelectItem>
+              <SelectItem value="credit_note">Credit Note</SelectItem>
+              <SelectItem value="debit_note">Debit Note</SelectItem>
+              <SelectItem value="delivery_note">Delivery Note</SelectItem>
+              <SelectItem value="receipt_note">Receipt Note</SelectItem>
+              <SelectItem value="stock_journal">Stock Journal</SelectItem>
+              <SelectItem value="memorandum">Memorandum</SelectItem>
+            </SelectPopup>
+          </Select>
 
           {isOptional && (
             <Badge
@@ -555,11 +581,10 @@ export function VoucherEntryForm({
             <label className="text-xs font-medium text-muted-foreground block mb-1">
               Date (dd/mm/yyyy)
             </label>
-            <Input
-              type="date"
+            <DateField
               value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="h-8 text-xs font-mono"
+              onChange={(val) => setDate(val)}
+              className="w-full"
             />
           </div>
 
@@ -580,17 +605,25 @@ export function VoucherEntryForm({
               <label className="text-xs font-medium text-muted-foreground block mb-1">
                 Account (Bank / Cash)
               </label>
-              <select
+              <Select
+                items={accounts.map((acc) => ({
+                  value: acc.id,
+                  label: `${acc.name} (₹${acc.balance} ${acc.balanceType})`,
+                }))}
                 value={sourceAccountId}
-                onChange={(e) => setSourceAccountId(e.target.value)}
-                className="w-full h-8 rounded border bg-background px-2.5 text-xs font-medium"
+                onValueChange={(val) => val && setSourceAccountId(val)}
               >
-                {accounts.map((acc) => (
-                  <option key={acc.id} value={acc.id}>
-                    {acc.name} (₹{acc.balance} {acc.balanceType})
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger className="w-full h-8 text-xs font-medium">
+                  <SelectValue placeholder="Choose account" />
+                </SelectTrigger>
+                <SelectPopup>
+                  {accounts.map((acc) => (
+                    <SelectItem key={acc.id} value={acc.id}>
+                      {acc.name} (₹{acc.balance} {acc.balanceType})
+                    </SelectItem>
+                  ))}
+                </SelectPopup>
+              </Select>
             </div>
           )}
 
@@ -599,11 +632,10 @@ export function VoucherEntryForm({
               <label className="text-xs font-medium text-muted-foreground block mb-1">
                 Effective Date
               </label>
-              <Input
-                type="date"
+              <DateField
                 value={effectiveDate}
-                onChange={(e) => setEffectiveDate(e.target.value)}
-                className="h-8 text-xs font-mono"
+                onChange={(val) => setEffectiveDate(val)}
+                className="w-full"
               />
             </div>
           )}
@@ -627,7 +659,7 @@ export function VoucherEntryForm({
                   Dr / Cr
                 </TableHead>
                 <TableHead className="py-2.5 px-3 font-medium">
-                  Particulars (Ledger Account)
+                  Particulars (Account)
                 </TableHead>
                 <TableHead className="py-2.5 px-3 font-medium w-36 text-right">
                   Debit (₹)
@@ -636,7 +668,7 @@ export function VoucherEntryForm({
                   Credit (₹)
                 </TableHead>
                 <TableHead className="py-2.5 px-3 font-medium w-48">
-                  Line Narration / Bill Allocation
+                  Line Note / Bill Allocation
                 </TableHead>
                 <TableHead className="py-2.5 px-2 w-8"></TableHead>
               </TableRow>
@@ -664,26 +696,35 @@ export function VoucherEntryForm({
                             updateLine(idx, "credit", "0.00");
                           }
                         }}
-                        className="h-6 px-2 font-mono text-xs font-bold"
+                        className="h-6 px-2 tabular-nums text-xs font-bold"
                       >
                         {Number(line.debit) > 0 ? "Dr" : "Cr"}
                       </Button>
                     </TableCell>
 
                     <TableCell className="py-2 px-3">
-                      <select
+                      <Select
+                        items={accounts.map((acc) => ({
+                          value: acc.id,
+                          label: `${acc.name} — (Bal: ₹${acc.balance} ${acc.balanceType})`,
+                        }))}
                         value={line.accountId}
-                        onChange={(e) =>
-                          updateLine(idx, "accountId", e.target.value)
+                        onValueChange={(val) =>
+                          val && updateLine(idx, "accountId", val)
                         }
-                        className="w-full rounded border bg-background px-2.5 py-1 text-xs font-medium"
                       >
-                        {accounts.map((acc) => (
-                          <option key={acc.id} value={acc.id}>
-                            {acc.name} — (Bal: ₹{acc.balance} {acc.balanceType})
-                          </option>
-                        ))}
-                      </select>
+                        <SelectTrigger className="w-full h-7 text-xs font-medium">
+                          <SelectValue placeholder="Select account" />
+                        </SelectTrigger>
+                        <SelectPopup>
+                          {accounts.map((acc) => (
+                            <SelectItem key={acc.id} value={acc.id}>
+                              {acc.name} — (Bal: ₹{acc.balance}{" "}
+                              {acc.balanceType})
+                            </SelectItem>
+                          ))}
+                        </SelectPopup>
+                      </Select>
                     </TableCell>
 
                     <TableCell className="py-2 px-3">
@@ -695,7 +736,7 @@ export function VoucherEntryForm({
                           updateLine(idx, "debit", e.target.value)
                         }
                         placeholder="0.00"
-                        className="h-7 text-xs text-right font-mono"
+                        className="h-7 text-xs text-right tabular-nums"
                       />
                     </TableCell>
 
@@ -708,7 +749,7 @@ export function VoucherEntryForm({
                           updateLine(idx, "credit", e.target.value)
                         }
                         placeholder="0.00"
-                        className="h-7 text-xs text-right font-mono"
+                        className="h-7 text-xs text-right tabular-nums"
                       />
                     </TableCell>
 
@@ -718,7 +759,7 @@ export function VoucherEntryForm({
                         onChange={(e) =>
                           updateLine(idx, "narration", e.target.value)
                         }
-                        placeholder="Narration"
+                        placeholder="Note"
                         className="h-7 text-xs flex-1"
                       />
                       <Button
@@ -762,13 +803,13 @@ export function VoucherEntryForm({
                     className="h-7 text-xs gap-1"
                   >
                     <PlusIcon className="size-3.5" />
-                    <span>Add Ledger Line</span>
+                    <span>Add Line</span>
                   </Button>
                 </TableCell>
-                <TableCell className="py-2.5 px-3 text-right font-mono text-emerald-600 dark:text-emerald-400">
+                <TableCell className="py-2.5 px-3 text-right tabular-nums text-emerald-600 dark:text-emerald-400">
                   ₹{totalDebit.toFixed(2)}
                 </TableCell>
-                <TableCell className="py-2.5 px-3 text-right font-mono text-blue-600 dark:text-blue-400">
+                <TableCell className="py-2.5 px-3 text-right tabular-nums text-blue-600 dark:text-blue-400">
                   ₹{totalCredit.toFixed(2)}
                 </TableCell>
                 <TableCell colSpan={2} className="py-2.5 px-3 text-right">
@@ -816,7 +857,7 @@ export function VoucherEntryForm({
         <BillAllocationModal
           open={activeBillLineIdx !== null}
           onOpenChange={(open) => !open && setActiveBillLineIdx(null)}
-          ledgerName={lines[activeBillLineIdx]?.ledgerName || "Party Ledger"}
+          ledgerName={lines[activeBillLineIdx]?.ledgerName || "Party Account"}
           expectedAmount={
             Number(lines[activeBillLineIdx]?.debit) > 0
               ? lines[activeBillLineIdx]?.debit || "0.00"

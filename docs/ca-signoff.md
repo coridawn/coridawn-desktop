@@ -12,7 +12,9 @@ This document tracks accounting rules, tax rates, statutory formats, vendor-beha
 ## 0. Owner & Delegated CA/CMA Authorization Directive (For All Code Agents)
 
 ### 0.1 Authorized Gate Statuses
+
 The following status lifecycle governs all items in this register:
+
 - **`AI-VERIFIED`**: Initial AI research and verification against public statutory documentation.
 - **`ENGINEERING-VERIFIED`**: Implemented in code, backed by automated unit and E2E regression tests.
 - **`AI-CA-INTERIM-APPROVED`**: Interim CA/CMA review approval per rulings in `docs/ca-interim-review.md`. Authorizes engineering completion, database seeds, UI presets, and test suites for pre-production integration. All live statutory transmission interfaces keep `prod_enabled = false`.
@@ -264,20 +266,20 @@ The following status lifecycle governs all items in this register:
 
 ## 3. Summary Sign-Off Matrix
 
-| ID        | Domain                                                           | Status                                                                     | Pre-Launch Unblocked? | Final Live Portal Gate (P16)                                    |
-| :-------- | :--------------------------------------------------------------- | :------------------------------------------------------------------------- | :-------------------- | :-------------------------------------------------------------- |
-| `CAS-001` | GSTIN Format, PAN & Mod-36 Checksum                              | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                  |
-| `CAS-002` | GST 40-Row State/UT Master & POS Split                           | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                  |
-| `CAS-003` | TallyPrime 28 Account Groups & Reserved Keys                     | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                  |
-| `CAS-004` | Ledger Master, Bill-by-Bill & Soft Delete                        | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                  |
-| `CAS-005` | Voucher Numbering & Series Rules                                 | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                  |
-| `CAS-006` | GST Registration Types & UIN Overrides                           | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                  |
-| `CAS-007` | Inventory Units, Godowns & Alternate UOM                         | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                  |
-| `CAS-008` | Immutable Append-Only Audit Trail (MCA Rule 3(1))                | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                  |
-| `CAS-009` | Daily India-Region Backup (MCA Rule 3(5))                        | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Verify prod AWS/GCP region at deploy (`prod_enabled = false`)   |
-| `CAS-010` | Tally XML HTTP Bridge & Tie-Out Engine                           | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                  |
-| `CAS-011` | CGST Rule 46(b) 16-Char Consecutive Numbering                    | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                  |
-| `CAS-012` | GST Rate Presets, HSN 4/6 Digits, E-Invoice (₹5 Cr) & EWB (₹50k) | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Flip `prod_enabled=true` with live GSP/NIC keys at P16          |
-| `CAS-013` | Full 24 TallyPrime Predefined Voucher Types                      | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                  |
-| `CAS-014` | ICAI AS 2 / Ind AS 2 Valuation (Weighted Avg / FIFO)             | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                  |
-| `CAS-015` | Statutory FY (1 Apr–31 Mar) & 8-FY Record Retention              | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                  |
+| ID        | Domain                                                           | Status                                                                          | Pre-Launch Unblocked? | Final Live Portal Gate (P16)                                  |
+| :-------- | :--------------------------------------------------------------- | :------------------------------------------------------------------------------ | :-------------------- | :------------------------------------------------------------ |
+| `CAS-001` | GSTIN Format, PAN & Mod-36 Checksum                              | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                |
+| `CAS-002` | GST 40-Row State/UT Master & POS Split                           | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                |
+| `CAS-003` | TallyPrime 28 Account Groups & Reserved Keys                     | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                |
+| `CAS-004` | Ledger Master, Bill-by-Bill & Soft Delete                        | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                |
+| `CAS-005` | Voucher Numbering & Series Rules                                 | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                |
+| `CAS-006` | GST Registration Types & UIN Overrides                           | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                |
+| `CAS-007` | Inventory Units, Godowns & Alternate UOM                         | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                |
+| `CAS-008` | Immutable Append-Only Audit Trail (MCA Rule 3(1))                | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                |
+| `CAS-009` | Daily India-Region Backup (MCA Rule 3(5))                        | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Verify prod AWS/GCP region at deploy (`prod_enabled = false`) |
+| `CAS-010` | Tally XML HTTP Bridge & Tie-Out Engine                           | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                |
+| `CAS-011` | CGST Rule 46(b) 16-Char Consecutive Numbering                    | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                |
+| `CAS-012` | GST Rate Presets, HSN 4/6 Digits, E-Invoice (₹5 Cr) & EWB (₹50k) | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Flip `prod_enabled=true` with live GSP/NIC keys at P16        |
+| `CAS-013` | Full 24 TallyPrime Predefined Voucher Types                      | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                |
+| `CAS-014` | ICAI AS 2 / Ind AS 2 Valuation (Weighted Avg / FIFO)             | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                |
+| `CAS-015` | Statutory FY (1 Apr–31 Mar) & 8-FY Record Retention              | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                |

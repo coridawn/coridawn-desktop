@@ -575,7 +575,7 @@ function mapStockOpenings(node: XmlNode): StockItemRecord["openings"] {
       parseNumber(firstText(batch, "OPENINGRATE", "RATE"), 2) ?? "0.00";
     const value =
       parseNumber(firstText(batch, "OPENINGVALUE", "AMOUNT"), 2) ??
-      (Number(quantity) * Number(rate)).toFixed(2);
+      new Decimal(quantity).times(new Decimal(rate)).toFixed(2);
     openings.push({
       godown: firstText(batch, "GODOWNNAME", "GODOWN"),
       batch: firstText(batch, "BATCHNAME", "BATCH"),

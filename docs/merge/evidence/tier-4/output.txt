@@ -1,0 +1,18 @@
+=== UNIVERSAL TEST RUN: TIER-4 ===
+Started: 2026-11-02T20:51:17.656Z
+
+--- Tenancy & Concurrency Tests ---
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90mD:/indisoftpro/packages/db[39m
+
+ [32m✓[39m src/__tests__/tenancy.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 5055[2mms[22m[39m
+   [32m✓[39m tenancy and RLS [2m(5)[22m
+     [33m[2m✓[22m[39m cross-tenant denial under concurrency: 50 parallel transactions across 3 companies, repeated 20 times[33m 4608[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m5 passed[39m[22m[90m (5)[39m
+[2m   Start at [22m 02:21:18
+[2m   Duration [22m 6.34s[2m (tests 84%, import 14%, transform 2%)[22m
+
+
+RESULT: PASS (7.4s)

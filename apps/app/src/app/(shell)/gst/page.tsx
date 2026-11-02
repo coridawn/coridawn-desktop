@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Decimal from "decimal.js";
 import { systemClock } from "@indisoftpro/contracts";
 import { formatDate, formatINR } from "@indisoftpro/i18n";
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
@@ -90,7 +91,9 @@ function DownloadButtons({
 }
 
 function headTotal(rows: Array<Record<string, string>>, key: string) {
-  return rows.reduce((sum, row) => sum + Number(row[key] ?? 0), 0).toFixed(2);
+  return rows
+    .reduce((sum, row) => sum.plus(new Decimal(row[key] ?? 0)), new Decimal(0))
+    .toFixed(2);
 }
 
 type RateRows = Array<{

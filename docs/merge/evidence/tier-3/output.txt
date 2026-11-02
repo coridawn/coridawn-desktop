@@ -1,0 +1,37 @@
+=== UNIVERSAL TEST RUN: TIER-3 ===
+Started: 2026-11-02T20:49:44.381Z
+
+--- Kernel Math & Invariants ---
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90mD:/indisoftpro/packages/kernel[39m
+
+ [32m✓[39m src/__tests__/voucher-entry.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 60878[2mms[22m[39m
+   [32m✓[39m Voucher Entry & Kernel Accounting (P6) [2m(11)[22m
+     [33m[2m✓[22m[39m numbers 20 concurrent posts gaplessly across three companies[33m 1179[2mms[22m[39m
+     [33m[2m✓[22m[39m preserves accounting invariants across 500 random valid postings[33m 57900[2mms[22m[39m
+     [33m[2m✓[22m[39m amends a posted voucher by atomically reversing original and posting amended entry[33m 320[2mms[22m[39m
+ [32m✓[39m src/__tests__/migration-multi-voucher.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 8727[2mms[22m[39m
+   [32m✓[39m synthetic multi-voucher (200 vouchers) import and tie-out [2m(1)[22m
+     [33m[2m✓[22m[39m stages masters and commits 200 synthetic vouchers with 100% tie-out[33m 8392[2mms[22m[39m
+ [32m✓[39m src/__tests__/migration-import.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 5302[2mms[22m[39m
+   [32m✓[39m Tally import end to end [2m(9)[22m
+     [33m[2m✓[22m[39m stages every collection and never duplicates a staged record[33m 634[2mms[22m[39m
+     [33m[2m✓[22m[39m commits every master and only balanced, resolvable vouchers[33m 1345[2mms[22m[39m
+     [33m[2m✓[22m[39m is idempotent: importing the same job twice inserts nothing new[33m 474[2mms[22m[39m
+     [33m[2m✓[22m[39m resumes a partial import: masters first, vouchers later[33m 2041[2mms[22m[39m
+ [32m✓[39m src/__tests__/golden-dataset.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 1716[2mms[22m[39m
+   [32m✓[39m P6 Gate: Golden Dataset Accounting Tie-Out [2m(1)[22m
+     [33m[2m✓[22m[39m posts full golden dataset and ties exactly to hand-derived ledger balances[33m 947[2mms[22m[39m
+ [32m✓[39m src/__tests__/stock-opening-debit-negative.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 940[2mms[22m[39m
+   [32m✓[39m DATA-01: Stock opening value debit-negative sign convention and quarantine [2m(1)[22m
+     [33m[2m✓[22m[39m handles debit-negative opening values (-879.09, -37,883.93) and quarantines negative quantity[33m 712[2mms[22m[39m
+ [32m✓[39m src/__tests__/migration-parse.test.ts [2m([22m[2m26 tests[22m[2m)[22m[32m 50[2mms[22m[39m
+ [32m✓[39m src/__tests__/kernel.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m7 passed[39m[22m[90m (7)[39m
+[2m      Tests [22m [1m[32m52 passed[39m[22m[90m (52)[39m
+[2m   Start at [22m 02:19:45
+[2m   Duration [22m 87.15s[2m (tests 91%, import 9%)[22m
+
+
+RESULT: PASS (88.1s)

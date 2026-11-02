@@ -100,7 +100,7 @@ export default async function NewVoucherPage({
       <main className="p-8">
         <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-6 max-w-md mx-auto">
           <h2 className="text-sm font-semibold text-destructive">
-            Your ledgers could not be loaded
+            Your accounts could not be loaded
           </h2>
           <p className="text-xs text-muted-foreground mt-2">
             {accountsRes.error}

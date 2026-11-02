@@ -605,7 +605,7 @@ export function EntryFlowForm({
                       }))}
                     >
                       <SelectTrigger id="party" className="w-full">
-                        <SelectValue placeholder="Choose from your ledgers" />
+                        <SelectValue placeholder="Choose from your accounts" />
                       </SelectTrigger>
                       <SelectPopup>
                         {allParties.map((p) => (
@@ -643,7 +643,7 @@ export function EntryFlowForm({
                     }))}
                   >
                     <SelectTrigger id="party" className="w-full">
-                      <SelectValue placeholder="Choose from your ledgers" />
+                      <SelectValue placeholder="Choose from your accounts" />
                     </SelectTrigger>
                     <SelectPopup>
                       {allParties.map((p) => (

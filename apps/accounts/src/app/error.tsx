@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Code } from "@indisoftpro/ui/components/ui/code";
 import {
   CheckIcon,
   CopyIcon,
@@ -41,9 +42,9 @@ export default function AccountsRootError({
         details to share with support.
       </p>
       {requestId && (
-        <div className="flex items-center gap-2 rounded bg-muted px-3 py-1.5 font-mono text-muted-foreground text-xs">
+        <div className="flex items-center gap-2 rounded bg-muted px-3 py-1.5 text-muted-foreground text-xs">
           <span>Request ID:</span>
-          <span>{requestId}</span>
+          <Code>{requestId}</Code>
         </div>
       )}
       <div className="mt-2 flex items-center gap-3">
