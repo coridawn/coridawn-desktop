@@ -31,25 +31,25 @@ export const buttonVariants = cva(
       },
       variant: {
         default:
-          "border-button-border border-b-3 border-b-button-edge bg-card text-foreground shadow-xs/5 hover:border-b-button-border data-pressed:border-b-button-border *:data-[slot=button-loading-indicator]:text-foreground [:active,[data-pressed]]:translate-y-px [:active,[data-pressed]]:border-b-1 [:disabled]:border-b-1",
+          "border-border bg-card text-foreground shadow-xs hover:bg-surface-secondary data-pressed:bg-surface-secondary *:data-[slot=button-loading-indicator]:text-foreground",
         primary:
-          "border-button-border border-b-3 border-b-button-edge bg-card text-foreground shadow-xs/5 hover:border-b-button-border data-pressed:border-b-button-border *:data-[slot=button-loading-indicator]:text-foreground [:active,[data-pressed]]:translate-y-px [:active,[data-pressed]]:border-b-1 [:disabled]:border-b-1",
+          "rounded-full border-transparent bg-primary text-primary-foreground shadow-xs hover:bg-neutral-800 data-pressed:bg-black *:data-[slot=button-loading-indicator]:text-primary-foreground",
         solid:
-          "border-primary border-b-3 border-b-primary-edge bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 data-pressed:bg-primary/90 *:data-[slot=button-loading-indicator]:text-primary-foreground [:active,[data-pressed]]:translate-y-px [:active,[data-pressed]]:border-b-1 [:disabled]:border-b-1",
+          "rounded-full border-transparent bg-primary text-primary-foreground shadow-xs hover:bg-neutral-800 data-pressed:bg-black *:data-[slot=button-loading-indicator]:text-primary-foreground",
         chunky:
-          "border-input border-b-3 border-b-input bg-card text-foreground hover:bg-tint data-pressed:bg-tint *:data-[slot=button-loading-indicator]:text-foreground [:active,[data-pressed]]:translate-y-px [:active,[data-pressed]]:border-b-1 [:disabled]:border-b-1",
+          "border-border bg-card text-foreground hover:bg-surface-secondary data-pressed:bg-surface-secondary *:data-[slot=button-loading-indicator]:text-foreground",
         secondary:
-          "border-input border-b-3 border-b-input bg-card text-foreground hover:bg-tint data-pressed:bg-tint *:data-[slot=button-loading-indicator]:text-foreground [:active,[data-pressed]]:translate-y-px [:active,[data-pressed]]:border-b-1 [:disabled]:border-b-1",
-        pill: "rounded-full border-input bg-card text-foreground before:rounded-full hover:bg-tint aria-pressed:border-button-edge aria-pressed:bg-button-edge/8 data-pressed:border-button-edge data-pressed:bg-button-edge/8 *:data-[slot=button-loading-indicator]:text-foreground",
+          "border-border bg-card text-foreground hover:bg-surface-secondary data-pressed:bg-surface-secondary *:data-[slot=button-loading-indicator]:text-foreground",
+        pill: "rounded-full border-border bg-card text-foreground before:rounded-full hover:bg-surface-secondary aria-pressed:bg-surface-secondary data-pressed:bg-surface-secondary *:data-[slot=button-loading-indicator]:text-foreground",
         destructive:
-          "not-disabled:inset-shadow-[0_1px_--theme(--color-white/16%)] border-destructive bg-destructive text-white shadow-destructive/24 shadow-xs hover:bg-destructive/90 data-pressed:bg-destructive/90 *:data-[slot=button-loading-indicator]:text-white [:active,[data-pressed]]:inset-shadow-[0_1px_--theme(--color-black/8%)] [:disabled,:active,[data-pressed]]:shadow-none",
+          "border-transparent bg-destructive text-white shadow-xs hover:bg-destructive/90 data-pressed:bg-destructive/90 *:data-[slot=button-loading-indicator]:text-white",
         "destructive-outline":
-          "border-input bg-popover not-dark:bg-clip-padding text-destructive-foreground shadow-xs/5 not-disabled:not-active:not-data-pressed:before:shadow-[0_1px_--theme(--color-black/4%)] hover:border-destructive/32 hover:bg-destructive/4 data-pressed:border-destructive/32 data-pressed:bg-destructive/4 *:data-[slot=button-loading-indicator]:text-foreground [:disabled,:active,[data-pressed]]:shadow-none",
+          "border-border bg-card text-destructive hover:border-destructive/32 hover:bg-destructive/4 data-pressed:border-destructive/32 data-pressed:bg-destructive/4 *:data-[slot=button-loading-indicator]:text-foreground",
         ghost:
-          "border-transparent text-foreground hover:bg-tint data-pressed:bg-tint *:data-[slot=button-loading-indicator]:text-foreground",
+          "border-transparent text-foreground hover:bg-surface-secondary data-pressed:bg-surface-secondary *:data-[slot=button-loading-indicator]:text-foreground",
         link: "border-transparent text-foreground underline-offset-4 hover:underline data-pressed:underline *:data-[slot=button-loading-indicator]:text-foreground",
         outline:
-          "border-input bg-popover not-dark:bg-clip-padding text-foreground shadow-xs/5 not-disabled:not-active:not-data-pressed:before:shadow-[0_1px_--theme(--color-black/4%)] hover:bg-tint data-pressed:bg-tint *:data-[slot=button-loading-indicator]:text-foreground [:disabled,:active,[data-pressed]]:shadow-none",
+          "border-border bg-card text-foreground shadow-xs hover:bg-surface-secondary data-pressed:bg-surface-secondary *:data-[slot=button-loading-indicator]:text-foreground",
       },
     },
   },

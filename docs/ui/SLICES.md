@@ -55,12 +55,24 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 - **Goal**: Update `packages/ui/src/styles/globals.css` with semantic tokens (`--nav-bg: #0d1117`, `--frame-bg: #ffffff`, `--radius-frame: 16px`, `--interactive-primary: #101010`). Purge PostHog tokens (`#eb9d2a`, `#f54e00`, `#f3f4f0`, `#dbded4`, 3px borders). Move `docs/posthog-ui-spec.md` to `docs/archive/`. Update `pnpm ui:lint` M1 rule to block old tokens.
 - **Files Modified/Created**:
   - `packages/ui/src/styles/globals.css`
-  - `scripts/ui-lint.mjs` (or lint rules)
+  - `packages/ui/src/components/ui/button.tsx`
+  - `scripts/ui-lint.ts`
+  - `scripts/ui-harness.ts`
+  - `apps/app/src/modules/settings/ai-settings.tsx`
   - `docs/archive/posthog-ui-spec.md`
+  - `docs/archive/posthog-ai-ui-spec.md`
 - **Acceptance Criteria**:
-  - All Shopify semantic tokens defined in `:root`.
-  - No legacy PostHog tokens in active CSS.
-  - `pnpm ui:lint` passes or flags old tokens correctly.
+  - All Shopify semantic tokens defined in `:root` and `.dark`.
+  - Zero legacy PostHog tokens or chunky button borders in active code.
+  - `docs/posthog-ui-spec.md` and `docs/posthog-ai-ui-spec.md` archived.
+  - `pnpm ui:lint --static-only` passes with 0 findings.
+  - Typecheck passes across `@indisoftpro/ui` and `@indisoftpro/app`.
+- **Anti-Slop Checklist**:
+  - 1. Uses extracted Polaris/Shopify tokens exclusively? YES
+  - 2. No arbitrary hex or px in components? YES
+  - 3. Frame radius 16px, Nav #0d1117, button #101010 capsule confirmed? YES
+  - 4. M1 lint rule catches legacy tokens and passes cleanly? YES
+  - 5. Typecheck passes with 0 errors? YES
 
 ---
 

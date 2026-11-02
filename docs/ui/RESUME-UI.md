@@ -12,7 +12,7 @@
 - [x] **Phase 0: Audit** (Production build verification, R-01..R-11 inspection, opening stock analysis, `AUDIT-2.md`)
 - [ ] **Phase 1: Design System Swap to Shopify Tokens** (Token extraction script, globals.css semantic tokens, L0/L1/L2 layers, typography & motion)
   - [x] Slice 1.1: Token Extraction & Reference Mapping (`SHOPIFY-TOKENS.md`)
-  - [ ] Slice 1.2: Semantic Tokens in `globals.css` & Purge PostHog Tokens
+  - [x] Slice 1.2: Semantic Tokens in `globals.css` & Purge PostHog Tokens
   - [ ] Slice 1.3: 3-Layer Visual Architecture (`LAYERS-V3.md`)
   - [ ] Slice 1.4: Typography Scale & Status Chips
 - [ ] **Phase 2: Controls** (Base UI Select, Combobox with async search & add row, Pill Select, Multi-select, pickers & inputs)
@@ -27,8 +27,9 @@
 ---
 
 ## Current Next Step
-Execute **Phase 1: Slice 1.2 (Semantic Tokens in `globals.css` & Purge PostHog Tokens)**:
-1. Update `packages/ui/src/styles/globals.css` with semantic tokens (`--nav-bg: #0d1117`, `--nav-fg: #f1f1f1`, `--frame-bg: #ffffff`, `--radius-frame: 16px`, `--interactive-primary: #101010`, etc.).
-2. Purge PostHog tokens (`#eb9d2a`, `#f54e00`, `#f3f4f0`, `#dbded4`, 3px borders).
-3. Move `docs/posthog-ui-spec.md` to `docs/archive/`.
-4. Update `scripts/ui-lint.mjs` M1 rule to block old tokens.
+Execute **Phase 1: Slice 1.3 (3-Layer Visual Architecture in `docs/ui/LAYERS-V3.md`)**:
+1. Document the 3 layers matching the September 2026 Shopify Admin redesign:
+   - L0 Canvas / Navigation: `#0d1117` (240px wide nav, 56px collapsed rail, 6px gutter around frame).
+   - L1 Inset Page Frame: `#ffffff`, 16px radius, no outer shadow.
+   - L2 Cards: white, 1px subtle hairline `rgba(0, 0, 0, 0.08)`, 12px-16px radius, 16px padding, soft card shadow. Sub-surfaces use `--surface-secondary` with 8px radius and NO border.
+2. Document strict rules against dashed borders, nested bordered containers, and monospace.

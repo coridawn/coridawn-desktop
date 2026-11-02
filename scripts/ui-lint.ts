@@ -158,6 +158,22 @@ function runStaticChecks(): Finding[] {
       });
     }
 
+    if (/\b(?:--color-posthog|--posthog|eb9d2a|f54e00|f3f4f0|dbded4|button-edge|button-border)\b/i.test(text)) {
+      findings.push({
+        rule: "M1.no-legacy-tokens",
+        target: rel,
+        detail: "Contains deprecated PostHog token name, hex (#eb9d2a, #f54e00, #f3f4f0, #dbded4), or chunky button tokens",
+      });
+    }
+
+    if (rel.endsWith(".tsx") && /\bborder-b-3\b/.test(text)) {
+      findings.push({
+        rule: "M1.no-chunky-button-border",
+        target: rel,
+        detail: "Uses border-b-3 chunky button border (forbidden by Shopify admin design)",
+      });
+    }
+
     if (rel.endsWith(".tsx") && /\bborder-dashed\b/.test(text)) {
       findings.push({
         rule: "M1.no-border-dashed",

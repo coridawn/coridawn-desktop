@@ -3,7 +3,9 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { BrowserContext } from "@playwright/test";
 import { eq } from "drizzle-orm";
-import { applyQaTestTarget, QA_PORT } from "./qa-target.mjs";
+import { applyQaTestTarget, readQaSettings, DEFAULT_QA_PORT } from "./qa-target.mjs";
+
+export const QA_PORT = readQaSettings()?.port ?? DEFAULT_QA_PORT;
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const APP_PORT = process.env.UI_APP_PORT ?? "3400";
