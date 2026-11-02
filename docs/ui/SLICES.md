@@ -280,6 +280,13 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 - **Acceptance Criteria**:
   - Docked panel width is 30% (min 360px, max 520px).
   - Ctrl+J keyboard shortcut toggles panel.
-  - Header icons: New chat (`PlusIcon`), Expand to full page (`Maximize2Icon`), Close (`XIcon`).
+  - Header icons: New chat (`PlusIcon`), Expand to full page (`ExternalLinkIcon`), Close (`XIcon`).
   - Frame shrinks without horizontal scroll.
   - Typecheck and static lint pass with 0 errors.
+- **Anti-Slop Checklist**:
+  - 1. Uses extracted Polaris/Shopify tokens exclusively? YES
+  - 2. No arbitrary hex or px in components? YES
+  - 3. Docked width 30% (min 360px, max 520px) matching Twin P1? YES
+  - 4. Ctrl+J global shortcut opens and closes docked panel? YES
+  - 5. New chat, expand to full page, and close icons match Polaris redesign? YES
+  - 6. Typecheck and static lint pass with 0 errors? YES

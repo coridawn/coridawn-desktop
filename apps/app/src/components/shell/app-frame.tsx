@@ -6,7 +6,7 @@ import {
 } from "@indisoftpro/ui/components/ui/sidebar";
 import { ToastProvider } from "@indisoftpro/ui/components/ui/toast";
 import { TooltipProvider } from "@indisoftpro/ui/components/ui/tooltip";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AiPanel } from "./ai-panel";
 import { AiPanelContext } from "./ai-panel-context";
 import { AppSidebar } from "./app-sidebar";
@@ -46,6 +46,17 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
   );
 
   const clearPreset = useCallback(() => setPreset(null), []);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "j") {
+        e.preventDefault();
+        handleSetOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [handleSetOpen]);
 
   const ai = useMemo(
     () => ({ ask, clearPreset, open, preset, setOpen: handleSetOpen }),
