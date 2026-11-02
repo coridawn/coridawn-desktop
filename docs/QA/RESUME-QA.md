@@ -215,6 +215,24 @@ replay or commit data from the currently open TallyPrime company. Evidence:
 [`tally-import-test.txt`](./evidence/phase-3-12/tally-import-test.txt) and
 [`tally-import-tieout-resume.png`](./evidence/phase-3-12/tally-import-tieout-resume.png).
 
+**PHASE 3.13 BLOCKED — settings and team implementation gaps.** The General settings page only
+shows read-only company identifiers. Branding, Numbering, Tax, Members, Roles, and Danger Zone
+render the generic later-phase empty state; `/api/memberships` is read-only. There are no
+settings/team mutation surfaces to test for company edits, invites, role changes, removal,
+notification preferences, or demo deletion. Do not mark the planned browser cases passed until
+those product surfaces exist. Phase 3.13 remains open.
+
+**PHASE 3.14 PARTIAL — exports and print.** Existing signed-in report and transaction browser
+tests exercise CSV values/totals, report print views, and posted-voucher print media. Evidence is
+in [`reports-test.txt`](./evidence/phase-3-7/reports-test.txt) and the Phase 3.6 transaction
+evidence. The DataGrid `.xlsx` helper previously mislabeled CSV bytes; it now emits a minimal
+Open XML workbook with typed numeric/boolean cells and formula-safe inline strings. Its archive
+structure and worksheet are covered by
+[`data-grid-xlsx-test.txt`](./evidence/phase-3-14/data-grid-xlsx-test.txt). The GST exporter also
+produces SpreadsheetML `.xls`. Browser verification of Excel downloads, exhaustive report export
+coverage, and statement printing remain open; generated invoice PDFs with IRN QR/amount-in-words
+remain open under BUG-006. Do not claim full Phase 3.14.
+
 **PHASE 4.1 PARTIAL — Security hardening.** Report CSV text cells and dynamic grid captions now
 use the existing CSV formula sanitizer; exact numeric cell values bypass text sanitization to
 preserve signed financial amounts. A browser regression test verifies a formula-leading customer

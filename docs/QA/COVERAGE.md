@@ -298,18 +298,22 @@ official sources are verified.
 
 | Feature                                                        | Browser test                 | Status  |
 | -------------------------------------------------------------- | ---------------------------- | ------- |
-| Company details, branding, numbering preview, tax              | `e2e/qa/settings.spec.ts`    | NOT RUN |
-| Team invite/accept/role change/remove                          | `e2e/qa/team.spec.ts`        | NOT RUN |
-| Danger zone: delete-demo two-step                              | `e2e/qa/settings.spec.ts`    | NOT RUN |
-| Simple vs advanced mode; notification prefs                    | `e2e/qa/settings.spec.ts`    | NOT RUN |
+| Company details, branding, numbering preview, tax              | `e2e/qa/settings.spec.ts`    | BLOCKED: UI gap |
+| Team invite/accept/role change/remove                          | `e2e/qa/team.spec.ts`        | BLOCKED: UI/API gap |
+| Danger zone: delete-demo two-step                              | `e2e/qa/settings.spec.ts`    | BLOCKED: UI gap |
+| Simple vs advanced mode; notification prefs                    | `e2e/qa/settings.spec.ts`    | BLOCKED: UI gap |
 | Role matrix for every mutation (owner/accountant/staff/viewer) | `e2e/qa/role-matrix.spec.ts` | NOT RUN |
+
+The General page exposes read-only company identifiers; Branding, Numbering, Tax, Members,
+Roles, and Danger Zone still render the generic later-phase empty state. The membership API is
+read-only. There are no settings/team mutation surfaces for the planned browser tests to exercise.
 
 ## 3.14 Exports and print
 
 | Feature                                                                                  | Browser test                        | Status            |
 | ---------------------------------------------------------------------------------------- | ----------------------------------- | ----------------- |
-| Every CSV/Excel export opens and totals match                                            | `e2e/qa/exports.spec.ts`            | NOT RUN           |
-| Print stylesheet: invoice, statement, every report (letterhead, page breaks, no sidebar) | `e2e/qa/print.spec.ts`              | NOT RUN           |
+| CSV exports and totals for exercised reports/item list; XLSX workbook generator          | `e2e/qa/reports.spec.ts`, `items.spec.ts`, `packages/ui/.../export.test.ts` | BROWSER + UNIT (PARTIAL) |
+| Print stylesheet: posted voucher and report views (letterhead, page breaks, no sidebar) | `e2e/qa/reports.spec.ts`, `transactions.spec.ts` | BROWSER (PARTIAL: statements not covered) |
 | Real PDF with IRN QR + amount in words (Indian format), verified by text extractor       | `e2e/qa/pdf.spec.ts`                | NOT RUN (BUG-006) |
 | Indian digit grouping, ₹ symbol, dd/mm/yyyy everywhere                                   | crawl + `e2e/qa/formatting.spec.ts` | UNIT              |
 
