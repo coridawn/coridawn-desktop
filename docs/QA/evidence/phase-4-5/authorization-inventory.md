@@ -129,8 +129,8 @@ Handlers discovered: 126
 | `apps/app/src/app/(shell)/vouchers/flow-actions.ts:233` | server action getTimelineAction | tenant session/permission helper |
 | `apps/app/src/app/api/auth/[...all]/route.ts:3` | HTTP GET | Better Auth handler |
 | `apps/app/src/app/api/auth/[...all]/route.ts:7` | HTTP POST | Better Auth handler |
-| `apps/app/src/app/api/import/[jobId]/retry/route.ts:27` | HTTP POST | session lookup, scoped transaction helper |
-| `apps/app/src/app/api/import/[jobId]/run/route.ts:26` | HTTP POST | session lookup, scoped transaction helper |
+| `apps/app/src/app/api/import/[jobId]/retry/route.ts:27` | HTTP POST | origin check, session lookup, scoped transaction helper |
+| `apps/app/src/app/api/import/[jobId]/run/route.ts:26` | HTTP POST | origin check, session lookup, scoped transaction helper |
 | `apps/app/src/app/api/jobs/run/route.ts:11` | HTTP POST | internal credential verification, bearer credential |
 | `apps/app/src/app/api/memberships/route.ts:7` | HTTP GET | session lookup |
-| `apps/app/src/app/api/switch-company/route.ts:6` | HTTP POST | session lookup |
+| `apps/app/src/app/api/switch-company/route.ts:6` | HTTP POST | origin check, session lookup |

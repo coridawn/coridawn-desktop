@@ -41,7 +41,7 @@ function lineAt(source, index) {
 function guardMarkers(source, path) {
   const markers = [];
   if (path.includes("/api/auth/")) markers.push("Better Auth handler");
-  if (/isAllowedOrigin|assertTrustedOrigin/.test(source)) {
+  if (/isAllowedOrigin|isTrustedAppOrigin|assertTrustedOrigin/.test(source)) {
     markers.push("origin check");
   }
   if (/auth\.api\.getSession|auth\.api\.getFullUser/.test(source)) {
