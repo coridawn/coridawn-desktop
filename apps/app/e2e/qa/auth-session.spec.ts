@@ -411,7 +411,10 @@ test.describe("auth, accounts, and sessions", () => {
       });
       const foreignImportRun = await fixture.secondContext.request.post(
         `${appBaseUrl()}/api/import/${privateImportJobId}/run`,
-        { data: { idempotencyKey: "foreign-user-import-run" } },
+        {
+          headers: { origin: new URL(appBaseUrl()).origin },
+          data: { idempotencyKey: "foreign-user-import-run" },
+        },
       );
       expect(foreignImportRun.status()).toBe(404);
       expect(await foreignImportRun.text()).not.toContain("QA Private Import");

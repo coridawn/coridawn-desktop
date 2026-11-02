@@ -6,6 +6,7 @@ import { auth } from "@indisoftpro/auth";
 import { createSql, schema, withTenantTx } from "@indisoftpro/db";
 import { retryAllQuarantined, retryQuarantined } from "@indisoftpro/kernel";
 import { loadImportAccess } from "@/lib/import-access";
+import { isTrustedAppOrigin } from "@/lib/request-security";
 
 const bodySchema = z.object({
   /** Optional single staging row; omitted means "retry everything quarantined". */
@@ -26,6 +27,17 @@ interface RouteParams {
 export async function POST(req: Request, { params }: RouteParams) {
   const { jobId } = await params;
   const requestId = crypto.randomUUID();
+
+  if (!isTrustedAppOrigin(req)) {
+    return NextResponse.json(
+      {
+        error: "Invalid request origin",
+        code: "INVALID_ORIGIN",
+        requestId,
+      },
+      { status: 403 },
+    );
+  }
 
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session?.user) {

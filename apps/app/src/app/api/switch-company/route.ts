@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@indisoftpro/auth";
 import { setActiveCompany } from "@indisoftpro/auth/session";
-import { APP_URL } from "@indisoftpro/config/urls";
+import { isTrustedAppOrigin } from "@/lib/request-security";
 
 export async function POST(request: Request) {
   const session = await auth.api.getSession({
@@ -12,7 +12,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 }    );
   }
 
-  if (request.headers.get("origin") !== new URL(APP_URL).origin) {
+  if (!isTrustedAppOrigin(request)) {
     return NextResponse.json(
       { error: "Invalid request origin" },
       { status: 403 },

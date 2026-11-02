@@ -105,7 +105,10 @@ test("Tally Import Centre enforces owner access and resumes a partial import", a
     ).toBeDisabled();
     const forbiddenRun = await viewerContext.request.post(
       `${appBaseUrl()}/api/import/${viewerJob}/run`,
-      { data: { idempotencyKey: randomUUID() } },
+      {
+        headers: { origin: new URL(appBaseUrl()).origin },
+        data: { idempotencyKey: randomUUID() },
+      },
     );
     expect(forbiddenRun.status()).toBe(403);
     expect(await forbiddenRun.json()).toMatchObject({
@@ -182,6 +185,56 @@ test("Tally Import Centre enforces owner access and resumes a partial import", a
       accounts: EXPECTED.ledgers,
       vouchers: EXPECTED.committedVouchers,
     });
+
+    const csrfRun = await page.context().request.post(
+      `${appBaseUrl()}/api/import/${ownerJob}/run`,
+      {
+        headers: { origin: "https://evil.example" },
+        data: { idempotencyKey: randomUUID() },
+      },
+    );
+    expect(csrfRun.status()).toBe(403);
+    await expect(csrfRun.json()).resolves.toMatchObject({
+      code: "INVALID_ORIGIN",
+      error: "Invalid request origin",
+    });
+
+    const quarantinedBefore = await withTenantTx(
+      client,
+      company.companyId,
+      owner.userId,
+      (tx) =>
+        tx.execute<{ count: string }>(sql`
+          SELECT COUNT(*)::text AS count FROM import_staging
+          WHERE job_id = ${ownerJob}::uuid AND status = 'quarantined'
+        `),
+    );
+    expect(Number(quarantinedBefore[0]?.count)).toBeGreaterThan(0);
+
+    const csrfRetry = await page.context().request.post(
+      `${appBaseUrl()}/api/import/${ownerJob}/retry`,
+      {
+        headers: { origin: "https://evil.example" },
+        data: {},
+      },
+    );
+    expect(csrfRetry.status()).toBe(403);
+    await expect(csrfRetry.json()).resolves.toMatchObject({
+      code: "INVALID_ORIGIN",
+      error: "Invalid request origin",
+    });
+    const quarantinedAfter = await withTenantTx(
+      client,
+      company.companyId,
+      owner.userId,
+      (tx) =>
+        tx.execute<{ count: string }>(sql`
+          SELECT COUNT(*)::text AS count FROM import_staging
+          WHERE job_id = ${ownerJob}::uuid AND status = 'quarantined'
+        `),
+    );
+    expect(quarantinedAfter[0]?.count).toBe(quarantinedBefore[0]?.count);
+
     await page.screenshot({
       path: resolve(
         ensurePhaseThreeTwelveEvidenceDirectory(),
