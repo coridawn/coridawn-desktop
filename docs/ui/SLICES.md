@@ -158,10 +158,17 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 - **Goal**: Build `PillSelect` component for right-column property rows (Twin `P1`: Type, Vendor, Category, Group, Brand, Status). Shows compact capsule pill with current value and chevron; opens combobox/select popover. Empty shows muted "None".
 - **Files Modified/Created**:
   - `packages/ui/src/components/ui/pill-select.tsx`
+  - `packages/ui/src/components/patterns/index.ts`
 - **Acceptance Criteria**:
   - Compact capsule pill with value + chevron.
   - Fallback to "None" when unselected.
-  - Connects cleanly to popover menu.
+  - Connects cleanly to popover menu with search and create rows.
+- **Anti-Slop Checklist**:
+  - 1. Uses extracted Polaris/Shopify tokens exclusively? YES
+  - 2. Pill capsule shape with chevron icon? YES
+  - 3. Checkmark on right of selected option? YES
+  - 4. Muted "None" placeholder when unselected? YES
+  - 5. Typecheck and static lint pass with 0 errors? YES
 
 ---
 

@@ -18,7 +18,7 @@
 - [ ] **Phase 2: Controls** (Base UI Select, Combobox with async search & add row, Pill Select, Multi-select, pickers & inputs)
   - [x] Slice 2.1: Base UI Select (Trigger 32px, 8px radius, right checkmark, 36px options)
   - [x] Slice 2.2: Base UI Combobox (Async search, clear button, action rows `(+) Add "<typed text>"`)
-  - [ ] Slice 2.3: Pill Select (Property rows for Type, Vendor, Category)
+  - [x] Slice 2.3: Pill Select (Property rows for Type, Vendor, Category)
   - [ ] Slice 2.4: Multi-select & Tags (Removable chips, square checkboxes)
   - [ ] Slice 2.5: Rebuilt Form Controls (MoneyInput, QtyInput, DateField, PhoneInput, GstinField, Black capsule primary buttons)
 - [ ] **Phase 3: Shell and Navigation** (Dark navigation, company switcher, search pill Ctrl+K, header & docked Sidekick panel)
@@ -32,10 +32,10 @@
 ---
 
 ## Current Next Step
-Execute **Phase 2: Slice 2.3 (Pill Select for Property Rows)**:
-1. Build `PillSelect` component in `packages/ui/src/components/ui/pill-select.tsx` (Twin `P1` right column):
-   - Used for property rows like Type, Vendor, Category, Group, Brand, Status.
-   - Trigger: compact pill shape (`rounded-full`), subtle border, value text + small chevron.
-   - Shows muted "None" when empty.
-   - Opens the Combobox / Select popover.
+Execute **Phase 2: Slice 2.4 (Multi-Select & Tags Component)**:
+1. Build `MultiSelect` component in `packages/ui/src/components/ui/multi-select.tsx`:
+   - Selected values rendered as removable chips inside the field (`rounded-md bg-accent text-accent-foreground` with "x" remove button).
+   - Popover with square checkboxes for option toggling.
+   - "Select all / Clear all" actions visible only when options > 8.
+   - Filter search input at top.
 2. Export from `@indisoftpro/ui` primitives.
