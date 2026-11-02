@@ -5,6 +5,13 @@ import { formatNumber } from "@indisoftpro/i18n";
 import { Decimal } from "decimal.js";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { Input } from "@indisoftpro/ui/components/ui/input";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@indisoftpro/ui/components/ui/select";
 
 const UNIT_LABELS: Record<string, string> = {
   NOS: "Numbers (Nos)",
@@ -129,12 +136,14 @@ export function Quantity({
 export const Qty = Quantity;
 
 /**
- * Quantity input component — accepts decimal input with optional unit badge.
+ * Quantity input component — accepts decimal input with attached unit selector or badge.
  */
 export function QuantityInput({
   value,
   onChange,
   unit,
+  onUnitChange,
+  units,
   className,
   placeholder = "0",
   disabled = false,
@@ -170,13 +179,34 @@ export function QuantityInput({
           disabled={disabled}
           required={required}
           aria-invalid={error ? true : undefined}
-          className="w-24 [&_input]:text-right [&_input]:tabular-nums"
+          className="w-28 sm:h-8 h-9 [&_input]:text-right [&_input]:tabular-nums"
         />
-        {unit && (
-          <span className="rounded-[4px] bg-tint px-2 py-1 text-muted-foreground text-xs">
+        {units && units.length > 0 && onUnitChange ? (
+          <Select
+            value={unit}
+            onValueChange={(val) => {
+              if (val) onUnitChange(val);
+            }}
+            disabled={disabled}
+          >
+            <SelectTrigger className="w-28 sm:h-8 h-9 text-xs font-medium">
+              <SelectValue placeholder="Unit">
+                {unit ? formatUnitLabel(unit, false) : "Unit"}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {units.map((u) => (
+                <SelectItem key={u} value={u}>
+                  {formatUnitLabel(u, true)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : unit ? (
+          <span className="inline-flex items-center rounded-md border border-border/60 bg-surface-secondary px-2.5 py-1 text-xs font-medium text-text-secondary sm:h-8 h-9">
             {formatUnitLabel(unit, false)}
           </span>
-        )}
+        ) : null}
       </div>
       {error && (
         <p className="text-destructive text-xs" role="alert">

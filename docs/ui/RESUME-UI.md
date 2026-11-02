@@ -15,13 +15,16 @@
   - [x] Slice 1.2: Semantic Tokens in `globals.css` & Purge PostHog Tokens
   - [x] Slice 1.3: 3-Layer Visual Architecture (`LAYERS-V3.md`)
   - [x] Slice 1.4: Typography Scale & Status Chips
-- [ ] **Phase 2: Controls** (Base UI Select, Combobox with async search & add row, Pill Select, Multi-select, pickers & inputs)
+- [x] **Phase 2: Controls** (Base UI Select, Combobox with async search & add row, Pill Select, Multi-select, pickers & inputs)
   - [x] Slice 2.1: Base UI Select (Trigger 32px, 8px radius, right checkmark, 36px options)
   - [x] Slice 2.2: Base UI Combobox (Async search, clear button, action rows `(+) Add "<typed text>"`)
   - [x] Slice 2.3: Pill Select (Property rows for Type, Vendor, Category)
   - [x] Slice 2.4: Multi-select & Tags (Removable chips, square checkboxes)
-  - [ ] Slice 2.5: Rebuilt Form Controls (MoneyInput, QtyInput, DateField, PhoneInput, GstinField, Black capsule primary buttons)
+  - [x] Slice 2.5: Rebuilt Form Controls (MoneyInput, QtyInput, DateField, PhoneInput, GstinField, Black capsule primary buttons)
 - [ ] **Phase 3: Shell and Navigation** (Dark navigation, company switcher, search pill Ctrl+K, header & docked Sidekick panel)
+  - [ ] Slice 3.1: Dark Navigation (240px wide, collapsible 56px rail, company switcher, search pill Ctrl+K, remove static Starred block)
+  - [ ] Slice 3.2: Frame Header (Breadcrumbs, back navigation arrow, Sidekick avatar button, notifications, help)
+  - [ ] Slice 3.3: Docked Assistant Panel (Sidekick panel docked at right, 30% width, frame resizes)
 - [ ] **Phase 4: Onboarding and Home** (Wizard O1, setup Home H1/H2, setup cards grid, live briefing)
 - [ ] **Phase 5: Items, Add Sale and the Rest in Shopify Style** (Item chooser dialog, full item page P1, Items list, Add Sale two-column, restyle all routes)
 - [ ] **Phase 6: Assistant Engine** (Providers, privacy/masking, semantic layer, 24 tools, verification loop, SSE streaming, 120 evals) — *Held/isolated per QA rules*
@@ -32,12 +35,12 @@
 ---
 
 ## Current Next Step
-Execute **Phase 2: Slice 2.5 (Rebuilt Form Controls & Primary Button)**:
-1. Standardize form controls across `packages/ui`:
-   - `MoneyInput`: Leading ₹ rupee symbol, `font-variant-numeric: tabular-nums`, right-aligned input, decimal.js formatting.
-   - `QtyInput`: Attached unit selector pill at right.
-   - `DateField`: `dd/mm/yyyy` typed entry + calendar popover that never obscures the input.
-   - `PhoneInput`: +91 prefix and 10-digit validation.
-   - `GstinField`: 15-character uppercase with auto state detection.
-   - `Button`: Primary CTA standard `#101010` black capsule (`rounded-full`), white text (`data-primary-cta`).
-2. Verify all controls in `/dev/ui`.
+Execute **Phase 3: Slice 3.1 (Dark Navigation)**:
+1. Rebuild application navigation shell to match Shopify redesign (Twin `H1`):
+   - Dark navigation background `--nav-bg: #0d1117`, 240px width, collapsible to 56px rail (Ctrl+B).
+   - Top of nav: company switcher (avatar initials square, company name, chevron, menu with search when >5 companies, New company, settings, logout).
+   - Command search pill: "Search Ctrl K" opening command palette.
+   - Clean navigation links: Home, Sales, Purchases, Money, Customers & Suppliers, Items, Stock, Reports, Automations.
+   - Remove static Starred block (show Favourites only when user has favourites).
+   - Bottom plan block: "Trial ends in N days" with Subscribe capsule button during trial, plan name when active.
+2. Verify at desktop (1440px) and tablet/mobile (390px).

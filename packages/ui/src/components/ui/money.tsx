@@ -169,9 +169,9 @@ export function MoneyInput({
   };
 
   return (
-    <div className={cn("relative flex flex-col gap-1", className)}>
+    <div className={cn("relative flex flex-col gap-1 w-full", className)}>
       <div className="relative flex items-center">
-        <span className="pointer-events-none absolute left-2.5 z-10 text-muted-foreground text-sm">
+        <span className="pointer-events-none absolute left-3 z-10 text-muted-foreground text-sm font-medium">
           ₹
         </span>
         <Input
@@ -184,7 +184,7 @@ export function MoneyInput({
           required={required}
           placeholder={placeholder}
           aria-invalid={error ? true : undefined}
-          className="[&_input]:pl-6 [&_input]:text-right [&_input]:tabular-nums"
+          className="w-full sm:h-8 h-9 [&_input]:pl-7 [&_input]:text-right [&_input]:tabular-nums"
           onChange={(e) => {
             const raw = e.target.value;
             setText(raw);

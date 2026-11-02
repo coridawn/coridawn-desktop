@@ -149,7 +149,7 @@ export function PercentInput({
           disabled={disabled}
           required={required}
           aria-invalid={error ? true : undefined}
-          className="w-24 [&_input]:pr-7 [&_input]:text-right [&_input]:tabular-nums"
+          className="w-28 sm:h-8 h-9 [&_input]:pr-7 [&_input]:text-right [&_input]:tabular-nums"
         />
         <span className="pointer-events-none absolute right-2.5 text-muted-foreground text-xs tabular-nums">
           {displayAs === "bps" ? "bps" : "%"}

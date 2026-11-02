@@ -19,9 +19,11 @@ import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
 import { Code } from "@indisoftpro/ui/components/ui/code";
-import { Money } from "@indisoftpro/ui/components/ui/money";
-import { Qty } from "@indisoftpro/ui/components/ui/quantity";
-import { Percent } from "@indisoftpro/ui/components/ui/percent-text";
+import { Money, MoneyInput } from "@indisoftpro/ui/components/ui/money";
+import { Qty, QuantityInput } from "@indisoftpro/ui/components/ui/quantity";
+import { PillSelect } from "@indisoftpro/ui/components/ui/pill-select";
+import { MultiSelect } from "@indisoftpro/ui/components/ui/multi-select";
+import { Percent, PercentInput } from "@indisoftpro/ui/components/ui/percent-text";
 import { DateText } from "@indisoftpro/ui/components/ui/date-text";
 import {
   PageHeader,
@@ -323,6 +325,12 @@ export function Gallery() {
   const [gstinValue, setGstinValue] = useState("27AABCU9603R1ZM");
   const [phoneValue, setPhoneValue] = useState("9820012345");
   const [dateFieldValue, setDateFieldValue] = useState("2026-11-01");
+  const [moneyInputValue, setMoneyInputValue] = useState("145000.00");
+  const [qtyInputValue, setQtyInputValue] = useState("25");
+  const [qtyUnitValue, setQtyUnitValue] = useState("PCS");
+  const [percentInputValue, setPercentInputValue] = useState("18.00");
+  const [pillTypeValue, setPillTypeValue] = useState("Finished Goods");
+  const [selectedTags, setSelectedTags] = useState<string[]>(["taxable", "fast-moving"]);
   const [rightPanelOpen, setRightPanelOpen] = useState(false);
   const [rightPanelTab, setRightPanelTab] = useState<"assistant" | "activity">("assistant");
   return (
@@ -745,6 +753,67 @@ export function Gallery() {
 
                 <div className="mt-4 rounded-md border border-border bg-card p-4">
                   <div className="text-section mb-3">Attachment & invoice upload</div>
+                </div>
+
+                <div className="mt-4 rounded-md border border-border bg-card p-4 space-y-4">
+                  <div className="text-section">Shopify Polaris Controls (Phase 2)</div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-foreground">Money Input (Shorthand: 5k, 2.5L, 1cr)</label>
+                      <MoneyInput value={moneyInputValue} onChange={setMoneyInputValue} />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-foreground">Quantity with Attached Unit Selector</label>
+                      <QuantityInput
+                        value={qtyInputValue}
+                        onChange={setQtyInputValue}
+                        unit={qtyUnitValue}
+                        onUnitChange={setQtyUnitValue}
+                        units={["PCS", "BOX", "KG", "MTR", "NOS"]}
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-foreground">GST Rate %</label>
+                      <PercentInput value={percentInputValue} onChange={setPercentInputValue} />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-foreground">Property Pill Select (Right Column)</label>
+                      <PillSelect
+                        label="Type"
+                        value={pillTypeValue}
+                        onChange={setPillTypeValue}
+                        options={[
+                          { value: "Raw Materials", label: "Raw Materials" },
+                          { value: "Finished Goods", label: "Finished Goods" },
+                          { value: "Services", label: "Services" },
+                        ]}
+                      />
+                    </div>
+
+                    <div className="space-y-1 md:col-span-2">
+                      <label className="text-xs font-medium text-foreground">Multi-select Tags</label>
+                      <MultiSelect
+                        value={selectedTags}
+                        onChange={setSelectedTags}
+                        options={[
+                          { value: "taxable", label: "Taxable" },
+                          { value: "fast-moving", label: "Fast moving" },
+                          { value: "featured", label: "Featured" },
+                          { value: "discounted", label: "Discounted" },
+                          { value: "seasonal", label: "Seasonal" },
+                        ]}
+                        placeholder="Select tags..."
+                      />
+                    </div>
+
+                    <div className="space-y-1 md:col-span-2 flex items-center gap-3 pt-2">
+                      <Button primaryCta>Primary Action (Black Capsule)</Button>
+                      <Button variant="secondary">Secondary Action</Button>
+                    </div>
+                  </div>
                   <FileDrop />
                 </div>
               </Section>

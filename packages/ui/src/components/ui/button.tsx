@@ -80,6 +80,8 @@ export function Button({
   const isDisabled: boolean = Boolean(loading || disabledProp);
   const typeValue: React.ButtonHTMLAttributes<HTMLButtonElement>["type"] =
     render ? undefined : props.type || "button";
+  const effectiveVariant =
+    primaryCta && (!variant || variant === "default") ? "primary" : variant;
 
   const defaultProps = {
     children: (
@@ -93,7 +95,7 @@ export function Button({
         )}
       </>
     ),
-    className: cn(buttonVariants({ className, size, variant })),
+    className: cn(buttonVariants({ className, size, variant: effectiveVariant })),
     "aria-disabled": loading || undefined,
     "data-loading": loading ? "" : undefined,
     "data-primary-cta": primaryCta ? "" : undefined,

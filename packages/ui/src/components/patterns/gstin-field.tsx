@@ -56,8 +56,9 @@ export interface GstinFieldProps {
 }
 
 /**
- * GstinField per U15:
+ * GstinField per U15 & Shopify Admin Polaris redesign:
  * Standard 15-character uppercase GSTIN input showing auto-detected state name badge.
+ * 32px height on desktop (sm:h-8), 36px on touch (h-9).
  */
 export function GstinField({
   value = "",
@@ -93,7 +94,7 @@ export function GstinField({
           disabled={disabled}
           placeholder={placeholder}
           maxLength={15}
-          className="uppercase tracking-wider font-medium sm:h-8"
+          className="uppercase tracking-wider font-medium sm:h-8 h-9"
         />
         {gstin.length === 15 && (
           <div className="absolute right-2 flex items-center">
@@ -113,7 +114,7 @@ export function GstinField({
       {detectedState && (
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <span>State:</span>
-          <Badge variant="outline" className="px-1.5 py-0 font-medium text-foreground">
+          <Badge variant="outline" className="px-2 py-0.5 rounded-full font-medium text-foreground bg-surface-secondary border-border">
             {detectedState} ({stateCode})
           </Badge>
         </div>

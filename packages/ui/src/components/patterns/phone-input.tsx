@@ -13,8 +13,9 @@ export interface PhoneInputProps {
 }
 
 /**
- * PhoneInput per U15:
+ * PhoneInput per U15 & Shopify Admin Polaris redesign:
  * Standard 10-digit Indian mobile input with +91 country prefix.
+ * 32px height on desktop (sm:h-8), 36px on touch (h-9).
  */
 export function PhoneInput({
   value = "",
@@ -36,9 +37,13 @@ export function PhoneInput({
   return (
     <div
       data-slot="phone-input"
-      className={cn("flex items-center rounded-md border border-input bg-card shadow-xs/5 overflow-hidden", className)}
+      className={cn(
+        "flex items-center rounded-lg border border-border bg-card shadow-xs transition-colors hover:border-border-strong focus-within:border-interactive focus-within:ring-2 focus-within:ring-interactive/20 overflow-hidden sm:h-8 h-9",
+        disabled && "opacity-64 pointer-events-none",
+        className,
+      )}
     >
-      <div className="flex items-center px-2.5 text-xs font-semibold text-muted-foreground border-r border-border bg-tint select-none h-8 sm:h-8">
+      <div className="flex items-center px-2.5 text-xs font-semibold text-text-secondary border-r border-border bg-surface-secondary select-none h-full">
         +91
       </div>
       <Input
@@ -47,7 +52,7 @@ export function PhoneInput({
         disabled={disabled}
         placeholder={placeholder}
         type="tel"
-        className="border-0 shadow-none focus-visible:ring-0 rounded-none sm:h-8 tabular-nums"
+        className="border-0 shadow-none focus-visible:ring-0 rounded-none sm:h-8 h-9 tabular-nums"
       />
     </div>
   );

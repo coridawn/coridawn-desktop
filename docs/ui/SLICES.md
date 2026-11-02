@@ -193,12 +193,27 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 
 ## Slice S2.5: Rebuilt Form Controls & Primary Button
 - **Phase**: Phase 2 (Controls)
-- **Goal**: Standardize remaining form controls to Shopify Polaris design: MoneyInput (₹ prefix + tabular-nums), QtyInput with unit attachment, DateField (dd/mm/yyyy typed + calendar popover), PhoneInput, GstinField, and Black capsule primary buttons.
+- **Goal**: Standardize remaining form controls to Shopify Polaris design: MoneyInput (₹ prefix + tabular-nums + shorthand), QtyInput with attached unit selector, PhoneInput (+91 prefix without legacy tokens), GstinField (state badge + format validator), PercentInput, and Button (black capsule primary CTA).
 - **Files Modified/Created**:
-  - `packages/ui/src/components/ui/money-input.tsx`
-  - `packages/ui/src/components/ui/qty-input.tsx`
-  - `packages/ui/src/components/patterns/date-field.tsx`
+  - `packages/ui/src/components/ui/button.tsx`
+  - `packages/ui/src/components/ui/money.tsx`
+  - `packages/ui/src/components/ui/quantity.tsx`
+  - `packages/ui/src/components/ui/percent-text.tsx`
+  - `packages/ui/src/components/patterns/phone-input.tsx`
+  - `packages/ui/src/components/patterns/gstin-field.tsx`
+  - `packages/ui/src/components/patterns/index.ts`
+  - `apps/app/src/app/dev/ui/gallery.tsx`
 - **Acceptance Criteria**:
-  - All inputs use 32px desktop / 36px touch heights.
-  - MoneyInput formats with ₹ and tabular numerals.
-  - DateField strictly enforces dd/mm/yyyy.
+  - All form controls adhere to 32px desktop (`sm:h-8`) and 36px touch (`h-9`) heights.
+  - MoneyInput formats with ₹ and tabular numerals with Indian shorthand conversion.
+  - QtyInput attaches Base UI Select for unit switching or clean badge.
+  - Button with `primaryCta` defaults to black capsule (`rounded-full` #101010).
+  - All legacy tokens (`bg-tint`) purged from form controls.
+  - Visual gallery in `/dev/ui` updated with complete controls showcase.
+- **Anti-Slop Checklist**:
+  - 1. Uses extracted Polaris/Shopify tokens exclusively? YES
+  - 2. No arbitrary hex or px in components? YES
+  - 3. Primary CTA button rendered as high-contrast black capsule? YES
+  - 4. Attached unit selector supported on QtyInput? YES
+  - 5. Tabular numerals enforced on MoneyInput, QtyInput, PercentInput, and DateField? YES
+  - 6. Typecheck and static lint pass with 0 errors? YES
