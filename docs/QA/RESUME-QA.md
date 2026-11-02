@@ -20,9 +20,9 @@ list/selection reads and writes are owner-scoped; the browser selection write is
 Pair codes use Node's cryptographic random generator; rate limiting remains open. Evidence and
 gate results are recorded below.
 Continue Phase 4 without claiming it complete: authorization inventory, CSRF coverage on other
-mutating routes, rate limits, transport interruption, concurrent period-lock mutation races,
-performance, and the remaining accessibility states are open. The backup / restore drill
-remains blocked because it needs a separate scratch database;
+mutating routes, rate limits, voucher-post transport interruption, concurrent period-lock
+mutation races, performance, and the remaining accessibility states are open. The backup /
+restore drill remains blocked because it needs a separate scratch database;
 do not reset or interrupt the preserved `hisab_qa` database. Phase 5 and unresolved statutory
 inputs also remain open.
 
@@ -298,9 +298,13 @@ payment postings across three isolated companies (7/7/6) and verifies unique, ga
 per company. A second test posts 500 random cent-exact payment entries and verifies posted count,
 unique/gapless numbering, voucher totals, balanced ledger totals, and account-balance projection
 deltas. Retrying the same voucher post concurrently now returns the one posted voucher and applies
-balances once; simulated transport interruption is not covered. Period-lock races and the
-backup/restore drill remain open. Browser regressions also verify a referenced account and an
-item with stock history cannot be deleted and show the user-facing block message. See
+balances once; voucher-post transport interruption is not covered. Tally bridge upload now
+simulates a successful server write followed by a lost response; replay leaves staged rows and
+source totals unchanged. Evidence is in
+[`import-replay-idempotency.txt`](./evidence/phase-4-2/import-replay-idempotency.txt).
+Period-lock races and the backup/restore drill remain open. Browser regressions also verify a
+referenced account and an item with stock history cannot be deleted and show the user-facing block
+message. See
 [`concurrency-test.txt`](./evidence/phase-4-2/concurrency-test.txt),
 [`random-posting-invariants.txt`](./evidence/phase-4-2/random-posting-invariants.txt), and
 [`idempotent-post-test.txt`](./evidence/phase-4-2/idempotent-post-test.txt),

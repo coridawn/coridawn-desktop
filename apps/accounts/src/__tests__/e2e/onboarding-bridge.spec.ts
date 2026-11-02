@@ -12,6 +12,24 @@ import {
 
 const accounts = accountsBaseUrl();
 
+const retryableGroupXml = `<ENVELOPE>
+  <HEADER>
+    <VERSION>1</VERSION>
+    <TALLYREQUEST>Export Data</TALLYREQUEST>
+    <TYPE>Data</TYPE>
+    <ID>List of Groups</ID>
+  </HEADER>
+  <BODY>
+    <DESC><STATICVARIABLES><SVCURRENTCOMPANY>QA Bridge Retry</SVCURRENTCOMPANY></STATICVARIABLES></DESC>
+    <DATA><TALLYMESSAGE>
+      <GROUP NAME="QA Bridge Retry Group" RESERVEDNAME="">
+        <PARENT>Current Assets</PARENT>
+        <ISPRIMARY>No</ISPRIMARY>
+      </GROUP>
+    </TALLYMESSAGE></DATA>
+  </BODY>
+</ENVELOPE>`;
+
 function startLiveBridge(
   executable: string,
   code: string,
@@ -269,6 +287,64 @@ test.describe("R3 Onboarding Tally bridge E2E", () => {
         expiresIn: 3600,
       });
       jobId = claim.jobId;
+
+      const dataUrl = `${accounts}/api/onboarding/bridge/${jobId}/data?entity=List%20of%20Groups&sequence=0`;
+      let completedServerStatus: number | undefined;
+      await page.route(dataUrl, async (route) => {
+        const response = await route.fetch();
+        completedServerStatus = response.status();
+        await route.abort("failed");
+      });
+      const lostResponse = await page.evaluate(
+        async ({ url, token, xml }) => {
+          try {
+            const response = await fetch(url, {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${token}`,
+                "Content-Type": "application/xml",
+              },
+              body: xml,
+            });
+            return { networkError: false, status: response.status };
+          } catch {
+            return { networkError: true };
+          }
+        },
+        { url: dataUrl, token: claim.jobToken, xml: retryableGroupXml },
+      );
+      await page.unroute(dataUrl);
+      expect(completedServerStatus).toBe(200);
+      expect(lostResponse).toEqual({ networkError: true });
+
+      const [stagedBeforeRetry] = await db
+        .select({ total: count() })
+        .from(schema.importStaging)
+        .where(eq(schema.importStaging.jobId, jobId));
+      expect(Number(stagedBeforeRetry?.total)).toBe(1);
+
+      const replayedUpload = await page.context().request.post(dataUrl, {
+        headers: {
+          Authorization: `Bearer ${claim.jobToken}`,
+          "Content-Type": "application/xml",
+        },
+        data: retryableGroupXml,
+      });
+      expect(replayedUpload.status()).toBe(200);
+      await expect(replayedUpload.json()).resolves.toMatchObject({
+        success: true,
+        entity: "account_group",
+        received: 1,
+        staged: 0,
+        skipped: 1,
+      });
+      const [stagedAfterRetry] = await db
+        .select({ total: count() })
+        .from(schema.importStaging)
+        .where(eq(schema.importStaging.jobId, jobId));
+      expect(Number(stagedAfterRetry?.total)).toBe(
+        Number(stagedBeforeRetry?.total),
+      );
 
       const [beforeForeignSelection] = await db
         .select({ companyProfile: schema.importJob.companyProfile })
