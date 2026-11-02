@@ -205,6 +205,16 @@ category-rule results are in
 [`bank-categories-reconciliation.png`](./evidence/phase-3-11/bank-categories-reconciliation.png).
 Final rerun: [`banking-regressions-test.txt`](./evidence/phase-3-11/banking-regressions-test.txt).
 
+**PHASE 3.12 CORE BROWSER COVERAGE COMPLETE — Tally import.** The signed-in Import Centre test
+imports synthetic XML fixtures in two passes: masters first, then vouchers after the initial
+commit. It verifies a viewer receives a 403 and a disabled run action, the owner can resume,
+quarantine reasons are visible, ledger and voucher tie-outs are rendered, and a repeated run does
+not duplicate account or voucher rows. The no-voucher message is now gated until the import data
+stage is complete, avoiding a false claim while collections are still arriving. This does not
+replay or commit data from the currently open TallyPrime company. Evidence:
+[`tally-import-test.txt`](./evidence/phase-3-12/tally-import-test.txt) and
+[`tally-import-tieout-resume.png`](./evidence/phase-3-12/tally-import-tieout-resume.png).
+
 **PHASE 4.1 PARTIAL — Security hardening.** Report CSV text cells and dynamic grid captions now
 use the existing CSV formula sanitizer; exact numeric cell values bypass text sanitization to
 preserve signed financial amounts. A browser regression test verifies a formula-leading customer

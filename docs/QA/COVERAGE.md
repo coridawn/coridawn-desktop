@@ -289,9 +289,9 @@ official sources are verified.
 
 | Feature                                                                         | Browser test                  | Status                  |
 | ------------------------------------------------------------------------------- | ----------------------------- | ----------------------- |
-| Synthetic XML masters+vouchers incl. debit-negative convention                  | `e2e/qa/tally-import.spec.ts` | UNIT                    |
-| Re-run idempotent; quarantine reasons visible                                   | `e2e/qa/tally-import.spec.ts` | UNIT                    |
-| Tie-out page matches kernel balances; commit owner-only; partial-failure resume | `e2e/qa/tally-import.spec.ts` | NOT RUN                 |
+| Synthetic XML masters+vouchers incl. debit-negative convention                  | `e2e/qa/tally-import.spec.ts` | BROWSER                 |
+| Re-run idempotent; quarantine reasons visible                                   | `e2e/qa/tally-import.spec.ts` | BROWSER                 |
+| Tie-out page matches kernel balances; commit owner-only; partial-failure resume | `e2e/qa/tally-import.spec.ts` | BROWSER                 |
 | Real dump replay (`D:\tally-dump\v3`)                                           | kernel test                   | UNIT (BLK-021 resolved) |
 
 ## 3.13 Settings, team, roles

@@ -151,8 +151,11 @@ export function ImportCentreView({
     // A company that exported masters but no vouchers imports opening balances only.
     // Saying so beats a green "0/0 balanced" tie-out that looks like a complete import.
     const voucherRow = summary.progress.find((row) => row.entity === "voucher");
+    const dataComplete = stage === "review" || stage === "complete";
     const noVouchers =
-      summary.progress.length > 0 && (voucherRow?.sourceTotal ?? 0) === 0;
+      dataComplete &&
+      summary.progress.length > 0 &&
+      (voucherRow?.sourceTotal ?? 0) === 0;
     return {
       staged,
       committed,
@@ -162,7 +165,7 @@ export function ImportCentreView({
       percent,
       noVouchers,
     };
-  }, [summary]);
+  }, [stage, summary]);
 
   const run = useCallback(async () => {
     setBusy("run");
