@@ -338,7 +338,7 @@ read-only. There are no settings/team mutation surfaces for the planned browser 
 | Perf budget at 25k entries / 2k parties                                  | `docs/QA/PERF.md`                   | NOT RUN |
 | Axe route crawl; keyboard-only flows; all states; 3 viewports             | `e2e/qa/crawl-signed-in.spec.ts`    | BROWSER (PARTIAL: axe issues; no keyboard/state/768 coverage) |
 | App/accounts non-cacheable health endpoints                              | `e2e/qa/ops-health.spec.ts`         | BROWSER |
-| Structured logs, error boundary Copy details, RUNBOOK                    | Not implemented                    | NOT RUN |
+| Structured logs, error boundary Copy details, RUNBOOK                    | `docs/RUNBOOK.md`                   | PARTIAL (logging/error details and production ops unverified) |
 
 ## Phase 5 (UI)
 

@@ -288,8 +288,9 @@ BUG-018, BUG-019, BUG-020, and BUG-023 open; details are in [`BASELINE.md`](./BA
 **PHASE 4.5 PARTIAL — Operations.** Both apps now expose an unauthenticated, non-cacheable liveness
 endpoint that returns only `{ status: "ok" }`; browser coverage verifies the response shape and
 cache policy. This is not a database-readiness check. Structured logging, error-boundary copy
-details, environment validation, and the operations runbook remain open. See
-[`ops-health-test.txt`](./evidence/phase-4-1/ops-health-test.txt).
+details, and complete runtime environment validation remain open. [`RUNBOOK.md`](../RUNBOOK.md)
+records verified local/QA commands and explicitly marks production deployment and the backup/restore
+drill unverified. See [`ops-health-test.txt`](./evidence/phase-4-1/ops-health-test.txt).
 
 ### Open S0/S1
 
