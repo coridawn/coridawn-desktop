@@ -14,9 +14,10 @@ Authority for what exists: `docs/REALITY.md`. Authority for the target UI:
 `499689c` covers stock-item deletion blocked by history and `e1c7d32` covers stored XSS and
 SQL-like search through item names; `b8161eb` verifies the post-time period-lock check for a
 pre-existing draft. `6ad82c0` and `41da4e0` add exact-origin checks to company switching and
-Tally import run/retry; `d20ab2e` also protects onboarding draft mutations. Evidence and gate
-results are recorded below. Continue Phase 4 without claiming it complete: authorization
-inventory, CSRF coverage on other mutating routes, rate limits, transport interruption,
+Tally import run/retry; `d20ab2e` also protects onboarding draft mutations, and onboarding file
+uploads now reject foreign origins. Evidence and gate results are recorded below. Continue Phase
+4 without claiming it complete: authorization inventory, CSRF coverage on other mutating routes,
+rate limits, transport interruption,
 concurrent period-lock mutation races, performance, and the remaining accessibility states are
 open. The backup / restore drill remains blocked because it needs a separate scratch database;
 do not reset or interrupt the preserved `hisab_qa` database. Phase 5 and unresolved statutory
@@ -258,8 +259,9 @@ frame, content-type, referrer, permissions, and `X-Powered-By` headers on both a
 browser test passes against local builds that omit HSTS and Vercel-mode builds that include
 `Strict-Transport-Security`. The redirect matrix also confirms signed-out redirects preserve a
 local `next` path and ignore a tampered external `next=https://evil.example`. Secure-cookie and
-rate-limit checks, CSRF coverage beyond the company-switch, import run/retry, onboarding draft,
-and other routes, broader IDOR, and full authorization-inventory checks remain open. These cookie-
+rate-limit checks, CSRF coverage beyond the company-switch, import run/retry, onboarding draft
+and file upload, and other routes, broader IDOR, and full authorization-inventory checks remain
+open. These cookie-
 authenticated mutations reject missing or foreign Origins; browser tests verify same-origin
 flows and that foreign requests cannot change the active company, quarantine records, or onboarding
 drafts. See
@@ -685,7 +687,9 @@ drill unverified. See [`ops-health-test.txt`](./evidence/phase-4-1/ops-health-te
   1/1 with hostile-origin run and retry rejected; quarantine state is unchanged. App and accounts
   production builds, targeted ESLint, app typecheck, and diff check pass. Evidence is in
   `evidence/phase-4-1/switch-company-csrf-browser.txt`. Other mutating endpoints remain untested.
-- The same origin helper now protects accounts onboarding draft POST and DELETE. Foreign-origin
-  update and delete requests are denied, and existing draft data is preserved. The serial
-  onboarding suite passes 5/5. The config helper unit test passes 1/1. Company-finish and
-  additional mutating onboarding routes, secure-cookie attributes, and rate limits remain open.
+- The same origin helper now protects accounts onboarding draft POST/DELETE and file-import POST.
+  Foreign-origin draft updates and deletes are denied without changing stored draft data;
+  foreign-origin uploads are denied without creating an import job. The serial onboarding suite
+  passes 5/5, and the focused file-import CSRF browser test passes 1/1. The config helper unit
+  test passes 1/1. Company-finish and additional mutating onboarding routes, secure-cookie
+  attributes, and rate limits remain open.

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { auth } from "@indisoftpro/auth";
 import { createDb, schema } from "@indisoftpro/db";
+import { ACCOUNTS_URL, isAllowedOrigin } from "@indisoftpro/config/urls";
 import {
   findMatchingAdapter,
   isTallyDataFolder,
@@ -11,6 +12,13 @@ import {
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50 MB
 
 export async function POST(req: Request) {
+  if (!isAllowedOrigin(req.headers.get("origin"), ACCOUNTS_URL)) {
+    return NextResponse.json(
+      { error: "Invalid request origin", code: "INVALID_ORIGIN" },
+      { status: 403 },
+    );
+  }
+
   const session = await auth.api.getSession({
     headers: await headers(),
   });

@@ -13,10 +13,21 @@ The same-origin Tally import works. Hostile-origin requests to both the run and 
 
 From apps/accounts:
 node node_modules\@playwright\test\cli.js test src/__tests__/e2e/onboarding.spec.ts --workers=1
-PASS — 5 tests passed (36.3s)
+PASS — 5 tests passed (38.7s)
 An authenticated onboarding draft can be created and removed from the accounts origin. Foreign-origin update and delete attempts both receive 403, and the original draft data remains unchanged.
 
+Onboarding file-import CSRF regression:
+D:\.shim\node.exe node_modules\@playwright\test\cli.js test onboarding-files.spec.ts --grep "foreign-origin uploads" --workers=1
+PASS — 1 test passed (12.4s)
+An authenticated foreign-origin multipart upload receives 403 with INVALID_ORIGIN, and the user's import-job IDs remain unchanged.
+
+D:\.shim\node.exe node_modules\@playwright\test\cli.js test onboarding-files.spec.ts --workers=1
+PASS — 4 tests passed (14.6s)
+Existing same-origin Tally XML and CSV uploads still succeed; proprietary, ZIP, unsupported, oversized, and foreign-origin uploads remain rejected.
+
 Build and static gates:
+- Accounts production build with APP_URL=http://localhost:3300 and ACCOUNTS_URL=http://localhost:3301: PASS; TypeScript passed during build.
+- ESLint on onboarding/import/file/route.ts and onboarding-files.spec.ts: PASS.
 - App production build: PASS
 - Accounts production build with NEXT_PUBLIC_ACCOUNTS_URL=http://localhost:3301 and NEXT_PUBLIC_APP_URL=http://localhost:3300: PASS
 - ESLint on the origin helper, three guarded routes, and both affected e2e specs: PASS
