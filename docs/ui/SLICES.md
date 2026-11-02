@@ -532,5 +532,45 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
   - 6. Settings navigation tree has 36px rows and surface card styling? YES
   - 7. Typecheck and static lint pass with 0 errors? YES
 
+---
+
+## Slice S7.1: Full-Page Chat /assistant (Twin C1) & Modern Message Stream
+- **Phase**: Phase 7 (Assistant UI)
+- **Goal**: Rebuild `/assistant` and `/assistant/[chatId]` to match Shopify Sidekick full-page chat Twin `C1`:
+  1. Two-column layout:
+     - Left history rail (w-64): "New conversation" button, conversation search filter, grouped recent threads ("Today", "Last 30 days", "Older") with active indicator and hover pills.
+     - Right active chat pane:
+       - Header with active thread title, company scope pill badge, and "Saved reports" link.
+       - Scrollable message stream:
+         - User message: Right-aligned surface pill (`rounded-2xl bg-surface-subdued text-text-primary px-4 py-2.5 max-w-[80%] border border-border shadow-xs`).
+         - Assistant response: Left-aligned with 28px Sparkles avatar badge, clear typography, `rounded-xl border border-border bg-card p-5 shadow-card`, collapsible "How I found this" trace accordion, inline draft review card (Twin C1) with "Review this draft" CTA, and action icons (Copy, Helpful/Unhelpful feedback, Retry).
+       - Bottom composer:
+         - Input box in `rounded-xl border border-border bg-card p-3 shadow-popover`.
+         - Scope selector dropdown.
+         - Voice input button with Web Speech API (`webkitSpeechRecognition`, lang `en-IN`, Hinglish support).
+         - Send capsule button (`primaryCta`).
+- **Files Modified/Created**:
+  - `apps/app/src/modules/ai/assistant-screen.tsx`
+  - `apps/app/src/modules/ai/answer-card.tsx`
+  - `apps/app/src/app/(shell)/assistant/page.tsx`
+  - `apps/app/src/app/(shell)/assistant/[chatId]/page.tsx`
+  - `docs/ui/SLICES.md`
+  - `docs/ui/RESUME-UI.md`
+- **Acceptance Criteria**:
+  - Twin C1 layout with left conversation rail and right chat area.
+  - User messages in light surface-subdued bubble with hairline border.
+  - Assistant answers with avatar badge, collapsible traces, and inline draft review card.
+  - Web Speech API voice input working with speech recognition in `en-IN`.
+  - Typecheck and static UI lint pass with 0 errors.
+- **Anti-Slop Checklist**:
+  - 1. Uses extracted Polaris/Shopify tokens exclusively? YES
+  - 2. No raw button/input HTML elements (uses ui/button, Base UI)? YES
+  - 3. Twin C1 full-page layout (conversations rail left, active chat stream right)? YES
+  - 4. User message rendered as right-aligned surface-subdued pill? YES
+  - 5. Assistant response with Sparkles avatar, collapsible traces, and inline draft card? YES
+  - 6. Web Speech API voice input supported with en-IN locale? YES
+  - 7. Typecheck and static lint pass with 0 errors? YES
+  - 7. Typecheck and static lint pass with 0 errors? YES
+
 
 

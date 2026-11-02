@@ -13,6 +13,7 @@ import {
   ChevronDownIcon,
   ChevronRightIcon,
   BarChart3Icon,
+  SparklesIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
@@ -382,7 +383,18 @@ export function ReportView({
       <SceneHeader
         actions={
           <div className="print:hidden">
+          <div className="flex items-center gap-2 print:hidden">
+            <Button
+              size="sm"
+              variant="outline"
+              render={<Link href={`/assistant?q=${encodeURIComponent(`Explain the ${model.name} for ${range}`)}`} />}
+              className="gap-1.5"
+            >
+              <SparklesIcon aria-hidden="true" className="size-3.5" />
+              Ask Sidekick
+            </Button>
             <ExportMenu model={model} />
+          </div>
           </div>
         }
         description={range}

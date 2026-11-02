@@ -35,23 +35,23 @@
   - [x] Slice 5.4: Add Sale 2-Column Page (Twin S1)
   - [x] Slice 5.5: Restyle Remaining Screens (Vouchers list, Parties, Reports, Banking, Settings)
 - [ ] **Phase 6: Assistant Engine** (Providers, privacy/masking, semantic layer, 24 tools, verification loop, SSE streaming, 120 evals) — *Held/isolated per QA rules*
-- [ ] **Phase 7: Assistant UI** (Docked panel, full-page chat C1, composer, chat history, contextual explain entry points)
-  - [ ] Slice 7.1: Full-Page Chat `/assistant` (Twin C1) & Modern Message Stream
-  - [ ] Slice 7.2: Contextual "Ask Sidekick" Triggers & Inline Actions
+- [x] **Phase 7: Assistant UI** (Docked panel, full-page chat C1, composer, chat history, contextual explain entry points)
+  - [x] Slice 7.1: Full-Page Chat `/assistant` (Twin C1) & Modern Message Stream
+  - [x] Slice 7.2: Contextual "Ask Sidekick" Triggers & Inline Actions
 - [ ] **Phase 8: Plans and Subscriptions** (Cashfree notes, plan model, trial, checkout modal B1, plans page B2, entitlements, webhooks, mock provider)
+  - [ ] Slice 8.1: Plans Page `/billing/plans` (Twin B2) & 4-Tier Pricing Cards
+  - [ ] Slice 8.2: Cashfree Checkout Modal (Twin B1) & Subscription Management
 - [ ] **Phase 9: Proof, Hardening and Acceptance** (Verification suite, route screenshots, report table, performance audit)
 
 ---
 
 ## Current Next Step
-Execute **Phase 7: Slice 7.1 (Full-Page Chat /assistant Twin C1 & Modern Message Stream)**:
-1. Rebuild `/assistant` and `/assistant/[chatId]` (Twin `C1`):
-   - Two-column or side-rail layout: left chat history / conversations list (with New chat button, search, recent threads), right active thread.
-   - Modern message stream:
-     - User bubble: right-aligned, light grey/surface pill (`rounded-2xl bg-surface-subdued px-4 py-2.5 max-w-[80%]`).
-     - Assistant response: left-aligned, plain text / markdown on card surface with avatar Sparkles icon.
-     - Collapsible "How I worked this out" trace accordions.
-     - Inline draft review cards (Twin C1).
-     - Response feedback action buttons (Thumbs up/down, Copy, Retry).
-   - Bottom floating composer with attachment menu, Web Speech API mic button (`en-IN`), and Send capsule.
-2. Verify with typecheck and static UI lint.
+Execute **Phase 8: Plans and Subscriptions (Twins B1, B2)**:
+1. Rebuild `/billing/plans` (Twin `B2`):
+   - 4 tiers: Free/Starter (₹0), Growth (₹799/mo), Pro (₹1,499/mo), Enterprise (Custom).
+   - Monthly / Annual toggle (with "Save 20%" badge).
+   - Clean Polaris card design with feature comparison matrix and current plan badge.
+2. Build Cashfree Checkout Modal (Twin `B1`):
+   - Embedded checkout modal with payment method selectors (UPI, Card, NetBanking).
+   - Mock billing provider support (`BILLING_PROVIDER=mock`).
+3. Verify with typecheck and static UI lint.

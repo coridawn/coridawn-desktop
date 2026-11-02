@@ -22,7 +22,7 @@ export default async function ChatPage({
       <main className="flex flex-col gap-6 p-6">
         <SceneHeader
           description="One conversation with the assistant, kept with its sources."
-          icon={<SparklesIcon aria-hidden="true" className="size-5 text-ai" weight="fill" />}
+          icon={<SparklesIcon aria-hidden="true" className="size-5" />}
           title="Conversation"
         />
         <TenantBlocked block={resolution.block} />
@@ -42,7 +42,7 @@ export default async function ChatPage({
     <main className="flex flex-col gap-6 p-6">
       <SceneHeader
         description="One conversation with the assistant, kept with its sources."
-        icon={<SparklesIcon aria-hidden="true" className="size-5 text-ai" weight="fill" />}
+        icon={<SparklesIcon aria-hidden="true" className="size-5" />}
         title="Conversation"
       />
       <AssistantScreen
