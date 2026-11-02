@@ -1,0 +1,14 @@
+Phase 4.1 stock-item injection browser regression
+
+Command (from apps/app):
+node node_modules\@playwright\test\cli.js test e2e/qa/security-injection.spec.ts
+
+Result:
+PASS — 2 tests passed (43.9s total)
+The party regression and stock-item regression both verified that stored names render as text and SQL-like search input does not expose unrelated rows. The stock-item test also verified the injected markup did not create an image element or execute its handler.
+
+Additional gates:
+- eslint e2e/qa/security-injection.spec.ts: PASS
+- tsc --noEmit: PASS
+
+The test used the isolated QA database and cleaned up only its unique fixture company.

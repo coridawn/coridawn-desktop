@@ -323,7 +323,7 @@ read-only. There are no settings/team mutation surfaces for the planned browser 
 | ------------------------------------------------------------------------ | ----------------------------------- | ------- |
 | Authorisation guard on every server action/route (generated list)        | Not implemented                    | NOT RUN |
 | IDOR on every `[id]` app page and import-run endpoint                    | `e2e/qa/auth-session.spec.ts`, `tally-import.spec.ts` | BROWSER (PARTIAL: bridge APIs) |
-| Party-name stored XSS and SQL-like search payload                         | `e2e/qa/security-injection.spec.ts`  | BROWSER (PARTIAL: other fields/print/AI open) |
+| Party and stock-item stored XSS; SQL-like search payloads                  | `e2e/qa/security-injection.spec.ts`  | BROWSER (PARTIAL: other fields/print/AI open) |
 | Report CSV formula-injection party name is exported as text              | `e2e/qa/reports.spec.ts`            | BROWSER |
 | CSP/frame/content/referrer/permissions headers on both apps               | `e2e/qa/security-headers.spec.ts`   | BROWSER (local + Vercel) |
 | Tampered external sign-in `next` is ignored                               | `redirect-matrix.spec.ts`           | BROWSER |
