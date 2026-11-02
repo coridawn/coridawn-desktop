@@ -255,8 +255,12 @@ their own company; the previous broad `legal_name LIKE 'Test%'` cleanup is remov
 frame, content-type, referrer, permissions, and `X-Powered-By` headers on both apps. The same
 browser test passes against local builds that omit HSTS and Vercel-mode builds that include
 `Strict-Transport-Security`. The redirect matrix also confirms signed-out redirects preserve a
-local `next` path and ignore a tampered external `next=https://evil.example`. Secure-cookie,
-CSRF, rate-limit, broader IDOR, and full authorization-inventory checks remain open. A focused
+local `next` path and ignore a tampered external `next=https://evil.example`. Secure-cookie and
+rate-limit checks, CSRF coverage beyond `/api/switch-company`, broader IDOR, and full
+authorization-inventory checks remain open. The company-switch mutation now rejects a missing or
+foreign Origin and its browser test confirms a hostile origin cannot change the active company;
+same-origin switching remains functional. See
+[`switch-company-csrf-browser.txt`](./evidence/phase-4-1/switch-company-csrf-browser.txt). A focused
 injection browser test stores a synthetic HTML payload as a party name, verifies it renders as
 literal text without executing, and checks a SQL-like search string does not return unrelated
 parties. A new stock-item browser regression does the same for item names and item search;
@@ -672,3 +676,8 @@ drill unverified. See [`ops-health-test.txt`](./evidence/phase-4-1/ops-health-te
   draft. Kernel package ESLint and typecheck pass. Evidence is in
   `evidence/phase-4-2/period-lock-post-recheck.txt`; a truly concurrent lock mutation remains
   untested.
+- Phase 4.1 company-switch CSRF regression and full auth-session browser suite pass 4/4. The
+  same-origin switch works, a foreign Origin is denied without changing the active company, and
+  the test confirms sign-out deletes the stored session. App and accounts production builds,
+  targeted ESLint, app typecheck, and diff check pass. Evidence is in
+  `evidence/phase-4-1/switch-company-csrf-browser.txt`. Other mutating endpoints remain untested.

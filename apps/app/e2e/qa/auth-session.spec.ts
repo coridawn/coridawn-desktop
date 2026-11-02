@@ -136,6 +136,25 @@ test.describe("auth, accounts, and sessions", () => {
       page.getByRole("button", { name: new RegExp(second.legalName) }),
     ).toBeVisible();
 
+    const csrfResponse = await page.context().request.post(
+      `${appBaseUrl()}/api/switch-company`,
+      {
+        headers: { origin: "https://evil.example" },
+        data: { companyId: first.companyId },
+      },
+    );
+    expect(csrfResponse.status()).toBe(403);
+    await expect(csrfResponse.json()).resolves.toMatchObject({
+      error: "Invalid request origin",
+    });
+    const afterCsrfResponse = await page
+      .context()
+      .request.get(`${accountsBaseUrl()}/api/auth/get-session`);
+    const afterCsrfBody: unknown = await afterCsrfResponse.json();
+    expect(afterCsrfBody).toMatchObject({
+      session: { activeCompanyId: second.companyId },
+    });
+
     await page.screenshot({
       path: `${ensurePhaseThreeEvidenceDirectory()}/company-switch.png`,
       fullPage: true,
@@ -146,7 +165,7 @@ test.describe("auth, accounts, and sessions", () => {
     browser,
     page,
   }) => {
-    await signInAs(page.context(), { role: "owner" });
+    const signedIn = await signInAs(page.context(), { role: "owner" });
     await createCompany(page.context().request);
     await page.goto(`${appBaseUrl()}/dashboard`);
     await expect(
@@ -161,6 +180,12 @@ test.describe("auth, accounts, and sessions", () => {
       const revokingPage = await secondContext.newPage();
       await revokingPage.goto(`${accountsBaseUrl()}/logout`);
       await expect(revokingPage).toHaveURL(`${accountsBaseUrl()}/`);
+
+      const persistedSessions = await createDb()
+        .select({ id: schema.session.id })
+        .from(schema.session)
+        .where(eq(schema.session.token, signedIn.sessionToken));
+      expect(persistedSessions).toHaveLength(0);
 
       await page.goto(`${appBaseUrl()}/dashboard`);
       await expect(page).toHaveURL(
@@ -193,6 +218,7 @@ test.describe("auth, accounts, and sessions", () => {
     const response = await page
       .context()
       .request.post(`${appBaseUrl()}/api/switch-company`, {
+        headers: { origin: new URL(appBaseUrl()).origin },
         data: { companyId: company.companyId },
       });
     expect(response.status()).toBe(403);
@@ -331,7 +357,10 @@ test.describe("auth, accounts, and sessions", () => {
 
       const response = await fixture.firstContext.request.post(
         `${appBaseUrl()}/api/switch-company`,
-        { data: { companyId: fixture.secondCompany.companyId } },
+        {
+          headers: { origin: new URL(appBaseUrl()).origin },
+          data: { companyId: fixture.secondCompany.companyId },
+        },
       );
       expect(response.status()).toBe(403);
       await expect(response.json()).resolves.toMatchObject({
