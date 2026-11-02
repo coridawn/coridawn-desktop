@@ -1,0 +1,21 @@
+Bank statement import and match browser test
+
+Command (from `apps/app`; QA ports 3300/3301):
+`D:\.shim\node.exe node_modules\@playwright\test\cli.js test --config playwright.qa-validation.config.ts --grep "imports a statement preview"`
+
+Result: 1 passed (35.9s).
+
+The test created an isolated company, one posted QA-only sale, and a linked bank account. A
+synthetic semicolon-delimited CSV with common bank headings used a DMY date and separate Dr/Cr
+columns. The preview displayed a malformed date row and removed an identical duplicate row. The
+owner imported the valid row; the test verified the saved mapping and exact statement values.
+The match UI suggested the invoice by amount/date; confirming it created a balanced draft receipt,
+not a posted entry. Re-importing the same file inserted zero additional rows. The company fixture
+was deleted in `finally`; no real bank data was used.
+
+Evidence: `bank-import-match-draft.png`.
+
+Gates:
+- Isolated app production build: passed.
+- App route type generation and TypeScript check: passed.
+- ESLint on `e2e/qa/bank-import.spec.ts` and `e2e/support/qa-session.ts`: passed.

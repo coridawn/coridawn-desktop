@@ -188,6 +188,14 @@ Evidence:
 [`notices-activity-checklist-test.txt`](./evidence/phase-3-10/notices-activity-checklist-test.txt),
 [`reminder-transport-test.txt`](./evidence/phase-3-10/reminder-transport-test.txt).
 
+**PHASE 3.11 IN PROGRESS — Banking.** A synthetic semicolon-delimited statement with common bank
+column names verifies signed-in preview, a bad date row, duplicate suppression, persisted column
+mapping, and re-import idempotency. The browser then matches an imported receipt to a posted sale
+and verifies that confirmation creates a balanced draft receipt only. This does not claim
+coverage of actual HDFC/SBI/ICICI file variants. Category-rule/reconciliation UI and reversing a
+matched entry remain open. Evidence: [`bank-import-test.txt`](./evidence/phase-3-11/bank-import-test.txt)
+and [`bank-import-match-draft.png`](./evidence/phase-3-11/bank-import-match-draft.png).
+
 **PHASE 4.1 PARTIAL — Security hardening.** Report CSV text cells and dynamic grid captions now
 use the existing CSV formula sanitizer; exact numeric cell values bypass text sanitization to
 preserve signed financial amounts. A browser regression test verifies a formula-leading customer
