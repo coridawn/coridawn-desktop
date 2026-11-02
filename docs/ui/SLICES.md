@@ -119,12 +119,18 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 - **Goal**: Build Base UI Select component strictly matching Shopify Polaris redesign (Twin `P1` right column): trigger 32px (36px on touch), 8px radius, 1px border, label above, value left, chevron right, hover border-strong, focus ring 2px. Popover width equals trigger (min 220px), radius 12px, soft shadow, rows 36px with 8px inner radius, selected row has checkmark at the RIGHT.
 - **Files Modified/Created**:
   - `packages/ui/src/components/ui/select.tsx`
-  - `apps/app/src/app/dev/ui/gallery.tsx`
 - **Acceptance Criteria**:
-  - Trigger 32px desktop, 36px touch.
-  - Check icon strictly at the right of selected option row.
+  - Trigger 32px desktop (`sm:h-8`), 36px touch (`h-9`), 8px radius.
+  - Check icon strictly at the right of selected option row (`ml-auto`).
   - Esc closes, Tab selects and moves on.
   - Passes machine checks (aria-expanded, aria-selected, aria-activedescendant).
+- **Anti-Slop Checklist**:
+  - 1. Uses extracted Polaris/Shopify tokens exclusively? YES
+  - 2. No arbitrary hex or px in components? YES
+  - 3. Select trigger 32px (36px touch), 8px radius, checkmark on right? YES
+  - 4. Popover min 220px, radius 12px, option rows 36px with 8px radius? YES
+  - 5. Zero dead left margin for unselected options? YES
+  - 6. Typecheck and static lint pass with 0 errors? YES
 
 ---
 
