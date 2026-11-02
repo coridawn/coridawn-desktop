@@ -11,10 +11,7 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@indisoftpro/ui/components/ui/dialog";
-import {
-  PlusIcon,
-  XIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+import { PlusIcon, XIcon } from "@indisoftpro/ui/components/ui/icons";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Money } from "@indisoftpro/ui/components/ui/money";
 import {
@@ -42,12 +39,13 @@ export interface BillAllocationModalProps {
   onSave: (allocations: BillAllocationInput[]) => void;
 }
 
-const BILL_TYPES: { value: BillAllocationInput["billType"]; label: string }[] = [
-  { value: "new_ref", label: "New bill" },
-  { value: "against_ref", label: "Against a bill" },
-  { value: "advance", label: "Advance" },
-  { value: "on_account", label: "On account" },
-];
+const BILL_TYPES: { value: BillAllocationInput["billType"]; label: string }[] =
+  [
+    { value: "new_ref", label: "New bill" },
+    { value: "against_ref", label: "Against a bill" },
+    { value: "advance", label: "Advance" },
+    { value: "on_account", label: "On account" },
+  ];
 
 function referenceName(): string {
   const now = new Date();
@@ -135,7 +133,8 @@ function AllocationForm({
   function save(): void {
     onSave(
       rows.filter(
-        (row) => new Decimal(row.amount || 0).gt(0) && row.billName.trim() !== "",
+        (row) =>
+          new Decimal(row.amount || 0).gt(0) && row.billName.trim() !== "",
       ),
     );
     onClose();
@@ -147,14 +146,29 @@ function AllocationForm({
         <DialogTitle>Bill-wise detail for {ledgerName}</DialogTitle>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-xs text-muted-foreground">
           <span>
-            This entry is <Money className="text-foreground" value={expected.toFixed(2)} tabular />
+            This entry is{" "}
+            <Money
+              className="text-foreground"
+              value={expected.toFixed(2)}
+              tabular
+            />
           </span>
           <span>
-            Covered <Money className="text-foreground" value={allocated.toFixed(2)} tabular />
+            Covered{" "}
+            <Money
+              className="text-foreground"
+              value={allocated.toFixed(2)}
+              tabular
+            />
           </span>
           {!remaining.isZero() && (
-            <span className={remaining.isNeg() ? "text-destructive" : "text-warning"}>
-              Left over <Money value={remaining.toFixed(2)} parentheses tabular />
+            <span
+              className={
+                remaining.isNeg() ? "text-destructive" : "text-warning"
+              }
+            >
+              Left over{" "}
+              <Money value={remaining.toFixed(2)} parentheses tabular />
             </span>
           )}
         </div>
@@ -182,7 +196,8 @@ function AllocationForm({
                     }))}
                     onValueChange={(value) =>
                       update(index, {
-                        billType: (value as BillAllocationRow["billType"]) ?? "new_ref",
+                        billType:
+                          (value as BillAllocationRow["billType"]) ?? "new_ref",
                       })
                     }
                     value={row.billType}
@@ -202,7 +217,9 @@ function AllocationForm({
                 <TableCell>
                   <Input
                     aria-label="Bill name or number"
-                    onChange={(event) => update(index, { billName: event.target.value })}
+                    onChange={(event) =>
+                      update(index, { billName: event.target.value })
+                    }
                     placeholder="For example INV-2026-001"
                     value={row.billName}
                   />
@@ -228,7 +245,9 @@ function AllocationForm({
                     aria-label="Amount"
                     className="text-end"
                     inputMode="decimal"
-                    onChange={(event) => update(index, { amount: event.target.value })}
+                    onChange={(event) =>
+                      update(index, { amount: event.target.value })
+                    }
                     placeholder="0.00"
                     value={row.amount}
                   />

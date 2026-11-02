@@ -58,6 +58,7 @@ const skip = (flagValue("skip") ?? "")
   .split(",")
   .map((s) => s.trim())
   .filter(Boolean);
+const noCache = args.includes("--no-cache") || args.includes("--force");
 
 /** Stages, in the order the sprint pack specifies. `live` streams output as it runs. */
 const STAGES = [
@@ -76,13 +77,19 @@ const STAGES = [
     id: "typecheck",
     title: "turbo run typecheck",
     cmd: "pnpm",
-    args: ["exec", "turbo", "run", "typecheck"],
+    args: [
+      "exec",
+      "turbo",
+      "run",
+      "typecheck",
+      ...(noCache ? ["--force"] : []),
+    ],
   },
   {
     id: "lint",
     title: "turbo run lint",
     cmd: "pnpm",
-    args: ["exec", "turbo", "run", "lint"],
+    args: ["exec", "turbo", "run", "lint", ...(noCache ? ["--force"] : [])],
     env: { NODE_OPTIONS: "--max-old-space-size=8192" },
   },
   {
@@ -96,6 +103,7 @@ const STAGES = [
       "test",
       "--filter=!@indisoftpro/db",
       "--concurrency=1",
+      ...(noCache ? ["--force"] : []),
     ],
     countsSkipped: true,
   },
@@ -134,7 +142,7 @@ const STAGES = [
     id: "build",
     title: "next build (both apps)",
     cmd: "pnpm",
-    args: ["exec", "turbo", "run", "build"],
+    args: ["exec", "turbo", "run", "build", ...(noCache ? ["--force"] : [])],
     live: true,
     env: {
       NODE_OPTIONS: "--max-old-space-size=8192",
@@ -200,6 +208,13 @@ const FORMAT_EXCLUDE = [
  * on the order of 300 files and would bury the real diff.
  */
 async function buildFormatStage() {
+  if (noCache) {
+    return {
+      title: "prettier --check (whole repo)",
+      cmd: "pnpm",
+      args: ["exec", "prettier", "--check", "."],
+    };
+  }
   const files = new Set();
 
   for (const ref of ["main", "origin/main", "integration"]) {

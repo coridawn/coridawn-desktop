@@ -66,8 +66,7 @@ export async function writeGate(): Promise<Gate> {
 
 /** The shape every lane action returns: data, or a message the screen can show. */
 export type GateResult<T> =
-  | { ok: true; data: T }
-  | { ok: false; error: string; code: string };
+  { ok: true; data: T } | { ok: false; error: string; code: string };
 
 /** Runs one service call under a passed gate, turning throws into readable errors. */
 export async function attempt<T>(

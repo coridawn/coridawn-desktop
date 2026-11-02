@@ -102,24 +102,25 @@ fieldName: {
 ```
 
 **Type Mapping:**
-| Type | UI Component | Storage |
-|------|--------------|---------|
-| `text` | Input | varchar |
-| `textarea` | Textarea | text |
-| `number` | NumberField | numeric(18,4) |
-| `money` | NumberField (2dp) | numeric(18,2) |
-| `quantity` | NumberField (4dp) | numeric(18,4) |
-| `percent` | NumberField (2dp) | numeric(5,2) |
-| `date` | DatePicker (dd/mm/yyyy) | date |
-| `datetime` | DateTimePicker | timestamptz |
-| `boolean` | Switch | boolean |
-| `enum` | Select | varchar |
-| `reference` | Combobox (entity) | uuid (FK) |
-| `uuid` | — (hidden) | uuid |
-| `json` | — (hidden) | jsonb |
-| `tags` | TagsInput | text[] |
-| `file` | FileUpload | uuid (storage) |
-| `richtext` | RichTextEditor | text |
+
+| Type        | UI Component            | Storage        |
+| ----------- | ----------------------- | -------------- |
+| `text`      | Input                   | varchar        |
+| `textarea`  | Textarea                | text           |
+| `number`    | NumberField             | numeric(18,4)  |
+| `money`     | NumberField (2dp)       | numeric(18,2)  |
+| `quantity`  | NumberField (4dp)       | numeric(18,4)  |
+| `percent`   | NumberField (2dp)       | numeric(5,2)   |
+| `date`      | DatePicker (dd/mm/yyyy) | date           |
+| `datetime`  | DateTimePicker          | timestamptz    |
+| `boolean`   | Switch                  | boolean        |
+| `enum`      | Select                  | varchar        |
+| `reference` | Combobox (entity)       | uuid (FK)      |
+| `uuid`      | — (hidden)              | uuid           |
+| `json`      | — (hidden)              | jsonb          |
+| `tags`      | TagsInput               | text[]         |
+| `file`      | FileUpload              | uuid (storage) |
+| `richtext`  | RichTextEditor          | text           |
 
 ---
 
@@ -268,6 +269,7 @@ permissions: {
 ```
 
 Checked automatically by:
+
 - API routes (`defineRoute` guards)
 - FormKit (field-level disable)
 - DataGrid (toolbar actions)
@@ -414,6 +416,7 @@ export default function MyEntityListPage() {
 ```
 
 `EntityListPage` (to be built) renders:
+
 - DataGrid with `entity.views.list` config
 - Toolbar: search, filters, saved views, export, new
 - View switcher tabs (list/tree/board/gallery)
@@ -443,6 +446,7 @@ export default function MyEntityDocumentPage({ params }) {
 ```
 
 Renders tabs for each view in `entity.views`:
+
 - Overview (read-only form)
 - Activity (audit log)
 - Linked Documents (related entities)

@@ -40,7 +40,10 @@ export default async function PartiesPage({
     );
   }
 
-  const result = await getPartiesAction(chosen === "all" ? undefined : chosen, q);
+  const result = await getPartiesAction(
+    chosen === "all" ? undefined : chosen,
+    q,
+  );
   if (!result.ok) {
     return (
       <main className="flex flex-col gap-6 p-6">

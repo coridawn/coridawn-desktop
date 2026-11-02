@@ -56,35 +56,36 @@ export function useUndoRedo(maxHistory = 100): UndoRedoState & UndoRedoActions {
   const canUndo = past.length > 0;
   const canRedo = future.length > 0;
 
-  const recordEdit = useCallback((
-    action: Omit<EditAction, "id" | "timestamp">
-  ) => {
-    const newAction: EditAction = {
-      ...action,
-      id: `edit-${++actionIdRef.current}-${Date.now()}`,
-      timestamp: Date.now(),
-    };
+  const recordEdit = useCallback(
+    (action: Omit<EditAction, "id" | "timestamp">) => {
+      const newAction: EditAction = {
+        ...action,
+        id: `edit-${++actionIdRef.current}-${Date.now()}`,
+        timestamp: Date.now(),
+      };
 
-    setPast(prev => {
-      const newPast = [...prev, newAction];
-      // Limit history size
-      if (newPast.length > maxHistory) {
-        return newPast.slice(-maxHistory);
-      }
-      return newPast;
-    });
+      setPast((prev) => {
+        const newPast = [...prev, newAction];
+        // Limit history size
+        if (newPast.length > maxHistory) {
+          return newPast.slice(-maxHistory);
+        }
+        return newPast;
+      });
 
-    // Clear future when new action is recorded
-    setFuture([]);
-  }, [maxHistory]);
+      // Clear future when new action is recorded
+      setFuture([]);
+    },
+    [maxHistory],
+  );
 
   const undo = useCallback((): EditAction | null => {
     if (past.length === 0) return null;
 
     const lastAction = past[past.length - 1];
 
-    setPast(prev => prev.slice(0, -1));
-    setFuture(prev => [lastAction, ...prev] as EditAction[]);
+    setPast((prev) => prev.slice(0, -1));
+    setFuture((prev) => [lastAction, ...prev] as EditAction[]);
 
     return lastAction ?? null;
   }, [past]);
@@ -94,8 +95,8 @@ export function useUndoRedo(maxHistory = 100): UndoRedoState & UndoRedoActions {
 
     const nextAction = future[0];
 
-    setFuture(prev => prev.slice(1));
-    setPast(prev => [...prev, nextAction!] as EditAction[]);
+    setFuture((prev) => prev.slice(1));
+    setPast((prev) => [...prev, nextAction!] as EditAction[]);
 
     return nextAction ?? null;
   }, [future]);
@@ -105,10 +106,13 @@ export function useUndoRedo(maxHistory = 100): UndoRedoState & UndoRedoActions {
     setFuture([]);
   }, []);
 
-  const getHistory = useCallback(() => ({
-    past: [...past],
-    future: [...future],
-  }), [past, future]);
+  const getHistory = useCallback(
+    () => ({
+      past: [...past],
+      future: [...future],
+    }),
+    [past, future],
+  );
 
   return {
     past,
@@ -149,15 +153,18 @@ export function useBatchUndoRedo(maxHistory = 50) {
     currentBatchRef.current = [];
   }, []);
 
-  const addToBatch = useCallback((action: Omit<EditAction, "id" | "timestamp">) => {
-    if (!isRecordingBatchRef.current) return;
+  const addToBatch = useCallback(
+    (action: Omit<EditAction, "id" | "timestamp">) => {
+      if (!isRecordingBatchRef.current) return;
 
-    currentBatchRef.current.push({
-      ...action,
-      id: `edit-${++actionIdRef.current}-${Date.now()}`,
-      timestamp: Date.now(),
-    });
-  }, []);
+      currentBatchRef.current.push({
+        ...action,
+        id: `edit-${++actionIdRef.current}-${Date.now()}`,
+        timestamp: Date.now(),
+      });
+    },
+    [],
+  );
 
   const endBatch = useCallback(() => {
     if (!isRecordingBatchRef.current || currentBatchRef.current.length === 0) {
@@ -171,7 +178,7 @@ export function useBatchUndoRedo(maxHistory = 50) {
       timestamp: Date.now(),
     };
 
-    setPast(prev => {
+    setPast((prev) => {
       const newPast = [...prev, batch];
       if (newPast.length > maxHistory) {
         return newPast.slice(-maxHistory);
@@ -189,8 +196,8 @@ export function useBatchUndoRedo(maxHistory = 50) {
 
     const lastBatch = past[past.length - 1];
 
-    setPast(prev => prev.slice(0, -1));
-    setFuture(prev => [lastBatch, ...prev] as BatchEditAction[]);
+    setPast((prev) => prev.slice(0, -1));
+    setFuture((prev) => [lastBatch, ...prev] as BatchEditAction[]);
 
     return lastBatch ?? null;
   }, [past]);
@@ -200,8 +207,8 @@ export function useBatchUndoRedo(maxHistory = 50) {
 
     const nextBatch = future[0];
 
-    setFuture(prev => prev.slice(1));
-    setPast(prev => [...prev, nextBatch!] as BatchEditAction[]);
+    setFuture((prev) => prev.slice(1));
+    setPast((prev) => [...prev, nextBatch!] as BatchEditAction[]);
 
     return nextBatch ?? null;
   }, [future]);

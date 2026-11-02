@@ -22,7 +22,13 @@ export default async function ChatPage({
       <main className="flex flex-col gap-6 p-6">
         <SceneHeader
           description="One conversation with the assistant, kept with its sources."
-          icon={<SparklesIcon aria-hidden="true" className="size-5 text-ai" weight="fill" />}
+          icon={
+            <SparklesIcon
+              aria-hidden="true"
+              className="size-5 text-ai"
+              weight="fill"
+            />
+          }
           title="Conversation"
         />
         <TenantBlocked block={resolution.block} />
@@ -42,12 +48,22 @@ export default async function ChatPage({
     <main className="flex flex-col gap-6 p-6">
       <SceneHeader
         description="One conversation with the assistant, kept with its sources."
-        icon={<SparklesIcon aria-hidden="true" className="size-5 text-ai" weight="fill" />}
+        icon={
+          <SparklesIcon
+            aria-hidden="true"
+            className="size-5 text-ai"
+            weight="fill"
+          />
+        }
         title="Conversation"
       />
       <AssistantScreen
         canWrite={resolution.tenant.role !== "viewer"}
-        chat={{ id: chat.chat.id, title: chat.chat.title, scope: chat.chat.scope }}
+        chat={{
+          id: chat.chat.id,
+          title: chat.chat.title,
+          scope: chat.chat.scope,
+        }}
         history={history.map((item) => ({
           id: item.id,
           title: item.title,

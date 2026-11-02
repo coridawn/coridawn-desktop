@@ -35,18 +35,26 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 function monthWindow(): { from: string; to: string } {
   const today = systemClock.today();
   const from = `${today.slice(0, 7)}-01`;
-  const last = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0));
+  const last = new Date(
+    Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0),
+  );
   return { from, to: last.toISOString().slice(0, 10) };
 }
 
 function windowOf(params: { from?: string; to?: string }) {
   const fallback = monthWindow();
-  const from = params.from && DATE.test(params.from) ? params.from : fallback.from;
+  const from =
+    params.from && DATE.test(params.from) ? params.from : fallback.from;
   const to = params.to && DATE.test(params.to) ? params.to : fallback.to;
   return from <= to ? { from, to } : fallback;
 }
 
-function exportHref(kind: "csv" | "xls", section: string, from: string, to: string) {
+function exportHref(
+  kind: "csv" | "xls",
+  section: string,
+  from: string,
+  to: string,
+) {
   return `/gst/export?${new URLSearchParams({ kind, section, from, to }).toString()}`;
 }
 
@@ -115,10 +123,14 @@ function RateTable({
     <section className="rounded-lg border bg-card overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-muted/40 border-b">
         <div>
-          <h2 className="text-xs font-semibold uppercase tracking-wider">{title}</h2>
+          <h2 className="text-xs font-semibold uppercase tracking-wider">
+            {title}
+          </h2>
           <p className="text-xs text-muted-foreground mt-0.5">{description}</p>
         </div>
-        {rows.length > 0 && <DownloadButtons section={section} from={from} to={to} />}
+        {rows.length > 0 && (
+          <DownloadButtons section={section} from={from} to={to} />
+        )}
       </div>
       {rows.length === 0 ? (
         <p className="px-4 py-6 text-xs text-muted-foreground">{empty}</p>
@@ -193,13 +205,25 @@ export default async function GstPage({ searchParams }: GstPageProps) {
       title="Tax summary"
       actions={
         <div className="flex items-center gap-1">
-          <Button variant="outline" size="sm" render={<Link href="/gst/rates" />}>
+          <Button
+            variant="outline"
+            size="sm"
+            render={<Link href="/gst/rates" />}
+          >
             Rates
           </Button>
-          <Button variant="outline" size="sm" render={<Link href="/gst/e-invoices" />}>
+          <Button
+            variant="outline"
+            size="sm"
+            render={<Link href="/gst/e-invoices" />}
+          >
             E-invoices
           </Button>
-          <Button variant="ghost" size="sm" render={<Link href="/gst/settings" />}>
+          <Button
+            variant="ghost"
+            size="sm"
+            render={<Link href="/gst/settings" />}
+          >
             <SettingsIcon aria-hidden="true" className="size-3.5" />
             Settings
           </Button>
@@ -359,8 +383,12 @@ export default async function GstPage({ searchParams }: GstPageProps) {
             <TableBody>
               {summary.hsn.map((row) => (
                 <TableRow key={`${row.hsnSac}-${row.rate}`}>
-                  <TableCell className="font-mono text-xs">{row.hsnSac}</TableCell>
-                  <TableCell className="font-mono text-xs">{row.rate}%</TableCell>
+                  <TableCell className="font-mono text-xs">
+                    {row.hsnSac}
+                  </TableCell>
+                  <TableCell className="font-mono text-xs">
+                    {row.rate}%
+                  </TableCell>
                   <TableCell className="text-right font-mono text-xs">
                     {formatINR(row.taxable, { symbol: false })}
                   </TableCell>
@@ -453,8 +481,8 @@ export default async function GstPage({ searchParams }: GstPageProps) {
       )}
 
       <p className="text-xs text-muted-foreground">
-        Net payable is what you collected minus the credit you can claim, head by
-        head. Nothing here is filed with the government.
+        Net payable is what you collected minus the credit you can claim, head
+        by head. Nothing here is filed with the government.
       </p>
     </main>
   );

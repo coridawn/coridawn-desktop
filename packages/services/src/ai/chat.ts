@@ -110,8 +110,12 @@ function toSummary(row: ChatRow): AiChatSummary {
 export function createAiChatStore(): AiChatStore {
   return {
     async create(scope, input) {
-      const rows = await withTenantTx(client, scope.companyId, scope.userId, (tx) =>
-        tx.execute<{ id: string }>(sql`
+      const rows = await withTenantTx(
+        client,
+        scope.companyId,
+        scope.userId,
+        (tx) =>
+          tx.execute<{ id: string }>(sql`
           INSERT INTO ai_chat (company_id, user_id, scope, title)
           VALUES (${scope.companyId}::uuid, ${scope.userId},
                   ${input?.scope ?? "company"}, ${input?.title ?? "New conversation"})
@@ -121,8 +125,12 @@ export function createAiChatStore(): AiChatStore {
     },
 
     async list(scope) {
-      const rows = await withTenantTx(client, scope.companyId, scope.userId, (tx) =>
-        tx.execute<ChatRow>(sql`
+      const rows = await withTenantTx(
+        client,
+        scope.companyId,
+        scope.userId,
+        (tx) =>
+          tx.execute<ChatRow>(sql`
           SELECT c.id, c.title, c.scope, c.created_at::text, c.updated_at::text,
                  (SELECT COUNT(*) FROM ai_message m WHERE m.chat_id = c.id) AS message_count
           FROM ai_chat c

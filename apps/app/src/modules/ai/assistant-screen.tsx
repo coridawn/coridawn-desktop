@@ -88,7 +88,9 @@ export function AssistantScreen({
 }) {
   const router = useRouter();
   const [question, setQuestion] = useState("");
-  const [scope, setScope] = useState<"company" | "all">(chat?.scope ?? "company");
+  const [scope, setScope] = useState<"company" | "all">(
+    chat?.scope ?? "company",
+  );
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
@@ -140,7 +142,9 @@ export function AssistantScreen({
             {group.items.map((item) => (
               <Link
                 className={`truncate rounded-md px-2 py-1.5 text-sm hover:bg-muted ${
-                  item.id === chat?.id ? "bg-muted font-medium" : "text-muted-foreground"
+                  item.id === chat?.id
+                    ? "bg-muted font-medium"
+                    : "text-muted-foreground"
                 }`}
                 href={`/assistant/${item.id}`}
                 key={item.id}
@@ -155,7 +159,11 @@ export function AssistantScreen({
       <section className="flex min-w-0 flex-col gap-4">
         {!chat && (
           <div className="flex flex-col gap-2 rounded-lg border bg-card p-6">
-            <SparklesIcon aria-hidden="true" className="size-6 text-ai" weight="fill" />
+            <SparklesIcon
+              aria-hidden="true"
+              className="size-6 text-ai"
+              weight="fill"
+            />
             <h2 className="font-semibold text-lg">Ask about your books</h2>
             <p className="max-w-prose text-muted-foreground text-sm">
               Every figure comes straight from your own books. I show how I read
@@ -173,7 +181,11 @@ export function AssistantScreen({
                 {chat.scope === "all" ? "All my companies" : "This company"}
               </Badge>
             </div>
-            <Button render={<Link href="/reports/ai" />} size="xs" variant="ghost">
+            <Button
+              render={<Link href="/reports/ai" />}
+              size="xs"
+              variant="ghost"
+            >
               Saved reports
             </Button>
           </div>
@@ -274,7 +286,11 @@ export function AssistantScreen({
                   Stop
                 </Button>
               )}
-              <Button disabled={!canWrite || pending || question.trim() === ""} size="sm" type="submit">
+              <Button
+                disabled={!canWrite || pending || question.trim() === ""}
+                size="sm"
+                type="submit"
+              >
                 <ArrowRightIcon aria-hidden="true" className="size-4" />
                 Ask
               </Button>
@@ -286,7 +302,10 @@ export function AssistantScreen({
   );
 }
 
-function previousQuestion(messages: AssistantMessage[], answerId: string): string | null {
+function previousQuestion(
+  messages: AssistantMessage[],
+  answerId: string,
+): string | null {
   const index = messages.findIndex((message) => message.id === answerId);
   for (let cursor = index - 1; cursor >= 0; cursor -= 1) {
     const candidate = messages[cursor];

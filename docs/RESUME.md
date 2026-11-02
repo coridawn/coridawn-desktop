@@ -169,7 +169,9 @@ see `docs/NOTES.md`. The demo company is already seeded; `pnpm seed:demo` is ide
   The first crawl run tested the UI agent's `next dev` on :3000 — see
   `docs/incidents/2026-10-31-route-crawl-shared-port-3000.md`; Playwright now owns ports 3200/3231.
 - Open: no e2e signs in, so the new screens are covered by typecheck and smoke only.
+
 ## Phase 4 — Lane D AI (lane-d-ai)
+
 - Assistant chat/history, portfolio with overlaps, saved reports (template or question), share links,
   print-to-PDF; model never computes numbers, drafts only, all-companies reads per tenant.
 - Services: 10/10 AI tests (9 assistant + 1 batched cross-company denial over 7 ai_* tables).
@@ -180,6 +182,7 @@ see `docs/NOTES.md`. The demo company is already seeded; `pnpm seed:demo` is ide
 - Hermes: `ai_tool_call.output` holds decimal strings in JSON, never numeric columns.
 
 ## Phase 5 — Lane E (GST + e-invoice) — done 2026-10-31
+
 - TaxEngine in packages/tax; rates only from tax_rate, intra/inter, cess, inclusive/exclusive, discounts, round-off, RCM flag.
 - GST summary + /gst, /gst/rates, /gst/settings, /gst/e-invoices, CSV/Excel export from /gst/export.
 - Mock e-invoice (deterministic IRN/ack/QR, MOCK badge, cancel reason, bulk retry) and mock e-way bill.
@@ -188,6 +191,7 @@ see `docs/NOTES.md`. The demo company is already seeded; `pnpm seed:demo` is ide
 - Open: PDF IRN+QR (browser print only), NIC providers disabled/UNRESOLVED, statutory thresholds manual/UNRESOLVED, e-invoice cancel window not enforced.
 
 ## Phase 6 — Lane F (automation + bank import) — done 2026-10-31
+
 - Jobs: scheduled_job/job_run, secured POST /api/jobs/run (shared secret or verified QStash signature), local jobs-runner.mjs, idempotent per due date, dead-run retry.
 - Recurring entries via kernel (draft by default, post only by owner choice); reminder rules need one-time wording approval and every send is manual; WhatsApp returns a share link.
 - Notices centre, real Activity audit viewer with filters, setup checklist from real state (dashboard, hides when done).
@@ -198,6 +202,7 @@ see `docs/NOTES.md`. The demo company is already seeded; `pnpm seed:demo` is ide
 - Open: QStash/Resend not configured (env names only); GST due-date notices owner-entered/UNRESOLVED; no e2e sign-in, so screens covered by typecheck, crawl and smoke only.
 
 ## Phase 7 — Final check (verifier) — done 2026-10-31
+
 - `pnpm gate` on final-check: 11/11 stages green in 148.7s; build 58.2s; smoke 5/5; crawl 1/1; lint and skipped-test detector KNOWN-RED as before; format skipped (no changed files).
 - Fresh DB: docker compose postgres healthy on :54330, drizzle journal + 9 lane migrations applied, `pnpm seed:demo` balanced (1,753,812.89 Dr = Cr).
 - Hunt clean: no mock imports/sample badges, no native dialogs, no product console.log, no Hindi/Hinglish, no CA-approval claims; money stays decimal.js.

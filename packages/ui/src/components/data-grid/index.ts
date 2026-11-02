@@ -61,8 +61,14 @@ export {
 } from "./cell-types";
 
 // Hooks
-export { useVirtualization, useFixedColumnVirtualization } from "./hooks/useVirtualization";
-export { useKeyboardNavigation, rangeSelectionUtils } from "./hooks/useKeyboardNavigation";
+export {
+  useVirtualization,
+  useFixedColumnVirtualization,
+} from "./hooks/useVirtualization";
+export {
+  useKeyboardNavigation,
+  rangeSelectionUtils,
+} from "./hooks/useKeyboardNavigation";
 export { useInlineEdit, type InlineEditState } from "./hooks/useInlineEdit";
 export { useUndoRedo, type EditAction } from "./hooks/useUndoRedo";
 export { useServerSide, useInfiniteScroll } from "./hooks/useServerSide";
@@ -79,4 +85,7 @@ export {
 export { toCsv, downloadCsv, copyAsTsv, sanitizeCsvCell } from "./export";
 
 // Components
-export { KeyboardShortcutsOverlay, DEFAULT_DATAGRID_SHORTCUTS } from "./components/KeyboardShortcutsOverlay";
+export {
+  KeyboardShortcutsOverlay,
+  DEFAULT_DATAGRID_SHORTCUTS,
+} from "./components/KeyboardShortcutsOverlay";

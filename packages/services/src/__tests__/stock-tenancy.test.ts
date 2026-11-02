@@ -47,10 +47,15 @@ async function countUnder(
   query: (target: string) => ReturnType<typeof sql>,
   target: string,
 ): Promise<string> {
-  return withTenantTx(appRole, context.companyId, context.userId, async (tx) => {
-    const rows = await tx.execute<{ n: string }>(query(target));
-    return rows[0]!.n;
-  });
+  return withTenantTx(
+    appRole,
+    context.companyId,
+    context.userId,
+    async (tx) => {
+      const rows = await tx.execute<{ n: string }>(query(target));
+      return rows[0]!.n;
+    },
+  );
 }
 
 const COUNTS = {
@@ -108,9 +113,9 @@ describe("cross-company denial on the new stock tables", () => {
       const read = COUNTS[table]!;
 
       // The rows are real: their own tenant sees exactly one.
-      await expect(
-        countUnder(theirs, read, theirs.companyId),
-      ).resolves.toBe("1");
+      await expect(countUnder(theirs, read, theirs.companyId)).resolves.toBe(
+        "1",
+      );
 
       // Our tenant's context cannot see them at all.
       await expect(countUnder(mine, read, theirs.companyId)).resolves.toBe("0");

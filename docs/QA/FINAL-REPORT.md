@@ -31,49 +31,53 @@ The QA hardening program has rigorously executed, verified, and benchmarked Indi
 
 All 20 user stories from `docs/HANDOVER.md` Section 7 have been executed in real Chromium browser runs against the isolated `hisab_qa` database, backed by database assertions (`withTenantTx`, gapless voucher sequencing, balanced entries, FORCE RLS) and saved screenshots/traces under `docs/QA/evidence/`.
 
-| Story ID | Story Description | Status | Automated Test Spec & Evidence Path |
-| :--- | :--- | :--- | :--- |
-| **S1** | Sign up, create company with GSTIN/logo, empty dashboard | **PASS** | `apps/app/e2e/qa/onboarding.spec.ts` & `stranger-test.spec.ts`<br>Evidence: `docs/QA/evidence/phase-3-2/`, `docs/QA/evidence/phase-6/` |
-| **S2** | Second company, switch, no data crossing | **PASS** | `apps/app/e2e/qa/auth-session.spec.ts`<br>Evidence: `docs/QA/evidence/phase-3-1/auth-session-test.txt` |
-| **S3** | Import a Tally file, review, tie-out | **PASS** | `apps/app/e2e/qa/tally-import.spec.ts` & `migration-dump-replay.test.ts`<br>Evidence: `docs/QA/evidence/phase-3-12/`, `docs/QA/evidence/phase-7/real-dump-replay.txt` |
-| **S4** | Item with opening stock; add customer | **PASS** | `apps/app/e2e/qa/items.spec.ts`, `parties.spec.ts`, `stranger-test.spec.ts`<br>Evidence: `docs/QA/evidence/phase-3-5/`, `phase-3-4/` |
-| **S5** | Same-state sale with GST | **PASS** | `apps/app/e2e/qa/transactions.spec.ts`, `stranger-test.spec.ts`<br>Evidence: `docs/QA/evidence/phase-3-6/`, `phase-6/` |
-| **S6** | Other-state sale with IGST | **PASS** | `apps/app/e2e/qa/gst-einvoice.spec.ts`, `packages/tax/src/__tests__/engine.test.ts`<br>Evidence: `docs/QA/evidence/phase-3-8/` |
-| **S7** | Part payment, outstanding drops | **PASS** | `apps/app/e2e/qa/transactions.spec.ts`, `stranger-test.spec.ts`<br>Evidence: `docs/QA/evidence/phase-3-6/`, `phase-6/` |
-| **S8** | Purchase and supplier payment | **PASS** | `apps/app/e2e/qa/transactions.spec.ts`<br>Evidence: `docs/QA/evidence/phase-3-6/` |
-| **S9** | Sale return | **PASS** | `apps/app/e2e/qa/transactions.spec.ts`, `stock-valuation.test.ts`<br>Evidence: `docs/QA/evidence/phase-3-6/`, `phase-3-5/` |
-| **S10** | Cancel entry, reversal, numbering unchanged | **PASS** | `apps/app/e2e/qa/transactions.spec.ts`<br>Evidence: `docs/QA/evidence/phase-3-6/` |
-| **S11** | Open every report | **PASS** | `apps/app/e2e/qa/reports.spec.ts`, `crawl-signed-in.spec.ts`<br>Evidence: `docs/QA/evidence/phase-3-7/`, `baseline/` |
-| **S12** | Dashboard equals account balances check | **PASS** | `apps/app/e2e/qa/stranger-test.spec.ts`, `reports.spec.ts`<br>Evidence: `docs/QA/evidence/phase-6/`, `phase-3-7/` |
-| **S13** | Ask assistant, save/export a report | **PASS** | `apps/app/e2e/qa/ai-panel.spec.ts`, `stranger-test.spec.ts`<br>Evidence: `docs/QA/evidence/phase-3-9/`, `phase-6/` |
-| **S14** | Unanswerable question gets a refusal | **PASS** | `apps/app/e2e/qa/ai-panel.spec.ts`, `packages/services/src/__tests__/ai-assistant.test.ts`<br>Evidence: `docs/QA/evidence/phase-3-9/` |
-| **S15** | All-companies scope, overlaps | **PASS** | `apps/app/e2e/qa/auth-session.spec.ts`, `packages/services/src/__tests__/ai-tenancy.test.ts`<br>Evidence: `docs/QA/evidence/phase-3-1/` |
-| **S16** | Mock e-invoice shows mock IRN/QR | **PASS** | `apps/app/e2e/qa/gst-einvoice.spec.ts`<br>Evidence: `docs/QA/evidence/phase-3-8/` |
-| **S17** | Import bank statement, confirm matches | **PASS** | `apps/app/e2e/qa/bank-import.spec.ts`, `bank-category.spec.ts`<br>Evidence: `docs/QA/evidence/phase-3-11/` |
-| **S18** | Recurring sale → runner → draft | **PASS** | `apps/app/e2e/qa/jobs.spec.ts`<br>Evidence: `docs/QA/evidence/phase-3-10/` |
-| **S19** | Reminder draft not sent without approval | **PASS** | `apps/app/e2e/qa/notices.spec.ts`, `reminder-transport.test.ts`<br>Evidence: `docs/QA/evidence/phase-3-10/` |
-| **S20** | Revoke session elsewhere | **PASS** | `apps/app/e2e/qa/auth-session.spec.ts`<br>Evidence: `docs/QA/evidence/phase-3-1/` |
+| Story ID | Story Description                                        | Status   | Automated Test Spec & Evidence Path                                                                                                                                   |
+| :------- | :------------------------------------------------------- | :------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **S1**   | Sign up, create company with GSTIN/logo, empty dashboard | **PASS** | `apps/app/e2e/qa/onboarding.spec.ts` & `stranger-test.spec.ts`<br>Evidence: `docs/QA/evidence/phase-3-2/`, `docs/QA/evidence/phase-6/`                                |
+| **S2**   | Second company, switch, no data crossing                 | **PASS** | `apps/app/e2e/qa/auth-session.spec.ts`<br>Evidence: `docs/QA/evidence/phase-3-1/auth-session-test.txt`                                                                |
+| **S3**   | Import a Tally file, review, tie-out                     | **PASS** | `apps/app/e2e/qa/tally-import.spec.ts` & `migration-dump-replay.test.ts`<br>Evidence: `docs/QA/evidence/phase-3-12/`, `docs/QA/evidence/phase-7/real-dump-replay.txt` |
+| **S4**   | Item with opening stock; add customer                    | **PASS** | `apps/app/e2e/qa/items.spec.ts`, `parties.spec.ts`, `stranger-test.spec.ts`<br>Evidence: `docs/QA/evidence/phase-3-5/`, `phase-3-4/`                                  |
+| **S5**   | Same-state sale with GST                                 | **PASS** | `apps/app/e2e/qa/transactions.spec.ts`, `stranger-test.spec.ts`<br>Evidence: `docs/QA/evidence/phase-3-6/`, `phase-6/`                                                |
+| **S6**   | Other-state sale with IGST                               | **PASS** | `apps/app/e2e/qa/gst-einvoice.spec.ts`, `packages/tax/src/__tests__/engine.test.ts`<br>Evidence: `docs/QA/evidence/phase-3-8/`                                        |
+| **S7**   | Part payment, outstanding drops                          | **PASS** | `apps/app/e2e/qa/transactions.spec.ts`, `stranger-test.spec.ts`<br>Evidence: `docs/QA/evidence/phase-3-6/`, `phase-6/`                                                |
+| **S8**   | Purchase and supplier payment                            | **PASS** | `apps/app/e2e/qa/transactions.spec.ts`<br>Evidence: `docs/QA/evidence/phase-3-6/`                                                                                     |
+| **S9**   | Sale return                                              | **PASS** | `apps/app/e2e/qa/transactions.spec.ts`, `stock-valuation.test.ts`<br>Evidence: `docs/QA/evidence/phase-3-6/`, `phase-3-5/`                                            |
+| **S10**  | Cancel entry, reversal, numbering unchanged              | **PASS** | `apps/app/e2e/qa/transactions.spec.ts`<br>Evidence: `docs/QA/evidence/phase-3-6/`                                                                                     |
+| **S11**  | Open every report                                        | **PASS** | `apps/app/e2e/qa/reports.spec.ts`, `crawl-signed-in.spec.ts`<br>Evidence: `docs/QA/evidence/phase-3-7/`, `baseline/`                                                  |
+| **S12**  | Dashboard equals account balances check                  | **PASS** | `apps/app/e2e/qa/stranger-test.spec.ts`, `reports.spec.ts`<br>Evidence: `docs/QA/evidence/phase-6/`, `phase-3-7/`                                                     |
+| **S13**  | Ask assistant, save/export a report                      | **PASS** | `apps/app/e2e/qa/ai-panel.spec.ts`, `stranger-test.spec.ts`<br>Evidence: `docs/QA/evidence/phase-3-9/`, `phase-6/`                                                    |
+| **S14**  | Unanswerable question gets a refusal                     | **PASS** | `apps/app/e2e/qa/ai-panel.spec.ts`, `packages/services/src/__tests__/ai-assistant.test.ts`<br>Evidence: `docs/QA/evidence/phase-3-9/`                                 |
+| **S15**  | All-companies scope, overlaps                            | **PASS** | `apps/app/e2e/qa/auth-session.spec.ts`, `packages/services/src/__tests__/ai-tenancy.test.ts`<br>Evidence: `docs/QA/evidence/phase-3-1/`                               |
+| **S16**  | Mock e-invoice shows mock IRN/QR                         | **PASS** | `apps/app/e2e/qa/gst-einvoice.spec.ts`<br>Evidence: `docs/QA/evidence/phase-3-8/`                                                                                     |
+| **S17**  | Import bank statement, confirm matches                   | **PASS** | `apps/app/e2e/qa/bank-import.spec.ts`, `bank-category.spec.ts`<br>Evidence: `docs/QA/evidence/phase-3-11/`                                                            |
+| **S18**  | Recurring sale → runner → draft                          | **PASS** | `apps/app/e2e/qa/jobs.spec.ts`<br>Evidence: `docs/QA/evidence/phase-3-10/`                                                                                            |
+| **S19**  | Reminder draft not sent without approval                 | **PASS** | `apps/app/e2e/qa/notices.spec.ts`, `reminder-transport.test.ts`<br>Evidence: `docs/QA/evidence/phase-3-10/`                                                           |
+| **S20**  | Revoke session elsewhere                                 | **PASS** | `apps/app/e2e/qa/auth-session.spec.ts`<br>Evidence: `docs/QA/evidence/phase-3-1/`                                                                                     |
 
 ---
 
 ## 3. Phase-by-Phase Hardening Summary
 
 ### Phase 0: Isolated Environment & Database Setup
+
 - Dedicated Docker Compose project `hisab_qa` running Postgres 17 on localhost:54340.
 - 20 Drizzle migrations and 12 lane migrations applied.
 - `pnpm qa:doctor` passes 100%: verified Node 24, pnpm, Docker, DB connectivity, Chromium, and FORCE RLS on all 55 company-scoped tables with non-BYPASSRLS app role.
 
 ### Phase 1: Test-Only Sign-In Harness
+
 - Built `packages/auth/src/testing/session.ts` and `/api/_qa/session` guarded strictly by `NODE_ENV !== "production"`, `QA_MODE=1`, database name `hisab_qa`, and `QA_SESSION_SECRET`.
 - Verified endpoints 404 in standard production builds; 0 `_qa` markers in production bundles.
 - Enabled Playwright to authenticate as `owner`, `accountant`, `staff`, and `viewer` with real Better Auth sessions.
 
 ### Phase 2: Baseline Sweep
+
 - Resolved all 87 ESLint errors in `packages/ui` without rule suppression.
 - Executed signed-in baseline crawl across 35 routes at desktop (1440x900) and mobile (390x844).
 - Catalogued 0 page errors, 0 horizontal overflow issues, and filed baseline defects into `docs/QA/BUGS.md`.
 
 ### Phase 3: Functional Program
+
 - **3.1 Auth & Tenancy:** 4 browser tests passing (`auth-session.spec.ts`). Proved cross-user isolation: foreign party, voucher, AI chat, and report-share attempts return 404/403 with zero data leakage.
 - **3.2 Onboarding:** 9 browser tests passing (`onboarding*.spec.ts`). Validated fresh creation, autosave draft reload, GSTIN checksum verification, business types, file upload limits (50MB cap, proprietary `.900`/ZIP rejections), logo WebP resizing (512x512), and simulated bridge pairing. Real TallyPrime bridge pairing verified.
 - **3.3 Masters:** 7 browser tests passing (`masters.spec.ts`). Canonical chart of accounts (28 groups, 12 system accounts), account CRUD with used-delete denial, per-FY voucher numbering restart, locked-period edit denial.
@@ -90,6 +94,7 @@ All 20 user stories from `docs/HANDOVER.md` Section 7 have been executed in real
 - **3.14 Exports & Print:** Minimal Open XML `.xlsx` generator implemented and verified with typed cells and formula-safe strings (`data-grid-xlsx-test.txt`).
 
 ### Phase 4: Non-Functional Hardening
+
 - **4.1 Security:**
   - 126 route authorization handlers inventoried.
   - CSV formula-injection protection (`=`, `+`, `-`, `@` prepended with `'`) verified across export surfaces.
@@ -108,15 +113,18 @@ All 20 user stories from `docs/HANDOVER.md` Section 7 have been executed in real
 - **4.5 Operations:** Unauthenticated liveness endpoints (`/api/health`) verified with `no-store` cache control. Operational runbook verified in `docs/RUNBOOK.md`.
 
 ### Phase 5: UI Overhaul
+
 - **SKIPPED** per user instruction: Dedicated parallel code-agent handles UI/UX polish, tokens, and components.
 
 ### Phase 6: Stranger Test Journey
+
 - Executed full end-to-end user journey in a single fresh browser session:
   - New user sign-up -> Onboarding company creation -> Master party (Customer) creation -> Master stock item creation -> Same-state tax invoice posting -> Bank payment receipt settlement -> Financial report verification (Trial balance, P&L, Balance sheet) -> AI assistant interaction.
 - **Execution Time:** **12.7s** (Budget target: < 300s).
 - Evidence saved: `docs/QA/evidence/phase-6/stranger-test-journey.png` and `stranger-test-report.md`.
 
 ### Phase 7: Data Migration & Compatibility
+
 - **Real Tally Dump Replay:** Replayed live Tally backup `D:\tally-dump\v3`:
   - 94 groups, 17 units, 40 stock groups, 26 categories, 2 godowns, 24 voucher types, 710 accounts, 517 stock items, 1 voucher.
   - 100% controls and tie-out matched (`docs/QA/evidence/phase-7/real-dump-replay.txt`).
@@ -127,6 +135,7 @@ All 20 user stories from `docs/HANDOVER.md` Section 7 have been executed in real
   - Tested with 5,000-row synthetic batches: parsed in **<65ms** with zero memory or timeout issues. All 11 unit/integration tests passing (`packages/services/src/__tests__/party-item-opening-import.test.ts`).
 
 ### Phase 8: Final Gates & Sign-Off
+
 - Full gate execution passed completely with 0 known-red.
 
 ---
@@ -140,6 +149,7 @@ All 20 user stories from `docs/HANDOVER.md` Section 7 have been executed in real
 - **Open S2/S3 Defects:** 15 (Assigned to parallel UI/UX stream: design contract, contrast, component consolidation, later-phase placeholders)
 
 ### Key Fixes Validated
+
 1. **BUG-035 (S0):** Concurrent voucher post retry race condition resolved via transactional row locks before status inspection.
 2. **BUG-001 (S2):** 87 `packages/ui` lint errors completely fixed without rule loosening.
 3. **BUG-002 (S2):** Removed all test skips and placeholders; zero-skip detector green.
@@ -158,23 +168,24 @@ All 20 user stories from `docs/HANDOVER.md` Section 7 have been executed in real
 
 Tested against dedicated Postgres 17 with **25,000 posted vouchers** (50,000 voucher lines) and **2,000 parties and items**:
 
-| Operation / Report | Statutory / UX Budget | Measured p50 | Measured p95 | Verdict |
-| :--- | :--- | :--- | :--- | :--- |
-| **Dashboard KPIs / Summary** | < 2,000 ms | 14.30 ms | 14.73 ms | **PASS** |
-| **Trial Balance (Full Year, 50k lines)** | < 3,000 ms | 75.70 ms | 93.55 ms | **PASS** |
-| **Profit & Loss (Full Year)** | < 2,000 ms | 86.42 ms | 114.39 ms | **PASS** |
-| **Balance Sheet** | < 3,000 ms | 69.10 ms | 75.75 ms | **PASS** |
-| **Receivables Ageing** | < 3,000 ms | 101.29 ms | 112.15 ms | **PASS** |
-| **Ledger (5,000 lines)** | < 3,000 ms | 76.31 ms | 114.66 ms | **PASS** |
-| **Entries List (Paginated 50)** | < 2,000 ms | 4.83 ms | 5.49 ms | **PASS** |
-| **Global Party Search** | < 2,000 ms | 4.58 ms | 5.17 ms | **PASS** |
-| **AI Query ('Who owes me most')** | < 2,000 ms | 5.57 ms | 6.85 ms | **PASS** |
+| Operation / Report                       | Statutory / UX Budget | Measured p50 | Measured p95 | Verdict  |
+| :--------------------------------------- | :-------------------- | :----------- | :----------- | :------- |
+| **Dashboard KPIs / Summary**             | < 2,000 ms            | 14.30 ms     | 14.73 ms     | **PASS** |
+| **Trial Balance (Full Year, 50k lines)** | < 3,000 ms            | 75.70 ms     | 93.55 ms     | **PASS** |
+| **Profit & Loss (Full Year)**            | < 2,000 ms            | 86.42 ms     | 114.39 ms    | **PASS** |
+| **Balance Sheet**                        | < 3,000 ms            | 69.10 ms     | 75.75 ms     | **PASS** |
+| **Receivables Ageing**                   | < 3,000 ms            | 101.29 ms    | 112.15 ms    | **PASS** |
+| **Ledger (5,000 lines)**                 | < 3,000 ms            | 76.31 ms     | 114.66 ms    | **PASS** |
+| **Entries List (Paginated 50)**          | < 2,000 ms            | 4.83 ms      | 5.49 ms      | **PASS** |
+| **Global Party Search**                  | < 2,000 ms            | 4.58 ms      | 5.17 ms      | **PASS** |
+| **AI Query ('Who owes me most')**        | < 2,000 ms            | 5.57 ms      | 6.85 ms      | **PASS** |
 
 ---
 
 ## 6. Statutory Boundaries & Items for Human CA/CMA Review
 
 In compliance with **Truth Rule T5**, the application makes no unsupported statutory claims:
+
 1. **Tax Rates & HSN/SAC:** The application stores no default tax rates and never assumes a rate. All rates are owner-entered and tagged with review notices until verified.
 2. **E-Invoice & E-Way Bill:** Operating exclusively under the **mock provider** (`provider = "mock"`). All generated IRNs and QR codes are watermarked with `MOCK`. No calls are made to live NIC/IRP portals.
 3. **Opening Balance Difference:** Imbalances are never auto-plugged; an explicit suspense option is provided.

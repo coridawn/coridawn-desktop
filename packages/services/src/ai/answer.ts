@@ -60,7 +60,10 @@ async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
     return await Promise.race([
       promise,
       new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error("The books took too long to answer.")), ms);
+        timer = setTimeout(
+          () => reject(new Error("The books took too long to answer.")),
+          ms,
+        );
       }),
     ]);
   } finally {
@@ -78,13 +81,18 @@ function mergeFacts(results: AiToolResult[]): Fact[] {
         continue;
       }
       if (entry.kind === "money" || entry.kind === "count") {
-        const total = new Decimal(existing.value || 0).plus(entry.value || 0).toFixed(2);
+        const total = new Decimal(existing.value || 0)
+          .plus(entry.value || 0)
+          .toFixed(2);
         merged.set(entry.key, {
           ...existing,
           value: entry.kind === "count" ? String(Number(total)) : total,
         });
       } else if (!existing.value.split(", ").includes(entry.value)) {
-        merged.set(entry.key, { ...existing, value: `${existing.value}, ${entry.value}` });
+        merged.set(entry.key, {
+          ...existing,
+          value: `${existing.value}, ${entry.value}`,
+        });
       }
     }
   }
@@ -115,7 +123,10 @@ async function runAcrossCompanies(
   }
   const companies = await listUserCompanies(userId);
   if (companies.length === 0) {
-    return { result: emptyResult("You are not a member of any company yet."), companies };
+    return {
+      result: emptyResult("You are not a member of any company yet."),
+      companies,
+    };
   }
   const results: AiToolResult[] = [];
   const perCompany: Array<{ name: string; facts: Fact[] }> = [];
@@ -140,7 +151,9 @@ async function runAcrossCompanies(
   }
   if (results.length === 0) {
     return {
-      result: emptyResult("None of your companies could answer that from its books."),
+      result: emptyResult(
+        "None of your companies could answer that from its books.",
+      ),
       companies,
     };
   }
@@ -152,16 +165,32 @@ async function runAcrossCompanies(
           "Company by company",
           ["Company", ...headings.map((entry) => entry.label)],
           perCompany.map((company) => [
-            { key: "company", label: "Company", value: company.name, kind: "text" as const },
+            {
+              key: "company",
+              label: "Company",
+              value: company.name,
+              kind: "text" as const,
+            },
             ...headings.map((heading) => {
-              const found = company.facts.find((entry) => entry.key === heading.key);
-              return found ?? { key: heading.key, label: heading.label, value: "—", kind: "text" as const };
+              const found = company.facts.find(
+                (entry) => entry.key === heading.key,
+              );
+              return (
+                found ?? {
+                  key: heading.key,
+                  label: heading.label,
+                  value: "—",
+                  kind: "text" as const,
+                }
+              );
             }),
           ]),
         ),
       ]
     : [];
-  const sources = dedupeSources(results.flatMap((result) => result.sources)).map((source) => ({
+  const sources = dedupeSources(
+    results.flatMap((result) => result.sources),
+  ).map((source) => ({
     ...source,
     companyIds: companies.map((company) => company.companyId),
   }));
@@ -219,14 +248,22 @@ export async function ask(input: AskInput): Promise<AskResult> {
   let outcome: AnswerEnvelope["outcome"] = "exact";
   try {
     plans = await withTimeout(
-      provider.plan({ question: input.question, context: { today }, scope: scopeMode }),
+      provider.plan({
+        question: input.question,
+        context: { today },
+        scope: scopeMode,
+      }),
       timeoutMs,
     );
   } catch {
     plans = null;
   }
   if (!plans) {
-    const fallback = matchQuestion(input.question, { today }, { scope: scopeMode });
+    const fallback = matchQuestion(
+      input.question,
+      { today },
+      { scope: scopeMode },
+    );
     plans = fallback?.plans ?? null;
     if (provider.id !== "rule") outcome = "template";
   }
@@ -254,7 +291,10 @@ export async function ask(input: AskInput): Promise<AskResult> {
         scopeMode === "all"
           ? await runAcrossCompanies(input.userId, input.scope, plan, timeoutMs)
           : {
-              result: await withTimeout(executor.run(input.scope, plan), timeoutMs),
+              result: await withTimeout(
+                executor.run(input.scope, plan),
+                timeoutMs,
+              ),
               companies: undefined,
             };
       if (run.companies && run.companies.length > 0) companies = run.companies;
@@ -275,7 +315,11 @@ export async function ask(input: AskInput): Promise<AskResult> {
         tool: plan.tool,
         input: plan.input,
         status: "ok",
-        output: { facts: result.facts, blocks: result.blocks, sources: result.sources },
+        output: {
+          facts: result.facts,
+          blocks: result.blocks,
+          sources: result.sources,
+        },
         error: null,
       });
       if (result.draft) draft = result.draft;
@@ -331,6 +375,7 @@ export async function ask(input: AskInput): Promise<AskResult> {
 export function envelopeOf(stored: unknown): AnswerEnvelope | null {
   if (!stored || typeof stored !== "object") return null;
   const candidate = stored as AnswerEnvelope;
-  if (!Array.isArray(candidate.facts) || !Array.isArray(candidate.blocks)) return null;
+  if (!Array.isArray(candidate.facts) || !Array.isArray(candidate.blocks))
+    return null;
   return candidate;
 }

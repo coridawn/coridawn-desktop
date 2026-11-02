@@ -104,7 +104,13 @@ function Block({ block }: { block: SavedReportBlock }) {
             <Insight block={insight} key={`${block.id}-${index}`} />
           ))}
           {output.blocks.length === 0 && output.facts.length > 0 && (
-            <Insight block={{ kind: "figures", caption: block.tool ?? "Figures", facts: output.facts }} />
+            <Insight
+              block={{
+                kind: "figures",
+                caption: block.tool ?? "Figures",
+                facts: output.facts,
+              }}
+            />
           )}
         </div>
       );
@@ -122,7 +128,10 @@ export function ReportDocument({ report }: { report: SavedReport }) {
   const sources = new Map<string, string>();
   for (const block of report.blocks) {
     for (const source of block.output?.sources ?? []) {
-      sources.set(`${source.report}|${source.from}|${source.to}`, source.report);
+      sources.set(
+        `${source.report}|${source.from}|${source.to}`,
+        source.report,
+      );
     }
   }
 

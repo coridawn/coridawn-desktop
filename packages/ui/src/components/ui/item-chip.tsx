@@ -2,7 +2,12 @@
 
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
-import { BoxesIcon, PackageIcon, ScaleIcon, MoreHorizontalIcon } from "@indisoftpro/ui/components/ui/icons";
+import {
+  BoxesIcon,
+  PackageIcon,
+  ScaleIcon,
+  MoreHorizontalIcon,
+} from "@indisoftpro/ui/components/ui/icons";
 
 export interface ItemChipProps {
   /** Item name */
@@ -54,10 +59,22 @@ export function ItemChip({
 }: ItemChipProps) {
   const typeConfig = {
     goods: { label: "Goods", variant: "default" as const, icon: BoxesIcon },
-    service: { label: "Service", variant: "secondary" as const, icon: ScaleIcon },
+    service: {
+      label: "Service",
+      variant: "secondary" as const,
+      icon: ScaleIcon,
+    },
     combo: { label: "Combo", variant: "outline" as const, icon: PackageIcon },
-    raw: { label: "Raw Material", variant: "warning" as const, icon: BoxesIcon },
-    finished: { label: "Finished Goods", variant: "success" as const, icon: PackageIcon },
+    raw: {
+      label: "Raw Material",
+      variant: "warning" as const,
+      icon: BoxesIcon,
+    },
+    finished: {
+      label: "Finished Goods",
+      variant: "success" as const,
+      icon: PackageIcon,
+    },
     trading: { label: "Trading", variant: "info" as const, icon: BoxesIcon },
   };
 
@@ -76,17 +93,31 @@ export function ItemChip({
         "transition-colors",
         onClick && "cursor-pointer hover:bg-accent",
         sizeClasses[size],
-        className
+        className,
       )}
       onClick={onClick}
     >
-      <config.icon className={cn("flex-shrink-0", size === "sm" && "w-3 h-3", "w-4 h-4", "text-muted-foreground")} />
+      <config.icon
+        className={cn(
+          "flex-shrink-0",
+          size === "sm" && "w-3 h-3",
+          "w-4 h-4",
+          "text-muted-foreground",
+        )}
+      />
       <div className="flex flex-col min-w-0">
-        <span className={cn("font-medium truncate", truncate && "max-w-[180px]")}>
+        <span
+          className={cn("font-medium truncate", truncate && "max-w-[180px]")}
+        >
           {name}
         </span>
         {code && (
-          <span className={cn("font-mono text-xs text-muted-foreground", truncate && "max-w-[180px]")}>
+          <span
+            className={cn(
+              "font-mono text-xs text-muted-foreground",
+              truncate && "max-w-[180px]",
+            )}
+          >
             {code}
           </span>
         )}
@@ -97,7 +128,13 @@ export function ItemChip({
         </Badge>
       )}
       {showUnit && unit && (
-        <span className={cn("font-mono text-xs text-muted-foreground", "px-1.5 py-0.5", "bg-muted rounded")}>
+        <span
+          className={cn(
+            "font-mono text-xs text-muted-foreground",
+            "px-1.5 py-0.5",
+            "bg-muted rounded",
+          )}
+        >
           {unit}
         </span>
       )}
@@ -107,7 +144,12 @@ export function ItemChip({
         </Badge>
       )}
       {hsnSac && (
-        <span className={cn("font-mono text-[10px] px-1.5 py-0.5", "bg-muted text-muted-foreground rounded")}>
+        <span
+          className={cn(
+            "font-mono text-[10px] px-1.5 py-0.5",
+            "bg-muted text-muted-foreground rounded",
+          )}
+        >
           {hsnSac}
         </span>
       )}
@@ -128,11 +170,26 @@ export function ItemAvatarChip({
   className?: string;
 }) {
   const typeConfig = {
-    goods: { bg: "bg-primary/10 text-primary border-primary/20", icon: BoxesIcon },
-    service: { bg: "bg-secondary/10 text-secondary border-secondary/20", icon: ScaleIcon },
-    combo: { bg: "bg-accent/10 text-accent-foreground border-accent/20", icon: PackageIcon },
-    raw: { bg: "bg-warning/10 text-warning border-warning/20", icon: BoxesIcon },
-    finished: { bg: "bg-success/10 text-success border-success/20", icon: PackageIcon },
+    goods: {
+      bg: "bg-primary/10 text-primary border-primary/20",
+      icon: BoxesIcon,
+    },
+    service: {
+      bg: "bg-secondary/10 text-secondary border-secondary/20",
+      icon: ScaleIcon,
+    },
+    combo: {
+      bg: "bg-accent/10 text-accent-foreground border-accent/20",
+      icon: PackageIcon,
+    },
+    raw: {
+      bg: "bg-warning/10 text-warning border-warning/20",
+      icon: BoxesIcon,
+    },
+    finished: {
+      bg: "bg-success/10 text-success border-success/20",
+      icon: PackageIcon,
+    },
     trading: { bg: "bg-info/10 text-info border-info/20", icon: BoxesIcon },
   };
 
@@ -155,7 +212,7 @@ export function ItemAvatarChip({
         "flex-shrink-0",
         config.bg,
         sizeClasses[size],
-        className
+        className,
       )}
     >
       <config.icon className={iconSize[size]} />
@@ -180,10 +237,23 @@ export function ItemSelectChip({
   className?: string;
 }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5", "bg-accent border border-border rounded-full px-2.5 py-0.5", "text-sm", className)}>
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5",
+        "bg-accent border border-border rounded-full px-2.5 py-0.5",
+        "text-sm",
+        className,
+      )}
+    >
       <span className="font-medium truncate max-w-[140px]">{name}</span>
-      {code && <span className="font-mono text-xs text-muted-foreground">{code}</span>}
-      {unit && <span className="font-mono text-xs text-muted-foreground px-1.5 py-0.5 bg-muted rounded">{unit}</span>}
+      {code && (
+        <span className="font-mono text-xs text-muted-foreground">{code}</span>
+      )}
+      {unit && (
+        <span className="font-mono text-xs text-muted-foreground px-1.5 py-0.5 bg-muted rounded">
+          {unit}
+        </span>
+      )}
       <button
         type="button"
         onClick={onRemove}
@@ -191,7 +261,7 @@ export function ItemSelectChip({
           "flex items-center justify-center",
           "w-4 h-4 rounded-full",
           "text-muted-foreground hover:text-foreground",
-          "hover:bg-muted transition-colors"
+          "hover:bg-muted transition-colors",
         )}
         aria-label="Remove item"
       >

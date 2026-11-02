@@ -8,11 +8,7 @@ import { validateGstin } from "@indisoftpro/tax";
 const client = createSql();
 
 export type EInvoiceStatus =
-  | "not_required"
-  | "ready"
-  | "generated"
-  | "cancelled"
-  | "failed";
+  "not_required" | "ready" | "generated" | "cancelled" | "failed";
 
 export type EInvoiceRecord = {
   status: EInvoiceStatus;
@@ -32,9 +28,25 @@ export type EInvoiceRequest = {
   documentType: string;
   date: string;
   seller: { legalName: string; gstin: string | null; stateCode: string | null };
-  buyer: { name: string | null; gstin: string | null; stateCode: string | null };
-  totals: { taxable: string; cgst: string; sgst: string; igst: string; cess: string; total: string };
-  lines: Array<{ hsnSac: string | null; rate: string; taxable: string; quantity: string | null }>;
+  buyer: {
+    name: string | null;
+    gstin: string | null;
+    stateCode: string | null;
+  };
+  totals: {
+    taxable: string;
+    cgst: string;
+    sgst: string;
+    igst: string;
+    cess: string;
+    total: string;
+  };
+  lines: Array<{
+    hsnSac: string | null;
+    rate: string;
+    taxable: string;
+    quantity: string | null;
+  }>;
 };
 
 export type EInvoiceResult = {
@@ -59,7 +71,10 @@ export const mockEInvoiceProvider: EInvoiceProvider = {
   id: "mock",
   async generate(request) {
     const seed = `${request.companyId}:${request.voucherId}:${request.date}`;
-    const digest = createHash("sha256").update(seed).digest("hex").toUpperCase();
+    const digest = createHash("sha256")
+      .update(seed)
+      .digest("hex")
+      .toUpperCase();
     const irn = digest + digest.split("").reverse().join("").slice(0, 32);
     const ackNo = String(
       BigInt(`0x${digest.slice(0, 12)}`) % BigInt(10 ** 12),
@@ -91,7 +106,9 @@ export function nicSandboxProvider(env: {
   NIC_EINVOICE_CLIENT_ID?: string;
   NIC_EINVOICE_CLIENT_SECRET?: string;
 }): EInvoiceProvider {
-  const ready = Boolean(env.NIC_EINVOICE_CLIENT_ID && env.NIC_EINVOICE_CLIENT_SECRET);
+  const ready = Boolean(
+    env.NIC_EINVOICE_CLIENT_ID && env.NIC_EINVOICE_CLIENT_SECRET,
+  );
   return {
     id: "nic",
     async generate() {
@@ -182,7 +199,9 @@ function toRecord(row: Row | undefined): EInvoiceRecord | null {
   };
 }
 
-export function createEInvoiceService(provider: EInvoiceProvider = mockEInvoiceProvider) {
+export function createEInvoiceService(
+  provider: EInvoiceProvider = mockEInvoiceProvider,
+) {
   async function loadRequest(
     scope: ReportScope,
     voucherId: string,
@@ -255,7 +274,10 @@ export function createEInvoiceService(provider: EInvoiceProvider = mockEInvoiceP
   }
 
   return {
-    async get(scope: ReportScope, voucherId: string): Promise<EInvoiceRecord | null> {
+    async get(
+      scope: ReportScope,
+      voucherId: string,
+    ): Promise<EInvoiceRecord | null> {
       return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
         const rows = (await tx.execute<Row>(sql`
           SELECT status, provider, irn, ack_no, ack_date::text, qr_payload,
@@ -284,7 +306,9 @@ export function createEInvoiceService(provider: EInvoiceProvider = mockEInvoiceP
         result = await provider.generate(loaded.request);
       } catch (error) {
         const message =
-          error instanceof Error ? error.message : "The provider did not respond.";
+          error instanceof Error
+            ? error.message
+            : "The provider did not respond.";
         await withTenantTx(client, scope.companyId, scope.userId, (tx) =>
           tx.execute(sql`
             INSERT INTO e_invoice (company_id, voucher_id, status, provider, error, payload)
@@ -329,8 +353,12 @@ export function createEInvoiceService(provider: EInvoiceProvider = mockEInvoiceP
       reason: string,
     ): Promise<void> {
       if (!reason.trim()) throw new Error("Give a reason for cancelling.");
-      const rows = await withTenantTx(client, scope.companyId, scope.userId, async (tx) =>
-        (await tx.execute<{ irn: string | null; status: string }>(sql`
+      const rows = await withTenantTx(
+        client,
+        scope.companyId,
+        scope.userId,
+        async (tx) =>
+          (await tx.execute<{ irn: string | null; status: string }>(sql`
           SELECT irn, status FROM e_invoice
           WHERE company_id = ${scope.companyId}::uuid
             AND voucher_id = ${voucherId}::uuid
@@ -351,7 +379,12 @@ export function createEInvoiceService(provider: EInvoiceProvider = mockEInvoiceP
     },
 
     async list(scope: ReportScope): Promise<
-      Array<{ voucherId: string; status: EInvoiceStatus; irn: string | null; updatedAt: string }>
+      Array<{
+        voucherId: string;
+        status: EInvoiceStatus;
+        irn: string | null;
+        updatedAt: string;
+      }>
     > {
       return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
         const rows = (await tx.execute<{

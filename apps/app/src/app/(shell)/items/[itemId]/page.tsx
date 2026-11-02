@@ -82,20 +82,20 @@ export default async function ItemPage({
     .reduce((sum, level) => sum.plus(level.value), new Decimal(0))
     .toFixed(2);
   const average =
-    quantity === "0.0000" ? "0.00" : new Decimal(value).div(quantity).toFixed(2);
+    quantity === "0.0000"
+      ? "0.00"
+      : new Decimal(value).div(quantity).toFixed(2);
 
   return (
     <main className="flex flex-col gap-6 p-6">
       <SceneHeader
         description={item.description ?? item.stockGroupName ?? undefined}
-        icon={<PackageIcon aria-hidden="true" className="size-5 text-chart-1" />}
+        icon={
+          <PackageIcon aria-hidden="true" className="size-5 text-chart-1" />
+        }
         title={item.name}
         actions={
-          <Button
-            size="sm"
-            variant="outline"
-            render={<Link href="/items" />}
-          >
+          <Button size="sm" variant="outline" render={<Link href="/items" />}>
             All items
           </Button>
         }
@@ -105,23 +105,24 @@ export default async function ItemPage({
         <Stat
           label="In hand"
           value={
-            <Quantity value={quantity} decimals={4} unit={item.unitSymbol ?? undefined} />
+            <Quantity
+              value={quantity}
+              decimals={4}
+              unit={item.unitSymbol ?? undefined}
+            />
           }
         />
-        <Stat
-          label="Stock value"
-          value={<Money value={value} tabular />}
-        />
-        <Stat
-          label="Average rate"
-          value={<Money value={average} tabular />}
-        />
+        <Stat label="Stock value" value={<Money value={value} tabular />} />
+        <Stat label="Average rate" value={<Money value={average} tabular />} />
         {item.hsnSac && <Stat label="HSN / SAC" value={item.hsnSac} />}
         {item.reorderLevel && (
           <Stat label="Reorder level" value={item.reorderLevel} />
         )}
         {!item.isActive && (
-          <Stat label="Status" value={<Badge variant="secondary">Inactive</Badge>} />
+          <Stat
+            label="Status"
+            value={<Badge variant="secondary">Inactive</Badge>}
+          />
         )}
       </div>
 
@@ -239,13 +240,7 @@ export default async function ItemPage({
   );
 }
 
-function Stat({
-  label,
-  value,
-}: {
-  label: string;
-  value: React.ReactNode;
-}) {
+function Stat({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
       <span className="text-xs text-muted-foreground">{label}</span>

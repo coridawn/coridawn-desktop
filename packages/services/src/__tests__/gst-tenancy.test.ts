@@ -44,12 +44,17 @@ async function newCompany(name: string): Promise<string> {
 }
 
 async function countUnder(context: ReportScope, table: string, target: string) {
-  return withTenantTx(appRole, context.companyId, context.userId, async (tx) => {
-    const rows = (await tx.execute(sql`
+  return withTenantTx(
+    appRole,
+    context.companyId,
+    context.userId,
+    async (tx) => {
+      const rows = (await tx.execute(sql`
       SELECT COUNT(*)::text AS n FROM ${sql.raw(`"${table}"`)}
       WHERE company_id = ${target}::uuid`)) as { n: string }[];
-    return rows[0]!.n;
-  });
+      return rows[0]!.n;
+    },
+  );
 }
 
 const TABLES = [
@@ -111,9 +116,13 @@ describe("cross-company denial on the GST tables", () => {
   it("hides and refuses another company's rows on every new table", async () => {
     for (const table of TABLES) {
       // The rows are real: their own tenant sees exactly one.
-      await expect(countUnder(theirs, table, theirs.companyId)).resolves.toBe("1");
+      await expect(countUnder(theirs, table, theirs.companyId)).resolves.toBe(
+        "1",
+      );
       // Our tenant's context cannot see them at all.
-      await expect(countUnder(mine, table, theirs.companyId)).resolves.toBe("0");
+      await expect(countUnder(mine, table, theirs.companyId)).resolves.toBe(
+        "0",
+      );
     }
 
     // Service reads are filtered the same way as the raw ones.

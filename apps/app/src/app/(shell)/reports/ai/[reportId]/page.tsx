@@ -34,7 +34,10 @@ export default async function SavedReportPage({
 
   return (
     <main className="flex flex-col gap-6 p-6">
-      <Link className="text-primary text-sm hover:underline print:hidden" href="/reports/ai">
+      <Link
+        className="text-primary text-sm hover:underline print:hidden"
+        href="/reports/ai"
+      >
         Back to saved reports
       </Link>
       <ReportActions

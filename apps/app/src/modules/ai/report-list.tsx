@@ -7,7 +7,13 @@ import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Card, CardPanel } from "@indisoftpro/ui/components/ui/card";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "@indisoftpro/ui/components/ui/select";
+import {
+  Select,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
+} from "@indisoftpro/ui/components/ui/select";
 import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
 import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
 import type { ReportSummary } from "@indisoftpro/services/ai";
@@ -75,14 +81,24 @@ export function ReportList({
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label className="text-muted-foreground text-xs">Start</Label>
-                <Input onChange={(event) => setFrom(event.target.value)} type="date" value={from} />
+                <Input
+                  onChange={(event) => setFrom(event.target.value)}
+                  type="date"
+                  value={from}
+                />
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label className="text-muted-foreground text-xs">End</Label>
-                <Input onChange={(event) => setTo(event.target.value)} type="date" value={to} />
+                <Input
+                  onChange={(event) => setTo(event.target.value)}
+                  type="date"
+                  value={to}
+                />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label className="text-muted-foreground text-xs">Template</Label>
+                <Label className="text-muted-foreground text-xs">
+                  Template
+                </Label>
                 <Select
                   items={TEMPLATE_ITEMS}
                   onValueChange={(value) => setTemplate(value as string)}
@@ -138,7 +154,10 @@ export function ReportList({
             {reports.map((report) => (
               <Card key={report.id}>
                 <CardPanel className="flex flex-col gap-2 p-4">
-                  <Link className="font-medium hover:underline" href={`/reports/ai/${report.id}`}>
+                  <Link
+                    className="font-medium hover:underline"
+                    href={`/reports/ai/${report.id}`}
+                  >
                     {report.name}
                   </Link>
                   <p className="text-muted-foreground text-xs">

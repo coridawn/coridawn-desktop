@@ -3,6 +3,7 @@
 ## Current phase
 
 QA Hardening Program (branch `qa-hardening`) — **ALL QA PHASES COMPLETE** (2026-11-02):
+
 - **Phases Completed:** Phase 0 (Docker/DB setup & doctor), Phase 1 (Test-only sign-in harness), Phase 2 (Baseline crawl & 87 UI lint fixes), Phase 3 (Functional program across 14 areas), Phase 4 (Non-functional: security, data integrity, 25k voucher performance benchmarks, ops), Phase 6 (Stranger test journey in 12.7s), Phase 7 (Real Tally XML dump replay + 5,000-row CSV import engines), Phase 8 (Final gate verification).
 - **Phase 5 (UI Overhaul):** Skipped per user instruction; dedicated parallel UI/UX agent handles UI styling, tokens, and visual polish.
 - **Full Gate:** `pnpm gate` **11/11 stages GREEN** in **387.7s** (0 skipped, 0 todo, 0 placeholders, 0 known-red).

@@ -20,7 +20,9 @@ export default async function TaxRatesPage() {
         </Button>
       }
       description="The rates you use on entries. Each one points at the source it came from."
-      icon={<CalculatorIcon aria-hidden="true" className="size-5 text-chart-1" />}
+      icon={
+        <CalculatorIcon aria-hidden="true" className="size-5 text-chart-1" />
+      }
       title="Tax rates"
     />
   );

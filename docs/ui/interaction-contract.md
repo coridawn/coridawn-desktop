@@ -22,6 +22,7 @@
 **Component:** `SceneHeader`
 
 **API:**
+
 ```tsx
 function SceneHeader({
   icon: React.ReactNode;       // page icon (e.g., ReceiptIcon)
@@ -46,6 +47,7 @@ function SceneHeader({
 **Component:** coss `Table` with accounting-friendly density
 
 **API:**
+
 ```tsx
 <Table>
   <TableHeader>
@@ -66,6 +68,7 @@ function SceneHeader({
 ```
 
 **Rules:**
+
 - Numeric columns are right-aligned with `tabular-nums`
 - Indian number grouping: `18,45,000.00` (lakh), `1,84,50,000.00` (crore)
 - Dates displayed as `dd/mm/yyyy`
@@ -74,6 +77,7 @@ function SceneHeader({
 - No accounting math in the UI — totals come from the server
 
 **Keyboard:**
+
 - Arrow keys navigate cells (when `role="grid"`)
 - Enter opens row detail or edits cell (if approved)
 - Space toggles row selection
@@ -84,6 +88,7 @@ function SceneHeader({
 **Mobile:** Table scrolls horizontally. Critical columns (date, number, amount) are pinned; rest scroll.
 
 **States:**
+
 - **Loading:** Skeleton rows with 8 rows of shimmer
 - **Empty:** `EmptyScene` with icon, title, description, optional action
 - **Error:** Alert with error message and retry button
@@ -97,6 +102,7 @@ function SceneHeader({
 **Component:** `FilterBar` pattern + filter chips
 
 **API:**
+
 ```tsx
 <FilterBar
   start={
@@ -116,6 +122,7 @@ function SceneHeader({
 ```
 
 **Rules:**
+
 - Each filter is a chip showing the active value
 - Click chip to edit, X to remove
 - "Clear all" removes all filters
@@ -124,6 +131,7 @@ function SceneHeader({
 - Company timezone and FY context applied automatically
 
 **Keyboard:**
+
 - Tab moves between filter controls
 - Enter applies filter
 - Escape clears the current filter being edited
@@ -133,6 +141,7 @@ function SceneHeader({
 **Mobile:** Filters stack vertically. Filter chips scroll horizontally.
 
 **States:**
+
 - **No filters:** FilterBar shows only "Clear all" hidden
 - **Active filters:** Chips visible with count
 - **Filtered empty:** "No results match your filters" with "Clear filters" action
@@ -144,6 +153,7 @@ function SceneHeader({
 **Component:** coss `SegmentedControl` or `Tabs`
 
 **API:**
+
 ```tsx
 <SegmentedControl
   value={view}
@@ -157,12 +167,14 @@ function SceneHeader({
 ```
 
 **Rules:**
+
 - Offer only views that make sense for the data type
 - Preserve filter context when switching views
 - Default view is the most common view for the resource
 - "Save as view" action to save current configuration
 
 **Keyboard:**
+
 - Arrow keys switch between view options
 - Enter confirms selection
 
@@ -177,6 +189,7 @@ function SceneHeader({
 **Component:** coss `Form` + `Field` + `Fieldset`
 
 **API:**
+
 ```tsx
 <Form onSubmit={handleSubmit}>
   <Fieldset legend="Customer details">
@@ -198,6 +211,7 @@ function SceneHeader({
 ```
 
 **Rules:**
+
 - Labels above fields, never as placeholders only
 - Required fields marked with asterisk (*)
 - Optional fields not marked
@@ -209,12 +223,14 @@ function SceneHeader({
 - Sticky footer with Save, Save & New, Cancel
 
 **Keyboard:**
+
 - Tab moves between fields
 - Enter submits from single-line fields; Enter creates new line in multiline
 - Escape with unsaved changes shows confirmation dialog
 - Ctrl+S saves draft
 
 **Focus:**
+
 - Focus lands on first field on mount
 - On error, focus lands on first invalid field
 - Focus trapped in dialog forms
@@ -223,6 +239,7 @@ function SceneHeader({
 **Mobile:** Full-screen form. Keyboard pushes content up. Sticky footer remains visible.
 
 **States:**
+
 - **Loading:** Skeleton fields
 - **Submitting:** Buttons disabled, spinner shown
 - **Success:** Toast after server confirms, navigate to detail or new form
@@ -236,6 +253,7 @@ function SceneHeader({
 **Component:** coss `Dialog`
 
 **API:**
+
 ```tsx
 <Dialog open={open} onOpenChange={setOpen}>
   <DialogTrigger render={<Button>New customer</Button>} />
@@ -256,6 +274,7 @@ function SceneHeader({
 ```
 
 **Rules:**
+
 - Use dialog for quick actions (quick-create, confirmations, simple forms)
 - Use page for complex forms (voucher entry, multi-step flows)
 - No nested dialogs — use drawer or page instead
@@ -264,11 +283,13 @@ function SceneHeader({
 - Escape closes dialog (with unsaved changes warning if needed)
 
 **Keyboard:**
+
 - Escape closes dialog
 - Tab cycles within dialog
 - Focus trapped
 
 **Focus:**
+
 - Focus trapped within dialog
 - Focus lands on first focusable element
 - Focus restored to trigger on close
@@ -282,6 +303,7 @@ function SceneHeader({
 **Component:** coss `Drawer`
 
 **API:**
+
 ```tsx
 <Drawer open={open} onOpenChange={setOpen}>
   <DrawerTrigger render={<Button>Details</Button>} />
@@ -297,12 +319,14 @@ function SceneHeader({
 ```
 
 **Rules:**
+
 - Use drawer for side-by-side detail views on desktop
 - Use drawer for complex forms that don't need a full page
 - Drawer slides from right
 - Escape closes drawer
 
 **Keyboard:**
+
 - Escape closes drawer
 - Tab cycles within drawer
 - Focus trapped
@@ -316,6 +340,7 @@ function SceneHeader({
 **Component:** coss `AlertDialog`
 
 **API:**
+
 ```tsx
 <AlertDialog open={open} onOpenChange={setOpen}>
   <AlertDialogTrigger render={<Button variant="destructive">Delete</Button>} />
@@ -337,6 +362,7 @@ function SceneHeader({
 ```
 
 **Rules:**
+
 - Always explain the downstream effect
 - Use domain-specific language ("Cancel this invoice" not "Delete record")
 - Destructive action is the primary button (red)
@@ -344,11 +370,13 @@ function SceneHeader({
 - Never auto-confirm destructive actions
 
 **Keyboard:**
+
 - Escape cancels
 - Enter confirms the destructive action
 - Tab cycles between Cancel and Action
 
 **Focus:**
+
 - Focus trapped
 - Focus lands on Cancel button
 - Focus restored to trigger on close
@@ -360,18 +388,22 @@ function SceneHeader({
 **Component:** coss `Toast`
 
 **API:**
+
 ```tsx
 // Success — only after server confirms
 toast.success("Invoice saved", { description: "INV-001 has been posted." });
 
 // Error — mapped to human message
-toast.error("Could not save", { description: "Customer ABC is blocked. Request ID: req_123." });
+toast.error("Could not save", {
+  description: "Customer ABC is blocked. Request ID: req_123.",
+});
 
 // Info — non-blocking notification
 toast.info("Draft saved", { description: "Your changes are saved as draft." });
 ```
 
 **Rules:**
+
 - Success toast only after server returns success
 - Error toast shows human message and request ID
 - Info toast for non-blocking notifications
@@ -380,6 +412,7 @@ toast.info("Draft saved", { description: "Your changes are saved as draft." });
 - No fake progress — show real progress only
 
 **Keyboard:**
+
 - Escape dismisses toast
 - Tab focuses action button if present
 
@@ -392,6 +425,7 @@ toast.info("Draft saved", { description: "Your changes are saved as draft." });
 **Component:** `EmptyScene` pattern
 
 **API:**
+
 ```tsx
 <EmptyScene
   icon={ReceiptIcon}
@@ -403,6 +437,7 @@ toast.info("Draft saved", { description: "Your changes are saved as draft." });
 ```
 
 **Rules:**
+
 - Icon related to the content
 - Clear title explaining what's empty
 - Helpful description
@@ -410,6 +445,7 @@ toast.info("Draft saved", { description: "Your changes are saved as draft." });
 - Filtered empty: "No results match your filters" with "Clear filters" action
 
 **States:**
+
 - **First use:** Encouraging message with CTA
 - **Filtered empty:** Suggest clearing filters
 - **Permission denied:** Explain why user can't see data
@@ -421,6 +457,7 @@ toast.info("Draft saved", { description: "Your changes are saved as draft." });
 **Component:** coss `Skeleton` + `Spinner`
 
 **API:**
+
 ```tsx
 // Table loading — skeleton rows
 <Skeleton className="h-8 w-full" />
@@ -435,6 +472,7 @@ toast.info("Draft saved", { description: "Your changes are saved as draft." });
 ```
 
 **Rules:**
+
 - Skeleton matches the layout of the content
 - Spinner in buttons shows action is in progress
 - No fake progress bars
@@ -447,18 +485,19 @@ toast.info("Draft saved", { description: "Your changes are saved as draft." });
 **Component:** coss `Alert`
 
 **API:**
+
 ```tsx
 <Alert variant="error">
   <AlertTitle>Could not load invoices</AlertTitle>
   <AlertDescription>
-    The server is temporarily unavailable. Please try again.
-    Request ID: req_123
+    The server is temporarily unavailable. Please try again. Request ID: req_123
   </AlertDescription>
   <AlertAction render={<Button onClick={retry}>Retry</Button>} />
 </Alert>
 ```
 
 **Rules:**
+
 - Human message, no technical jargon
 - Request ID visible for support
 - Retry button
@@ -471,6 +510,7 @@ toast.info("Draft saved", { description: "Your changes are saved as draft." });
 **Component:** coss `Alert` + `Empty`
 
 **API:**
+
 ```tsx
 <Empty>
   <EmptyMedia variant="icon">
@@ -478,12 +518,14 @@ toast.info("Draft saved", { description: "Your changes are saved as draft." });
   </EmptyMedia>
   <EmptyTitle>Access restricted</EmptyTitle>
   <EmptyDescription>
-    Your role does not permit viewing sales invoices. Contact your admin to request access.
+    Your role does not permit viewing sales invoices. Contact your admin to
+    request access.
   </EmptyDescription>
 </Empty>
 ```
 
 **Rules:**
+
 - Never disclose other tenant's data
 - Explain why access is denied
 - Suggest next action (contact admin)
@@ -496,16 +538,16 @@ toast.info("Draft saved", { description: "Your changes are saved as draft." });
 **Component:** coss `Alert`
 
 **API:**
+
 ```tsx
 <Alert variant="warning">
   <AlertTitle>You are offline</AlertTitle>
-  <AlertDescription>
-    Changes will be saved when you reconnect.
-  </AlertDescription>
+  <AlertDescription>Changes will be saved when you reconnect.</AlertDescription>
 </Alert>
 ```
 
 **Rules:**
+
 - Show offline banner at top of page
 - Disable submit buttons
 - Queue changes locally
@@ -518,6 +560,7 @@ toast.info("Draft saved", { description: "Your changes are saved as draft." });
 **Component:** coss `Pagination`
 
 **API:**
+
 ```tsx
 <Pagination
   currentPage={page}
@@ -528,12 +571,14 @@ toast.info("Draft saved", { description: "Your changes are saved as draft." });
 ```
 
 **Rules:**
+
 - Server-side pagination for large datasets
 - Show total count with "X of Y" semantics
 - Page size selector (25, 50, 100)
 - URL-persisted page number
 
 **Keyboard:**
+
 - Arrow keys navigate pages
 - Home goes to first page
 - End goes to last page
@@ -545,17 +590,23 @@ toast.info("Draft saved", { description: "Your changes are saved as draft." });
 **Component:** Sticky bar on row selection
 
 **API:**
+
 ```tsx
-{selectedCount > 0 && (
-  <div className="sticky top-0 z-10 flex items-center gap-2 border-b bg-card px-4 py-2">
-    <span className="text-sm">{selectedCount} selected</span>
-    <Button variant="destructive" onClick={handleDelete}>Delete</Button>
-    <Button onClick={handleExport}>Export</Button>
-  </div>
-)}
+{
+  selectedCount > 0 && (
+    <div className="sticky top-0 z-10 flex items-center gap-2 border-b bg-card px-4 py-2">
+      <span className="text-sm">{selectedCount} selected</span>
+      <Button variant="destructive" onClick={handleDelete}>
+        Delete
+      </Button>
+      <Button onClick={handleExport}>Export</Button>
+    </div>
+  );
+}
 ```
 
 **Rules:**
+
 - Appears when rows are selected
 - Shows affected count
 - Actions are permission-checked
@@ -568,6 +619,7 @@ toast.info("Draft saved", { description: "Your changes are saved as draft." });
 **Component:** Timeline in drawer or side panel
 
 **API:**
+
 ```tsx
 <AuditTimeline events={events}>
   {({ item }) => (
@@ -582,6 +634,7 @@ toast.info("Draft saved", { description: "Your changes are saved as draft." });
 ```
 
 **Rules:**
+
 - Chronological order, newest first
 - Shows who, what, when
 - Diff view for field changes
@@ -594,10 +647,11 @@ toast.info("Draft saved", { description: "Your changes are saved as draft." });
 **Component:** File list with upload button
 
 **API:**
+
 ```tsx
 <AttachmentList attachments={attachments}>
   <AttachmentUpload onUpload={handleUpload} />
-  {attachment => (
+  {(attachment) => (
     <AttachmentItem
       name={attachment.name}
       size={attachment.size}
@@ -610,6 +664,7 @@ toast.info("Draft saved", { description: "Your changes are saved as draft." });
 ```
 
 **Rules:**
+
 - Show file name, size, type icon
 - Download on click
 - Delete with confirmation
@@ -623,12 +678,13 @@ toast.info("Draft saved", { description: "Your changes are saved as draft." });
 **Component:** `FieldDescription` + `Tooltip`
 
 **API:**
+
 ```tsx
 <Field>
   <FieldLabel>GST rate</FieldLabel>
   <Select {...} />
   <FieldDescription>
-    The GST rate applicable to this item. 
+    The GST rate applicable to this item.
     <Tooltip>
       <TooltipTrigger render={<Link>What is GST?</Link>} />
       <TooltipPopup>
@@ -640,6 +696,7 @@ toast.info("Draft saved", { description: "Your changes are saved as draft." });
 ```
 
 **Rules:**
+
 - Inline help for field-level context
 - "What is this?" links for accounting terms
 - Plain English explanations
@@ -649,21 +706,22 @@ toast.info("Draft saved", { description: "Your changes are saved as draft." });
 
 ## Keyboard Shortcuts
 
-| Shortcut | Action | Context |
-|----------|--------|---------|
-| Ctrl+K | Open command palette | Global |
-| Ctrl+B | Toggle sidebar | Global |
-| Ctrl+S | Save draft | Form |
-| Escape | Close dialog / cancel | Dialog, Drawer |
-| Enter | Submit form | Single-line field |
-| Enter | New line | Multiline field |
-| Tab | Next field | Form |
-| Shift+Tab | Previous field | Form |
-| Arrow keys | Navigate table cells | Table (role=grid) |
-| Space | Toggle row selection | Table |
-| Ctrl+A | Select all rows | Table |
+| Shortcut   | Action                | Context           |
+| ---------- | --------------------- | ----------------- |
+| Ctrl+K     | Open command palette  | Global            |
+| Ctrl+B     | Toggle sidebar        | Global            |
+| Ctrl+S     | Save draft            | Form              |
+| Escape     | Close dialog / cancel | Dialog, Drawer    |
+| Enter      | Submit form           | Single-line field |
+| Enter      | New line              | Multiline field   |
+| Tab        | Next field            | Form              |
+| Shift+Tab  | Previous field        | Form              |
+| Arrow keys | Navigate table cells  | Table (role=grid) |
+| Space      | Toggle row selection  | Table             |
+| Ctrl+A     | Select all rows       | Table             |
 
 **Rules:**
+
 - No browser-conflicting shortcuts
 - No system-conflicting shortcuts
 - Visible shortcut hints in UI
@@ -698,13 +756,13 @@ toast.info("Draft saved", { description: "Your changes are saved as draft." });
 
 ### Status Badges
 
-| Status | Colour | Label |
-|--------|--------|-------|
-| Draft | Muted | Draft |
-| Posted | Success | Posted |
-| Cancelled | Warning | Cancelled |
-| Pending | Info | Pending |
-| Overdue | Destructive | Overdue |
+| Status    | Colour      | Label     |
+| --------- | ----------- | --------- |
+| Draft     | Muted       | Draft     |
+| Posted    | Success     | Posted    |
+| Cancelled | Warning     | Cancelled |
+| Pending   | Info        | Pending   |
+| Overdue   | Destructive | Overdue   |
 
 ### Number Formatting
 
@@ -718,24 +776,24 @@ toast.info("Draft saved", { description: "Your changes are saved as draft." });
 
 ## Dialog vs. Page Decision Criteria
 
-| Use Dialog When | Use Page When |
-|-----------------|---------------|
+| Use Dialog When         | Use Page When            |
+| ----------------------- | ------------------------ |
 | Simple form (<5 fields) | Complex form (>5 fields) |
-| Quick-create | Multi-step flow |
-| Confirmation | Voucher entry |
-| Settings toggle | Report builder |
-| Single action | Import wizard |
+| Quick-create            | Multi-step flow          |
+| Confirmation            | Voucher entry            |
+| Settings toggle         | Report builder           |
+| Single action           | Import wizard            |
 
 ---
 
 ## Toast vs. Inline Feedback
 
-| Use Toast When | Use Inline When |
-|----------------|-----------------|
-| Non-blocking notification | Field-level error |
-| Success after action | Section-level error |
-| Info message | Form validation |
-| Global state change | Specific field feedback |
+| Use Toast When            | Use Inline When         |
+| ------------------------- | ----------------------- |
+| Non-blocking notification | Field-level error       |
+| Success after action      | Section-level error     |
+| Info message              | Form validation         |
+| Global state change       | Specific field feedback |
 
 ---
 

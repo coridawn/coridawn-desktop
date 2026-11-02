@@ -13,7 +13,13 @@ export default async function AssistantPage() {
   const header = (
     <SceneHeader
       description="Ask about your own books. Every number comes from a report, and drafts are never posted for you."
-      icon={<SparklesIcon aria-hidden="true" className="size-5 text-ai" weight="fill" />}
+      icon={
+        <SparklesIcon
+          aria-hidden="true"
+          className="size-5 text-ai"
+          weight="fill"
+        />
+      }
       title="Assistant"
     />
   );

@@ -312,7 +312,10 @@ export function EntryFlowForm({
       new Decimal(0),
     );
     return {
-      taxable: flow.hasItems && preview ? preview.tax.taxableValue : taxable.toFixed(2),
+      taxable:
+        flow.hasItems && preview
+          ? preview.tax.taxableValue
+          : taxable.toFixed(2),
       tax: tax.toFixed(2),
       grand: (flow.hasItems
         ? preview

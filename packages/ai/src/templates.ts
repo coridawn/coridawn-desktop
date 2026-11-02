@@ -71,7 +71,5 @@ export function sourceFor(
   to: string,
   companyIds?: string[],
 ): Source {
-  return companyIds
-    ? { report, from, to, companyIds }
-    : { report, from, to };
+  return companyIds ? { report, from, to, companyIds } : { report, from, to };
 }

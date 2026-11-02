@@ -22,12 +22,16 @@ function monthWindow() {
   const last = new Date(
     Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0),
   );
-  return { from: `${today.slice(0, 7)}-01`, to: last.toISOString().slice(0, 10) };
+  return {
+    from: `${today.slice(0, 7)}-01`,
+    to: last.toISOString().slice(0, 10),
+  };
 }
 
 function windowOf(params: { from?: string; to?: string }) {
   const fallback = monthWindow();
-  const from = params.from && DATE.test(params.from) ? params.from : fallback.from;
+  const from =
+    params.from && DATE.test(params.from) ? params.from : fallback.from;
   const to = params.to && DATE.test(params.to) ? params.to : fallback.to;
   return from <= to ? { from, to } : fallback;
 }
@@ -100,7 +104,9 @@ export default async function EInvoicesPage({ searchParams }: PageProps) {
       </form>
 
       <InvoiceQueue
-        applicable={settingsResult.ok ? settingsResult.data.einvoiceApplicable : false}
+        applicable={
+          settingsResult.ok ? settingsResult.data.einvoiceApplicable : false
+        }
         canWrite={resolution.tenant.role !== "viewer"}
         from={from}
         invoices={listResult.data}

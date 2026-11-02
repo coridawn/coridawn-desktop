@@ -25,12 +25,13 @@ This extended v12 preserves the remediation, identity, icon, onboarding, and mas
 ## 1. Decisions locked in v12
 
 **Icons.** HugeIcons is the primary library (`@hugeicons/react` + `@hugeicons/core-free-icons`). Two facts to know, both checked on hugeicons.com / npm today:
+
 - The free package contains **only the Stroke Rounded style**. Solid, duotone, twotone and bulk are **Pro** (paid, private npm registry, needs your licence).
 - **Lucide is itself a stroke-only set**, so it cannot supply filled or duotone icons.
 
 Therefore: stroke icons = HugeIcons free. Filled/duotone icons = **Phosphor** (`@phosphor-icons/react`, has `fill` and `duotone` weights; agent must confirm the licence) unless you buy HugeIcons Pro, in which case the agent switches those to `@hugeicons-pro/core-solid-rounded` / `core-duotone-rounded`. Lucide is removed from dependencies. All icons go through one wrapper in `packages/ui` so the source can change in one place.
 
-**Identity model.** `user` (a person, global) is not `company` (a tenant). `membership(user, company, role, is_active)` links them. A user may own several companies, capped by plan entitlements (plans arrive in P14, the cap is already enforced server-side from R1). Account settings live on accounts.*; company settings live inside app.*.
+**Identity model.** `user` (a person, global) is not `company` (a tenant). `membership(user, company, role, is_active)` links them. A user may own several companies, capped by plan entitlements (plans arrive in P14, the cap is already enforced server-side from R1). Account settings live on accounts._; company settings live inside app._.
 
 **Onboarding import.** Three entry paths: Start fresh, Import via Tally bridge, Upload a file. Onboarding imports and reviews **company details only**; masters and vouchers continue as a resumable background import job that the user sees inside the app.
 
@@ -83,7 +84,7 @@ NON-NEGOTIABLE RULES
 ### R0: Audit and stabilise (branch r0-audit) [strongest model]
 
 ```text
-Do not add features. 
+Do not add features.
 1. Reconcile docs/STATE.md with git history. Write docs/AUDIT.md: for P0 to P4, each claim marked VERIFIED (with command output) or UNVERIFIED. Rewrite STATE.md with no duplicate sections.
 2. List every skipped, todo, placeholder or empty test in the repo. Fix or delete each; none may remain unless approved in docs/known-gaps.md.
 3. Tenancy fix. The P2 cross-tenant test was skipped because of postgres.js connection reuse with set_config. Read the Postgres and postgres.js/Drizzle docs and fix the root cause: context must be set with transaction-local set_config(name, value, true) inside the same transaction as every query (withTenantTx only; no tenant query outside it). Verify the app DB role is not superuser and has no BYPASSRLS, and that FORCE ROW LEVEL SECURITY is on for every company table. Unskip the test and add a concurrency test: 50 parallel transactions across 3 companies, each asserting it sees only its own rows, run 20 times.
@@ -163,7 +164,6 @@ Remove mock.ts from the master routes. Dashboard cards show real zeros and hones
 Gate: CRUD e2e, delete-blocked-when-used, merge keeps balances, opening balances tie to the kernel trial balance, tenancy test per table.
 ```
 
-
 ## 4. Execution order and stopping rules
 
 Run this pack in the following order. Do not skip ahead just because a later screen looks easy to build.
@@ -177,18 +177,19 @@ Run this pack in the following order. Do not skip ahead just because a later scr
 
 Use the screenshots as a **feature inventory, not a mandate to copy ERPNext's crowded navigation**. Preserve the important capabilities but expose them through plain-language, task-oriented workspaces and progressive disclosure. Maintain `docs/product-navigation-map.md` with columns: reference area/item; Indisoftpro label; user problem solved; route; phase; permission; visibility rule; parity status; verification evidence.
 
-| ERPNext reference category | Indisoftpro workspace / user-facing naming direction | Required coverage |
-|---|---|---|
-| Selling | **Sales** | Customers, quotations, sales orders, delivery notes, sales invoices, returns/credit notes, pricing, POS, sales reports and sales setup. |
-| Buying | **Purchases** | Suppliers, material requests, requests for quotation, supplier quotations and comparison, purchase orders, receipts, purchase invoices, returns/debit notes, purchase analytics and buying setup. |
-| Accounts | **Accounting** | Chart of Accounts, ledger entries, receipt/payment/contra/journal, fiscal years, periods, cost centres/dimensions, budgets, payment terms/modes, currency exchange, financial reports, banking and tax links. |
-| Stock | **Inventory** | Items, groups/categories, warehouses, movement, stock reconciliation, valuation, projected availability, ageing, serials/batches, replenishment, barcode workflows and stock reports. |
-| Manufacturing | **Production** | BOMs, routing/operations, production plan, material requirements planning, work orders, job cards, subcontracting, WIP/finished goods and production reports. |
-| Accounts → Reports | **Reports** | Searchable report catalogue; saved reports; drill-down from KPI to source record; export and scheduled delivery. |
-| Setup / Settings | **Settings** | Company and accounting policies, defaults, numbering, permissions, integrations and module-specific configuration, grouped by user task instead of one giant settings list. |
-| Supplied Indisoftpro home screenshot | **Home / Activity / Starred / Notifications / Search / Ask AI** | Real activity feed, contextual next steps, pinned reports, quick-create actions, universal search, notifications, command palette and assistive AI. |
+| ERPNext reference category           | Indisoftpro workspace / user-facing naming direction            | Required coverage                                                                                                                                                                                             |
+| ------------------------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Selling                              | **Sales**                                                       | Customers, quotations, sales orders, delivery notes, sales invoices, returns/credit notes, pricing, POS, sales reports and sales setup.                                                                       |
+| Buying                               | **Purchases**                                                   | Suppliers, material requests, requests for quotation, supplier quotations and comparison, purchase orders, receipts, purchase invoices, returns/debit notes, purchase analytics and buying setup.             |
+| Accounts                             | **Accounting**                                                  | Chart of Accounts, ledger entries, receipt/payment/contra/journal, fiscal years, periods, cost centres/dimensions, budgets, payment terms/modes, currency exchange, financial reports, banking and tax links. |
+| Stock                                | **Inventory**                                                   | Items, groups/categories, warehouses, movement, stock reconciliation, valuation, projected availability, ageing, serials/batches, replenishment, barcode workflows and stock reports.                         |
+| Manufacturing                        | **Production**                                                  | BOMs, routing/operations, production plan, material requirements planning, work orders, job cards, subcontracting, WIP/finished goods and production reports.                                                 |
+| Accounts → Reports                   | **Reports**                                                     | Searchable report catalogue; saved reports; drill-down from KPI to source record; export and scheduled delivery.                                                                                              |
+| Setup / Settings                     | **Settings**                                                    | Company and accounting policies, defaults, numbering, permissions, integrations and module-specific configuration, grouped by user task instead of one giant settings list.                                   |
+| Supplied Indisoftpro home screenshot | **Home / Activity / Starred / Notifications / Search / Ask AI** | Real activity feed, contextual next steps, pinned reports, quick-create actions, universal search, notifications, command palette and assistive AI.                                                           |
 
 Navigation rules:
+
 - Do not show every feature in the primary sidebar. Put the highest-frequency tasks first, group advanced functions under descriptive expandable groups, and surface less-frequent features through global search, contextual actions, the command palette, report catalogue and settings search.
 - Keep names understandable to Indian small-business users. Where a familiar accounting term is necessary, pair it with a plain-language explanation on first use. Do not use ERPNext's internal names just for parity.
 - Never hide a required compliance or data-control feature behind an AI-only interface. AI may help locate or explain a feature; normal navigation and permission checks remain authoritative.

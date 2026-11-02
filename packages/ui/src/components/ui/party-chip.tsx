@@ -2,7 +2,11 @@
 
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
-import { MoreHorizontalIcon, BuildingIcon, UserIcon } from "@indisoftpro/ui/components/ui/icons";
+import {
+  MoreHorizontalIcon,
+  BuildingIcon,
+  UserIcon,
+} from "@indisoftpro/ui/components/ui/icons";
 
 export interface PartyChipProps {
   /** Party name */
@@ -47,10 +51,26 @@ export function PartyChip({
   truncate = true,
 }: PartyChipProps) {
   const typeConfig = {
-    customer: { label: "Customer", variant: "success" as const, icon: BuildingIcon },
-    supplier: { label: "Supplier", variant: "info" as const, icon: BuildingIcon },
-    both: { label: "Cust./Supp.", variant: "secondary" as const, icon: BuildingIcon },
-    employee: { label: "Employee", variant: "warning" as const, icon: UserIcon },
+    customer: {
+      label: "Customer",
+      variant: "success" as const,
+      icon: BuildingIcon,
+    },
+    supplier: {
+      label: "Supplier",
+      variant: "info" as const,
+      icon: BuildingIcon,
+    },
+    both: {
+      label: "Cust./Supp.",
+      variant: "secondary" as const,
+      icon: BuildingIcon,
+    },
+    employee: {
+      label: "Employee",
+      variant: "warning" as const,
+      icon: UserIcon,
+    },
     other: { label: "Other", variant: "outline" as const, icon: BuildingIcon },
   };
 
@@ -69,12 +89,19 @@ export function PartyChip({
         "transition-colors",
         onClick && "cursor-pointer hover:bg-accent",
         sizeClasses[size],
-        className
+        className,
       )}
       onClick={onClick}
       onMouseEnter={onMouseEnter}
     >
-      <config.icon className={cn("flex-shrink-0", size === "sm" && "w-3 h-3", "w-4 h-4", "text-muted-foreground")} />
+      <config.icon
+        className={cn(
+          "flex-shrink-0",
+          size === "sm" && "w-3 h-3",
+          "w-4 h-4",
+          "text-muted-foreground",
+        )}
+      />
       <span className={cn("font-medium truncate", truncate && "max-w-[180px]")}>
         {name}
       </span>
@@ -89,7 +116,13 @@ export function PartyChip({
         </span>
       )}
       {state && (
-        <span className={cn("text-[10px] px-1.5 py-0.5", "bg-muted text-muted-foreground rounded", "font-medium")}>
+        <span
+          className={cn(
+            "text-[10px] px-1.5 py-0.5",
+            "bg-muted text-muted-foreground rounded",
+            "font-medium",
+          )}
+        >
           {state}
         </span>
       )}
@@ -139,7 +172,7 @@ export function PartyAvatarChip({
         "flex-shrink-0",
         typeConfig[type],
         sizeClasses[size],
-        className
+        className,
       )}
       title={name}
     >
@@ -163,9 +196,20 @@ export function PartySelectChip({
   className?: string;
 }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5", "bg-accent border border-border rounded-full px-2.5 py-0.5", "text-sm", className)}>
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5",
+        "bg-accent border border-border rounded-full px-2.5 py-0.5",
+        "text-sm",
+        className,
+      )}
+    >
       <span className="font-medium truncate max-w-[140px]">{name}</span>
-      {gstin && <span className="font-mono text-xs text-muted-foreground">{formatGstin(gstin)}</span>}
+      {gstin && (
+        <span className="font-mono text-xs text-muted-foreground">
+          {formatGstin(gstin)}
+        </span>
+      )}
       <button
         type="button"
         onClick={onRemove}
@@ -173,7 +217,7 @@ export function PartySelectChip({
           "flex items-center justify-center",
           "w-4 h-4 rounded-full",
           "text-muted-foreground hover:text-foreground",
-          "hover:bg-muted transition-colors"
+          "hover:bg-muted transition-colors",
         )}
         aria-label="Remove party"
       >

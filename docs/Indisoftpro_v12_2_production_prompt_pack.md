@@ -16,23 +16,23 @@ Built from: v12 pack, docs/STATE.md, docs/posthog-ui-spec.md, fidelity-p0/p1, ca
 
 ## What is new in v12.1 (and where the old phases went)
 
-| v12 phase | v12.1 phase(s) |
-|---|---|
-| (none) | **U0 to U7**: tokens and primitives, DataTable (stock shadcn data-table, no custom spreadsheet engine), filters and saved views, multi-view (list, board, tree, calendar, report), forms and document page, app shell, charts/print kit, kit hardening |
-| P5 Masters | P5 Masters (rebuilt on the kit and entity registry) |
-| P6 Voucher entry | **P6** Accounting core (vouchers, payments, fiscal year, cost centres, tags, payment methods, credit terms, exchange rates), **P7** Administration (roles, CA access, custom fields, audit log, data import tool), sales/purchase/stock vouchers move into P9, P10, P11 |
-| P9 (tax part) | **P8** Tax engine core (GST calculation only, used by invoices from P9 onward) |
-| P8 Inventory and orders | **P9** Sell, **P10** Buy, **P11** Stock, **P12** Make and job work |
-| P7 Reports | **P13** Reports and dashboards, **P14** Budgets, cost analysis and consolidation |
-| (none) | **P15** Fixed assets, **P16** Projects and job costing, **P17** Quality (optional) |
-| P9 (filing part) | **P18** GST compliance (e-invoice, e-way bill, returns, reconciliation), **P19** TDS/TCS |
-| P10 Banking | **P20** Banking |
-| P11 Documents and parties | **P21** Documents, communication and parties hub |
-| P12 AI layer | **P22** AI layer |
-| P13 Automation | **P23** Automation and approvals |
-| P14 Plans | **P24** Plans, entitlements, Cashfree |
-| P15 Migration | **P25** Full migration |
-| P16 Launch | **P26** Hardening and launch |
+| v12 phase                 | v12.1 phase(s)                                                                                                                                                                                                                                                          |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (none)                    | **U0 to U7**: tokens and primitives, DataTable (stock shadcn data-table, no custom spreadsheet engine), filters and saved views, multi-view (list, board, tree, calendar, report), forms and document page, app shell, charts/print kit, kit hardening                  |
+| P5 Masters                | P5 Masters (rebuilt on the kit and entity registry)                                                                                                                                                                                                                     |
+| P6 Voucher entry          | **P6** Accounting core (vouchers, payments, fiscal year, cost centres, tags, payment methods, credit terms, exchange rates), **P7** Administration (roles, CA access, custom fields, audit log, data import tool), sales/purchase/stock vouchers move into P9, P10, P11 |
+| P9 (tax part)             | **P8** Tax engine core (GST calculation only, used by invoices from P9 onward)                                                                                                                                                                                          |
+| P8 Inventory and orders   | **P9** Sell, **P10** Buy, **P11** Stock, **P12** Make and job work                                                                                                                                                                                                      |
+| P7 Reports                | **P13** Reports and dashboards, **P14** Budgets, cost analysis and consolidation                                                                                                                                                                                        |
+| (none)                    | **P15** Fixed assets, **P16** Projects and job costing, **P17** Quality (optional)                                                                                                                                                                                      |
+| P9 (filing part)          | **P18** GST compliance (e-invoice, e-way bill, returns, reconciliation), **P19** TDS/TCS                                                                                                                                                                                |
+| P10 Banking               | **P20** Banking                                                                                                                                                                                                                                                         |
+| P11 Documents and parties | **P21** Documents, communication and parties hub                                                                                                                                                                                                                        |
+| P12 AI layer              | **P22** AI layer                                                                                                                                                                                                                                                        |
+| P13 Automation            | **P23** Automation and approvals                                                                                                                                                                                                                                        |
+| P14 Plans                 | **P24** Plans, entitlements, Cashfree                                                                                                                                                                                                                                   |
+| P15 Migration             | **P25** Full migration                                                                                                                                                                                                                                                  |
+| P16 Launch                | **P26** Hardening and launch                                                                                                                                                                                                                                            |
 
 ---
 
@@ -57,12 +57,13 @@ Changes in v12: remediation phases first (R0 to R3), then the real accounting pr
 ## 1. Decisions locked in v12
 
 **Icons.** HugeIcons is the primary library (`@hugeicons/react` + `@hugeicons/core-free-icons`). Two facts to know, both checked on hugeicons.com / npm today:
+
 - The free package contains **only the Stroke Rounded style**. Solid, duotone, twotone and bulk are **Pro** (paid, private npm registry, needs your licence).
 - **Lucide is itself a stroke-only set**, so it cannot supply filled or duotone icons.
 
 Therefore: stroke icons = HugeIcons free. Filled/duotone icons = **Phosphor** (`@phosphor-icons/react`, has `fill` and `duotone` weights; agent must confirm the licence) unless you buy HugeIcons Pro, in which case the agent switches those to `@hugeicons-pro/core-solid-rounded` / `core-duotone-rounded`. Lucide is removed from dependencies. All icons go through one wrapper in `packages/ui` so the source can change in one place.
 
-**Identity model.** `user` (a person, global) is not `company` (a tenant). `membership(user, company, role, is_active)` links them. A user may own several companies, capped by plan entitlements (plans arrive in P24, the cap is already enforced server-side from R1). Account settings live on accounts.*; company settings live inside app.*.
+**Identity model.** `user` (a person, global) is not `company` (a tenant). `membership(user, company, role, is_active)` links them. A user may own several companies, capped by plan entitlements (plans arrive in P24, the cap is already enforced server-side from R1). Account settings live on accounts._; company settings live inside app._.
 
 **Onboarding import.** Three entry paths: Start fresh, Import via Tally bridge, Upload a file. Onboarding imports and reviews **company details only**; masters and vouchers continue as a resumable background import job that the user sees inside the app.
 
@@ -72,7 +73,6 @@ Therefore: stroke icons = HugeIcons free. Filled/duotone icons = **Phosphor** (`
 
 ---
 
-
 ---
 
 ## 1A. Decisions locked in v12.1
@@ -80,69 +80,71 @@ Therefore: stroke icons = HugeIcons free. Filled/duotone icons = **Phosphor** (`
 **1. Entity registry instead of hand-built screens for every master.** `packages/entities` holds one declarative definition per business object (ledger, party, item, quotation, work order and so on): fields and types, list columns, filters, supported views (list, board, tree, calendar, report), form layout, permissions, numbering series, workflow states, search fields, audit settings, print targets and a plain-English description the AI can read. The U-kit renders list, form, board, tree and detail pages from these definitions. Vouchers, POS, bank reconciliation and statutory screens are hand-built, but still compose the same kit. Escape hatch: a definition may override any screen, but it may not bypass the kit's data, permission or audit paths. This is how we cover ERPNext's breadth without ERPNext's "everything is a generic form" feel. It is not a no-code builder for end users in v1; users only get **custom fields** (P7).
 
 **2. Names and navigation: simpler than ERPNext, still complete.** ERPNext shows every DocType in a long sidebar. We use three levels of disclosure:
+
 - **Everyday**: what a shop owner or bookkeeper touches daily (Invoices, Receipts, Bills, Payments, Items, Parties, Reports).
 - **Advanced**: shown when the company's business profile or a feature toggle needs it (Quotes, Sales orders, Challans, Purchase orders, Stock counts, Production, Job work, Assets, Projects).
 - **Admin**: setup and settings, behind the company settings area, never in the main sidebar.
-Module visibility is driven by the company's **business profile** (Trader, Manufacturer, Service provider, Retail/POS, Professional/CA) plus explicit toggles in Company settings. Every module's first page is a **Home** that answers "what needs my attention" (overdue, pending approvals, drafts, setup progress, AI suggestions), not a link list. Search and the command palette accept both our names and ERPNext/Tally names as aliases, so "Journal Entry", "Delivery Note" and "Voucher" all find the right screen.
+  Module visibility is driven by the company's **business profile** (Trader, Manufacturer, Service provider, Retail/POS, Professional/CA) plus explicit toggles in Company settings. Every module's first page is a **Home** that answers "what needs my attention" (overdue, pending approvals, drafts, setup progress, AI suggestions), not a link list. Search and the command palette accept both our names and ERPNext/Tally names as aliases, so "Journal Entry", "Delivery Note" and "Voucher" all find the right screen.
 
 Naming map (ERPNext term, then Indisoftpro label, then why):
 
-| ERPNext | Indisoftpro label | Note |
-|---|---|---|
-| Selling (module) | **Sell** | |
-| Buying | **Buy** | |
-| Stock | **Stock** | |
-| Manufacturing | **Make** | job work lives here |
-| Accounts | **Books** | |
-| Banking | **Bank** | |
-| Taxes | **GST and taxes** | |
-| Budgeting | **Budgets** | |
-| Customer / Supplier | **Customers / Suppliers** (one **Party** record can be both) | |
-| Customer Group | Customer category | |
-| Territory | Region | |
-| Sales Person | Salesperson (sales team) | |
-| Quotation | **Quote** | |
-| Sales Order | **Sales order** | |
-| Delivery Note | **Delivery challan** | India term |
-| Sales Invoice | **Invoice** (types: Tax invoice, Bill of supply, Export invoice, Proforma) | |
-| Purchase Invoice | **Bill** | expense bills and stock bills |
-| Material Request | **Stock request** | |
-| Request for Quotation | **Quote request** | |
-| Supplier Quotation | **Supplier quote** | |
-| Purchase Order | **Purchase order** | |
-| Purchase Receipt | **Goods received (GRN)** | |
-| Payment Entry | **Receipt / Payment / Transfer** (one screen, three modes) | |
-| Journal Entry | **Journal voucher** | |
-| Stock Entry | **Stock movement** | |
-| Stock Reconciliation | **Stock count** | |
-| Serial No / Batch No / Bundle | **Serial numbers / Batches** | bundle hidden, internal |
-| BOM | **Recipe (Bill of materials)** | |
-| Production Plan | **Production plan** | |
-| Work Order | **Production order** | |
-| Job Card | **Shop-floor task** | off by default |
-| Subcontracting | **Job work** | India term, GST job work |
-| Chart of Accounts | **Accounts (Chart of accounts)** | tree |
-| Chart of Cost Centers | **Cost centres** | tree |
-| Accounting Dimension | **Tags (analysis dimensions)** | project, branch, department |
-| Account Category | **Report grouping** | |
-| Financial Report Template | **Report layout** | Schedule III and simple formats |
-| Mode of Payment | **Payment methods** | |
-| Payment Terms Template | **Credit terms** | |
-| Currency Exchange | **Exchange rates** | |
-| Pricing Rule | **Discount and pricing rules** | |
-| POS Profile / POS Invoice | **POS counter / POS bill** | |
-| Fiscal Year | **Financial year** | |
-| Trial Balance for Party | **Party-wise trial balance** | |
-| Profitability Analysis | **Profit analysis** | |
-| Consolidated Report | **Group of companies report** | |
+| ERPNext                       | Indisoftpro label                                                          | Note                            |
+| ----------------------------- | -------------------------------------------------------------------------- | ------------------------------- |
+| Selling (module)              | **Sell**                                                                   |                                 |
+| Buying                        | **Buy**                                                                    |                                 |
+| Stock                         | **Stock**                                                                  |                                 |
+| Manufacturing                 | **Make**                                                                   | job work lives here             |
+| Accounts                      | **Books**                                                                  |                                 |
+| Banking                       | **Bank**                                                                   |                                 |
+| Taxes                         | **GST and taxes**                                                          |                                 |
+| Budgeting                     | **Budgets**                                                                |                                 |
+| Customer / Supplier           | **Customers / Suppliers** (one **Party** record can be both)               |                                 |
+| Customer Group                | Customer category                                                          |                                 |
+| Territory                     | Region                                                                     |                                 |
+| Sales Person                  | Salesperson (sales team)                                                   |                                 |
+| Quotation                     | **Quote**                                                                  |                                 |
+| Sales Order                   | **Sales order**                                                            |                                 |
+| Delivery Note                 | **Delivery challan**                                                       | India term                      |
+| Sales Invoice                 | **Invoice** (types: Tax invoice, Bill of supply, Export invoice, Proforma) |                                 |
+| Purchase Invoice              | **Bill**                                                                   | expense bills and stock bills   |
+| Material Request              | **Stock request**                                                          |                                 |
+| Request for Quotation         | **Quote request**                                                          |                                 |
+| Supplier Quotation            | **Supplier quote**                                                         |                                 |
+| Purchase Order                | **Purchase order**                                                         |                                 |
+| Purchase Receipt              | **Goods received (GRN)**                                                   |                                 |
+| Payment Entry                 | **Receipt / Payment / Transfer** (one screen, three modes)                 |                                 |
+| Journal Entry                 | **Journal voucher**                                                        |                                 |
+| Stock Entry                   | **Stock movement**                                                         |                                 |
+| Stock Reconciliation          | **Stock count**                                                            |                                 |
+| Serial No / Batch No / Bundle | **Serial numbers / Batches**                                               | bundle hidden, internal         |
+| BOM                           | **Recipe (Bill of materials)**                                             |                                 |
+| Production Plan               | **Production plan**                                                        |                                 |
+| Work Order                    | **Production order**                                                       |                                 |
+| Job Card                      | **Shop-floor task**                                                        | off by default                  |
+| Subcontracting                | **Job work**                                                               | India term, GST job work        |
+| Chart of Accounts             | **Accounts (Chart of accounts)**                                           | tree                            |
+| Chart of Cost Centers         | **Cost centres**                                                           | tree                            |
+| Accounting Dimension          | **Tags (analysis dimensions)**                                             | project, branch, department     |
+| Account Category              | **Report grouping**                                                        |                                 |
+| Financial Report Template     | **Report layout**                                                          | Schedule III and simple formats |
+| Mode of Payment               | **Payment methods**                                                        |                                 |
+| Payment Terms Template        | **Credit terms**                                                           |                                 |
+| Currency Exchange             | **Exchange rates**                                                         |                                 |
+| Pricing Rule                  | **Discount and pricing rules**                                             |                                 |
+| POS Profile / POS Invoice     | **POS counter / POS bill**                                                 |                                 |
+| Fiscal Year                   | **Financial year**                                                         |                                 |
+| Trial Balance for Party       | **Party-wise trial balance**                                               |                                 |
+| Profitability Analysis        | **Profit analysis**                                                        |                                 |
+| Consolidated Report           | **Group of companies report**                                              |                                 |
 
 **3. Document lifecycle.** Every document type declares its states. Transactional documents use: Draft, Pending approval (only if a rule applies), Posted, Reversed or Cancelled (never deleted once posted). Non-posting commercial documents (quote, sales order, purchase order, stock request, production plan) use their own states plus Closed and On hold. Chains (quote to order to challan to invoice, or stock request to quote request to purchase order to GRN to bill) always show a progress bar and a "Create next" action that carries data forward and keeps the link. Posted accounting entries are immutable: amend means reverse and re-create with a link.
 
 **4. AI and automation are layered in three tiers, and nothing posts by itself.**
+
 - **Suggest**: read-only insight (explain this number, risks, reorder advice, duplicate warnings).
 - **Draft**: creates drafts, filters and automation proposals that a human reviews (Hinglish entry, bill scan, reminder messages, PO drafts).
 - **Auto**: runs on a schedule or event, but only produces drafts, notifications or queued messages. Auto-posting and auto-sending to third parties are off by default. An owner can enable them per automation, per document type, with a visible amount cap and an audit trail (decision for you in P23: keep the default "drafts only" or allow opt-in auto-post for recurring invoices).
-Every AI feature is a registered tool with a typed schema, entitlement key and eval cases (P22). Phases P8 to P21 list the AI and automation features they need; P22 and P23 build the shared engines they call.
+  Every AI feature is a registered tool with a typed schema, entitlement key and eval cases (P22). Phases P8 to P21 list the AI and automation features they need; P22 and P23 build the shared engines they call.
 
 **5. India-first behaviours are product features, not afterthoughts.** dd/mm/yyyy, lakh/crore grouping, amount in words in Indian style, financial year 1 April to 31 March, GST state codes, HSN/SAC, challans, job work, MSME payment tracking, Hindi/English labels, Hinglish drafting, UPI QR, WhatsApp sharing, CA access, Tally import.
 
@@ -210,7 +212,7 @@ Dependency notes: P8 (tax engine) must precede P9 and P10 (invoices and bills ne
 ### R0: Audit and stabilise (branch r0-audit) [strongest model]
 
 ```text
-Do not add features. 
+Do not add features.
 1. Reconcile docs/STATE.md with git history. Write docs/AUDIT.md: for P0 to P4, each claim marked VERIFIED (with command output) or UNVERIFIED. Rewrite STATE.md with no duplicate sections.
 2. List every skipped, todo, placeholder or empty test in the repo. Fix or delete each; none may remain unless approved in docs/known-gaps.md.
 3. Tenancy fix. The P2 cross-tenant test was skipped because of postgres.js connection reuse with set_config. Read the Postgres and postgres.js/Drizzle docs and fix the root cause: context must be set with transaction-local set_config(name, value, true) inside the same transaction as every query (withTenantTx only; no tenant query outside it). Verify the app DB role is not superuser and has no BYPASSRLS, and that FORCE ROW LEVEL SECURITY is on for every company table. Unskip the test and add a concurrency test: 50 parallel transactions across 3 companies, each asserting it sees only its own rows, run 20 times.
@@ -279,7 +281,6 @@ FINISH: one transaction, idempotency-keyed: entitlement check, company, membersh
 IMPORT CONTINUES IN APP: Import centre page with live progress, pause/resume, per-entity counts, unmapped queue, and a tie-out report (control totals of the source versus ours). The full data importer is hardened in P25.
 Gate: e2e for fresh start, file path (synthetic Tally XML fixtures, invalid XML, oversized file, wrong format), bridge path against a fake Tally HTTP server fixture, draft resume after refresh, finish retry without duplicates, second-company flow, logo upload rejection cases. Tests use Mailpit; no real Tally data anywhere.
 ```
-
 
 ### U0: Design foundations, primitives and component gallery (branch u0-foundations) [strongest model]
 
@@ -629,7 +630,6 @@ AUTOMATIONS (P23 executes): auto-draft PO when reorder level hit (opt-in), suppl
 TESTS: golden bills with ITC classes and RCM tie to ledger; three-way match matrix tests; landed-cost allocation goldens (value, quantity, weight); PO amendment history; duplicate-bill detection; RFQ token page security tests (expiry, rate limit, tenant isolation, no data leak between suppliers); payment-run allocation correctness; debit note caps; extraction schema tests with hostile document text (prompt-injection fixture); numbering and concurrency; permissions; tenancy.
 Gate: all green, 0 skipped; stock-path cases re-run after P11; statutory items cited or UNRESOLVED; docs/manual/p10.md.
 ```
-
 
 ### P11: Stock: items, warehouses, stock kernel, valuation, counts, batches and serials (branch p11-stock) [strongest model]
 
@@ -994,13 +994,13 @@ Free agents have caps. Use the strongest available model for R0, R1, R3, U0, U4,
 
 ## 8. Decisions I need from you (the agent should not guess these)
 
-00. ReUI: (a) buy ReUI Pro (from $249 one-time per their site; confirm current price and licence tier) for the data-grid extras (pinning, drag reorder, virtualisation, inline editing), or stay on the free MIT set; (b) confirm the primitive base. ReUI is described as Radix-based while the app is on Base UI via coss; U0 decides which one to keep after checking the actual components, and migrates if needed.
+0. ReUI: (a) buy ReUI Pro (from $249 one-time per their site; confirm current price and licence tier) for the data-grid extras (pinning, drag reorder, virtualisation, inline editing), or stay on the free MIT set; (b) confirm the primitive base. ReUI is described as Radix-based while the app is on Base UI via coss; U0 decides which one to keep after checking the actual components, and migrates if needed.
 
-0. Tables: confirm Option A (official shadcn Data Table, plus openstatus-style server filtering if its licence is permissive) over Option B (plain shadcn Data Table). Default if you say nothing: Option A with automatic fallback to B at the time box.
-1. Hugeicons Pro: buy it, or accept Phosphor for filled and duotone icons?
-2. Entry modes: keep both Easy and Expert voucher entry, or Expert-only to save time?
-3. Autonomy default: keep "drafts only" for all automations, or allow opt-in auto-post for recurring invoices with a cap?
-4. Modules for the first launch: confirm that Make, Assets, Projects and Quality can follow after launch; P17 Quality may be dropped.
-5. Plan numbers (companies, members, AI queries, e-invoice volume) for P24, and whether CA seats are free.
-6. Statutory scope: TDS/TCS (P19) and direct GST filing: confirm TDS/TCS in v1 and filing as offline JSON only.
-7. Consolidation (P14): label as management consolidation until a CA reviews, or hold the feature until review?
+1. Tables: confirm Option A (official shadcn Data Table, plus openstatus-style server filtering if its licence is permissive) over Option B (plain shadcn Data Table). Default if you say nothing: Option A with automatic fallback to B at the time box.
+2. Hugeicons Pro: buy it, or accept Phosphor for filled and duotone icons?
+3. Entry modes: keep both Easy and Expert voucher entry, or Expert-only to save time?
+4. Autonomy default: keep "drafts only" for all automations, or allow opt-in auto-post for recurring invoices with a cap?
+5. Modules for the first launch: confirm that Make, Assets, Projects and Quality can follow after launch; P17 Quality may be dropped.
+6. Plan numbers (companies, members, AI queries, e-invoice volume) for P24, and whether CA seats are free.
+7. Statutory scope: TDS/TCS (P19) and direct GST filing: confirm TDS/TCS in v1 and filing as offline JSON only.
+8. Consolidation (P14): label as management consolidation until a CA reviews, or hold the feature until review?

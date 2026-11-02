@@ -48,7 +48,8 @@ export type InvoiceRow = {
   date: string;
   partyName: string | null;
   grandTotal: string;
-  status: "not_required" | "ready" | "generated" | "cancelled" | "failed" | null;
+  status:
+    "not_required" | "ready" | "generated" | "cancelled" | "failed" | null;
   irn: string | null;
   provider: "mock" | "nic" | null;
 };
@@ -63,7 +64,13 @@ export type GstSummary = {
   hsn: HsnRow[];
   b2b: { count: number; taxable: string; tax: string };
   b2c: { count: number; taxable: string; tax: string };
-  net: { cgst: string; sgst: string; igst: string; cess: string; payable: string };
+  net: {
+    cgst: string;
+    sgst: string;
+    igst: string;
+    cess: string;
+    payable: string;
+  };
   hasUnverifiedRates: boolean;
   unresolved: string[];
 };
@@ -150,7 +157,11 @@ export function createGstService() {
       });
     },
 
-    async markVerified(scope: ReportScope, id: string, verified: boolean): Promise<void> {
+    async markVerified(
+      scope: ReportScope,
+      id: string,
+      verified: boolean,
+    ): Promise<void> {
       await withTenantTx(client, scope.companyId, scope.userId, (tx) =>
         tx.execute(sql`
           UPDATE tax_rate SET verified = ${verified}, dev_placeholder = false,
@@ -172,7 +183,12 @@ export function createGstService() {
     ): Promise<{ id: string }> {
       const rate = new Decimal(input.rate);
       const cess = new Decimal(input.cess || "0");
-      if (rate.isNegative() || rate.greaterThan(100) || cess.isNegative() || cess.greaterThan(100)) {
+      if (
+        rate.isNegative() ||
+        rate.greaterThan(100) ||
+        cess.isNegative() ||
+        cess.greaterThan(100)
+      ) {
         throw new Error("A tax rate must be between 0 and 100.");
       }
       return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
@@ -188,8 +204,12 @@ export function createGstService() {
     },
 
     async getSettings(scope: ReportScope): Promise<GstSettings> {
-      const rows = await withTenantTx(client, scope.companyId, scope.userId, async (tx) =>
-        (await tx.execute<SettingsRow>(sql`
+      const rows = await withTenantTx(
+        client,
+        scope.companyId,
+        scope.userId,
+        async (tx) =>
+          (await tx.execute<SettingsRow>(sql`
           SELECT einvoice_applicable, einvoice_threshold::text, eway_applicable,
                  eway_threshold::text, threshold_source
           FROM gst_settings WHERE company_id = ${scope.companyId}::uuid`)) as SettingsRow[],
@@ -374,14 +394,46 @@ export function createGstService() {
 
         const sumHead = (rows: RateRow[], key: keyof RateRow) =>
           rows.reduce((total, row) => total.plus(row[key]), new Decimal(0));
-        const output = { cgst: sumHead(outward, "cgst"), sgst: sumHead(outward, "sgst"), igst: sumHead(outward, "igst"), cess: sumHead(outward, "cess") };
-        const outputCredit = { cgst: sumHead(creditNotes, "cgst"), sgst: sumHead(creditNotes, "sgst"), igst: sumHead(creditNotes, "igst"), cess: sumHead(creditNotes, "cess") };
-        const input = { cgst: sumHead(inward, "cgst"), sgst: sumHead(inward, "sgst"), igst: sumHead(inward, "igst"), cess: sumHead(inward, "cess") };
-        const inputDebit = { cgst: sumHead(debitNotes, "cgst"), sgst: sumHead(debitNotes, "sgst"), igst: sumHead(debitNotes, "igst"), cess: sumHead(debitNotes, "cess") };
-        const netCgst = output.cgst.minus(outputCredit.cgst).minus(input.cgst).plus(inputDebit.cgst);
-        const netSgst = output.sgst.minus(outputCredit.sgst).minus(input.sgst).plus(inputDebit.sgst);
-        const netIgst = output.igst.minus(outputCredit.igst).minus(input.igst).plus(inputDebit.igst);
-        const netCess = output.cess.minus(outputCredit.cess).minus(input.cess).plus(inputDebit.cess);
+        const output = {
+          cgst: sumHead(outward, "cgst"),
+          sgst: sumHead(outward, "sgst"),
+          igst: sumHead(outward, "igst"),
+          cess: sumHead(outward, "cess"),
+        };
+        const outputCredit = {
+          cgst: sumHead(creditNotes, "cgst"),
+          sgst: sumHead(creditNotes, "sgst"),
+          igst: sumHead(creditNotes, "igst"),
+          cess: sumHead(creditNotes, "cess"),
+        };
+        const input = {
+          cgst: sumHead(inward, "cgst"),
+          sgst: sumHead(inward, "sgst"),
+          igst: sumHead(inward, "igst"),
+          cess: sumHead(inward, "cess"),
+        };
+        const inputDebit = {
+          cgst: sumHead(debitNotes, "cgst"),
+          sgst: sumHead(debitNotes, "sgst"),
+          igst: sumHead(debitNotes, "igst"),
+          cess: sumHead(debitNotes, "cess"),
+        };
+        const netCgst = output.cgst
+          .minus(outputCredit.cgst)
+          .minus(input.cgst)
+          .plus(inputDebit.cgst);
+        const netSgst = output.sgst
+          .minus(outputCredit.sgst)
+          .minus(input.sgst)
+          .plus(inputDebit.sgst);
+        const netIgst = output.igst
+          .minus(outputCredit.igst)
+          .minus(input.igst)
+          .plus(inputDebit.igst);
+        const netCess = output.cess
+          .minus(outputCredit.cess)
+          .minus(input.cess)
+          .plus(inputDebit.cess);
         const payable = netCgst.plus(netSgst).plus(netIgst).plus(netCess);
 
         const b2b = sections.find((row) => row.is_b2b);
@@ -413,7 +465,9 @@ export function createGstService() {
           },
           hasUnverifiedRates: sections.some((row) => row.unverified),
           unresolved: sections.some((row) => row.unverified)
-            ? ["Some rates on these documents are dev placeholders. Verify them before filing."]
+            ? [
+                "Some rates on these documents are dev placeholders. Verify them before filing.",
+              ]
             : [],
         };
       });

@@ -11,6 +11,7 @@ Authority for what exists: `docs/REALITY.md`. Authority for the target UI:
 ## Next
 
 **QA HARDENING PROGRAM COMPLETE (2026-11-02).** All QA hardening phases (Phases 0, 1, 2, 3, 4, 6, 7, 8) are complete and verified against real Postgres 17 (hisab_qa) and signed-in Chromium browser runs.
+
 - **Phase 5 (UI Overhaul):** Skipped per user instruction; parallel dedicated agent handles UI/UX polish.
 - **Gate Status:** `pnpm gate` **11/11 stages GREEN in 387.7s** (0 skipped, 0 todo, 0 placeholders, 0 known-red).
 - **Stranger Test Journey:** Complete E2E business flow passes in 12.7s (`apps/app/e2e/qa/stranger-test.spec.ts`).

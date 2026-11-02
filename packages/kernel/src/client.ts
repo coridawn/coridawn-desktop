@@ -142,23 +142,17 @@ export const voucherStockLineSchema = z.object({
   godownName: z.string().optional().nullable(),
   batchName: z.string().optional().nullable(),
   serialNumber: z.string().optional().nullable(),
-  quantity: z
-    .string()
-    .refine((val) => !isNaN(Number(val)) && Number(val) > 0, {
-      message: "Quantity must be a positive number string",
-    }),
+  quantity: z.string().refine((val) => !isNaN(Number(val)) && Number(val) > 0, {
+    message: "Quantity must be a positive number string",
+  }),
   billedQuantity: z.string().optional().nullable(),
   unitSymbol: z.string().optional().nullable(),
-  rate: z
-    .string()
-    .refine((val) => !isNaN(Number(val)) && Number(val) >= 0, {
-      message: "Rate must be a non-negative number string",
-    }),
-  amount: z
-    .string()
-    .refine((val) => !isNaN(Number(val)) && Number(val) >= 0, {
-      message: "Amount must be a non-negative number string",
-    }),
+  rate: z.string().refine((val) => !isNaN(Number(val)) && Number(val) >= 0, {
+    message: "Rate must be a non-negative number string",
+  }),
+  amount: z.string().refine((val) => !isNaN(Number(val)) && Number(val) >= 0, {
+    message: "Amount must be a non-negative number string",
+  }),
   discount: z.string().optional().default("0.00"),
   hsnSac: z.string().optional().nullable(),
   gstRate: z.string().optional().nullable(),

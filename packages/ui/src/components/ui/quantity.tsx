@@ -48,10 +48,13 @@ export function Quantity({
           "text-muted-foreground",
           alignRight && "text-right",
           tabular && "font-mono tabular-nums",
-          className
+          className,
         )}
       >
-        —{unit && showUnit && <span className="ml-1 text-xs font-normal">{unit}</span>}
+        —
+        {unit && showUnit && (
+          <span className="ml-1 text-xs font-normal">{unit}</span>
+        )}
       </span>
     );
   }
@@ -61,11 +64,15 @@ export function Quantity({
       className={cn(
         alignRight && "text-right",
         tabular && "font-mono tabular-nums",
-        className
+        className,
       )}
     >
       {formatted}
-      {unit && showUnit && <span className="ml-1 text-xs font-normal text-muted-foreground">{unit}</span>}
+      {unit && showUnit && (
+        <span className="ml-1 text-xs font-normal text-muted-foreground">
+          {unit}
+        </span>
+      )}
     </span>
   );
 }
@@ -113,7 +120,7 @@ export function QuantityInput({
           "font-mono tabular-nums text-right px-3 py-2",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           "disabled:opacity-50 disabled:cursor-not-allowed",
-          error && "border-destructive focus-visible:ring-destructive"
+          error && "border-destructive focus-visible:ring-destructive",
         )}
         {...props}
       />
@@ -127,7 +134,7 @@ export function QuantityInput({
             "bg-background border border-input rounded-md",
             "px-2 py-2 text-sm",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            "disabled:opacity-50 disabled:cursor-not-allowed"
+            "disabled:opacity-50 disabled:cursor-not-allowed",
           )}
         >
           {units.map((u) => (

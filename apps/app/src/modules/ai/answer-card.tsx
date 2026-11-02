@@ -2,12 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import type {
-  AnswerEnvelope,
-  Chip,
-  Fact,
-  InsightBlock,
-} from "@indisoftpro/ai";
+import type { AnswerEnvelope, Chip, Fact, InsightBlock } from "@indisoftpro/ai";
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
@@ -70,7 +65,9 @@ function ChipRow({ chips }: { chips: Chip[] }) {
   if (chips.length === 0) return null;
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <span className="text-muted-foreground text-xs">I understood this as</span>
+      <span className="text-muted-foreground text-xs">
+        I understood this as
+      </span>
       {chips.map((chip) => (
         <Badge key={`${chip.kind}-${chip.value}`} size="sm" variant="outline">
           {chip.label}
@@ -87,7 +84,10 @@ function Block({ block }: { block: InsightBlock }) {
         <p className="mb-2 text-muted-foreground text-xs">{block.caption}</p>
         <dl className="grid gap-2 sm:grid-cols-2">
           {block.facts.map((entry) => (
-            <div key={entry.key} className="flex items-baseline justify-between gap-3">
+            <div
+              key={entry.key}
+              className="flex items-baseline justify-between gap-3"
+            >
               <dt className="text-muted-foreground text-xs">{entry.label}</dt>
               <dd className="text-sm">{factValue(entry)}</dd>
             </div>
@@ -116,7 +116,9 @@ function Block({ block }: { block: InsightBlock }) {
           ))}
         </TableBody>
       </Table>
-      <p className="border-t px-3 py-1.5 text-muted-foreground text-xs">{block.caption}</p>
+      <p className="border-t px-3 py-1.5 text-muted-foreground text-xs">
+        {block.caption}
+      </p>
     </div>
   );
 }
@@ -147,7 +149,9 @@ export function AnswerCard({
   return (
     <article className="flex flex-col gap-3 rounded-lg border bg-card p-4">
       <ChipRow chips={envelope.chips} />
-      <p className="text-foreground text-sm leading-relaxed">{envelope.skeleton}</p>
+      <p className="text-foreground text-sm leading-relaxed">
+        {envelope.skeleton}
+      </p>
       {envelope.reason && envelope.outcome === "refused" && (
         <p className="text-muted-foreground text-xs">{envelope.reason}</p>
       )}
@@ -156,7 +160,11 @@ export function AnswerCard({
       ))}
       {envelope.draft && (
         <div>
-          <Button render={<Link href={`/vouchers/${envelope.draft.voucherId}`} />} size="sm" variant="outline">
+          <Button
+            render={<Link href={`/vouchers/${envelope.draft.voucherId}`} />}
+            size="sm"
+            variant="outline"
+          >
             Review this draft
           </Button>
         </div>
@@ -165,7 +173,9 @@ export function AnswerCard({
         <p className="text-muted-foreground text-xs">
           From{" "}
           {envelope.sources
-            .map((source) => `${source.report} (${source.from} to ${source.to})`)
+            .map(
+              (source) => `${source.report} (${source.from} to ${source.to})`,
+            )
             .join("; ")}
         </p>
       )}
@@ -184,7 +194,9 @@ export function AnswerCard({
               {traces.map((trace) => (
                 <li className="text-muted-foreground text-xs" key={trace.id}>
                   {TOOL_LABELS[trace.tool] ?? trace.tool}
-                  {trace.status !== "ok" && trace.error ? ` — ${trace.error}` : ""}
+                  {trace.status !== "ok" && trace.error
+                    ? ` — ${trace.error}`
+                    : ""}
                 </li>
               ))}
             </ul>
@@ -192,8 +204,17 @@ export function AnswerCard({
         </Collapsible>
       )}
       <div className="flex flex-wrap items-center gap-1 border-t pt-2">
-        <Button aria-label="Copy this answer" onClick={copy} size="icon-xs" variant="ghost">
-          {copied ? <CheckIcon aria-hidden="true" /> : <CopyIcon aria-hidden="true" />}
+        <Button
+          aria-label="Copy this answer"
+          onClick={copy}
+          size="icon-xs"
+          variant="ghost"
+        >
+          {copied ? (
+            <CheckIcon aria-hidden="true" />
+          ) : (
+            <CopyIcon aria-hidden="true" />
+          )}
         </Button>
         <Button
           aria-label="This answer helped"
@@ -220,7 +241,11 @@ export function AnswerCard({
           </Button>
         )}
         <Badge className="ms-auto" size="sm" variant="outline">
-          {envelope.mode === "rule" ? "On this device" : envelope.mode === "local" ? "Local model" : "Hosted"}
+          {envelope.mode === "rule"
+            ? "On this device"
+            : envelope.mode === "local"
+              ? "Local model"
+              : "Hosted"}
         </Badge>
       </div>
     </article>
