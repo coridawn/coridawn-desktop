@@ -22,7 +22,7 @@
   - [x] Slice 2.4: Multi-select & Tags (Removable chips, square checkboxes)
   - [x] Slice 2.5: Rebuilt Form Controls (MoneyInput, QtyInput, DateField, PhoneInput, GstinField, Black capsule primary buttons)
 - [ ] **Phase 3: Shell and Navigation** (Dark navigation, company switcher, search pill Ctrl+K, header & docked Sidekick panel)
-  - [ ] Slice 3.1: Dark Navigation (240px wide, collapsible 56px rail, company switcher, search pill Ctrl+K, remove static Starred block)
+  - [x] Slice 3.1: Dark Navigation (240px wide, collapsible 56px rail, company switcher, search pill Ctrl+K, remove static Starred block)
   - [ ] Slice 3.2: Frame Header (Breadcrumbs, back navigation arrow, Sidekick avatar button, notifications, help)
   - [ ] Slice 3.3: Docked Assistant Panel (Sidekick panel docked at right, 30% width, frame resizes)
 - [ ] **Phase 4: Onboarding and Home** (Wizard O1, setup Home H1/H2, setup cards grid, live briefing)
@@ -35,12 +35,9 @@
 ---
 
 ## Current Next Step
-Execute **Phase 3: Slice 3.1 (Dark Navigation)**:
-1. Rebuild application navigation shell to match Shopify redesign (Twin `H1`):
-   - Dark navigation background `--nav-bg: #0d1117`, 240px width, collapsible to 56px rail (Ctrl+B).
-   - Top of nav: company switcher (avatar initials square, company name, chevron, menu with search when >5 companies, New company, settings, logout).
-   - Command search pill: "Search Ctrl K" opening command palette.
-   - Clean navigation links: Home, Sales, Purchases, Money, Customers & Suppliers, Items, Stock, Reports, Automations.
-   - Remove static Starred block (show Favourites only when user has favourites).
-   - Bottom plan block: "Trial ends in N days" with Subscribe capsule button during trial, plan name when active.
-2. Verify at desktop (1440px) and tablet/mobile (390px).
+Execute **Phase 3: Slice 3.2 (Frame Header)**:
+1. Standardize page frame header matching Shopify Twin `H1` / `P1`:
+   - Left: Breadcrumb or page title (Display Small 20/28 semibold), back arrow navigation button on child pages.
+   - Right: "Ask AI" assistant avatar button, notifications bell, help menu. Primary action lives in page header, not here.
+   - Sticky with hairline border after scroll.
+2. Verify across primary and child routes.

@@ -27,11 +27,11 @@ import {
 
 const SIDEBAR_COOKIE_NAME: string = "sidebar_state";
 const SIDEBAR_COOKIE_MAX_AGE: number = 60 * 60 * 24 * 7;
-const SIDEBAR_WIDTH: string = "16rem";
+const SIDEBAR_WIDTH: string = "15rem";
 const SIDEBAR_WIDTH_MOBILE: string = "18rem";
-const SIDEBAR_WIDTH_ICON: string = "3rem";
+const SIDEBAR_WIDTH_ICON: string = "3.5rem";
 const SIDEBAR_KEYBOARD_SHORTCUT: string = "b";
-const SIDEBAR_WIDTH_DEFAULT: number = 256;
+const SIDEBAR_WIDTH_DEFAULT: number = 240;
 const SIDEBAR_WIDTH_MIN: number = 200;
 const SIDEBAR_WIDTH_MAX: number = 480;
 const SIDEBAR_WIDTH_STORAGE_PREFIX: string = "indisoftpro:sidebar-width:";

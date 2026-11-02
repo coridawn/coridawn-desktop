@@ -217,3 +217,30 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
   - 4. Attached unit selector supported on QtyInput? YES
   - 5. Tabular numerals enforced on MoneyInput, QtyInput, PercentInput, and DateField? YES
   - 6. Typecheck and static lint pass with 0 errors? YES
+
+---
+
+## Slice S3.1: Dark Navigation Shell & Structure
+- **Phase**: Phase 3 (Shell and Navigation)
+- **Goal**: Rebuild the sidebar navigation shell to strictly match the September 2026 Shopify Admin redesign (Twin `H1`): dark navigation `#0d1117`, 240px width collapsible to 56px rail (Ctrl+B), brand mark + company switcher at top, command search pill "Search Ctrl K", streamlined nav hierarchy (Home, Sales, Purchases, Money, Customers & Suppliers, Items, Stock, Reports, Automations; Business group: Overview; Books group: Advanced mode only), removed static Starred block and tabs, and footer with Settings, user profile, and trial countdown banner with Subscribe capsule.
+- **Files Modified/Created**:
+  - `apps/app/src/components/shell/nav.ts`
+  - `apps/app/src/components/shell/app-sidebar.tsx`
+  - `apps/app/src/components/shell/command-palette.tsx`
+  - `apps/app/src/components/shell/app-frame.tsx`
+  - `docs/ui/SLICES.md`
+  - `docs/ui/RESUME-UI.md`
+- **Acceptance Criteria**:
+  - Sidebar width is 240px, collapses to 56px rail via toggle or Ctrl+B.
+  - Static Starred block and tabs (Apps/Reports/Chat) purged from sidebar.
+  - Search trigger is a full-width pill with Search icon, "Search", and `Ctrl K` chip.
+  - Nav items match prompt book specification exactly (monochrome icons, active state lighter dark pill with white text).
+  - Trial banner rendered in footer with "Trial ends in N days" and Subscribe button.
+  - Typecheck, static lint, and layout checks pass with 0 errors.
+- **Anti-Slop Checklist**:
+  - 1. Uses extracted Polaris/Shopify tokens exclusively? YES
+  - 2. No arbitrary hex or px in components? YES
+  - 3. Nav background #0d1117, frame gutter 6px, frame radius 16px? YES
+  - 4. Search bar is a clean pill with Search icon and Ctrl K keycap? YES
+  - 5. No static Starred block or tabs in sidebar? YES
+  - 6. Typecheck and static lint pass with 0 errors? YES

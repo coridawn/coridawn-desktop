@@ -6,6 +6,7 @@ import {
   PurchasesIcon,
   MoneyInIcon,
   UsersIcon,
+  PackageIcon,
   WarehouseIcon,
   BarChart3Icon,
   ZapIcon,
@@ -26,18 +27,26 @@ export interface NavItem {
 }
 
 /**
- * U12 NAV: Simple mode default (9 visible items max)
+ * U12 NAV: Simple mode default (9 visible items per Shopify twin H1)
+ * Strict order: Home, Sales, Purchases, Money, Customers and suppliers, Items, Stock, Reports, Automations
  */
 export const primaryNav: NavItem[] = [
-  { href: "/", label: "Home", icon: HomeIcon, iconClassName: "text-chart-1" },
-  { href: "/dashboard", label: "Business overview", icon: GaugeIcon, iconClassName: "text-chart-2" },
-  { href: "/vouchers?type=sales", label: "Sales", icon: SalesIcon, iconClassName: "text-chart-3" },
-  { href: "/vouchers?type=purchases", label: "Purchases", icon: PurchasesIcon, iconClassName: "text-chart-4" },
-  { href: "/banking", label: "Money", icon: MoneyInIcon, iconClassName: "text-chart-5" },
-  { href: "/parties", label: "Customers and suppliers", icon: UsersIcon, iconClassName: "text-chart-1" },
-  { href: "/items", label: "Items and stock", icon: WarehouseIcon, iconClassName: "text-chart-2" },
-  { href: "/reports", label: "Reports", icon: BarChart3Icon, iconClassName: "text-chart-3" },
-  { href: "/automation", label: "Automations", icon: ZapIcon, iconClassName: "text-chart-4" },
+  { href: "/", label: "Home", icon: HomeIcon },
+  { href: "/vouchers?type=sales", label: "Sales", icon: SalesIcon },
+  { href: "/vouchers?type=purchases", label: "Purchases", icon: PurchasesIcon },
+  { href: "/banking", label: "Money", icon: MoneyInIcon },
+  { href: "/parties", label: "Customers and suppliers", icon: UsersIcon },
+  { href: "/items", label: "Items", icon: PackageIcon },
+  { href: "/stock", label: "Stock", icon: WarehouseIcon },
+  { href: "/reports", label: "Reports", icon: BarChart3Icon },
+  { href: "/automation", label: "Automations", icon: ZapIcon },
+];
+
+/**
+ * Business group: Overview
+ */
+export const businessNav: NavItem[] = [
+  { href: "/dashboard", label: "Overview", icon: GaugeIcon, description: "Business performance and KPI summary." },
 ];
 
 /**
@@ -51,21 +60,6 @@ export const booksNav: NavItem[] = [
   { href: "/activity", label: "Activity", icon: ActivityIcon, description: "Audit trail of every change." },
 ];
 
-export const starredNav: NavItem[] = [
-  {
-    href: "/dashboard",
-    iconClassName: "text-chart-2",
-    label: "Business overview",
-    icon: GaugeIcon,
-  },
-  {
-    href: "/reports/pnl",
-    iconClassName: "text-chart-3",
-    label: "Profit & loss",
-    icon: BarChart3Icon,
-  },
-];
-
-export const moduleNav = [...primaryNav, ...booksNav].filter(
+export const moduleNav = [...primaryNav, ...businessNav, ...booksNav].filter(
   (n) => n.description,
 );

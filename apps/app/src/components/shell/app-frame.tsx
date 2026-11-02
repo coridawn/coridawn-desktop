@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import {
   SidebarInset,
@@ -57,7 +57,7 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
         <AiPanelContext.Provider value={ai}>
           <SidebarProvider>
             <AppSidebar />
-            <SidebarInset className="flex-row gap-0 overflow-hidden bg-background p-1 md:h-svh print:h-auto print:overflow-visible print:p-0">
+            <SidebarInset className="flex-row gap-0 overflow-hidden bg-nav p-[6px] md:h-svh print:h-auto print:overflow-visible print:p-0">
               <div
                 data-layer="L1"
                 className="flex min-w-0 flex-1 overflow-hidden rounded-[var(--radius-frame)] border border-border bg-surface print:overflow-visible print:rounded-none print:border-0"
