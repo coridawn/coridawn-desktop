@@ -1,4 +1,3 @@
-import { Card, CardPanel } from "@indisoftpro/ui/components/ui/card";
 import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
 
 export default function NewVoucherLoading() {
@@ -28,14 +27,14 @@ export default function NewVoucherLoading() {
         <Skeleton className="h-10 w-full" />
       </div>
 
-      <Card className="py-0">
-        <CardPanel className="flex flex-col gap-3 p-4">
+      <div className="rounded-lg border bg-card py-0">
+        <div className="flex flex-col gap-3 p-4">
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-12 w-full" />
           <Skeleton className="h-12 w-full" />
           <Skeleton className="h-12 w-full" />
-        </CardPanel>
-      </Card>
+        </div>
+      </div>
     </main>
   );
 }

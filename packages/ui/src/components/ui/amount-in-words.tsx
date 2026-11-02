@@ -211,7 +211,7 @@ export function AmountInWords({
   return (
     <div className={cn("font-medium", className)} style={{ maxWidth }}>
       {showFigures && (
-        <div className="text-sm text-muted-foreground mb-1 font-mono tabular-nums">
+        <div className="text-sm text-muted-foreground mb-1 tabular-nums">
           ₹ {new Decimal(value).abs().toFixed(2)}
         </div>
       )}

@@ -55,7 +55,7 @@ export function VoucherPreviewModal({
             <div className="flex items-center gap-2">
               <Badge
                 variant="outline"
-                className="uppercase font-mono text-[10px]"
+                className="uppercase tabular-nums text-[10px]"
               >
                 {voucherType}
               </Badge>
@@ -115,10 +115,10 @@ export function VoucherPreviewModal({
                         </span>
                       )}
                     </TableCell>
-                    <TableCell className="py-2.5 px-3 text-right font-mono text-muted-foreground">
+                    <TableCell className="py-2.5 px-3 text-right tabular-nums text-muted-foreground">
                       ₹{effect.currentBalance} {effect.currentBalanceType}
                     </TableCell>
-                    <TableCell className="py-2.5 px-3 text-right font-mono font-medium">
+                    <TableCell className="py-2.5 px-3 text-right tabular-nums font-medium">
                       {Number(effect.debitDelta) > 0 ? (
                         <span className="text-emerald-600 dark:text-emerald-400">
                           ₹{effect.debitDelta}
@@ -127,7 +127,7 @@ export function VoucherPreviewModal({
                         <span className="text-muted-foreground/40">—</span>
                       )}
                     </TableCell>
-                    <TableCell className="py-2.5 px-3 text-right font-mono font-medium">
+                    <TableCell className="py-2.5 px-3 text-right tabular-nums font-medium">
                       {Number(effect.creditDelta) > 0 ? (
                         <span className="text-blue-600 dark:text-blue-400">
                           ₹{effect.creditDelta}
@@ -136,7 +136,7 @@ export function VoucherPreviewModal({
                         <span className="text-muted-foreground/40">—</span>
                       )}
                     </TableCell>
-                    <TableCell className="py-2.5 px-3 text-right font-mono font-bold text-foreground">
+                    <TableCell className="py-2.5 px-3 text-right tabular-nums font-bold text-foreground">
                       ₹{effect.projectedBalance} {effect.projectedBalanceType}
                     </TableCell>
                   </TableRow>
@@ -148,10 +148,10 @@ export function VoucherPreviewModal({
                     Total Entry
                   </TableCell>
                   <TableCell className="py-2.5 px-3"></TableCell>
-                  <TableCell className="py-2.5 px-3 text-right font-mono text-emerald-600 dark:text-emerald-400">
+                  <TableCell className="py-2.5 px-3 text-right tabular-nums text-emerald-600 dark:text-emerald-400">
                     ₹{preview.totalDebit}
                   </TableCell>
-                  <TableCell className="py-2.5 px-3 text-right font-mono text-blue-600 dark:text-blue-400">
+                  <TableCell className="py-2.5 px-3 text-right tabular-nums text-blue-600 dark:text-blue-400">
                     ₹{preview.totalCredit}
                   </TableCell>
                   <TableCell className="py-2.5 px-3 text-right">

@@ -13,21 +13,18 @@ import {
   MenuItem,
   MenuPopup,
   MenuSeparator,
-  MenuSub,
-  MenuSubPopup,
-  MenuSubTrigger,
   MenuTrigger,
 } from "@indisoftpro/ui/components/ui/menu";
+import { Input } from "@indisoftpro/ui/components/ui/input";
 import {
   BuildingIcon,
   CheckIcon,
   ChevronsUpDownIcon,
-  LayoutGridIcon,
   LogOutIcon,
   PlusIcon,
+  SearchIcon,
   SettingsIcon,
   UsersIcon,
-  WalletIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import Link from "next/link";
@@ -70,7 +67,7 @@ interface MembershipsResponse {
 const identiconCache = new Map<string, string>();
 
 /**
- * Every company gets a stable GitHub-style identicon from its seed (or name) when no
+ * Every company gets a stable identicon from its seed (or name) when no
  * logo has been uploaded yet, so the switcher never falls back to a bare initial.
  */
 function companyIconSrc(company: Company): string {
@@ -100,9 +97,9 @@ function CompanyAvatar({
   className?: string;
 }) {
   return (
-    <Avatar className={cn("size-5 shrink-0 border rounded-xs", className)}>
+    <Avatar className={cn("size-6 shrink-0 rounded-md border border-white/10", className)}>
       {company ? <AvatarImage alt="" src={companyIconSrc(company)} /> : null}
-      <AvatarFallback className="rounded-sm bg-muted font-semibold">
+      <AvatarFallback className="rounded-md bg-brand text-white font-semibold text-xs">
         {company?.initial ?? <BuildingIcon className="size-3.5" />}
       </AvatarFallback>
     </Avatar>
@@ -121,7 +118,7 @@ function UserAvatar({
   return (
     <Avatar className={cn("size-8 shrink-0 text-sm", className)}>
       {user?.image ? <AvatarImage alt="" src={user.image} /> : null}
-      <AvatarFallback className="bg-avatar font-semibold">
+      <AvatarFallback className="bg-neutral-800 text-white font-semibold">
         {initial ?? <BuildingIcon className="size-4" />}
       </AvatarFallback>
     </Avatar>
@@ -129,15 +126,16 @@ function UserAvatar({
 }
 
 /**
- * Company / account / profile switcher, modelled on the reference app's rail menu:
- * COMPANY (workspace switcher + team), ACCOUNT (billing, settings) and PROFILE (user, log out).
+ * Company / account / profile switcher for dark navigation (Twin H1):
+ * Brand mark + company switcher, menu with search when >5 companies,
+ * New company, Company settings, Invite members, Log out.
  */
 export function AccountMenu({ collapsed = false }: { collapsed?: boolean }) {
   const [companies, setCompanies] = useState<Company[]>([]);
   const [user, setUser] = useState<User | null>(null);
   const [activeCompanyId, setActiveCompanyId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [query] = useState("");
+  const [query, setQuery] = useState("");
   const [signedIn, setSignedIn] = useState(true);
 
   useEffect(() => {
@@ -225,28 +223,42 @@ export function AccountMenu({ collapsed = false }: { collapsed?: boolean }) {
   return (
     <Menu>
       <MenuTrigger
-        aria-label={collapsed ? `Account menu: ${triggerLabel}` : undefined}
+        aria-label="Account menu"
         className={cn(
-          "flex min-w-0 items-center gap-2 rounded-md px-1 py-1 font-medium text-sm outline-none hover:bg-muted data-popup-open:bg-muted focus-visible:ring-2 focus-visible:ring-ring",
-          collapsed && "size-8 justify-center p-0",
+          "flex min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 font-medium text-sm text-white outline-none hover:bg-white/10 data-popup-open:bg-white/10 focus-visible:ring-2 focus-visible:ring-sidebar-ring w-full cursor-pointer transition-colors",
+          collapsed && "size-9 justify-center p-0",
         )}
       >
         <CompanyAvatar company={current} />
         {!collapsed && (
           <>
-            <span className="truncate">{triggerLabel}</span>
+            <span className="truncate text-white font-medium text-sm">{triggerLabel}</span>
             <ChevronsUpDownIcon
               aria-hidden="true"
-              className="size-3.5 shrink-0 text-muted-foreground"
+              className="size-3.5 shrink-0 text-sidebar-foreground/50 ml-auto"
             />
           </>
         )}
       </MenuTrigger>
 
-      <MenuPopup align="start" className="w-64">
+      <MenuPopup align="start" className="w-64 z-50">
+        {companies.length > 5 && (
+          <div className="p-2 border-b border-border">
+            <div className="relative flex items-center">
+              <SearchIcon className="pointer-events-none absolute left-2 size-3.5 text-muted-foreground" />
+              <Input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search companies…"
+                className="pl-7 h-7 text-xs"
+              />
+            </div>
+          </div>
+        )}
+
         <MenuGroup>
           <MenuGroupLabel className="flex items-center justify-between gap-2 font-semibold text-xs uppercase tracking-wide">
-            Company
+            Switch Company
             <Link
               aria-label="New company"
               className="flex size-5 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -256,82 +268,55 @@ export function AccountMenu({ collapsed = false }: { collapsed?: boolean }) {
               <PlusIcon aria-hidden="true" className="size-4" />
             </Link>
           </MenuGroupLabel>
-          <MenuSub>
-            <MenuSubTrigger>
-              <CompanyAvatar company={current} />
-              <span className="min-w-0 flex-1 truncate">
-                {current?.name ?? "No company yet"}
-              </span>
-            </MenuSubTrigger>
-            <MenuSubPopup className="w-64">
-              {filteredCompanies.length === 0 ? (
-                <p className="px-2 py-1.5 text-muted-foreground text-sm">
-                  {companies.length === 0
-                    ? "No companies yet"
-                    : "No matching companies"}
-                </p>
-              ) : (
-                filteredCompanies.map((company) => (
-                  <MenuItem
-                    disabled={!company.active}
-                    key={company.id}
-                    onClick={() => void handleSwitchCompany(company.id)}
-                    aria-label={`Switch to ${company.name}`}
-                  >
-                    <CompanyAvatar company={company} />
-                    <span className="min-w-0 flex-1 truncate">
-                      {company.name}
-                    </span>
-                    {company.id === current?.id && (
-                      <CheckIcon aria-hidden="true" className="size-3.5" />
-                    )}
-                    <span className="rounded-sm bg-muted px-1 py-0.5 text-muted-foreground text-xs capitalize">
-                      {company.role}
-                    </span>
-                  </MenuItem>
-                ))
-              )}
-              <MenuSeparator />
-              <MenuItem render={<Link href="/onboarding" />}>
-                <PlusIcon aria-hidden="true" />
-                New company
+          {filteredCompanies.length === 0 ? (
+            <p className="px-2 py-1.5 text-muted-foreground text-sm">
+              {companies.length === 0
+                ? "No companies yet"
+                : "No matching companies"}
+            </p>
+          ) : (
+            filteredCompanies.map((company) => (
+              <MenuItem
+                disabled={!company.active}
+                key={company.id}
+                onClick={() => void handleSwitchCompany(company.id)}
+                aria-label={`Switch to ${company.name}`}
+              >
+                <CompanyAvatar company={company} />
+                <span className="min-w-0 flex-1 truncate">
+                  {company.name}
+                </span>
+                {company.id === current?.id && (
+                  <CheckIcon aria-hidden="true" className="size-3.5 text-primary ml-auto" />
+                )}
+                <span className="rounded-sm bg-muted px-1 py-0.5 text-muted-foreground text-xs capitalize ml-1">
+                  {company.role}
+                </span>
               </MenuItem>
-            </MenuSubPopup>
-          </MenuSub>
-          <MenuItem render={<Link href="/settings/members" />}>
-            <UsersIcon aria-hidden="true" />
-            Invite members
+            ))
+          )}
+        </MenuGroup>
+
+        <MenuSeparator />
+
+        <MenuGroup>
+          <MenuItem render={<Link href="/onboarding" />}>
+            <PlusIcon aria-hidden="true" />
+            New company
           </MenuItem>
           <MenuItem render={<Link href="/settings/general" />}>
             <SettingsIcon aria-hidden="true" />
             Company settings
           </MenuItem>
-        </MenuGroup>
-
-        <MenuSeparator />
-
-        <MenuGroup>
-          <MenuGroupLabel className="font-semibold text-xs uppercase tracking-wide">
-            Account
-          </MenuGroupLabel>
-          <MenuItem disabled>
-            <WalletIcon aria-hidden="true" />
-            Billing &amp; usage
-            <span className="ms-auto text-muted-foreground text-xs">Soon</span>
-          </MenuItem>
-          <MenuItem disabled>
-            <LayoutGridIcon aria-hidden="true" />
-            Account settings
-            <span className="ms-auto text-muted-foreground text-xs">Soon</span>
+          <MenuItem render={<Link href="/settings/members" />}>
+            <UsersIcon aria-hidden="true" />
+            Invite members
           </MenuItem>
         </MenuGroup>
 
         <MenuSeparator />
 
         <MenuGroup>
-          <MenuGroupLabel className="font-semibold text-xs uppercase tracking-wide">
-            Profile
-          </MenuGroupLabel>
           <div className="flex items-center gap-3 px-2 py-1.5">
             <UserAvatar user={signedIn ? user : null} />
             <div className="flex min-w-0 flex-col">

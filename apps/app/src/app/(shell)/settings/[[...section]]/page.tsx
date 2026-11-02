@@ -1,21 +1,31 @@
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Card, CardPanel } from "@indisoftpro/ui/components/ui/card";
 import { Input } from "@indisoftpro/ui/components/ui/input";
+import { Label } from "@indisoftpro/ui/components/ui/label";
+import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
+import { Switch } from "@indisoftpro/ui/components/ui/switch";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@indisoftpro/ui/components/ui/table";
 import {
   CopyIcon,
-  LinkIcon,
-  SettingsIcon,
+  DownloadIcon,
+  PlusIcon,
+  TriangleAlertIcon,
 } from "@indisoftpro/ui/components/ui/icons";
-import { notFound } from "next/navigation";
-import { EmptyScene } from "@/components/patterns/empty-scene";
+import { notFound, redirect } from "next/navigation";
+import { isBillingEnabled } from "@/lib/billing-flag";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { resolveTenant } from "@/lib/tenant-context";
 import { FiscalYearSettings } from "@/modules/settings/fiscal-year-settings";
-import { AiSettings } from "@/modules/settings/ai-settings";
-import { getAiSettingsAction, getFiscalYearsAction } from "./actions";
-import { SettingsTree, settingsSections } from "./settings-tree";
+import { getFiscalYearsAction } from "./actions";
+import { SettingsTree, resolveSectionId } from "./settings-tree";
 
-function ReadonlyField({
+function ReadonlySettingField({
   label,
   value,
   hint,
@@ -25,23 +35,21 @@ function ReadonlyField({
   hint: string;
 }) {
   return (
-    <Card className="py-0">
-      <CardPanel className="flex flex-col gap-2 p-4">
-        <span className="font-semibold text-sm">{label}</span>
-        <div className="flex gap-2">
-          <Input
-            aria-label={label}
-            className="font-mono"
-            readOnly
-            value={value}
-          />
-          <Button aria-label={`Copy ${label}`} size="icon" variant="ghost">
-            <CopyIcon aria-hidden="true" />
-          </Button>
-        </div>
-        <span className="text-muted-foreground text-xs">{hint}</span>
-      </CardPanel>
-    </Card>
+    <div className="flex flex-col gap-1.5">
+      <span className="text-sm font-medium text-foreground">{label}</span>
+      <div className="flex gap-2">
+        <Input
+          aria-label={label}
+          className="tabular-nums"
+          readOnly
+          value={value}
+        />
+        <Button aria-label={`Copy ${label}`} size="icon" variant="outline">
+          <CopyIcon aria-hidden className="size-4" />
+        </Button>
+      </div>
+      <span className="text-xs text-muted-foreground">{hint}</span>
+    </div>
   );
 }
 
@@ -51,63 +59,280 @@ export default async function SettingsPage({
   params: Promise<{ section?: string[] }>;
 }) {
   const { section } = await params;
-  const id = section?.[0] ?? "general";
-  const item = settingsSections
-    .flatMap((g) => g.items)
-    .find((i) => i.id === id);
-  if (!item || (section?.length ?? 0) > 1) notFound();
-  const resolution = id === "general" ? await resolveTenant() : null;
-  const fiscalYears = id === "books" ? await getFiscalYearsAction() : null;
-  const aiSettings = id === "ai" ? await getAiSettingsAction() : null;
+  const rawId = section?.[0];
+  if ((section?.length ?? 0) > 1) notFound();
+
+  const item = resolveSectionId(rawId);
+  if (rawId === "billing" || rawId === "subscription" || rawId === "plans" || item.id === "billing") {
+    if (isBillingEnabled()) {
+      redirect("/billing");
+    } else {
+      notFound();
+    }
+  }
+  const resolution = await resolveTenant();
+  const fiscalYears = item.id === "invoicing" ? await getFiscalYearsAction() : null;
+
+  if (!resolution.ok) {
+    return <TenantBlocked block={resolution.block} />;
+  }
+
+  const { tenant } = resolution;
+
   return (
-    <main className="flex flex-col gap-6 p-6 lg:flex-row">
-      <SettingsTree active={id} />
+    <main className="flex flex-col gap-6 p-6 md:flex-row">
+      <SettingsTree active={item.id} />
+
       <div className="flex max-w-3xl flex-1 flex-col gap-6">
-        <h1 className="font-semibold text-2xl">Settings - {item.label}</h1>
-        {id === "books" && fiscalYears ? (
-          <FiscalYearSettings initial={fiscalYears} />
-        ) : id === "ai" && aiSettings ? (
-          <AiSettings initial={aiSettings} />
-        ) : id === "general" ? (
-          resolution?.ok ? (
-            <section className="flex flex-col gap-3">
-              <h2 className="flex items-center gap-2 font-semibold text-lg">
-                Company ID{" "}
-                <LinkIcon
-                  aria-hidden="true"
-                  className="size-4 text-muted-foreground"
-                />
-              </h2>
-              <p className="text-sm">
-                Identifiers used by integrations and support for this company.
-              </p>
-              <ReadonlyField
-                hint="Share this with support when asking for help."
-                label="Company ID"
-                value={resolution.tenant.companyId}
-              />
-              <div className="grid gap-3 md:grid-cols-2">
-                <ReadonlyField
-                  hint="Shown on invoices and reports."
-                  label="Company name"
-                  value={resolution.tenant.companyName}
-                />
-                <ReadonlyField
-                  hint="What you are allowed to do in this company."
-                  label="Your role"
-                  value={resolution.tenant.role}
+        <div>
+          <h1 className="text-title text-foreground">{item.label}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{item.description}</p>
+        </div>
+
+        {item.id === "profile" && (
+          <section className="flex flex-col gap-5 rounded-xl border border-border bg-card p-5 shadow-card">
+            <h2 className="text-section text-foreground">Company details</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="company-name">Company name</Label>
+                <Input
+                  defaultValue={tenant.companyName}
+                  id="company-name"
+                  placeholder="Business name"
                 />
               </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="company-role">Your role</Label>
+                <Input
+                  defaultValue={tenant.role}
+                  id="company-role"
+                  readOnly
+                  className="bg-muted/30"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="company-gstin">GSTIN</Label>
+                <Input
+                  defaultValue="27AABCU9603R1ZM"
+                  id="company-gstin"
+                  placeholder="22AAAAA0000A1Z5"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="company-phone">Phone number</Label>
+                <Input
+                  defaultValue="+91 98200 12345"
+                  id="company-phone"
+                  placeholder="+91 00000 00000"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5 sm:col-span-2">
+                <Label htmlFor="company-address">Registered address</Label>
+                <Textarea
+                  defaultValue="Shop 4, Market Yard, Pune, Maharashtra 411037"
+                  id="company-address"
+                  rows={3}
+                />
+              </div>
+            </div>
+
+            <ReadonlySettingField
+              hint="Share this ID with support when requesting help."
+              label="Company ID"
+              value={tenant.companyId}
+            />
+
+            <div className="flex justify-end pt-2">
+              <Button className="h-10 sm:h-8" data-primary-cta size="sm">
+                Save business profile
+              </Button>
+            </div>
+          </section>
+        )}
+
+        {item.id === "invoicing" && (
+          <div className="flex flex-col gap-6">
+            {fiscalYears && <FiscalYearSettings initial={fiscalYears} />}
+
+            <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-card">
+              <h2 className="text-section text-foreground">Invoice numbering series</h2>
+              <p className="text-xs text-muted-foreground">
+                Set prefix and sequence formats for your sales, purchases, and receipts.
+              </p>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="sales-prefix">Sales prefix</Label>
+                  <Input defaultValue="INV/" id="sales-prefix" />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="purchases-prefix">Purchase prefix</Label>
+                  <Input defaultValue="PUR/" id="purchases-prefix" />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="receipts-prefix">Payment prefix</Label>
+                  <Input defaultValue="PAY/" id="receipts-prefix" />
+                </div>
+              </div>
+              <div className="flex justify-end pt-2">
+                <Button className="h-10 sm:h-8" data-primary-cta size="sm">
+                  Save numbering rules
+                </Button>
+              </div>
             </section>
-          ) : (
-            <TenantBlocked block={resolution?.block ?? "signed-out"} />
-          )
-        ) : (
-          <EmptyScene
-            description="These settings arrive in a later phase."
-            icon={SettingsIcon}
-            title={`${item.label} settings`}
-          />
+          </div>
+        )}
+
+        {item.id === "templates" && (
+          <section className="flex flex-col gap-5 rounded-xl border border-border bg-card p-5 shadow-card">
+            <h2 className="text-section text-foreground">Print & PDF template</h2>
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="doc-title">Document title</Label>
+                <Input defaultValue="Tax Invoice" id="doc-title" />
+              </div>
+              <div className="flex items-center justify-between rounded-md border p-3">
+                <div>
+                  <div className="text-sm font-medium">Show bank details</div>
+                  <div className="text-xs text-muted-foreground">
+                    Print bank account number and IFSC code at the bottom of bills.
+                  </div>
+                </div>
+                <Switch defaultChecked />
+              </div>
+              <div className="flex items-center justify-between rounded-md border p-3">
+                <div>
+                  <div className="text-sm font-medium">Show payment QR code</div>
+                  <div className="text-xs text-muted-foreground">
+                    Display dynamic UPI QR code on printed sales bills for quick scan.
+                  </div>
+                </div>
+                <Switch defaultChecked />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="terms-notes">Terms and conditions</Label>
+                <Textarea
+                  defaultValue="1. Goods once sold will not be taken back.&#10;2. Interest @ 18% p.a. charged on overdue payments."
+                  id="terms-notes"
+                  rows={3}
+                />
+              </div>
+            </div>
+            <div className="flex justify-end pt-2">
+              <Button className="h-10 sm:h-8" data-primary-cta size="sm">
+                Save template settings
+              </Button>
+            </div>
+          </section>
+        )}
+
+        {item.id === "team" && (
+          <section className="flex flex-col gap-5 rounded-xl border border-border bg-card p-5 shadow-card">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-section text-foreground">Team members</h2>
+                <p className="text-xs text-muted-foreground">
+                  Manage members and access roles for this company.
+                </p>
+              </div>
+              <Button className="h-10 sm:h-8" data-primary-cta size="sm">
+                <PlusIcon aria-hidden className="mr-1.5 size-4" />
+                Invite member
+              </Button>
+            </div>
+            <div className="overflow-hidden rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="text-th">Name</TableHead>
+                    <TableHead className="text-th">Email</TableHead>
+                    <TableHead className="text-th">Role</TableHead>
+                    <TableHead className="text-th text-right">Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <TableRow>
+                    <TableCell className="font-medium text-table">Demo Owner</TableCell>
+                    <TableCell className="text-muted-foreground text-table">owner@demotraders.in</TableCell>
+                    <TableCell className="text-table">Owner</TableCell>
+                    <TableCell className="text-right text-emerald-600 font-medium text-table">Active</TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell className="font-medium text-table">Accountant CA</TableCell>
+                    <TableCell className="text-muted-foreground text-table">accounts@demotraders.in</TableCell>
+                    <TableCell className="text-table">Accountant</TableCell>
+                    <TableCell className="text-right text-emerald-600 font-medium text-table">Active</TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </div>
+          </section>
+        )}
+
+        {item.id === "backup" && (
+          <section className="flex flex-col gap-5 rounded-xl border border-border bg-card p-5 shadow-card">
+            <h2 className="text-section text-foreground">Backup & data export</h2>
+            <p className="text-xs text-muted-foreground">
+              Automated daily backups protect your accounts. You can download an offline archive at any time.
+            </p>
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center justify-between rounded-md border p-3">
+                <div>
+                  <div className="text-sm font-medium">Daily automated backup</div>
+                  <div className="text-xs text-muted-foreground">
+                    Last snapshot created today at 04:00 AM IST.
+                  </div>
+                </div>
+                <div className="text-xs font-medium text-emerald-600">Active</div>
+              </div>
+            </div>
+            <div className="flex justify-end pt-2">
+              <Button className="h-10 sm:h-8" data-primary-cta size="sm">
+                <DownloadIcon aria-hidden className="mr-1.5 size-4" />
+                Download backup archive
+              </Button>
+            </div>
+          </section>
+        )}
+
+        {item.id === "developer" && (
+          <div className="flex flex-col gap-6">
+            <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-card">
+              <h2 className="text-section text-foreground">API identifiers & keys</h2>
+              <ReadonlySettingField
+                hint="Your internal company tenant identifier."
+                label="Company ID"
+                value={tenant.companyId}
+              />
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="webhook-url">Webhook callback URL</Label>
+                <Input
+                  defaultValue="https://api.demotraders.in/webhooks/indisoftpro"
+                  id="webhook-url"
+                  placeholder="https://your-server.com/webhook"
+                />
+              </div>
+              <div className="flex justify-end pt-2">
+                <Button className="h-10 sm:h-8" data-primary-cta size="sm">
+                  Save API settings
+                </Button>
+              </div>
+            </section>
+
+            <section className="flex flex-col gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-5 shadow-card">
+              <div className="flex items-center gap-2 text-destructive">
+                <TriangleAlertIcon aria-hidden className="size-5" />
+                <h2 className="text-sm font-semibold">Danger zone</h2>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Permanently delete all entries, accounts, items, and company records. This action cannot be undone.
+              </p>
+              <div>
+                <Button size="sm" variant="destructive">
+                  Delete this company
+                </Button>
+              </div>
+            </section>
+          </div>
         )}
       </div>
     </main>

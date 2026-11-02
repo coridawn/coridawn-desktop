@@ -6,6 +6,7 @@ import { formatDate } from "@indisoftpro/i18n";
 import type { TaxRateRecord } from "@indisoftpro/services/gst";
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
+import { DateField } from "@indisoftpro/ui/components/ui/date-field";
 import {
   Dialog,
   DialogDescription,
@@ -58,9 +59,7 @@ export function RatesScreen({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const unverified = rates.filter(
-    (rate) => !rate.verified || rate.devPlaceholder,
-  );
+  const unverified = rates.filter((rate) => !rate.verified || rate.devPlaceholder);
 
   function toggle(rate: TaxRateRecord) {
     startTransition(async () => {
@@ -92,9 +91,7 @@ export function RatesScreen({
       if (result.ok) {
         setOpen(false);
         setForm(EMPTY);
-        setNotice(
-          "The rate was added. Mark it verified once you have checked it.",
-        );
+        setNotice("The rate was added. Mark it verified once you have checked it.");
         router.refresh();
       } else {
         setError(result.error);
@@ -166,16 +163,14 @@ export function RatesScreen({
             <TableBody>
               {rates.map((rate) => (
                 <TableRow key={rate.id}>
-                  <TableCell className="text-xs font-medium">
-                    {rate.label}
-                  </TableCell>
-                  <TableCell className="text-right font-mono text-xs">
+                  <TableCell className="text-xs font-medium">{rate.label}</TableCell>
+                  <TableCell className="text-right tabular-nums text-xs">
                     {rate.rate}%
                   </TableCell>
-                  <TableCell className="text-right font-mono text-xs">
+                  <TableCell className="text-right tabular-nums text-xs">
                     {rate.cess}%
                   </TableCell>
-                  <TableCell className="font-mono text-xs">
+                  <TableCell className="tabular-nums text-xs">
                     {rate.hsnSac ?? "—"}
                   </TableCell>
                   <TableCell className="text-xs">
@@ -236,9 +231,7 @@ export function RatesScreen({
               <Label htmlFor="rate-label">Name</Label>
               <Input
                 id="rate-label"
-                onChange={(event) =>
-                  setForm({ ...form, label: event.target.value })
-                }
+                onChange={(event) => setForm({ ...form, label: event.target.value })}
                 placeholder="GST 18%"
                 value={form.label}
               />
@@ -249,9 +242,7 @@ export function RatesScreen({
                 <Input
                   id="rate-value"
                   inputMode="decimal"
-                  onChange={(event) =>
-                    setForm({ ...form, rate: event.target.value })
-                  }
+                  onChange={(event) => setForm({ ...form, rate: event.target.value })}
                   placeholder="18.00"
                   value={form.rate}
                 />
@@ -261,9 +252,7 @@ export function RatesScreen({
                 <Input
                   id="rate-cess"
                   inputMode="decimal"
-                  onChange={(event) =>
-                    setForm({ ...form, cess: event.target.value })
-                  }
+                  onChange={(event) => setForm({ ...form, cess: event.target.value })}
                   value={form.cess}
                 />
               </div>
@@ -282,14 +271,7 @@ export function RatesScreen({
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="rate-from">Effective from</Label>
-                <Input
-                  id="rate-from"
-                  onChange={(event) =>
-                    setForm({ ...form, effectiveFrom: event.target.value })
-                  }
-                  type="date"
-                  value={form.effectiveFrom}
-                />
+                <DateField id="rate-from" value={form.effectiveFrom} onChange={(val: string) => setForm({ ...form, effectiveFrom: val })} />
               </div>
             </div>
             <div className="grid gap-1.5">
@@ -309,9 +291,7 @@ export function RatesScreen({
               Close
             </Button>
             <Button
-              disabled={
-                pending || form.label.trim() === "" || form.rate.trim() === ""
-              }
+              disabled={pending || form.label.trim() === "" || form.rate.trim() === ""}
               onClick={save}
             >
               Save rate

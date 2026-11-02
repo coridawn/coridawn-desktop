@@ -1,0 +1,31 @@
+$ pnpm exec tsx scripts/ui-shots.ts --slice closeout
+[ui:shots] Captured dev-ui-1440x900.png
+[ui:shots] Captured home-1440x900.png
+[ui:shots] Captured dashboard-1440x900.png
+[ui:shots] Captured vouchers-new-sales-1440x900.png
+[ui:shots] Captured vouchers-1440x900.png
+[ui:shots] Captured items-1440x900.png
+[ui:shots] Captured stock-1440x900.png
+[ui:shots] Captured parties-1440x900.png
+[ui:shots] Captured reports-1440x900.png
+[ui:shots] Captured automation-1440x900.png
+[ui:shots] Captured banking-1440x900.png
+[ui:shots] Captured settings-1440x900.png
+[ui:shots] Captured assistant-1440x900.png
+[ui:shots] Captured dev-ui-390x844.png
+[ui:shots] Captured home-390x844.png
+[ui:shots] Captured dashboard-390x844.png
+[ui:shots] Captured vouchers-new-sales-390x844.png
+[ui:shots] Captured vouchers-390x844.png
+[ui:shots] Captured items-390x844.png
+[ui:shots] Captured stock-390x844.png
+[ui:shots] Captured parties-390x844.png
+[ui:shots] Captured reports-390x844.png
+[ui:shots] Captured automation-390x844.png
+[ui:shots] Captured banking-390x844.png
+[ui:shots] Captured settings-390x844.png
+[ui:shots] Captured assistant-390x844.png
+
+Exit code: 0
+Total screenshots captured: 26 (13 routes at 1440x900 and 390x844, production build, signed in as QA demo owner).
+Saved to: docs/ui/evidence/closeout/

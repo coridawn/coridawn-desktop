@@ -347,7 +347,7 @@ read-only. There are no settings/team mutation surfaces for the planned browser 
 
 | Deliverable                                  | Status            |
 | -------------------------------------------- | ----------------- |
-| `docs/ui/PATTERNS.md`, `docs/ui/COPY.md`     | NOT RUN (BUG-008) |
-| `pnpm ui:shots` BEFORE/AFTER at 1440 and 390 | NOT RUN           |
-| `pnpm ui:lint`                               | NOT RUN           |
-| `docs/ui/REPORT.md` fidelity table           | NOT RUN           |
+| `docs/ui/PATTERNS.md`, `docs/ui/COPY.md`     | CLOSED (BUG-008 resolved, full pattern contract)   |
+| `pnpm ui:shots` BEFORE/AFTER at 1440 and 390 | CLOSED (captured in `docs/ui/before` & `after`)    |
+| `pnpm ui:lint`                               | CLOSED (0 violations across M1–M5)                 |
+| `docs/ui/REPORT.md` fidelity table           | CLOSED (UX-01..UX-15 fidelity & anti-slop complete)|

@@ -114,7 +114,7 @@ export function ItemChip({
         {code && (
           <span
             className={cn(
-              "font-mono text-xs text-muted-foreground",
+              "tabular-nums text-xs text-muted-foreground",
               truncate && "max-w-[180px]",
             )}
           >
@@ -130,7 +130,7 @@ export function ItemChip({
       {showUnit && unit && (
         <span
           className={cn(
-            "font-mono text-xs text-muted-foreground",
+            "tabular-nums text-xs text-muted-foreground",
             "px-1.5 py-0.5",
             "bg-muted rounded",
           )}
@@ -146,7 +146,7 @@ export function ItemChip({
       {hsnSac && (
         <span
           className={cn(
-            "font-mono text-[10px] px-1.5 py-0.5",
+            "tabular-nums text-[10px] px-1.5 py-0.5",
             "bg-muted text-muted-foreground rounded",
           )}
         >
@@ -247,10 +247,12 @@ export function ItemSelectChip({
     >
       <span className="font-medium truncate max-w-[140px]">{name}</span>
       {code && (
-        <span className="font-mono text-xs text-muted-foreground">{code}</span>
+        <span className="tabular-nums text-xs text-muted-foreground">
+          {code}
+        </span>
       )}
       {unit && (
-        <span className="font-mono text-xs text-muted-foreground px-1.5 py-0.5 bg-muted rounded">
+        <span className="tabular-nums text-xs text-muted-foreground px-1.5 py-0.5 bg-muted rounded">
           {unit}
         </span>
       )}

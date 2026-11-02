@@ -1,5 +1,4 @@
 import type { Fact, InsightBlock } from "@indisoftpro/ai";
-import { Card, CardPanel } from "@indisoftpro/ui/components/ui/card";
 import { Money } from "@indisoftpro/ui/components/ui/money";
 import { Quantity } from "@indisoftpro/ui/components/ui/quantity";
 import {
@@ -22,8 +21,8 @@ function FactValue({ fact }: { fact: Fact }) {
 function Insight({ block }: { block: InsightBlock }) {
   if (block.kind === "figures") {
     return (
-      <Card>
-        <CardPanel className="flex flex-col gap-2 p-4">
+      <div className="rounded-lg border bg-card">
+        <div className="rounded-lg border bg-card">
           <p className="font-medium text-sm">{block.caption}</p>
           <dl className="grid gap-2 sm:grid-cols-2">
             {block.facts.map((fact) => (
@@ -38,8 +37,8 @@ function Insight({ block }: { block: InsightBlock }) {
               </div>
             ))}
           </dl>
-        </CardPanel>
-      </Card>
+        </div>
+      </div>
     );
   }
   return (
@@ -77,16 +76,16 @@ function Block({ block }: { block: SavedReportBlock }) {
       const lines = (block.text ?? "").split("\n").filter(Boolean);
       if (lines.length === 0) return null;
       return (
-        <Card>
-          <CardPanel className="flex flex-col gap-1.5 p-4">
+        <div className="rounded-lg border bg-card">
+          <div className="rounded-lg border bg-card">
             <p className="font-medium text-sm">What this means</p>
             <ul className="list-disc ps-5 text-sm">
               {lines.map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ul>
-          </CardPanel>
-        </Card>
+          </div>
+        </div>
       );
     }
     case "insight": {

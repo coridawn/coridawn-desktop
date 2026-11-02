@@ -23,8 +23,8 @@ import {
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const QA_DIR = dirname(QA_ENV_FILE);
 const COMPOSE_FILE = resolve(ROOT, "docker-compose.qa.yml");
-const PROJECT = "hisab_qa";
 const CHECKOUT_ID = qaCheckoutId();
+const PROJECT = `hisab_qa_${CHECKOUT_ID}`;
 const EXPECTED_QA_LABEL = "com.indisoftpro.qa.checkout";
 const WORKTREE_PORT_START = 54400;
 const WORKTREE_PORT_END = 54999;
@@ -332,7 +332,7 @@ async function qaDown() {
 
 function check(name, passed, detail = "") {
   console.log(
-    `${passed ? "PASS" : "FAIL"} ${name}${detail ? ` — ${detail}` : ""}`,
+    `${passed ? "PASS" : "FAIL"} ${name}${detail ? ` â€” ${detail}` : ""}`,
   );
   return passed;
 }
@@ -367,7 +367,7 @@ async function qaDoctor() {
   assertQaDatabaseUrl(process.env.DATABASE_URL);
   const output = [];
   const report = (name, passed, detail = "") => {
-    const line = `${passed ? "PASS" : "FAIL"} ${name}${detail ? ` — ${detail}` : ""}`;
+    const line = `${passed ? "PASS" : "FAIL"} ${name}${detail ? ` â€” ${detail}` : ""}`;
     output.push(line);
     return check(name, passed, detail);
   };

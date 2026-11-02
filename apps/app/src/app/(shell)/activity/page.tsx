@@ -144,7 +144,7 @@ export default async function ActivityPage({
             defaultValue={fromRaw}
             id="from"
             name="from"
-            type="date"
+            placeholder="YYYY-MM-DD"
           />
         </div>
         <div className="flex flex-col gap-1">
@@ -156,7 +156,7 @@ export default async function ActivityPage({
             defaultValue={toRaw}
             id="to"
             name="to"
-            type="date"
+            placeholder="YYYY-MM-DD"
           />
         </div>
         <Button size="sm" type="submit" variant="outline">
@@ -171,8 +171,8 @@ export default async function ActivityPage({
       </form>
 
       <section className="overflow-hidden rounded-lg border bg-card">
-        <div className="border-b bg-muted/40 px-4 py-2.5">
-          <h2 className="text-xs font-semibold uppercase tracking-wider">
+        <div className="border-b p-4">
+          <h2 className="text-sm font-semibold tracking-tight text-foreground">
             Changes
             <span className="ms-2 font-normal text-muted-foreground">
               {rows.length === 0 ? "none" : `latest ${rows.length}`}
@@ -206,7 +206,7 @@ export default async function ActivityPage({
                     </Badge>
                   </TableCell>
                   <TableCell className="text-xs">{row.entityType}</TableCell>
-                  <TableCell className="font-mono text-xs text-muted-foreground">
+                  <TableCell className="tabular-nums text-xs text-muted-foreground">
                     {row.entityId.slice(0, 8)}
                   </TableCell>
                   <TableCell className="max-w-96">

@@ -22,9 +22,10 @@ import type {
   MatchSuggestion,
   PreviewResult,
 } from "@indisoftpro/services/bank";
-import { formatDate, formatINR } from "@indisoftpro/i18n";
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
+import { DateText } from "@indisoftpro/ui/components/ui/date-text";
+import { Money } from "@indisoftpro/ui/components/ui/money";
 import {
   Dialog,
   DialogFooter,
@@ -50,12 +51,13 @@ import {
   TableRow,
 } from "@indisoftpro/ui/components/ui/table";
 import {
-  CheckCircle2Icon,
   LandmarkIcon,
   PaperclipIcon,
-  PlusIcon,
   XIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { SavedViewTabs } from "@indisoftpro/ui/components/patterns/saved-view-tabs";
+import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
+import { EmptyScene } from "@/components/patterns/empty-scene";
 
 type Upload = { name: string; text?: string; base64?: string };
 type Feedback = { kind: "ok" | "error"; text: string };
@@ -119,17 +121,11 @@ function cleanMapping(form: Record<keyof BankMapping, string>): BankMapping {
   for (const field of MAPPING_FIELDS) {
     if (field.key === "date") continue;
     const value = form[field.key];
-    if (value) out[field.key] = value;
+    if (value && value !== NONE) {
+      out[field.key] = value;
+    }
   }
   return out;
-}
-
-function statusVariant(
-  status: BankRow["status"],
-): "success" | "warning" | "secondary" {
-  if (status === "matched") return "success";
-  if (status === "unmatched") return "warning";
-  return "secondary";
 }
 
 export function BankScreen({
@@ -143,6 +139,8 @@ export function BankScreen({
   const [pending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<string>("all");
   const [matchState, setMatchState] = useState<{
     row: BankRow;
     suggestions: MatchSuggestion[];
@@ -242,6 +240,7 @@ export function BankScreen({
         setPreview(null);
         setMappingForm(null);
         setUpload(null);
+        setImportOpen(false);
         router.refresh();
       } else {
         setFeedback({ kind: "error", text: result.error });
@@ -249,7 +248,20 @@ export function BankScreen({
     });
   }
 
-  const rows = overview.rows.slice(0, 150);
+  const unmatchedCount = overview.rows.filter((r) => r.status === "unmatched").length;
+  const matchedCount = overview.rows.filter((r) => r.status === "matched").length;
+
+  const tabs = [
+    { id: "all", label: "All statement lines", count: overview.rows.length },
+    { id: "unmatched", label: "Open / Unmatched", count: unmatchedCount },
+    { id: "matched", label: "Matched", count: matchedCount },
+  ];
+
+  const filteredRows = overview.rows.filter((r) => {
+    if (activeTab === "unmatched") return r.status === "unmatched";
+    if (activeTab === "matched") return r.status === "matched";
+    return true;
+  });
 
   return (
     <div className="flex flex-col gap-6">
@@ -257,8 +269,8 @@ export function BankScreen({
         <div
           className={
             feedback.kind === "ok"
-              ? "rounded-lg border border-success/40 bg-success/8 px-3 py-2 text-sm"
-              : "rounded-lg border border-destructive/40 bg-destructive/8 px-3 py-2 text-sm"
+              ? "rounded-lg border border-success/40 bg-success/8 px-4 py-2.5 text-sm"
+              : "rounded-lg border border-destructive/40 bg-destructive/8 px-4 py-2.5 text-sm"
           }
           role="status"
         >
@@ -266,390 +278,365 @@ export function BankScreen({
         </div>
       )}
 
-      <section className="rounded-lg border bg-card">
-        <div className="flex items-center justify-between border-b bg-muted/40 px-4 py-2.5">
-          <div>
-            <h2 className="text-xs font-semibold uppercase tracking-wider">
-              Your accounts
-            </h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Book balance is what your entries say; the statement balance comes
-              from the last import.
-            </p>
-          </div>
-          <Button
-            disabled={!canWrite}
-            onClick={() => setAddOpen(true)}
-            size="sm"
-            variant="chunky"
-          >
-            <PlusIcon aria-hidden="true" className="size-3.5" />
-            Add account
-          </Button>
-        </div>
-
-        {overview.accounts.length === 0 ? (
-          <p className="px-4 py-6 text-sm text-muted-foreground">
-            Add the bank account you want to import statements into.
-          </p>
-        ) : (
-          <div className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
-            {overview.reconciliation.map((item) => (
-              <div
-                className="flex flex-col gap-2 rounded-lg border p-3"
-                key={item.accountId}
-              >
-                <div className="flex items-center gap-2">
-                  <LandmarkIcon
-                    aria-hidden="true"
-                    className="size-4 text-muted-foreground"
-                  />
-                  <span className="text-sm font-medium">
+      {/* Account Cards Row directly on L1 */}
+      {overview.reconciliation.length > 0 && (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {overview.reconciliation.map((item) => (
+            <div
+              key={item.accountId}
+              className="flex flex-col justify-between rounded-xl border border-border bg-card p-4 gap-3 shadow-card"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-chart-1/10 text-chart-1">
+                    <LandmarkIcon aria-hidden="true" className="size-4" />
+                  </div>
+                  <span className="font-semibold text-sm text-foreground">
                     {item.accountName}
                   </span>
                 </div>
-                <dl className="grid grid-cols-2 gap-1 text-xs">
-                  <dt className="text-muted-foreground">Book balance</dt>
-                  <dd className="text-right font-mono">
-                    {formatINR(item.bookBalance)}
-                  </dd>
-                  <dt className="text-muted-foreground">Statement</dt>
-                  <dd className="text-right font-mono">
-                    {item.statementBalance === null
-                      ? "—"
-                      : formatINR(item.statementBalance)}
-                  </dd>
-                  <dt className="text-muted-foreground">Difference</dt>
-                  <dd className="text-right font-mono">
-                    {item.difference === null
-                      ? "—"
-                      : formatINR(item.difference)}
-                  </dd>
-                </dl>
-                <div className="flex flex-wrap gap-1">
-                  <Badge size="sm" variant="success">
-                    {item.matched} matched
-                  </Badge>
-                  <Badge size="sm" variant="warning">
-                    {item.unmatched} open
-                  </Badge>
-                  {item.ignored > 0 && (
-                    <Badge size="sm" variant="secondary">
-                      {item.ignored} ignored
-                    </Badge>
-                  )}
+                <Badge
+                  size="sm"
+                  variant={item.unmatched > 0 ? "warning" : "success"}
+                >
+                  {item.unmatched > 0 ? `${item.unmatched} open` : "Reconciled"}
+                </Badge>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 text-xs border-t border-border pt-2.5">
+                <div>
+                  <span className="text-muted-foreground block text-[11px]">
+                    Book balance
+                  </span>
+                  <span className="font-semibold tabular-nums text-foreground">
+                    <Money value={item.bookBalance} tabular />
+                  </span>
+                </div>
+                <div className="text-right">
+                  <span className="text-muted-foreground block text-[11px]">
+                    Statement
+                  </span>
+                  <span className="font-semibold tabular-nums text-foreground">
+                    {item.statementBalance === null ? (
+                      "—"
+                    ) : (
+                      <Money value={item.statementBalance} tabular />
+                    )}
+                  </span>
                 </div>
               </div>
-            ))}
-          </div>
-        )}
-      </section>
+            </div>
+          ))}
+        </div>
+      )}
 
-      <section className="rounded-lg border bg-card">
-        <div className="border-b bg-muted/40 px-4 py-2.5">
-          <h2 className="text-xs font-semibold uppercase tracking-wider">
-            Import a statement
+      {/* Action / Reconciler Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-4 shadow-card">
+        <div className="flex flex-col gap-0.5">
+          <h2 className="font-semibold text-sm text-foreground">
+            Statement Matching & Reconciler
           </h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            CSV or Excel. You see the lines and any errors before anything is
-            saved.
+          <p className="text-xs text-muted-foreground">
+            Review statement lines, confirm smart matches, and link payments directly.
           </p>
         </div>
-
-        <div className="flex flex-wrap items-end gap-3 p-4">
-          <div className="flex flex-col gap-1">
-            <Label className="text-xs">Account</Label>
-            <Select
-              items={overview.accounts.map((account) => ({
-                value: account.id,
-                label: account.name,
-              }))}
-              onValueChange={(value) => {
-                setAccountId(String(value ?? ""));
-                setPreview(null);
-                setMappingForm(null);
-                setUpload(null);
-              }}
-              value={accountId}
+        <div className="flex items-center gap-2">
+          {canWrite && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="min-h-10 sm:min-h-8"
+              onClick={() => setAddOpen(true)}
             >
-              <SelectTrigger className="w-64">
-                <SelectValue placeholder="Choose an account" />
-              </SelectTrigger>
-              <SelectPopup>
-                {overview.accounts.map((account) => (
-                  <SelectItem key={account.id} value={account.id}>
-                    {account.name}
-                  </SelectItem>
-                ))}
-              </SelectPopup>
-            </Select>
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <Label className="text-xs" htmlFor="statement-file">
-              File
-            </Label>
-            <Input
-              accept=".csv,.xlsx"
-              className="w-64 py-1 text-xs"
-              disabled={!canWrite || !accountId}
-              id="statement-file"
-              onChange={(event) => onFile(event.target.files?.[0])}
-              type="file"
-            />
-          </div>
-          {reading && (
-            <span className="pb-2 text-xs text-muted-foreground">Reading…</span>
+              Add bank account
+            </Button>
+          )}
+          {canWrite && (
+            <Button
+              size="sm"
+              data-primary-cta=""
+              className="min-h-10 sm:min-h-8"
+              onClick={() => setImportOpen(true)}
+            >
+              Import statement
+            </Button>
           )}
         </div>
+      </div>
 
-        {fileError && (
-          <p className="px-4 pb-3 text-xs text-destructive">{fileError}</p>
-        )}
+      {/* Tabs */}
+      <SavedViewTabs
+        value={activeTab}
+        tabs={tabs}
+        onValueChange={setActiveTab}
+      />
 
-        {preview && mappingForm && (
-          <div className="flex flex-col gap-4 border-t p-4">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {MAPPING_FIELDS.map((field) => (
-                <div className="flex flex-col gap-1" key={field.key}>
-                  <Label className="text-xs">
-                    {field.label}
-                    {field.required && " (required)"}
-                  </Label>
-                  <Select
-                    items={[
-                      ...(field.required
-                        ? []
-                        : [{ value: NONE, label: "Not in this file" }]),
-                      ...preview.headers.map((header) => ({
-                        value: header,
-                        label: header,
-                      })),
-                    ]}
-                    onValueChange={(value) =>
-                      setMappingForm({
-                        ...mappingForm,
-                        [field.key]: value === NONE ? "" : String(value ?? ""),
-                      })
-                    }
-                    value={
-                      mappingForm[field.key] || (field.required ? "" : NONE)
-                    }
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Choose a column" />
-                    </SelectTrigger>
-                    <SelectPopup>
-                      {!field.required && (
-                        <SelectItem value={NONE}>Not in this file</SelectItem>
-                      )}
-                      {preview.headers.map((header) => (
-                        <SelectItem key={header} value={header}>
-                          {header}
-                        </SelectItem>
-                      ))}
-                    </SelectPopup>
-                  </Select>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                disabled={reading}
-                onClick={reapplyMapping}
-                size="sm"
-                variant="outline"
-              >
-                Read again with these columns
-              </Button>
-              <Button
-                disabled={!canWrite || pending || !mappingForm.date}
-                onClick={doImport}
-                size="sm"
-                variant="chunky"
-              >
-                <CheckCircle2Icon aria-hidden="true" className="size-3.5" />
-                {pending
-                  ? "Importing…"
-                  : `Import ${preview.rows.length} line(s)`}
-              </Button>
-              <span className="text-xs text-muted-foreground">
-                {preview.problems.length === 0
-                  ? "No row errors found."
-                  : `${preview.problems.length} row(s) will be skipped.`}
-              </span>
-            </div>
-
-            {preview.problems.length > 0 && (
-              <ul className="rounded-md border border-warning/40 bg-warning/8 px-3 py-2 text-xs">
-                {preview.problems.slice(0, 8).map((problem) => (
-                  <li key={`${problem.line}-${problem.message}`}>
-                    Line {problem.line}: {problem.message}
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            <div className="max-h-80 overflow-auto rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Description</TableHead>
-                    <TableHead>Reference</TableHead>
-                    <TableHead className="text-right">Money out</TableHead>
-                    <TableHead className="text-right">Money in</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {preview.rows.slice(0, 30).map((row) => (
-                    <TableRow key={`${row.line}-${row.rowHash}`}>
-                      <TableCell className="whitespace-nowrap text-xs">
-                        {formatDate(row.date)}
-                      </TableCell>
-                      <TableCell className="max-w-64 truncate text-xs">
-                        {row.description}
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
-                        {row.reference || "—"}
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-xs">
-                        {Number(row.debit) > 0
-                          ? formatINR(row.debit, { symbol: false })
-                          : "—"}
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-xs">
-                        {Number(row.credit) > 0
-                          ? formatINR(row.credit, { symbol: false })
-                          : "—"}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </div>
-        )}
-      </section>
-
-      <section className="rounded-lg border bg-card">
-        <div className="border-b bg-muted/40 px-4 py-2.5">
-          <h2 className="text-xs font-semibold uppercase tracking-wider">
-            Statement lines
-          </h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Match a line to an open invoice or bill. Confirming creates a draft
-            entry for you to check.
-          </p>
-        </div>
-        {rows.length === 0 ? (
-          <p className="px-4 py-6 text-sm text-muted-foreground">
-            No statement lines yet. Import a file above to start.
-          </p>
-        ) : (
+      {/* Statement Lines Table */}
+      {filteredRows.length === 0 ? (
+        <EmptyScene
+          icon={LandmarkIcon}
+          title="No statement lines"
+          description={
+            overview.rows.length === 0
+              ? "No statement lines imported yet. Use Import statement above to upload a CSV or Excel statement."
+              : "No statement lines in this filter view."
+          }
+        />
+      ) : (
+        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-card">
           <Table>
-            <TableHeader>
+            <TableHeader className="bg-surface-subdued">
               <TableRow>
-                <TableHead>Date</TableHead>
-                <TableHead>Description</TableHead>
-                <TableHead className="text-right">Money out</TableHead>
-                <TableHead className="text-right">Money in</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead className="text-th">Date</TableHead>
+                <TableHead className="text-th">Description</TableHead>
+                <TableHead className="text-th">Reference</TableHead>
+                <TableHead className="text-th text-end">Money in</TableHead>
+                <TableHead className="text-th text-end">Money out</TableHead>
+                <TableHead className="text-th">Status</TableHead>
+                {canWrite && <TableHead className="text-th text-end">Actions</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.map((row) => (
-                <TableRow key={row.id}>
-                  <TableCell className="whitespace-nowrap text-xs">
-                    {formatDate(row.txnDate)}
+              {filteredRows.slice(0, 100).map((row) => (
+                <TableRow key={row.id} className="h-10 hover:bg-muted/30">
+                  <TableCell className="text-table">
+                    <DateText value={row.txnDate} />
                   </TableCell>
-                  <TableCell className="max-w-72">
-                    <span className="block truncate text-xs">
-                      {row.description}
-                    </span>
-                    <span className="block text-xs text-muted-foreground">
-                      {row.reference || "No reference"}
-                      {row.categoryName && ` · ${row.categoryName}`}
-                      {row.voucherNumber && ` · ${row.voucherNumber}`}
-                    </span>
+                  <TableCell className="text-table max-w-xs truncate font-medium">
+                    {row.description}
                   </TableCell>
-                  <TableCell className="text-right font-mono text-xs">
-                    {Number(row.debit) > 0
-                      ? formatINR(row.debit, { symbol: false })
-                      : "—"}
+                  <TableCell className="text-table text-xs text-muted-foreground">
+                    {row.reference || "—"}
                   </TableCell>
-                  <TableCell className="text-right font-mono text-xs">
-                    {Number(row.credit) > 0
-                      ? formatINR(row.credit, { symbol: false })
-                      : "—"}
-                  </TableCell>
-                  <TableCell>
-                    <Badge size="sm" variant={statusVariant(row.status)}>
-                      {row.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    {row.status === "unmatched" && (
-                      <div className="flex justify-end gap-1">
-                        <Button
-                          disabled={!canWrite || loadingRow === row.id}
-                          onClick={() => openCategory(row)}
-                          size="xs"
-                          variant="ghost"
-                        >
-                          Category
-                        </Button>
-                        <Button
-                          disabled={!canWrite || loadingRow === row.id}
-                          onClick={() => openMatch(row)}
-                          size="xs"
-                          variant="outline"
-                        >
-                          Match
-                        </Button>
-                        <Button
-                          disabled={!canWrite || pending}
-                          onClick={() => {
-                            startTransition(async () => {
-                              const result = await ignoreBankRowAction(row.id);
-                              if (result.ok) router.refresh();
-                              else
-                                setFeedback({
-                                  kind: "error",
-                                  text: result.error,
-                                });
-                            });
-                          }}
-                          size="xs"
-                          variant="ghost"
-                        >
-                          <XIcon aria-hidden="true" className="size-3.5" />
-                          Ignore
-                        </Button>
-                      </div>
+                  <TableCell className="text-end text-table tabular-nums">
+                    {Number(row.credit) > 0 ? (
+                      <span className="text-success font-medium">
+                        <Money value={row.credit} tabular />
+                      </span>
+                    ) : (
+                      "—"
                     )}
                   </TableCell>
+                  <TableCell className="text-end text-table tabular-nums">
+                    {Number(row.debit) > 0 ? (
+                      <Money value={row.debit} tabular />
+                    ) : (
+                      "—"
+                    )}
+                  </TableCell>
+                  <TableCell className="text-table">
+                    <Badge
+                      size="sm"
+                      variant={
+                        row.status === "matched"
+                          ? "success"
+                          : row.status === "unmatched"
+                            ? "warning"
+                            : "secondary"
+                      }
+                    >
+                      {row.status === "matched"
+                        ? "Matched"
+                        : row.status === "unmatched"
+                          ? "Open"
+                          : "Ignored"}
+                    </Badge>
+                  </TableCell>
+                  {canWrite && (
+                    <TableCell className="text-end">
+                      <div className="flex items-center justify-end gap-1.5">
+                        {row.status === "unmatched" && (
+                          <>
+                            <Button
+                              disabled={loadingRow === row.id}
+                              size="sm"
+                              className="h-7 text-xs px-2"
+                              onClick={() => openMatch(row)}
+                            >
+                              Match
+                            </Button>
+                            <Button
+                              disabled={loadingRow === row.id}
+                              size="sm"
+                              variant="outline"
+                              className="h-7 text-xs px-2"
+                              onClick={() => openCategory(row)}
+                            >
+                              Category
+                            </Button>
+                            <Button
+                              disabled={loadingRow === row.id}
+                              size="sm"
+                              variant="ghost"
+                              className="h-7 text-xs px-1.5 text-muted-foreground"
+                              onClick={() => {
+                                startTransition(async () => {
+                                  await ignoreBankRowAction(row.id);
+                                  router.refresh();
+                                });
+                              }}
+                            >
+                              Ignore
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                    </TableCell>
+                  )}
                 </TableRow>
               ))}
             </TableBody>
           </Table>
-        )}
-      </section>
+        </div>
+      )}
 
+      {/* Import Statement Dialog */}
+      <Dialog open={importOpen} onOpenChange={setImportOpen}>
+        <DialogPopup className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Import bank statement</DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col gap-4 p-6 pt-2">
+            <div className="flex flex-col gap-1.5">
+              <Label className="text-xs text-muted-foreground">Target account</Label>
+              <Select
+                items={overview.accounts.map((account) => ({
+                  value: account.id,
+                  label: account.name,
+                }))}
+                onValueChange={(value) => {
+                  setAccountId(String(value ?? ""));
+                  setPreview(null);
+                  setMappingForm(null);
+                  setUpload(null);
+                }}
+                value={accountId}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Choose an account" />
+                </SelectTrigger>
+                <SelectPopup>
+                  {overview.accounts.map((account) => (
+                    <SelectItem key={account.id} value={account.id}>
+                      {account.name}
+                    </SelectItem>
+                  ))}
+                </SelectPopup>
+              </Select>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label className="text-xs text-muted-foreground" htmlFor="statement-file">
+                Statement file (.csv, .xlsx)
+              </Label>
+              <Input
+                accept=".csv,.xlsx"
+                className="cursor-pointer"
+                disabled={!canWrite || !accountId}
+                id="statement-file"
+                onChange={(event) => onFile(event.target.files?.[0])}
+                type="file"
+              />
+              {reading && (
+                <span className="text-xs text-muted-foreground">Reading file…</span>
+              )}
+            </div>
+
+            {fileError && (
+              <p className="text-xs text-destructive">{fileError}</p>
+            )}
+
+            {preview && mappingForm && (
+              <div className="flex flex-col gap-3 border-t border-border pt-4">
+                <span className="text-xs font-semibold text-foreground">
+                  Column Mapping
+                </span>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {MAPPING_FIELDS.slice(0, 4).map((field) => (
+                    <div className="flex flex-col gap-1" key={field.key}>
+                      <Label className="text-xs text-muted-foreground">
+                        {field.label} {field.required && "*"}
+                      </Label>
+                      <Select
+                        items={[
+                          ...(field.required
+                            ? []
+                            : [{ value: NONE, label: "Not in this file" }]),
+                          ...preview.headers.map((header) => ({
+                            value: header,
+                            label: header,
+                          })),
+                        ]}
+                        onValueChange={(value) =>
+                          setMappingForm({
+                            ...mappingForm,
+                            [field.key]: value === NONE ? "" : String(value ?? ""),
+                          })
+                        }
+                        value={mappingForm[field.key] || (field.required ? "" : NONE)}
+                      >
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Choose a column" />
+                        </SelectTrigger>
+                        <SelectPopup>
+                          {!field.required && (
+                            <SelectItem value={NONE}>Not in this file</SelectItem>
+                          )}
+                          {preview.headers.map((header) => (
+                            <SelectItem key={header} value={header}>
+                              {header}
+                            </SelectItem>
+                          ))}
+                        </SelectPopup>
+                      </Select>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex items-center justify-between pt-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={reading}
+                    onClick={reapplyMapping}
+                  >
+                    Refresh mapping
+                  </Button>
+                  <Button
+                    size="sm"
+                    disabled={!canWrite || pending || !mappingForm.date}
+                    onClick={doImport}
+                  >
+                    Import {preview.rows.length} lines
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button size="sm" variant="outline" onClick={() => setImportOpen(false)}>
+              Cancel
+            </Button>
+          </DialogFooter>
+        </DialogPopup>
+      </Dialog>
+
+      {/* Add Bank Account Dialog */}
       <AddAccountDialog
-        accounts={accounts}
+        open={addOpen}
         onClose={() => setAddOpen(false)}
         onSaved={(name) => {
           setAddOpen(false);
-          setFeedback({ kind: "ok", text: `"${name}" was added.` });
+          setFeedback({ kind: "ok", text: `Bank account "${name}" created.` });
           router.refresh();
         }}
-        open={addOpen}
+        accounts={accounts}
       />
+
+      {/* Match Suggestion Dialog */}
       {matchState && (
         <MatchDialog
+          canWrite={canWrite}
           onClose={() => setMatchState(null)}
           onDone={(text) => {
             setMatchState(null);
@@ -657,15 +644,12 @@ export function BankScreen({
             router.refresh();
           }}
           onError={(text) => setFeedback({ kind: "error", text })}
-          onSuggestions={(suggestions) =>
-            setMatchState((current) =>
-              current ? { ...current, suggestions } : current,
-            )
-          }
           row={matchState.row}
           suggestions={matchState.suggestions}
         />
       )}
+
+      {/* Category Suggestion Dialog */}
       {categoryState && (
         <CategoryDialog
           accounts={accounts}
@@ -827,12 +811,9 @@ function AddAccountDialog({
           </div>
           <div className="flex flex-col gap-1">
             <Label className="text-xs">Opening date</Label>
-            <Input
-              onChange={(event) =>
-                setForm({ ...form, openingOn: event.target.value })
-              }
-              type="date"
+            <DateField
               value={form.openingOn}
+              onChange={(val) => setForm({ ...form, openingOn: val })}
             />
           </div>
           {error && (
@@ -843,8 +824,8 @@ function AddAccountDialog({
           <Button onClick={onClose} size="sm" variant="outline">
             Cancel
           </Button>
-          <Button disabled={saving} onClick={save} size="sm" variant="chunky">
-            {saving ? "Saving…" : "Add account"}
+          <Button disabled={saving} onClick={save} size="sm">
+            Save account
           </Button>
         </DialogFooter>
       </DialogPopup>
@@ -855,128 +836,116 @@ function AddAccountDialog({
 function MatchDialog({
   row,
   suggestions,
-  onSuggestions,
+  canWrite,
   onClose,
   onDone,
   onError,
 }: {
   row: BankRow;
   suggestions: MatchSuggestion[];
-  onSuggestions: (suggestions: MatchSuggestion[]) => void;
+  canWrite: boolean;
   onClose: () => void;
   onDone: (text: string) => void;
   onError: (text: string) => void;
 }) {
   const [pending, startTransition] = useTransition();
 
+  function confirm(suggestion: MatchSuggestion) {
+    startTransition(async () => {
+      const result = await confirmMatchAction(row.id, suggestion.voucherId);
+      if (result.ok) onDone(`Matched to ${suggestion.voucherNumber}.`);
+      else onError(result.error);
+    });
+  }
+
+  function reject(suggestion: MatchSuggestion) {
+    startTransition(async () => {
+      const result = await rejectMatchAction(row.id, suggestion.voucherId);
+      if (result.ok) onDone("Suggestion removed.");
+      else onError(result.error);
+    });
+  }
+
   return (
     <Dialog onOpenChange={(next) => !next && onClose()} open>
       <DialogPopup className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Match “{row.description}”</DialogTitle>
+          <DialogTitle>Match statement line</DialogTitle>
         </DialogHeader>
-        <div className="flex flex-col gap-3 p-6 pt-2">
-          <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
-            <span>{formatDate(row.txnDate)}</span>
-            <span>Money in {formatINR(row.credit, { symbol: false })}</span>
-            <span>Money out {formatINR(row.debit, { symbol: false })}</span>
-            {row.reference && <span>Ref {row.reference}</span>}
+        <div className="flex flex-col gap-4 p-6 pt-2">
+          <div className="flex flex-wrap items-center justify-between rounded-md border p-3 text-xs">
+            <div>
+              <span className="font-medium text-foreground">
+                {row.description}
+              </span>
+              <p className="text-muted-foreground">
+                <DateText value={row.txnDate} /> {row.reference ? `· ${row.reference}` : ""}
+              </p>
+            </div>
+            <div className="text-right">
+              <span className="font-semibold tabular-nums text-foreground">
+                <Money value={Number(row.credit) > 0 ? row.credit : row.debit} tabular />
+              </span>
+              <p className="text-muted-foreground">
+                {Number(row.credit) > 0 ? "Money in" : "Money out"}
+              </p>
+            </div>
           </div>
 
           {suggestions.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No open invoice or bill fits this line. You can still record it
-              with a category.
+            <p className="py-4 text-center text-xs text-muted-foreground">
+              No matching entries found in your books for this amount and date.
             </p>
           ) : (
-            <div className="max-h-80 overflow-auto rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Entry</TableHead>
-                    <TableHead>Customer or supplier</TableHead>
-                    <TableHead className="text-right">Amount</TableHead>
-                    <TableHead className="text-right">Open</TableHead>
-                    <TableHead>Why</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {suggestions.map((suggestion) => (
-                    <TableRow key={suggestion.voucherId}>
-                      <TableCell className="text-xs">
-                        {suggestion.voucherNumber}
-                        <span className="block text-muted-foreground">
-                          {formatDate(suggestion.date)}
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-xs">
-                        {suggestion.partyName ?? "—"}
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-xs">
-                        {formatINR(suggestion.amount, { symbol: false })}
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-xs">
-                        {formatINR(suggestion.outstanding, { symbol: false })}
-                      </TableCell>
-                      <TableCell className="max-w-48 truncate text-xs text-muted-foreground">
-                        {suggestion.reason}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex justify-end gap-1">
-                          <Button
-                            disabled={pending}
-                            onClick={() =>
-                              startTransition(async () => {
-                                const result = await rejectMatchAction(
-                                  row.id,
-                                  suggestion.voucherId,
-                                );
-                                if (result.ok) {
-                                  onSuggestions(
-                                    suggestions.filter(
-                                      (item) =>
-                                        item.voucherId !== suggestion.voucherId,
-                                    ),
-                                  );
-                                } else onError(result.error);
-                              })
-                            }
-                            size="xs"
-                            variant="ghost"
-                          >
-                            Not this
-                          </Button>
-                          <Button
-                            disabled={pending}
-                            onClick={() =>
-                              startTransition(async () => {
-                                const result = await confirmMatchAction(
-                                  row.id,
-                                  suggestion.voucherId,
-                                );
-                                if (result.ok) {
-                                  onDone(
-                                    `Matched to ${result.data.voucherNumber}. A draft entry is ready for you to check.`,
-                                  );
-                                } else onError(result.error);
-                              })
-                            }
-                            size="xs"
-                            variant="outline"
-                          >
-                            Confirm
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-medium text-muted-foreground">
+                Suggested matches from your books
+              </span>
+              {suggestions.map((s) => (
+                <div
+                  key={s.voucherId}
+                  className="flex items-center justify-between rounded-md border p-3 text-xs hover:bg-muted/30"
+                >
+                  <div className="flex flex-col gap-0.5">
+                    <span className="font-medium text-foreground">
+                      {s.voucherNumber} · {s.partyName || "Direct entry"}
+                    </span>
+                    <span className="text-muted-foreground text-[11px]">
+                      Date: <DateText value={s.date} /> · {s.reason}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold tabular-nums">
+                      <Money value={s.amount} tabular />
+                    </span>
+                    {canWrite && (
+                      <div className="flex items-center gap-1">
+                        <Button
+                          disabled={pending}
+                          size="sm"
+                          className="h-7 text-xs px-2"
+                          onClick={() => confirm(s)}
+                        >
+                          Confirm
+                        </Button>
+                        <Button
+                          disabled={pending}
+                          size="sm"
+                          variant="ghost"
+                          className="h-7 text-xs px-1.5"
+                          onClick={() => reject(s)}
+                        >
+                          <XIcon className="size-3.5" />
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </div>
-        <DialogFooter className="flex justify-end gap-2 p-4 pt-0">
+        <DialogFooter>
           <Button onClick={onClose} size="sm" variant="outline">
             Close
           </Button>
@@ -988,15 +957,15 @@ function MatchDialog({
 
 function CategoryDialog({
   row,
-  accounts,
   suggestion,
+  accounts,
   onClose,
   onDone,
   onError,
 }: {
   row: BankRow;
-  accounts: VoucherAccountOption[];
   suggestion: { accountId: string; accountName: string } | null;
+  accounts: VoucherAccountOption[];
   onClose: () => void;
   onDone: (text: string) => void;
   onError: (text: string) => void;
@@ -1044,16 +1013,15 @@ function CategoryDialog({
     <Dialog onOpenChange={(next) => !next && onClose()} open>
       <DialogPopup className="max-w-md">
         <DialogHeader>
-          <DialogTitle>What is this line?</DialogTitle>
+          <DialogTitle>Categorize statement line</DialogTitle>
         </DialogHeader>
         <div className="flex flex-col gap-3 p-6 pt-2">
           <p className="text-xs text-muted-foreground">
-            {formatDate(row.txnDate)} · {row.description}
+            <DateText value={row.txnDate} /> · {row.description}
           </p>
           {suggestedName && (
             <p className="rounded-md border border-info/40 bg-info/8 px-3 py-2 text-xs">
-              Similar lines were filed under <strong>{suggestedName}</strong>{" "}
-              before.
+              Similar lines were filed under <strong>{suggestedName}</strong> previously.
             </p>
           )}
           <div className="flex flex-col gap-1">
@@ -1085,8 +1053,7 @@ function CategoryDialog({
               value={pattern}
             />
             <span className="text-xs text-muted-foreground">
-              The next statement lines with this text get the same category
-              suggestion.
+              Future statement lines with this text will automatically get this category.
             </span>
           </div>
         </div>
@@ -1106,10 +1073,9 @@ function CategoryDialog({
             disabled={pending}
             onClick={() => save("lineAndPattern")}
             size="sm"
-            variant="chunky"
           >
             <PaperclipIcon aria-hidden="true" className="size-3.5" />
-            Remember it
+            Remember rule
           </Button>
         </DialogFooter>
       </DialogPopup>

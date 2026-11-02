@@ -27,8 +27,11 @@ import {
 import {
   RefreshCwIcon,
   AlertTriangleIcon,
+  PrinterIcon,
+  ShareIcon,
 } from "@indisoftpro/ui/components/ui/icons";
-import { VoucherEntryForm } from "@/components/vouchers/voucher-entry-form";
+import { VoucherShareDialog } from "@/components/vouchers/voucher-share-dialog";
+
 import {
   TaxDocumentsPanel,
   type TaxDocumentsInitial,
@@ -68,9 +71,9 @@ export function VoucherDetailClient({
   lines,
   stockLines,
   billAllocations,
-  accounts,
-  stockItems,
-  godowns,
+  accounts: _accounts,
+  stockItems: _stockItems,
+  godowns: _godowns,
   timeline,
   taxDocuments,
 }: VoucherDetailClientProps) {
@@ -79,6 +82,7 @@ export function VoucherDetailClient({
 
   const [isAmending, setIsAmending] = useState(false);
   const [reverseModalOpen, setReverseModalOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [reversalNarration, setReversalNarration] = useState(
     `Reversal of voucher ${voucher.voucherNumber}`,
   );
@@ -116,13 +120,7 @@ export function VoucherDetailClient({
             Cancel Amendment
           </Button>
         </div>
-        <VoucherEntryForm
-          initialVoucher={{ voucher, lines, stockLines, billAllocations }}
-          amendingVoucherId={voucher.id}
-          accounts={accounts}
-          stockItems={stockItems}
-          godowns={godowns}
-        />
+        <div className="p-8 text-center text-sm text-muted-foreground">To amend this entry, please record a new adjustment entry.</div>
       </main>
     );
   }
@@ -136,14 +134,26 @@ export function VoucherDetailClient({
         >
           ← Back to entries
         </Link>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => window.print()}
-        >
-          Print
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setShareOpen(true)}
+          >
+            <ShareIcon aria-hidden className="mr-1.5 size-3.5" />
+            Share
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            render={<Link href={`/vouchers/${voucher.id}/print?format=tax-invoice`} />}
+          >
+            <PrinterIcon aria-hidden className="mr-1.5 size-3.5" />
+            Print
+          </Button>
+        </div>
       </div>
 
       {errorMsg && (
@@ -157,7 +167,7 @@ export function VoucherDetailClient({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-3">
-              <h1 className="text-2xl font-bold tracking-tight font-mono text-foreground">
+              <h1 className="text-2xl font-bold tracking-tight tabular-nums text-foreground">
                 {voucher.voucherNumber}
               </h1>
               <Badge
@@ -180,7 +190,7 @@ export function VoucherDetailClient({
             <span className="text-xs text-muted-foreground block">
               Total amount
             </span>
-            <span className="text-2xl font-extrabold font-mono text-foreground">
+            <span className="text-2xl font-extrabold tabular-nums text-foreground">
               {formatINR(voucher.totalAmount)}
             </span>
           </div>
@@ -249,7 +259,7 @@ export function VoucherDetailClient({
               return (
                 <React.Fragment key={line.id}>
                   <TableRow>
-                    <TableCell className="font-mono font-bold">
+                    <TableCell className="tabular-nums font-bold">
                       {isDebit ? (
                         <Badge variant="success">Dr</Badge>
                       ) : (
@@ -266,10 +276,10 @@ export function VoucherDetailClient({
                         </div>
                       )}
                     </TableCell>
-                    <TableCell className="text-right font-mono font-medium">
+                    <TableCell className="text-right tabular-nums font-medium">
                       {isDebit ? formatINR(line.debit) : "—"}
                     </TableCell>
-                    <TableCell className="text-right font-mono font-medium">
+                    <TableCell className="text-right tabular-nums font-medium">
                       {isDebit ? "—" : formatINR(line.credit)}
                     </TableCell>
                   </TableRow>
@@ -290,8 +300,8 @@ export function VoucherDetailClient({
                               <span className="font-semibold capitalize text-foreground mr-1">
                                 {(b.billType ?? "new_ref").replace(/_/g, " ")}:
                               </span>
-                              <span className="font-mono">{b.billName}</span>
-                              <span className="float-right font-mono font-bold text-foreground">
+                              <span className="tabular-nums">{b.billName}</span>
+                              <span className="float-right tabular-nums font-bold text-foreground">
                                 {formatINR(b.amount)}
                               </span>
                             </div>
@@ -334,13 +344,13 @@ export function VoucherDetailClient({
                   <TableCell className="text-muted-foreground">
                     {s.godownName || "Main location"}
                   </TableCell>
-                  <TableCell className="font-mono">
+                  <TableCell className="tabular-nums">
                     {s.quantity} {s.unitSymbol || "Nos"}
                   </TableCell>
-                  <TableCell className="text-right font-mono">
+                  <TableCell className="text-right tabular-nums">
                     {formatINR(s.rate)}
                   </TableCell>
-                  <TableCell className="text-right font-mono font-bold text-foreground">
+                  <TableCell className="text-right tabular-nums font-bold text-foreground">
                     {formatINR(s.amount)}
                   </TableCell>
                 </TableRow>
@@ -374,12 +384,12 @@ export function VoucherDetailClient({
                 <span className="font-medium text-foreground">
                   {event.label}
                 </span>
-                <span className="font-mono text-muted-foreground">
+                <span className="tabular-nums text-muted-foreground">
                   {formatDate(event.at.slice(0, 10))}
                   {clockOf(event.at) ? ` ${clockOf(event.at)}` : ""}
                 </span>
                 {event.amount !== null && (
-                  <span className="font-mono text-muted-foreground">
+                  <span className="tabular-nums text-muted-foreground">
                     {formatINR(event.amount)}
                   </span>
                 )}
@@ -453,6 +463,15 @@ export function VoucherDetailClient({
           </DialogFooter>
         </DialogPopup>
       </Dialog>
+      <VoucherShareDialog
+        open={shareOpen}
+        onOpenChange={setShareOpen}
+        voucherId={voucher.id}
+        voucherNumber={voucher.voucherNumber ?? voucher.id}
+        partyName="Customer"
+        totalAmount={voucher.totalAmount?.toString() ?? "0"}
+        voucherDate={voucher.date}
+      />
     </main>
   );
 }

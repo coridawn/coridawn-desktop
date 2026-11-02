@@ -1,4 +1,5 @@
 import type { Chip, ToolPlan } from "./types";
+import { normalizeHinglish, DEVANAGARI_REGEX } from "./hinglish";
 
 /** ISO date arithmetic only; the caller supplies today. */
 export type IntentContext = {
@@ -255,9 +256,13 @@ export function matchQuestion(
   ctx: IntentContext,
   options?: { scope?: "company" | "all" },
 ): IntentMatch | null {
-  const q = clean(question);
+  if (DEVANAGARI_REGEX.test(question)) {
+    return null;
+  }
+  const normalized = normalizeHinglish(question).normalized;
+  const q = clean(normalized);
   if (q.length === 0) return null;
-  const period = resolvePeriod(question, ctx);
+  const period = resolvePeriod(normalized, ctx);
   const plans: ToolPlan[] = [];
   const scopeLabel =
     options?.scope === "all" ? "All my companies" : "This company";
@@ -278,7 +283,7 @@ export function matchQuestion(
     return { plans, chips: chips(plans, period, "All my companies") };
   }
 
-  const drafted = draftEntry(question, ctx);
+  const drafted = draftEntry(normalized, ctx);
   if (drafted) {
     plans.push(drafted);
     return { plans, chips: chips(plans, period, scopeLabel) };
@@ -296,7 +301,7 @@ export function matchQuestion(
   ) {
     plans.push({
       tool: "get_balance_sheet",
-      input: { asOf: asOf(question, ctx) },
+      input: { asOf: asOf(normalized, ctx) },
     });
     return { plans, chips: chips(plans, period, scopeLabel) };
   }
@@ -306,12 +311,12 @@ export function matchQuestion(
     (has(q, "than", "more", "less", "higher", "lower") &&
       has(q, "month", "quarter", "year", "fy", "period"))
   ) {
-    const current = resolvePeriod(question, ctx);
+    const current = resolvePeriod(normalized, ctx);
     const previous = previousWindow(current);
     plans.push({
       tool: "compare_periods",
       input: {
-        metric: metric(question),
+        metric: metric(normalized),
         currentFrom: current.from,
         currentTo: current.to,
         previousFrom: previous.from,
@@ -329,7 +334,33 @@ export function matchQuestion(
         : "owed_to_us";
     plans.push({
       tool: "list_overdue",
-      input: { side, asOf: asOf(question, ctx) },
+      input: { side, asOf: asOf(normalized, ctx) },
+    });
+    return { plans, chips: chips(plans, period, scopeLabel) };
+  }
+
+  if (
+    has(
+      q,
+      "statement",
+      "ledger",
+      "account detail",
+      "account details of",
+      "transactions of",
+    )
+  ) {
+    const name = captureName(normalized);
+    plans.push({
+      tool: "get_ledger",
+      input: name ? { ...period, party: name } : period,
+    });
+    return { plans, chips: chips(plans, period, scopeLabel) };
+  }
+
+  if (has(q, "gst", "tax")) {
+    plans.push({
+      tool: "get_summary",
+      input: { from: period.from, to: period.to },
     });
     return { plans, chips: chips(plans, period, scopeLabel) };
   }
@@ -346,7 +377,18 @@ export function matchQuestion(
       "due to us",
     ) ||
     (has(q, "customer", "customers") &&
-      has(q, "balance", "balances", "due", "outstanding"))
+      has(
+        q,
+        "balance",
+        "balances",
+        "due",
+        "outstanding",
+        "top",
+        "who",
+        "most",
+        "biggest",
+        "largest",
+      ))
   ) {
     const ours = has(
       q,
@@ -360,7 +402,7 @@ export function matchQuestion(
     );
     plans.push({
       tool: ours ? "get_payables" : "get_receivables",
-      input: { ...period, limit: limitFor(question) },
+      input: { ...period, limit: limitFor(normalized) },
     });
     return { plans, chips: chips(plans, period, scopeLabel) };
   }
@@ -380,7 +422,7 @@ export function matchQuestion(
     if (has(q, "low", "reorder", "run out", "out of stock", "short")) {
       plans.push({ tool: "get_low_stock", input: {} });
     } else {
-      const name = captureName(question);
+      const name = captureName(normalized);
       plans.push({
         tool: "get_stock_levels",
         input: name ? { item: name } : {},
@@ -407,26 +449,8 @@ export function matchQuestion(
     return { plans, chips: chips(plans, period, scopeLabel) };
   }
 
-  if (
-    has(
-      q,
-      "statement",
-      "ledger",
-      "account detail",
-      "account details of",
-      "transactions of",
-    )
-  ) {
-    const name = captureName(question);
-    plans.push({
-      tool: "get_ledger",
-      input: name ? { ...period, party: name } : period,
-    });
-    return { plans, chips: chips(plans, period, scopeLabel) };
-  }
-
   if (has(q, "contact", "email", "phone", "gstin", "address", "bank detail")) {
-    const name = captureName(question);
+    const name = captureName(normalized);
     if (name) {
       plans.push({ tool: "find_party", input: { name } });
       return { plans, chips: chips(plans, period, scopeLabel) };
@@ -435,14 +459,28 @@ export function matchQuestion(
 
   if (has(q, "hsn", "sac", "item code", "rate of item", "price of")) {
     const name =
-      captureName(question) ?? question.replace(/[^A-Za-z0-9 .-]/g, "").trim();
+      captureName(normalized) ?? normalized.replace(/[^A-Za-z0-9 .-]/g, "").trim();
     if (name) {
       plans.push({ tool: "find_item", input: { name } });
       return { plans, chips: chips(plans, period, scopeLabel) };
     }
   }
 
-  if (has(q, "sales", "sold", "revenue", "turnover", "billing", "invoiced")) {
+  if (
+    has(
+      q,
+      "sales",
+      "sold",
+      "revenue",
+      "turnover",
+      "billing",
+      "invoiced",
+      "money came",
+      "money in",
+      "paisa aaya",
+    ) ||
+    (has(q, "money") && has(q, "came", "received", "in"))
+  ) {
     plans.push({
       tool: "get_sales",
       input: { from: period.from, to: period.to },
@@ -481,6 +519,14 @@ export function matchQuestion(
     return { plans, chips: chips(plans, period, scopeLabel) };
   }
 
+  if (has(q, "gst", "tax")) {
+    plans.push({
+      tool: "get_summary",
+      input: { from: period.from, to: period.to },
+    });
+    return { plans, chips: chips(plans, period, scopeLabel) };
+  }
+
   if (
     has(
       q,
@@ -492,6 +538,8 @@ export function matchQuestion(
       "position",
       "health",
       "cash",
+      "entries",
+      "transactions",
     ) &&
     !has(q, "who", "which", "much do i have")
   ) {

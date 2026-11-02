@@ -95,7 +95,7 @@ export function DatePicker({
         placeholder={placeholder}
         disabled={disabled}
         maxLength={10}
-        className="pe-10 font-mono text-sm"
+        className="pe-10 tabular-nums text-sm"
       />
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger

@@ -111,7 +111,9 @@ export function PartyChip({
         </Badge>
       )}
       {showGstin && gstin && (
-        <span className={cn("font-mono text-xs text-muted-foreground", "ml-1")}>
+        <span
+          className={cn("tabular-nums text-xs text-muted-foreground", "ml-1")}
+        >
           {formatGstin(gstin)}
         </span>
       )}
@@ -206,7 +208,7 @@ export function PartySelectChip({
     >
       <span className="font-medium truncate max-w-[140px]">{name}</span>
       {gstin && (
-        <span className="font-mono text-xs text-muted-foreground">
+        <span className="tabular-nums text-xs text-muted-foreground">
           {formatGstin(gstin)}
         </span>
       )}

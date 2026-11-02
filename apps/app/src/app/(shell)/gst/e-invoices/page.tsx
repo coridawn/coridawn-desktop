@@ -4,7 +4,7 @@ import { systemClock } from "@indisoftpro/contracts";
 import { formatDate } from "@indisoftpro/i18n";
 import { ReceiptIcon } from "@indisoftpro/ui/components/ui/icons";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
+import { DateField } from "@indisoftpro/ui/components/ui/date-field";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { EmptyScene } from "@/components/patterns/empty-scene";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
@@ -89,11 +89,11 @@ export default async function EInvoicesPage({ searchParams }: PageProps) {
       <form className="flex flex-wrap items-end gap-3" method="get">
         <div className="grid gap-1.5">
           <Label htmlFor="from">From</Label>
-          <Input defaultValue={from} id="from" name="from" type="date" />
+          <DateField defaultValue={from} id="from" name="from" />
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="to">To</Label>
-          <Input defaultValue={to} id="to" name="to" type="date" />
+          <DateField defaultValue={to} id="to" name="to" />
         </div>
         <Button size="sm" type="submit" variant="outline">
           Show

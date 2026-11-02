@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { BuildingIcon } from "@indisoftpro/ui/components/ui/icons";
-import { Card, CardPanel } from "@indisoftpro/ui/components/ui/card";
 import { Money } from "@indisoftpro/ui/components/ui/money";
 import { EmptyScene } from "@/components/patterns/empty-scene";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
@@ -20,14 +19,20 @@ const header = (
   />
 );
 
-function Total({ label, value }: { label: string; value: string }) {
+function Total({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}) {
   return (
-    <Card>
-      <CardPanel className="flex flex-col gap-1 p-4">
+    <div className="rounded-lg border bg-card">
+      <div className="flex flex-col gap-1 p-4">
         <span className="text-muted-foreground text-xs">{label}</span>
         <Money className="font-semibold text-2xl" compact value={value} />
-      </CardPanel>
-    </Card>
+      </div>
+    </div>
   );
 }
 
@@ -98,34 +103,32 @@ export default async function PortfolioPage() {
       {overlaps.interCompany.length > 0 && (
         <section className="flex flex-col gap-3">
           <h2 className="font-semibold text-lg">Between your companies</h2>
-          <Card>
-            <CardPanel className="flex flex-col gap-2 p-4 text-sm">
+          <div className="rounded-lg border bg-card">
+            <div className="flex flex-col gap-2 p-4 text-sm">
               {overlaps.interCompany.map((row) => (
                 <p key={`${row.owedTo.companyId}-${row.owedBy.companyId}`}>
                   {row.owedBy.name} owes {row.owedTo.name}{" "}
                   <Money tabular value={row.amount} />.
                 </p>
               ))}
-            </CardPanel>
-          </Card>
+            </div>
+          </div>
         </section>
       )}
 
       {overlaps.sharedParties.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="font-semibold text-lg">
-            Same parties in more than one company
-          </h2>
-          <Card>
-            <CardPanel className="flex flex-col gap-2 p-4 text-sm">
+          <h2 className="font-semibold text-lg">Same parties in more than one company</h2>
+          <div className="rounded-lg border bg-card">
+            <div className="flex flex-col gap-2 p-4 text-sm">
               {overlaps.sharedParties.map((party) => (
                 <p key={`${party.kind}-${party.key}`}>
                   {party.names.join(", ")} appears in{" "}
                   {party.companyNames.join(", ")}.
                 </p>
               ))}
-            </CardPanel>
-          </Card>
+            </div>
+          </div>
         </section>
       )}
     </main>

@@ -116,7 +116,7 @@ export function ComboboxInput({
         {...props}
       />
       {showTrigger && (
-        <ComboboxTrigger
+        <ComboboxTrigger aria-label="Open options"
           className={cn(
             "absolute top-1/2 inline-flex size-8 shrink-0 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md border border-transparent opacity-80 outline-none transition-opacity pointer-coarse:after:absolute pointer-coarse:after:min-h-11 pointer-coarse:after:min-w-11 hover:opacity-100 has-[+[data-slot=combobox-clear]]:hidden sm:size-7 [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
             sizeValue === "sm" ? "end-0" : "end-0.5",
@@ -193,12 +193,12 @@ export function ComboboxPopup({
       >
         <span
           className={cn(
-            "relative flex max-h-full min-w-(--anchor-width) max-w-(--available-width) origin-(--transform-origin) rounded-lg border bg-popover not-dark:bg-clip-padding shadow-lg/5 transition-[scale,opacity] before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-lg)-1px)] before:shadow-[0_1px_--theme(--color-black/4%)] dark:before:shadow-[0_-1px_--theme(--color-white/6%)]",
+            "relative flex max-h-[min(var(--available-height),360px)] min-w-[max(var(--anchor-width,240px),240px)] max-w-(--available-width) origin-(--transform-origin) overflow-hidden rounded-xl border border-border bg-popover p-1 text-foreground shadow-popover outline-none",
             className,
           )}
         >
           <ComboboxPrimitive.Popup
-            className="flex max-h-[min(var(--available-height),23rem)] flex-1 flex-col text-foreground"
+            className="flex flex-1 flex-col text-foreground overflow-y-auto"
             data-slot="combobox-popup"
             {...props}
           >
@@ -218,17 +218,61 @@ export function ComboboxItem({
   return (
     <ComboboxPrimitive.Item
       className={cn(
-        "grid min-h-8 in-data-[side=none]:min-w-[calc(var(--anchor-width)+1.25rem)] cursor-default grid-cols-[1rem_minmax(0,1fr)] items-center gap-1 rounded-sm py-1 ps-2 pe-4 text-base outline-none data-disabled:pointer-events-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:opacity-64 sm:min-h-7 sm:text-sm [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        "relative flex h-9 min-h-[36px] w-full cursor-pointer select-none items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-sm text-foreground outline-none transition-colors",
+        "data-highlighted:bg-surface-secondary data-highlighted:text-foreground",
+        "data-disabled:pointer-events-none data-disabled:opacity-40",
         className,
       )}
       data-slot="combobox-item"
       {...props}
     >
-      <ComboboxPrimitive.ItemIndicator className="col-start-1">
-        <CheckIcon className="size-3.5" strokeWidth={2} />
+      <div className="flex flex-1 min-w-0 items-center gap-2 truncate text-left font-normal">
+        {children}
+      </div>
+      <ComboboxPrimitive.ItemIndicator className="ml-auto inline-flex shrink-0 items-center justify-center">
+        <CheckIcon className="size-4 text-foreground" />
       </ComboboxPrimitive.ItemIndicator>
-      <div className="wrap-anywhere col-start-2 min-w-0">{children}</div>
     </ComboboxPrimitive.Item>
+  );
+}
+
+export function ComboboxItemMeta({
+  className,
+  children,
+  ...props
+}: React.HTMLAttributes<HTMLSpanElement>): React.ReactElement {
+  return (
+    <span
+      className={cn("ml-auto text-xs text-muted-foreground tabular-nums shrink-0", className)}
+      data-slot="combobox-item-meta"
+      {...props}
+    >
+      {children}
+    </span>
+  );
+}
+
+export function ComboboxActionRow({
+  className,
+  icon,
+  children,
+  ...props
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  icon?: React.ReactNode;
+}): React.ReactElement {
+  return (
+    <button
+      type="button"
+      className={cn(
+        "flex h-9 min-h-[36px] w-full cursor-pointer select-none items-center gap-2 rounded-lg px-3 py-1.5 text-left text-sm font-medium text-foreground outline-none transition-colors hover:bg-surface-secondary focus-visible:bg-surface-secondary",
+        className,
+      )}
+      data-slot="combobox-action-row"
+      {...props}
+    >
+      {icon && <span className="size-4 shrink-0 text-muted-foreground">{icon}</span>}
+      <span className="flex-1 truncate">{children}</span>
+    </button>
   );
 }
 
@@ -430,3 +474,4 @@ export const useComboboxFilter: typeof ComboboxPrimitive.useFilter =
   ComboboxPrimitive.useFilter;
 
 export { ComboboxPrimitive };
+

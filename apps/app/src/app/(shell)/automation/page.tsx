@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { BellIcon, ClockIcon } from "@indisoftpro/ui/components/ui/icons";
+import { BellIcon, ZapIcon } from "@indisoftpro/ui/components/ui/icons";
 import { EmptyScene } from "@/components/patterns/empty-scene";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { SceneHeader } from "@/components/shell/scene-header";
@@ -18,7 +18,7 @@ export default async function AutomationPage() {
   const header = (
     <SceneHeader
       description="Repeat entries, remind customers about dues, and see what ran and when. Every reminder waits for you."
-      icon={<ClockIcon aria-hidden="true" className="size-5 text-chart-1" />}
+      icon={<ZapIcon aria-hidden="true" className="size-5 text-chart-1" />}
       title="Automation"
       actions={
         <div className="flex items-center gap-1">
@@ -59,7 +59,7 @@ export default async function AutomationPage() {
         {header}
         <EmptyScene
           description={overview.error}
-          icon={ClockIcon}
+          icon={ZapIcon}
           title="Automation could not be read"
         />
       </main>

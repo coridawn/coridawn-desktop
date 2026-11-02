@@ -6,7 +6,7 @@ import {
   TooltipPopup,
   TooltipTrigger,
 } from "@indisoftpro/ui/components/ui/tooltip";
-import { SparklesIcon } from "@indisoftpro/ui/components/ui/icons";
+import { HeartIcon, SparklesIcon } from "@indisoftpro/ui/components/ui/icons";
 import { SetupChecklist } from "../patterns/setup-checklist";
 import { useAiPanel } from "./ai-panel-context";
 
@@ -28,7 +28,7 @@ export function SceneHeader({
         {icon}
         <h1 className="font-semibold text-xl">{title}</h1>
         <Button aria-label="Star" size="icon-xs" variant="ghost">
-          <SparklesIcon aria-hidden="true" weight="fill" />
+          <HeartIcon aria-hidden="true" className="size-3.5 text-muted-foreground" />
         </Button>
         <div className="ms-auto flex items-center gap-2">
           <SetupChecklist />

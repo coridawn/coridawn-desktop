@@ -1,10 +1,12 @@
 "use client";
 
+import * as React from "react";
 import { Decimal } from "decimal.js";
 import { cn } from "@indisoftpro/ui/lib/utils";
+import { Input } from "@indisoftpro/ui/components/ui/input";
 
 export interface PercentTextProps {
-  /** Percentage as decimal string (e.g., "18.5" for 18.5%) */
+  /** Percentage as decimal string (e.g., "18" or "18.5" for 18.5%) */
   value: string;
   /** Decimal places to show (default: 2) */
   decimals?: number;
@@ -26,7 +28,7 @@ export interface PercentTextProps {
 
 /**
  * PercentText display component — handles percentage formatting,
- * basis points, color coding, and alignment.
+ * basis points, color coding, and tabular alignment.
  */
 export function PercentText({
   value,
@@ -39,19 +41,23 @@ export function PercentText({
   colorByValue = false,
   displayAs = "percent",
 }: PercentTextProps) {
-  const num = new Decimal(value);
-  const isPositive = num.isPositive();
+  let num: Decimal;
+  try {
+    num = new Decimal(value || "0");
+  } catch {
+    num = new Decimal(0);
+  }
+  const isPositive = num.isPositive() && !num.isZero();
   const isNegative = num.isNegative();
 
   let displayValue: string;
   let displaySign = "";
 
   if (displayAs === "bps") {
-    // Convert to basis points (1% = 100 bps)
     const bps = num.mul(100).toFixed(0);
     displayValue = `${bps} bps`;
   } else {
-    const formatted = num.toFixed(decimals);
+    const formatted = num.toFixed(decimals).replace(/\.00$/, "");
     displayValue = showSign ? `${formatted}%` : formatted;
     if (showPlus && isPositive) {
       displaySign = "+";
@@ -60,7 +66,7 @@ export function PercentText({
 
   const baseClasses = cn(
     alignRight && "text-right",
-    tabular && "font-mono tabular-nums",
+    tabular && "tabular-nums",
     "whitespace-nowrap",
     className,
   );
@@ -73,12 +79,14 @@ export function PercentText({
   }
 
   return (
-    <span className={cn(baseClasses, colorClasses)}>
+    <span data-percent="" className={cn(baseClasses, colorClasses)}>
       {displaySign}
       {displayValue}
     </span>
   );
 }
+
+export const Percent = PercentText;
 
 /**
  * PercentInput component — accepts percentage or basis points input.
@@ -87,74 +95,71 @@ export function PercentInput({
   value,
   onChange,
   className,
-  placeholder = "0.00",
+  placeholder = "0",
   disabled = false,
   required = false,
   error,
   displayAs = "percent",
-  ...props
-}: React.InputHTMLAttributes<HTMLInputElement> & {
+  id,
+  "aria-label": ariaLabel,
+}: {
   value: string;
   onChange: (value: string) => void;
+  className?: string;
   placeholder?: string;
   disabled?: boolean;
   required?: boolean;
   error?: string;
   displayAs?: "percent" | "bps";
+  id?: string;
+  "aria-label"?: string;
 }) {
-  const [displayState, setDisplayState] = React.useState(() => ({
-    source: value,
-    text: value,
-  }));
-  const displayValue =
-    displayState.source === value ? displayState.text : value;
-  const updateDisplayValue = (text: string) =>
-    setDisplayState({ source: value, text });
+  const [prevValue, setPrevValue] = React.useState(value);
+  const [text, setText] = React.useState(value);
+
+  if (value !== prevValue) {
+    setPrevValue(value);
+    setText(value);
+  }
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value;
-    updateDisplayValue(raw);
-
-    let parsed: string;
-    if (displayAs === "bps") {
-      // Convert bps to percent (divide by 100)
-      parsed = new Decimal(raw).div(100).toFixed(4);
-    } else {
-      parsed = new Decimal(raw).toFixed(4);
+    setText(raw);
+    try {
+      const d = new Decimal(raw || "0");
+      const parsed =
+        displayAs === "bps" ? d.div(100).toFixed(4) : d.toFixed(2);
+      onChange(parsed);
+    } catch {
+      // keep typing
     }
-    onChange(parsed);
   };
 
   return (
-    <div className={cn("relative", className)}>
-      <input
-        type="number"
-        step={displayAs === "bps" ? "1" : "0.01"}
-        value={displayValue}
-        onChange={handleChange}
-        placeholder={placeholder}
-        disabled={disabled}
-        required={required}
-        className={cn(
-          "pr-10 py-2",
-          "bg-background border border-input rounded-md",
-          "font-mono tabular-nums text-right px-3",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          "disabled:opacity-50 disabled:cursor-not-allowed",
-          error && "border-destructive focus-visible:ring-destructive",
-        )}
-        {...props}
-      />
-      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground font-mono tabular-nums">
-        {displayAs === "bps" ? "bps" : "%"}
-      </span>
+    <div className={cn("relative flex flex-col gap-1", className)}>
+      <div className="relative flex items-center">
+        <Input
+          id={id}
+          aria-label={ariaLabel}
+          type="text"
+          inputMode="decimal"
+          value={text}
+          onChange={handleChange}
+          placeholder={placeholder}
+          disabled={disabled}
+          required={required}
+          aria-invalid={error ? true : undefined}
+          className="w-28 sm:h-8 h-9 [&_input]:pr-7 [&_input]:text-right [&_input]:tabular-nums"
+        />
+        <span className="pointer-events-none absolute right-2.5 text-muted-foreground text-xs tabular-nums">
+          {displayAs === "bps" ? "bps" : "%"}
+        </span>
+      </div>
       {error && (
-        <p className="mt-1 text-sm text-destructive" role="alert">
+        <p className="text-destructive text-xs" role="alert">
           {error}
         </p>
       )}
     </div>
   );
 }
-
-import React from "react";

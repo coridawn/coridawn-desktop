@@ -32,6 +32,7 @@ function CodeBlock({
   VariantProps<typeof codeBlockVariants> & { size?: "default" | "sm" }) {
   return (
     <div
+      data-code=""
       data-slot="code-block"
       data-variant={variant}
       data-size={size}

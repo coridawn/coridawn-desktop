@@ -16,7 +16,7 @@ import {
   type Source,
   type ToolPlan,
 } from "@indisoftpro/ai";
-import { matchQuestion } from "@indisoftpro/ai";
+import { matchQuestion, DEVANAGARI_REGEX, DEVANAGARI_MESSAGE } from "@indisoftpro/ai";
 import { createAiExecutor, emptyResult, type AiToolResult } from "./executor";
 import { listUserCompanies, type AiCompany } from "./companies";
 
@@ -243,6 +243,13 @@ export async function ask(input: AskInput): Promise<AskResult> {
   const scopeMode = input.scopeMode ?? "company";
   const timeoutMs = input.timeoutMs ?? 8_000;
   const provider = input.provider ?? ruleProvider();
+
+  if (DEVANAGARI_REGEX.test(input.question)) {
+    return {
+      envelope: refusedEnvelope(DEVANAGARI_MESSAGE, []),
+      runs: [],
+    };
+  }
 
   let plans: ToolPlan[] | null;
   let outcome: AnswerEnvelope["outcome"] = "exact";

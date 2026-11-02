@@ -24,10 +24,10 @@ import {
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useAiPanel } from "./ai-panel-context";
-import { accountingNav, primaryNav, starredNav } from "./nav";
+import { booksNav, businessNav, primaryNav } from "./nav";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
-type PaletteIcon = React.FC<{ className?: string }>;
+type PaletteIcon = React.ComponentType<{ className?: string }>;
 
 interface PaletteItem {
   value: string;
@@ -83,8 +83,8 @@ const askAi: PaletteItem = {
 };
 
 /**
- * Ctrl/Cmd+K search, modelled on the reference palette: grouped results with a category
- * column, an AI fallback and a keyboard-hint footer.
+ * Ctrl/Cmd+K search modelled on Shopify redesign Twin H1:
+ * Full-width search pill trigger, grouped results, keyboard shortcuts footer.
  */
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
@@ -110,22 +110,22 @@ export function CommandPalette() {
     const matches = (label: string) => label.toLowerCase().includes(needle);
     const all: PaletteGroup[] = [
       {
-        items: starredNav
-          .map(toPaletteItem("Starred"))
-          .filter((item) => matches(item.label)),
-        label: "Starred",
-      },
-      {
         items: primaryNav
-          .map(toPaletteItem("Page"))
+          .map(toPaletteItem("Pages"))
           .filter((item) => matches(item.label)),
         label: "Pages",
       },
       {
-        items: accountingNav
-          .map(toPaletteItem("Accounting"))
+        items: businessNav
+          .map(toPaletteItem("Business"))
           .filter((item) => matches(item.label)),
-        label: "Accounting",
+        label: "Business",
+      },
+      {
+        items: booksNav
+          .map(toPaletteItem("Books"))
+          .filter((item) => matches(item.label)),
+        label: "Books",
       },
       {
         items: actions.filter((item) => matches(item.label)),
@@ -159,22 +159,23 @@ export function CommandPalette() {
       <Button
         aria-label="Search"
         onClick={() => setOpen(true)}
-        size="sm"
         variant="ghost"
         className={cn(
-          "ms-auto flex gap-2",
-          collapsed ? "w-full justify-center" : "pl-1.5 pr-1",
+          "flex w-full items-center gap-2 rounded-lg bg-white/5 px-2.5 py-1.5 text-xs text-sidebar-foreground/70 transition-colors hover:bg-white/10 hover:text-white border-transparent h-auto",
+          collapsed && "justify-center px-0 py-2",
         )}
       >
         <SearchIcon
           aria-hidden="true"
-          className="text-muted-foreground size-4"
-          strokeWidth={2}
+          className="size-4 shrink-0 text-sidebar-foreground/60"
         />
         {!collapsed && (
-          <span className="flex px-1 py-px text-xs items-center justify-center rounded bg-white border border-gray-400 border-b-2">
-            Ctrl K
-          </span>
+          <>
+            <span className="flex-1 text-left font-normal">Search</span>
+            <Kbd className="inline-flex items-center gap-0.5 rounded border border-white/15 bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-sidebar-foreground/80">
+              Ctrl K
+            </Kbd>
+          </>
         )}
       </Button>
       <CommandDialog

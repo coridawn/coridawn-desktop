@@ -1,132 +1,48 @@
-import { createTranslator } from "@indisoftpro/i18n";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Kbd } from "@indisoftpro/ui/components/ui/kbd";
-import { SectionLabel } from "@indisoftpro/ui/components/ui/section-label";
-import {
-  BarChart3Icon,
-  BookOpenIcon,
-  GaugeIcon,
-  LandmarkIcon,
-  PinIcon,
-  ReceiptIcon,
-  ScaleIcon,
-  ShoppingCartIcon,
-  SparklesIcon,
-  WalletIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import Link from "next/link";
-import { resolveUser } from "@/lib/tenant-context";
-import { cn } from "@indisoftpro/ui/lib/utils";
+import type { Metadata } from "next";
+import * as React from "react";
+import { resolveTenant, resolveUser } from "@/lib/tenant-context";
+import { loadDashboard, parsePeriodSelection } from "@/lib/dashboard-data";
+import { getSetupChecklistAction } from "./automation/actions";
+import { HomeView } from "./home-view";
 
-const chips = [
-  { label: "Sales invoice", icon: ReceiptIcon, cls: "text-chart-1" },
-  { label: "Purchase bill", icon: ShoppingCartIcon, cls: "text-warning" },
-  { label: "Receipt", icon: WalletIcon, cls: "text-success" },
-  { label: "Bank reconciliation", icon: LandmarkIcon, cls: "text-chart-2" },
-  { label: "Day book", icon: BookOpenIcon, cls: "text-chart-3" },
-  { label: "Trial balance", icon: ScaleIcon, cls: "text-primary" },
-];
+export const metadata: Metadata = {
+  title: "Home — Indisoftpro",
+};
 
-const asks = [
-  {
-    title: "Who owes me the most?",
-    sub: "Outstanding receivables by party and age",
-    icon: BarChart3Icon,
-    cls: "text-chart-1",
-  },
-  {
-    title: "Draft a sales invoice",
-    sub: "Describe it in plain words; you review before posting",
-    icon: ReceiptIcon,
-    cls: "text-warning",
-  },
-  {
-    title: "Explain this month's profit",
-    sub: "What moved income and expenses",
-    icon: ScaleIcon,
-    cls: "text-chart-2",
-  },
-];
+export default async function HomePage(): Promise<React.ReactElement> {
+  const [user, tenantRes, checklistRes] = await Promise.all([
+    resolveUser(),
+    resolveTenant(),
+    getSetupChecklistAction(),
+  ]);
 
-export default async function HomePage() {
-  const user = await resolveUser();
-  const t = createTranslator("en");
+  const companyName = tenantRes.ok ? tenantRes.tenant.companyName : "Demo Traders Pvt Ltd";
+  const userName = (user?.name ? user.name.split(" ")[0] : "there") || "there";
+  const isDemo = tenantRes.ok ? Boolean(tenantRes.tenant.isDemo) : false;
+
+  const dashboardData = tenantRes.ok
+    ? await loadDashboard(tenantRes.tenant, parsePeriodSelection({ period: "this_month" }))
+    : {
+        period: { key: "this_month" as const, from: "2026-11-01", to: "2026-11-30" },
+        kpis: [],
+        observations: [],
+        trend: [],
+        topCustomers: [],
+        expenses: [],
+        cashFlow: [],
+        overdue: [],
+        recent: [],
+      };
+
   return (
-    <main className="flex flex-col gap-8 p-4" lang="en">
-      <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-5">
-        <WalletIcon aria-hidden="true" className="size-10 text-primary" />
-        <h1 className="font-semibold text-3xl">
-          {t("common.hello")} {user?.name ?? "there"}
-        </h1>
-        <div className="flex w-full items-start gap-3 rounded-lg border border-ai/40 bg-ai-surface px-4 py-3 text-sm">
-          <SparklesIcon
-            aria-hidden="true"
-            weight="fill"
-            className="mt-0.5 size-4 shrink-0 text-ai"
-          />
-          <p>
-            AI suggestions are drafts. Nothing is posted to your books until you
-            review and approve it.
-          </p>
-        </div>
-        <div className="relative w-full">
-          <Input
-            aria-label="Ask or search"
-            className="h-11 pe-28"
-            placeholder="What can I help you with?  / for commands"
-          />
-          <span className="pointer-events-none absolute inset-e-3 top-1/2 flex -translate-y-1/2 items-center gap-1 text-muted-foreground text-xs">
-            <Kbd>Tab</Kbd> to search
-          </span>
-        </div>
-        <div className="flex flex-wrap justify-center gap-2">
-          {chips.map(({ label, icon: Icon, cls }) => (
-            <Button key={label} size="sm" variant="chunky">
-              <Icon aria-hidden="true" className={cls} />
-              {label}
-            </Button>
-          ))}
-        </div>
-      </div>
-      <div className="mx-auto grid w-full max-w-4xl gap-8 md:grid-cols-2">
-        <section className="flex flex-col gap-3">
-          <SectionLabel className="flex items-center gap-1.5">
-            <SparklesIcon
-              aria-hidden="true"
-              weight="fill"
-              className="size-3.5"
-            />{" "}
-            Ask AI
-          </SectionLabel>
-          <ul className="flex flex-col gap-3">
-            {asks.map(({ title, sub, icon: Icon, cls }) => (
-              <li className="flex gap-3" key={title}>
-                <Icon
-                  aria-hidden="true"
-                  className={cn("mt-0.5 size-5 shrink-0", cls)}
-                />
-                <div>
-                  <p className="font-semibold text-sm">{title}</p>
-                  <p className="text-muted-foreground text-sm">{sub}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-        <section className="flex flex-col gap-3">
-          <SectionLabel className="flex items-center gap-1.5">
-            <PinIcon aria-hidden="true" className="size-3.5" /> Dashboards
-          </SectionLabel>
-          <Link
-            className="flex items-center gap-2 text-sm hover:underline"
-            href="/dashboard"
-          >
-            <GaugeIcon aria-hidden="true" className="size-4 text-primary" />
-            {t("nav.dashboard")}: Business overview
-          </Link>
-        </section>
-      </div>
+    <main className="flex flex-col min-h-full">
+      <HomeView
+        companyName={companyName}
+        userName={userName}
+        isDemo={isDemo}
+        dashboardData={dashboardData}
+        checklist={checklistRes.ok ? checklistRes.data : undefined}
+      />
     </main>
   );
 }

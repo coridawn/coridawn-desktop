@@ -26,7 +26,7 @@ export const reportCatalogue: ReportDefinition[] = [
   {
     id: "trial-balance",
     name: "Account balances check",
-    description: "Closing balances of all ledgers; debits equal credits.",
+    description: "Closing balances of all accounts; debits equal credits.",
     kind: "table",
     group: "Statements",
   },
@@ -47,7 +47,7 @@ export const reportCatalogue: ReportDefinition[] = [
   {
     id: "day-book",
     name: "Everything entered today",
-    description: "Every voucher posted in a period, in entry order.",
+    description: "Every entry posted in a period, in entry order.",
     kind: "table",
     group: "Books",
   },
@@ -61,7 +61,7 @@ export const reportCatalogue: ReportDefinition[] = [
   {
     id: "cash-bank",
     name: "Cash and bank book",
-    description: "Money in and out of cash and bank ledgers.",
+    description: "Money in and out of cash and bank accounts.",
     kind: "trend",
     group: "Books",
   },

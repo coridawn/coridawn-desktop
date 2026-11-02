@@ -10,7 +10,6 @@ import {
 } from "@indisoftpro/ui/components/ui/alert";
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Card, CardPanel } from "@indisoftpro/ui/components/ui/card";
 import {
   ArrowRightIcon,
   BoxesIcon,
@@ -89,15 +88,13 @@ function Stat({
   hint?: string;
 }) {
   return (
-    <Card className="py-0">
-      <CardPanel className="flex flex-col gap-1 p-4">
+    <div className="flex flex-col gap-1 rounded-lg border bg-card p-4">
         <span className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
           {label}
         </span>
         <span className="font-semibold text-2xl tabular-nums">{value}</span>
         {hint && <span className="text-muted-foreground text-xs">{hint}</span>}
-      </CardPanel>
-    </Card>
+      </div>
   );
 }
 
@@ -373,8 +370,7 @@ export function ImportCentreView({
         />
       </div>
 
-      <Card className="py-0">
-        <CardPanel className="flex flex-col gap-2 p-4">
+      <div className="flex flex-col gap-2 rounded-lg border bg-card p-4">
           <div className="flex items-center justify-between gap-3">
             <span className="font-medium text-sm">Overall progress</span>
             <Badge variant={statusVariant(status)}>
@@ -390,8 +386,7 @@ export function ImportCentreView({
             Stage: {stage.replace(/_/g, " ")}. Progress counts staged records,
             not files.
           </span>
-        </CardPanel>
-      </Card>
+        </div>
 
       <section className="flex flex-col gap-2">
         <h2 className="flex items-center gap-2 font-semibold text-sm">
@@ -399,8 +394,7 @@ export function ImportCentreView({
           Per-record-type status
         </h2>
         {summary.progress.length === 0 ? (
-          <Card className="py-0">
-            <CardPanel className="flex flex-col items-center gap-1 p-8 text-center">
+          <div className="flex flex-col items-center gap-1 rounded-lg border bg-card p-8 text-center">
               <TableIcon
                 aria-hidden="true"
                 className="size-5 text-muted-foreground"
@@ -411,8 +405,7 @@ export function ImportCentreView({
                 vouchers appear here per type as the bridge (or your XML export)
                 arrives.
               </span>
-            </CardPanel>
-          </Card>
+            </div>
         ) : (
           <div className="overflow-hidden rounded-xl border border-border bg-card">
             <Table>
@@ -463,8 +456,7 @@ export function ImportCentreView({
           Tie-out against Tally
         </h2>
         {summary.controls.length === 0 ? (
-          <Card className="py-0">
-            <CardPanel className="flex flex-col items-center gap-1 p-8 text-center">
+          <div className="flex flex-col items-center gap-1 rounded-lg border bg-card p-8 text-center">
               <ScaleIcon
                 aria-hidden="true"
                 className="size-5 text-muted-foreground"
@@ -475,8 +467,7 @@ export function ImportCentreView({
                 lines and every ledger's closing balance are compared with the
                 values Tally exported.
               </span>
-            </CardPanel>
-          </Card>
+            </div>
         ) : (
           <div className="overflow-hidden rounded-xl border border-border bg-card">
             <Table>
@@ -502,13 +493,13 @@ export function ImportCentreView({
                         {control.kind}
                       </span>
                     </TableCell>
-                    <TableCell className="text-end font-mono text-xs tabular-nums">
+                    <TableCell className="text-end tabular-nums text-xs tabular-nums">
                       {formatINR(control.source)}
                     </TableCell>
-                    <TableCell className="text-end font-mono text-xs tabular-nums">
+                    <TableCell className="text-end tabular-nums text-xs tabular-nums">
                       {formatINR(control.imported)}
                     </TableCell>
-                    <TableCell className="text-end font-mono text-xs tabular-nums">
+                    <TableCell className="text-end tabular-nums text-xs tabular-nums">
                       {formatINR(control.difference)}
                     </TableCell>
                     <TableCell className="pe-4">
@@ -545,8 +536,7 @@ export function ImportCentreView({
           </span>
         </div>
         {summary.quarantine.length === 0 ? (
-          <Card className="py-0">
-            <CardPanel className="flex flex-col items-center gap-1 p-8 text-center">
+          <div className="flex flex-col items-center gap-1 rounded-lg border bg-card p-8 text-center">
               <CheckIcon aria-hidden="true" className="size-5 text-success" />
               <span className="font-medium text-sm">Nothing quarantined</span>
               <span className="text-muted-foreground text-xs">
@@ -554,8 +544,7 @@ export function ImportCentreView({
                   ? "Every staged record either landed in the books or matched a duplicate."
                   : "Records that cannot be mapped will show up here with a reason code."}
               </span>
-            </CardPanel>
-          </Card>
+            </div>
         ) : (
           <div className="overflow-hidden rounded-xl border border-border bg-card">
             <Table>

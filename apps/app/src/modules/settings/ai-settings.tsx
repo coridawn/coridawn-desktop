@@ -2,7 +2,6 @@
 
 import { useState, useTransition } from "react";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Card, CardPanel } from "@indisoftpro/ui/components/ui/card";
 import type { GateResult } from "@/lib/tenant-gate";
 import {
   setHostedAiConsentAction,
@@ -48,8 +47,7 @@ export function AiSettings({
           Book figures are still calculated from your company records.
         </p>
       </div>
-      <Card className="py-0">
-        <CardPanel className="flex flex-col items-start gap-3 p-4">
+      <section className="rounded-lg border bg-card p-4 flex flex-col items-start gap-3">
           <p className="text-sm">
             {config.hostedEnabled && !initial.data.providerConfigured
               ? "Owner consent is saved, but the hosted provider is not configured. The assistant continues with built-in rules."
@@ -82,8 +80,7 @@ export function AiSettings({
               {error}
             </p>
           ) : null}
-        </CardPanel>
-      </Card>
+        </section>
     </section>
   );
 }

@@ -89,7 +89,7 @@ export function CompanyCardPreview({
             </p>
           )}
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
-            <span className="font-mono text-xs text-muted-foreground">
+            <span className="tabular-nums text-xs text-muted-foreground">
               {gstin?.trim() || "No GSTIN entered"}
             </span>
             {gstinStatus?.valid && (
@@ -108,7 +108,7 @@ export function CompanyCardPreview({
           <p className="font-medium text-foreground">
             {stateName ? (
               <span>
-                <span className="me-1 font-mono text-xs text-muted-foreground">
+                <span className="me-1 tabular-nums text-xs text-muted-foreground">
                   ({stateCode})
                 </span>
                 {stateName}
@@ -126,7 +126,7 @@ export function CompanyCardPreview({
 
         <div>
           <span className="text-xs text-muted-foreground">Books Begin</span>
-          <p className="font-mono font-medium text-foreground">
+          <p className="tabular-nums font-medium text-foreground">
             {booksBeginDate
               ? booksBeginDate.split("-").reverse().join("/")
               : "01/04/2026"}

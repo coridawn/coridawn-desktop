@@ -318,7 +318,7 @@ export function StepBridge({ onBack, onProfileReceived }: StepBridgeProps) {
               </li>
               <li>
                 Set Port to{" "}
-                <strong className="text-foreground font-mono">9000</strong>{" "}
+                <strong className="text-foreground tabular-nums">9000</strong>{" "}
                 (default) and accept.
               </li>
               <li>

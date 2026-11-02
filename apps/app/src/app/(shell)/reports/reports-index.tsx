@@ -1,7 +1,6 @@
 "use client";
 
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Card } from "@indisoftpro/ui/components/ui/card";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import {
   BarChart3Icon,
@@ -103,7 +102,7 @@ function ReportTable({
   emptyLabel?: string;
 }) {
   return (
-    <Card className="py-0">
+    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-card">
       <Table>
         <TableHeader>
           <TableRow>
@@ -177,7 +176,7 @@ function ReportTable({
           )}
         </TableBody>
       </Table>
-    </Card>
+    </div>
   );
 }
 
@@ -237,6 +236,16 @@ export function ReportsIndex() {
   return (
     <main className="flex flex-col gap-4 px-5 py-4">
       <SceneHeader
+        actions={
+          <Button
+            size="sm"
+            data-primary-cta=""
+            className="min-h-10 sm:min-h-8"
+            render={<Link href="/reports/profit-loss" />}
+          >
+            View profit & loss
+          </Button>
+        }
         description="Statements, registers and books computed from your posted entries."
         icon={
           <BarChart3Icon aria-hidden="true" className="size-5 text-chart-1" />

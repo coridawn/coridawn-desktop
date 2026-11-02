@@ -39,4 +39,10 @@ export function createTranslator(locale: Locale) {
 
 export type { Messages };
 export { formatDate } from "./date";
-export { formatINR, formatINRCompact, formatNumber, groupIndian } from "./inr";
+export {
+  amountToWordsINR,
+  formatINR,
+  formatINRCompact,
+  formatNumber,
+  groupIndian,
+} from "./inr";
