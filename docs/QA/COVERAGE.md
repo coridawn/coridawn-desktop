@@ -176,7 +176,7 @@ official sources are verified.
 | Posted voucher print action and print stylesheet hide screen controls                | `e2e/qa/transactions.spec.ts`   | BROWSER |
 | Period-locked voucher edit and post rejection                                       | `e2e/qa/masters.spec.ts`        | BROWSER |
 | Permission matrix by role                                                            | `e2e/qa/role-matrix.spec.ts`    | NOT RUN |
-| Concurrent gapless posting: 10 vouchers for one company                             | `packages/kernel/src/__tests__/voucher-entry.test.ts` | UNIT |
+| Concurrent gapless posting: 20 vouchers across three companies                     | `packages/kernel/src/__tests__/voucher-entry.test.ts` | UNIT (not browser contexts) |
 | Unsaved-changes guard; keyboard-only Add sale; paste 100 Excel lines                 | `e2e/qa/tx-grid.spec.ts`        | NOT RUN |
 
 ## 3.7 Reports
@@ -333,7 +333,7 @@ read-only. There are no settings/team mutation surfaces for the planned browser 
 | RLS meta-test: all company tables ⇒ FORCE RLS + policy; app role cannot bypass | `packages/db/src/__tests__/rls-meta.test.ts` | UNIT |
 | Tenant context does not leak across mixed-company concurrency             | `packages/db/src/__tests__/tenancy.test.ts` | UNIT |
 | 500 random valid entries ⇒ all invariants                                | Not implemented                    | NOT RUN |
-| 20 parallel posts × 3 companies; double-click; network drop idempotency  | `packages/kernel/src/__tests__/voucher-entry.test.ts` | UNIT (PARTIAL: 10, one company) |
+| 20 parallel posts × 3 companies; double-click; network drop idempotency  | `packages/kernel/src/__tests__/voucher-entry.test.ts` | UNIT (PARTIAL: parallel posts only) |
 | Backup/restore drill + timings                                           | `docs/QA/BACKUP-RESTORE.md`         | NOT RUN |
 | Perf budget at 25k entries / 2k parties                                  | `docs/QA/PERF.md`                   | NOT RUN |
 | Axe route crawl; keyboard-only flows; all states; 3 viewports             | `e2e/qa/crawl-signed-in.spec.ts`    | BROWSER (PARTIAL: axe issues; no keyboard/state/768 coverage) |

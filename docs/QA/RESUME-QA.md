@@ -267,10 +267,11 @@ Evidence:
 [`gitleaks-history-scan.txt`](./evidence/phase-4-1/gitleaks-history-scan.txt), and
 [`gitleaks-working-tree-scan.txt`](./evidence/phase-4-1/gitleaks-working-tree-scan.txt).
 
-**PHASE 4.2 PARTIAL — Data integrity and concurrency.** The kernel test suite verifies 10
-concurrent postings receive gapless numbers for one company. The required 500-entry randomized
-invariant run, 20-post/three-company case, double-click, network-drop idempotency, period-lock
-races, and backup/restore drill remain open. The kernel suite passed 48 tests; see
+**PHASE 4.2 PARTIAL — Data integrity and concurrency.** A kernel test now launches 20 concurrent
+payment postings across three isolated companies (7/7/6) and verifies unique, gapless numbering
+per company. This does not cover double-click or network-drop idempotency. The required 500-entry
+randomized invariant run, period-lock races, and backup/restore drill also remain open. See
+[`concurrency-test.txt`](./evidence/phase-4-2/concurrency-test.txt) and
 [`dependency-remediation-checks.txt`](./evidence/phase-4-1/dependency-remediation-checks.txt).
 
 **PHASE 4.4 PARTIAL — Accessibility.** The existing signed-in crawl covers 35 pages at desktop

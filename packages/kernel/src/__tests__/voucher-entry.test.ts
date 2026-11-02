@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { randomUUID } from "node:crypto";
 import { createSql, withTenantTx } from "@indisoftpro/db";
 import {
   VOUCHER_TYPES,
@@ -339,38 +340,121 @@ describe("Voucher Entry & Kernel Accounting (P6)", () => {
     expect(salesBal.net_balance_type).toBe("Cr");
   });
 
-  it("enforces concurrent gapless numbering without duplicates or gaps", async () => {
-    // Run 10 concurrent postings for 'payment' voucher type simultaneously
-    const count = 10;
-    const postPromises = Array.from({ length: count }, async (_, i) => {
-      return withTenantTx(sql, testCompanyId, testUserId, async (tx) => {
-        const input: CreateVoucherInput = {
-          companyId: testCompanyId,
-          userId: testUserId,
-          voucherType: "payment",
-          date: "2026-05-25",
-          narration: `Concurrent payment ${i + 1}`,
-          lines: [
-            { accountId: supplierAccountId, debit: "100.00", credit: "0.00" },
-            { accountId: cashAccountId, debit: "0.00", credit: "100.00" },
-          ],
-        };
-        const { voucher } = await createDraftVoucher(tx, input);
-        return postVoucher(tx, testCompanyId, testUserId, voucher.id);
-      });
-    });
+  it("numbers 20 concurrent posts gaplessly across three companies", async () => {
+    const fixtures: {
+      companyId: string;
+      cashAccountId: string;
+      supplierAccountId: string;
+    }[] = [];
+    const createdCompanyIds: string[] = [];
+    const postsPerCompany = [7, 7, 6];
 
-    const results = await Promise.all(postPromises);
-    const voucherNumbers = results.map((r) => r.voucherNumber).sort();
+    try {
+      for (let index = 0; index < postsPerCompany.length; index += 1) {
+        const [company] = await sql`
+          INSERT INTO company (legal_name, owner_user_id, books_begin_date, created_at, updated_at)
+          VALUES (${`Concurrent Voucher Test ${randomUUID()}`}, ${testUserId}, '2026-04-01', NOW(), NOW())
+          RETURNING id
+        `;
+        createdCompanyIds.push(company.id);
 
-    // Check all unique
-    const uniqueNumbers = new Set(voucherNumbers);
-    expect(uniqueNumbers.size).toBe(count);
+        await sql`
+          INSERT INTO fiscal_year (company_id, name, start_date, end_date)
+          VALUES (${company.id}, 'FY 2026-27', '2026-04-01', '2027-03-31')
+        `;
+        const [grpAssets] = await sql`
+          INSERT INTO account_group (company_id, name, nature, is_predefined)
+          VALUES (${company.id}, 'Current Assets', 'asset', true)
+          RETURNING id
+        `;
+        const [grpLiabilities] = await sql`
+          INSERT INTO account_group (company_id, name, nature, is_predefined)
+          VALUES (${company.id}, 'Current Liabilities', 'liability', true)
+          RETURNING id
+        `;
+        const [cash] = await sql`
+          INSERT INTO account (company_id, account_group_id, name, is_system, opening_balance, opening_balance_type)
+          VALUES (${company.id}, ${grpAssets.id}, 'Cash', true, '10000.00', 'Dr')
+          RETURNING id
+        `;
+        const [supplier] = await sql`
+          INSERT INTO account (company_id, account_group_id, name, is_party, party_type, opening_balance, opening_balance_type)
+          VALUES (${company.id}, ${grpLiabilities.id}, 'Supplier', true, 'creditor', '0.00', 'Cr')
+          RETURNING id
+        `;
+        await sql`
+          INSERT INTO account_balance (company_id, account_id, debit_total, credit_total, net_balance, net_balance_type)
+          VALUES
+            (${company.id}, ${cash.id}, '10000.00', '0.00', '10000.00', 'Dr'),
+            (${company.id}, ${supplier.id}, '0.00', '0.00', '0.00', 'Cr')
+        `;
+        fixtures.push({
+          companyId: company.id,
+          cashAccountId: cash.id,
+          supplierAccountId: supplier.id,
+        });
+      }
 
-    // Check strictly gapless: PAY-00001, PAY-00002, ..., PAY-00010
-    for (let i = 0; i < count; i++) {
-      const expected = `PAY-${String(i + 1).padStart(5, "0")}`;
-      expect(voucherNumbers[i]).toBe(expected);
+      const posts = fixtures.flatMap((fixture, companyIndex) =>
+        Array.from(
+          { length: postsPerCompany[companyIndex] },
+          async (_, postIndex) =>
+            withTenantTx(sql, fixture.companyId, testUserId, async (tx) => {
+              const input: CreateVoucherInput = {
+                companyId: fixture.companyId,
+                userId: testUserId,
+                voucherType: "payment",
+                date: "2026-05-25",
+                narration: `Concurrent payment ${postIndex + 1}`,
+                lines: [
+                  {
+                    accountId: fixture.supplierAccountId,
+                    debit: "100.00",
+                    credit: "0.00",
+                  },
+                  {
+                    accountId: fixture.cashAccountId,
+                    debit: "0.00",
+                    credit: "100.00",
+                  },
+                ],
+              };
+              const { voucher } = await createDraftVoucher(tx, input);
+              const result = await postVoucher(
+                tx,
+                fixture.companyId,
+                testUserId,
+                voucher.id,
+              );
+              return {
+                companyId: fixture.companyId,
+                voucherNumber: result.voucherNumber,
+              };
+            }),
+        ),
+      );
+      const results = await Promise.all(posts);
+
+      for (const [companyIndex, fixture] of fixtures.entries()) {
+        const voucherNumbers = results
+          .filter((result) => result.companyId === fixture.companyId)
+          .map((result) => result.voucherNumber)
+          .sort();
+        const count = postsPerCompany[companyIndex];
+
+        expect(new Set(voucherNumbers).size).toBe(count);
+        for (let index = 0; index < count; index += 1) {
+          expect(voucherNumbers[index]).toBe(
+            `PAY-${String(index + 1).padStart(5, "0")}`,
+          );
+        }
+      }
+    } finally {
+      await Promise.all(
+        createdCompanyIds.map(
+          (companyId) => sql`DELETE FROM company WHERE id = ${companyId}`,
+        ),
+      );
     }
   });
 

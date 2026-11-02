@@ -1,0 +1,15 @@
+Phase 4.2 cross-company concurrent posting regression
+
+Command:
+  cd packages/kernel
+  node node_modules/vitest/vitest.mjs run src/__tests__/voucher-entry.test.ts -t "numbers 20 concurrent posts"
+
+Result:
+  1 passed; 8 unrelated tests skipped by the focused filter.
+
+Coverage:
+  - Starts 20 payment posts concurrently across three synthetic companies (7/7/6).
+  - Verifies each company receives unique, gapless PAY-00001... numbering.
+  - Deletes only the three companies created by this test in a finally block.
+  - This does not cover double-click/network-drop idempotency, randomized
+    invariant testing, period-lock races, or backup/restore.
