@@ -1,52 +1,35 @@
-# Final Overhaul V3 — Resume & State Tracker
+# Final Overhaul V3 — Resume & State Tracker (`docs/ui/RESUME-UI.md`)
 
-## Active Sprint: Final Overhaul V3 (Shopify Admin Redesign Target)
-- **Worktree**: `D:\wt-ui`
-- **Branch**: `final-overhaul` (rebased & merged with `qa-hardening`)
-- **QA Database**: `localhost:54341` (container `hisab_qa_e8f47b67a636_postgres`)
-- **Doctor Status**: 100% PASS (18/18 Drizzle, 11/11 Lanes, 55 RLS tables)
+## Next
+Branch closeout complete on `final-overhaul`. Scratch branch `ui-on-qa-trial` verified and preserved. Hand off to coordinator agent to merge `final-overhaul` into `qa-hardening`. Post-merge agent can proceed with Phase 6 (Assistant engine) and Phase 8.7 (Entitlement guards) per `docs/ui/PHASE-6-8.7-SPEC.md`.
 
 ---
 
-## Phase Execution Checklist
-- [x] **Phase 0: Audit** (Production build verification, R-01..R-11 inspection, opening stock analysis, `AUDIT-2.md`)
-- [x] **Phase 1: Design System Swap to Shopify Tokens** (Token extraction script, globals.css semantic tokens, L0/L1/L2 layers, typography & motion)
-  - [x] Slice 1.1: Token Extraction & Reference Mapping (`SHOPIFY-TOKENS.md`)
-  - [x] Slice 1.2: Semantic Tokens in `globals.css` & Purge PostHog Tokens
-  - [x] Slice 1.3: 3-Layer Visual Architecture (`LAYERS-V3.md`)
-  - [x] Slice 1.4: Typography Scale & Status Chips
-- [x] **Phase 2: Controls** (Base UI Select, Combobox with async search & add row, Pill Select, Multi-select, pickers & inputs)
-  - [x] Slice 2.1: Base UI Select (Trigger 32px, 8px radius, right checkmark, 36px options)
-  - [x] Slice 2.2: Base UI Combobox (Async search, clear button, action rows `(+) Add "<typed text>"`)
-  - [x] Slice 2.3: Pill Select (Property rows for Type, Vendor, Category)
-  - [x] Slice 2.4: Multi-select & Tags (Removable chips, square checkboxes)
-  - [x] Slice 2.5: Rebuilt Form Controls (MoneyInput, QtyInput, DateField, PhoneInput, GstinField, Black capsule primary buttons)
-- [x] **Phase 3: Shell and Navigation** (Dark navigation, company switcher, search pill Ctrl+K, header & docked Sidekick panel)
-  - [x] Slice 3.1: Dark Navigation (240px wide, collapsible 56px rail, company switcher, search pill Ctrl+K, remove static Starred block)
-  - [x] Slice 3.2: Frame Header (Breadcrumbs, back navigation arrow, Sidekick avatar button, notifications, help)
-  - [x] Slice 3.3: Docked Assistant Panel (Sidekick panel docked at right, 30% width, frame resizes)
-- [x] **Phase 4: Onboarding and Home** (Wizard O1, setup Home H1/H2, setup cards grid, live briefing)
-  - [x] Slice 4.1: Onboarding Wizard (Twin O1: full-screen dark background, step cards, industry chips, goals, business info, import source)
-  - [x] Slice 4.2: Setup Home & Live Briefing (Twin H1/H2: greeting, Sidekick composer with suggestions, setup cards grid, live briefing)
-- [x] **Phase 5: Items, Add Sale and the Rest in Shopify Style** (Item chooser dialog, full item page P1, Items list, Add Sale two-column, restyle all routes)
-  - [x] Slice 5.1: 3-Card Item Chooser Dialog (Stock item, Service, Non-stock item)
-  - [x] Slice 5.2: Full 2-Column Item Page `/items/new` & `/items/[id]` (Twin P1/P2) with alternate units table
-  - [x] Slice 5.3: Items List with Shopify Products Pattern (Stock qty & selling price columns, filter pills, search)
-  - [x] Slice 5.4: Add Sale 2-Column Page (Twin S1)
-  - [x] Slice 5.5: Restyle Remaining Screens (Vouchers list, Parties, Reports, Banking, Settings)
-- [ ] **Phase 6: Assistant Engine** (Providers, privacy/masking, semantic layer, 24 tools, verification loop, SSE streaming, 120 evals) — *Held/isolated per QA rules*
-- [x] **Phase 7: Assistant UI** (Docked panel, full-page chat C1, composer, chat history, contextual explain entry points)
-  - [x] Slice 7.1: Full-Page Chat `/assistant` (Twin C1) & Modern Message Stream
-  - [x] Slice 7.2: Contextual "Ask Sidekick" Triggers & Inline Actions
-- [x] **Phase 8: Plans and Subscriptions** (Cashfree notes, plan model, trial, checkout modal B1, plans page B2, entitlements, webhooks, mock provider)
-  - [x] Slice 8.1: Plans Page `/billing/plans` (Twin B2) & 4-Tier Pricing Cards
-  - [x] Slice 8.2: Cashfree Checkout Modal (Twin B1) & Subscription Management
-- [x] **Phase 9: Proof, Hardening and Acceptance** (Verification suite, route verification, report table, performance audit)
+## Last Slice
+- **Slice**: Closeout Tasks 1–8 (Design contract, real checks, merge preview, mock removal & billing flag gating, honest feature ledger, held phases specification, DATA-01 escalation, merge readiness dossier).
+- **Commits**:
+  - `0ab0c6c` (Task 1: Design contract & lint rule alignment)
+  - `b692c79` (Task 4: Gating billing behind `BILLING_ENABLED=false` & removing mock values)
+  - `4930292` (Trial scratch branch: full verification, 0 lint findings, 26 production shots)
+  - `f132a3b` (Tasks 2, 3, 7: Real checks evidence, merge preview, DATA-01 error chip)
+  - `d84a178` (Task 5: Honest feature ledger)
+  - `cb4e27c` (Task 6: Held phases specification)
+  - Current commit (Task 8: Merge readiness dossier and state resume)
 
 ---
 
-## Sprint Completion Status
-- **Final Overhaul V3**: 100% COMPLETE
-- **All Audit Items**: R-01 through R-11 CLOSED in `docs/ui/REPORT-V3.md`
-- **Machine Gates**: Typecheck (0 errors), UI Lint (0 findings)
-- **Branch**: `final-overhaul` in `D:\wt-ui` ready for QA merge.
+## Open Items & Handoff Checklist
+1. **DATA-01 Escalation**: Negative opening values on imported stock items (-₹879.09, -₹37,883.93) reported to QA in `docs/ui/REQUESTS-TO-QA.md`. UI renders a destructive error chip `Negative (val)` instead of clamping or hiding with `.abs()`. Root-cause fix in importer/kernel belongs to QA.
+2. **Phase 6 & Phase 8.7 Handoff**: Full implementation specifications for Assistant Engine and Entitlement Guards documented in `docs/ui/PHASE-6-8.7-SPEC.md`. QA has finished, so these can be coded post-merge.
+3. **Playwright Spec Alignment**: 5 QA Playwright specs (`auth-session`, `items`, `bank-category`, `parties`, `ai-consent`) require selector alignment for modernized Shopify twin accessible labels, detailed in `docs/ui/MERGE-PREVIEW.md`.
+4. **Billing Activation**: Billing routes and navigation remain dormant under `BILLING_ENABLED=false` until Cashfree credentials and webhook handlers are activated.
+
+---
+
+## READY TO MERGE: yes
+**Why**:
+1. **Machine Checks Clean**: Full `pnpm ui:lint` (M1 static AST, M2 DOM checks across 13 routes at 1440x900 and 390x844 signed in, M3 copy) completed with **0 findings, Exit Code 0**.
+2. **Visual Proof Captured**: Full `pnpm ui:shots` captured **26 signed-in production screenshots** in `docs/ui/evidence/closeout/`.
+3. **Mocks Removed & Gated**: Hardcoded mock values (11 days banner, usage meters, security numbers, "Save 20%") purged; entire billing section server-gated behind `BILLING_ENABLED=false` with 4/4 passing unit tests and 404 route verification.
+4. **Trial Branch Verified**: Scratch branch `ui-on-qa-trial` merged cleanly with `qa-hardening`, resolved all 8 conflict files, and verified against QA database on port 54341. Scratch branch preserved for merge verification.
+5. **Honest Ledger**: All 30 overhaul slices catalogued in `docs/ui/FEATURES.md` (20 DONE, 9 PARTIAL, 1 NOT STARTED, 0 BLOCKED).
