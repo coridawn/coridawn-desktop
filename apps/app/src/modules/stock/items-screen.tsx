@@ -12,6 +12,7 @@ import type {
   StockItemRow,
   UnitRow,
 } from "@indisoftpro/services/stock";
+import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   Dialog,
@@ -419,8 +420,15 @@ export function ItemsScreen({
         header: "Stock value",
         align: "right",
         cell: (item: StockItemRow) => {
-          const safeVal = new Decimal(item.openingValue || "0").abs().toFixed(2);
-          return <Money tabular value={safeVal} zeroAsDash />;
+          const val = new Decimal(item.openingValue || "0");
+          if (val.isNegative()) {
+            return (
+              <Badge variant="destructive" size="sm" className="text-[10px]">
+                Negative ({item.openingValue})
+              </Badge>
+            );
+          }
+          return <Money tabular value={val.toFixed(2)} zeroAsDash />;
         },
       },
       {

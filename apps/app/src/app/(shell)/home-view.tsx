@@ -233,7 +233,7 @@ export function HomeView({
     {
       id: "import",
       title: "Import your old data",
-      description: "Bring opening stock, ledgers and parties directly from Tally, Busy or Excel.",
+      description: "Bring opening stock, accounts and parties directly from previous software or Excel files.",
       href: "/import",
       actionText: "Import data",
       done: Boolean(setupCardsState.import),
@@ -543,7 +543,7 @@ export function HomeView({
                 <Money value={isDemo ? "148250.00" : "0.00"} />
               </div>
               <span className="text-[11px] text-text-secondary">
-                Settled ledger balances
+                Settled account balances
               </span>
             </div>
 

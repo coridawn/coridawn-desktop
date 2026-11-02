@@ -290,7 +290,7 @@ export function AssistantScreen({
                 Ask Sidekick about your books
               </h2>
               <p className="text-xs text-text-secondary leading-relaxed max-w-prose">
-                Sidekick reads your accounting ledgers, invoices, vouchers, and GST tax slabs in real time.
+                Sidekick reads your books, invoices, transactions, and GST tax slabs in real time.
                 Every answer cites exact report sources. Sidekick only prepares drafts; it never posts without your explicit review.
               </p>
             </div>
@@ -349,7 +349,7 @@ export function AssistantScreen({
           {pending && (
             <div className="flex items-center gap-2.5 rounded-xl border border-border bg-card p-4 shadow-card text-xs text-muted-foreground">
               <Spinner className="size-4" aria-hidden="true" />
-              <span>Sidekick is reading your accounting ledgers and compiling answers…</span>
+              <span>Sidekick is reading your books and compiling answers…</span>
             </div>
           )}
 
@@ -442,7 +442,6 @@ export function AssistantScreen({
               )}
               <Button
                 size="sm"
-                primaryCta
                 disabled={!canWrite || pending || question.trim() === ""}
                 type="submit"
                 className="h-7 px-3 text-xs gap-1.5"

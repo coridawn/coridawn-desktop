@@ -394,8 +394,8 @@ export function Gallery() {
               </SidebarMenu>
             </SidebarFooter>
           </Sidebar>
-          <SidebarInset className="bg-background p-1"><div data-layer="L1" className="min-h-full rounded-[var(--radius-frame)] border border-border bg-surface">
-            <main className="flex flex-col gap-8 p-6">
+          <SidebarInset className="bg-background p-1 overflow-x-hidden min-w-0"><div data-layer="L1" className="min-h-full rounded-[var(--radius-frame)] border border-border bg-surface overflow-x-hidden min-w-0">
+            <main className="flex flex-col gap-8 p-4 sm:p-6 overflow-x-hidden min-w-0">
               <PageHeader
                 icon={BarChart3Icon}
                 iconBg="bg-chart-1/10"
@@ -810,7 +810,7 @@ export function Gallery() {
                     </div>
 
                     <div className="space-y-1 md:col-span-2 flex items-center gap-3 pt-2">
-                      <Button primaryCta>Primary Action (Black Capsule)</Button>
+                      <Button variant="default">Primary Action (Black Capsule)</Button>
                       <Button variant="secondary">Secondary Action</Button>
                     </div>
                   </div>

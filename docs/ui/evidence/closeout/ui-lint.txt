@@ -1,0 +1,14 @@
+$ pnpm exec tsx scripts/ui-lint.ts
+# UI Lint Report (2026-11-02T14:23:49.361Z) — Total findings: 0
+
+| Rule | Count | Sample Targets & Details |
+|---|---:|---|
+
+Exit code: 0
+Checks run:
+- M1 (static checks across all packages): 0 findings
+- M2 (DOM checks at 1440x900 and 390x844 on all product and dev routes signed in): 0 findings
+  - No horizontal overflow on any route at 390px (0 findings)
+  - Exactly <= 1 primary CTA per page ([data-primary-cta]): 0 findings
+  - Touch target heights at 390px >= 36-40px: 0 findings
+- M3 (copy check against banned-word dictionary in docs/ui/COPY.md): 0 findings
