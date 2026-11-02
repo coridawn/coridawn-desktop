@@ -25,6 +25,10 @@ D:\.shim\node.exe node_modules\@playwright\test\cli.js test onboarding-files.spe
 PASS — 4 tests passed (14.6s)
 Existing same-origin Tally XML and CSV uploads still succeed; proprietary, ZIP, unsupported, oversized, and foreign-origin uploads remain rejected.
 
+D:\.shim\node.exe node_modules\@playwright\test\cli.js test onboarding-bridge.spec.ts --workers=1
+PASS — 1 test passed (27.9s)
+Foreign-origin company selection is denied with 403, another signed-in user receives 404 for the job, and neither attempt changes the selected-company profile. The owner can still select the bridge company and complete the import flow.
+
 Build and static gates:
 - Accounts production build with APP_URL=http://localhost:3300 and ACCOUNTS_URL=http://localhost:3301: PASS; TypeScript passed during build.
 - ESLint on onboarding/import/file/route.ts and onboarding-files.spec.ts: PASS.

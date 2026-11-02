@@ -93,6 +93,7 @@ function waitForSuccessfulBridgeExit(
 test.describe("R3 Onboarding Tally bridge E2E", () => {
   test("pairs a bridge and imports the selected company profile", async ({
     page,
+    browser,
   }) => {
     assertQaDatabase();
     const liveBridge = process.env.QA_TALLY_LIVE === "1";
@@ -247,6 +248,56 @@ test.describe("R3 Onboarding Tally bridge E2E", () => {
         expiresIn: 3600,
       });
       jobId = claim.jobId;
+
+      const [beforeForeignSelection] = await db
+        .select({ companyProfile: schema.importJob.companyProfile })
+        .from(schema.importJob)
+        .where(
+          and(
+            eq(schema.importJob.id, jobId),
+            eq(schema.importJob.userId, owner.userId),
+          ),
+        );
+      const foreignOriginSelection = await page.context().request.post(
+        `${accounts}/api/onboarding/bridge/${jobId}/selected`,
+        {
+          headers: { origin: "https://evil.example" },
+          data: { companyName: "QA Foreign-Origin Selection" },
+        },
+      );
+      expect(foreignOriginSelection.status()).toBe(403);
+      await expect(foreignOriginSelection.json()).resolves.toMatchObject({
+        code: "INVALID_ORIGIN",
+        error: "Invalid request origin",
+      });
+
+      const foreignContext = await browser.newContext();
+      try {
+        await signInAs(foreignContext, { role: "owner" });
+        const foreignUserSelection = await foreignContext.request.post(
+          `${accounts}/api/onboarding/bridge/${jobId}/selected`,
+          {
+            headers: { origin: new URL(accounts).origin },
+            data: { companyName: "QA Foreign-User Selection" },
+          },
+        );
+        expect(foreignUserSelection.status()).toBe(404);
+      } finally {
+        await foreignContext.close();
+      }
+
+      const [afterForeignSelection] = await db
+        .select({ companyProfile: schema.importJob.companyProfile })
+        .from(schema.importJob)
+        .where(
+          and(
+            eq(schema.importJob.id, jobId),
+            eq(schema.importJob.userId, owner.userId),
+          ),
+        );
+      expect(afterForeignSelection?.companyProfile).toEqual(
+        beforeForeignSelection?.companyProfile,
+      );
 
       const duplicateClaimResponse = await page.context().request.post(
         `${accounts}/api/onboarding/pair/claim`,
