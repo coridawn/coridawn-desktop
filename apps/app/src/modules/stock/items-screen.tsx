@@ -50,6 +50,7 @@ import {
 } from "@indisoftpro/ui/components/patterns/saved-view-tabs";
 import { StatusChip } from "@indisoftpro/ui/components/patterns/status-chip";
 import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
+import { ItemChooserDialog } from "./item-chooser-dialog";
 import type { GateResult } from "@/lib/tenant-gate";
 import {
   deleteGodownAction,
@@ -155,15 +156,13 @@ export function ItemsScreen({
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<StockItemRow | null>(null);
   const [form, setForm] = useState<ItemForm>(EMPTY_ITEM);
+  const [chooserOpen, setChooserOpen] = useState(false);
   const [itemOpen, setItemOpen] = useState(false);
   const [mastersOpen, setMastersOpen] = useState(false);
   const [confirm, setConfirm] = useState<StockItemRow | null>(null);
 
   const openNew = useCallback(() => {
-    setEditing(null);
-    setForm(EMPTY_ITEM);
-    setError(null);
-    setItemOpen(true);
+    setChooserOpen(true);
   }, []);
 
   const openEdit = useCallback((item: StockItemRow) => {
@@ -377,7 +376,7 @@ export function ItemsScreen({
         actions={
           canWrite && (
             <div className="flex items-center gap-2">
-              <Button size="sm" variant="chunky" onClick={() => setMastersOpen(true)}>
+              <Button size="sm" variant="outline" onClick={() => setMastersOpen(true)}>
                 <SettingsIcon aria-hidden="true" />
                 Units and groups
               </Button>
@@ -442,7 +441,7 @@ export function ItemsScreen({
               description="Add the goods and services you buy and sell, and their opening stock."
               primaryAction={
                 canWrite ? (
-                  <Button size="default" variant="chunky" onClick={openNew}>
+                  <Button size="default" primaryCta onClick={openNew}>
                     <PlusIcon aria-hidden="true" />
                     New item
                   </Button>
@@ -452,6 +451,15 @@ export function ItemsScreen({
           }
         />
       </div>
+
+      <ItemChooserDialog
+        open={chooserOpen}
+        onOpenChange={setChooserOpen}
+        units={bundle.units}
+        godowns={bundle.godowns}
+        groups={bundle.groups}
+        onItemSaved={() => router.refresh()}
+      />
 
       <Dialog open={itemOpen} onOpenChange={setItemOpen}>
         <DialogPopup className="max-w-2xl">

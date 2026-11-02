@@ -352,5 +352,39 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
   - 6. Live Briefing view with today strip, needs attention list, top customers & items? YES
   - 7. Typecheck and static lint pass with 0 errors? YES
 
+---
+
+## Slice S5.1: 3-Card Item Chooser Dialog & Quick Add
+- **Phase**: Phase 5 (Items, Add Sale and the Rest in Shopify Style)
+- **Goal**: Rebuild the item creation trigger on `/items` to match Shopify & ERPNext best practices:
+  1. Trigger "Add item" opens a 3-card chooser dialog: "What are you adding?":
+     - Card 1: **Stock item (Goods)** — Physical products with inventory tracking, opening stock, godowns, reorder levels.
+     - Card 2: **Service** — Intangible services (consulting, labor, repairs), SAC codes, no physical stock tracking.
+     - Card 3: **Item without stock count** — Consumables, office supplies, packaging, expense goods bought and sold without ledger inventory counts.
+  2. Selecting a card adapts the quick-add modal fields:
+     - Name, item code/alias, unit, sale price, purchase price, GST rate, opening stock (only for stock goods).
+     - "Add more details" link and "Advanced (full page)" button navigate to `/items/new?type=<type>`.
+  3. Integrated with `apps/app/src/modules/stock/items-screen.tsx`.
+- **Files Modified/Created**:
+  - `apps/app/src/modules/stock/item-chooser-dialog.tsx`
+  - `apps/app/src/modules/stock/items-screen.tsx`
+  - `docs/ui/SLICES.md`
+  - `docs/ui/RESUME-UI.md`
+- **Acceptance Criteria**:
+  - "Add item" primary button opens 3-card chooser dialog with clean icons and descriptions.
+  - Quick-add modal adapts dynamically based on chosen type (hiding stock fields for Services).
+  - Quick-add allows immediate saving via `saveItemAction`.
+  - "Advanced / Add more details" redirects cleanly to `/items/new`.
+  - Typecheck and static UI lint pass with 0 errors.
+- **Anti-Slop Checklist**:
+  - 1. Uses extracted Polaris/Shopify tokens exclusively? YES
+  - 2. No raw button/input HTML elements (uses ui/button, ui/input, ui/select)? YES
+  - 3. 3-card chooser dialog (Stock item, Service, Non-stock) with distinctive icons? YES
+  - 4. Quick-add modal adapts fields to item kind (hiding stock for services)? YES
+  - 5. "Advanced" / "Add more details" routes to full 2-column page? YES
+  - 6. Typecheck and static lint pass with 0 errors? YES
+
+
+
 
 
