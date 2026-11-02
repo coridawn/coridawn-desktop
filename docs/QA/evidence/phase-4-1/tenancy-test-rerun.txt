@@ -12,3 +12,8 @@ was not reset.
 
 BUG-007 remains open: this rerun passed, but the prior intermittent zero-row result has not been
 reproduced or explained.
+
+Additional rerun on 2026-11-02:
+`cd packages/db; node node_modules/vitest/vitest.mjs run src/__tests__/tenancy.test.ts`
+
+Result: 1 test file passed; 5 tests passed (8.06s). The database was not reset.
