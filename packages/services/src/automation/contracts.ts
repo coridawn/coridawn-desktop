@@ -37,7 +37,7 @@ export const consoleEmailSink: NotificationSink = {
 };
 
 /** Resend over plain fetch; no SDK, and the key is read by name only. */
-export function resendEmailSink(): NotificationSink {
+export function resendEmailSink(fetcher: typeof fetch = fetch): NotificationSink {
   return {
     async sendEmail(message) {
       const key = process.env.RESEND_API_KEY;
@@ -46,7 +46,7 @@ export function resendEmailSink(): NotificationSink {
       if (!from) {
         throw new Error("Set REMINDER_FROM_EMAIL before sending reminders.");
       }
-      const response = await fetch("https://api.resend.com/emails", {
+      const response = await fetcher("https://api.resend.com/emails", {
         method: "POST",
         headers: {
           Authorization: `Bearer ${key}`,

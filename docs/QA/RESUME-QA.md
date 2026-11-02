@@ -178,12 +178,15 @@ draft voucher and replay creates no duplicate run or voucher. BUG-013 is closed.
 UI now passes a browser test that displays a seeded dead-letter run and retries it into one
 successful draft. Notification unread/read counts, activity entity/action/date filters, and the
 dashboard checklist against persisted company state also pass a browser test. The local SMTP
-stub row remains NOT RUN; QStash and live email remain blocked by their documented prerequisites.
+daemon was not run; reminder wording approval, captured delivery, stubbed Resend HTTP requests,
+provider failures, and WhatsApp share-link behavior pass service tests. Live email and QStash
+remain blocked by their documented prerequisites.
 Evidence:
 [`jobs-unauthorized-test.txt`](./evidence/phase-3-10/jobs-unauthorized-test.txt) and
 [`jobs-authorized-replay-test.txt`](./evidence/phase-3-10/jobs-authorized-replay-test.txt),
 [`jobs-retry-ui-test.txt`](./evidence/phase-3-10/jobs-retry-ui-test.txt), and
-[`notices-activity-checklist-test.txt`](./evidence/phase-3-10/notices-activity-checklist-test.txt).
+[`notices-activity-checklist-test.txt`](./evidence/phase-3-10/notices-activity-checklist-test.txt),
+[`reminder-transport-test.txt`](./evidence/phase-3-10/reminder-transport-test.txt).
 
 **PHASE 4.1 PARTIAL — Security hardening.** Report CSV text cells and dynamic grid captions now
 use the existing CSV formula sanitizer; exact numeric cell values bypass text sanitization to
@@ -228,7 +231,8 @@ phase's broader IDOR, injection, headers, CSRF, rate-limit, or RLS checks. Evide
 - `docs/QA/evidence/phase-3-9/` — hosted AI cap integration test output, consent/panel browser
   results, and panel/consent screenshots.
 - `docs/QA/evidence/phase-3-10/` — job runner authorization, authorized draft execution, replay
-  safety, dead-letter retry UI, notification, activity filter, and checklist results.
+  safety, dead-letter retry UI, notification, activity filter, checklist, and reminder transport
+  results.
 
 ## Log
 

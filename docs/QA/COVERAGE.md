@@ -270,8 +270,8 @@ official sources are verified.
 | QStash signature path with a test key                                                                                   | unit                       | BLOCKED BLK-003 (live) |
 | Recurring entries: daily/weekly/monthly/custom, end date, holiday skip, draft vs auto-post, 31st, leap day, FY rollover | `e2e/qa/recurring.spec.ts` | UNIT                   |
 | Dead-letter and retry UI                                                                                                | `e2e/qa/jobs.spec.ts`      | BROWSER (1/1)          |
-| Reminder wording approval once; nothing sent without approval; "not configured"                                         | `e2e/qa/reminders.spec.ts` | UNIT / BLOCKED BLK-002 |
-| Email against a local SMTP/Resend stub; WhatsApp = share link                                                           | `e2e/qa/reminders.spec.ts` | NOT RUN                |
+| Reminder wording approval once; nothing sent without approval; "not configured"                                         | `automation-jobs.test.ts`  | UNIT                   |
+| Resend HTTP transport stub; WhatsApp share link without delivery                                                        | automation service tests  | UNIT (3/3)             |
 | Notification centre unread counts; Activity filters; checklist from real state                                          | `e2e/qa/notices.spec.ts`   | BROWSER (1/1)          |
 
 ## 3.11 Banking
