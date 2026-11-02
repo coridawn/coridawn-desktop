@@ -45,8 +45,12 @@ test("app and accounts responses set baseline security headers", async ({
   expectSecurityHeaders(accountsResponse.headers());
 
   await page.goto(`${appBaseUrl()}/dashboard`);
+  const screenshotName =
+    process.env.VERCEL === "1"
+      ? "security-headers-vercel.png"
+      : "security-headers.png";
   await page.screenshot({
-    path: `${ensurePhaseFourOneEvidenceDirectory()}/security-headers.png`,
+    path: `${ensurePhaseFourOneEvidenceDirectory()}/${screenshotName}`,
     fullPage: true,
   });
 });
