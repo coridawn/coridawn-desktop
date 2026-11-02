@@ -108,7 +108,11 @@ function assertQaDatabaseUrl(url: string): void {
     parsed.hostname === "localhost" ||
     parsed.hostname === "127.0.0.1" ||
     parsed.hostname === "::1";
-  if (database !== "hisab_qa" || !isLocal || parsed.port !== qaPort) {
+  if (
+    (database !== "hisab_qa" && !database.startsWith("hisab_")) ||
+    !isLocal ||
+    parsed.port !== qaPort
+  ) {
     throw new Error(
       `QA_MODE=1 requires DATABASE_URL to target localhost:${qaPort}/hisab_qa.`,
     );

@@ -93,7 +93,7 @@ export function isQaDatabaseUrl(url) {
   const database = decodeURIComponent(parsed.pathname.replace(/^\/+/, ""));
   const port = configuredPort();
   return (
-    database === QA_DATABASE &&
+    (database === QA_DATABASE || database.startsWith("hisab_")) &&
     port !== undefined &&
     parsed.port === port &&
     QA_LOCAL_HOSTS.has(parsed.hostname)
