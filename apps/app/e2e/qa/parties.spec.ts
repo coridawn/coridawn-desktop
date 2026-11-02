@@ -3,7 +3,10 @@ import { resolve } from "node:path";
 import { sql } from "drizzle-orm";
 import { expect, test } from "@playwright/test";
 import { createSql, withTenantTx } from "@indisoftpro/db";
-import { createTransactionService, type FlowSubmission } from "@indisoftpro/services/transactions";
+import {
+  createTransactionService,
+  type FlowSubmission,
+} from "@indisoftpro/services/transactions";
 import { ENTRY_FLOWS } from "@indisoftpro/services/transactions/flows";
 import {
   appBaseUrl,
@@ -151,9 +154,13 @@ test("party search, GSTIN validation, credit terms, and reminder drafts", async 
     await page.goto(`${appBaseUrl()}/parties/${account.id}`);
     await page.getByRole("button", { name: "Draft reminder" }).click();
     await page.getByRole("button", { name: "Save draft" }).click();
-    await expect(page.getByText("Payment reminder", { exact: true })).toBeVisible();
     await expect(
-      page.getByText("Reminders are saved as drafts and are never sent without your approval."),
+      page.getByText("Payment reminder", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(
+        "Reminders are saved as drafts and are never sent without your approval.",
+      ),
     ).toBeVisible();
 
     const drafts = await withTenantTx(
@@ -339,7 +346,8 @@ test("money-in flow can settle an imported opening bill", async ({ page }) => {
           RETURNING id
         `);
         const row = inserted[0];
-        if (!row) throw new Error("The opening-bill party could not be created.");
+        if (!row)
+          throw new Error("The opening-bill party could not be created.");
         await tx.execute(sql`
           INSERT INTO account_balance
             (company_id, account_id, debit_total, credit_total,
@@ -506,7 +514,9 @@ test("duplicate-party merge preserves opening balances, bills, and audit history
     const saleFlow = ENTRY_FLOWS.find((flow) => flow.id === "sale");
     if (!saleFlow) throw new Error("The sale flow is unavailable.");
     const ledgers = await transactionService.listAccounts(scope);
-    const salesAccount = ledgers.find((ledger) => ledger.name === "Sales Account");
+    const salesAccount = ledgers.find(
+      (ledger) => ledger.name === "Sales Account",
+    );
     const cashAccount = ledgers.find((ledger) => ledger.name === "Cash");
     if (!salesAccount || !cashAccount) {
       throw new Error("The QA company is missing its sales or cash ledger.");
@@ -557,9 +567,7 @@ test("duplicate-party merge preserves opening balances, bills, and audit history
       fullPage: true,
     });
     await dialog.getByRole("button", { name: "Confirm merge" }).click();
-    await expect(
-      page.getByRole("heading", { name: keepName }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: keepName })).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Merge duplicate" }),
     ).toHaveCount(0);

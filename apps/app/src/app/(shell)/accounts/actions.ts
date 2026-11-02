@@ -12,7 +12,12 @@ import {
   type AccountGroupRow,
   type OpeningBalanceSummary,
 } from "@indisoftpro/services/accounts";
-import { attempt, readGate, writeGate, type GateResult } from "@/lib/tenant-gate";
+import {
+  attempt,
+  readGate,
+  writeGate,
+  type GateResult,
+} from "@/lib/tenant-gate";
 
 export async function getAccountMastersAction(): Promise<
   GateResult<AccountGroupRow[]>
@@ -50,7 +55,8 @@ export async function balanceOpeningDifferenceToSuspenseAction(): Promise<
   if (gate.ok && gate.tenant.role !== "owner") {
     return {
       ok: false,
-      error: "Only a company owner can record an opening-balance suspense adjustment.",
+      error:
+        "Only a company owner can record an opening-balance suspense adjustment.",
       code: "ROLE_FORBIDDEN",
     };
   }

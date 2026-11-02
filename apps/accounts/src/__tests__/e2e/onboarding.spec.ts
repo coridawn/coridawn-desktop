@@ -166,8 +166,12 @@ test.describe("R3 Onboarding Wizard E2E", () => {
       page.getByRole("heading", { name: "Business overview" }),
     ).toBeVisible();
     await expect(page.getByText("Get started", { exact: true })).toBeVisible();
-    await expect(page.getByText("Set up your books", { exact: true })).toBeVisible();
-    await expect(page.getByText("This company has no entries yet")).toBeVisible();
+    await expect(
+      page.getByText("Set up your books", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("This company has no entries yet"),
+    ).toBeVisible();
     await expect(page.getByText("First sale", { exact: true })).toBeVisible();
     await page.screenshot({
       path: `${ensurePhaseThreeTwoEvidenceDirectory()}/fresh-start-dashboard.png`,
@@ -197,17 +201,16 @@ test.describe("R3 Onboarding Wizard E2E", () => {
     const companyId = company.id;
 
     const blockedCompanyName = `QA CSRF blocked ${randomUUID()}`;
-    const foreignFinish = await page.context().request.post(
-      `${accounts}/api/onboarding/finish`,
-      {
+    const foreignFinish = await page
+      .context()
+      .request.post(`${accounts}/api/onboarding/finish`, {
         headers: { origin: "https://evil.example" },
         data: {
           ...finishPayload,
           idempotencyKey: randomUUID(),
           legalName: blockedCompanyName,
         },
-      },
-    );
+      });
     expect(foreignFinish.status()).toBe(403);
     await expect(foreignFinish.json()).resolves.toMatchObject({
       code: "INVALID_ORIGIN",
@@ -228,13 +231,12 @@ test.describe("R3 Onboarding Wizard E2E", () => {
       session: { activeCompanyId: companyId },
     });
 
-    const duplicateResponse = await page.context().request.post(
-      `${accounts}/api/onboarding/finish`,
-      {
+    const duplicateResponse = await page
+      .context()
+      .request.post(`${accounts}/api/onboarding/finish`, {
         headers: { origin: new URL(accounts).origin },
         data: finishPayload,
-      },
-    );
+      });
     expect(duplicateResponse.ok()).toBeTruthy();
     expect(await duplicateResponse.json()).toMatchObject({
       success: true,
@@ -352,7 +354,9 @@ test.describe("R3 Onboarding Wizard E2E", () => {
     await page.goto(`${accounts}/onboarding`);
     await page.getByText("Start fresh", { exact: true }).click();
     await page.getByRole("button", { name: "Continue" }).click();
-    await page.getByLabel("Legal Company Name").fill(`QA Details ${owner.userId}`);
+    await page
+      .getByLabel("Legal Company Name")
+      .fill(`QA Details ${owner.userId}`);
 
     const businessType = page.getByRole("combobox", {
       name: "Business Structure",
@@ -411,9 +415,7 @@ test.describe("R3 Onboarding Wizard E2E", () => {
       draft: { data: { companyData: { stateCode: "29" } } },
     });
     await page.getByRole("button", { name: "Next" }).click();
-    await expect(
-      page.getByText(/does not match selected state/),
-    ).toBeVisible();
+    await expect(page.getByText(/does not match selected state/)).toBeVisible();
 
     await state.fill("27");
     await page.getByRole("option", { name: /27.*Maharashtra/ }).click();

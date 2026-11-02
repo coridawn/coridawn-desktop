@@ -4,7 +4,11 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { AgeingBucket } from "@indisoftpro/contracts";
-import type { PartyInput, PartyRow, PartySide } from "@indisoftpro/services/parties";
+import type {
+  PartyInput,
+  PartyRow,
+  PartySide,
+} from "@indisoftpro/services/parties";
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { DateText } from "@indisoftpro/ui/components/ui/date-text";
@@ -101,7 +105,11 @@ export function PartiesScreen({
                 variant={side === option ? "default" : "outline"}
                 render={<Link href={`/parties?${query.toString()}`} />}
               >
-                {option === "all" ? "Everyone" : option === "debtor" ? "Customers" : "Suppliers"}
+                {option === "all"
+                  ? "Everyone"
+                  : option === "debtor"
+                    ? "Customers"
+                    : "Suppliers"}
               </Button>
             );
           })}
@@ -111,7 +119,11 @@ export function PartiesScreen({
           As at <DateText value={asOf} />
         </span>
         {canWrite && (
-          <Button size="sm" variant="outline" onClick={() => setImportOpen(true)}>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setImportOpen(true)}
+          >
             Import CSV/Excel
           </Button>
         )}
@@ -144,7 +156,10 @@ export function PartiesScreen({
             {rows.map((row) => (
               <TableRow key={row.accountId}>
                 <TableCell className="font-medium">
-                  <Link className="hover:underline" href={`/parties/${row.accountId}`}>
+                  <Link
+                    className="hover:underline"
+                    href={`/parties/${row.accountId}`}
+                  >
                     {row.name}
                   </Link>
                   <span className="ms-2 text-xs text-muted-foreground">
@@ -161,7 +176,11 @@ export function PartiesScreen({
                   {row.overdue === "0.00" ? (
                     <span className="text-muted-foreground">—</span>
                   ) : (
-                    <Money className="text-destructive" value={row.overdue} tabular />
+                    <Money
+                      className="text-destructive"
+                      value={row.overdue}
+                      tabular
+                    />
                   )}
                 </TableCell>
                 {BUCKET_COLUMNS.map((bucket) => (
@@ -544,7 +563,7 @@ export function EditPartyDialog({
                 {gstinCheck && (
                   <Badge variant={gstinCheck.valid ? "success" : "error"}>
                     {gstinCheck.valid
-                      ? gstinCheck.stateName ?? "Valid"
+                      ? (gstinCheck.stateName ?? "Valid")
                       : "Invalid"}
                   </Badge>
                 )}
@@ -583,7 +602,11 @@ export function EditPartyDialog({
               <Input
                 id="party-credit-days"
                 inputMode="numeric"
-                value={form.creditPeriodDays === null ? "" : String(form.creditPeriodDays ?? "")}
+                value={
+                  form.creditPeriodDays === null
+                    ? ""
+                    : String(form.creditPeriodDays ?? "")
+                }
                 onChange={(e) =>
                   set({
                     creditPeriodDays: e.target.value.trim()
@@ -640,7 +663,11 @@ export function EditPartyDialog({
           )}
         </div>
         <DialogFooter>
-          <Button size="sm" variant="outline" onClick={() => onOpenChange(false)}>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+          >
             Cancel
           </Button>
           <Button disabled={isPending} size="sm" onClick={save}>
@@ -652,7 +679,13 @@ export function EditPartyDialog({
   );
 }
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+function Row({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
   const id = `party-${label.toLowerCase().replace(/\s+/g, "-")}`;
   return (
     <div className="flex flex-col gap-1.5">

@@ -338,9 +338,12 @@ export function createTransactionService(deps?: {
       },
       items: submission.items,
       tax: taxComponents(tax, submission.flow),
-      netByLine: submission.flow.hasItems && tax.lines.length > 0
-        ? Object.fromEntries(tax.lines.map((line) => [line.lineId, line.taxableValue]))
-        : undefined,
+      netByLine:
+        submission.flow.hasItems && tax.lines.length > 0
+          ? Object.fromEntries(
+              tax.lines.map((line) => [line.lineId, line.taxableValue]),
+            )
+          : undefined,
       journal: submission.journal,
       amount: submission.amount,
       billName: submission.reference,

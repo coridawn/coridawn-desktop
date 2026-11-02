@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Period, ReportScope } from "@indisoftpro/contracts";
 import { createSql, seedCompanyMasters, withTenantTx } from "@indisoftpro/db";
@@ -52,9 +53,13 @@ async function newCompany(
     RETURNING id`) as { id: string }[];
   const companyId = created[0]!.id;
   const scope: ReportScope = { companyId, userId: owner, period };
-  await withTenantTx(client, companyId, owner, (tx) =>
-    seedCompanyMasters({ tx, companyId }),
-  );
+  await withTenantTx(client, companyId, owner, async (tx) => {
+    await seedCompanyMasters({ tx, companyId });
+    await tx.execute(sql`
+      INSERT INTO fiscal_year (company_id, name, start_date, end_date)
+      VALUES (${companyId}::uuid, 'FY 2026-27', '2026-04-01', '2027-03-31')
+    `);
+  });
   await client`
     INSERT INTO membership (company_id, user_id, role, is_active)
     VALUES (${companyId}::uuid, ${owner}, 'owner', true)`;
@@ -72,7 +77,9 @@ async function addParty(
 
 async function loadAccounts(book: Book) {
   const accounts = await service.listAccounts(book.scope);
-  book.id = Object.fromEntries(accounts.map((account) => [account.name, account.id]));
+  book.id = Object.fromEntries(
+    accounts.map((account) => [account.name, account.id]),
+  );
 }
 
 async function sell(
@@ -144,12 +151,12 @@ describe("answers from the company's own books", () => {
 
     expect(result.envelope.outcome).toBe("exact");
     expect(result.envelope.skeleton).not.toMatch(/\{f_/);
-    expect(result.envelope.facts.find((fact) => fact.key === "f_top_party")?.value).toBe(
-      "Acme Corp",
-    );
-    expect(result.envelope.facts.find((fact) => fact.key === "f_top_amount")?.value).toBe(
-      "1000.00",
-    );
+    expect(
+      result.envelope.facts.find((fact) => fact.key === "f_top_party")?.value,
+    ).toBe("Acme Corp");
+    expect(
+      result.envelope.facts.find((fact) => fact.key === "f_top_amount")?.value,
+    ).toBe("1000.00");
     expect(result.envelope.sources.length).toBeGreaterThan(0);
     expect(JSON.stringify(result.envelope.blocks)).not.toContain("Zeta");
   });
@@ -162,9 +169,9 @@ describe("answers from the company's own books", () => {
       today,
     });
 
-    expect(result.envelope.facts.find((fact) => fact.key === "f_sales")?.value).toBe(
-      "1250.00",
-    );
+    expect(
+      result.envelope.facts.find((fact) => fact.key === "f_sales")?.value,
+    ).toBe("1250.00");
   });
 
   it("never leaks another company's numbers into a single-company answer", async () => {
@@ -175,13 +182,15 @@ describe("answers from the company's own books", () => {
       today,
     });
 
-    expect(result.envelope.facts.find((fact) => fact.key === "f_top_party")?.value).toBe(
-      "Alpha Traders",
-    );
+    expect(
+      result.envelope.facts.find((fact) => fact.key === "f_top_party")?.value,
+    ).toBe("Alpha Traders");
     const text = JSON.stringify(result);
     expect(text).not.toContain("Acme Corp");
     expect(text).not.toContain("9999");
-    expect(result.envelope.sources.every((source) => !source.companyIds)).toBe(true);
+    expect(result.envelope.sources.every((source) => !source.companyIds)).toBe(
+      true,
+    );
   });
 
   it("refuses a question that asks for anything but the books", async () => {
@@ -208,15 +217,17 @@ describe("all-companies scope", () => {
       scopeMode: "all",
     });
 
-    expect(result.envelope.facts.find((fact) => fact.key === "f_companies")?.value).toBe(
-      "2",
-    );
-    expect(result.envelope.facts.find((fact) => fact.key === "f_sales")?.value).toBe(
-      "1950.00",
-    );
+    expect(
+      result.envelope.facts.find((fact) => fact.key === "f_companies")?.value,
+    ).toBe("2");
+    expect(
+      result.envelope.facts.find((fact) => fact.key === "f_sales")?.value,
+    ).toBe("1950.00");
     expect(JSON.stringify(result)).not.toContain("Zeta");
     const source = result.envelope.sources[0];
-    expect(source?.companyIds?.sort()).toEqual([alpha.companyId, beta.companyId].sort());
+    expect(source?.companyIds?.sort()).toEqual(
+      [alpha.companyId, beta.companyId].sort(),
+    );
   });
 
   it("finds a party shared by two companies and the balance between them", async () => {
@@ -244,15 +255,17 @@ describe("draft entries", () => {
     });
 
     expect(result.draft?.voucherId).toBeTruthy();
-    expect(result.envelope.facts.find((fact) => fact.key === "f_amount")?.value).toBe(
-      "900.00",
-    );
+    expect(
+      result.envelope.facts.find((fact) => fact.key === "f_amount")?.value,
+    ).toBe("900.00");
 
     const after = await reports.getReceivables(alpha.scope, today);
     expect(after.total).toBe(before.total);
 
     const entries = await reports.listRecentEntries(alpha.scope, 10);
-    const draft = entries.find((entry) => entry.voucherId === result.draft?.voucherId);
+    const draft = entries.find(
+      (entry) => entry.voucherId === result.draft?.voucherId,
+    );
     expect(draft?.status).toBe("draft");
   });
 });
@@ -277,7 +290,10 @@ describe("chats and saved reports", () => {
     expect(stored?.messages[1]?.envelope?.facts.length).toBeGreaterThan(0);
     expect(stored?.messages[1]?.toolCalls.length).toBeGreaterThan(0);
 
-    const foreign = await chats.get({ ...alpha.scope, userId: stranger }, chat.id);
+    const foreign = await chats.get(
+      { ...alpha.scope, userId: stranger },
+      chat.id,
+    );
     expect(foreign).toBeNull();
   });
 
@@ -290,10 +306,15 @@ describe("chats and saved reports", () => {
     });
     const report = await savedReports.get(alpha.scope, created.id);
     expect(report?.blocks.length).toBe(6);
-    const insights = report?.blocks.filter((block) => block.kind === "insight") ?? [];
+    const insights =
+      report?.blocks.filter((block) => block.kind === "insight") ?? [];
     expect(insights.length).toBe(4);
-    expect(insights.every((block) => (block.output?.facts.length ?? 0) > 0)).toBe(true);
-    const takeaways = report?.blocks.find((block) => block.kind === "takeaways");
+    expect(
+      insights.every((block) => (block.output?.facts.length ?? 0) > 0),
+    ).toBe(true);
+    const takeaways = report?.blocks.find(
+      (block) => block.kind === "takeaways",
+    );
     expect(takeaways?.text).toContain("Sales");
 
     await sell(alpha, "Acme Corp", "500.00", "2026-04-28", "A-3");

@@ -131,9 +131,7 @@ function toInput(form: ItemForm): ItemInput {
     reorderLevel: blank(form.reorderLevel),
     openingQuantity: blank(form.openingQuantity) ?? "0",
     openingRate: blank(form.openingRate) ?? "0",
-    openingDate: form.openingDate
-      ? (form.openingDate as IsoDate)
-      : undefined,
+    openingDate: form.openingDate ? (form.openingDate as IsoDate) : undefined,
     godownId: form.godownId || null,
   };
 }
@@ -232,7 +230,11 @@ export function ItemsScreen({
         </div>
         {canWrite && (
           <>
-            <Button size="sm" variant="outline" onClick={() => setMastersOpen(true)}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setMastersOpen(true)}
+            >
               <SettingsIcon aria-hidden="true" />
               Units, godowns and groups
             </Button>
@@ -273,10 +275,7 @@ export function ItemsScreen({
             {items.map((item) => (
               <TableRow key={item.id}>
                 <TableCell className="font-medium">
-                  <Link
-                    className="hover:underline"
-                    href={`/items/${item.id}`}
-                  >
+                  <Link className="hover:underline" href={`/items/${item.id}`}>
                     {item.name}
                   </Link>
                   {!item.isActive && (
@@ -378,10 +377,15 @@ export function ItemsScreen({
               <Field id="item-group" label="Group">
                 <Picker
                   id="item-group"
-                  items={bundle.groups.map((g) => ({ value: g.id, label: g.name }))}
+                  items={bundle.groups.map((g) => ({
+                    value: g.id,
+                    label: g.name,
+                  }))}
                   placeholder="No group"
                   value={form.stockGroupId}
-                  onChange={(stockGroupId) => setForm({ ...form, stockGroupId })}
+                  onChange={(stockGroupId) =>
+                    setForm({ ...form, stockGroupId })
+                  }
                 />
               </Field>
               <Field id="item-unit" label="Unit">
@@ -514,7 +518,10 @@ export function ItemsScreen({
         </DialogPopup>
       </Dialog>
 
-      <Dialog open={Boolean(confirm)} onOpenChange={(open) => !open && setConfirm(null)}>
+      <Dialog
+        open={Boolean(confirm)}
+        onOpenChange={(open) => !open && setConfirm(null)}
+      >
         <DialogPopup className="max-w-md">
           <DialogHeader>
             <DialogTitle>Delete {confirm?.name}</DialogTitle>
@@ -633,10 +640,7 @@ function MastersDialog({
   const [groupName, setGroupName] = useState("");
 
   /** Creates or updates a master; the screen re-reads everything after it. */
-  function add(
-    call: () => Promise<GateResult<unknown>>,
-    onSaved: () => void,
-  ) {
+  function add(call: () => Promise<GateResult<unknown>>, onSaved: () => void) {
     startTransition(async () => {
       const result = await call();
       if (!result.ok) onError(result.error);
@@ -676,9 +680,7 @@ function MastersDialog({
                   disabled={isPending}
                   size="icon-xs"
                   variant="ghost"
-                  onClick={() =>
-                    remove(() => deleteUnitAction(unit.id))
-                  }
+                  onClick={() => remove(() => deleteUnitAction(unit.id))}
                 >
                   <TrashIcon aria-hidden="true" />
                 </Button>
@@ -745,8 +747,7 @@ function MastersDialog({
               onValueChange={setGroupName}
               onAdd={() =>
                 add(
-                  () =>
-                    saveStockGroupAction({ name: groupName.trim() }),
+                  () => saveStockGroupAction({ name: groupName.trim() }),
                   () => setGroupName(""),
                 )
               }
@@ -754,7 +755,11 @@ function MastersDialog({
           </MasterSection>
         </div>
         <DialogFooter>
-          <Button size="sm" variant="outline" onClick={() => onOpenChange(false)}>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+          >
             Close
           </Button>
         </DialogFooter>

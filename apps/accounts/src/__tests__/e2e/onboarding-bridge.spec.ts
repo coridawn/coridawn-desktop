@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { spawn, type ChildProcess } from "node:child_process";
 import { resolve } from "node:path";
-import { and, count, eq } from "drizzle-orm";
+import { and, count, eq, like } from "drizzle-orm";
 import { createDb, schema } from "@indisoftpro/db";
 import { expect, test } from "@playwright/test";
 import {
@@ -36,15 +36,11 @@ function startLiveBridge(
   code: string,
   onStage: (stage: string) => void,
 ): ChildProcess {
-  const bridge = spawn(
-    executable,
-    ["--cloud", accounts, "--code", code],
-    {
-      cwd: resolve(process.cwd(), "../../apps/tally-bridge"),
-      stdio: ["ignore", "pipe", "pipe"],
-      windowsHide: true,
-    },
-  );
+  const bridge = spawn(executable, ["--cloud", accounts, "--code", code], {
+    cwd: resolve(process.cwd(), "../../apps/tally-bridge"),
+    stdio: ["ignore", "pipe", "pipe"],
+    windowsHide: true,
+  });
   let pending = "";
   const inspectLog = (chunk: Buffer) => {
     pending += chunk.toString();
@@ -130,10 +126,11 @@ test.describe("R3 Onboarding Tally bridge E2E", () => {
         .select({ code: schema.bridgePairCode.code })
         .from(schema.bridgePairCode)
         .where(eq(schema.bridgePairCode.userId, owner.userId));
-      const foreignOriginPair = await page.context().request.post(
-        `${accounts}/api/onboarding/pair`,
-        { headers: { origin: "https://evil.example" } },
-      );
+      const foreignOriginPair = await page
+        .context()
+        .request.post(`${accounts}/api/onboarding/pair`, {
+          headers: { origin: "https://evil.example" },
+        });
       expect(foreignOriginPair.status()).toBe(403);
       await expect(foreignOriginPair.json()).resolves.toMatchObject({
         code: "INVALID_ORIGIN",
@@ -265,17 +262,16 @@ test.describe("R3 Onboarding Tally bridge E2E", () => {
         return;
       }
 
-      const claimResponse = await page.context().request.post(
-        `${accounts}/api/onboarding/pair/claim`,
-        {
+      const claimResponse = await page
+        .context()
+        .request.post(`${accounts}/api/onboarding/pair/claim`, {
           data: {
             code: pairCode,
             agentId: "qa-simulated-bridge",
             agentOs: "windows",
             tallyPort: 9000,
           },
-        },
-      );
+        });
       expect(claimResponse.status()).toBe(200);
       const claim = (await claimResponse.json()) as {
         jobId: string;
@@ -356,13 +352,12 @@ test.describe("R3 Onboarding Tally bridge E2E", () => {
             eq(schema.importJob.userId, owner.userId),
           ),
         );
-      const foreignOriginSelection = await page.context().request.post(
-        `${accounts}/api/onboarding/bridge/${jobId}/selected`,
-        {
+      const foreignOriginSelection = await page
+        .context()
+        .request.post(`${accounts}/api/onboarding/bridge/${jobId}/selected`, {
           headers: { origin: "https://evil.example" },
           data: { companyName: "QA Foreign-Origin Selection" },
-        },
-      );
+        });
       expect(foreignOriginSelection.status()).toBe(403);
       await expect(foreignOriginSelection.json()).resolves.toMatchObject({
         code: "INVALID_ORIGIN",
@@ -397,25 +392,23 @@ test.describe("R3 Onboarding Tally bridge E2E", () => {
         beforeForeignSelection?.companyProfile,
       );
 
-      const duplicateClaimResponse = await page.context().request.post(
-        `${accounts}/api/onboarding/pair/claim`,
-        {
+      const duplicateClaimResponse = await page
+        .context()
+        .request.post(`${accounts}/api/onboarding/pair/claim`, {
           data: {
             code: pairCode,
             agentId: "qa-simulated-bridge",
           },
-        },
-      );
+        });
       expect(duplicateClaimResponse.status()).toBe(409);
 
       const companies = ["QA Bridge Trading", "QA Bridge Retail"];
-      const companiesResponse = await page.context().request.post(
-        `${accounts}/api/onboarding/bridge/${jobId}/companies`,
-        {
+      const companiesResponse = await page
+        .context()
+        .request.post(`${accounts}/api/onboarding/bridge/${jobId}/companies`, {
           headers: { Authorization: `Bearer ${claim.jobToken}` },
           data: { companies },
-        },
-      );
+        });
       expect(companiesResponse.status()).toBe(200);
       expect(await companiesResponse.json()).toMatchObject({
         success: true,
@@ -425,10 +418,9 @@ test.describe("R3 Onboarding Tally bridge E2E", () => {
       const foreignReaderContext = await browser.newContext();
       try {
         await signInAs(foreignReaderContext, { role: "owner" });
-        const foreignCompaniesResponse =
-          await foreignReaderContext.request.get(
-            `${accounts}/api/onboarding/bridge/${jobId}/companies`,
-          );
+        const foreignCompaniesResponse = await foreignReaderContext.request.get(
+          `${accounts}/api/onboarding/bridge/${jobId}/companies`,
+        );
         expect(foreignCompaniesResponse.status()).toBe(404);
         await expect(foreignCompaniesResponse.json()).resolves.toMatchObject({
           error: "Job not found",
@@ -450,18 +442,19 @@ test.describe("R3 Onboarding Tally bridge E2E", () => {
       await page.getByRole("button", { name: companies[0] }).click();
       const selectionResponse = await selectionResponsePromise;
       expect(selectionResponse.status()).toBe(200);
-      const selectedCompanyResponse = await page.context().request.get(
-        `${accounts}/api/onboarding/bridge/${jobId}/selected`,
-        { headers: { Authorization: `Bearer ${claim.jobToken}` } },
-      );
+      const selectedCompanyResponse = await page
+        .context()
+        .request.get(`${accounts}/api/onboarding/bridge/${jobId}/selected`, {
+          headers: { Authorization: `Bearer ${claim.jobToken}` },
+        });
       expect(selectedCompanyResponse.status()).toBe(200);
       expect(await selectedCompanyResponse.json()).toMatchObject({
         companyName: companies[0],
       });
 
-      const profileResponse = await page.context().request.post(
-        `${accounts}/api/onboarding/bridge/${jobId}/profile`,
-        {
+      const profileResponse = await page
+        .context()
+        .request.post(`${accounts}/api/onboarding/bridge/${jobId}/profile`, {
           headers: { Authorization: `Bearer ${claim.jobToken}` },
           data: {
             legalName: "QA Bridge Trading Company",
@@ -471,8 +464,7 @@ test.describe("R3 Onboarding Tally bridge E2E", () => {
             booksBegin: "2026-05-15",
             currency: "INR",
           },
-        },
-      );
+        });
       expect(profileResponse.status()).toBe(200);
       expect(await profileResponse.json()).toMatchObject({
         success: true,
@@ -539,9 +531,7 @@ test.describe("R3 Onboarding Tally bridge E2E", () => {
         jobId = pair?.jobId ?? undefined;
       }
       if (jobId) {
-        await db
-          .delete(schema.importJob)
-          .where(eq(schema.importJob.id, jobId));
+        await db.delete(schema.importJob).where(eq(schema.importJob.id, jobId));
       }
       if (pairCode) {
         await db
@@ -603,5 +593,35 @@ test.describe("R3 Onboarding Tally bridge E2E", () => {
     await expect(response.json()).resolves.toEqual({
       error: "Invalid claim payload",
     });
+  });
+
+  test("Better Auth sign-in rate limiting persists in PostgreSQL", async ({
+    request,
+  }) => {
+    assertQaDatabase();
+    const clientIp = Array.from(randomBytes(4)).join(".");
+    const responseStatuses: number[] = [];
+
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const response = await request.post(
+        `${accounts}/api/auth/sign-in/social`,
+        {
+          headers: {
+            origin: accounts,
+            "x-forwarded-for": clientIp,
+          },
+          data: {},
+        },
+      );
+      responseStatuses.push(response.status());
+    }
+
+    expect(responseStatuses.slice(0, 3)).not.toContain(429);
+    expect(responseStatuses[3]).toBe(429);
+    const [persistedBucket] = await createDb()
+      .select({ count: schema.rateLimit.count })
+      .from(schema.rateLimit)
+      .where(like(schema.rateLimit.key, `${clientIp}|%`));
+    expect(persistedBucket?.count).toBe(3);
   });
 });

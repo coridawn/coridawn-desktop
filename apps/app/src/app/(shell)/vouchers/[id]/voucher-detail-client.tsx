@@ -399,9 +399,11 @@ export function VoucherDetailClient({
         )}
       </section>
 
-      {voucher.voucherType === "sales" && voucher.status === "posted" && taxDocuments && (
-        <TaxDocumentsPanel voucherId={voucher.id} initial={taxDocuments} />
-      )}
+      {voucher.voucherType === "sales" &&
+        voucher.status === "posted" &&
+        taxDocuments && (
+          <TaxDocumentsPanel voucherId={voucher.id} initial={taxDocuments} />
+        )}
 
       <Dialog open={reverseModalOpen} onOpenChange={setReverseModalOpen}>
         <DialogPopup className="max-w-md">

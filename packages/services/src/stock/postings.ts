@@ -25,8 +25,16 @@ const STOCK_LEDGERS = [
     name: "Stock-in-hand",
     group: "stock_in_hand",
   },
-  { key: "cogs_account_id", name: "Cost of goods sold", group: "direct_expenses" },
-  { key: "opening_account_id", name: "Stock opening", group: "capital_account" },
+  {
+    key: "cogs_account_id",
+    name: "Cost of goods sold",
+    group: "direct_expenses",
+  },
+  {
+    key: "opening_account_id",
+    name: "Stock opening",
+    group: "capital_account",
+  },
   {
     key: "difference_account_id",
     name: "Stock differences",
@@ -53,7 +61,7 @@ type Row = {
   opening_account_id: string | null;
   difference_account_id: string | null;
   negative_stock: "block" | "warn" | "allow";
-}
+};
 
 async function provision(tx: Tx, scope: ReportScope): Promise<Provisioned> {
   const existing = await tx.execute<Row>(sql`
@@ -79,7 +87,8 @@ async function provision(tx: Tx, scope: ReportScope): Promise<Provisioned> {
     };
   }
 
-  const ids: Partial<Record<(typeof STOCK_LEDGERS)[number]["key"], string>> = {};
+  const ids: Partial<Record<(typeof STOCK_LEDGERS)[number]["key"], string>> =
+    {};
   for (const ledger of STOCK_LEDGERS) {
     const group = await tx.execute<{ id: string }>(sql`
       SELECT id FROM account_group

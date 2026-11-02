@@ -488,8 +488,10 @@ export function ReportView({
                     size="sm"
                   >
                     <SelectValue>
-                      {ledgers.find((ledger) => ledger.id === selectedLedgerId)
-                        ?.name}
+                      {
+                        ledgers.find((ledger) => ledger.id === selectedLedgerId)
+                          ?.name
+                      }
                     </SelectValue>
                   </SelectTrigger>
                   <SelectPopup>

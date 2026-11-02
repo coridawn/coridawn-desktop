@@ -1,10 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import {
-  createAiChatStore,
-  type AskResult,
-} from "@indisoftpro/services/ai";
+import { createAiChatStore, type AskResult } from "@indisoftpro/services/ai";
 import { askForTenant } from "@/lib/ai-context";
 import { writeGate } from "@/lib/tenant-gate";
 

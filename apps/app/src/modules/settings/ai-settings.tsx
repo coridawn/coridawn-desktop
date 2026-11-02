@@ -54,8 +54,8 @@ export function AiSettings({
             {config.hostedEnabled && !initial.data.providerConfigured
               ? "Owner consent is saved, but the hosted provider is not configured. The assistant continues with built-in rules."
               : config.hostedEnabled
-              ? `Enabled by the owner. ${config.hostedDailyDate === initial.data.todayIndia ? config.hostedDailyCount : 0} of ${config.hostedDailyCap} hosted requests used today.`
-              : "Disabled. The assistant uses built-in rules and does not call the hosted model."}
+                ? `Enabled by the owner. ${config.hostedDailyDate === initial.data.todayIndia ? config.hostedDailyCount : 0} of ${config.hostedDailyCap} hosted requests used today.`
+                : "Disabled. The assistant uses built-in rules and does not call the hosted model."}
           </p>
           <p className="text-muted-foreground text-xs">
             The hosted request limit resets at midnight India Standard Time.

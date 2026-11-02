@@ -188,7 +188,9 @@ export function AiPanel() {
         </div>
         <div className="flex items-center justify-between gap-2">
           <Button
-            render={<Link href={chatId ? `/assistant/${chatId}` : "/assistant"} />}
+            render={
+              <Link href={chatId ? `/assistant/${chatId}` : "/assistant"} />
+            }
             size="xs"
             variant="ghost"
           >

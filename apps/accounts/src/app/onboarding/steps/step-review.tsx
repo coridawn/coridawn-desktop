@@ -5,10 +5,7 @@ import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { SectionLabel } from "@indisoftpro/ui/components/ui/section-label";
-import {
-  Field,
-  FieldLabel,
-} from "@indisoftpro/ui/components/ui/field";
+import { Field, FieldLabel } from "@indisoftpro/ui/components/ui/field";
 import {
   Select,
   SelectTrigger,

@@ -126,7 +126,9 @@ test("bank categories teach rules, suggest similar lines, and show reconciliatio
       name: /QA RENT MONTHLY SPACE APRIL QA-CATEGORY-002/,
     });
     await similarLine.getByRole("button", { name: "Category" }).click();
-    const firstDialog = page.getByRole("dialog", { name: "What is this line?" });
+    const firstDialog = page.getByRole("dialog", {
+      name: "What is this line?",
+    });
     await expect(firstDialog).toBeVisible();
     await firstDialog.getByRole("combobox").click();
     await page.getByRole("option", { name: categoryName, exact: true }).click();

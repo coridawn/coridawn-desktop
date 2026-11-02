@@ -63,14 +63,11 @@ test("mock e-invoice generation and cancellation stay visibly non-filed", async 
     const voucherNumber = await page
       .getByRole("heading", { level: 1 })
       .textContent();
-    if (!voucherNumber) throw new Error("The QA invoice has no voucher number.");
+    if (!voucherNumber)
+      throw new Error("The QA invoice has no voucher number.");
 
-    await withTenantTx(
-      createSql(),
-      company.companyId,
-      session.userId,
-      (tx) =>
-        tx.execute(sql`
+    await withTenantTx(createSql(), company.companyId, session.userId, (tx) =>
+      tx.execute(sql`
           INSERT INTO e_invoice (
             company_id, voucher_id, status, provider, error, payload
           )
@@ -94,8 +91,12 @@ test("mock e-invoice generation and cancellation stay visibly non-filed", async 
       documents.getByText("QA simulated provider outage"),
     ).toBeVisible();
     await documents.getByRole("button", { name: "Retry e-invoice" }).click();
-    await expect(documents.getByText("Generated", { exact: true })).toBeVisible();
-    await expect(documents.getByText("MOCK", { exact: true }).first()).toBeVisible();
+    await expect(
+      documents.getByText("Generated", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      documents.getByText("MOCK", { exact: true }).first(),
+    ).toBeVisible();
     await expect(
       documents.getByRole("img", { name: "Mock e-invoice QR" }),
     ).toBeVisible();
@@ -177,7 +178,9 @@ test("mock e-invoice generation and cancellation stay visibly non-filed", async 
       `${appBaseUrl()}/gst/e-invoices?period=custom&from=2026-04-01&to=2027-03-31`,
     );
     const invoiceRow = page.getByRole("row").filter({ hasText: voucherNumber });
-    await expect(invoiceRow.getByText("Cancelled", { exact: true })).toBeVisible();
+    await expect(
+      invoiceRow.getByText("Cancelled", { exact: true }),
+    ).toBeVisible();
     await expect(invoiceRow.getByText("MOCK", { exact: true })).toBeVisible();
     await page.screenshot({
       path: resolve(

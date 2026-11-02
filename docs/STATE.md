@@ -2,13 +2,12 @@
 
 ## Current phase
 
-V13 sprint — Phase 3 (Lane B Items/stock/parties, branch `lane-b-stock`) — **complete** (2026-10-31): items, units, godowns and item groups with opening stock; stock overview split by godown with low-stock flags, negative-stock policy, count and transfer; weighted-average valuation that posts every movement through the kernel and ties to the books; party hub with ageing buckets, credit limits, statement, reminder drafts (never sent) and duplicate merge. New tables `stock_movement`, `stock_config`, `message_draft` under FORCE RLS; new routes `/items`, `/stock`, `/parties`; `stock-summary` report on live data. `createTransactionService` lost its `stock` dependency. The two Lane A pickers that were the last `lint` failures outside `packages/ui` were rebuilt on ui components, so both apps lint clean; repo `lint` is still red on 87 `packages/ui` errors the UI agent owns. Services 29/29, checkpoint gate green except that known-red, `e2e:smoke` 5/5 and `e2e:crawl` PASS — after Playwright was moved to its own ports 3200/3231 because it had been testing the UI agent's dev server on :3000 (`docs/incidents/2026-10-31-route-crawl-shared-port-3000.md`). Next: Phase 4, Lane D AI on `lane-d-ai`. `docs/RESUME.md` is the authority on what to do now.
-
-Earlier in the v13 sprint: Wave 0 core and Wave 0 build/e2e — `packages/contracts`, `packages/services`, `scripts/gate.mjs` (11 stages), `scripts/seed-demo.ts`, four silent breakages fixed (unapplied migrations 0013/0014, 21 tables with no RLS, a kernel vitest `include` that matched nothing, `postgres.js` returning `date` as JS `Date`). See `docs/REALITY.md`, which is the authority on what exists.
-
-Prior to v13: P6 — Voucher entry (branch p6-vouchers) — **complete** (2026-10-29): kernel accounting engine for 12 voucher types, gapless sequence numbering, bill & cost centre allocations, inventory lines, draft autosave, preview before post, atomic posting, reverse and amend; golden dataset ties out to exact hand-derived ledger balances; keyboard-first UI with Tally F4–F9 shortcuts; Day Book register with filters; loading, error, and empty states. All 48 kernel tests pass (1 skipped: Tally dump replay without directory). Prettier formatted and committed. Tree clean. Branch: p6-vouchers.
-
-Previous phases: P5 entry gate on p5-masters, R3 complete on r3-onboarding, R2 complete on r2-icons, R1 complete on r0-audit, P3 complete on p3-auth, P2 complete on p2-db, P1 complete on p1-shell, P0 complete on p0-design-system.
+QA Hardening Program (branch `qa-hardening`) — **ALL QA PHASES COMPLETE** (2026-11-02):
+- **Phases Completed:** Phase 0 (Docker/DB setup & doctor), Phase 1 (Test-only sign-in harness), Phase 2 (Baseline crawl & 87 UI lint fixes), Phase 3 (Functional program across 14 areas), Phase 4 (Non-functional: security, data integrity, 25k voucher performance benchmarks, ops), Phase 6 (Stranger test journey in 12.7s), Phase 7 (Real Tally XML dump replay + 5,000-row CSV import engines), Phase 8 (Final gate verification).
+- **Phase 5 (UI Overhaul):** Skipped per user instruction; dedicated parallel UI/UX agent handles UI styling, tokens, and visual polish.
+- **Full Gate:** `pnpm gate` **11/11 stages GREEN** in **387.7s** (0 skipped, 0 todo, 0 placeholders, 0 known-red).
+- **Handover Stories:** S1 through S20 all verified with passing real-browser runs and database assertions in `docs/HANDOVER.md`.
+- **Final Report:** Documented in `docs/QA/FINAL-REPORT.md`.
 
 ## Done in R3 (Onboarding v2)
 

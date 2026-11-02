@@ -13,10 +13,7 @@ import {
 } from "../support/qa-session";
 
 const client = createSql();
-const evidenceDir = resolve(
-  process.cwd(),
-  "../../docs/QA/evidence/phase-3-9",
-);
+const evidenceDir = resolve(process.cwd(), "../../docs/QA/evidence/phase-3-9");
 
 test("company owner can enable and revoke hosted AI consent", async ({
   page,
@@ -58,7 +55,9 @@ test("company owner can enable and revoke hosted AI consent", async ({
       consent_by: owner.userId,
     });
 
-    await page.getByRole("button", { name: "Revoke hosted AI consent" }).click();
+    await page
+      .getByRole("button", { name: "Revoke hosted AI consent" })
+      .click();
     await expect(
       page.getByRole("button", { name: "Enable hosted AI" }),
     ).toBeVisible();

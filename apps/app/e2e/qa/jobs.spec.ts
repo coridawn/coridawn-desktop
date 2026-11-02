@@ -53,7 +53,10 @@ test("authorized job runner creates one draft and safely replays", async ({
 }) => {
   assertQaDatabase();
   const secret = process.env.E2E_JOB_RUNNER_SECRET;
-  expect(secret, "Playwright should configure a test-only runner secret").toBeTruthy();
+  expect(
+    secret,
+    "Playwright should configure a test-only runner secret",
+  ).toBeTruthy();
 
   const owner = await signInAs(page.context(), { role: "owner" });
   const company = await createCompany(page.context().request, {

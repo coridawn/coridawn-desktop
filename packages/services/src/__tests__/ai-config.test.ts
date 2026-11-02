@@ -2,10 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Period, ReportScope } from "@indisoftpro/contracts";
 import { createSql } from "@indisoftpro/db";
-import {
-  createAiConfigStore,
-  indiaCalendarDate,
-} from "../ai/config";
+import { createAiConfigStore, indiaCalendarDate } from "../ai/config";
 
 const client = createSql();
 const configStore = createAiConfigStore();

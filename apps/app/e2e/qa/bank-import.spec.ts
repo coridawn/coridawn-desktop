@@ -225,7 +225,7 @@ test("imports and matches a statement line, then unmatches it when its voucher i
     await expect(page.getByRole("status")).toContainText(
       "Imported 0 line(s), skipped 1 duplicate or invalid line(s).",
     );
-    expect((await bank.listRows(scope, bankAccountId))).toHaveLength(1);
+    expect(await bank.listRows(scope, bankAccountId)).toHaveLength(1);
 
     const receiptId = draftMatch[0]?.id;
     if (!receiptId) throw new Error("Bank match draft receipt was not found.");

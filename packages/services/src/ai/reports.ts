@@ -55,7 +55,10 @@ export type ReportSummary = Omit<SavedReport, "blocks">;
 
 export const REPORT_TEMPLATES: Record<
   Exclude<ReportTemplate, "custom">,
-  { label: string; build: (period: { from: string; to: string }) => ReportBlockInput[] }
+  {
+    label: string;
+    build: (period: { from: string; to: string }) => ReportBlockInput[];
+  }
 > = {
   monthly_summary: {
     label: "Monthly summary",
@@ -63,7 +66,11 @@ export const REPORT_TEMPLATES: Record<
       { kind: "heading", text: "How the month went" },
       { kind: "insight", tool: "get_sales", input: { from, to } },
       { kind: "insight", tool: "get_expenses", input: { from, to } },
-      { kind: "insight", tool: "get_receivables", input: { from, to, limit: 10 } },
+      {
+        kind: "insight",
+        tool: "get_receivables",
+        input: { from, to, limit: 10 },
+      },
       { kind: "insight", tool: "get_payables", input: { from, to, limit: 10 } },
       { kind: "takeaways", text: "" },
     ],
@@ -72,8 +79,16 @@ export const REPORT_TEMPLATES: Record<
     label: "Receivables follow-up",
     build: ({ from, to }) => [
       { kind: "heading", text: "Who to follow up with" },
-      { kind: "insight", tool: "get_receivables", input: { from, to, limit: 20 } },
-      { kind: "insight", tool: "list_overdue", input: { side: "owed_to_us", asOf: to } },
+      {
+        kind: "insight",
+        tool: "get_receivables",
+        input: { from, to, limit: 20 },
+      },
+      {
+        kind: "insight",
+        tool: "list_overdue",
+        input: { side: "owed_to_us", asOf: to },
+      },
       { kind: "takeaways", text: "" },
     ],
   },
@@ -92,7 +107,10 @@ export const REPORT_TEMPLATES: Record<
       { kind: "heading", text: "Sales and spending for the period" },
       { kind: "insight", tool: "get_sales", input: { from, to } },
       { kind: "insight", tool: "get_expenses", input: { from, to } },
-      { kind: "text", text: "Tax figures are prepared in the GST section once the rates are verified." },
+      {
+        kind: "text",
+        text: "Tax figures are prepared in the GST section once the rates are verified.",
+      },
       { kind: "takeaways", text: "" },
     ],
   },
@@ -147,7 +165,8 @@ function toBlock(row: BlockRow): SavedReportBlock {
 /** Takeaways come from facts, never from a model sentence with its own figures. */
 export function takeawaysFor(results: AiToolResult[]): string {
   const facts = results.flatMap((result) => result.facts);
-  if (facts.length === 0) return "There is nothing to report for this period yet.";
+  if (facts.length === 0)
+    return "There is nothing to report for this period yet.";
   return facts
     .slice(0, 8)
     .map((entry) => `${entry.label}: ${entry.value}`)
@@ -162,10 +181,18 @@ async function runBlock(
     tool: block.tool,
     input: block.input,
   });
-  return { facts: result.facts, blocks: result.blocks, sources: result.sources };
+  return {
+    facts: result.facts,
+    blocks: result.blocks,
+    sources: result.sources,
+  };
 }
 
-function periodScope(scope: ReportScope, from: string, to: string): ReportScope {
+function periodScope(
+  scope: ReportScope,
+  from: string,
+  to: string,
+): ReportScope {
   return { ...scope, period: { key: "custom", from, to } };
 }
 
@@ -183,7 +210,10 @@ export interface AiReportStore {
   list(scope: ReportScope): Promise<ReportSummary[]>;
   get(scope: ReportScope, reportId: string): Promise<SavedReport | null>;
   refresh(scope: ReportScope, reportId: string): Promise<SavedReport | null>;
-  share(scope: ReportScope, reportId: string): Promise<{ token: string } | null>;
+  share(
+    scope: ReportScope,
+    reportId: string,
+  ): Promise<{ token: string } | null>;
   getShared(token: string): Promise<SavedReport | null>;
   remove(scope: ReportScope, reportId: string): Promise<void>;
 }
@@ -216,10 +246,12 @@ export function createAiReportStore(): AiReportStore {
       const template = input.template ?? "custom";
       const blocks =
         input.blocks ??
-        (template === "custom" ? [] : REPORT_TEMPLATES[template].build({
-          from: input.periodFrom,
-          to: input.periodTo,
-        }));
+        (template === "custom"
+          ? []
+          : REPORT_TEMPLATES[template].build({
+              from: input.periodFrom,
+              to: input.periodTo,
+            }));
       const runScope = periodScope(scope, input.periodFrom, input.periodTo);
       const outputs = new Map<number, ReportOutput>();
       for (const [index, block] of blocks.entries()) {
@@ -242,7 +274,11 @@ export function createAiReportStore(): AiReportStore {
         for (const [position, block] of blocks.entries()) {
           const output = outputs.get(position) ?? null;
           const text =
-            block.kind === "takeaways" ? takeawaysFor(findings) : block.kind === "insight" ? null : block.text;
+            block.kind === "takeaways"
+              ? takeawaysFor(findings)
+              : block.kind === "insight"
+                ? null
+                : block.text;
           await tx.execute(sql`
             INSERT INTO ai_report_block (company_id, report_id, position, kind, text,
                                          tool, tool_input, output)
@@ -256,8 +292,12 @@ export function createAiReportStore(): AiReportStore {
     },
 
     async list(scope) {
-      const rows = await withTenantTx(client, scope.companyId, scope.userId, (tx) =>
-        tx.execute<ReportRow>(sql`
+      const rows = await withTenantTx(
+        client,
+        scope.companyId,
+        scope.userId,
+        (tx) =>
+          tx.execute<ReportRow>(sql`
           SELECT id, name, template, period_from::text, period_to::text, share_token,
                  created_at::text, updated_at::text
           FROM ai_report
@@ -278,13 +318,18 @@ export function createAiReportStore(): AiReportStore {
       const runScope = periodScope(scope, report.periodFrom, report.periodTo);
       const results: AiToolResult[] = [];
       for (const block of report.blocks) {
-        if (block.kind !== "insight" || !block.tool || !block.toolInput) continue;
+        if (block.kind !== "insight" || !block.tool || !block.toolInput)
+          continue;
         const output = await runBlock(runScope, {
           kind: "insight",
           tool: block.tool as ToolName,
           input: block.toolInput,
         });
-        results.push({ facts: output.facts, blocks: [], sources: output.sources });
+        results.push({
+          facts: output.facts,
+          blocks: [],
+          sources: output.sources,
+        });
         await withTenantTx(client, scope.companyId, scope.userId, (tx) =>
           tx.execute(sql`
             UPDATE ai_report_block SET output = ${JSON.stringify(output)}::jsonb
@@ -292,7 +337,9 @@ export function createAiReportStore(): AiReportStore {
         );
       }
       if (results.length > 0) {
-        const takeaways = report.blocks.find((block) => block.kind === "takeaways");
+        const takeaways = report.blocks.find(
+          (block) => block.kind === "takeaways",
+        );
         if (takeaways) {
           await withTenantTx(client, scope.companyId, scope.userId, (tx) =>
             tx.execute(sql`
@@ -311,8 +358,12 @@ export function createAiReportStore(): AiReportStore {
 
     async share(scope, reportId) {
       const token = randomBytes(16).toString("hex");
-      const updated = await withTenantTx(client, scope.companyId, scope.userId, (tx) =>
-        tx.execute(sql`
+      const updated = await withTenantTx(
+        client,
+        scope.companyId,
+        scope.userId,
+        (tx) =>
+          tx.execute(sql`
           UPDATE ai_report SET share_token = ${token}, updated_at = NOW()
           WHERE id = ${reportId}::uuid AND company_id = ${scope.companyId}::uuid
             AND user_id = ${scope.userId}

@@ -120,7 +120,9 @@ export function FiscalYearSettings({
                   <TableHead>Start date</TableHead>
                   <TableHead>End date</TableHead>
                   <TableHead>Status</TableHead>
-                  {canManage && <TableHead className="text-end">Actions</TableHead>}
+                  {canManage && (
+                    <TableHead className="text-end">Actions</TableHead>
+                  )}
                 </TableRow>
               </TableHeader>
               <TableBody>

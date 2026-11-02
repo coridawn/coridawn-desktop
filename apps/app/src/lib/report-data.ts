@@ -213,7 +213,10 @@ async function build(
     const values = await stock.listStockValues(scope, {
       asOf: scope.period.to,
     });
-    const value = values.reduce((sum, row) => sum.plus(row.value), new Decimal(0));
+    const value = values.reduce(
+      (sum, row) => sum.plus(row.value),
+      new Decimal(0),
+    );
     return {
       grids: [
         {

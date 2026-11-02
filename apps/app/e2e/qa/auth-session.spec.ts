@@ -137,13 +137,12 @@ test.describe("auth, accounts, and sessions", () => {
       page.getByRole("button", { name: new RegExp(second.legalName) }),
     ).toBeVisible();
 
-    const csrfResponse = await page.context().request.post(
-      `${appBaseUrl()}/api/switch-company`,
-      {
+    const csrfResponse = await page
+      .context()
+      .request.post(`${appBaseUrl()}/api/switch-company`, {
         headers: { origin: "https://evil.example" },
         data: { companyId: first.companyId },
-      },
-    );
+      });
     expect(csrfResponse.status()).toBe(403);
     await expect(csrfResponse.json()).resolves.toMatchObject({
       error: "Invalid request origin",

@@ -157,7 +157,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  if (companyId) await client`DELETE FROM company WHERE id = ${companyId}::uuid`;
+  if (companyId)
+    await client`DELETE FROM company WHERE id = ${companyId}::uuid`;
   await client.end();
 });
 
@@ -269,7 +270,8 @@ describe("reminders", () => {
       (row) => row.channel === "whatsapp" && row.status === "draft",
     );
     expect(draft).toBeTruthy();
-    if (!draft) throw new Error("The WhatsApp reminder fixture was not created.");
+    if (!draft)
+      throw new Error("The WhatsApp reminder fixture was not created.");
 
     await expect(automation.sendDraft(scope, draft.id)).rejects.toThrow(
       /Approve the reminder template/i,

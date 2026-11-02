@@ -52,7 +52,8 @@ test("reports preserve posted values, exports, prints, and register cap", async 
     await expect(page).toHaveURL(/\/vouchers\/[0-9a-f-]+$/);
 
     const voucherId = page.url().split("/").at(-1);
-    if (!voucherId) throw new Error("The report fixture sale has no voucher id.");
+    if (!voucherId)
+      throw new Error("The report fixture sale has no voucher id.");
     const rows = await withTenantTx(
       createSql(),
       company.companyId,
@@ -93,7 +94,7 @@ test("reports preserve posted values, exports, prints, and register cap", async 
     await page.evaluate(() => {
       window.print = () => {
         document.documentElement.dataset.qaPrintRequested = "true";
-      }
+      };
     });
 
     await page.getByRole("button", { name: "Export" }).click();
@@ -103,9 +104,7 @@ test("reports preserve posted values, exports, prints, and register cap", async 
       "true",
     );
     await page.emulateMedia({ media: "print" });
-    await expect(
-      page.getByRole("button", { name: "Export" }),
-    ).toBeHidden();
+    await expect(page.getByRole("button", { name: "Export" })).toBeHidden();
     await expect(
       page.getByRole("heading", { name: "Sales register", level: 1 }),
     ).toBeVisible();
@@ -194,7 +193,8 @@ test("reports preserve posted values, exports, prints, and register cap", async 
     const csvInvoiceRow = csv
       .split(/\r?\n/)
       .find((line) => line.includes(invoiceNumber));
-    if (!csvInvoiceRow) throw new Error("The invoice row was missing from CSV.");
+    if (!csvInvoiceRow)
+      throw new Error("The invoice row was missing from CSV.");
     const csvCells = csvInvoiceRow.split(",");
     expect(csvCells[2]).toBe(`'${partyName}`);
     expect(csvCells[3]).toBe(invoiceNumber);
@@ -224,7 +224,9 @@ test("reports preserve posted values, exports, prints, and register cap", async 
       .split(/\r?\n/)
       .find((line) => line.includes(partyName));
     if (!partyBalanceRow) {
-      throw new Error("The customer balance row was missing from Trial balance CSV.");
+      throw new Error(
+        "The customer balance row was missing from Trial balance CSV.",
+      );
     }
     expect(partyBalanceRow).toContain("250.00");
     await page.screenshot({
@@ -293,7 +295,9 @@ test("reports preserve posted values, exports, prints, and register cap", async 
       page.getByRole("row").filter({ hasText: "Total Assets" }),
     ).toContainText("250.00");
     await expect(
-      page.getByRole("row").filter({ hasText: "Total Liabilities and capital" }),
+      page
+        .getByRole("row")
+        .filter({ hasText: "Total Liabilities and capital" }),
     ).toContainText("250.00");
     await page.evaluate(() => {
       window.print = () => {
@@ -315,7 +319,9 @@ test("reports preserve posted values, exports, prints, and register cap", async 
       page.getByRole("row").filter({ hasText: "Total Assets" }),
     ).toContainText("250.00");
     await expect(
-      page.getByRole("row").filter({ hasText: "Total Liabilities and capital" }),
+      page
+        .getByRole("row")
+        .filter({ hasText: "Total Liabilities and capital" }),
     ).toContainText("250.00");
     await page.screenshot({
       path: resolve(
@@ -376,14 +382,18 @@ test("reports preserve posted values, exports, prints, and register cap", async 
     );
     await page.getByRole("combobox", { name: "Account" }).click();
     await page.getByRole("option", { name: partyName }).click();
-    await expect(
-      page.getByRole("combobox", { name: "Account" }),
-    ).toContainText(partyName);
+    await expect(page.getByRole("combobox", { name: "Account" })).toContainText(
+      partyName,
+    );
     await expect(page).toHaveURL(/account=[0-9a-f-]+/);
-    await expect(page.getByRole("columnheader", { name: "Debit" })).toBeVisible();
+    await expect(
+      page.getByRole("columnheader", { name: "Debit" }),
+    ).toBeVisible();
     await page.getByRole("switch", { name: "Accounting view" }).click();
     await expect(page).toHaveURL(/view=simple/);
-    await expect(page.getByRole("columnheader", { name: "Amount" })).toBeVisible();
+    await expect(
+      page.getByRole("columnheader", { name: "Amount" }),
+    ).toBeVisible();
     await expect(page.getByRole("table").last()).toContainText("250.00");
     await page.screenshot({
       path: resolve(
@@ -434,9 +444,9 @@ test("reports preserve posted values, exports, prints, and register cap", async 
     await page.goto(`${appBaseUrl()}/vouchers/new?flow=money-in`);
     await page.getByLabel("Who paid you?").click();
     await page.getByRole("option", { name: partyName }).click();
-    await expect(
-      page.getByText("Loading this party's open bills…"),
-    ).toBeHidden({ timeout: 15_000 });
+    await expect(page.getByText("Loading this party's open bills…")).toBeHidden(
+      { timeout: 15_000 },
+    );
     const billRow = page.getByRole("row").filter({ hasText: invoiceNumber });
     await page.getByLabel("Amount").fill("50");
     await billRow.getByRole("textbox").fill("50");
@@ -449,10 +459,7 @@ test("reports preserve posted values, exports, prints, and register cap", async 
     const receiptRow = page.getByRole("row").filter({ hasText: partyName });
     await expect(receiptRow).toContainText("50.00");
     await page.screenshot({
-      path: resolve(
-        ensurePhaseThreeSevenEvidenceDirectory(),
-        "cash-bank.png",
-      ),
+      path: resolve(ensurePhaseThreeSevenEvidenceDirectory(), "cash-bank.png"),
       fullPage: true,
     });
     await page.evaluate(() => {
@@ -504,12 +511,8 @@ test("reports preserve posted values, exports, prints, and register cap", async 
       `${appBaseUrl()}/reports/day-book?period=custom&from=2026-04-01&to=2027-03-31`,
     );
     const dayBookTotal = page.getByRole("row").last();
-    await expect(dayBookTotal.getByRole("cell").nth(5)).toContainText(
-      "300.00",
-    );
-    await expect(dayBookTotal.getByRole("cell").nth(6)).toContainText(
-      "300.00",
-    );
+    await expect(dayBookTotal.getByRole("cell").nth(5)).toContainText("300.00");
+    await expect(dayBookTotal.getByRole("cell").nth(6)).toContainText("300.00");
     await page.evaluate(() => {
       window.print = () => {
         document.documentElement.dataset.qaPrintRequested = "true";
@@ -529,12 +532,8 @@ test("reports preserve posted values, exports, prints, and register cap", async 
         level: 1,
       }),
     ).toBeVisible();
-    await expect(dayBookTotal.getByRole("cell").nth(5)).toContainText(
-      "300.00",
-    );
-    await expect(dayBookTotal.getByRole("cell").nth(6)).toContainText(
-      "300.00",
-    );
+    await expect(dayBookTotal.getByRole("cell").nth(5)).toContainText("300.00");
+    await expect(dayBookTotal.getByRole("cell").nth(6)).toContainText("300.00");
     await page.screenshot({
       path: resolve(
         ensurePhaseThreeSevenEvidenceDirectory(),
@@ -714,10 +713,7 @@ test("reports preserve posted values, exports, prints, and register cap", async 
     expect(payablesCsv).toContain("You owe suppliers");
     expect(payablesCsv).toContain("Total,80.00,");
     await page.screenshot({
-      path: resolve(
-        ensurePhaseThreeSevenEvidenceDirectory(),
-        "payables.png",
-      ),
+      path: resolve(ensurePhaseThreeSevenEvidenceDirectory(), "payables.png"),
       fullPage: true,
     });
 

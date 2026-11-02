@@ -15,10 +15,7 @@ function getRateLimitIdentity(req: Request): string {
   const secret = process.env.BETTER_AUTH_SECRET;
   if (!secret) throw new Error("BETTER_AUTH_SECRET is required.");
 
-  const forwardedIp = req.headers
-    .get("x-forwarded-for")
-    ?.split(",")[0]
-    ?.trim();
+  const forwardedIp = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
   const clientIp = forwardedIp && isIP(forwardedIp) ? forwardedIp : "unknown";
   return createHmac("sha256", secret).update(clientIp).digest("hex");
 }
@@ -42,9 +39,7 @@ export async function POST(req: Request) {
   try {
     sql = createSql();
     const identityHash = getRateLimitIdentity(req);
-    const rows = await sql<
-      { allowed: boolean; retry_after_seconds: number }[]
-    >`
+    const rows = await sql<{ allowed: boolean; retry_after_seconds: number }[]>`
       SELECT * FROM consume_pair_claim_rate_limit(${identityHash})
     `;
     rateLimit = rows[0];

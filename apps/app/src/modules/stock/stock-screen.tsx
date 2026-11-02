@@ -98,10 +98,19 @@ export function StockScreen({
         </span>
         {canWrite && (
           <div className="ms-auto flex items-center gap-2">
-            <Button disabled={stockItems.length === 0} size="sm" variant="outline" onClick={() => setCountOpen(true)}>
+            <Button
+              disabled={stockItems.length === 0}
+              size="sm"
+              variant="outline"
+              onClick={() => setCountOpen(true)}
+            >
               Count stock
             </Button>
-            <Button disabled={stockItems.length === 0} size="sm" onClick={() => setTransferOpen(true)}>
+            <Button
+              disabled={stockItems.length === 0}
+              size="sm"
+              onClick={() => setTransferOpen(true)}
+            >
               Transfer
             </Button>
           </div>
@@ -120,13 +129,20 @@ export function StockScreen({
         }`}
       >
         {view.reconcile.isBalanced ? (
-          <CheckCircle2Icon aria-hidden="true" className="size-5 text-success" />
+          <CheckCircle2Icon
+            aria-hidden="true"
+            className="size-5 text-success"
+          />
         ) : (
-          <AlertTriangleIcon aria-hidden="true" className="size-5 text-warning-foreground" />
+          <AlertTriangleIcon
+            aria-hidden="true"
+            className="size-5 text-warning-foreground"
+          />
         )}
         <div className="flex flex-col gap-1">
           <span className="text-sm font-medium">
-            Stock value and your books {view.reconcile.isBalanced ? "match" : "do not match"}
+            Stock value and your books{" "}
+            {view.reconcile.isBalanced ? "match" : "do not match"}
           </span>
           <span className="text-xs text-muted-foreground">
             Stock worth <Money value={totalValue.toFixed(2)} tabular /> across{" "}
@@ -147,7 +163,10 @@ export function StockScreen({
           <div className="flex flex-wrap gap-2">
             {view.lowStock.map((row) => (
               <Badge key={row.stockItemId} variant="warning">
-                <Link className="hover:underline" href={`/items/${row.stockItemId}`}>
+                <Link
+                  className="hover:underline"
+                  href={`/items/${row.stockItemId}`}
+                >
                   {row.stockItemName}
                 </Link>
               </Badge>
@@ -168,9 +187,14 @@ export function StockScreen({
         </TableHeader>
         <TableBody>
           {view.levels.map((level) => (
-            <TableRow key={`${level.stockItemId}:${level.godownId ?? "primary"}`}>
+            <TableRow
+              key={`${level.stockItemId}:${level.godownId ?? "primary"}`}
+            >
               <TableCell>
-                <Link className="hover:underline" href={`/items/${level.stockItemId}`}>
+                <Link
+                  className="hover:underline"
+                  href={`/items/${level.stockItemId}`}
+                >
                   {level.stockItemName}
                 </Link>
               </TableCell>
@@ -208,7 +232,10 @@ export function StockScreen({
 
       {canWrite && (
         <div className="flex items-center gap-2">
-          <Label className="text-xs text-muted-foreground" htmlFor="negative-stock">
+          <Label
+            className="text-xs text-muted-foreground"
+            htmlFor="negative-stock"
+          >
             Negative stock
           </Label>
           <Select
@@ -290,7 +317,8 @@ function MovementDialog({
   const [quantity, setQuantity] = useState("");
   const [date, setDate] = useState("");
 
-  const ready = Boolean(itemId) && /^\d+(\.\d+)?$/.test(quantity) && Boolean(date);
+  const ready =
+    Boolean(itemId) && /^\d+(\.\d+)?$/.test(quantity) && Boolean(date);
 
   function submit() {
     if (!ready) {
@@ -337,7 +365,10 @@ function MovementDialog({
               Item
             </Label>
             <Select
-              items={items.map((item) => ({ value: item.id, label: item.name }))}
+              items={items.map((item) => ({
+                value: item.id,
+                label: item.name,
+              }))}
               value={itemId}
               onValueChange={(value) => setItemId(value ?? "")}
             >
@@ -443,7 +474,11 @@ function MovementDialog({
           </div>
         </div>
         <DialogFooter>
-          <Button size="sm" variant="outline" onClick={() => onOpenChange(false)}>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+          >
             Cancel
           </Button>
           <Button disabled={isPending} size="sm" onClick={submit}>

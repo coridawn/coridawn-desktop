@@ -15,10 +15,7 @@ export type AiConfig = {
 };
 
 export type HostedCallReservation =
-  | "allowed"
-  | "disabled"
-  | "consent_required"
-  | "cap_exceeded";
+  "allowed" | "disabled" | "consent_required" | "cap_exceeded";
 
 type Row = {
   hosted_enabled: boolean;
@@ -74,8 +71,12 @@ export interface AiConfigStore {
 export function createAiConfigStore(): AiConfigStore {
   return {
     async get(scope) {
-      const rows = await withTenantTx(client, scope.companyId, scope.userId, (tx) =>
-        tx.execute<Row>(sql`
+      const rows = await withTenantTx(
+        client,
+        scope.companyId,
+        scope.userId,
+        (tx) =>
+          tx.execute<Row>(sql`
           SELECT hosted_enabled, hosted_daily_cap, hosted_daily_count,
                  hosted_daily_date::text, local_model,
                  consent_at::text, consent_by

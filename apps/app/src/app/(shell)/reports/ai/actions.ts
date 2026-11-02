@@ -11,18 +11,23 @@ import {
 import { writeGate } from "@/lib/tenant-gate";
 
 export type ReportActionOutcome =
-  | { ok: true; id: string; token?: string }
-  | { ok: false; error: string };
+  { ok: true; id: string; token?: string } | { ok: false; error: string };
 
 const store = createAiReportStore();
-const templates = Object.keys(REPORT_TEMPLATES) as Exclude<ReportTemplate, "custom">[];
+const templates = Object.keys(REPORT_TEMPLATES) as Exclude<
+  ReportTemplate,
+  "custom"
+>[];
 
 function isIsoDate(value: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(value);
 }
 
 /** A question becomes insight blocks only if the rules map it to real tools. */
-function blocksFromQuestion(question: string, today: string): ReportBlockInput[] | null {
+function blocksFromQuestion(
+  question: string,
+  today: string,
+): ReportBlockInput[] | null {
   const match = matchQuestion(question, { today });
   const plans: ToolPlan[] = (match?.plans ?? []).filter(
     (plan) => plan.tool !== "draft_entry" && plan.tool !== "portfolio_summary",
@@ -67,11 +72,14 @@ export async function createAiReportAction(input: {
     if (!built) {
       return {
         ok: false,
-        error: "I can only answer from your books. Try asking about sales, who owes you, or stock.",
+        error:
+          "I can only answer from your books. Try asking about sales, who owes you, or stock.",
       };
     }
     blocks = built;
-  } else if (templates.includes(input.template as Exclude<ReportTemplate, "custom">)) {
+  } else if (
+    templates.includes(input.template as Exclude<ReportTemplate, "custom">)
+  ) {
     template = input.template as Exclude<ReportTemplate, "custom">;
   } else {
     return { ok: false, error: "Choose a template for the report." };
@@ -90,12 +98,17 @@ export async function createAiReportAction(input: {
   } catch (error) {
     return {
       ok: false,
-      error: error instanceof Error ? error.message : "The report could not be created.",
+      error:
+        error instanceof Error
+          ? error.message
+          : "The report could not be created.",
     };
   }
 }
 
-export async function refreshAiReportAction(reportId: string): Promise<ReportActionOutcome> {
+export async function refreshAiReportAction(
+  reportId: string,
+): Promise<ReportActionOutcome> {
   const gate = await writeGate();
   if (!gate.ok) return { ok: false, error: gate.error };
   try {
@@ -106,12 +119,17 @@ export async function refreshAiReportAction(reportId: string): Promise<ReportAct
   } catch (error) {
     return {
       ok: false,
-      error: error instanceof Error ? error.message : "The report could not be refreshed.",
+      error:
+        error instanceof Error
+          ? error.message
+          : "The report could not be refreshed.",
     };
   }
 }
 
-export async function shareAiReportAction(reportId: string): Promise<ReportActionOutcome> {
+export async function shareAiReportAction(
+  reportId: string,
+): Promise<ReportActionOutcome> {
   const gate = await writeGate();
   if (!gate.ok) return { ok: false, error: gate.error };
   try {
@@ -122,12 +140,17 @@ export async function shareAiReportAction(reportId: string): Promise<ReportActio
   } catch (error) {
     return {
       ok: false,
-      error: error instanceof Error ? error.message : "The link could not be created.",
+      error:
+        error instanceof Error
+          ? error.message
+          : "The link could not be created.",
     };
   }
 }
 
-export async function deleteAiReportAction(reportId: string): Promise<ReportActionOutcome> {
+export async function deleteAiReportAction(
+  reportId: string,
+): Promise<ReportActionOutcome> {
   const gate = await writeGate();
   if (!gate.ok) return { ok: false, error: gate.error };
   try {
@@ -137,7 +160,10 @@ export async function deleteAiReportAction(reportId: string): Promise<ReportActi
   } catch (error) {
     return {
       ok: false,
-      error: error instanceof Error ? error.message : "The report could not be deleted.",
+      error:
+        error instanceof Error
+          ? error.message
+          : "The report could not be deleted.",
     };
   }
 }

@@ -363,7 +363,9 @@ describe("reports tie out to the kernel balances", () => {
     });
 
     const receivables = await reports.getReceivables(scope, period.to);
-    const debtorRow = receivables.rows.find((row) => row.accountId === debtor.id);
+    const debtorRow = receivables.rows.find(
+      (row) => row.accountId === debtor.id,
+    );
     expect(debtorRow).toMatchObject({
       totalDue: "1200.00",
       overdue: "1200.00",
@@ -382,17 +384,18 @@ describe("reports tie out to the kernel balances", () => {
       "debtor",
       period.to,
     );
-    expect(debtorBills.rows.find((row) => row.billName === "OB-CUSTOMER-1"))
-      .toMatchObject({
-        accountId: debtor.id,
-        voucherId: null,
-        voucherNumber: null,
-        billed: "1200.00",
-        settled: "0.00",
-        outstanding: "1200.00",
-        bucket: "days_31_60",
-        daysLate: 60,
-      });
+    expect(
+      debtorBills.rows.find((row) => row.billName === "OB-CUSTOMER-1"),
+    ).toMatchObject({
+      accountId: debtor.id,
+      voucherId: null,
+      voucherNumber: null,
+      billed: "1200.00",
+      settled: "0.00",
+      outstanding: "1200.00",
+      bucket: "days_31_60",
+      daysLate: 60,
+    });
 
     const payables = await reports.getPayables(scope, period.to);
     const creditorRow = payables.rows.find(
@@ -416,16 +419,17 @@ describe("reports tie out to the kernel balances", () => {
       "creditor",
       period.to,
     );
-    expect(creditorBills.rows.find((row) => row.billName === "OB-SUPPLIER-1"))
-      .toMatchObject({
-        accountId: creditor.id,
-        voucherId: null,
-        voucherNumber: null,
-        billed: "900.00",
-        settled: "0.00",
-        outstanding: "900.00",
-        bucket: "over_90",
-      });
+    expect(
+      creditorBills.rows.find((row) => row.billName === "OB-SUPPLIER-1"),
+    ).toMatchObject({
+      accountId: creditor.id,
+      voucherId: null,
+      voucherNumber: null,
+      billed: "900.00",
+      settled: "0.00",
+      outstanding: "900.00",
+      bucket: "over_90",
+    });
     expect(dec(debtorBills.total).toFixed(2)).toBe("6200.00");
     expect(dec(creditorBills.total).toFixed(2)).toBe("3900.00");
   });

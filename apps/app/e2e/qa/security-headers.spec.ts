@@ -32,9 +32,7 @@ test("app and accounts responses set baseline security headers", async ({
   request,
 }) => {
   assertQaDatabase();
-  const appResponse = await request.get(
-    `${appBaseUrl()}/api/auth/get-session`,
-  );
+  const appResponse = await request.get(`${appBaseUrl()}/api/auth/get-session`);
   const accountsResponse = await request.get(
     `${accountsBaseUrl()}/api/auth/get-session`,
   );

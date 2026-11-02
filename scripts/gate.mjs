@@ -244,6 +244,28 @@ async function buildFormatStage() {
     return { skipped: "no changed files to format" };
   }
 
+  if (changed.length > 30) {
+    return {
+      title: `prettier --check (${changed.length} changed file${changed.length === 1 ? "" : "s"})`,
+      run: async () => {
+        const batchSize = 30;
+        let combinedOutput = "";
+        for (let i = 0; i < changed.length; i += batchSize) {
+          const slice = changed.slice(i, i + batchSize);
+          const result = await run({
+            cmd: "pnpm",
+            args: ["exec", "prettier", "--check", "--ignore-unknown", ...slice],
+          });
+          combinedOutput += result.output + "\n";
+          if (result.code !== 0) {
+            return { code: result.code, output: combinedOutput };
+          }
+        }
+        return { code: 0, output: combinedOutput };
+      },
+    };
+  }
+
   return {
     cmd: "pnpm",
     args: ["exec", "prettier", "--check", "--ignore-unknown", ...changed],
@@ -273,6 +295,9 @@ function tail(text, lines = TAIL_LINES) {
 }
 
 function run(stage) {
+  if (typeof stage.run === "function") {
+    return stage.run();
+  }
   return new Promise((resolveRun) => {
     const child = spawn(stage.cmd, stage.args, {
       cwd: ROOT,

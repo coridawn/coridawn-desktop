@@ -31,6 +31,13 @@ async function chooseLogo(
   await fileChooser.setFiles(file);
 }
 
+function isMultipartUpload(response: {
+  request: () => { headers: () => Record<string, string> };
+}): boolean {
+  const headers = response.request().headers();
+  return headers["content-type"]?.startsWith("multipart/form-data") === true;
+}
+
 test.describe("R3 Onboarding logo upload E2E", () => {
   test("accepts a 1x1 PNG and rejects unsafe, invalid, and oversized uploads", async ({
     page,
@@ -47,13 +54,12 @@ test.describe("R3 Onboarding logo upload E2E", () => {
     page.on("request", recordUploadRequest);
     await openLogoStep(page);
 
-    const foreignOriginResponse = await page.context().request.post(
-      `${accounts}/api/onboarding/logo`,
-      {
+    const foreignOriginResponse = await page
+      .context()
+      .request.post(`${accounts}/api/onboarding/logo`, {
         headers: { origin: "https://evil.example" },
         data: { seed: "qa-foreign-origin-logo" },
-      },
-    );
+      });
     expect(foreignOriginResponse.status()).toBe(403);
     await expect(foreignOriginResponse.json()).resolves.toMatchObject({
       code: "INVALID_ORIGIN",
@@ -74,9 +80,7 @@ test.describe("R3 Onboarding logo upload E2E", () => {
       (response) =>
         response.url() === `${accounts}/api/onboarding/logo` &&
         response.request().method() === "POST" &&
-        response.request().headers()["content-type"]?.startsWith(
-          "multipart/form-data",
-        ) === true,
+        isMultipartUpload(response),
     );
     await chooseLogo(page, {
       name: "one-pixel.png",
@@ -102,9 +106,7 @@ test.describe("R3 Onboarding logo upload E2E", () => {
       (response) =>
         response.url() === `${accounts}/api/onboarding/logo` &&
         response.request().method() === "POST" &&
-        response.request().headers()["content-type"]?.startsWith(
-          "multipart/form-data",
-        ) === true,
+        isMultipartUpload(response),
     );
     await chooseLogo(page, {
       name: "malicious.svg",
@@ -121,9 +123,7 @@ test.describe("R3 Onboarding logo upload E2E", () => {
       (response) =>
         response.url() === `${accounts}/api/onboarding/logo` &&
         response.request().method() === "POST" &&
-        response.request().headers()["content-type"]?.startsWith(
-          "multipart/form-data",
-        ) === true,
+        isMultipartUpload(response),
     );
     await chooseLogo(page, {
       name: "fake.png",
@@ -132,9 +132,7 @@ test.describe("R3 Onboarding logo upload E2E", () => {
     });
     const wrongMagicResponse = await wrongMagicResponsePromise;
     expect(wrongMagicResponse.status()).toBe(400);
-    await expect(
-      page.getByText(/Unsupported image format/i),
-    ).toBeVisible();
+    await expect(page.getByText(/Unsupported image format/i)).toBeVisible();
 
     const largePng = await sharp(randomBytes(1024 * 512 * 4), {
       raw: { width: 1024, height: 512, channels: 4 },
@@ -148,7 +146,9 @@ test.describe("R3 Onboarding logo upload E2E", () => {
       buffer: largePng,
     });
     await expect(
-      page.getByText("Image file exceeds 1 MB limit. Please select a smaller image."),
+      page.getByText(
+        "Image file exceeds 1 MB limit. Please select a smaller image.",
+      ),
     ).toBeVisible();
     expect(uploadRequests).toHaveLength(3);
     page.off("request", recordUploadRequest);

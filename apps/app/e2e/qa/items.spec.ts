@@ -36,10 +36,14 @@ test("item master screen creates units, godowns, and groups", async ({
     const groupName = `QA group ${randomUUID()}`;
 
     await page.goto(`${appBaseUrl()}/items`);
-    await page.getByRole("button", { name: "Units, godowns and groups" }).click();
+    await page
+      .getByRole("button", { name: "Units, godowns and groups" })
+      .click();
     const masters = page.getByRole("dialog", { name: "Item masters" });
 
-    const unitInput = masters.getByRole("textbox", { name: "New unit, e.g. Kg" });
+    const unitInput = masters.getByRole("textbox", {
+      name: "New unit, e.g. Kg",
+    });
     await unitInput.fill(unitName);
     await masters.getByRole("button", { name: "Add" }).nth(0).click();
     await expect(unitInput).toHaveValue("");
@@ -58,7 +62,9 @@ test("item master screen creates units, godowns, and groups", async ({
     await godownInput.fill(secondGodown);
     await masters.getByRole("button", { name: "Add" }).nth(1).click();
     await expect(godownInput).toHaveValue("");
-    await expect(masters.getByText(secondGodown, { exact: true })).toBeVisible();
+    await expect(
+      masters.getByText(secondGodown, { exact: true }),
+    ).toBeVisible();
 
     const groupInput = masters.getByRole("textbox", {
       name: "New group, e.g. Fast-moving",
@@ -377,7 +383,9 @@ test("item opening stock, count, transfer, and godown valuation", async ({
     await page.getByRole("option", { name: firstGodown }).click();
     await itemDialog.getByRole("button", { name: "Add item" }).click();
 
-    await expect(page.getByRole("link", { name: itemName, exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: itemName, exact: true }),
+    ).toBeVisible();
     const itemRows = await withTenantTx(
       createSql(),
       company.companyId,
@@ -578,7 +586,9 @@ test("item opening stock, count, transfer, and godown valuation", async ({
     const deleteDialog = page.getByRole("dialog", {
       name: `Delete ${itemName}`,
     });
-    await deleteDialog.getByRole("button", { name: "Delete", exact: true }).click();
+    await deleteDialog
+      .getByRole("button", { name: "Delete", exact: true })
+      .click();
     await expect(
       page.getByText(
         "This item is on entries already. Make it inactive instead.",

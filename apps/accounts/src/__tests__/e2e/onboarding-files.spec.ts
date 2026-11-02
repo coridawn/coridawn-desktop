@@ -57,9 +57,9 @@ test.describe("R3 Onboarding file import E2E", () => {
       .from(schema.importJob)
       .where(eq(schema.importJob.userId, owner.userId));
 
-    const response = await page.context().request.post(
-      `${accounts}/api/onboarding/import/file`,
-      {
+    const response = await page
+      .context()
+      .request.post(`${accounts}/api/onboarding/import/file`, {
         headers: { origin: "https://evil.example" },
         multipart: {
           file: {
@@ -68,8 +68,7 @@ test.describe("R3 Onboarding file import E2E", () => {
             buffer: Buffer.from(tallyXml),
           },
         },
-      },
-    );
+      });
 
     expect(response.status()).toBe(403);
     await expect(response.json()).resolves.toMatchObject({
@@ -228,7 +227,9 @@ test.describe("R3 Onboarding file import E2E", () => {
     });
     const zipResponse = await zipResponsePromise;
     expect(zipResponse.status()).toBe(422);
-    await expect(page.getByText(/ZIP archives are not supported/i)).toBeVisible();
+    await expect(
+      page.getByText(/ZIP archives are not supported/i),
+    ).toBeVisible();
 
     const unsupportedResponsePromise = page.waitForResponse(
       (response) =>
@@ -246,10 +247,7 @@ test.describe("R3 Onboarding file import E2E", () => {
     expect(uploadRequests).toHaveLength(2);
 
     const oversizedFilePath = testInfo.outputPath("oversized-import.xml");
-    await writeFile(
-      oversizedFilePath,
-      Buffer.alloc(50 * 1024 * 1024 + 1),
-    );
+    await writeFile(oversizedFilePath, Buffer.alloc(50 * 1024 * 1024 + 1));
     try {
       await chooseFile(page, oversizedFilePath);
       await expect(

@@ -1,0 +1,59 @@
+$env:TALLY_DUMP_DIR='D:\tally-dump\v3'; pnpm --filter @indisoftpro/kernel test:tally-dump
+
+ RUN  v5.0.5 D:/indisoftpro/packages/kernel
+
+000-account_group.xml	account_group	received 94	staged 94	skipped 0
+001-unit.xml	unit	received 17	staged 17	skipped 0
+002-currency.xml	currency	received 1	staged 1	skipped 0
+003-stock_group.xml	stock_group	received 40	staged 40	skipped 0
+004-stock_category.xml	stock_category	received 26	staged 26	skipped 0
+005-godown.xml	godown	received 2	staged 2	skipped 0
+006-cost_centre.xml	cost_centre	received 0	staged 0	skipped 0
+007-voucher_type.xml	voucher_type	received 24	staged 24	skipped 0
+008-account.xml	account	received 711	staged 711	skipped 0
+009-stock_item.xml	stock_item	received 517	staged 517	skipped 0
+100-voucher-20260401.xml	voucher	received 1	staged 1	skipped 0
+101-voucher-20260501.xml	voucher	received 0	staged 0	skipped 0
+102-voucher-20260601.xml	voucher	received 0	staged 0	skipped 0
+103-voucher-20260701.xml	voucher	received 0	staged 0	skipped 0
+104-voucher-20260801.xml	voucher	received 0	staged 0	skipped 0
+105-voucher-20260901.xml	voucher	received 0	staged 0	skipped 0
+106-voucher-20261001.xml	voucher	received 0	staged 0	skipped 0
+
+entity account_group: source 94 committed 94 quarantined 0
+entity unit: source 17 committed 17 quarantined 0
+entity currency: source 1 committed 1 quarantined 0
+entity stock_group: source 40 committed 40 quarantined 0
+entity stock_category: source 26 committed 26 quarantined 0
+entity godown: source 2 committed 2 quarantined 0
+entity cost_centre: source 0 committed 0 quarantined 0
+entity voucher_type: source 24 committed 24 quarantined 0
+entity account: source 711 committed 710 quarantined 1
+entity price_list: source 0 committed 0 quarantined 0
+entity stock_item: source 517 committed 517 quarantined 0
+vouchers: committed 1 quarantined 0
+control:vouchers: matched
+control:debit: matched
+control:credit: matched
+control:stock_lines: matched
+
+staging account committed: 710
+staging account quarantined: 1
+staging account_group committed: 94
+staging currency committed: 1
+staging godown committed: 2
+staging stock_category committed: 26
+staging stock_group committed: 40
+staging stock_item committed: 517
+staging unit committed: 17
+staging voucher committed: 1
+staging voucher_type committed: 24
+
+ledger tie-out: [{"status":"matched","n":2}]
+
+ ✓ src/__tests__/migration-dump-replay.test.ts (1 test) 32592ms
+   ✓ live Tally dump replay (1)
+     ✓ stages and commits every record the dump contains, or quarantines it with a reason 31698ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)

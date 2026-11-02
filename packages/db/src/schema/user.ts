@@ -1,4 +1,10 @@
-import { pgTable, text, customType } from "drizzle-orm/pg-core";
+import {
+  bigint,
+  customType,
+  integer,
+  pgTable,
+  text,
+} from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
 const safeTimestamp = customType<{
@@ -109,4 +115,11 @@ export const verification = pgTable("verification", {
   updatedAt: safeTimestamp("updated_at")
     .notNull()
     .default(sql`CURRENT_TIMESTAMP`),
+});
+
+export const rateLimit = pgTable("auth_rate_limit", {
+  id: text("id").primaryKey(),
+  key: text("key").notNull().unique(),
+  count: integer("count").notNull(),
+  lastRequest: bigint("last_request", { mode: "number" }).notNull(),
 });

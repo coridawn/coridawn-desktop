@@ -1,9 +1,5 @@
 import type { Period, ReportScope } from "@indisoftpro/contracts";
-import {
-  hostedProvider,
-  ruleProvider,
-  type AiProvider,
-} from "@indisoftpro/ai";
+import { hostedProvider, ruleProvider, type AiProvider } from "@indisoftpro/ai";
 import {
   ask,
   createAiConfigStore,
@@ -14,7 +10,8 @@ import type { Tenant } from "./tenant-context";
 
 /** Indian financial year: 1 April to 31 March. */
 export function currentFy(today = new Date()): Period {
-  const year = today.getMonth() >= 3 ? today.getFullYear() : today.getFullYear() - 1;
+  const year =
+    today.getMonth() >= 3 ? today.getFullYear() : today.getFullYear() - 1;
   const iso = (value: Date) => value.toISOString().slice(0, 10);
   return {
     key: "this_fy",
@@ -23,7 +20,10 @@ export function currentFy(today = new Date()): Period {
   };
 }
 
-export function scopeFor(tenant: Tenant, period: Period = currentFy()): ReportScope {
+export function scopeFor(
+  tenant: Tenant,
+  period: Period = currentFy(),
+): ReportScope {
   return {
     companyId: tenant.companyId,
     userId: tenant.userId,
