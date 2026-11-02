@@ -10,6 +10,15 @@ Authority for what exists: `docs/REALITY.md`. Authority for the target UI:
 
 ## Next
 
+**CURRENT CONTINUATION (2026-11-02).** Recent Phase 4 regressions are committed:
+`499689c` covers stock-item deletion blocked by history and `e1c7d32` covers stored XSS and
+SQL-like search through item names; evidence and gate results are recorded below. Continue Phase
+4 without claiming it complete: authorization inventory, CSRF/rate limits, transport interruption,
+period-lock races, performance, and the remaining accessibility states are open. The backup /
+restore drill remains blocked because it needs a separate scratch database; do not reset or
+interrupt the preserved `hisab_qa` database. Phase 5 and unresolved statutory inputs also remain
+open.
+
 **PHASE 0 COMPLETE.** The current checkout-owned `hisab_qa` database remains on port 54340 and
 may be reset only with the recorded authorization; no other destructive operations are
 authorized. Newly provisioned worktrees use a free checkout-specific QA port persisted in
