@@ -298,9 +298,10 @@ drill unverified. See [`ops-health-test.txt`](./evidence/phase-4-1/ops-health-te
   pending.
 - BUG-005 S1 — cap unit test and consent browser tests pass; T2 pre-fix failure evidence remains
   pending.
-- BUG-007 S1 — `tenancy.test.ts` previously returned 0 rows once; latest 5/5 rerun passed, but
-  the intermittent result remains unexplained. See
-  [`tenancy-test-rerun.txt`](./evidence/phase-4-1/tenancy-test-rerun.txt).
+- BUG-007 — closed after tracing the intermittent zero-row result to the former RLS meta-test's
+  broad `Test%` cleanup, which matched the tenancy fixtures. That cleanup was replaced with
+  unique-ID cleanup in `0f7794c`; the full DB suite (18/18) and three repeated 50-way stress runs
+  now pass. See [`tenancy-test-rerun.txt`](./evidence/phase-4-1/tenancy-test-rerun.txt).
 - BUG-020 S1 — accessible names and form/button labels missing or mismatched.
 - S0 count: 0.
 

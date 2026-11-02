@@ -10,8 +10,8 @@ companies, alongside transaction-local setting and cross-tenant read-isolation c
 fixtures are scoped to company IDs created by this test and removed during teardown. The database
 was not reset.
 
-BUG-007 remains open: this rerun passed, but the prior intermittent zero-row result has not been
-reproduced or explained.
+At the time of this rerun, BUG-007 remained open because the prior intermittent zero-row result had
+not yet been explained.
 
 Additional rerun on 2026-11-02:
 `cd packages/db; node node_modules/vitest/vitest.mjs run src/__tests__/tenancy.test.ts`
@@ -20,4 +20,18 @@ Result: 1 test file passed; 5 tests passed (8.06s). The database was not reset.
 
 Three consecutive stress reruns on 2026-11-02 also passed (5 tests each; 6.93s, 7.61s, and
 7.15s). Each run repeated the 50-transaction, three-company isolation case 20 times. No zero-row
-result was observed; BUG-007 stays open because the earlier failure remains unexplained.
+result was observed.
+
+Root-cause confirmation:
+Before `0f7794c`, `rls-meta.test.ts` deleted all companies where `legal_name LIKE 'Test%'` in
+`beforeAll`; `tenancy.test.ts` creates `Test Co Alpha`, `Test Co Beta`, and `Test Co Gamma`.
+Vitest's DB config does not disable file parallelism, so the cleanup could remove the rows while
+the tenancy stress test was querying them. Commit `0f7794c` replaced that broad cleanup with a
+randomly named fixture and exact-company-ID cleanup.
+
+Full concurrent package run on 2026-11-02:
+`cd packages/db; node node_modules/vitest/vitest.mjs run`
+
+Result: 4 test files passed; 18 tests passed (10.87s). The database was not reset. The original
+failure's raw runner output was not retained; the earlier zero-row observation is recorded in
+BUG-007 above.
