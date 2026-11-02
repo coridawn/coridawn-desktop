@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { spawn, type ChildProcess } from "node:child_process";
 import { resolve } from "node:path";
 import { and, count, eq } from "drizzle-orm";
@@ -547,6 +548,39 @@ test.describe("R3 Onboarding Tally bridge E2E", () => {
           .delete(schema.bridgePairCode)
           .where(eq(schema.bridgePairCode.code, pairCode));
       }
+    }
+  });
+
+  test("rate limits concurrent invalid pairing-code claims by client IP", async ({
+    request,
+  }) => {
+    const clientIp = Array.from({ length: 8 }, () =>
+      randomBytes(2).toString("hex"),
+    ).join(":");
+    const responses = await Promise.all(
+      Array.from({ length: 12 }, () =>
+        request.post(`${accounts}/api/onboarding/pair/claim`, {
+          headers: { "x-forwarded-for": clientIp },
+          data: {
+            code: "000000",
+            agentId: "qa-rate-limit",
+            agentOs: "windows",
+            tallyPort: 9000,
+          },
+        }),
+      ),
+    );
+    const statuses = responses.map((response) => response.status());
+
+    expect(statuses.filter((status) => status === 404)).toHaveLength(10);
+    expect(statuses.filter((status) => status === 429)).toHaveLength(2);
+    for (const response of responses.filter(
+      (candidate) => candidate.status() === 429,
+    )) {
+      expect(Number(response.headers()["retry-after"])).toBeGreaterThan(0);
+      await expect(response.json()).resolves.toMatchObject({
+        code: "RATE_LIMITED",
+      });
     }
   });
 });

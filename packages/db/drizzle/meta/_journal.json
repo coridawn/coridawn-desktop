@@ -111,6 +111,20 @@
       "when": 1793516473494,
       "tag": "0015_numbering_sequence_fiscal_year",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1793600000000,
+      "tag": "0016_pair_claim_rate_limit",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1793600000001,
+      "tag": "0017_pair_claim_rate_limit_gc",
+      "breakpoints": true
     }
   ],
   "version": "7"

@@ -1,0 +1,27 @@
+Phase 4.4 unauthenticated bridge pair-claim rate limit
+
+Policy:
+  10 claims per client IP per 15-minute window
+  600 claims globally per minute
+  Rejected requests return HTTP 429 with Retry-After
+
+The client address is taken from x-forwarded-for and HMAC-SHA256 hashed with
+BETTER_AUTH_SECRET before storage. Vercel documents that it overwrites
+x-forwarded-for to prevent IP spoofing:
+https://vercel.com/docs/headers/request-headers#x-forwarded-for
+Rate-limit state is inaccessible to the app database role except through a
+SECURITY DEFINER function. Expired per-IP buckets are removed after 24 hours.
+
+Verification:
+  apps/accounts production build: PASS
+  ESLint for the route and bridge E2E spec: PASS
+  apps/accounts TypeScript check: PASS
+  `onboarding-bridge.spec.ts`: 2/2 PASS
+  app role can execute the limiter; direct reads of limiter state are denied.
+  Concurrent test: 12 requests from one client IP produced 10 invalid-code 404s
+    and 2 rate-limit 429s with Retry-After; a valid pairing and replay still pass.
+  QA doctor: Drizzle migrations 18/18; lane migrations 11/11; 55/55 company
+    tables have ENABLE + FORCE RLS. Doctor's only failure was the unavailable pnpm shim.
+
+Migrations 0016 and 0017 were applied additively to the existing isolated
+hisab_qa database. No reset or data deletion was performed.

@@ -20,8 +20,10 @@ list/selection reads and writes are owner-scoped; the browser selection write is
 Pair codes use Node's cryptographic random generator; rate limiting remains open. Evidence and
 gate results are recorded below.
 Continue Phase 4 without claiming it complete: authorization inventory, CSRF coverage on other
-mutating routes, rate limits, voucher-post transport interruption, concurrent period-lock
-mutation races, performance, and keyboard/state accessibility checks are open. The signed-in
+mutating routes, additional rate-limit coverage, voucher-post transport interruption, concurrent
+period-lock mutation races, performance, and keyboard/state accessibility checks are open. Bridge
+pair claims now have an IP-based 10-attempt/15-minute limit plus a 600-request/minute global cap,
+with concurrent browser verification. See `evidence/phase-4-4/pair-claim-rate-limit.txt`. The signed-in
 route crawl now covers 36 routes at 1440, 768, and 390px (108 checks); it found no page errors
 or horizontal overflow, but axe violations and empty accessible names remain. See
 `evidence/phase-4-3/accessibility-viewport-crawl.txt`. The backup /
