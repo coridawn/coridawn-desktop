@@ -384,6 +384,48 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
   - 5. "Advanced" / "Add more details" routes to full 2-column page? YES
   - 6. Typecheck and static lint pass with 0 errors? YES
 
+---
+
+## Slice S5.2: Full 2-Column Item Page `/items/new` & `/items/[id]` (Twin P1/P2)
+- **Phase**: Phase 5 (Items, Add Sale and the Rest in Shopify Style)
+- **Goal**: Build full dedicated 2-column Item Page `/items/new` and enhance `/items/[id]` matching the September 2026 Shopify Product redesign Twin `P1`/`P2`:
+  1. Header: Breadcrumbs trail ("Items / New product" or "Items / <Item Name>"), back navigation arrow, Status badge pill.
+  2. Left main column (1px bordered white cards with 16px padding on L1):
+     - **Basics**: Title/Name, auto-suggested item code / SKU, description textarea, media placeholder dropzone.
+     - **Pricing**: Selling price, tax-inclusive toggle, purchase price, MRP, wholesale price, and live margin % calculation.
+     - **Tax**: GST rate select (18%, 12%, 5%, 0%, Nil), HSN/SAC search field, cess rate.
+     - **Units & Alternate Units Conversion**: Base unit select, alternate unit select, conversion multiplier (`1 Box = 12 Pieces`) with live calculation sentence e.g. `"At ₹600 per Box, rate per Piece is ₹50.00"`.
+     - **Inventory (Stock items only)**: Track inventory toggle, opening stock quantity, opening cost rate, opening value (Qty × Rate, never negative!), as-at date, godown selector, low-stock reorder alert level.
+  3. Right rail column:
+     - **Status Card**: `PillSelect` (Active / Draft / Archived).
+     - **Product Organization**: Category/Group `PillSelect`, Brand `PillSelect`, Tags `MultiSelect`.
+     - **Publishing Channels**: Online store, POS, B2B wholesale.
+  4. Sticky bottom save bar: Appears when form is dirty with "Discard" and black capsule "Save item" button.
+  5. Detail mode (`/items/[id]`): Displays tabs (Overview, Stock by godown, Movements, Pricing, Activity) with stat strip.
+- **Files Modified/Created**:
+  - `apps/app/src/app/(shell)/items/new/page.tsx`
+  - `apps/app/src/app/(shell)/items/item-form-client.tsx`
+  - `apps/app/src/app/(shell)/items/[itemId]/page.tsx`
+  - `docs/ui/SLICES.md`
+  - `docs/ui/RESUME-UI.md`
+- **Acceptance Criteria**:
+  - Two-column responsive layout (Left cards + Right rail) at 1440px and stacks cleanly at 390px.
+  - Alternate unit conversion table computes live sentence (`1 Box = 12 Pieces`).
+  - Opening stock value equals Qty × Rate and is strictly non-negative.
+  - Right column uses `PillSelect` for Status, Category, Brand and `MultiSelect` for tags.
+  - Sticky bottom save bar with discard and black capsule primary save button.
+  - Typecheck and static UI lint pass with 0 errors.
+- **Anti-Slop Checklist**:
+  - 1. Uses extracted Polaris/Shopify tokens exclusively? YES
+  - 2. No raw button/input HTML elements (uses ui/button, ui/input, ui/select, ui/textarea)? YES
+  - 3. 2-column layout matching Twin P1/P2 with left cards and right metadata rail? YES
+  - 4. Alternate unit conversion table with live calculation sentence? YES
+  - 5. Opening stock value strictly non-negative (Math.abs / Decimal.abs)? YES
+  - 6. Sticky save bar with discard and black capsule primary save button? YES
+  - 7. Typecheck and static lint pass with 0 errors? YES
+
+
+
 
 
 

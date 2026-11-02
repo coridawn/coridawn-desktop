@@ -30,7 +30,7 @@
   - [x] Slice 4.2: Setup Home & Live Briefing (Twin H1/H2: greeting, Sidekick composer with suggestions, setup cards grid, live briefing)
 - [ ] **Phase 5: Items, Add Sale and the Rest in Shopify Style** (Item chooser dialog, full item page P1, Items list, Add Sale two-column, restyle all routes)
   - [x] Slice 5.1: 3-Card Item Chooser Dialog (Stock item, Service, Non-stock item)
-  - [ ] Slice 5.2: Full 2-Column Item Page `/items/new` & `/items/[id]` (Twin P1/P2) with alternate units table
+  - [x] Slice 5.2: Full 2-Column Item Page `/items/new` & `/items/[id]` (Twin P1/P2) with alternate units table
   - [ ] Slice 5.3: Items List with Shopify Products Pattern (Stock qty & selling price columns, filter pills, search)
   - [ ] Slice 5.4: Add Sale 2-Column Page (Twin S1)
   - [ ] Slice 5.5: Restyle Remaining Screens (Vouchers list, Parties, Reports, Banking, Settings)
@@ -42,20 +42,16 @@
 ---
 
 ## Current Next Step
-Execute **Phase 5: Slice 5.2 (Full 2-Column Item Page `/items/new` & `/items/[id]` - Twin P1/P2)**:
-1. Build dedicated 2-column Item Page `/items/new` and `/items/[id]` matching Shopify Product redesign (Twin `P1`/`P2`):
-   - Left column (white cards with 1px border):
-     - Basics card: Title/Name, Item code/SKU auto-suggested, Description, Image drop placeholder
-     - Pricing card: Selling price with "tax inclusive" toggle, Purchase price, MRP, Wholesale price, Margin % calculation
-     - Tax card: GST % select, HSN/SAC search, cess, exempt/nil toggle
-     - Units card: Base unit, Alternate units conversion table (`1 Box = 12 Pieces` with live calculation sentence e.g. `"At ₹600 per Box, rate per Piece is ₹50.00"`)
-     - Inventory card (for goods): Track inventory switch, Opening stock quantity, Opening rate, Opening value (Qty × Rate, never negative!), As-at date, Godown selector, Low-stock level, Reorder quantity
-   - Right rail column (property rows with `PillSelect`):
-     - Status (`Active` / `Draft` / `Archived`)
-     - Product organization: Category / Group, Brand, Tags multi-select
-     - Publishing & Sales channels
-   - Sticky bottom save bar (`Discard`, `Save item`)
-   - Header with breadcrumbs and back navigation arrow
+Execute **Phase 5: Slice 5.3 (Items List with Shopify Products Pattern)**:
+1. Rebuild `/items` list page matching Shopify Products list pattern (Twin `P1`/Products):
+   - Saved view tabs: All items, Low stock, Out of stock, Services, Inactive.
+   - Search with leading icon slot and clear button.
+   - Filter pills (Status, Category, Type).
+   - Columns: Item (Name + Item Code/SKU), Type chip (Goods / Service / Consumable), In stock (Stock quantity + unit + low stock status chip), Selling price, Opening/Stock value (strictly non-negative), GST Rate.
+   - Row click navigates to `/items/[id]`.
+   - Trailing kebab "..." menu on row hover only.
+   - Bulk action bar when rows selected.
+   - Responsive card stack on mobile (390px) with zero horizontal scroll.
 2. Verify with typecheck and static UI lint.
        - Alternate units conversion table (`1 Box = 12 Pieces`, base unit vs purchase/sale unit)
      - Right rail cards:

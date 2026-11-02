@@ -23,7 +23,8 @@ import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { SceneHeader } from "@/components/shell/scene-header";
 import { resolveTenant } from "@/lib/tenant-context";
-import { getItemViewAction } from "../actions";
+import { getItemViewAction, getMastersAction } from "../actions";
+import { ItemFormClient } from "../item-form-client";
 
 export const metadata: Metadata = { title: "Item — Indisoftpro" };
 
@@ -36,10 +37,13 @@ const KIND_LABEL: Record<string, string> = {
 
 export default async function ItemPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ itemId: string }>;
+  searchParams?: Promise<{ edit?: string }>;
 }) {
   const { itemId } = await params;
+  const sParams = searchParams ? await searchParams : {};
   const resolution = await resolveTenant();
   const header = (
     <SceneHeader
@@ -73,6 +77,19 @@ export default async function ItemPage({
   }
   const item = result.data.item;
   if (!item) notFound();
+
+  if (sParams.edit === "true") {
+    const mastersRes = await getMastersAction();
+    if (mastersRes.ok) {
+      return (
+        <ItemFormClient
+          bundle={mastersRes.data}
+          item={item}
+          isNew={false}
+        />
+      );
+    }
+  }
 
   const { levels, movements } = result.data;
   const quantity = levels
@@ -119,9 +136,16 @@ export default async function ItemPage({
         actions={
           <div className="flex items-center gap-2">
             <Button
+              render={<Link href={`/items/${itemId}?edit=true`} />}
+              size="sm"
+              variant="outline"
+            >
+              Edit product
+            </Button>
+            <Button
               render={<Link href="/items" />}
               size="sm"
-              variant="chunky"
+              variant="outline"
             >
               All items
             </Button>
