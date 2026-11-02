@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { randomInt, randomUUID } from "node:crypto";
+import Decimal from "decimal.js";
 import { createSql, withTenantTx } from "@indisoftpro/db";
 import {
   VOUCHER_TYPES,
@@ -566,6 +567,60 @@ describe("Voucher Entry & Kernel Accounting (P6)", () => {
         `PAY-${String(index + 1).padStart(5, "0")}`,
       );
     }
+  });
+
+  it("posts a draft only once when the same post request is retried concurrently", async () => {
+    const amount = "10.00";
+    const [cashBefore] = await sql`
+      SELECT debit_total, credit_total FROM account_balance
+      WHERE company_id = ${testCompanyId} AND account_id = ${cashAccountId}
+    `;
+    const [supplierBefore] = await sql`
+      SELECT debit_total, credit_total FROM account_balance
+      WHERE company_id = ${testCompanyId} AND account_id = ${supplierAccountId}
+    `;
+    const draft = await withTenantTx(sql, testCompanyId, testUserId, (tx) =>
+      createDraftVoucher(tx, {
+        companyId: testCompanyId,
+        userId: testUserId,
+        voucherType: "payment",
+        date: "2026-05-25",
+        narration: `Idempotent payment ${randomUUID()}`,
+        lines: [
+          { accountId: supplierAccountId, debit: amount, credit: "0.00" },
+          { accountId: cashAccountId, debit: "0.00", credit: amount },
+        ],
+      }),
+    );
+    const post = () =>
+      withTenantTx(sql, testCompanyId, testUserId, (tx) =>
+        postVoucher(tx, testCompanyId, testUserId, draft.voucher.id),
+      );
+
+    const [first, retry] = await Promise.all([post(), post()]);
+    const [cashAfter] = await sql`
+      SELECT debit_total, credit_total FROM account_balance
+      WHERE company_id = ${testCompanyId} AND account_id = ${cashAccountId}
+    `;
+    const [supplierAfter] = await sql`
+      SELECT debit_total, credit_total FROM account_balance
+      WHERE company_id = ${testCompanyId} AND account_id = ${supplierAccountId}
+    `;
+
+    expect(first.id).toBe(draft.voucher.id);
+    expect(retry.id).toBe(first.id);
+    expect(retry.status).toBe("posted");
+    expect(retry.voucherNumber).toBe(first.voucherNumber);
+    expect(
+      new Decimal(cashAfter.credit_total)
+        .minus(cashBefore.credit_total)
+        .toFixed(2),
+    ).toBe(amount);
+    expect(
+      new Decimal(supplierAfter.debit_total)
+        .minus(supplierBefore.debit_total)
+        .toFixed(2),
+    ).toBe(amount);
   });
 
   it("enforces period lock on voucher creation and posting", async () => {

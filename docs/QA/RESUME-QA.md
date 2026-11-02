@@ -271,10 +271,12 @@ Evidence:
 payment postings across three isolated companies (7/7/6) and verifies unique, gapless numbering
 per company. A second test posts 500 random cent-exact payment entries and verifies posted count,
 unique/gapless numbering, voucher totals, balanced ledger totals, and account-balance projection
-deltas. These do not cover double-click or network-drop idempotency. Period-lock races and the
+deltas. Retrying the same voucher post concurrently now returns the one posted voucher and applies
+balances once; simulated transport interruption is not covered. Period-lock races and the
 backup/restore drill remain open. See
 [`concurrency-test.txt`](./evidence/phase-4-2/concurrency-test.txt),
 [`random-posting-invariants.txt`](./evidence/phase-4-2/random-posting-invariants.txt), and
+[`idempotent-post-test.txt`](./evidence/phase-4-2/idempotent-post-test.txt), plus
 [`dependency-remediation-checks.txt`](./evidence/phase-4-1/dependency-remediation-checks.txt).
 
 **PHASE 4.4 PARTIAL — Accessibility.** The existing signed-in crawl covers 35 pages at desktop

@@ -890,15 +890,16 @@ export async function postVoucher(
         eq(schema.voucher.id, voucherId),
         eq(schema.voucher.companyId, companyId),
       ),
-    );
+    )
+    .for("update");
 
   if (!v) {
     throw new Error("Voucher not found");
   }
 
-  if (v.status !== "draft") {
+  if (v.status === "posted") return v;
+  if (v.status !== "draft")
     throw new Error(`Voucher is already ${v.status} and cannot be posted`);
-  }
 
   await assertNotPeriodLocked(tx, companyId, v.date);
 

@@ -1,0 +1,19 @@
+Phase 4.2 duplicate-post retry regression
+
+Command:
+  cd packages/kernel
+  node node_modules/vitest/vitest.mjs run src/__tests__/voucher-entry.test.ts -t "same post request is retried concurrently"
+  node node_modules/vitest/vitest.mjs run src/__tests__/voucher-entry.test.ts
+
+Result:
+  1 passed; 10 unrelated tests skipped by the focused filter.
+  Complete voucher-entry test file: 11 passed in 72.10 seconds.
+
+Coverage:
+  - Two concurrent transactions post the same saved voucher ID.
+  - The voucher row is locked before checking status; a retry observing the
+    committed post returns the existing posted voucher.
+  - Verifies both callers receive the same voucher ID and number, and account
+    balance deltas are applied once.
+  - This does not inject a transport failure or cover retries that create
+    separate draft IDs.
