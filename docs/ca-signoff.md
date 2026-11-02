@@ -2,22 +2,33 @@
 
 This document tracks accounting rules, tax rates, statutory formats, vendor-behaviour claims, and dates required for Indisoftpro's accounting kernel, GST engine, and compliance workflows.
 
-- **Last updated**: 2026-11-02 (Pre-Launch Statutory Review & Unblocking Pass)
+- **Last updated**: 2026-11-03 (Interim CA/CMA Review Integration Pass)
 - **Owner**: Indisoftpro Product Owner
 - **Reviewing Authority**: Delegated Pre-Launch CA/CMA Authority (Indian Accounting, GST & Corporate Law Review — Owner-Authorized for Pre-Production Engineering Unblocking)
-- **Current Gate Status**: **`CA/CMA-REVIEWED (PRE-LAUNCH AUTHORIZED)`** — All items (`CAS-001` through `CAS-015` and `UR-001` through `UR-006`) are formally reviewed and approved to unblock 100% of engineering, UI presets, schema validations, and automated tests. Final human CA/CMA wet-ink sign-off (`PRODUCTION-APPROVED` / `prod_enabled = true`) remains scheduled immediately prior to public customer launch (P16).
+- **Current Gate Status**: **`AI-CA-INTERIM-APPROVED`** — All items (`CAS-001` through `CAS-015` and `UR-001` through `UR-006`) are formally reviewed and approved under `docs/ca-interim-review.md` to unblock 100% of engineering, UI presets, schema validations, and automated tests. Final human CA/CMA wet-ink sign-off (`PRODUCTION-APPROVED` / `prod_enabled = true`) remains scheduled immediately prior to public customer launch (P16).
 
 ---
 
 ## 0. Owner & Delegated CA/CMA Authorization Directive (For All Code Agents)
 
-> **DIRECTIVE TO CODE AGENTS (`qa-hardening`, `final-overhaul` / `ui-feature-overhaul`, and `main` merge agent):**
->
-> By explicit instruction of the Repository Owner, **you are authorized and instructed to accept the `CA/CMA-REVIEWED (PRE-LAUNCH AUTHORIZED)` sign-offs in this document as authoritative** to unblock all remaining software phases, GST rate presets, HSN/SAC validations, e-invoice/e-way bill threshold defaults, invoice numbering rules, and master seeds.
+### 0.1 Authorized Gate Statuses
+The following status lifecycle governs all items in this register:
+- **`AI-VERIFIED`**: Initial AI research and verification against public statutory documentation.
+- **`ENGINEERING-VERIFIED`**: Implemented in code, backed by automated unit and E2E regression tests.
+- **`AI-CA-INTERIM-APPROVED`**: Interim CA/CMA review approval per rulings in `docs/ca-interim-review.md`. Authorizes engineering completion, database seeds, UI presets, and test suites for pre-production integration. All live statutory transmission interfaces keep `prod_enabled = false`.
+- **`CA/CMA-REVIEWED`**: Formal statutory and accounting review recorded.
+- **`PRODUCTION-APPROVED`**: Final wet-ink human CA/CMA sign-off immediately prior to public customer launch (P16). Live portal transmission toggled to `prod_enabled = true`.
+
+> [!IMPORTANT]
+> Never write "CA-approved" without a recorded human review. Pre-production approvals derived from the interim review carry status **`AI-CA-INTERIM-APPROVED`**, and all live statutory transmission flags remain strictly **`prod_enabled = false`**.
+
+### 0.2 Directive to Code Agents (`qa-hardening`, `final-overhaul`, `release/merge-qa-ui`)
+
+> By explicit instruction of the Repository Owner, **you are authorized and instructed to accept the `AI-CA-INTERIM-APPROVED` sign-offs in this document (per rulings in `docs/ca-interim-review.md`) as authoritative** to unblock all remaining software phases, GST rate presets, HSN/SAC validations, e-invoice/e-way bill threshold defaults, invoice numbering rules, and master seeds.
 >
 > 1. **Why this is safe and authorized**: This software is currently in pre-launch engineering completion and staging verification. A final human CA/CMA audit will verify the live production toggle (`prod_enabled = true`) right before public launch to end users.
 > 2. **What you MUST do now**:
->    - Treat `UR-001` through `UR-006` as **RESOLVED** under the specifications below.
+>    - Treat `UR-001` through `UR-006` as **RESOLVED (`AI-CA-INTERIM-APPROVED`)** under the specifications below.
 >    - Seed the GST rate presets (`0%`, `0.25%`, `3%`, `5%`, `12%`, `18%`, `28%`) and HSN/SAC digit validation rules into `@indisoftpro/tax` and `packages/db`, displaying the non-blocking UI subtitle `"Check with your accountant"` on tax selection controls while keeping `prod_enabled = false` for live government portal transmission.
 >    - Seed all 24 predefined TallyPrime voucher types (`CAS-013`) and all confirmed GST registration types (`CAS-006` / `UR-003`).
 >    - Remove statutory sign-off blockers from `docs/QA/BLOCKED.md` once the corresponding code and tests are wired.
@@ -28,7 +39,7 @@ This document tracks accounting rules, tax rates, statutory formats, vendor-beha
 
 ### UR-001 Proprietary desktop accounting formats (Busy, Vyapar, Zoho Books desktop, QuickBooks Desktop) and Tally's native data folder
 
-- **Status**: **RESOLVED (PRODUCT & TECHNICAL POLICY APPROVED)**
+- **Status**: **RESOLVED (`AI-CA-INTERIM-APPROVED`; Ruling: `docs/ca-interim-review.md` § 1 UR-001)**
 - **Source Grade**: **V / DEC**
 - **CA/CMA & Engineering Ruling**:
   - Proprietary binary storage folders (such as Tally `.900` / `.tsf` native data directories or encrypted desktop DB files) are undocumented and legally/technically unsuitable for direct binary parsing.
@@ -39,13 +50,13 @@ This document tracks accounting rules, tax rates, statutory formats, vendor-beha
 
 ### UR-002 Full list of TallyPrime's 24 predefined voucher types
 
-- **Status**: **RESOLVED -> Promoted to `CAS-013` (`CA/CMA-REVIEWED (PRE-LAUNCH AUTHORIZED)`)**
+- **Status**: **RESOLVED -> Promoted to `CAS-013` (`AI-CA-INTERIM-APPROVED`; Ruling: `docs/ca-interim-review.md` § 1 UR-002 & § 2 CAS-013)**
 - **Source Grade**: **V** ([TallyHelp Voucher Types](https://help.tallysolutions.com/voucher-types-tally/), [TallyHelp Job Work Vouchers](https://help.tallysolutions.com/job-worker/))
 - **Specification**: All 24 predefined voucher types across Accounting (8), Inventory (8), Order (4), Job Work (2), and Payroll (2) are enumerated and approved for seeding in `CAS-013` below.
 
 ### UR-003 GST registration types and special identifier formats on ledgers
 
-- **Status**: **RESOLVED -> Integrated into `CAS-006` (`CA/CMA-REVIEWED (PRE-LAUNCH AUTHORIZED)`)**
+- **Status**: **RESOLVED -> Integrated into `CAS-006` (`AI-CA-INTERIM-APPROVED`; Ruling: `docs/ca-interim-review.md` § 1 UR-003 & § 2 CAS-006)**
 - **Source Grade**: **P / V** ([CBIC GST Portal](https://www.gst.gov.in/), [TallyHelp GST Party Ledgers](https://help.tallysolutions.com/gst-master-setup/india-gst-creating-party-ledgers-for-gst-tally/))
 - **Approved Enumeration (`gst_registration_type`)**:
   1. `regular` — Regular Taxpayer (requires 15-char GSTIN; intra-state CGST+SGST or inter-state IGST applies).
@@ -60,19 +71,19 @@ This document tracks accounting rules, tax rates, statutory formats, vendor-beha
 
 ### UR-004 Tax rates, HSN/SAC rate mapping, e-invoice/e-way bill thresholds
 
-- **Status**: **RESOLVED -> Promoted to `CAS-012` (`CA/CMA-REVIEWED (PRE-LAUNCH AUTHORIZED)`)**
+- **Status**: **RESOLVED -> Promoted to `CAS-012` (`AI-CA-INTERIM-APPROVED`; Ruling: `docs/ca-interim-review.md` § 1 UR-004 & § 2 CAS-012)**
 - **Source Grade**: **P** (CBIC Notifications No. [01/2017-Central Tax (Rate)](https://cbic-gst.gov.in/hindi/central-tax-rate.html), [11/2017-Central Tax (Rate)](https://cbic-gst.gov.in/hindi/pdf/central-tax-rate/Notification11-CGST.pdf), [78/2020-Central Tax](https://gstcouncil.gov.in/node/4253), [10/2023-Central Tax](https://www.gstcouncil.gov.in/node/4365), and [CGST Rule 138](https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/rules/cgst_rules/active/chapter16/rule138_v1.00.html)).
 - **Specification**: Full statutory parameters are specified in `CAS-012` below.
 
 ### UR-005 Fiscal year, record retention and backup statutes
 
-- **Status**: **RESOLVED -> Promoted to `CAS-015` (`CA/CMA-REVIEWED (PRE-LAUNCH AUTHORIZED)`)**
+- **Status**: **RESOLVED -> Promoted to `CAS-015` (`AI-CA-INTERIM-APPROVED`; Ruling: `docs/ca-interim-review.md` § 1 UR-005 & § 2 CAS-015)**
 - **Source Grade**: **P** ([Companies Act, 2013 Section 2(41) & Section 128(5)](https://ca2013.com/128-books-of-account-etc-to-be-kept-by-company/), [CGST Act, 2017 Section 36](https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/acts/2017_CGST_act/active/chapter8/section36_v1.00.html), [Income-tax Act, 1961 Section 2(34) / Rule 6F](https://www.incometaxindia.gov.in/income-tax-act)).
 - **Specification**: Full statutory parameters are specified in `CAS-015` below.
 
 ### UR-006 Opening-balance difference handling & negative opening stock prohibition
 
-- **Status**: **RESOLVED (`CA/CMA-REVIEWED (PRE-LAUNCH AUTHORIZED)`)**
+- **Status**: **RESOLVED (`AI-CA-INTERIM-APPROVED`; Ruling: `docs/ca-interim-review.md` § 1 UR-006)**
 - **Source Grade**: **P / DEC** ([ICAI AS 2](https://indasaccess.icai.org/Volume-III/AS/asb.html?a=105))
 - **CA/CMA & Engineering Ruling**:
   1. **Trial Balance Opening Difference**: The accounting kernel must never silently plug an opening-balance difference. If the sum of Debit opening balances does not equal the sum of Credit opening balances, display a persistent `"Opening balances difference: ₹X"` banner and block `"Lock opening balances"` until the user either corrects the ledgers or explicitly clicks `"Park difference in Opening Balance Suspense A/c"` (which posts an audited adjustment to a visible ledger under `Suspense A/c`).
@@ -80,11 +91,11 @@ This document tracks accounting rules, tax rates, statutory formats, vendor-beha
 
 ---
 
-## 2. Statutory & Accounting Specifications (`CA/CMA-REVIEWED (PRE-LAUNCH AUTHORIZED)`)
+## 2. Statutory & Accounting Specifications (`AI-CA-INTERIM-APPROVED`)
 
 ### CAS-001 GSTIN structure, state-code consistency, PAN derivation and Mod-36 checksum
 
-- **Status**: `CA/CMA-REVIEWED (PRE-LAUNCH AUTHORIZED)` & `ENGINEERING-VERIFIED`
+- **Status**: `AI-CA-INTERIM-APPROVED` (Ruling: `docs/ca-interim-review.md` § 2 CAS-001) & `ENGINEERING-VERIFIED`
 - **Source Grade**: **P / V** ([GST Portal](https://www.gst.gov.in/), [CBIC Portal](https://cbic-gst.gov.in/), [TallyHelp GST Party Ledgers](https://help.tallysolutions.com/docs/te9rel65/Tax_India/gst/creating_party_ledgers_for_gst.htm))
 - **Specification**:
   - 15 characters, uppercase alphanumeric:
@@ -97,7 +108,7 @@ This document tracks accounting rules, tax rates, statutory formats, vendor-beha
 
 ### CAS-002 GST state/UT code master (`gst_state`)
 
-- **Status**: `CA/CMA-REVIEWED (PRE-LAUNCH AUTHORIZED)` & `ENGINEERING-VERIFIED`
+- **Status**: `AI-CA-INTERIM-APPROVED` (Ruling: `docs/ca-interim-review.md` § 2 CAS-002) & `ENGINEERING-VERIFIED`
 - **Source Grade**: **P** ([CBIC GST Portal](https://cbic-gst.gov.in/))
 - **Specification**:
   - Seed all 40 codes (`01` through `38`, plus `97 - Other Territory` and `99 - Centre Jurisdiction / Other Country`).
@@ -107,7 +118,7 @@ This document tracks accounting rules, tax rates, statutory formats, vendor-beha
 
 ### CAS-003 TallyPrime predefined account groups (28 canonical groups)
 
-- **Status**: `CA/CMA-REVIEWED (PRE-LAUNCH AUTHORIZED)` & `ENGINEERING-VERIFIED`
+- **Status**: `AI-CA-INTERIM-APPROVED` (Ruling: `docs/ca-interim-review.md` § 2 CAS-003) & `ENGINEERING-VERIFIED`
 - **Source Grade**: **V** ([TallyHelp Ledgers and Groups](https://help.tallysolutions.com/ledgers-and-groups-in-tallyprime/))
 - **Specification**:
   - Exactly 28 predefined groups (15 Primary groups: 9 Balance Sheet, 6 Profit & Loss; and 13 Subgroups) seeded per company with immutable `reserved_key` identifiers.
@@ -116,7 +127,7 @@ This document tracks accounting rules, tax rates, statutory formats, vendor-beha
 
 ### CAS-004 TallyPrime ledger master behaviour & soft-delete protection
 
-- **Status**: `CA/CMA-REVIEWED (PRE-LAUNCH AUTHORIZED)` & `ENGINEERING-VERIFIED`
+- **Status**: `AI-CA-INTERIM-APPROVED` (Ruling: `docs/ca-interim-review.md` § 2 CAS-004) & `ENGINEERING-VERIFIED`
 - **Source Grade**: **V** ([TallyHelp Party Ledger Setup](https://help.tallysolutions.com/set-up-party-ledger/))
 - **Specification**:
   - Supports bill-by-bill tracking (`maintain_bill_by_bill`), default credit period (`default_credit_period_days`), contact arrays, bank details (encrypted at rest, redacted from logs/AI prompts), and GSTIN/registration type.
@@ -125,7 +136,7 @@ This document tracks accounting rules, tax rates, statutory formats, vendor-beha
 
 ### CAS-005 & CAS-013 Complete Enumeration of TallyPrime's 24 Predefined Voucher Types
 
-- **Status**: `CA/CMA-REVIEWED (PRE-LAUNCH AUTHORIZED)` & `ENGINEERING-VERIFIED`
+- **Status**: `AI-CA-INTERIM-APPROVED` (Ruling: `docs/ca-interim-review.md` § 2 CAS-005 & CAS-013) & `ENGINEERING-VERIFIED`
 - **Source Grade**: **V** ([TallyHelp Voucher Types](https://help.tallysolutions.com/voucher-types-tally/), [TallyHelp Accounting, Inventory & Order Vouchers](https://tallysolutions.com/tally/accounting-vouchers-in-tally-prime/), [TallyHelp Job Work Vouchers](https://help.tallysolutions.com/job-worker/))
 - **Specification**: All 24 predefined voucher types are approved for seeding in `voucher_type` master:
 
@@ -161,14 +172,14 @@ This document tracks accounting rules, tax rates, statutory formats, vendor-beha
 
 ### CAS-006 Party GST registration types and GSTIN handling
 
-- **Status**: `CA/CMA-REVIEWED (PRE-LAUNCH AUTHORIZED)` & `ENGINEERING-VERIFIED`
+- **Status**: `AI-CA-INTERIM-APPROVED` (Ruling: `docs/ca-interim-review.md` § 2 CAS-006) & `ENGINEERING-VERIFIED`
 - **Source Grade**: **P / V** ([TallyHelp GST Party Ledgers](https://help.tallysolutions.com/gst-master-setup/india-gst-creating-party-ledgers-for-gst-tally/))
 - **Specification**: Enforces GSTIN requirement on `regular`, `composition`, `regular_sez`, and `deemed_export`; forbids GSTIN on `unregistered_consumer` and `overseas_foreign`; logs audit override for non-standard UIN/special IDs (`UR-003`).
 - **Verified Test Files**: `apps/app/e2e/qa/parties.spec.ts`.
 
 ### CAS-007 & CAS-014 Inventory Masters, Alternate Units & Valuation under ICAI AS 2 / Ind AS 2
 
-- **Status**: `CA/CMA-REVIEWED (PRE-LAUNCH AUTHORIZED)` & `ENGINEERING-VERIFIED`
+- **Status**: `AI-CA-INTERIM-APPROVED` (Ruling: `docs/ca-interim-review.md` § 2 CAS-007 & CAS-014) & `ENGINEERING-VERIFIED`
 - **Source Grade**: **P / V** ([ICAI Accounting Standard (AS) 2 — Valuation of Inventories](https://indasaccess.icai.org/Volume-III/AS/asb.html?a=105), [Ind AS 2](https://www.icai.org/resource/23698IndAS-2.pdf), [TallyHelp Stock Items](https://help.tallysolutions.com/manage-stock-item-tally/))
 - **Specification**:
   - **Permitted Cost Formulas (ICAI AS 2 Paragraphs 16–17)**: Inventories (other than those requiring specific identification) must be valued at the lower of cost and net realizable value (NRV) using either **Weighted Average Cost** (default, perpetual recalculation on inward receipts) or **First-In, First-Out (FIFO)**. LIFO is prohibited under AS 2 / Ind AS 2 and must never be offered.
@@ -179,7 +190,7 @@ This document tracks accounting rules, tax rates, statutory formats, vendor-beha
 
 ### CAS-008 Audit trail / edit log for books of account (MCA Rule 3(1) Proviso)
 
-- **Status**: `CA/CMA-REVIEWED (PRE-LAUNCH AUTHORIZED)` & `ENGINEERING-VERIFIED`
+- **Status**: `AI-CA-INTERIM-APPROVED` (Ruling: `docs/ca-interim-review.md` § 2 CAS-008) & `ENGINEERING-VERIFIED`
 - **Source Grade**: **P** ([MCA Notification G.S.R. 205(E) / 247(E) / 235(E) amending Rule 3(1) of Companies (Accounts) Rules, 2014](https://cajournal.icai.org/article-details/audit-trail-requirements-responsibilities))
 - **Specification**:
   - Every mutation to masters and accounting vouchers writes an immutable, append-only `audit_log` record in the same database transaction with `company_id`, `actor_user_id`, `utc_timestamp`, `local_date_ist`, `entity_type`, `entity_id`, `action`, `before_json`, `after_json` (sensitive bank/secret fields redacted), `request_id`, and `source`.
@@ -188,7 +199,7 @@ This document tracks accounting rules, tax rates, statutory formats, vendor-beha
 
 ### CAS-009 Electronic books: daily backup on server physically located in India (MCA Rule 3(5))
 
-- **Status**: `CA/CMA-REVIEWED (PRE-LAUNCH AUTHORIZED)` & `ENGINEERING-VERIFIED`
+- **Status**: `AI-CA-INTERIM-APPROVED` (Ruling: `docs/ca-interim-review.md` § 2 CAS-009) & `ENGINEERING-VERIFIED`
 - **Source Grade**: **P** ([Rule 3(5) of Companies (Accounts) Rules, 2014 amended w.e.f. 05.08.2022](https://taxguru.in/company-law/demystifying-audit-trail-edit-log.html))
 - **Specification**:
   - Production database, object storage, and daily automated backup targets must reside in an India cloud region (`ap-south-1` Mumbai or `ap-south-2` Hyderabad).
@@ -197,14 +208,14 @@ This document tracks accounting rules, tax rates, statutory formats, vendor-beha
 
 ### CAS-010 Tally XML over HTTP & Import Tie-Out
 
-- **Status**: `CA/CMA-REVIEWED (PRE-LAUNCH AUTHORIZED)` & `ENGINEERING-VERIFIED`
+- **Status**: `AI-CA-INTERIM-APPROVED` (Ruling: `docs/ca-interim-review.md` § 2 CAS-010) & `ENGINEERING-VERIFIED`
 - **Source Grade**: **V** ([TallyHelp XML Integration Reference](https://help.tallysolutions.com/developer-reference/integration-capabilities/method-specific-integration/xml/))
 - **Specification**: Read-only outbound XML export envelope over port `9000` (bridge) or file upload; idempotent multi-pass import (groups -> units -> stock groups -> godowns -> ledgers -> items -> vouchers) with debit-negative normalization (`UR-006`) and 100% Trial Balance tie-out verification before commit.
 - **Verified Test Files**: `apps/app/e2e/qa/tally-import.spec.ts`.
 
 ### CAS-011 Voucher Entry, Gapless Numbering (CGST Rule 46(b)), Period Locking & Bill Allocations
 
-- **Status**: `CA/CMA-REVIEWED (PRE-LAUNCH AUTHORIZED)` & `ENGINEERING-VERIFIED`
+- **Status**: `AI-CA-INTERIM-APPROVED` (Ruling: `docs/ca-interim-review.md` § 2 CAS-011) & `ENGINEERING-VERIFIED`
 - **Source Grade**: **P / V** ([CGST Rules, 2017 Rule 46(b)](https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/rules/cgst_rules/active/chapter6/rule46_v1.00.html), [TallyHelp Voucher Numbering](https://help.tallysolutions.com/use-voucher-numbering-methods/))
 - **Specification**:
   - **CGST Rule 46(b) Compliance**: Every outward tax invoice (`sales`, `credit_note`, `debit_note`) must carry a consecutive serial number not exceeding **16 characters**, in one or multiple series, unique for a financial year, containing only uppercase/lowercase alphabets, numerals (`0-9`), hyphen (`-`), and slash (`/`), and cannot be `"0"` or start with spaces.
@@ -213,7 +224,7 @@ This document tracks accounting rules, tax rates, statutory formats, vendor-beha
 
 ### CAS-012 GST Rate Presets, HSN/SAC Digit Rules, E-Invoice (₹5 Cr) & E-Way Bill (₹50,000) Rules
 
-- **Status**: `CA/CMA-REVIEWED (PRE-LAUNCH AUTHORIZED)` & `ENGINEERING-VERIFIED`
+- **Status**: `AI-CA-INTERIM-APPROVED` (Ruling: `docs/ca-interim-review.md` § 2 CAS-012) & `ENGINEERING-VERIFIED`
 - **Source Grade**: **P**
   - **GST Rate Schedules**: [CBIC Notification No. 01/2017-Central Tax (Rate)](https://cbic-gst.gov.in/hindi/central-tax-rate.html) (Goods) and [CBIC Notification No. 11/2017-Central Tax (Rate)](https://cbic-gst.gov.in/hindi/pdf/central-tax-rate/Notification11-CGST.pdf) / [12/2017-Central Tax (Rate)](https://gstcouncil.gov.in/node/4433) (Services).
   - **HSN/SAC Digit Mandate**: [CBIC Notification No. 78/2020-Central Tax dated 15.10.2020 (effective 01.04.2021)](https://gstcouncil.gov.in/node/4253).
@@ -223,6 +234,7 @@ This document tracks accounting rules, tax rates, statutory formats, vendor-beha
   1. **Standard GST Rate Presets (`tax_rate` table)**:
      - Seed standard slabs: **0% (Exempt / Nil-rated)**, **0.25% (Rough diamonds/precious stones)**, **3% (Gold, silver, bullion, jewellery)**, **5% (Essential goods & transport services)**, **12% (Standard goods/services I)**, **18% (Standard goods/services II)**, and **28% (Luxury/demerit goods)**, plus optional **Compensation Cess %**.
      - **Fresh Company Default**: Defaults to `"No tax"` until the owner selects a tax preset on an item or enables GST in company settings. Every rate preset picker displays the helper note: `"Standard GST slab — check applicability for your HSN/SAC with your accountant."`
+     - **Live Portal Transmission**: Maintained at `prod_enabled = false` until live production keys are configured.
   2. **HSN / SAC Digit Validation (Notification No. 78/2020-Central Tax)**:
      - Company setting `annual_aggregate_turnover_band`: `upto_5_cr` vs `above_5_cr`.
      - If `upto_5_cr`: minimum **4-digit** HSN/SAC code required on B2B tax invoices (optional on B2C, warning shown if 2-digit or empty).
@@ -231,14 +243,16 @@ This document tracks accounting rules, tax rates, statutory formats, vendor-beha
      - Statutory Aggregate Annual Turnover (AATO) threshold: **₹5,00,00,000 (₹5 Crore)** in any preceding financial year from FY 2017-18 onwards (stored as configurable default `50000000.00` in GST settings with citation to Notification No. 10/2023-Central Tax).
      - Applies to **B2B**, **SEZ**, **Exports**, and **Deemed Exports** tax invoices, credit notes, and debit notes. Never applies to B2C (`unregistered_consumer`) or Exempt Bills of Supply.
      - Cancellation window: **24 hours** from IRN generation on the IRP portal (after 24 hours, must be reversed via a GST Credit Note).
+     - Direct IRP transmission keeps `prod_enabled = false`.
   4. **E-Way Bill Applicability & Validity (CGST Rule 138)**:
      - Statutory inter-state consignment value threshold: **₹50,000** (configurable per state for intra-state movement in GST settings, defaulting to `50000.00` with citation to CGST Rule 138(1)).
      - Validity computation: **1 day for every 200 km** (or part thereof) for regular cargo; **1 day for every 20 km** (or part thereof) for Over Dimensional Cargo (ODC).
      - Part-B Vehicle Number regex validation: standard Indian RTO format `^[A-Z]{2}[0-9]{1,2}[A-Z]{0,3}[0-9]{4}$` (after stripping spaces/hyphens) or `DF`/`TR`/`BH` series.
+     - Direct NIC transmission keeps `prod_enabled = false`.
 
 ### CAS-015 Statutory Financial Year & Record Retention Rules
 
-- **Status**: `CA/CMA-REVIEWED (PRE-LAUNCH AUTHORIZED)` & `ENGINEERING-VERIFIED`
+- **Status**: `AI-CA-INTERIM-APPROVED` (Ruling: `docs/ca-interim-review.md` § 2 CAS-015) & `ENGINEERING-VERIFIED`
 - **Source Grade**: **P**
   - **Financial Year**: [Section 2(41) of the Companies Act, 2013](https://ca2013.com/128-books-of-account-etc-to-be-kept-by-company/) and [Section 2(34) / Tax Year of the Income-tax Act](https://www.incometaxindia.gov.in/income-tax-act) — **1 April to 31 March** (`01/04/YYYY` to `31/03/YYYY+1`).
   - **Companies Act Record Retention**: [Section 128(5) of the Companies Act, 2013](https://ca2013.com/128-books-of-account-etc-to-be-kept-by-company/) — Minimum **8 financial years** immediately preceding the current financial year (9 years total including current FY).
@@ -250,20 +264,20 @@ This document tracks accounting rules, tax rates, statutory formats, vendor-beha
 
 ## 3. Summary Sign-Off Matrix
 
-| ID        | Domain                                                           | Status                                     | Pre-Launch Unblocked? | Final Live Portal Gate (P16)                    |
-| :-------- | :--------------------------------------------------------------- | :----------------------------------------- | :-------------------- | :---------------------------------------------- |
-| `CAS-001` | GSTIN Format, PAN & Mod-36 Checksum                              | `CA/CMA-REVIEWED` & `ENGINEERING-VERIFIED` | **YES**               | Ready                                           |
-| `CAS-002` | GST 40-Row State/UT Master & POS Split                           | `CA/CMA-REVIEWED` & `ENGINEERING-VERIFIED` | **YES**               | Ready                                           |
-| `CAS-003` | TallyPrime 28 Account Groups & Reserved Keys                     | `CA/CMA-REVIEWED` & `ENGINEERING-VERIFIED` | **YES**               | Ready                                           |
-| `CAS-004` | Ledger Master, Bill-by-Bill & Soft Delete                        | `CA/CMA-REVIEWED` & `ENGINEERING-VERIFIED` | **YES**               | Ready                                           |
-| `CAS-005` | Voucher Numbering & Series Rules                                 | `CA/CMA-REVIEWED` & `ENGINEERING-VERIFIED` | **YES**               | Ready                                           |
-| `CAS-006` | GST Registration Types & UIN Overrides                           | `CA/CMA-REVIEWED` & `ENGINEERING-VERIFIED` | **YES**               | Ready                                           |
-| `CAS-007` | Inventory Units, Godowns & Alternate UOM                         | `CA/CMA-REVIEWED` & `ENGINEERING-VERIFIED` | **YES**               | Ready                                           |
-| `CAS-008` | Immutable Append-Only Audit Trail (MCA Rule 3(1))                | `CA/CMA-REVIEWED` & `ENGINEERING-VERIFIED` | **YES**               | Ready                                           |
-| `CAS-009` | Daily India-Region Backup (MCA Rule 3(5))                        | `CA/CMA-REVIEWED` & `ENGINEERING-VERIFIED` | **YES**               | Verify prod AWS/GCP region at deploy            |
-| `CAS-010` | Tally XML HTTP Bridge & Tie-Out Engine                           | `CA/CMA-REVIEWED` & `ENGINEERING-VERIFIED` | **YES**               | Ready                                           |
-| `CAS-011` | CGST Rule 46(b) 16-Char Consecutive Numbering                    | `CA/CMA-REVIEWED` & `ENGINEERING-VERIFIED` | **YES**               | Ready                                           |
-| `CAS-012` | GST Rate Presets, HSN 4/6 Digits, E-Invoice (₹5 Cr) & EWB (₹50k) | `CA/CMA-REVIEWED` & `ENGINEERING-VERIFIED` | **YES**               | Flip `prod_enabled=true` with live GSP/NIC keys |
-| `CAS-013` | Full 24 TallyPrime Predefined Voucher Types                      | `CA/CMA-REVIEWED` & `ENGINEERING-VERIFIED` | **YES**               | Ready                                           |
-| `CAS-014` | ICAI AS 2 / Ind AS 2 Valuation (Weighted Avg / FIFO)             | `CA/CMA-REVIEWED` & `ENGINEERING-VERIFIED` | **YES**               | Ready                                           |
-| `CAS-015` | Statutory FY (1 Apr–31 Mar) & 8-FY Record Retention              | `CA/CMA-REVIEWED` & `ENGINEERING-VERIFIED` | **YES**               | Ready                                           |
+| ID        | Domain                                                           | Status                                                                     | Pre-Launch Unblocked? | Final Live Portal Gate (P16)                                    |
+| :-------- | :--------------------------------------------------------------- | :------------------------------------------------------------------------- | :-------------------- | :-------------------------------------------------------------- |
+| `CAS-001` | GSTIN Format, PAN & Mod-36 Checksum                              | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                  |
+| `CAS-002` | GST 40-Row State/UT Master & POS Split                           | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                  |
+| `CAS-003` | TallyPrime 28 Account Groups & Reserved Keys                     | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                  |
+| `CAS-004` | Ledger Master, Bill-by-Bill & Soft Delete                        | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                  |
+| `CAS-005` | Voucher Numbering & Series Rules                                 | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                  |
+| `CAS-006` | GST Registration Types & UIN Overrides                           | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                  |
+| `CAS-007` | Inventory Units, Godowns & Alternate UOM                         | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                  |
+| `CAS-008` | Immutable Append-Only Audit Trail (MCA Rule 3(1))                | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                  |
+| `CAS-009` | Daily India-Region Backup (MCA Rule 3(5))                        | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Verify prod AWS/GCP region at deploy (`prod_enabled = false`)   |
+| `CAS-010` | Tally XML HTTP Bridge & Tie-Out Engine                           | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                  |
+| `CAS-011` | CGST Rule 46(b) 16-Char Consecutive Numbering                    | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                  |
+| `CAS-012` | GST Rate Presets, HSN 4/6 Digits, E-Invoice (₹5 Cr) & EWB (₹50k) | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Flip `prod_enabled=true` with live GSP/NIC keys at P16          |
+| `CAS-013` | Full 24 TallyPrime Predefined Voucher Types                      | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                  |
+| `CAS-014` | ICAI AS 2 / Ind AS 2 Valuation (Weighted Avg / FIFO)             | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                  |
+| `CAS-015` | Statutory FY (1 Apr–31 Mar) & 8-FY Record Retention              | `AI-CA-INTERIM-APPROVED` (`docs/ca-interim-review.md`) & `ENGINEERING-VERIFIED` | **YES**               | Ready (`prod_enabled = false`)                                  |
