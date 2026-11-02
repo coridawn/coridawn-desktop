@@ -1,0 +1,14 @@
+Tenant context concurrency regression rerun
+
+Command:
+`$vitestPackage = Get-ChildItem node_modules\.pnpm -Directory -Filter 'vitest@*' | Select-Object -First 1 -ExpandProperty FullName; $cli = Join-Path $vitestPackage 'node_modules\vitest\vitest.mjs'; & 'D:\.shim\node.exe' $cli run --config packages\db\vitest.config.ts packages\db\src\__tests__\tenancy.test.ts`
+
+Result: 1 test file passed; 5 tests passed (12.95s).
+
+The stress case exercised 20 rounds of 50 concurrent app-role transactions across three
+companies, alongside transaction-local setting and cross-tenant read-isolation checks. All
+fixtures are scoped to company IDs created by this test and removed during teardown. The database
+was not reset.
+
+BUG-007 remains open: this rerun passed, but the prior intermittent zero-row result has not been
+reproduced or explained.

@@ -236,9 +236,14 @@ remain open under BUG-006. Do not claim full Phase 3.14.
 **PHASE 4.1 PARTIAL — Security hardening.** Report CSV text cells and dynamic grid captions now
 use the existing CSV formula sanitizer; exact numeric cell values bypass text sanitization to
 preserve signed financial amounts. A browser regression test verifies a formula-leading customer
-name is exported as text in Sales register and cash-book CSV. This does not complete the security
-phase's broader IDOR, injection, headers, CSRF, rate-limit, or RLS checks. Evidence:
-[`report-csv-formula-injection.txt`](./evidence/phase-4-1/report-csv-formula-injection.txt).
+name is exported as text in Sales register and cash-book CSV. The RLS meta-test now checks every
+company-scoped table for FORCE RLS and a policy, checks the app role is NOSUPERUSER/NOBYPASSRLS,
+and proves default-deny and tenant-context access. Its fixtures use unique IDs and clean up only
+their own company; the previous broad `legal_name LIKE 'Test%'` cleanup is removed. IDOR,
+injection, security headers, CSRF, rate-limit, and full authorization-inventory checks remain open.
+Evidence:
+[`report-csv-formula-injection.txt`](./evidence/phase-4-1/report-csv-formula-injection.txt) and
+[`rls-meta-test.txt`](./evidence/phase-4-1/rls-meta-test.txt).
 
 ### Open S0/S1
 
@@ -246,7 +251,9 @@ phase's broader IDOR, injection, headers, CSRF, rate-limit, or RLS checks. Evide
   pending.
 - BUG-005 S1 — cap unit test and consent browser tests pass; T2 pre-fix failure evidence remains
   pending.
-- BUG-007 S1 — `tenancy.test.ts` stress flake, once returned 0 rows; unexplained.
+- BUG-007 S1 — `tenancy.test.ts` previously returned 0 rows once; latest 5/5 rerun passed, but
+  the intermittent result remains unexplained. See
+  [`tenancy-test-rerun.txt`](./evidence/phase-4-1/tenancy-test-rerun.txt).
 - BUG-020 S1 — accessible names and form/button labels missing or mismatched.
 - S0 count: 0.
 

@@ -1,0 +1,19 @@
+RLS metadata and app-role regression
+
+Command:
+`$vitestPackage = Get-ChildItem node_modules\.pnpm -Directory -Filter 'vitest@*' | Select-Object -First 1 -ExpandProperty FullName; $cli = Join-Path $vitestPackage 'node_modules\vitest\vitest.mjs'; & 'D:\.shim\node.exe' $cli run --config packages\db\vitest.config.ts packages\db\src\__tests__\rls-meta.test.ts`
+
+Result: 1 test file passed; 4 tests passed (5.36s).
+
+Assertions cover every table in the current schema with a `company_id` column (plus `company`):
+RLS is enabled, FORCE RLS is enabled, and a policy exists. The `app` role is not a superuser and
+cannot bypass RLS. Under the `app` role, reads with no tenant context return no company, while
+matching user/company context allows the owner membership to read that company.
+
+The test uses a random company/user fixture and removes only that fixture. It does not reset the
+QA database or delete other rows based on a shared name prefix.
+
+Additional gates:
+- `tsc --noEmit -p packages/db/tsconfig.json`: passed.
+- Targeted ESLint on `rls-meta.test.ts`: passed.
+- `git diff --check`: passed.
