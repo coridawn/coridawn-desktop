@@ -326,7 +326,8 @@ read-only. There are no settings/team mutation surfaces for the planned browser 
 | XSS/SQLi probes through every free-text field incl. print + AI rendering | Not implemented                    | NOT RUN |
 | Report CSV formula-injection party name is exported as text              | `e2e/qa/reports.spec.ts`            | BROWSER |
 | CSP/frame/content/referrer/permissions headers on both apps               | `e2e/qa/security-headers.spec.ts`   | BROWSER (local + Vercel) |
-| Secure cookies, CSRF, open redirect, rate limit                          | Not yet implemented                | NOT RUN |
+| Tampered external sign-in `next` is ignored                               | `redirect-matrix.spec.ts`           | BROWSER |
+| Secure cookies, CSRF, rate limit                                         | Not yet implemented                | NOT RUN |
 | Production dependency audit: high/critical vulnerabilities               | `pnpm audit --prod`                 | 0 high/critical; 1 moderate open |
 | Redacted secret scan: Git history and source/config                      | `gitleaks`                          | PASS (0 findings) |
 | RLS meta-test: all company tables ⇒ FORCE RLS + policy; app role cannot bypass | `packages/db/src/__tests__/rls-meta.test.ts` | UNIT |

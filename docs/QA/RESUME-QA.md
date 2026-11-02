@@ -242,8 +242,10 @@ and proves default-deny and tenant-context access. Its fixtures use unique IDs a
 their own company; the previous broad `legal_name LIKE 'Test%'` cleanup is removed. A browser check now verifies CSP,
 frame, content-type, referrer, permissions, and `X-Powered-By` headers on both apps. The same
 browser test passes against local builds that omit HSTS and Vercel-mode builds that include
-`Strict-Transport-Security`. IDOR, injection, CSRF,
-rate-limit, and full authorization-inventory checks remain open. The production dependency audit
+`Strict-Transport-Security`. The redirect matrix also confirms signed-out redirects preserve a
+local `next` path and ignore a tampered external `next=https://evil.example`. Secure-cookie,
+CSRF, rate-limit, injection, broader IDOR, and full authorization-inventory checks remain open.
+The production dependency audit
 found a high-severity Zod advisory; `packages/kernel` now uses patched Zod 4.6.7 and the rerun
 reports zero high/critical vulnerabilities with one moderate `minimatch` advisory remaining.
 Gitleaks scanned 309 commits and 23 source/config targets with full redaction and found no leaks;
@@ -255,6 +257,7 @@ Evidence:
 [`import-job-idor-test.txt`](./evidence/phase-4-1/import-job-idor-test.txt),
 [`security-headers-test.txt`](./evidence/phase-4-1/security-headers-test.txt),
 [`security-headers-vercel-test.txt`](./evidence/phase-4-1/security-headers-vercel-test.txt), and
+[`open-redirect-test.txt`](./evidence/phase-4-1/open-redirect-test.txt), plus
 [`dependency-audit.txt`](./evidence/phase-4-1/dependency-audit.txt) with
 [`dependency-remediation-checks.txt`](./evidence/phase-4-1/dependency-remediation-checks.txt),
 [`gitleaks-history-scan.txt`](./evidence/phase-4-1/gitleaks-history-scan.txt), and
