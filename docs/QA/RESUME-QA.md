@@ -293,6 +293,10 @@ item with stock history cannot be deleted and show the user-facing block message
 [`idempotent-post-test.txt`](./evidence/phase-4-2/idempotent-post-test.txt),
 [`deletion-history-browser.txt`](./evidence/phase-4-2/deletion-history-browser.txt), plus
 [`dependency-remediation-checks.txt`](./evidence/phase-4-1/dependency-remediation-checks.txt).
+The kernel now also tests post-time revalidation: a draft created before a lock is rejected at
+posting after the lock is added and remains a draft. This does not claim to cover a concurrent
+lock-mutation race; the repository has no period-lock mutation API to coordinate in that test.
+See [`period-lock-post-recheck.txt`](./evidence/phase-4-2/period-lock-post-recheck.txt).
 
 **PHASE 4.4 PARTIAL — Accessibility.** The existing signed-in crawl covers 35 pages at desktop
 1440x900 and mobile 390x844, but recorded 272 Axe violations across 65 of 70 checks. It does not

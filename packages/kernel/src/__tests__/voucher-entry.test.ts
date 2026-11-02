@@ -624,13 +624,44 @@ describe("Voucher Entry & Kernel Accounting (P6)", () => {
   });
 
   it("enforces period lock on voucher creation and posting", async () => {
+    const savedDraft = await withTenantTx(
+      sql,
+      testCompanyId,
+      testUserId,
+      (tx) =>
+        createDraftVoucher(tx, {
+          companyId: testCompanyId,
+          userId: testUserId,
+          voucherType: "journal",
+          date: "2026-04-15",
+          narration: `Saved before period lock ${randomUUID()}`,
+          lines: [
+            { accountId: cashAccountId, debit: "500.00", credit: "0.00" },
+            { accountId: bankAccountId, debit: "0.00", credit: "500.00" },
+          ],
+        }),
+    );
+
     // Set a period lock up to 2026-05-01
     await sql`
       INSERT INTO period_lock (company_id, locked_upto_date)
       VALUES (${testCompanyId}, '2026-05-01')
     `;
 
-    // Attempt backdated voucher on 2026-04-15 <= 2026-05-01
+    // A draft created before the lock must still be rejected at post time.
+    await expect(
+      withTenantTx(sql, testCompanyId, testUserId, (tx) =>
+        postVoucher(tx, testCompanyId, testUserId, savedDraft.voucher.id),
+      ),
+    ).rejects.toThrow(/locked period/);
+
+    const [persistedDraft] = await sql`
+      SELECT status FROM voucher
+      WHERE company_id = ${testCompanyId} AND id = ${savedDraft.voucher.id}
+    `;
+    expect(persistedDraft.status).toBe("draft");
+
+    // Creating another backdated voucher after the lock is also rejected.
     const backdatedInput: CreateVoucherInput = {
       companyId: testCompanyId,
       userId: testUserId,
