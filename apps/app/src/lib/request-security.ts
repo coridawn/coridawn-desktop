@@ -1,7 +1,5 @@
-import { APP_URL } from "@indisoftpro/config/urls";
-
-const appOrigin = new URL(APP_URL).origin;
+import { APP_URL, isAllowedOrigin } from "@indisoftpro/config/urls";
 
 export function isTrustedAppOrigin(request: Request): boolean {
-  return request.headers.get("origin") === appOrigin;
+  return isAllowedOrigin(request.headers.get("origin"), APP_URL);
 }

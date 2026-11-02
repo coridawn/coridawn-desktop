@@ -257,10 +257,11 @@ frame, content-type, referrer, permissions, and `X-Powered-By` headers on both a
 browser test passes against local builds that omit HSTS and Vercel-mode builds that include
 `Strict-Transport-Security`. The redirect matrix also confirms signed-out redirects preserve a
 local `next` path and ignore a tampered external `next=https://evil.example`. Secure-cookie and
-rate-limit checks, CSRF coverage beyond the company-switch and import run/retry routes, broader
-IDOR, and full authorization-inventory checks remain open. The company-switch and Tally import
-run/retry mutations now reject a missing or foreign Origin; browser tests verify same-origin
-flows still work and hostile origins cannot mutate the active company or quarantine records. See
+rate-limit checks, CSRF coverage beyond the company-switch, import run/retry, and onboarding
+draft routes, broader IDOR, and full authorization-inventory checks remain open. These cookie-
+authenticated mutations reject missing or foreign Origins; browser tests verify same-origin
+flows and that foreign requests cannot change the active company, quarantine records, or onboarding
+drafts. See
 [`switch-company-csrf-browser.txt`](./evidence/phase-4-1/switch-company-csrf-browser.txt). A focused
 injection browser test stores a synthetic HTML payload as a party name, verifies it renders as
 literal text without executing, and checks a SQL-like search string does not return unrelated
@@ -683,3 +684,7 @@ drill unverified. See [`ops-health-test.txt`](./evidence/phase-4-1/ops-health-te
   1/1 with hostile-origin run and retry rejected; quarantine state is unchanged. App and accounts
   production builds, targeted ESLint, app typecheck, and diff check pass. Evidence is in
   `evidence/phase-4-1/switch-company-csrf-browser.txt`. Other mutating endpoints remain untested.
+- The same origin helper now protects accounts onboarding draft POST and DELETE. Foreign-origin
+  update and delete requests are denied, and existing draft data is preserved. The serial
+  onboarding suite passes 5/5; the config helper unit test passes 1/1. Additional mutating
+  onboarding routes, secure-cookie attributes, and rate limits remain open.

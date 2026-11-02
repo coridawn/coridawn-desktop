@@ -327,7 +327,7 @@ read-only. There are no settings/team mutation surfaces for the planned browser 
 | Report CSV formula-injection party name is exported as text              | `e2e/qa/reports.spec.ts`            | BROWSER |
 | CSP/frame/content/referrer/permissions headers on both apps               | `e2e/qa/security-headers.spec.ts`   | BROWSER (local + Vercel) |
 | Tampered external sign-in `next` is ignored                               | `redirect-matrix.spec.ts`           | BROWSER |
-| Secure cookies and rate limits; CSRF/origin guard on all mutating routes | Not yet fully covered              | PARTIAL (switch-company and Tally import run/retry guarded and browser-tested; remaining routes NOT RUN) |
+| Secure cookies and rate limits; CSRF/origin guard on all mutating routes | Not yet fully covered              | PARTIAL (switch-company, Tally import run/retry, and onboarding draft mutations guarded and browser-tested; remaining routes NOT RUN) |
 | Production dependency audit: high/critical vulnerabilities               | `pnpm audit --prod`                 | 0 high/critical; 1 moderate open |
 | Redacted secret scan: Git history and source/config                      | `gitleaks`                          | PASS (0 findings) |
 | RLS meta-test: all company tables ⇒ FORCE RLS + policy; app role cannot bypass | `packages/db/src/__tests__/rls-meta.test.ts` | UNIT |
