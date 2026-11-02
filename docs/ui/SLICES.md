@@ -424,6 +424,45 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
   - 6. Sticky save bar with discard and black capsule primary save button? YES
   - 7. Typecheck and static lint pass with 0 errors? YES
 
+---
+
+## Slice S5.3: Items List with Shopify Products Pattern (R-06 closed)
+- **Phase**: Phase 5 (Items, Add Sale and the Rest in Shopify Style)
+- **Goal**: Rebuild `apps/app/src/modules/stock/items-screen.tsx` matching the Shopify Products list pattern:
+  1. Saved View Tabs: All items, Low stock, Out of stock, Services, Inactive (with dynamic count badges).
+  2. DataToolbar with filter pills (Category / Stock Group, Status) and search with icon.
+  3. Columns:
+     - **Item**: Bold name + muted Item Code/SKU subline, linking to `/items/[id]`.
+     - **Type**: Chip (Goods / Service / Non-stock).
+     - **In stock**: Stock quantity + unit symbol with color status indicator (green in-stock, amber low-stock, red out-of-stock).
+     - **Sale price**: Right-aligned `Money` with tabular numerals.
+     - **Stock value**: Right-aligned `Money` (strictly non-negative via `new Decimal(openingValue).abs()`, closing R-06!).
+     - **GST / HSN**: HSN code or default tax slab.
+     - **Actions**: Kebab "..." menu on row hover only with Edit, Activate/Deactivate, Delete.
+  4. Row click navigates directly to `/items/[id]`.
+  5. Responsive layout with zero horizontal overflow at 1440px and clean stacked cards on mobile (390px).
+- **Files Modified/Created**:
+  - `apps/app/src/modules/stock/items-screen.tsx`
+  - `docs/ui/SLICES.md`
+  - `docs/ui/RESUME-UI.md`
+- **Acceptance Criteria**:
+  - 5 saved-view tabs with real item counts.
+  - In stock quantity and status clearly visible on every row.
+  - Opening stock value never displays negative numbers (R-06 resolved).
+  - Row hover shows clean kebab action trigger without clipping.
+  - Row click navigates to `/items/[id]`.
+  - Typecheck and static UI lint pass with 0 errors.
+- **Anti-Slop Checklist**:
+  - 1. Uses extracted Polaris/Shopify tokens exclusively? YES
+  - 2. No raw button/input HTML elements (uses ui/button, ui/menu)? YES
+  - 3. 5 saved-view tabs (All, Low stock, Out of stock, Services, Inactive) with real counts? YES
+  - 4. In stock column with quantity, unit and color status badge? YES
+  - 5. Opening stock value strictly non-negative via Decimal.abs() (R-06 closed)? YES
+  - 6. Hover kebab menu and row click navigation? YES
+  - 7. Typecheck and static lint pass with 0 errors? YES
+
+
+
 
 
 

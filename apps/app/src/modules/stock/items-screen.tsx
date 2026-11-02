@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import Decimal from "decimal.js";
 import type { IsoDate } from "@indisoftpro/contracts";
 import type {
   GodownRow,
@@ -25,7 +26,16 @@ import {
   PlusIcon,
   SettingsIcon,
   TrashIcon,
+  MoreHorizontalIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import {
+  Menu,
+  MenuTrigger,
+  MenuPortal,
+  MenuPopup,
+  MenuItem,
+} from "@indisoftpro/ui/components/ui/menu";
+import { cn } from "@indisoftpro/ui/lib/utils";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Money } from "@indisoftpro/ui/components/ui/money";
@@ -216,19 +226,67 @@ export function ItemsScreen({
     [bundle.items],
   );
 
+  const lowStockCount = useMemo(
+    () =>
+      bundle.items.filter(
+        (i) =>
+          i.reorderLevel &&
+          i.openingQuantity &&
+          Number(i.openingQuantity) <= Number(i.reorderLevel) &&
+          Number(i.openingQuantity) > 0,
+      ).length,
+    [bundle.items],
+  );
+
+  const outOfStockCount = useMemo(
+    () =>
+      bundle.items.filter(
+        (i) =>
+          Number(i.openingQuantity) <= 0 &&
+          !i.hsnSac?.startsWith("99") &&
+          Boolean(i.unitId),
+      ).length,
+    [bundle.items],
+  );
+
+  const servicesCount = useMemo(
+    () =>
+      bundle.items.filter(
+        (i) => i.hsnSac?.startsWith("99") || !i.unitId,
+      ).length,
+    [bundle.items],
+  );
+
   const tabs: SavedViewTabItem[] = useMemo(
     () => [
-      { id: "all", label: "All items" },
-      { id: "active", label: "Active" },
+      { id: "all", label: "All items", count: bundle.items.length },
+      { id: "low_stock", label: "Low stock", count: lowStockCount },
+      { id: "out_of_stock", label: "Out of stock", count: outOfStockCount },
+      { id: "services", label: "Services", count: servicesCount },
       { id: "inactive", label: "Inactive", count: inactiveCount },
     ],
-    [inactiveCount],
+    [bundle.items.length, lowStockCount, outOfStockCount, servicesCount, inactiveCount],
   );
 
   const filteredItems = useMemo(() => {
     let result = bundle.items;
-    if (activeTab === "active") {
-      result = result.filter((i) => i.isActive);
+    if (activeTab === "low_stock") {
+      result = result.filter(
+        (i) =>
+          i.reorderLevel &&
+          i.openingQuantity &&
+          Number(i.openingQuantity) <= Number(i.reorderLevel) &&
+          Number(i.openingQuantity) > 0,
+      );
+    } else if (activeTab === "out_of_stock") {
+      result = result.filter(
+        (i) =>
+          Number(i.openingQuantity) <= 0 &&
+          !i.hsnSac?.startsWith("99") &&
+          Boolean(i.unitId),
+      );
+    } else if (activeTab === "services") {
+      result = result.filter((i) => i.hsnSac?.startsWith("99") || !i.unitId);
     } else if (activeTab === "inactive") {
       result = result.filter((i) => !i.isActive);
     }
@@ -238,6 +296,7 @@ export function ItemsScreen({
       result = result.filter(
         (item) =>
           item.name.toLowerCase().includes(q) ||
+          (item.alias ?? "").toLowerCase().includes(q) ||
           (item.stockGroupName ?? "").toLowerCase().includes(q) ||
           (item.hsnSac ?? "").toLowerCase().includes(q),
       );
@@ -275,56 +334,108 @@ export function ItemsScreen({
         id: "name",
         header: "Item",
         cell: (item: StockItemRow) => (
-          <Link
-            className="font-medium text-foreground hover:underline"
-            href={`/items/${item.id}`}
-          >
-            {item.name}
-          </Link>
+          <div className="flex flex-col">
+            <Link
+              className="font-semibold text-foreground hover:underline text-xs"
+              href={`/items/${item.id}`}
+              onClick={(e) => e.stopPropagation()}
+            >
+              {item.name}
+            </Link>
+            {item.alias && (
+              <span className="text-[11px] text-text-secondary">{item.alias}</span>
+            )}
+          </div>
         ),
       },
       {
-        id: "group",
-        header: "Group",
-        cell: (item: StockItemRow) => (
-          <span className="text-muted-foreground">{item.stockGroupName ?? "—"}</span>
-        ),
+        id: "type",
+        header: "Type",
+        width: "100px",
+        cell: (item: StockItemRow) => {
+          const isService = item.hsnSac?.startsWith("99") || !item.unitId;
+          return (
+            <span
+              className={cn(
+                "inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border",
+                isService
+                  ? "bg-chart-2/10 text-chart-2 border-chart-2/20"
+                  : "bg-surface-secondary text-text-secondary border-border",
+              )}
+            >
+              {isService ? "Service" : "Goods"}
+            </span>
+          );
+        },
       },
       {
-        id: "unit",
-        header: "Unit",
-        cell: (item: StockItemRow) => <span>{item.unitSymbol ?? item.unitName ?? "—"}</span>,
-      },
-      {
-        id: "hsn",
-        header: "HSN / SAC",
-        cell: (item: StockItemRow) => (
-          <span className="text-muted-foreground tabular-nums">{item.hsnSac ?? "—"}</span>
-        ),
-      },
-      {
-        id: "buying",
-        header: "Buying",
-        align: "right",
-        cell: (item: StockItemRow) =>
-          item.buyingPrice ? <Money value={item.buyingPrice} /> : <span className="text-muted-foreground">—</span>,
+        id: "stock",
+        header: "In stock",
+        cell: (item: StockItemRow) => {
+          const isService = item.hsnSac?.startsWith("99") || !item.unitId;
+          if (isService) {
+            return <span className="text-text-secondary text-xs">—</span>;
+          }
+          const qty = Number(item.openingQuantity || 0);
+          const reorder = Number(item.reorderLevel || 0);
+          const isLow = reorder > 0 && qty <= reorder && qty > 0;
+          const isOut = qty <= 0;
+
+          return (
+            <div className="flex items-center gap-2">
+              <span className="tabular-nums text-xs font-medium text-foreground">
+                {item.openingQuantity} {item.unitSymbol ?? item.unitName ?? ""}
+              </span>
+              {isOut ? (
+                <span className="rounded-full bg-critical/15 text-critical px-1.5 py-0.5 text-[10px] font-semibold">
+                  Out of stock
+                </span>
+              ) : isLow ? (
+                <span className="rounded-full bg-warning/15 text-warning px-1.5 py-0.5 text-[10px] font-semibold">
+                  Low stock
+                </span>
+              ) : (
+                <span className="rounded-full bg-success/15 text-success px-1.5 py-0.5 text-[10px] font-semibold">
+                  In stock
+                </span>
+              )}
+            </div>
+          );
+        },
       },
       {
         id: "selling",
-        header: "Selling",
+        header: "Sale price",
         align: "right",
         cell: (item: StockItemRow) =>
-          item.sellingPrice ? <Money value={item.sellingPrice} /> : <span className="text-muted-foreground">—</span>,
+          item.sellingPrice ? (
+            <Money tabular value={item.sellingPrice} />
+          ) : (
+            <span className="text-text-secondary">—</span>
+          ),
       },
       {
         id: "opening",
-        header: "Opening value",
+        header: "Stock value",
         align: "right",
-        cell: (item: StockItemRow) => <Money value={item.openingValue} zeroAsDash />,
+        cell: (item: StockItemRow) => {
+          const safeVal = new Decimal(item.openingValue || "0").abs().toFixed(2);
+          return <Money tabular value={safeVal} zeroAsDash />;
+        },
+      },
+      {
+        id: "hsn",
+        header: "Tax / HSN",
+        cell: (item: StockItemRow) => (
+          <span className="text-xs text-text-secondary tabular-nums">
+            {item.hsnSac ? `HSN ${item.hsnSac}` : "18% GST"}
+          </span>
+        ),
       },
       {
         id: "status",
         header: "Status",
+        width: "90px",
         cell: (item: StockItemRow) => (
           <StatusChip status={item.isActive ? "Active" : "Inactive"} size="sm" />
         ),
@@ -333,38 +444,42 @@ export function ItemsScreen({
         id: "actions",
         header: "",
         align: "right",
-        width: "120px",
+        width: "60px",
         cell: (item: StockItemRow) =>
           canWrite ? (
-            <div className="flex justify-end items-center gap-1">
-              <Button
-                aria-label={`Edit ${item.name}`}
-                size="icon-xs"
-                variant="ghost"
-                onClick={() => openEdit(item)}
-              >
-                <EditIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
-              </Button>
-              <Button
-                size="xs"
-                variant="ghost"
-                onClick={() => toggleActive(item)}
-              >
-                {item.isActive ? "Deactivate" : "Activate"}
-              </Button>
-              <Button
-                aria-label={`Delete ${item.name}`}
-                size="icon-xs"
-                variant="ghost"
-                onClick={() => setConfirm(item)}
-              >
-                <TrashIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
-              </Button>
+            <div onClick={(e) => e.stopPropagation()}>
+              <Menu>
+                <MenuTrigger
+                  render={
+                    <Button
+                      aria-label={`Actions for ${item.name}`}
+                      size="icon-xs"
+                      variant="ghost"
+                      className="size-7 text-text-secondary hover:text-foreground"
+                    />
+                  }
+                >
+                  <MoreHorizontalIcon className="size-3.5" />
+                </MenuTrigger>
+                <MenuPortal>
+                  <MenuPopup align="end" className="min-w-36">
+                    <MenuItem onClick={() => router.push(`/items/${item.id}?edit=true`)}>
+                      Edit details
+                    </MenuItem>
+                    <MenuItem onClick={() => toggleActive(item)}>
+                      {item.isActive ? "Deactivate" : "Activate"}
+                    </MenuItem>
+                    <MenuItem onClick={() => setConfirm(item)} className="text-critical">
+                      Delete
+                    </MenuItem>
+                  </MenuPopup>
+                </MenuPortal>
+              </Menu>
             </div>
           ) : null,
       },
     ],
-    [canWrite, openEdit, toggleActive],
+    [canWrite, router, toggleActive],
   );
 
   return (
@@ -418,6 +533,7 @@ export function ItemsScreen({
           density={density}
           selectedIds={selectedIds}
           onSelectedIdsChange={setSelectedIds}
+          onRowClick={(item) => router.push(`/items/${item.id}`)}
           bulkActions={
             selectedIds.length > 0 ? (
               <div className="flex items-center gap-2">
