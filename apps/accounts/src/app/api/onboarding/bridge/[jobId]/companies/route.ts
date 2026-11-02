@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
+import { headers } from "next/headers";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
+import { auth } from "@indisoftpro/auth";
 import { createSql, schema, withUserTx } from "@indisoftpro/db";
 
 const companiesPayloadSchema = z.object({
@@ -91,27 +93,22 @@ export async function POST(req: Request, { params }: RouteParams) {
 /**
  * GET /api/onboarding/bridge/[jobId]/companies
  *
- * Polled by the browser (authenticated session) to see which companies the
- * bridge discovered. The session user owns the job, so app.user_id is set
- * via the session — but we also need to handle the case where the browser
- * polls without set_config (e.g. direct fetch with no session middleware).
- *
- * Solution: use get_import_job_by_token would require the browser to send the
- * token too. Instead, this endpoint is browser-only so it uses the DB directly
- * but without RLS by using the raw sql connection. The import_job row is
- * identified by the jobId which is only known to the authenticated session
- * (stored in onboarding_draft which IS user-scoped). We do an unscoped read
- * of the job profile only (no sensitive user data in company_profile).
+ * Polled by the authenticated browser session for companies on its own job.
  */
 export async function GET(_req: Request, { params }: RouteParams) {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session?.user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const { jobId } = await params;
-  // Use raw sql to bypass RLS for this read-only operation on a non-sensitive field.
-  // company_profile contains only the list of Tally company names — no PII.
   const sql = createSql();
   const [row] = await sql<
     { company_profile: Record<string, unknown> | null }[]
   >`
-    SELECT company_profile FROM import_job WHERE id = ${jobId}::uuid
+    SELECT company_profile
+    FROM import_job
+    WHERE id = ${jobId}::uuid AND user_id = ${session.user.id}
   `;
 
   if (!row) {

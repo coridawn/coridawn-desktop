@@ -345,6 +345,21 @@ test.describe("R3 Onboarding Tally bridge E2E", () => {
         count: companies.length,
       });
 
+      const foreignReaderContext = await browser.newContext();
+      try {
+        await signInAs(foreignReaderContext, { role: "owner" });
+        const foreignCompaniesResponse =
+          await foreignReaderContext.request.get(
+            `${accounts}/api/onboarding/bridge/${jobId}/companies`,
+          );
+        expect(foreignCompaniesResponse.status()).toBe(404);
+        await expect(foreignCompaniesResponse.json()).resolves.toMatchObject({
+          error: "Job not found",
+        });
+      } finally {
+        await foreignReaderContext.close();
+      }
+
       await expect(
         page.getByRole("button", { name: companies[0] }),
       ).toBeVisible({ timeout: 15_000 });

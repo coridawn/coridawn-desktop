@@ -16,7 +16,8 @@ SQL-like search through item names; `b8161eb` verifies the post-time period-lock
 pre-existing draft. `6ad82c0` and `41da4e0` add exact-origin checks to company switching and
 Tally import run/retry; `d20ab2e` also protects onboarding draft mutations. Onboarding file/logo/
 finish mutations and pair-code creation now reject foreign origins, and Tally bridge company
-selection is owner-scoped and origin-guarded. Evidence and gate results are recorded below.
+list/selection reads and writes are owner-scoped; the browser selection write is origin-guarded.
+Evidence and gate results are recorded below.
 Continue Phase 4 without claiming it complete: authorization inventory, CSRF coverage on other
 mutating routes, rate limits, transport interruption, concurrent period-lock mutation races,
 performance, and the remaining accessibility states are open. The backup / restore drill
@@ -697,5 +698,6 @@ drill unverified. See [`ops-health-test.txt`](./evidence/phase-4-1/ops-health-te
   attributes, and rate limits remain open.
 - Tally bridge company-selection POST now requires the accounts origin and an authenticated
   session, and scopes the import-job update to that user. The bridge browser flow verifies a
-  foreign-origin selection gets 403, a different signed-in user gets 404, the profile remains
-  unchanged, and the owner's normal selection and import flow still succeed.
+  foreign-origin selection gets 403, another signed-in user cannot read the available-company
+  list or update the selection, the profile remains unchanged, and the owner's normal selection
+  and import flow still succeed.

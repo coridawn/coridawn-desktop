@@ -26,8 +26,8 @@ PASS — 4 tests passed (14.6s)
 Existing same-origin Tally XML and CSV uploads still succeed; proprietary, ZIP, unsupported, oversized, and foreign-origin uploads remain rejected.
 
 D:\.shim\node.exe node_modules\@playwright\test\cli.js test onboarding-bridge.spec.ts --workers=1
-PASS — 1 test passed (31.3s)
-Foreign-origin pair-code creation and company selection are denied with 403; another signed-in user gets 404 for the job, and the profile remains unchanged. The owner can still select the bridge company and complete the import flow.
+PASS — 1 test passed (24.1s)
+Foreign-origin pair-code creation and company selection are denied with 403; another signed-in user cannot read the company's available-company list (404) or update the selection. The owner can still select the bridge company and complete the import flow.
 
 D:\.shim\node.exe node_modules\@playwright\test\cli.js test onboarding-logo.spec.ts --workers=1
 PASS — 1 test passed (27.6s)
