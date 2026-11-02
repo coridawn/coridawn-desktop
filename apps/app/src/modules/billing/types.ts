@@ -11,10 +11,7 @@ export interface PlanDefinition {
   name: string;
   badge?: string;
   description: string;
-  priceMonthly: string;
-  priceYearly: string;
-  amountMonthlyINR: number;
-  amountYearlyINR: number;
+  tierLabel: string;
   highlighted?: boolean;
   ctaText: string;
   limitsSummary: string;
@@ -26,12 +23,9 @@ export const BILLING_PLANS: PlanDefinition[] = [
     id: "starter",
     name: "Starter",
     description: "Essential accounting and invoicing for sole traders.",
-    priceMonthly: "₹0",
-    priceYearly: "₹0",
-    amountMonthlyINR: 0,
-    amountYearlyINR: 0,
+    tierLabel: "Free",
     ctaText: "Current plan",
-    limitsSummary: "1 user · 100 entries/mo · Basic reports",
+    limitsSummary: "1 user · Up to 100 entries/mo · Basic reports",
     features: [
       { name: "Single company ledger", included: true },
       { name: "Up to 100 sales & purchase entries/mo", included: true },
@@ -47,14 +41,11 @@ export const BILLING_PLANS: PlanDefinition[] = [
     id: "growth",
     name: "Growth",
     description: "For active stores needing GST compliance and faster entry.",
-    priceMonthly: "₹799",
-    priceYearly: "₹7,990",
-    amountMonthlyINR: 799,
-    amountYearlyINR: 7990,
-    badge: "Most popular",
+    tierLabel: "Growth Tier",
+    badge: "Popular",
     highlighted: true,
-    ctaText: "Upgrade to Growth",
-    limitsSummary: "3 users · 1,000 entries/mo · 50 AI questions/mo",
+    ctaText: "Contact for Growth",
+    limitsSummary: "3 users · Up to 1,000 entries/mo · 50 AI questions/mo",
     features: [
       { name: "Everything in Starter", included: true },
       { name: "Up to 3 team members with role permissions", included: true },
@@ -70,11 +61,8 @@ export const BILLING_PLANS: PlanDefinition[] = [
     id: "pro",
     name: "Pro",
     description: "High-volume businesses needing full AI and bank automation.",
-    priceMonthly: "₹1,499",
-    priceYearly: "₹14,990",
-    amountMonthlyINR: 1499,
-    amountYearlyINR: 14990,
-    ctaText: "Upgrade to Pro",
+    tierLabel: "Pro Tier",
+    ctaText: "Contact for Pro",
     limitsSummary: "10 users · Unlimited entries · Unlimited AI",
     features: [
       { name: "Everything in Growth", included: true },
@@ -91,10 +79,7 @@ export const BILLING_PLANS: PlanDefinition[] = [
     id: "enterprise",
     name: "Enterprise",
     description: "Custom ERP migration, multi-branch, and custom SLA.",
-    priceMonthly: "Custom",
-    priceYearly: "Custom",
-    amountMonthlyINR: 3999,
-    amountYearlyINR: 39990,
+    tierLabel: "Enterprise",
     ctaText: "Contact sales",
     limitsSummary: "Unlimited users & companies · Custom API",
     features: [

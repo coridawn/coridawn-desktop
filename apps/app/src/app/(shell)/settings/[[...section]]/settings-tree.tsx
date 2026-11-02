@@ -69,17 +69,27 @@ export const settingsSections: SettingsSectionDef[] = [
   },
 ];
 
+export function getSettingsSections(): SettingsSectionDef[] {
+  const billingOn =
+    process.env.NEXT_PUBLIC_BILLING_ENABLED === "true" ||
+    process.env.BILLING_ENABLED === "true" ||
+    process.env.BILLING_ENABLED === "1";
+  return settingsSections.filter((s) => s.id !== "billing" || billingOn);
+}
+
 export function resolveSectionId(rawId: string | undefined): SettingsSectionDef {
-  const fallback = settingsSections[0] as SettingsSectionDef;
+  const sections = getSettingsSections();
+  const fallback = sections[0] as SettingsSectionDef;
   if (!rawId) return fallback;
-  const exact = settingsSections.find((s) => s.id === rawId);
+  const exact = sections.find((s) => s.id === rawId);
   if (exact) return exact;
-  const alias = settingsSections.find((s) => s.aliases?.includes(rawId));
+  const alias = sections.find((s) => s.aliases?.includes(rawId));
   return alias ?? fallback;
 }
 
 export function SettingsTree({ active }: { active: string }) {
   const current = resolveSectionId(active);
+  const sections = getSettingsSections();
 
   return (
     <nav
@@ -89,7 +99,7 @@ export function SettingsTree({ active }: { active: string }) {
       <div className="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
         Settings
       </div>
-      {settingsSections.map((item) => {
+      {sections.map((item) => {
         const Icon = item.icon;
         const isActive = current.id === item.id;
         return (

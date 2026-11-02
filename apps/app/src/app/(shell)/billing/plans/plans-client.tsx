@@ -1,13 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   CheckIcon,
   XIcon,
-  SparklesIcon,
   ChevronLeftIcon,
   ArrowRightIcon,
 } from "@indisoftpro/ui/components/ui/icons";
@@ -19,16 +17,12 @@ import {
   TableHeader,
   TableRow,
 } from "@indisoftpro/ui/components/ui/table";
-import { BILLING_PLANS, type BillingInterval, type PlanDefinition } from "@/modules/billing/types";
-import { CheckoutDialog } from "@/modules/billing/checkout-dialog";
+import { BILLING_PLANS } from "@/modules/billing/types";
 
 export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: string }) {
-  const [interval, setInterval] = useState<BillingInterval>("monthly");
-  const [checkoutPlan, setCheckoutPlan] = useState<PlanDefinition | null>(null);
-
   return (
     <div className="space-y-10 pb-16">
-      {/* Top Header & Interval Switch */}
+      {/* Top Header */}
       <div className="text-center space-y-4 max-w-2xl mx-auto pt-4">
         <Link
           href="/billing"
@@ -38,56 +32,17 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
           Back to Billing
         </Link>
         <h1 className="text-3xl font-semibold tracking-tight text-foreground">
-          Simple, transparent pricing
+          Subscription plans
         </h1>
         <p className="text-sm text-text-secondary">
-          Pick the plan that fits your business stage. Every plan includes a 14-day free Pro trial.
+          Compare features across tiers for your accounting, stock, and GST compliance needs.
         </p>
-
-        {/* Monthly / Annual Toggle */}
-        <div className="inline-flex items-center p-1 rounded-full border border-border bg-surface-subdued">
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={() => setInterval("monthly")}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") setInterval("monthly");
-            }}
-            className={`px-4 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-all ${
-              interval === "monthly"
-                ? "bg-card text-foreground shadow-xs font-semibold"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            Monthly billing
-          </div>
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={() => setInterval("yearly")}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") setInterval("yearly");
-            }}
-            className={`px-4 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-all flex items-center gap-1.5 ${
-              interval === "yearly"
-                ? "bg-card text-foreground shadow-xs font-semibold"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <span>Annual billing</span>
-            <Badge variant="outline" size="sm" className="bg-emerald-500/10 text-emerald-600 border-0 font-medium">
-              Save 20%
-            </Badge>
-          </div>
-        </div>
       </div>
 
       {/* 4-Tier Pricing Cards Grid */}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 items-stretch">
         {BILLING_PLANS.map((plan) => {
           const isCurrent = plan.id === currentPlanId;
-          const price = interval === "yearly" ? plan.priceYearly : plan.priceMonthly;
-          const intervalLabel = interval === "yearly" ? "/ year" : "/ month";
 
           return (
             <div
@@ -122,14 +77,9 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
                 </div>
 
                 <div className="py-2 border-y border-border">
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-2xl font-bold tracking-tight text-foreground tabular-nums">
-                      {price}
-                    </span>
-                    {plan.id !== "enterprise" && (
-                      <span className="text-xs text-muted-foreground">{intervalLabel}</span>
-                    )}
-                  </div>
+                  <span className="text-xl font-bold tracking-tight text-foreground">
+                    {plan.tierLabel}
+                  </span>
                   <p className="text-[11px] text-text-secondary mt-1">
                     {plan.limitsSummary}
                   </p>
@@ -176,21 +126,11 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
                   >
                     Active plan
                   </Button>
-                ) : plan.id === "enterprise" ? (
+                ) : (
                   <Button
                     variant="outline"
                     size="default"
-                    render={<Link href="mailto:sales@indisoftpro.com?subject=Enterprise%20Inquiry" />}
-                    className="w-full justify-center h-10 text-xs font-semibold"
-                  >
-                    Contact sales
-                  </Button>
-                ) : (
-                  <Button
-                    primaryCta={plan.highlighted}
-                    variant={plan.highlighted ? "default" : "outline"}
-                    size="default"
-                    onClick={() => setCheckoutPlan(plan)}
+                    render={<Link href="mailto:sales@indisoftpro.com?subject=Subscription%20Inquiry" />}
                     className="w-full justify-center h-10 text-xs font-semibold gap-1.5"
                   >
                     <span>{plan.ctaText}</span>
@@ -279,19 +219,6 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
           </Table>
         </div>
       </div>
-
-      {/* Checkout Dialog */}
-      {checkoutPlan && (
-        <CheckoutDialog
-          open={Boolean(checkoutPlan)}
-          onOpenChange={(open) => !open && setCheckoutPlan(null)}
-          plan={checkoutPlan}
-          interval={interval}
-          onSuccess={() => {
-            // refresh
-          }}
-        />
-      )}
     </div>
   );
 }

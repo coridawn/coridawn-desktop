@@ -205,21 +205,23 @@ export function AppSidebar() {
           </SidebarMenuItem>
         </SidebarMenu>
 
-        {/* Plan Block: Trial countdown + Subscribe button */}
-        <div className="group-data-[collapsible=icon]:hidden pt-1.5">
-          <div className="flex items-center justify-between rounded-lg bg-white/5 p-2 text-xs border border-white/5">
-            <div className="flex flex-col min-w-0 pr-2">
-              <span className="font-medium text-white truncate text-xs">Trial ends in 14 days</span>
-              <span className="text-[11px] text-sidebar-foreground/60 truncate">Starter Plan</span>
+        {/* Plan Block: only shown when billing is enabled */}
+        {process.env.NEXT_PUBLIC_BILLING_ENABLED === "true" && (
+          <div className="group-data-[collapsible=icon]:hidden pt-1.5">
+            <div className="flex items-center justify-between rounded-lg bg-white/5 p-2 text-xs border border-white/5">
+              <div className="flex flex-col min-w-0 pr-2">
+                <span className="font-medium text-white truncate text-xs">Active Subscription</span>
+                <span className="text-[11px] text-sidebar-foreground/60 truncate">Plan & Usage</span>
+              </div>
+              <Link
+                href="/billing/plans"
+                className="inline-flex shrink-0 items-center justify-center rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-black transition-colors hover:bg-neutral-200"
+              >
+                Plans
+              </Link>
             </div>
-            <Link
-              href="/billing/plans"
-              className="inline-flex shrink-0 items-center justify-center rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-black transition-colors hover:bg-neutral-200"
-            >
-              Subscribe
-            </Link>
           </div>
-        </div>
+        )}
       </SidebarFooter>
     </Sidebar>
   );
