@@ -321,7 +321,7 @@ read-only. There are no settings/team mutation surfaces for the planned browser 
 
 | Area                                                                     | Test                                | Status  |
 | ------------------------------------------------------------------------ | ----------------------------------- | ------- |
-| Authorisation guard on every server action/route (generated list)        | Not implemented                    | NOT RUN |
+| Authorisation guard on every server action/route (generated list)        | `scripts/qa-route-inventory.mjs`, `evidence/phase-4-5/authorization-inventory.md` | PARTIAL (126 handlers inventoried; discovery only, semantic authorization review NOT RUN) |
 | IDOR on every `[id]` app page and import-run endpoint                    | `e2e/qa/auth-session.spec.ts`, `tally-import.spec.ts` | BROWSER (PARTIAL: Tally bridge company list/selection) |
 | Party and stock-item stored XSS; SQL-like search payloads                  | `e2e/qa/security-injection.spec.ts`  | BROWSER (PARTIAL: other fields/print/AI open) |
 | Report CSV formula-injection party name is exported as text              | `e2e/qa/reports.spec.ts`            | BROWSER |
