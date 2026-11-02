@@ -17,3 +17,7 @@ Additional rerun on 2026-11-02:
 `cd packages/db; node node_modules/vitest/vitest.mjs run src/__tests__/tenancy.test.ts`
 
 Result: 1 test file passed; 5 tests passed (8.06s). The database was not reset.
+
+Three consecutive stress reruns on 2026-11-02 also passed (5 tests each; 6.93s, 7.61s, and
+7.15s). Each run repeated the 50-transaction, three-company isolation case 20 times. No zero-row
+result was observed; BUG-007 stays open because the earlier failure remains unexplained.
