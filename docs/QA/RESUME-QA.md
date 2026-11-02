@@ -21,7 +21,10 @@ Pair codes use Node's cryptographic random generator; rate limiting remains open
 gate results are recorded below.
 Continue Phase 4 without claiming it complete: authorization inventory, CSRF coverage on other
 mutating routes, rate limits, voucher-post transport interruption, concurrent period-lock
-mutation races, performance, and the remaining accessibility states are open. The backup /
+mutation races, performance, and keyboard/state accessibility checks are open. The signed-in
+route crawl now covers 36 routes at 1440, 768, and 390px (108 checks); it found no page errors
+or horizontal overflow, but axe violations and empty accessible names remain. See
+`evidence/phase-4-3/accessibility-viewport-crawl.txt`. The backup /
 restore drill remains blocked because it needs a separate scratch database;
 do not reset or interrupt the preserved `hisab_qa` database. Phase 5 and unresolved statutory
 inputs also remain open.

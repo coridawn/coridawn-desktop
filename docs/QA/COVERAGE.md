@@ -339,7 +339,7 @@ read-only. There are no settings/team mutation surfaces for the planned browser 
 | History protects account and stock-item deletion                          | `masters.spec.ts`, `items.spec.ts`  | BROWSER (verified) |
 | Backup/restore drill + timings                                           | `docs/QA/BACKUP-RESTORE.md`         | NOT RUN |
 | Perf budget at 25k entries / 2k parties                                  | `docs/QA/PERF.md`                   | NOT RUN |
-| Axe route crawl; keyboard-only flows; all states; 3 viewports             | `e2e/qa/crawl-signed-in.spec.ts`    | BROWSER (PARTIAL: axe issues; no keyboard/state/768 coverage) |
+| Axe route crawl; keyboard-only flows; all states; 3 viewports             | `e2e/qa/crawl-signed-in.spec.ts`    | BROWSER (PARTIAL: 108 route/viewport checks at 1440/768/390; axe issues remain; keyboard/state checks NOT RUN) |
 | App/accounts non-cacheable health endpoints                              | `e2e/qa/ops-health.spec.ts`         | BROWSER |
 | Structured logs, error boundary Copy details, RUNBOOK                    | `docs/RUNBOOK.md`                   | PARTIAL (logging/error details and production ops unverified) |
 

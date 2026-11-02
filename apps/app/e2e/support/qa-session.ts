@@ -129,6 +129,7 @@ export async function submitCompany(
   input: CompanyInput = {},
 ) {
   return request.post(`${accountsUrl}/api/onboarding/finish`, {
+    headers: { origin: accountsUrl },
     data: {
       idempotencyKey: randomUUID(),
       legalName: input.legalName ?? `QA Company ${randomUUID()}`,

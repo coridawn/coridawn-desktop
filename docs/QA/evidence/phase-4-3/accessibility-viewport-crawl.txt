@@ -1,0 +1,21 @@
+Phase 4.3 accessibility viewport crawl
+
+Command:
+  cd apps/app
+  D:\.shim\node.exe node_modules\@playwright\test\cli.js test crawl-signed-in.spec.ts --workers=1
+
+Result: PASS (1 test)
+  36 signed-in routes × 3 viewports = 108 route/viewport checks
+  Viewports: 1440×900, 768×1024, 390×844
+  Page errors: 0
+  Failed requests: 0
+  Horizontal overflow: 0 checks
+  Axe violation entries: 366
+  Checks with empty accessible names: 24
+
+The 21 HTTP/console 404s are expected placeholder responses for seven dynamic detail
+routes (assistant, import, item, party, AI report, voucher, and shared report), each
+visited at all three viewports. They are reported by the crawl and are not failed
+requests. Accessibility findings remain open; this result is not an accessibility pass.
+
+The crawl uses the existing isolated QA target. No database reset was run.
