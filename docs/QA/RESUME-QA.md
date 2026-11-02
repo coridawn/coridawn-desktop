@@ -249,7 +249,8 @@ local `next` path and ignore a tampered external `next=https://evil.example`. Se
 CSRF, rate-limit, broader IDOR, and full authorization-inventory checks remain open. A focused
 injection browser test stores a synthetic HTML payload as a party name, verifies it renders as
 literal text without executing, and checks a SQL-like search string does not return unrelated
-parties; other input surfaces, print, and AI rendering remain uncovered.
+parties. A new stock-item browser regression does the same for item names and item search;
+other input surfaces, print, and AI rendering remain uncovered.
 The production dependency audit
 found a high-severity Zod advisory; `packages/kernel` now uses patched Zod 4.6.7 and the rerun
 reports zero high/critical vulnerabilities with one moderate `minimatch` advisory remaining.
@@ -264,6 +265,7 @@ Evidence:
 [`security-headers-vercel-test.txt`](./evidence/phase-4-1/security-headers-vercel-test.txt),
 [`open-redirect-test.txt`](./evidence/phase-4-1/open-redirect-test.txt),
 [`security-injection-test.txt`](./evidence/phase-4-1/security-injection-test.txt),
+[`stock-item-injection-browser.txt`](./evidence/phase-4-1/stock-item-injection-browser.txt),
 [`dependency-audit.txt`](./evidence/phase-4-1/dependency-audit.txt) with
 [`dependency-remediation-checks.txt`](./evidence/phase-4-1/dependency-remediation-checks.txt),
 [`gitleaks-history-scan.txt`](./evidence/phase-4-1/gitleaks-history-scan.txt), and
@@ -275,10 +277,12 @@ per company. A second test posts 500 random cent-exact payment entries and verif
 unique/gapless numbering, voucher totals, balanced ledger totals, and account-balance projection
 deltas. Retrying the same voucher post concurrently now returns the one posted voucher and applies
 balances once; simulated transport interruption is not covered. Period-lock races and the
-backup/restore drill remain open. See
+backup/restore drill remain open. Browser regressions also verify a referenced account and an
+item with stock history cannot be deleted and show the user-facing block message. See
 [`concurrency-test.txt`](./evidence/phase-4-2/concurrency-test.txt),
 [`random-posting-invariants.txt`](./evidence/phase-4-2/random-posting-invariants.txt), and
-[`idempotent-post-test.txt`](./evidence/phase-4-2/idempotent-post-test.txt), plus
+[`idempotent-post-test.txt`](./evidence/phase-4-2/idempotent-post-test.txt),
+[`deletion-history-browser.txt`](./evidence/phase-4-2/deletion-history-browser.txt), plus
 [`dependency-remediation-checks.txt`](./evidence/phase-4-1/dependency-remediation-checks.txt).
 
 **PHASE 4.4 PARTIAL — Accessibility.** The existing signed-in crawl covers 35 pages at desktop
@@ -642,3 +646,10 @@ drill unverified. See [`ops-health-test.txt`](./evidence/phase-4-1/ops-health-te
   `verified=false`, `dev_placeholder=false`, and no source URL; the review notice and unverified
   controls are visible, and the rate does not change the voucher’s “No tax” default. App/e2e
   typecheck, targeted ESLint, and diff check pass. Evidence is in `evidence/phase-3-8/`.
+- Phase 4.1 injection browser suite passes 2/2; item-name markup remains literal, the handler does
+  not execute, and SQL-like item search does not show unrelated records. App typecheck and
+  targeted ESLint pass. Evidence is in `evidence/phase-4-1/stock-item-injection-browser.txt`.
+- Phase 4.2 stock-history deletion browser regression passes 1/1; an item with opening stock,
+  count, and transfer history remains visible after the user-facing deletion block. App
+  typecheck, targeted ESLint, and diff check pass. Evidence is in
+  `evidence/phase-4-2/deletion-history-browser.txt`. QA database and container were preserved.
