@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { eq, and } from "drizzle-orm";
@@ -6,7 +7,7 @@ import { createDb, schema } from "@indisoftpro/db";
 import { ACCOUNTS_URL, isAllowedOrigin } from "@indisoftpro/config/urls";
 
 function generate6DigitCode(): string {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+  return randomInt(100_000, 1_000_000).toString();
 }
 
 export async function GET(req: Request) {

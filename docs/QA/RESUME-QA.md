@@ -17,7 +17,8 @@ pre-existing draft. `6ad82c0` and `41da4e0` add exact-origin checks to company s
 Tally import run/retry; `d20ab2e` also protects onboarding draft mutations. Onboarding file/logo/
 finish mutations and pair-code creation now reject foreign origins, and Tally bridge company
 list/selection reads and writes are owner-scoped; the browser selection write is origin-guarded.
-Evidence and gate results are recorded below.
+Pair codes use Node's cryptographic random generator; rate limiting remains open. Evidence and
+gate results are recorded below.
 Continue Phase 4 without claiming it complete: authorization inventory, CSRF coverage on other
 mutating routes, rate limits, transport interruption, concurrent period-lock mutation races,
 performance, and the remaining accessibility states are open. The backup / restore drill
@@ -692,6 +693,7 @@ drill unverified. See [`ops-health-test.txt`](./evidence/phase-4-1/ops-health-te
 - The same origin helper now protects accounts onboarding draft POST/DELETE, file-import POST,
   logo POST, company-finish POST, and pair-code POST. Foreign-origin draft updates/deletes and
   logo/file uploads are denied; draft data, import-job IDs, and pair-code rows remain unchanged.
+  Pair codes are generated with `crypto.randomInt`.
   The serial onboarding suite passes 5/5, including a hostile-origin company-finish denial that
   creates no company; the file-import, logo, and bridge browser suites pass 4/4, 1/1, and 1/1.
   The config helper unit test passes 1/1. Additional mutating onboarding routes, secure-cookie
