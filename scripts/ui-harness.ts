@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { BrowserContext } from "@playwright/test";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { applyQaTestTarget, readQaSettings, DEFAULT_QA_PORT } from "./qa-target.mjs";
 
 export const QA_PORT = readQaSettings()?.port ?? DEFAULT_QA_PORT;
@@ -161,6 +161,43 @@ export async function resolveDemoCompanyId(): Promise<string> {
   throw new Error(
     `No demo company found in localhost:${QA_PORT}/hisab_qa. Run "pnpm seed:demo" first.`,
   );
+}
+
+export async function resolveDemoEntities(): Promise<{
+  companyId: string;
+  voucherId: string | null;
+  partyAccountId: string | null;
+  itemId: string | null;
+}> {
+  setupUiEnv();
+  const companyId = await resolveDemoCompanyId();
+  const db = createDb();
+  const [v] = await db
+    .select({ id: schema.voucher.id })
+    .from(schema.voucher)
+    .where(eq(schema.voucher.companyId, companyId))
+    .limit(1);
+  const [p] = await db
+    .select({ id: schema.account.id })
+    .from(schema.account)
+    .where(
+      and(
+        eq(schema.account.companyId, companyId),
+        eq(schema.account.isParty, true),
+      ),
+    )
+    .limit(1);
+  const [item] = await db
+    .select({ id: schema.stockItem.id })
+    .from(schema.stockItem)
+    .where(eq(schema.stockItem.companyId, companyId))
+    .limit(1);
+  return {
+    companyId,
+    voucherId: v?.id ?? null,
+    partyAccountId: p?.id ?? null,
+    itemId: item?.id ?? null,
+  };
 }
 
 export async function authenticateContextWithDemoCompany(

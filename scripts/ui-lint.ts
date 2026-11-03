@@ -25,6 +25,7 @@ import {
   DEFAULT_UI_ROUTES,
   ROOT,
   authenticateContextWithDemoCompany,
+  resolveDemoEntities,
   withProductionServers,
 } from "./ui-harness";
 
@@ -805,9 +806,26 @@ async function runDomChecks(routes: { slug: string; path: string }[]): Promise<F
   return findings;
 }
 
+const demoEntities = staticOnly
+  ? { voucherId: null, partyAccountId: null, itemId: null }
+  : await resolveDemoEntities().catch(() => ({
+      voucherId: null,
+      partyAccountId: null,
+      itemId: null,
+    }));
+
 const ALL_LINT_ROUTES = [
   ...DEFAULT_UI_ROUTES,
   { slug: "items-new", path: "/items/new" },
+  ...(demoEntities.voucherId
+    ? [{ slug: "voucher-detail", path: `/vouchers/${demoEntities.voucherId}` }]
+    : []),
+  ...(demoEntities.partyAccountId
+    ? [{ slug: "party-detail", path: `/parties/${demoEntities.partyAccountId}` }]
+    : []),
+  ...(demoEntities.itemId
+    ? [{ slug: "item-detail", path: `/items/${demoEntities.itemId}` }]
+    : []),
   { slug: "sign-in", path: "/sign-in" },
   { slug: "onboarding", path: "/onboarding" },
 ];

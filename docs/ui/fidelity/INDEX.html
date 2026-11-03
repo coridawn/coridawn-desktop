@@ -156,7 +156,7 @@
     <div class="badges">
       <span class="badge pass">ui:lint (M1+M2+M3+C1+C2+C3+C4): 0 findings</span>
       <span class="badge pass">ui-fidelity.spec.ts: PASS</span>
-      <span class="badge pass">Slices Completed: FS-1, FS-2, FS-3, FS-4, FS-5</span>
+      <span class="badge pass">Slices Completed: FS-1, FS-2, FS-3, FS-4, FS-5, FS-6, FS-7, FS-8, FS-9</span>
     </div>
   </header>
 
@@ -312,6 +312,102 @@
         <td>
           <a href="./FS-5/vouchers-new-sales-side-by-side.png" target="_blank">
             <img class="thumb" src="./FS-5/vouchers-new-sales-side-by-side.png" alt="Add Sale (/vouchers/new?type=sales) — Two-Column Entry Flow Layout" />
+          </a>
+        </td>
+      </tr>
+
+      <tr>
+        <td><strong>FS-6</strong></td>
+        <td><code>/vouchers/6e6a1f98-f80f-49b0-bb4d-8cec1a24c622</code></td>
+        <td><span class="badge pass">DONE</span></td>
+        <td>FD-16</td>
+        <td>
+          <a href="./FS-6/voucher-detail-side-by-side.png" target="_blank">
+            <img class="thumb" src="./FS-6/voucher-detail-side-by-side.png" alt="Voucher Detail (/vouchers/[id]) — Order Detail Twin Layout" />
+          </a>
+        </td>
+      </tr>
+
+      <tr>
+        <td><strong>FS-6</strong></td>
+        <td><code>/parties/32e18645-2da6-4128-9697-e196f2fcd4f8</code></td>
+        <td><span class="badge pass">DONE</span></td>
+        <td>FD-16</td>
+        <td>
+          <a href="./FS-6/party-detail-side-by-side.png" target="_blank">
+            <img class="thumb" src="./FS-6/party-detail-side-by-side.png" alt="Party Detail (/parties/[accountId]) — Order Detail Twin Layout" />
+          </a>
+        </td>
+      </tr>
+
+      <tr>
+        <td><strong>FS-6</strong></td>
+        <td><code>/items/86f3e5da-b315-430b-8ad2-8261c50ea4f7</code></td>
+        <td><span class="badge pass">DONE</span></td>
+        <td>FD-16</td>
+        <td>
+          <a href="./FS-6/item-detail-side-by-side.png" target="_blank">
+            <img class="thumb" src="./FS-6/item-detail-side-by-side.png" alt="Item Detail (/items/[itemId]) — Order Detail Twin Layout" />
+          </a>
+        </td>
+      </tr>
+
+      <tr>
+        <td><strong>FS-7</strong></td>
+        <td><code>/vouchers</code></td>
+        <td><span class="badge pass">DONE</span></td>
+        <td>FD-17</td>
+        <td>
+          <a href="./FS-7/vouchers-list-side-by-side.png" target="_blank">
+            <img class="thumb" src="./FS-7/vouchers-list-side-by-side.png" alt="Entries List (/vouchers) — Saved View Tabs, Filter Pills & Data Table" />
+          </a>
+        </td>
+      </tr>
+
+      <tr>
+        <td><strong>FS-7</strong></td>
+        <td><code>/items</code></td>
+        <td><span class="badge pass">DONE</span></td>
+        <td>FD-17</td>
+        <td>
+          <a href="./FS-7/items-list-side-by-side.png" target="_blank">
+            <img class="thumb" src="./FS-7/items-list-side-by-side.png" alt="Items List (/items) — Master Directory & Stock Groups" />
+          </a>
+        </td>
+      </tr>
+
+      <tr>
+        <td><strong>FS-8</strong></td>
+        <td><code>/dev/ui (Plans fixture)</code></td>
+        <td><span class="badge pass">DONE</span></td>
+        <td>FD-18</td>
+        <td>
+          <a href="./FS-8/dev-ui-plans-side-by-side.png" target="_blank">
+            <img class="thumb" src="./FS-8/dev-ui-plans-side-by-side.png" alt="Plans Grid & Feature Comparison — Twin 07 Fixture" />
+          </a>
+        </td>
+      </tr>
+
+      <tr>
+        <td><strong>FS-8</strong></td>
+        <td><code>/dev/ui (Subscribe modal fixture)</code></td>
+        <td><span class="badge pass">DONE</span></td>
+        <td>FD-18</td>
+        <td>
+          <a href="./FS-8/dev-ui-subscribe-modal-side-by-side.png" target="_blank">
+            <img class="thumb" src="./FS-8/dev-ui-subscribe-modal-side-by-side.png" alt="Two-Pane Subscribe Modal — Twin 09 Fixture" />
+          </a>
+        </td>
+      </tr>
+
+      <tr>
+        <td><strong>FS-9</strong></td>
+        <td><code>/ (Mobile 390x844 Shell & Drawer)</code></td>
+        <td><span class="badge pass">DONE</span></td>
+        <td>FD-20</td>
+        <td>
+          <a href="./FS-9/mobile-shell-side-by-side.png" target="_blank">
+            <img class="thumb" src="./FS-9/mobile-shell-side-by-side.png" alt="Mobile Shell (390×844) — Responsive Navigation & Fluid Cards" />
           </a>
         </td>
       </tr>
@@ -639,12 +735,228 @@
 
   <section class="slice-section">
     <div class="slice-header">
+      <h2>Slice FS-6</h2>
+    </div>
+    
+    <div class="shot-card">
+      <h3>Voucher Detail (/vouchers/[id]) — Order Detail Twin Layout</h3>
+      <p class="desc">Twins 10 & 11: title with status chips, right action cluster (Print, Share, More + Prev/Next arrows), two columns (items/postings card + Payment summary card with Subtotal/Discount/GST and bold Total), and right rail with Customer, Audit risk bar, Tags, and Timeline with 'Leave a comment' input.</p>
+      <div class="side-by-side-wrap">
+        <a href="./FS-6/voucher-detail-side-by-side.png" target="_blank">
+          <img src="./FS-6/voucher-detail-side-by-side.png" alt="Voucher Detail (/vouchers/[id]) — Order Detail Twin Layout side by side" />
+        </a>
+      </div>
+      <div class="three-up">
+        <div class="panel">
+          <div class="panel-label"><span>Reference / Before</span><a href="./FS-6/voucher-detail-ref.png" target="_blank">voucher-detail-ref.png</a></div>
+          <img src="./FS-6/voucher-detail-ref.png" alt="Voucher Detail (/vouchers/[id]) — Order Detail Twin Layout reference" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 1440×900</span><a href="./FS-6/voucher-detail-ours-1440.png" target="_blank">voucher-detail-ours-1440.png</a></div>
+          <img src="./FS-6/voucher-detail-ours-1440.png" alt="Voucher Detail (/vouchers/[id]) — Order Detail Twin Layout 1440x900" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 390×844</span><a href="./FS-6/voucher-detail-ours-390.png" target="_blank">voucher-detail-ours-390.png</a></div>
+          <img src="./FS-6/voucher-detail-ours-390.png" alt="Voucher Detail (/vouchers/[id]) — Order Detail Twin Layout 390x844" />
+        </div>
+      </div>
+    </div>
+
+    <div class="shot-card">
+      <h3>Party Detail (/parties/[accountId]) — Order Detail Twin Layout</h3>
+      <p class="desc">Twins 10 & 11: party title with Customer/Supplier & balance status chips, right action cluster + Prev/Next arrows, Entries card + Account summary card with bold Total outstanding, and right rail with Contact, Credit risk bar, Tags, and Timeline with 'Leave a comment' input.</p>
+      <div class="side-by-side-wrap">
+        <a href="./FS-6/party-detail-side-by-side.png" target="_blank">
+          <img src="./FS-6/party-detail-side-by-side.png" alt="Party Detail (/parties/[accountId]) — Order Detail Twin Layout side by side" />
+        </a>
+      </div>
+      <div class="three-up">
+        <div class="panel">
+          <div class="panel-label"><span>Reference / Before</span><a href="./FS-6/party-detail-ref.png" target="_blank">party-detail-ref.png</a></div>
+          <img src="./FS-6/party-detail-ref.png" alt="Party Detail (/parties/[accountId]) — Order Detail Twin Layout reference" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 1440×900</span><a href="./FS-6/party-detail-ours-1440.png" target="_blank">party-detail-ours-1440.png</a></div>
+          <img src="./FS-6/party-detail-ours-1440.png" alt="Party Detail (/parties/[accountId]) — Order Detail Twin Layout 1440x900" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 390×844</span><a href="./FS-6/party-detail-ours-390.png" target="_blank">party-detail-ours-390.png</a></div>
+          <img src="./FS-6/party-detail-ours-390.png" alt="Party Detail (/parties/[accountId]) — Order Detail Twin Layout 390x844" />
+        </div>
+      </div>
+    </div>
+
+    <div class="shot-card">
+      <h3>Item Detail (/items/[itemId]) — Order Detail Twin Layout</h3>
+      <p class="desc">Twins 10 & 11: item title with Active & Stock group chips, right action cluster + Prev/Next arrows, Stock by godown card + Valuation summary card with bold Total stock value, and right rail with Classification, Stock availability bar, Tags, and Timeline with 'Leave a comment' input.</p>
+      <div class="side-by-side-wrap">
+        <a href="./FS-6/item-detail-side-by-side.png" target="_blank">
+          <img src="./FS-6/item-detail-side-by-side.png" alt="Item Detail (/items/[itemId]) — Order Detail Twin Layout side by side" />
+        </a>
+      </div>
+      <div class="three-up">
+        <div class="panel">
+          <div class="panel-label"><span>Reference / Before</span><a href="./FS-6/item-detail-ref.png" target="_blank">item-detail-ref.png</a></div>
+          <img src="./FS-6/item-detail-ref.png" alt="Item Detail (/items/[itemId]) — Order Detail Twin Layout reference" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 1440×900</span><a href="./FS-6/item-detail-ours-1440.png" target="_blank">item-detail-ours-1440.png</a></div>
+          <img src="./FS-6/item-detail-ours-1440.png" alt="Item Detail (/items/[itemId]) — Order Detail Twin Layout 1440x900" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 390×844</span><a href="./FS-6/item-detail-ours-390.png" target="_blank">item-detail-ours-390.png</a></div>
+          <img src="./FS-6/item-detail-ours-390.png" alt="Item Detail (/items/[itemId]) — Order Detail Twin Layout 390x844" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slice-section">
+    <div class="slice-header">
+      <h2>Slice FS-7</h2>
+    </div>
+    
+    <div class="shot-card">
+      <h3>Entries List (/vouchers) — Saved View Tabs, Filter Pills & Data Table</h3>
+      <p class="desc">All list views share the white frame, single h1, hairline row dividers, right-aligned monetary values, and single Add entry CTA.</p>
+      <div class="side-by-side-wrap">
+        <a href="./FS-7/vouchers-list-side-by-side.png" target="_blank">
+          <img src="./FS-7/vouchers-list-side-by-side.png" alt="Entries List (/vouchers) — Saved View Tabs, Filter Pills & Data Table side by side" />
+        </a>
+      </div>
+      <div class="three-up">
+        <div class="panel">
+          <div class="panel-label"><span>Reference / Before</span><a href="./FS-7/vouchers-list-ref.png" target="_blank">vouchers-list-ref.png</a></div>
+          <img src="./FS-7/vouchers-list-ref.png" alt="Entries List (/vouchers) — Saved View Tabs, Filter Pills & Data Table reference" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 1440×900</span><a href="./FS-7/vouchers-list-ours-1440.png" target="_blank">vouchers-list-ours-1440.png</a></div>
+          <img src="./FS-7/vouchers-list-ours-1440.png" alt="Entries List (/vouchers) — Saved View Tabs, Filter Pills & Data Table 1440x900" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 390×844</span><a href="./FS-7/vouchers-list-ours-390.png" target="_blank">vouchers-list-ours-390.png</a></div>
+          <img src="./FS-7/vouchers-list-ours-390.png" alt="Entries List (/vouchers) — Saved View Tabs, Filter Pills & Data Table 390x844" />
+        </div>
+      </div>
+    </div>
+
+    <div class="shot-card">
+      <h3>Items List (/items) — Master Directory & Stock Groups</h3>
+      <p class="desc">Clean unified list layout with tabbed views, search toolbar, tabular columns, and capsule action buttons.</p>
+      <div class="side-by-side-wrap">
+        <a href="./FS-7/items-list-side-by-side.png" target="_blank">
+          <img src="./FS-7/items-list-side-by-side.png" alt="Items List (/items) — Master Directory & Stock Groups side by side" />
+        </a>
+      </div>
+      <div class="three-up">
+        <div class="panel">
+          <div class="panel-label"><span>Reference / Before</span><a href="./FS-7/items-list-ref.png" target="_blank">items-list-ref.png</a></div>
+          <img src="./FS-7/items-list-ref.png" alt="Items List (/items) — Master Directory & Stock Groups reference" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 1440×900</span><a href="./FS-7/items-list-ours-1440.png" target="_blank">items-list-ours-1440.png</a></div>
+          <img src="./FS-7/items-list-ours-1440.png" alt="Items List (/items) — Master Directory & Stock Groups 1440x900" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 390×844</span><a href="./FS-7/items-list-ours-390.png" target="_blank">items-list-ours-390.png</a></div>
+          <img src="./FS-7/items-list-ours-390.png" alt="Items List (/items) — Master Directory & Stock Groups 390x844" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slice-section">
+    <div class="slice-header">
+      <h2>Slice FS-8</h2>
+    </div>
+    
+    <div class="shot-card">
+      <h3>Plans Grid & Feature Comparison — Twin 07 Fixture</h3>
+      <p class="desc">Twin 07: 4-tier plan cards (Basic, Grow, Advanced, Plus) with trial chips, price displays, 48px black capsule Try CTAs, feature rows, and full feature comparison table. Kept as fixture in /dev/ui while production billing is gated behind BILLING_ENABLED=false.</p>
+      <div class="side-by-side-wrap">
+        <a href="./FS-8/dev-ui-plans-side-by-side.png" target="_blank">
+          <img src="./FS-8/dev-ui-plans-side-by-side.png" alt="Plans Grid & Feature Comparison — Twin 07 Fixture side by side" />
+        </a>
+      </div>
+      <div class="three-up">
+        <div class="panel">
+          <div class="panel-label"><span>Reference / Before</span><a href="./FS-8/dev-ui-plans-ref.png" target="_blank">dev-ui-plans-ref.png</a></div>
+          <img src="./FS-8/dev-ui-plans-ref.png" alt="Plans Grid & Feature Comparison — Twin 07 Fixture reference" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 1440×900</span><a href="./FS-8/dev-ui-plans-ours-1440.png" target="_blank">dev-ui-plans-ours-1440.png</a></div>
+          <img src="./FS-8/dev-ui-plans-ours-1440.png" alt="Plans Grid & Feature Comparison — Twin 07 Fixture 1440x900" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 390×844</span><a href="./FS-8/dev-ui-plans-ours-390.png" target="_blank">dev-ui-plans-ours-390.png</a></div>
+          <img src="./FS-8/dev-ui-plans-ours-390.png" alt="Plans Grid & Feature Comparison — Twin 07 Fixture 390x844" />
+        </div>
+      </div>
+    </div>
+
+    <div class="shot-card">
+      <h3>Two-Pane Subscribe Modal — Twin 09 Fixture</h3>
+      <p class="desc">Twin 09: full two-pane modal with dark left pane (trial chip, heading, See plans first button) and light right pane (payment method tabs for UPI/Card/Netbanking, payment form, and 48px capsule Start trial CTA).</p>
+      <div class="side-by-side-wrap">
+        <a href="./FS-8/dev-ui-subscribe-modal-side-by-side.png" target="_blank">
+          <img src="./FS-8/dev-ui-subscribe-modal-side-by-side.png" alt="Two-Pane Subscribe Modal — Twin 09 Fixture side by side" />
+        </a>
+      </div>
+      <div class="three-up">
+        <div class="panel">
+          <div class="panel-label"><span>Reference / Before</span><a href="./FS-8/dev-ui-subscribe-modal-ref.png" target="_blank">dev-ui-subscribe-modal-ref.png</a></div>
+          <img src="./FS-8/dev-ui-subscribe-modal-ref.png" alt="Two-Pane Subscribe Modal — Twin 09 Fixture reference" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 1440×900</span><a href="./FS-8/dev-ui-subscribe-modal-ours-1440.png" target="_blank">dev-ui-subscribe-modal-ours-1440.png</a></div>
+          <img src="./FS-8/dev-ui-subscribe-modal-ours-1440.png" alt="Two-Pane Subscribe Modal — Twin 09 Fixture 1440x900" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 390×844</span><a href="./FS-8/dev-ui-subscribe-modal-ours-390.png" target="_blank">dev-ui-subscribe-modal-ours-390.png</a></div>
+          <img src="./FS-8/dev-ui-subscribe-modal-ours-390.png" alt="Two-Pane Subscribe Modal — Twin 09 Fixture 390x844" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slice-section">
+    <div class="slice-header">
+      <h2>Slice FS-9</h2>
+    </div>
+    
+    <div class="shot-card">
+      <h3>Mobile Shell (390×844) — Responsive Navigation & Fluid Cards</h3>
+      <p class="desc">Compact 390px mobile viewport with responsive header, slide-out drawer, stacked cards, and touch-friendly controls.</p>
+      <div class="side-by-side-wrap">
+        <a href="./FS-9/mobile-shell-side-by-side.png" target="_blank">
+          <img src="./FS-9/mobile-shell-side-by-side.png" alt="Mobile Shell (390×844) — Responsive Navigation & Fluid Cards side by side" />
+        </a>
+      </div>
+      <div class="three-up">
+        <div class="panel">
+          <div class="panel-label"><span>Reference / Before</span><a href="./FS-9/mobile-shell-ref.png" target="_blank">mobile-shell-ref.png</a></div>
+          <img src="./FS-9/mobile-shell-ref.png" alt="Mobile Shell (390×844) — Responsive Navigation & Fluid Cards reference" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 1440×900</span><a href="./FS-9/mobile-shell-ours-1440.png" target="_blank">mobile-shell-ours-1440.png</a></div>
+          <img src="./FS-9/mobile-shell-ours-1440.png" alt="Mobile Shell (390×844) — Responsive Navigation & Fluid Cards 1440x900" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 390×844</span><a href="./FS-9/mobile-shell-ours-390.png" target="_blank">mobile-shell-ours-390.png</a></div>
+          <img src="./FS-9/mobile-shell-ours-390.png" alt="Mobile Shell (390×844) — Responsive Navigation & Fluid Cards 390x844" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slice-section">
+    <div class="slice-header">
       <h2>Automated Contrast &amp; Fidelity Check Results (C1, C2, C3, C4)</h2>
     </div>
     <div class="checks-grid">
       <div>
         <div class="panel-label"><span>Latest Check Run</span><span>0 findings</span></div>
-        <pre># UI Lint Report (2026-11-03T06:25:21.928Z) — Total findings: 0
+        <pre># UI Lint Report (2026-11-03T07:12:59.991Z) — Total findings: 0
 
 | Rule | Count | Sample Targets & Details |
 |---|---:|---|

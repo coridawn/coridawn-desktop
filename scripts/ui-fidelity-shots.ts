@@ -4,7 +4,7 @@
  * builds side-by-side comparison PNGs (<screen>-ref.png next to <screen>-ours-1440.png),
  * and writes docs/ui/fidelity/INDEX.html with the slice summary table & side-by-side thumbnails.
  */
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import {
@@ -12,8 +12,11 @@ import {
   APP_URL,
   ROOT,
   authenticateContextWithDemoCompany,
+  resolveDemoEntities,
   withProductionServers,
 } from "./ui-harness";
+
+const demoEntities = await resolveDemoEntities();
 
 const appRequire = createRequire(resolve(ROOT, "apps/app/package.json"));
 const { chromium } = appRequire("@playwright/test") as typeof import("@playwright/test");
@@ -258,7 +261,172 @@ export const SHOTS: ShotSpec[] = [
     url: `${APP_URL}/vouchers/new?type=sales`,
     authenticated: true,
   },
+  ...(demoEntities.voucherId
+    ? [
+        {
+          slice: "FS-6",
+          slug: "voucher-detail",
+          route: `/vouchers/${demoEntities.voucherId}`,
+          defectsClosed: "FD-16",
+          title: "Voucher Detail (/vouchers/[id]) — Order Detail Twin Layout",
+          subtitle:
+            "Twins 10 & 11: title with status chips, right action cluster (Print, Share, More + Prev/Next arrows), two columns (items/postings card + Payment summary card with Subtotal/Discount/GST and bold Total), and right rail with Customer, Audit risk bar, Tags, and Timeline with 'Leave a comment' input.",
+          refFile: "docs/reference/shopify/11-order-detail.png",
+          url: `${APP_URL}/vouchers/${demoEntities.voucherId}`,
+          authenticated: true,
+        } satisfies ShotSpec,
+      ]
+    : []),
+  ...(demoEntities.partyAccountId
+    ? [
+        {
+          slice: "FS-6",
+          slug: "party-detail",
+          route: `/parties/${demoEntities.partyAccountId}`,
+          defectsClosed: "FD-16",
+          title: "Party Detail (/parties/[accountId]) — Order Detail Twin Layout",
+          subtitle:
+            "Twins 10 & 11: party title with Customer/Supplier & balance status chips, right action cluster + Prev/Next arrows, Entries card + Account summary card with bold Total outstanding, and right rail with Contact, Credit risk bar, Tags, and Timeline with 'Leave a comment' input.",
+          refFile: "docs/reference/shopify/10-order-detail-assistant-collapsed.png",
+          url: `${APP_URL}/parties/${demoEntities.partyAccountId}`,
+          authenticated: true,
+        } satisfies ShotSpec,
+      ]
+    : []),
+  ...(demoEntities.itemId
+    ? [
+        {
+          slice: "FS-6",
+          slug: "item-detail",
+          route: `/items/${demoEntities.itemId}`,
+          defectsClosed: "FD-16",
+          title: "Item Detail (/items/[itemId]) — Order Detail Twin Layout",
+          subtitle:
+            "Twins 10 & 11: item title with Active & Stock group chips, right action cluster + Prev/Next arrows, Stock by godown card + Valuation summary card with bold Total stock value, and right rail with Classification, Stock availability bar, Tags, and Timeline with 'Leave a comment' input.",
+          refFile: "docs/reference/shopify/11-order-detail.png",
+          url: `${APP_URL}/items/${demoEntities.itemId}`,
+          authenticated: true,
+        } satisfies ShotSpec,
+      ]
+    : []),
+  {
+    slice: "FS-7",
+    slug: "vouchers-list",
+    route: "/vouchers",
+    defectsClosed: "FD-17",
+    title: "Entries List (/vouchers) — Saved View Tabs, Filter Pills & Data Table",
+    subtitle:
+      "All list views share the white frame, single h1, hairline row dividers, right-aligned monetary values, and single Add entry CTA.",
+    refFile: "docs/reference/shopify/11-order-detail.png",
+    url: `${APP_URL}/vouchers`,
+    authenticated: true,
+  },
+  {
+    slice: "FS-7",
+    slug: "items-list",
+    route: "/items",
+    defectsClosed: "FD-17",
+    title: "Items List (/items) — Master Directory & Stock Groups",
+    subtitle:
+      "Clean unified list layout with tabbed views, search toolbar, tabular columns, and capsule action buttons.",
+    refFile: "docs/reference/shopify/04-add-product-category-popover.png",
+    url: `${APP_URL}/items`,
+    authenticated: true,
+  },
+  {
+    slice: "FS-8",
+    slug: "dev-ui-plans",
+    route: "/dev/ui (Plans fixture)",
+    defectsClosed: "FD-18",
+    title: "Plans Grid & Feature Comparison — Twin 07 Fixture",
+    subtitle:
+      "Twin 07: 4-tier plan cards (Basic, Grow, Advanced, Plus) with trial chips, price displays, 48px black capsule Try CTAs, feature rows, and full feature comparison table. Kept as fixture in /dev/ui while production billing is gated behind BILLING_ENABLED=false.",
+    refFile: "docs/reference/shopify/07-plans-collapsed.png",
+    url: `${APP_URL}/dev/ui`,
+    authenticated: true,
+    prepare1440: async (page) => {
+      const el = page.locator("#plans-fixture");
+      if (await el.isVisible()) {
+        await el.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(300);
+      }
+    },
+    prepare390: async (page) => {
+      const el = page.locator("#plans-fixture");
+      if (await el.isVisible()) {
+        await el.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(300);
+      }
+    },
+  },
+  {
+    slice: "FS-8",
+    slug: "dev-ui-subscribe-modal",
+    route: "/dev/ui (Subscribe modal fixture)",
+    defectsClosed: "FD-18",
+    title: "Two-Pane Subscribe Modal — Twin 09 Fixture",
+    subtitle:
+      "Twin 09: full two-pane modal with dark left pane (trial chip, heading, See plans first button) and light right pane (payment method tabs for UPI/Card/Netbanking, payment form, and 48px capsule Start trial CTA).",
+    refFile: "docs/reference/shopify/09-subscribe-modal.png",
+    url: `${APP_URL}/dev/ui`,
+    authenticated: true,
+    prepare1440: async (page) => {
+      const el = page.locator("#plans-fixture");
+      if (await el.isVisible()) {
+        await el.scrollIntoViewIfNeeded();
+      }
+      const btn = page.getByRole("button", { name: "Open Subscribe Modal" });
+      if (await btn.isVisible()) {
+        await btn.click();
+        await page.waitForTimeout(400);
+      }
+    },
+    prepare390: async (page) => {
+      const el = page.locator("#plans-fixture");
+      if (await el.isVisible()) {
+        await el.scrollIntoViewIfNeeded();
+      }
+      const btn = page.getByRole("button", { name: "Open Subscribe Modal" });
+      if (await btn.isVisible()) {
+        await btn.click();
+        await page.waitForTimeout(400);
+      }
+    },
+  },
+  {
+    slice: "FS-9",
+    slug: "mobile-shell",
+    route: "/ (Mobile 390x844 Shell & Drawer)",
+    defectsClosed: "FD-20",
+    title: "Mobile Shell (390×844) — Responsive Navigation & Fluid Cards",
+    subtitle:
+      "Compact 390px mobile viewport with responsive header, slide-out drawer, stacked cards, and touch-friendly controls.",
+    refFile: "docs/reference/shopify/05-home-suggestions.png",
+    url: `${APP_URL}/`,
+    authenticated: true,
+  },
 ];
+
+async function safeScreenshot(
+  page: import("@playwright/test").Page,
+  destPath: string,
+  fullPage = false,
+) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      if (existsSync(destPath)) {
+        try {
+          unlinkSync(destPath);
+        } catch {}
+      }
+      await page.screenshot({ path: destPath, fullPage });
+      return;
+    } catch (err) {
+      if (attempt === 3) throw err;
+      await new Promise((r) => setTimeout(r, 400));
+    }
+  }
+}
 
 async function buildSideBySide(
   browser: import("@playwright/test").Browser,
@@ -342,7 +510,7 @@ async function buildSideBySide(
 </html>`;
   await page.setContent(html, { waitUntil: "load" });
   await page.waitForTimeout(200);
-  await page.screenshot({ path: outPath, fullPage: true });
+  await safeScreenshot(page, outPath, true);
   await ctx.close();
 }
 
@@ -376,7 +544,7 @@ await withProductionServers(async () => {
         if (shot.prepare1440) {
           await shot.prepare1440(page);
         }
-        await page.screenshot({ path: ours1440Dest, fullPage: false });
+        await safeScreenshot(page, ours1440Dest, false);
         await ctx.close();
       }
 
@@ -392,7 +560,7 @@ await withProductionServers(async () => {
         if (shot.prepare390) {
           await shot.prepare390(page);
         }
-        await page.screenshot({ path: ours390Dest, fullPage: false });
+        await safeScreenshot(page, ours390Dest, false);
         await ctx.close();
       }
 
