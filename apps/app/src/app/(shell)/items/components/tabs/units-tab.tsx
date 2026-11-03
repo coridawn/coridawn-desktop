@@ -70,7 +70,9 @@ export function UnitsTab({
         const twoUnits = conv.times(2).toFixed(0);
         return `At ₹${sp.toFixed(2)} per ${selectedUnit?.name || "Unit"}, rate per ${altUnit || "Piece"} is ₹${ratePerAlt}. Selling 2 ${selectedUnit?.name || "Unit"}s reduces stock by ${twoUnits} ${altUnit || "Piece"}s.`;
       }
-    } catch {}
+    } catch {
+      /* ignore */
+    }
     return `1 ${selectedUnit?.name || "Unit"} = ${altConversion} ${altUnit}`;
   }, [hasAltUnit, altConversion, sellingPrice, selectedUnit, altUnit]);
 

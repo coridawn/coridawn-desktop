@@ -5,7 +5,6 @@ import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { SparklesIcon, CheckIcon, SearchIcon, TriangleAlertIcon, InfoIcon } from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
 import type { HsnCandidate } from "@indisoftpro/services/stock";
 
 interface HsnTabProps {
@@ -27,17 +26,11 @@ export function HsnTab({
   itemType,
   fieldProvenance,
 }: HsnTabProps) {
-  const [searchQuery, setSearchQuery] = React.useState(hsnSac);
   const [searchResults, setSearchResults] = React.useState<HsnCandidate[]>([]);
   const [isSearching, setIsSearching] = React.useState(false);
   const isSuggested = fieldProvenance?.hsnSac === "suggested";
 
-  React.useEffect(() => {
-    setSearchQuery(hsnSac);
-  }, [hsnSac]);
-
   const handleSearch = async (query: string) => {
-    setSearchQuery(query);
     onHsnSacChange(query);
     if (!query || query.length < 2 || !onSearchCandidate) {
       setSearchResults([]);
@@ -85,7 +78,7 @@ export function HsnTab({
           <div className="relative">
             <Input
               id="hsn-code-input"
-              value={searchQuery}
+              value={hsnSac}
               onChange={(e) => handleSearch(e.target.value)}
               placeholder={isSac ? "e.g. 998314 (IT design & development)" : "e.g. 847130 (Laptops & microcomputers)"}
               className="pr-10 text-sm font-mono tracking-wider"
@@ -107,16 +100,16 @@ export function HsnTab({
               Matching official codes:
             </span>
             {searchResults.map((c) => (
-              <button
+              <Button
                 key={c.code}
-                type="button"
+                variant="ghost"
+                size="sm"
                 onClick={() => {
                   onHsnSacChange(c.code);
-                  setSearchQuery(c.code);
                   setSearchResults([]);
                   onSelectCandidate?.(c);
                 }}
-                className="w-full text-left px-3 py-2 rounded-md hover:bg-card border border-transparent hover:border-border transition-colors flex items-center justify-between text-xs"
+                className="w-full text-left px-3 py-2 h-auto justify-between rounded-md border border-transparent hover:border-border transition-colors text-xs"
               >
                 <div>
                   <div className="flex items-center gap-2">
@@ -128,10 +121,8 @@ export function HsnTab({
                   </div>
                   <p className="text-muted-foreground text-[11px] line-clamp-1 mt-0.5">{c.description}</p>
                 </div>
-                <Button variant="ghost" size="sm" className="h-7 text-xs">
-                  Select
-                </Button>
-              </button>
+                <span className="text-2xs font-semibold text-primary">Select</span>
+              </Button>
             ))}
           </div>
         )}

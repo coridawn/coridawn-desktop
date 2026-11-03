@@ -64,6 +64,42 @@ export const hsnSacMaster = pgTable(
   ],
 );
 
+/** GST Rate Schedule with effective dating and notification references. */
+export const gstRateSchedule = pgTable(
+  "gst_rate_schedule",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    hsnSacPrefix: text("hsn_sac_prefix").notNull(),
+    description: text("description").notNull(),
+    isService: boolean("is_service").notNull().default(false),
+    cgstRate: numeric("cgst_rate", { precision: 5, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    sgstRate: numeric("sgst_rate", { precision: 5, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    igstRate: numeric("igst_rate", { precision: 5, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    cessRate: numeric("cess_rate", { precision: 5, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    effectiveFrom: date("effective_from").notNull(),
+    effectiveTo: date("effective_to"),
+    notificationRef: text("notification_ref"),
+    verified: boolean("verified").notNull().default(true),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("gst_rate_schedule_prefix_idx").on(table.hsnSacPrefix),
+    index("gst_rate_schedule_effective_idx").on(
+      table.effectiveFrom,
+      table.effectiveTo,
+    ),
+  ],
+);
+
 /** Tax rate table with effective-dated rates per HSN/SAC and transaction type. */
 export const taxRate = pgTable(
   "tax_rate",

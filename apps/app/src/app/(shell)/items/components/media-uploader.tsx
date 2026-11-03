@@ -3,13 +3,13 @@
 import * as React from "react";
 import {
   PlusIcon,
-  UploadIcon,
   XIcon,
   StarIcon,
-  ArrowRightIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Input } from "@indisoftpro/ui/components/ui/input";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
 interface MediaUploaderProps {
@@ -28,7 +28,6 @@ export function MediaUploader({ media, onChange, className }: MediaUploaderProps
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
       if (file) {
-        // Create local object URL for preview
         const url = URL.createObjectURL(file);
         newMedia.push(url);
       }
@@ -59,12 +58,17 @@ export function MediaUploader({ media, onChange, className }: MediaUploaderProps
 
   const setAsPrimary = (index: number) => {
     if (index === 0) return;
-    handleMove(index, 0);
+    const updated = [...media];
+    const item = updated.splice(index, 1)[0];
+    if (item) {
+      updated.unshift(item);
+      onChange(updated);
+    }
   };
 
   return (
     <div className={cn("space-y-3", className)}>
-      {/* Soft rounded media hero box (matching Shopify reference) */}
+      {/* Hero Empty Dropzone Card (Matching Shopify) */}
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -74,12 +78,13 @@ export function MediaUploader({ media, onChange, className }: MediaUploaderProps
         onDrop={handleDrop}
         onClick={() => fileInputRef.current?.click()}
         className={cn(
-          "group relative overflow-hidden rounded-2xl border transition-all duration-200 cursor-pointer select-none",
-          "bg-[#f6f6f7] dark:bg-muted/30 border-border/70 hover:border-border hover:bg-[#f1f1f3] dark:hover:bg-muted/40",
-          isDragOver && "border-primary ring-2 ring-primary/20 bg-primary/5",
+          "group relative rounded-xl border border-dashed p-8 transition-all cursor-pointer flex flex-col items-center justify-center text-center",
+          isDragOver
+            ? "border-primary bg-primary/5"
+            : "border-border bg-surface-secondary/70 hover:bg-surface-secondary hover:border-border/80",
         )}
       >
-        <input
+        <Input
           ref={fileInputRef}
           type="file"
           multiple
@@ -88,152 +93,166 @@ export function MediaUploader({ media, onChange, className }: MediaUploaderProps
           onChange={(e) => handleFiles(e.target.files)}
         />
 
-        {/* Decorative 3D Product Illustrations framing the card (Shopify-authentic artistic background) */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-between px-6 opacity-80 dark:opacity-40 overflow-hidden">
-          {/* Left Decorative Shape: Modern Minimal Chair & Geometric Stairs */}
-          <svg className="w-28 h-28 text-muted-foreground/30 -ml-4 transform -rotate-6 transition-transform group-hover:scale-105" viewBox="0 0 120 120" fill="none">
-            <rect x="20" y="50" width="35" height="35" rx="6" fill="url(#grad1)" />
-            <path d="M25 50 C25 30 50 30 50 50" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-            <path d="M55 40 L85 40 L85 70 L55 70 Z" fill="url(#grad2)" />
-            <rect x="70" y="25" width="25" height="25" rx="4" fill="url(#grad3)" />
-            <defs>
-              <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.7" />
-                <stop offset="100%" stopColor="#ec4899" stopOpacity="0.7" />
-              </linearGradient>
-              <linearGradient id="grad2" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#6366f1" stopOpacity="0.7" />
-                <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.7" />
-              </linearGradient>
-              <linearGradient id="grad3" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#10b981" stopOpacity="0.7" />
-                <stop offset="100%" stopColor="#06b6d4" stopOpacity="0.7" />
-              </linearGradient>
-            </defs>
+        {/* Decorative 3D-style Product Illustration in Center (Tasteful SVG Shapes) */}
+        <div className="relative mb-3 flex items-center justify-center pointer-events-none">
+          <svg
+            width="120"
+            height="80"
+            viewBox="0 0 120 80"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            className="transition-transform group-hover:scale-105 duration-300"
+          >
+            {/* Soft shadow base */}
+            <ellipse cx="60" cy="68" rx="42" ry="7" fill="currentColor" className="text-muted/40" />
+
+            {/* Left geometric pillar/prism */}
+            <path
+              d="M32 30 L48 22 L48 54 L32 62 Z"
+              fill="currentColor"
+              className="text-muted/60"
+            />
+            <path
+              d="M48 22 L64 30 L64 62 L48 54 Z"
+              fill="currentColor"
+              className="text-muted/80"
+            />
+            <path
+              d="M32 30 L48 22 L64 30 L48 38 Z"
+              fill="currentColor"
+              className="text-muted/40"
+            />
+
+            {/* Center soft cylinder / 3D pedestal */}
+            <ellipse cx="60" cy="40" rx="20" ry="8" fill="currentColor" className="text-primary/30" />
+            <path
+              d="M40 40 V56 C40 60 80 60 80 56 V40 Z"
+              fill="currentColor"
+              className="text-primary/20"
+            />
+            <ellipse cx="60" cy="40" rx="16" ry="6" fill="currentColor" className="text-primary/40" />
+
+            {/* Floating stylish sphere */}
+            <circle cx="78" cy="24" r="10" fill="currentColor" className="text-chart-2/40" />
+            <circle cx="76" cy="22" r="3" fill="currentColor" className="text-white/60" />
           </svg>
 
-          {/* Right Decorative Shape: Soft 3D Curved Cylinder & Armchair */}
-          <svg className="w-32 h-32 text-muted-foreground/30 -mr-4 transform rotate-12 transition-transform group-hover:scale-105" viewBox="0 0 120 120" fill="none">
-            <ellipse cx="60" cy="40" rx="25" ry="12" fill="url(#grad4)" />
-            <path d="M35 40 C35 60 85 60 85 40 L85 75 C85 95 35 95 35 75 Z" fill="url(#grad5)" />
-            <path d="M75 55 C90 55 105 65 105 80 L75 80 Z" fill="url(#grad6)" />
-            <defs>
-              <linearGradient id="grad4" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.8" />
-                <stop offset="100%" stopColor="#8b5cf6" stopOpacity="0.8" />
-              </linearGradient>
-              <linearGradient id="grad5" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#8b5cf6" stopOpacity="0.6" />
-                <stop offset="100%" stopColor="#ec4899" stopOpacity="0.6" />
-              </linearGradient>
-              <linearGradient id="grad6" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#f97316" stopOpacity="0.8" />
-                <stop offset="100%" stopColor="#eab308" stopOpacity="0.8" />
-              </linearGradient>
-            </defs>
-          </svg>
-        </div>
-
-        {/* Center Prompt & Action */}
-        <div className="relative z-10 flex flex-col items-center justify-center py-10 px-4 text-center">
-          <div className="mb-2.5 flex size-8 items-center justify-center rounded-full bg-card border border-border shadow-xs text-foreground group-hover:scale-110 transition-transform">
-            <PlusIcon className="size-4 text-muted-foreground group-hover:text-foreground" />
+          {/* Centered '+' Icon Pill button */}
+          <div className="absolute inset-0 flex items-center justify-center">
+            <span className="flex size-8 items-center justify-center rounded-full bg-card border border-border shadow-xs text-foreground group-hover:scale-110 transition-transform">
+              <PlusIcon className="size-4" />
+            </span>
           </div>
-          <p className="text-xs font-semibold text-foreground tracking-tight">
-            Upload images, spec sheets or 3D models
-          </p>
-          <p className="text-2xs text-text-secondary mt-0.5">
-            Drag and drop files here, or click to browse
-          </p>
         </div>
+
+        <p className="text-xs font-semibold text-foreground">
+          Upload images, spec sheets or 3D models
+        </p>
+        <p className="text-[11px] text-text-secondary mt-0.5">
+          Drag and drop media files or click to browse (PNG, JPG, WebP, PDF)
+        </p>
       </div>
 
-      {/* Uploaded Media Thumbnails Grid */}
+      {/* Thumbnails Row if media exists */}
       {media.length > 0 && (
-        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5 pt-1">
-          {media.map((url, idx) => (
-            <div
-              key={`${url}-${idx}`}
-              className={cn(
-                "group relative aspect-square rounded-xl border overflow-hidden bg-card shadow-2xs transition-all",
-                idx === 0 ? "border-primary ring-1 ring-primary/40" : "border-border",
-              )}
-            >
-              {/* Image preview */}
-              <img
-                src={url}
-                alt={`Product media ${idx + 1}`}
-                className="size-full object-cover"
-              />
+        <div className="space-y-2 pt-1">
+          <div className="flex items-center justify-between text-xs font-medium text-text-secondary">
+            <span>Uploaded Media ({media.length})</span>
+            <span className="text-2xs text-muted-foreground">First image is primary</span>
+          </div>
 
-              {/* Primary tag for first image */}
-              {idx === 0 && (
-                <span className="absolute top-1 left-1 rounded bg-black/75 text-white px-1.5 py-0.5 text-3xs font-semibold tracking-wider uppercase">
-                  Primary
-                </span>
-              )}
-
-              {/* Overlay hover actions */}
-              <div className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-between p-1">
-                <div className="flex items-center justify-between">
-                  {idx !== 0 ? (
-                    <button
-                      type="button"
-                      title="Set as primary"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setAsPrimary(idx);
-                      }}
-                      className="size-5 rounded bg-black/60 text-white flex items-center justify-center hover:bg-black/90 cursor-pointer"
-                    >
-                      <StarIcon className="size-3" />
-                    </button>
-                  ) : <div />}
-                  <button
-                    type="button"
-                    title="Remove media"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleRemove(idx);
-                    }}
-                    className="size-5 rounded bg-black/60 text-white flex items-center justify-center hover:bg-critical/80 cursor-pointer"
-                  >
-                    <XIcon className="size-3" />
-                  </button>
-                </div>
-
-                {/* Move Left / Right controls */}
-                <div className="flex items-center justify-between">
-                  {idx > 0 && (
-                    <button
-                      type="button"
-                      title="Move left"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleMove(idx, idx - 1);
-                      }}
-                      className="size-5 rounded bg-black/60 text-white flex items-center justify-center hover:bg-black/90 cursor-pointer"
-                    >
-                      <ChevronLeftIcon className="size-3" />
-                    </button>
+          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
+            {media.map((url, idx) => {
+              const isPrimary = idx === 0;
+              return (
+                <div
+                  key={`${url}-${idx}`}
+                  className={cn(
+                    "group relative aspect-square rounded-lg border overflow-hidden bg-card transition-all",
+                    isPrimary ? "border-primary ring-2 ring-primary/20" : "border-border hover:border-border/80",
                   )}
-                  {idx < media.length - 1 && (
-                    <button
-                      type="button"
-                      title="Move right"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleMove(idx, idx + 1);
-                      }}
-                      className="ml-auto size-5 rounded bg-black/60 text-white flex items-center justify-center hover:bg-black/90 cursor-pointer"
-                    >
-                      <ChevronRightIcon className="size-3" />
-                    </button>
+                >
+                  {/* Image Preview */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={url}
+                    alt={`Product item media ${idx + 1}`}
+                    className="h-full w-full object-cover"
+                  />
+
+                  {/* Primary Badge */}
+                  {isPrimary && (
+                    <span className="absolute top-1.5 left-1.5 inline-flex items-center gap-1 rounded bg-neutral-900/85 px-1.5 py-0.5 text-[9px] font-semibold text-white shadow-xs backdrop-blur-xs">
+                      <StarIcon className="size-2.5 text-amber-400 fill-amber-400" />
+                      Primary
+                    </span>
                   )}
+
+                  {/* Hover Controls Overlay */}
+                  <div className="absolute inset-0 bg-neutral-950/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-between p-1.5 text-white">
+                    <div className="flex items-center justify-between">
+                      {!isPrimary && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setAsPrimary(idx);
+                          }}
+                          className="size-6 text-white hover:text-amber-300"
+                          title="Set as primary"
+                        >
+                          <StarIcon className="size-3.5" />
+                        </Button>
+                      )}
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleRemove(idx);
+                        }}
+                        className="size-6 ml-auto text-white hover:text-destructive"
+                        title="Delete image"
+                      >
+                        <XIcon className="size-3.5" />
+                      </Button>
+                    </div>
+
+                    {/* Move Left / Right controls */}
+                    <div className="flex items-center justify-between">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        disabled={idx === 0}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleMove(idx, idx - 1);
+                        }}
+                        className="size-6 text-white hover:bg-white/20 disabled:opacity-30"
+                        title="Move left"
+                      >
+                        <ChevronLeftIcon className="size-3" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        disabled={idx === media.length - 1}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleMove(idx, idx + 1);
+                        }}
+                        className="size-6 text-white hover:bg-white/20 disabled:opacity-30"
+                        title="Move right"
+                      >
+                        <ChevronRightIcon className="size-3" />
+                      </Button>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
-          ))}
+              );
+            })}
+          </div>
         </div>
       )}
     </div>

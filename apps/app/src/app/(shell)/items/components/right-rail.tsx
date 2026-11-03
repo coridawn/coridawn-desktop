@@ -2,21 +2,20 @@
 
 import * as React from "react";
 import {
-  ChevronDownIcon,
   PlusIcon,
   XIcon,
   ChevronsUpDownIcon,
-  StoreIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Input } from "@indisoftpro/ui/components/ui/input";
+import {
+  Select,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
+} from "@indisoftpro/ui/components/ui/select";
 import { cn } from "@indisoftpro/ui/lib/utils";
-
-const LayersIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
-    <polygon points="12 2 2 7 12 12 22 7 12 2" />
-    <polyline points="2 17 12 22 22 17" />
-    <polyline points="2 12 12 17 22 12" />
-  </svg>
-);
 
 interface RightRailProps {
   status: "active" | "draft" | "unlisted";
@@ -83,241 +82,260 @@ export function RightRail({
   };
 
   return (
-    <aside className={cn("space-y-4", className)}>
-      {/* 1. Status Section Card (matching Shopify reference) */}
-      <div className="rounded-2xl border border-border bg-card p-4 space-y-3 shadow-2xs">
-        <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-foreground">Status</label>
-          <div className="relative">
-            <select
-              aria-label="Item status"
-              value={status}
-              onChange={(e) => onStatusChange(e.target.value as any)}
-              className="w-full h-9 rounded-lg border border-border bg-card px-3 pr-8 text-xs font-medium text-foreground appearance-none cursor-pointer focus:outline-none focus:ring-1 focus:ring-primary"
-            >
-              <option value="active">Active</option>
-              <option value="draft">Draft</option>
-              <option value="unlisted">Unlisted</option>
-            </select>
-            <ChevronsUpDownIcon className="size-3.5 absolute right-2.5 top-2.5 text-text-secondary pointer-events-none" />
-          </div>
-          <p className="text-2xs text-text-secondary pt-0.5">
-            {status === "active" && "Active: sells via all selected channels and invoices."}
-            {status === "draft" && "Draft: not visible to sales staff or customers."}
-            {status === "unlisted" && "Unlisted: accessible by direct link or manual voucher selection only."}
-          </p>
-        </div>
+    <div className={cn("space-y-4", className)}>
+      {/* 1. Status Card (Shopify-authentic dropdown with explanations under each) */}
+      <div className="rounded-xl border border-border bg-card p-4 space-y-2 shadow-xs">
+        <label className="text-xs font-semibold text-foreground block">Status</label>
+        <Select value={status} onValueChange={(val) => onStatusChange(val as "active" | "draft" | "unlisted")}>
+          <SelectTrigger className="w-full text-xs">
+            <SelectValue placeholder="Select status" />
+          </SelectTrigger>
+          <SelectPopup className="w-72">
+            <SelectItem value="active" className="text-xs py-2">
+              <div>
+                <span className="font-semibold text-foreground">Active</span>
+                <p className="text-[11px] text-muted-foreground mt-0.5">
+                  Available for sales quotes, billing, POS, and storefronts.
+                </p>
+              </div>
+            </SelectItem>
+            <SelectItem value="draft" className="text-xs py-2">
+              <div>
+                <span className="font-semibold text-foreground">Draft</span>
+                <p className="text-[11px] text-muted-foreground mt-0.5">
+                  Hidden from sales and invoices. Still being configured.
+                </p>
+              </div>
+            </SelectItem>
+            <SelectItem value="unlisted" className="text-xs py-2">
+              <div>
+                <span className="font-semibold text-foreground">Unlisted</span>
+                <p className="text-[11px] text-muted-foreground mt-0.5">
+                  Accessible by direct SKU / catalog reference only.
+                </p>
+              </div>
+            </SelectItem>
+          </SelectPopup>
+        </Select>
+      </div>
 
-        <div className="pt-2 border-t border-border/80 space-y-2 text-xs">
-          <div className="flex items-center justify-between text-text-secondary">
-            <span>Publishing channels</span>
-            <span className="font-medium text-foreground">All channels</span>
+      {/* 2. Publishing & Channels Card */}
+      <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-xs">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-semibold text-foreground">Sales Channels</span>
+          <span className="text-[11px] text-primary font-medium">Manage</span>
+        </div>
+        <div className="space-y-1.5 text-xs text-text-secondary">
+          <div className="flex items-center gap-2">
+            <span className="size-2 rounded-full bg-emerald-500" />
+            <span className="text-foreground font-medium">Online Store & Invoicing</span>
           </div>
-          <div className="flex items-center justify-between text-text-secondary">
-            <span>B2B catalogs</span>
-            <span className="font-medium text-foreground">No catalogs</span>
+          <div className="flex items-center gap-2">
+            <span className="size-2 rounded-full bg-emerald-500" />
+            <span className="text-foreground font-medium">Point of Sale (POS)</span>
           </div>
         </div>
       </div>
 
-      {/* 2. Organization Card (label-left, value-right rhythm) */}
-      <div className="rounded-2xl border border-border bg-card p-4 space-y-3.5 shadow-2xs">
-        <h3 className="text-xs font-semibold text-foreground">Product Organization</h3>
+      {/* 3. Product Organization Card (Category, Type, Vendor, Template as label-left, value-right) */}
+      <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-xs">
+        <h3 className="text-xs font-semibold text-foreground border-b border-border/80 pb-2">
+          Product Organization
+        </h3>
 
-        {/* Category: Label left, Select ↕ right */}
-        <div className="flex items-center justify-between gap-3 text-xs">
-          <span className="font-medium text-text-secondary shrink-0">Category</span>
-          <button
-            type="button"
+        {/* Category: Label-left, Value-right with Chevrons */}
+        <div className="flex items-center justify-between gap-3 text-xs py-1">
+          <span className="text-muted-foreground font-medium shrink-0">Category</span>
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={onOpenCategoryPicker}
-            className="flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primary/80 transition-colors max-w-[180px] truncate cursor-pointer"
+            className="flex items-center gap-1.5 text-foreground hover:text-primary max-w-[190px] truncate font-medium text-right h-7 px-2"
           >
-            <span className="truncate">{category || "Select"}</span>
-            <ChevronsUpDownIcon className="size-3.5 shrink-0 text-text-secondary" />
-          </button>
+            <span className="truncate">{category || "Uncategorized"}</span>
+            <ChevronsUpDownIcon className="size-3 text-muted-foreground shrink-0" />
+          </Button>
         </div>
 
-        {/* Type: Label left, Value right */}
-        <div className="flex items-center justify-between gap-3 text-xs">
-          <span className="font-medium text-text-secondary shrink-0">Type</span>
-          <div className="relative">
-            <select
-              aria-label="Item type"
-              value={itemType}
-              onChange={(e) => onItemTypeChange(e.target.value as any)}
-              className="text-xs font-semibold bg-transparent text-foreground border-0 pr-5 appearance-none cursor-pointer focus:outline-none text-right"
-            >
-              <option value="stock">Stock Item</option>
-              <option value="service">Service</option>
-              <option value="non-stock">Non-stock Item</option>
-            </select>
-            <ChevronsUpDownIcon className="size-3 absolute right-0 top-1 text-text-secondary pointer-events-none" />
-          </div>
+        {/* Item Type: Stock, Service, Non-stock */}
+        <div className="flex items-center justify-between gap-3 text-xs py-1">
+          <span className="text-muted-foreground font-medium shrink-0">Type</span>
+          <Select value={itemType} onValueChange={(val) => onItemTypeChange(val as "stock" | "service" | "non-stock")}>
+            <SelectTrigger className="w-36 h-7 text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectPopup>
+              <SelectItem value="stock" className="text-xs">Stock Item</SelectItem>
+              <SelectItem value="service" className="text-xs">Service</SelectItem>
+              <SelectItem value="non-stock" className="text-xs">Non-stock Item</SelectItem>
+            </SelectPopup>
+          </Select>
         </div>
 
-        {/* Vendor: Label left, Value right */}
-        <div className="flex items-center justify-between gap-3 text-xs">
-          <span className="font-medium text-text-secondary shrink-0">Vendor</span>
-          <div className="relative">
-            <select
-              aria-label="Vendor"
-              value={vendor}
-              onChange={(e) => onVendorChange(e.target.value)}
-              className="text-xs font-semibold bg-transparent text-foreground border-0 pr-5 appearance-none cursor-pointer focus:outline-none text-right"
-            >
+        {/* Vendor */}
+        <div className="flex items-center justify-between gap-3 text-xs py-1">
+          <span className="text-muted-foreground font-medium shrink-0">Vendor</span>
+          <Select value={vendor} onValueChange={(val) => onVendorChange(val ?? "")}>
+            <SelectTrigger className="w-36 h-7 text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectPopup>
               {vendorOptions.map((v) => (
-                <option key={v} value={v}>
+                <SelectItem key={v} value={v} className="text-xs">
                   {v}
-                </option>
+                </SelectItem>
               ))}
-            </select>
-            <ChevronsUpDownIcon className="size-3 absolute right-0 top-1 text-text-secondary pointer-events-none" />
-          </div>
+            </SelectPopup>
+          </Select>
         </div>
 
-        {/* Invoice template: Label left, Value right */}
-        <div className="flex items-center justify-between gap-3 text-xs">
-          <span className="font-medium text-text-secondary shrink-0">Theme template</span>
-          <div className="relative">
-            <select
-              aria-label="Invoice template"
-              value={invoiceTemplate}
-              onChange={(e) => onInvoiceTemplateChange(e.target.value)}
-              className="text-xs font-semibold bg-transparent text-foreground border-0 pr-5 appearance-none cursor-pointer focus:outline-none text-right"
-            >
-              <option value="standard">Default product</option>
-              <option value="b2b">B2B Wholesale</option>
-              <option value="tax_invoice">GST Tax Invoice</option>
-              <option value="retail">Retail POS Slip</option>
-            </select>
-            <ChevronsUpDownIcon className="size-3 absolute right-0 top-1 text-text-secondary pointer-events-none" />
-          </div>
-        </div>
-
-        <div className="h-px bg-border/80" />
-
-        {/* Collections / Item groups */}
-        <div className="space-y-2">
-          <label className="text-xs font-medium text-text-secondary">Collections</label>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {collections.map((col) => (
-              <span
-                key={col}
-                className="inline-flex items-center gap-1 rounded-md bg-surface-secondary border border-border px-2 py-0.5 text-2xs font-medium text-foreground"
-              >
-                <span>{col}</span>
-                <button
-                  type="button"
-                  title={`Remove collection ${col}`}
-                  onClick={() => onRemoveCollection(col)}
-                  className="size-3 text-text-secondary hover:text-foreground cursor-pointer"
-                >
-                  <XIcon className="size-2.5" />
-                </button>
-              </span>
-            ))}
-          </div>
-
-          {showCollectionInput ? (
-            <div className="flex items-center gap-1 pt-1">
-              <input
-                type="text"
-                value={newCollectionInput}
-                onChange={(e) => setNewCollectionInput(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleAddCollection()}
-                placeholder="New collection name"
-                autoFocus
-                className="h-7 w-full px-2 text-xs bg-surface-secondary/70 border border-border rounded-md text-foreground focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={handleAddCollection}
-                className="h-7 px-2 bg-primary text-primary-foreground text-xs rounded-md font-medium cursor-pointer"
-              >
-                Add
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowCollectionInput(false)}
-                className="h-7 px-1 text-xs text-text-secondary hover:text-foreground cursor-pointer"
-              >
-                Cancel
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setShowCollectionInput(true)}
-              className="inline-flex items-center gap-1 text-xs text-primary font-medium hover:underline cursor-pointer pt-0.5"
-            >
-              <PlusIcon className="size-3" />
-              <span>Add collections</span>
-            </button>
-          )}
-        </div>
-
-        <div className="h-px bg-border/80" />
-
-        {/* Tags */}
-        <div className="space-y-2">
-          <label className="text-xs font-medium text-text-secondary">Tags</label>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {tags.map((t) => (
-              <span
-                key={t}
-                className="inline-flex items-center gap-1 rounded-md bg-surface-secondary border border-border px-2 py-0.5 text-2xs font-medium text-foreground"
-              >
-                <span>{t}</span>
-                <button
-                  type="button"
-                  title={`Remove tag ${t}`}
-                  onClick={() => onRemoveTag(t)}
-                  className="size-3 text-text-secondary hover:text-foreground cursor-pointer"
-                >
-                  <XIcon className="size-2.5" />
-                </button>
-              </span>
-            ))}
-          </div>
-
-          {showTagInput ? (
-            <div className="flex items-center gap-1 pt-1">
-              <input
-                type="text"
-                value={newTagInput}
-                onChange={(e) => setNewTagInput(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleAddTag()}
-                placeholder="Enter tag"
-                autoFocus
-                className="h-7 w-full px-2 text-xs bg-surface-secondary/70 border border-border rounded-md text-foreground focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={handleAddTag}
-                className="h-7 px-2 bg-primary text-primary-foreground text-xs rounded-md font-medium cursor-pointer"
-              >
-                Add
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowTagInput(false)}
-                className="h-7 px-1 text-xs text-text-secondary hover:text-foreground cursor-pointer"
-              >
-                Cancel
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setShowTagInput(true)}
-              className="inline-flex items-center gap-1 text-xs text-primary font-medium hover:underline cursor-pointer pt-0.5"
-            >
-              <PlusIcon className="size-3" />
-              <span>Add tags</span>
-            </button>
-          )}
+        {/* Invoice Template */}
+        <div className="flex items-center justify-between gap-3 text-xs py-1">
+          <span className="text-muted-foreground font-medium shrink-0">Template</span>
+          <Select value={invoiceTemplate} onValueChange={(val) => onInvoiceTemplateChange(val ?? "")}>
+            <SelectTrigger className="w-36 h-7 text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectPopup>
+              <SelectItem value="Standard Tax Invoice" className="text-xs">Standard Tax Invoice</SelectItem>
+              <SelectItem value="Retail Thermal Receipt" className="text-xs">Retail Thermal Receipt</SelectItem>
+              <SelectItem value="Export Bill of Supply" className="text-xs">Export Bill of Supply</SelectItem>
+            </SelectPopup>
+          </Select>
         </div>
       </div>
-    </aside>
+
+      {/* 4. Collections / Item Groups (Pill Chips with + Add) */}
+      <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-xs">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-semibold text-foreground">Collections</span>
+          {!showCollectionInput && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowCollectionInput(true)}
+              className="h-6 text-2xs text-primary gap-1 px-1.5"
+            >
+              <PlusIcon className="size-3" />
+              <span>Add</span>
+            </Button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          {collections.map((col) => (
+            <span
+              key={col}
+              className="inline-flex items-center gap-1 rounded-full bg-surface-secondary border border-border px-2.5 py-0.5 text-xs text-foreground font-medium"
+            >
+              <span>{col}</span>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => onRemoveCollection(col)}
+                className="size-4 p-0 text-muted-foreground hover:text-foreground"
+              >
+                <XIcon className="size-2.5" />
+              </Button>
+            </span>
+          ))}
+        </div>
+
+        {showCollectionInput && (
+          <div className="flex items-center gap-1.5 pt-1">
+            <Input
+              value={newCollectionInput}
+              onChange={(e) => setNewCollectionInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  handleAddCollection();
+                }
+              }}
+              placeholder="Collection name..."
+              className="h-7 text-xs"
+              autoFocus
+            />
+            <Button size="sm" onClick={handleAddCollection} className="h-7 px-2.5 text-xs">
+              Add
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setShowCollectionInput(false)}
+              className="size-7 text-muted-foreground"
+            >
+              <XIcon className="size-3" />
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {/* 5. Tags (Pill Chips with + Add) */}
+      <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-xs">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-semibold text-foreground">Tags</span>
+          {!showTagInput && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowTagInput(true)}
+              className="h-6 text-2xs text-primary gap-1 px-1.5"
+            >
+              <PlusIcon className="size-3" />
+              <span>Add</span>
+            </Button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          {tags.map((tag) => (
+            <span
+              key={tag}
+              className="inline-flex items-center gap-1 rounded-full bg-muted/60 border border-border px-2.5 py-0.5 text-xs text-foreground font-medium"
+            >
+              <span>{tag}</span>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => onRemoveTag(tag)}
+                className="size-4 p-0 text-muted-foreground hover:text-foreground"
+              >
+                <XIcon className="size-2.5" />
+              </Button>
+            </span>
+          ))}
+        </div>
+
+        {showTagInput && (
+          <div className="flex items-center gap-1.5 pt-1">
+            <Input
+              value={newTagInput}
+              onChange={(e) => setNewTagInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  handleAddTag();
+                }
+              }}
+              placeholder="Tag name..."
+              className="h-7 text-xs"
+              autoFocus
+            />
+            <Button size="sm" onClick={handleAddTag} className="h-7 px-2.5 text-xs">
+              Add
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setShowTagInput(false)}
+              className="size-7 text-muted-foreground"
+            >
+              <XIcon className="size-3" />
+            </Button>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }

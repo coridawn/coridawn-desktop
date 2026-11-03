@@ -3,7 +3,8 @@
 import * as React from "react";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { PlusIcon, TrashIcon, FileTextIcon, UploadIcon } from "@indisoftpro/ui/components/ui/icons";
+import { Input } from "@indisoftpro/ui/components/ui/input";
+import { TrashIcon, FileTextIcon, UploadIcon } from "@indisoftpro/ui/components/ui/icons";
 
 export interface ItemAttachment {
   id: string;
@@ -63,7 +64,7 @@ export function AttachmentsTab({
             <UploadIcon className="size-3.5" />
             Upload Document
           </Button>
-          <input
+          <Input
             ref={fileInputRef}
             type="file"
             multiple

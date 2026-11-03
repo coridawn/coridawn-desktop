@@ -64,3 +64,20 @@ CREATE TABLE IF NOT EXISTS billing_invoice (
   period_end TEXT,
   created_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE subscription ENABLE ROW LEVEL SECURITY;
+ALTER TABLE subscription FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS subscription_tenant_isolation ON subscription;
+CREATE POLICY subscription_tenant_isolation ON subscription
+  FOR ALL
+  USING (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid)
+  WITH CHECK (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid);
+
+ALTER TABLE billing_invoice ENABLE ROW LEVEL SECURITY;
+ALTER TABLE billing_invoice FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS billing_invoice_tenant_isolation ON billing_invoice;
+CREATE POLICY billing_invoice_tenant_isolation ON billing_invoice
+  FOR ALL
+  USING (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid)
+  WITH CHECK (company_id = NULLIF(current_setting('app.company_id', true), '')::uuid);
+

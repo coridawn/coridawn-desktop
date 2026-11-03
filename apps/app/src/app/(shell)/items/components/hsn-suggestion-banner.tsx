@@ -6,13 +6,10 @@ import {
   CheckIcon,
   XIcon,
   ChevronDownIcon,
-  ArrowRightIcon,
   UndoIcon,
-  InfoIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import type { HsnSuggestion } from "@indisoftpro/services/stock";
-import { cn } from "@indisoftpro/ui/lib/utils";
 
 interface HsnSuggestionBannerProps {
   suggestions: HsnSuggestion[];
@@ -32,7 +29,6 @@ export function HsnSuggestionBanner({
   onUndo,
 }: HsnSuggestionBannerProps) {
   const [showPicker, setShowPicker] = React.useState(false);
-  const [previewSuggestion, setPreviewSuggestion] = React.useState<HsnSuggestion | null>(null);
 
   if (isLoading) {
     return (
@@ -56,14 +52,15 @@ export function HsnSuggestionBanner({
             Smart GST autofill applied. Rates & HSN/SAC mapped from official CBIC master.
           </span>
         </div>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={onUndo}
-          className="flex items-center gap-1 text-2xs font-semibold text-text-secondary hover:text-foreground cursor-pointer transition-colors"
+          className="flex items-center gap-1 text-2xs font-semibold text-text-secondary hover:text-foreground h-6 px-2 hover:bg-transparent"
         >
           <UndoIcon className="size-3" />
           <span>Undo autofill</span>
-        </button>
+        </Button>
       </div>
     );
   }
@@ -74,103 +71,104 @@ export function HsnSuggestionBanner({
   if (!top) return null;
 
   return (
-    <div className="relative rounded-xl border border-primary/30 bg-surface-secondary/70 p-3 shadow-2xs transition-all">
+    <div className="relative rounded-xl border border-primary/25 bg-primary/5 p-3 sm:p-3.5 transition-all text-xs">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        {/* Left: Suggestion Headline & Details */}
-        <div className="flex items-start gap-2.5 min-w-0">
-          <div className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+        {/* Left: Sparkle icon + suggestion highlight */}
+        <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+          <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
             <SparklesIcon className="size-3.5" />
-          </div>
-          <div className="space-y-0.5 min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold text-foreground">
-                Suggested: HSN/SAC {top.code}
+          </span>
+
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5 font-semibold text-foreground">
+              <span>Suggested:</span>
+              <span className="rounded bg-primary/10 px-1.5 py-0.5 text-primary font-mono font-bold">
+                {top.isService ? "SAC" : "HSN"} {top.code}
               </span>
-              <span className="rounded-full bg-card border border-border px-2 py-0.2 text-3xs font-semibold text-foreground">
-                {top.gstRate}% GST
-              </span>
+              <span className="text-muted-foreground">·</span>
+              <span className="text-foreground">{top.gstRate}% GST Slab</span>
               {top.unit && (
-                <span className="rounded-full bg-card border border-border px-2 py-0.2 text-3xs font-semibold text-foreground">
-                  Unit: {top.unit}
-                </span>
+                <>
+                  <span className="text-muted-foreground">·</span>
+                  <span className="text-text-secondary">Unit: {top.unit}</span>
+                </>
               )}
-              <span className="text-3xs text-text-secondary font-medium">
-                ({Math.round(top.confidence * 100)}% match)
-              </span>
             </div>
-            <p className="text-2xs text-text-secondary truncate max-w-xl">
-              {top.reason} • {top.description}
+
+            <p className="text-[11px] text-text-secondary truncate max-w-xl mt-0.5">
+              {top.description} {top.reason && `— ${top.reason}`}
             </p>
           </div>
         </div>
 
-        {/* Right: Actions (Apply, Choose another, Dismiss) */}
-        <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-          <Button
-            type="button"
-            size="xs"
-            variant="default"
-            onClick={() => onApply(top)}
-            className="h-7 text-xs px-3 font-semibold cursor-pointer shadow-xs"
-          >
-            Apply
-          </Button>
-
+        {/* Right Actions */}
+        <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
           {suggestions.length > 1 && (
-            <div className="relative">
-              <Button
-                type="button"
-                size="xs"
-                variant="outline"
-                onClick={() => setShowPicker(!showPicker)}
-                className="h-7 text-xs px-2 cursor-pointer flex items-center gap-1"
-              >
-                <span>Choose another</span>
-                <ChevronDownIcon className="size-3" />
-              </Button>
-
-              {/* Suggestions popover */}
-              {showPicker && (
-                <div className="absolute right-0 top-8 z-50 w-80 rounded-xl border border-border bg-card p-2 shadow-xl space-y-1">
-                  <div className="px-2 py-1 text-2xs font-semibold uppercase tracking-wider text-text-secondary">
-                    Alternative GST Candidates
-                  </div>
-                  {suggestions.map((s) => (
-                    <button
-                      key={s.code}
-                      type="button"
-                      onClick={() => {
-                        onApply(s);
-                        setShowPicker(false);
-                      }}
-                      className="w-full text-left p-2 rounded-lg hover:bg-surface-secondary transition-colors cursor-pointer space-y-0.5"
-                    >
-                      <div className="flex items-center justify-between text-xs font-semibold text-foreground">
-                        <span>Code {s.code} ({s.gstRate}% GST)</span>
-                        <span className="text-3xs text-text-secondary font-normal">
-                          {Math.round(s.confidence * 100)}% match
-                        </span>
-                      </div>
-                      <p className="text-2xs text-text-secondary line-clamp-2">
-                        {s.description}
-                      </p>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowPicker(!showPicker)}
+              className="h-7 text-xs gap-1 text-text-secondary hover:text-foreground"
+            >
+              <span>{suggestions.length} options</span>
+              <ChevronDownIcon className="size-3" />
+            </Button>
           )}
 
-          <button
-            type="button"
-            title="Dismiss suggestions"
+          <Button
+            size="sm"
+            onClick={() => onApply(top)}
+            className="h-7 px-3 text-xs font-semibold shadow-2xs gap-1.5"
+          >
+            <CheckIcon className="size-3.5" />
+            <span>Apply suggestion</span>
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={onDismiss}
-            className="size-7 rounded-md hover:bg-card text-text-secondary hover:text-foreground flex items-center justify-center cursor-pointer transition-colors"
+            className="size-7 text-muted-foreground hover:text-foreground"
+            aria-label="Dismiss suggestion"
           >
             <XIcon className="size-3.5" />
-          </button>
+          </Button>
         </div>
       </div>
+
+      {/* Alternative matches popover */}
+      {showPicker && (
+        <div className="mt-3 pt-3 border-t border-primary/15 space-y-2">
+          <span className="text-2xs font-semibold text-muted-foreground uppercase tracking-wider block">
+            Alternative Matched Codes:
+          </span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {suggestions.slice(1, 4).map((alt) => (
+              <Button
+                key={alt.code}
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  onApply(alt);
+                  setShowPicker(false);
+                }}
+                className="w-full text-left p-2.5 h-auto justify-between rounded-lg bg-card border-border hover:border-primary transition-all text-xs"
+              >
+                <div className="min-w-0 pr-2">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-mono font-bold text-foreground">
+                      {alt.isService ? "SAC" : "HSN"} {alt.code}
+                    </span>
+                    <span className="text-primary font-medium text-[11px]">{alt.gstRate}%</span>
+                  </div>
+                  <p className="text-text-secondary text-[11px] truncate mt-0.5">{alt.description}</p>
+                </div>
+                <span className="text-2xs font-semibold text-primary shrink-0">Use</span>
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

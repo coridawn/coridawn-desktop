@@ -65,7 +65,7 @@ export default async function ItemPage({
 
   if (!resolution.ok) {
     return (
-      <main className="flex flex-col gap-6 p-6">
+      <main className="flex flex-col gap-6 px-6 py-4">
         {header}
         <TenantBlocked block={resolution.block} />
       </main>
@@ -75,7 +75,7 @@ export default async function ItemPage({
   const result = await getItemViewAction(itemId);
   if (!result.ok) {
     return (
-      <main className="flex flex-col gap-6 p-6">
+      <main className="flex flex-col gap-6 px-6 py-4">
         {header}
         <EmptyState
           description={result.error}
@@ -92,11 +92,7 @@ export default async function ItemPage({
     const mastersRes = await getMastersAction();
     if (mastersRes.ok) {
       return (
-        <ItemFormClient
-          bundle={mastersRes.data}
-          item={item}
-          isNew={false}
-        />
+        <ItemFormClient bundle={mastersRes.data} item={item} isNew={false} />
       );
     }
   }
@@ -525,8 +521,9 @@ export default async function ItemPage({
                   <div className="flex items-start gap-2.5">
                     <span className="mt-1.5 size-2 shrink-0 rounded-full bg-text-secondary/50" />
                     <span className="text-foreground">
-                      {KIND_LABEL[m.kind] ?? m.kind} ({m.direction.toUpperCase()}{" "}
-                      {m.quantity}) in {m.godownName ?? "Primary"}.
+                      {KIND_LABEL[m.kind] ?? m.kind} (
+                      {m.direction.toUpperCase()} {m.quantity}) in{" "}
+                      {m.godownName ?? "Primary"}.
                     </span>
                   </div>
                   <span className="text-xs text-text-secondary shrink-0">

@@ -5,7 +5,7 @@ import Decimal from "decimal.js";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
-import { SparklesIcon, InfoIcon } from "@indisoftpro/ui/components/ui/icons";
+import { SparklesIcon } from "@indisoftpro/ui/components/ui/icons";
 
 interface TaxTabProps {
   gstRate: string;
@@ -68,7 +68,6 @@ export function TaxTab({
       if (taxInclusive) {
         // Price includes tax: Taxable = Price / (1 + totalTaxPercent/100)
         const taxable = price.div(new Decimal(1).plus(totalTaxPercent.div(100))).toDecimalPlaces(2);
-        const taxAmount = price.minus(taxable).toDecimalPlaces(2);
         const halfRate = new Decimal(rateNum).div(2);
         const cgst = taxable.times(halfRate.div(100)).toDecimalPlaces(2);
         const sgst = taxable.times(halfRate.div(100)).toDecimalPlaces(2);
@@ -223,35 +222,29 @@ export function TaxTab({
         <h4 className="text-xs font-semibold text-foreground">Special Tax Classifications</h4>
 
         <div className="grid gap-3 sm:grid-cols-3">
-          <label className="flex items-center gap-2 p-2 rounded-lg border border-border bg-card cursor-pointer hover:bg-surface-secondary/50">
-            <input
-              type="checkbox"
-              checked={isExempt}
-              onChange={(e) => onIsExemptChange(e.target.checked)}
-              className="rounded border-border text-primary focus:ring-primary"
-            />
+          <div className="flex items-center justify-between p-2.5 rounded-lg border border-border bg-card">
             <span className="text-xs font-medium text-foreground">Exempt Supply</span>
-          </label>
-
-          <label className="flex items-center gap-2 p-2 rounded-lg border border-border bg-card cursor-pointer hover:bg-surface-secondary/50">
-            <input
-              type="checkbox"
-              checked={isNilRated}
-              onChange={(e) => onIsNilRatedChange(e.target.checked)}
-              className="rounded border-border text-primary focus:ring-primary"
+            <Switch
+              checked={isExempt}
+              onCheckedChange={onIsExemptChange}
             />
+          </div>
+
+          <div className="flex items-center justify-between p-2.5 rounded-lg border border-border bg-card">
             <span className="text-xs font-medium text-foreground">Nil-Rated</span>
-          </label>
-
-          <label className="flex items-center gap-2 p-2 rounded-lg border border-border bg-card cursor-pointer hover:bg-surface-secondary/50">
-            <input
-              type="checkbox"
-              checked={isNonGst}
-              onChange={(e) => onIsNonGstChange(e.target.checked)}
-              className="rounded border-border text-primary focus:ring-primary"
+            <Switch
+              checked={isNilRated}
+              onCheckedChange={onIsNilRatedChange}
             />
+          </div>
+
+          <div className="flex items-center justify-between p-2.5 rounded-lg border border-border bg-card">
             <span className="text-xs font-medium text-foreground">Non-GST Supply</span>
-          </label>
+            <Switch
+              checked={isNonGst}
+              onCheckedChange={onIsNonGstChange}
+            />
+          </div>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 pt-2">

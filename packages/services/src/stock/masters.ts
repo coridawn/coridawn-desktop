@@ -31,6 +31,36 @@ export type StockItemRow = {
   openingRate: Money;
   openingValue: Money;
   isActive: boolean;
+  gstRate?: string | null;
+  taxInclusive?: boolean;
+  isNonGst?: boolean;
+  isNilRated?: boolean;
+  isExempt?: boolean;
+  reverseCharge?: boolean;
+  itcEligibility?: string;
+  cessRate?: string | null;
+  status?: string;
+  itemType?: string;
+  vendor?: string | null;
+  invoiceTemplate?: string | null;
+  tags?: string[];
+  media?: string[];
+  barcode?: string | null;
+  mpn?: string | null;
+  brand?: string | null;
+  countryOfOrigin?: string | null;
+  valuationMethod?: string;
+  allowNegativeStock?: boolean;
+  sellOutOfStock?: boolean;
+  minSalesQty?: string | null;
+  maxSalesQty?: string | null;
+  salesDescription?: string | null;
+  purchaseDescription?: string | null;
+  leadTimeDays?: number | null;
+  defaultSalesUnit?: string | null;
+  defaultPurchaseUnit?: string | null;
+  customFields?: string | null;
+  notes?: string | null;
   /** How many stock rows or movements already reference this item. */
   usageCount: number;
 }
@@ -80,6 +110,39 @@ export type ItemInput = {
   openingRate?: string;
   openingDate?: IsoDate;
   godownId?: string | null;
+  gstRate?: string | null;
+  taxInclusive?: boolean;
+  isNonGst?: boolean;
+  isNilRated?: boolean;
+  isExempt?: boolean;
+  reverseCharge?: boolean;
+  itcEligibility?: string;
+  cessRate?: string | null;
+  status?: string;
+  itemType?: string;
+  vendor?: string | null;
+  invoiceTemplate?: string | null;
+  tags?: string[];
+  media?: string[];
+  barcode?: string | null;
+  mpn?: string | null;
+  brand?: string | null;
+  countryOfOrigin?: string | null;
+  valuationMethod?: string;
+  incomeAccountId?: string | null;
+  expenseAccountId?: string | null;
+  assetAccountId?: string | null;
+  allowNegativeStock?: boolean;
+  sellOutOfStock?: boolean;
+  minSalesQty?: string | null;
+  maxSalesQty?: string | null;
+  salesDescription?: string | null;
+  purchaseDescription?: string | null;
+  leadTimeDays?: number | null;
+  defaultSalesUnit?: string | null;
+  defaultPurchaseUnit?: string | null;
+  customFields?: string | null;
+  notes?: string | null;
 }
 
 /**
@@ -131,6 +194,36 @@ type ItemSqlRow = {
   alt_conversion: string | null;
   hsn_sac: string | null;
   standard_selling_price: string | null;
+  gst_rate: string | null;
+  tax_inclusive: boolean;
+  is_non_gst: boolean;
+  is_nil_rated: boolean;
+  is_exempt: boolean;
+  reverse_charge: boolean;
+  itc_eligibility: string;
+  cess_rate: string | null;
+  status: string;
+  item_type: string;
+  vendor: string | null;
+  invoice_template: string | null;
+  tags: string[] | null;
+  media: string[] | null;
+  barcode: string | null;
+  mpn: string | null;
+  brand: string | null;
+  country_of_origin: string | null;
+  valuation_method: string | null;
+  allow_negative_stock: boolean;
+  sell_out_of_stock: boolean;
+  min_sales_qty: string | null;
+  max_sales_qty: string | null;
+  sales_description: string | null;
+  purchase_description: string | null;
+  lead_time_days: number | null;
+  default_sales_unit: string | null;
+  default_purchase_unit: string | null;
+  custom_fields: string | null;
+  notes: string | null;
   standard_cost: string | null;
   mrp: string | null;
   reorder_level: string | null;
@@ -150,6 +243,13 @@ const ITEM_SELECT = sql`
          i.standard_selling_price::text, i.standard_cost::text, i.mrp::text,
          i.reorder_level::text, i.opening_quantity::text, i.opening_rate::text,
          i.opening_value::text, i.is_active,
+         i.gst_rate::text, i.tax_inclusive, i.is_non_gst, i.is_nil_rated, i.is_exempt,
+         i.reverse_charge, i.itc_eligibility, i.cess_rate::text, i.status, i.item_type,
+         i.vendor, i.invoice_template, i.tags, i.media, i.barcode, i.mpn, i.brand,
+         i.country_of_origin, i.valuation_method, i.allow_negative_stock,
+         i.sell_out_of_stock, i.min_sales_qty::text, i.max_sales_qty::text,
+         i.sales_description, i.purchase_description, i.lead_time_days,
+         i.default_sales_unit, i.default_purchase_unit, i.custom_fields, i.notes,
          (SELECT COUNT(*) FROM voucher_stock_line vsl
            WHERE vsl.company_id = i.company_id AND vsl.stock_item_id = i.id)::int
          +
@@ -184,6 +284,36 @@ function mapItem(row: ItemSqlRow): StockItemRow {
     openingRate: (row.opening_rate ?? "0.00") as Money,
     openingValue: (row.opening_value ?? "0.00") as Money,
     isActive: row.is_active,
+    gstRate: row.gst_rate,
+    taxInclusive: row.tax_inclusive,
+    isNonGst: row.is_non_gst,
+    isNilRated: row.is_nil_rated,
+    isExempt: row.is_exempt,
+    reverseCharge: row.reverse_charge,
+    itcEligibility: row.itc_eligibility,
+    cessRate: row.cess_rate,
+    status: row.status,
+    itemType: row.item_type,
+    vendor: row.vendor,
+    invoiceTemplate: row.invoice_template,
+    tags: row.tags ?? [],
+    media: row.media ?? [],
+    barcode: row.barcode,
+    mpn: row.mpn,
+    brand: row.brand,
+    countryOfOrigin: row.country_of_origin,
+    valuationMethod: row.valuation_method ?? "fifo",
+    allowNegativeStock: row.allow_negative_stock,
+    sellOutOfStock: row.sell_out_of_stock,
+    minSalesQty: (row.min_sales_qty as Quantity | null) ?? null,
+    maxSalesQty: (row.max_sales_qty as Quantity | null) ?? null,
+    salesDescription: row.sales_description,
+    purchaseDescription: row.purchase_description,
+    leadTimeDays: row.lead_time_days,
+    defaultSalesUnit: row.default_sales_unit,
+    defaultPurchaseUnit: row.default_purchase_unit,
+    customFields: row.custom_fields,
+    notes: row.notes,
     usageCount: Number(row.usage_count ?? 0),
   };
 }
@@ -246,6 +376,12 @@ export interface StockMasters {
     scope: ReportScope,
     input: { name: string; parentId?: string | null },
   ): Promise<StockGroupRow>;
+  saveDraft(scope: ReportScope, draftKey: string, payload: string): Promise<void>;
+  getDraft(scope: ReportScope, draftKey: string): Promise<string | null>;
+  clearDraft(scope: ReportScope, draftKey: string): Promise<void>;
+  saveViewPreference(scope: ReportScope, mode: string, activeViews: string[]): Promise<void>;
+  getViewPreference(scope: ReportScope): Promise<{ mode: string; activeViews: string[] } | null>;
+
   deleteStockGroup(
     scope: ReportScope,
     groupId: string,
@@ -347,7 +483,14 @@ export function createStockMasters(): StockMasters {
               company_id, name, alias, description, stock_group_id,
               stock_group_name, unit_id, base_unit, alt_unit, alt_conversion,
               hsn_sac, mrp, reorder_level, opening_quantity, opening_rate,
-              opening_value, standard_cost, standard_selling_price, is_active
+              opening_value, standard_cost, standard_selling_price, is_active,
+              gst_rate, tax_inclusive, is_non_gst, is_nil_rated, is_exempt,
+              reverse_charge, itc_eligibility, cess_rate, status, item_type,
+              vendor, invoice_template, tags, media, barcode, mpn, brand,
+              country_of_origin, valuation_method, allow_negative_stock,
+              sell_out_of_stock, min_sales_qty, max_sales_qty, sales_description,
+              purchase_description, lead_time_days, default_sales_unit,
+              default_purchase_unit, custom_fields, notes
             )
             VALUES (
               ${scope.companyId}::uuid, ${name}, ${input.alias ?? null},
@@ -369,6 +512,36 @@ export function createStockMasters(): StockMasters {
               ${openingValue}::numeric,
               ${input.buyingPrice ? sql`${input.buyingPrice}::numeric` : sql`NULL`},
               ${input.sellingPrice ? sql`${input.sellingPrice}::numeric` : sql`NULL`},
+              ${input.gstRate ? sql`${input.gstRate}::numeric` : sql`NULL`},
+              ${input.taxInclusive ?? false},
+              ${input.isNonGst ?? false},
+              ${input.isNilRated ?? false},
+              ${input.isExempt ?? false},
+              ${input.reverseCharge ?? false},
+              ${input.itcEligibility ?? "eligible"},
+              ${input.cessRate ? sql`${input.cessRate}::numeric` : sql`0.00`},
+              ${input.status ?? "active"},
+              ${input.itemType ?? "stock"},
+              ${input.vendor ?? null},
+              ${input.invoiceTemplate ?? "standard"},
+              ${input.tags ?? []},
+              ${input.media ?? []},
+              ${input.barcode ?? null},
+              ${input.mpn ?? null},
+              ${input.brand ?? null},
+              ${input.countryOfOrigin ?? null},
+              ${input.valuationMethod ?? "fifo"},
+              ${input.allowNegativeStock ?? false},
+              ${input.sellOutOfStock ?? false},
+              ${input.minSalesQty ? sql`${input.minSalesQty}::numeric` : sql`NULL`},
+              ${input.maxSalesQty ? sql`${input.maxSalesQty}::numeric` : sql`NULL`},
+              ${input.salesDescription ?? null},
+              ${input.purchaseDescription ?? null},
+              ${input.leadTimeDays ?? null},
+              ${input.defaultSalesUnit ?? null},
+              ${input.defaultPurchaseUnit ?? null},
+              ${input.customFields ?? null},
+              ${input.notes ?? null},
               true
             )
             RETURNING id
@@ -447,6 +620,36 @@ export function createStockMasters(): StockMasters {
             standard_cost = ${
               input.buyingPrice ? sql`${input.buyingPrice}::numeric` : sql`NULL`
             },
+            gst_rate = ${input.gstRate ? sql`${input.gstRate}::numeric` : sql`NULL`},
+            tax_inclusive = ${input.taxInclusive ?? false},
+            is_non_gst = ${input.isNonGst ?? false},
+            is_nil_rated = ${input.isNilRated ?? false},
+            is_exempt = ${input.isExempt ?? false},
+            reverse_charge = ${input.reverseCharge ?? false},
+            itc_eligibility = ${input.itcEligibility ?? "eligible"},
+            cess_rate = ${input.cessRate ? sql`${input.cessRate}::numeric` : sql`0.00`},
+            status = ${input.status ?? "active"},
+            item_type = ${input.itemType ?? "stock"},
+            vendor = ${input.vendor ?? null},
+            invoice_template = ${input.invoiceTemplate ?? "standard"},
+            tags = ${input.tags ?? []},
+            media = ${input.media ?? []},
+            barcode = ${input.barcode ?? null},
+            mpn = ${input.mpn ?? null},
+            brand = ${input.brand ?? null},
+            country_of_origin = ${input.countryOfOrigin ?? null},
+            valuation_method = ${input.valuationMethod ?? "fifo"},
+            allow_negative_stock = ${input.allowNegativeStock ?? false},
+            sell_out_of_stock = ${input.sellOutOfStock ?? false},
+            min_sales_qty = ${input.minSalesQty ? sql`${input.minSalesQty}::numeric` : sql`NULL`},
+            max_sales_qty = ${input.maxSalesQty ? sql`${input.maxSalesQty}::numeric` : sql`NULL`},
+            sales_description = ${input.salesDescription ?? null},
+            purchase_description = ${input.purchaseDescription ?? null},
+            lead_time_days = ${input.leadTimeDays ?? null},
+            default_sales_unit = ${input.defaultSalesUnit ?? null},
+            default_purchase_unit = ${input.defaultPurchaseUnit ?? null},
+            custom_fields = ${input.customFields ?? null},
+            notes = ${input.notes ?? null},
             standard_selling_price = ${
               input.sellingPrice
                 ? sql`${input.sellingPrice}::numeric`
@@ -830,6 +1033,68 @@ export function createStockMasters(): StockMasters {
         });
       });
       return { blocked: false };
+    },
+
+    async saveDraft(scope, draftKey, payload) {
+      await withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
+        tx.execute(sql`
+          INSERT INTO item_form_draft (company_id, user_id, draft_key, payload, updated_at)
+          VALUES (${scope.companyId}::uuid, ${scope.userId}, ${draftKey}, ${payload}, NOW())
+          ON CONFLICT (company_id, user_id, draft_key)
+          DO UPDATE SET payload = EXCLUDED.payload, updated_at = NOW()
+        `),
+      );
+    },
+
+    async getDraft(scope, draftKey) {
+      return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+        const rows = await tx.execute<{ payload: string }>(sql`
+          SELECT payload FROM item_form_draft
+          WHERE company_id = ${scope.companyId}::uuid
+            AND user_id = ${scope.userId}
+            AND draft_key = ${draftKey}
+          LIMIT 1
+        `);
+        return rows[0]?.payload ?? null;
+      });
+    },
+
+    async clearDraft(scope, draftKey) {
+      await withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
+        tx.execute(sql`
+          DELETE FROM item_form_draft
+          WHERE company_id = ${scope.companyId}::uuid
+            AND user_id = ${scope.userId}
+            AND draft_key = ${draftKey}
+        `),
+      );
+    },
+
+    async saveViewPreference(scope, mode, activeViews) {
+      await withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
+        tx.execute(sql`
+          INSERT INTO item_view_preference (company_id, user_id, mode, active_views, updated_at)
+          VALUES (${scope.companyId}::uuid, ${scope.userId}, ${mode}, ${activeViews}, NOW())
+          ON CONFLICT (company_id, user_id)
+          DO UPDATE SET mode = EXCLUDED.mode, active_views = EXCLUDED.active_views, updated_at = NOW()
+        `),
+      );
+    },
+
+    async getViewPreference(scope) {
+      return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+        const rows = await tx.execute<{ mode: string; active_views: string[] }>(sql`
+          SELECT mode, active_views FROM item_view_preference
+          WHERE company_id = ${scope.companyId}::uuid
+            AND user_id = ${scope.userId}
+          LIMIT 1
+        `);
+        if (!rows[0]) return null;
+        return {
+          mode: rows[0].mode,
+          activeViews: rows[0].active_views || [],
+        };
+      });
     },
   };
 }

@@ -10,6 +10,7 @@ import {
   LinkIcon,
   TableIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { Button } from "@indisoftpro/ui/components/ui/button";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
 const CodeIcon = (props: React.SVGAttributes<SVGElement>) => (
@@ -58,7 +59,7 @@ export function RichDescriptionEditor({
   const [formatBlock, setFormatBlock] = React.useState("Paragraph");
   const [isFocused, setIsFocused] = React.useState(false);
 
-  // Sync value into contentEditable when in rich mode
+  // Sync value to editable area when prop changes externally
   React.useEffect(() => {
     if (editorRef.current && !isHtmlMode) {
       if (editorRef.current.innerHTML !== value) {
@@ -67,11 +68,12 @@ export function RichDescriptionEditor({
     }
   }, [value, isHtmlMode]);
 
-  const exec = (command: string, arg: string | undefined = undefined) => {
-    if (isHtmlMode) return;
-    document.execCommand(command, false, arg);
-    if (editorRef.current) {
-      onChange(editorRef.current.innerHTML);
+  const exec = (command: string, val: string | undefined = undefined) => {
+    if (typeof window !== "undefined") {
+      document.execCommand(command, false, val);
+      if (editorRef.current) {
+        onChange(editorRef.current.innerHTML);
+      }
     }
   };
 
@@ -81,26 +83,19 @@ export function RichDescriptionEditor({
     }
   };
 
-  const insertLink = () => {
-    const url = window.prompt("Enter link URL:", "https://");
-    if (url) {
-      exec("createLink", url);
-    }
-  };
-
-  const insertTable = () => {
+  const handleInsertTable = () => {
     const tableHtml = `
-      <table class="border-collapse border border-border w-full my-2 text-xs">
+      <table class="w-full border-collapse my-2 text-xs">
         <thead>
-          <tr class="bg-surface-secondary">
-            <th class="border border-border p-1.5 text-left">Header 1</th>
-            <th class="border border-border p-1.5 text-left">Header 2</th>
+          <tr>
+            <th class="border border-border p-1.5 bg-muted">Feature</th>
+            <th class="border border-border p-1.5 bg-muted">Specification</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td class="border border-border p-1.5">Value 1</td>
-            <td class="border border-border p-1.5">Value 2</td>
+            <td class="border border-border p-1.5">Material</td>
+            <td class="border border-border p-1.5">Standard Grade</td>
           </tr>
         </tbody>
       </table>
@@ -111,186 +106,184 @@ export function RichDescriptionEditor({
   return (
     <div
       className={cn(
-        "rounded-xl border border-border bg-card overflow-hidden shadow-2xs transition-all",
-        isFocused && "border-dashed border-neutral-400 dark:border-neutral-500",
+        "rounded-xl border border-border bg-card shadow-xs transition-all overflow-hidden",
+        isFocused && "border-primary/60 ring-2 ring-primary/10",
         className,
       )}
     >
-      {/* Full Shopify-authentic Rich Text Toolbar */}
-      <div className="flex flex-wrap items-center justify-between border-b border-border/80 px-2.5 py-1.5 bg-surface-secondary/40 text-text-secondary select-none">
+      {/* Rich Toolbar Header (Shopify-Authentic visual strip) */}
+      <div className="flex flex-wrap items-center justify-between gap-1 border-b border-border/80 bg-surface-secondary/40 px-2 py-1.5 text-xs text-foreground">
+        {/* Left Toolbar Items */}
         <div className="flex flex-wrap items-center gap-0.5">
-          {/* Paragraph Style Dropdown */}
-          <div className="relative inline-block mr-1">
-            <select
-              aria-label="Format style"
-              disabled={isHtmlMode}
-              value={formatBlock}
-              onChange={(e) => {
-                const val = e.target.value;
-                setFormatBlock(val);
-                if (val === "Paragraph") exec("formatBlock", "<p>");
-                else if (val === "Heading 1") exec("formatBlock", "<h1>");
-                else if (val === "Heading 2") exec("formatBlock", "<h2>");
-                else if (val === "Heading 3") exec("formatBlock", "<h3>");
+          {/* Format style dropdown */}
+          <div className="relative inline-flex items-center">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                const next = formatBlock === "Paragraph" ? "Heading 2" : "Paragraph";
+                setFormatBlock(next);
+                exec("formatBlock", next === "Heading 2" ? "<h2>" : "<p>");
               }}
-              className="h-7 text-xs font-medium bg-card border border-border rounded px-2 pr-6 appearance-none cursor-pointer focus:outline-none text-foreground"
+              className="h-7 px-2 text-2xs font-semibold gap-1 text-foreground"
             >
-              <option value="Paragraph">Paragraph</option>
-              <option value="Heading 1">Heading 1</option>
-              <option value="Heading 2">Heading 2</option>
-              <option value="Heading 3">Heading 3</option>
-            </select>
-            <ChevronDownIcon className="size-3 pointer-events-none absolute right-1.5 top-2 text-text-secondary" />
+              <span>{formatBlock}</span>
+              <ChevronDownIcon className="size-3 opacity-60" />
+            </Button>
           </div>
 
-          <span className="mx-1 h-3.5 w-px bg-border/80" />
+          <span className="h-4 w-px bg-border/80 mx-1" />
 
-          {/* Inline styles */}
-          <button
-            type="button"
-            title="Bold (Ctrl+B)"
-            disabled={isHtmlMode}
+          {/* Inline Formats */}
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={() => exec("bold")}
-            className="flex size-7 items-center justify-center rounded hover:bg-card hover:text-foreground transition-colors disabled:opacity-40 cursor-pointer"
+            className="size-7 text-foreground"
+            title="Bold (Ctrl+B)"
           >
             <BoldIcon className="size-3.5" />
-          </button>
-          <button
-            type="button"
-            title="Italic (Ctrl+I)"
-            disabled={isHtmlMode}
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={() => exec("italic")}
-            className="flex size-7 items-center justify-center rounded hover:bg-card hover:text-foreground transition-colors disabled:opacity-40 cursor-pointer"
+            className="size-7 text-foreground"
+            title="Italic (Ctrl+I)"
           >
             <ItalicIcon className="size-3.5" />
-          </button>
-          <button
-            type="button"
-            title="Underline (Ctrl+U)"
-            disabled={isHtmlMode}
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={() => exec("underline")}
-            className="flex size-7 items-center justify-center rounded hover:bg-card hover:text-foreground transition-colors disabled:opacity-40 cursor-pointer"
+            className="size-7 text-foreground"
+            title="Underline (Ctrl+U)"
           >
             <UnderlineIcon className="size-3.5" />
-          </button>
+          </Button>
 
-          <span className="mx-1 h-3.5 w-px bg-border/80" />
+          <span className="h-4 w-px bg-border/80 mx-1" />
 
-          {/* Alignment */}
-          <button
-            type="button"
-            title="Align left"
-            disabled={isHtmlMode}
+          {/* Alignments */}
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={() => exec("justifyLeft")}
-            className="flex size-7 items-center justify-center rounded hover:bg-card hover:text-foreground transition-colors disabled:opacity-40 cursor-pointer"
+            className="size-7 text-foreground"
+            title="Align Left"
           >
             <AlignLeftIcon className="size-3.5" />
-          </button>
-          <button
-            type="button"
-            title="Align center"
-            disabled={isHtmlMode}
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={() => exec("justifyCenter")}
-            className="flex size-7 items-center justify-center rounded hover:bg-card hover:text-foreground transition-colors disabled:opacity-40 cursor-pointer"
+            className="size-7 text-foreground"
+            title="Align Center"
           >
             <AlignCenterIcon className="size-3.5" />
-          </button>
-          <button
-            type="button"
-            title="Align right"
-            disabled={isHtmlMode}
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={() => exec("justifyRight")}
-            className="flex size-7 items-center justify-center rounded hover:bg-card hover:text-foreground transition-colors disabled:opacity-40 cursor-pointer"
+            className="size-7 text-foreground"
+            title="Align Right"
           >
             <AlignRightIcon className="size-3.5" />
-          </button>
+          </Button>
 
-          <span className="mx-1 h-3.5 w-px bg-border/80" />
+          <span className="h-4 w-px bg-border/80 mx-1" />
 
           {/* Lists */}
-          <button
-            type="button"
-            title="Bulleted list"
-            disabled={isHtmlMode}
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={() => exec("insertUnorderedList")}
-            className="flex size-7 items-center justify-center rounded hover:bg-card hover:text-foreground transition-colors disabled:opacity-40 cursor-pointer"
+            className="size-7 text-foreground"
+            title="Bulleted List"
           >
             <ListTreeIcon className="size-3.5" />
-          </button>
+          </Button>
 
           {/* Link & Table */}
-          <button
-            type="button"
-            title="Insert link"
-            disabled={isHtmlMode}
-            onClick={insertLink}
-            className="flex size-7 items-center justify-center rounded hover:bg-card hover:text-foreground transition-colors disabled:opacity-40 cursor-pointer"
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => exec("createLink", "https://example.com")}
+            className="size-7 text-foreground"
+            title="Insert Link"
           >
             <LinkIcon className="size-3.5" />
-          </button>
-          <button
-            type="button"
-            title="Insert table"
-            disabled={isHtmlMode}
-            onClick={insertTable}
-            className="flex size-7 items-center justify-center rounded hover:bg-card hover:text-foreground transition-colors disabled:opacity-40 cursor-pointer"
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={handleInsertTable}
+            className="size-7 text-foreground"
+            title="Insert Table"
           >
             <TableIcon className="size-3.5" />
-          </button>
-          <button
-            type="button"
-            title="Clear formatting"
-            disabled={isHtmlMode}
+          </Button>
+
+          {/* Clear formatting */}
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={() => exec("removeFormat")}
-            className="flex size-7 items-center justify-center rounded hover:bg-card hover:text-foreground transition-colors disabled:opacity-40 cursor-pointer"
+            className="size-7 text-foreground"
+            title="Clear Formatting"
           >
             <EraserIcon className="size-3.5" />
-          </button>
+          </Button>
         </div>
 
-        {/* HTML Source Toggle on far right */}
-        <button
-          type="button"
-          title={isHtmlMode ? "Switch to Rich Editor" : "View HTML Source"}
-          onClick={() => setIsHtmlMode(!isHtmlMode)}
-          className={cn(
-            "flex items-center gap-1 px-2 py-1 rounded text-2xs font-semibold cursor-pointer transition-colors",
-            isHtmlMode
-              ? "bg-primary text-primary-foreground"
-              : "hover:bg-card text-text-secondary hover:text-foreground",
-          )}
-        >
-          <CodeIcon className="size-3" />
-          <span>{isHtmlMode ? "Rich" : "HTML"}</span>
-        </button>
+        {/* Right: HTML Source toggle */}
+        <div className="flex items-center">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setIsHtmlMode(!isHtmlMode)}
+            className={cn(
+              "h-7 px-2 text-2xs font-mono gap-1 text-foreground",
+              isHtmlMode && "bg-primary/10 text-primary font-bold",
+            )}
+            title="Toggle HTML code source mode"
+          >
+            <CodeIcon className="size-3" />
+            <span>&lt;&gt;</span>
+          </Button>
+        </div>
       </div>
 
-      {/* Editable Area */}
+      {/* Editor Body */}
       {isHtmlMode ? (
         <textarea
-          aria-label="HTML description source"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          rows={5}
-          className="w-full p-3.5 text-xs font-mono bg-card text-foreground resize-none border-0 focus:outline-none"
+          placeholder="Type or paste HTML description..."
+          className="w-full min-h-[140px] p-4 text-xs font-mono bg-muted/20 text-foreground resize-y focus:outline-hidden"
         />
       ) : (
         <div
           ref={editorRef}
           contentEditable
-          role="textbox"
-          aria-multiline="true"
-          aria-label="Item description editor"
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => {
-            setIsFocused(false);
-            handleInput();
-          }}
           onInput={handleInput}
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => setIsFocused(false)}
           data-placeholder={placeholder}
           className={cn(
-            "min-h-[120px] p-3.5 text-xs text-foreground focus:outline-none",
-            "empty:before:content-[attr(data-placeholder)] empty:before:text-muted-foreground/60 empty:before:pointer-events-none",
+            "min-h-[140px] p-4 text-xs text-foreground focus:outline-hidden",
+            "prose prose-sm dark:prose-invert max-w-none",
+            "empty:before:content-[attr(data-placeholder)] empty:before:text-muted-foreground/50 empty:before:pointer-events-none",
+            // Shopify's subtle dashed focus outline
+            isFocused && "outline-1 outline-dashed outline-primary/40 -outline-offset-1",
           )}
         />
       )}

@@ -7,6 +7,8 @@ import {
   PlusIcon,
   XIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Input } from "@indisoftpro/ui/components/ui/input";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
 export interface OptionalViewDef {
@@ -98,85 +100,97 @@ export function ViewPickerPopover({
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-in fade-in duration-150"
+      onClick={onClose}
+    >
       <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Add optional master views"
-        className="relative w-full max-w-lg rounded-2xl border border-border bg-card p-4 shadow-2xl space-y-3 animate-in fade-in zoom-in-95 duration-150"
+        className="w-full max-w-lg rounded-xl border border-border bg-card shadow-2xl overflow-hidden flex flex-col max-h-[80vh] animate-in zoom-in-95 duration-150"
+        onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between pb-2 border-b border-border">
+        <div className="flex items-center justify-between border-b border-border px-5 py-3.5 bg-muted/20">
           <div>
-            <h3 className="text-xs font-semibold text-foreground">Add or Remove Master Views</h3>
-            <p className="text-2xs text-text-secondary">
-              Personalize your workspace. Adding views expands tabs without losing any data.
+            <h2 className="text-sm font-semibold text-foreground">Add Optional Views</h2>
+            <p className="text-xs text-text-secondary mt-0.5">
+              Customize your item editor with specialized ERP views.
             </p>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={onClose}
-            className="size-6 rounded-md hover:bg-surface-secondary text-text-secondary hover:text-foreground flex items-center justify-center cursor-pointer"
+            className="size-7 text-muted-foreground hover:text-foreground"
+            aria-label="Close view picker"
           >
-            <XIcon className="size-3.5" />
-          </button>
+            <XIcon className="size-4" />
+          </Button>
         </div>
 
         {/* Search */}
-        <div className="relative">
-          <SearchIcon className="size-3.5 absolute left-3 top-2.5 text-text-secondary pointer-events-none" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search views (e.g. Variants, BOM, Accounting)..."
-            autoFocus
-            className="w-full h-8 pl-8 pr-3 text-xs bg-surface-secondary/70 border border-border rounded-lg text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-          />
+        <div className="border-b border-border px-4 py-2.5 bg-background">
+          <div className="relative">
+            <SearchIcon className="size-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search views (e.g. Sales, Accounting, Variants)..."
+              className="pl-9 h-9 text-xs"
+              autoFocus
+            />
+          </div>
         </div>
 
         {/* Views List */}
-        <div className="max-h-80 overflow-y-auto space-y-1 pr-1">
-          {filteredViews.map((v) => {
-            const isActive = activeViews.includes(v.id);
+        <div className="p-2 overflow-y-auto space-y-1 max-h-[380px]">
+          {filteredViews.map((view) => {
+            const isActive = activeViews.includes(view.id);
             return (
-              <button
-                key={v.id}
-                type="button"
-                onClick={() => onToggleView(v.id)}
+              <Button
+                key={view.id}
+                variant="ghost"
+                size="sm"
+                onClick={() => onToggleView(view.id)}
                 className={cn(
-                  "w-full text-left p-2.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-3",
+                  "w-full text-left p-3 h-auto justify-between rounded-lg border transition-all text-xs",
                   isActive
-                    ? "bg-primary/5 border-primary/40 text-foreground"
-                    : "border-border hover:bg-surface-secondary/70 text-foreground",
+                    ? "border-primary/40 bg-primary/5 text-foreground hover:bg-primary/10"
+                    : "border-transparent hover:bg-surface-secondary text-foreground",
                 )}
               >
-                <div className="space-y-0.5 min-w-0">
+                <div className="space-y-0.5 min-w-0 pr-3">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold">{v.label}</span>
+                    <span className="font-semibold text-foreground">{view.label}</span>
                     {isActive && (
-                      <span className="rounded-full bg-primary/15 text-primary px-2 py-0.2 text-3xs font-semibold">
-                        Added
+                      <span className="rounded bg-primary/20 text-primary px-1.5 py-0.2 text-[10px] font-medium">
+                        Active tab
                       </span>
                     )}
                   </div>
-                  <p className="text-2xs text-text-secondary leading-tight truncate">
-                    {v.description}
-                  </p>
+                  <p className="text-muted-foreground text-[11px] line-clamp-1">{view.description}</p>
                 </div>
-                <div
-                  className={cn(
-                    "flex size-6 shrink-0 items-center justify-center rounded-lg border transition-all",
-                    isActive
-                      ? "bg-primary border-primary text-primary-foreground shadow-xs"
-                      : "border-border bg-card text-text-secondary",
+
+                <div className="shrink-0 flex items-center justify-center size-6 rounded-md border border-border bg-card">
+                  {isActive ? (
+                    <CheckIcon className="size-3.5 text-primary" />
+                  ) : (
+                    <PlusIcon className="size-3.5 text-muted-foreground" />
                   )}
-                >
-                  {isActive ? <CheckIcon className="size-3.5" /> : <PlusIcon className="size-3.5" />}
                 </div>
-              </button>
+              </Button>
             );
           })}
+        </div>
+
+        {/* Footer */}
+        <div className="border-t border-border px-5 py-3 bg-muted/20 flex items-center justify-between text-xs">
+          <span className="text-muted-foreground">
+            {activeViews.length} active optional views
+          </span>
+          <Button variant="outline" size="sm" onClick={onClose} className="h-8 text-xs">
+            Done
+          </Button>
         </div>
       </div>
     </div>

@@ -9,7 +9,6 @@ import { QuantityInput } from "@indisoftpro/ui/components/ui/quantity";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { PlusIcon, SparklesIcon } from "@indisoftpro/ui/components/ui/icons";
-import { cn } from "@indisoftpro/ui/lib/utils";
 
 interface BasicTabProps {
   sellingPrice: string;
@@ -87,7 +86,9 @@ export function BasicTab({
           percent: marginPct,
         };
       }
-    } catch {}
+    } catch {
+      /* ignore */
+    }
     return null;
   }, [sellingPrice, buyingPrice]);
 

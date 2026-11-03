@@ -1,11 +1,18 @@
 "use client";
 
 import * as React from "react";
-import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { MoneyInput } from "@indisoftpro/ui/components/ui/money";
 import { QuantityInput } from "@indisoftpro/ui/components/ui/quantity";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@indisoftpro/ui/components/ui/table";
 import { PlusIcon, TrashIcon, XIcon } from "@indisoftpro/ui/components/ui/icons";
 
 export interface VariantOption {
@@ -171,13 +178,14 @@ export function VariantsTab({
                     className="inline-flex items-center gap-1 rounded-full bg-card border border-border px-2.5 py-1 text-xs text-foreground font-medium shadow-2xs"
                   >
                     <span>{val}</span>
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
+                      size="icon"
                       onClick={() => removeOptionValue(optIdx, valIdx)}
-                      className="text-muted-foreground hover:text-foreground"
+                      className="size-4 p-0 text-muted-foreground hover:text-foreground"
                     >
                       <XIcon className="size-3" />
-                    </button>
+                    </Button>
                   </span>
                 ))}
 
@@ -217,7 +225,7 @@ export function VariantsTab({
         </div>
       </div>
 
-      {/* Generated Variants Table */}
+      {/* Generated Variants Table using @indisoftpro/ui table */}
       {variants.length > 0 && (
         <div className="rounded-xl border border-border bg-card p-5 space-y-4 shadow-xs">
           <div className="flex items-center justify-between">
@@ -227,54 +235,54 @@ export function VariantsTab({
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left">
-              <thead className="border-b border-border bg-muted/40 text-muted-foreground uppercase text-[10px] tracking-wider">
-                <tr>
-                  <th className="p-2.5 font-semibold">Variant</th>
-                  <th className="p-2.5 font-semibold">Price (₹)</th>
-                  <th className="p-2.5 font-semibold">SKU</th>
-                  <th className="p-2.5 font-semibold">Barcode</th>
-                  <th className="p-2.5 font-semibold">Qty ({baseUnitSymbol})</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="text-xs">Variant</TableHead>
+                  <TableHead className="text-xs">Price (₹)</TableHead>
+                  <TableHead className="text-xs">SKU</TableHead>
+                  <TableHead className="text-xs">Barcode</TableHead>
+                  <TableHead className="text-xs">Qty ({baseUnitSymbol})</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {variants.map((v) => (
-                  <tr key={v.id} className="hover:bg-muted/10">
-                    <td className="p-2.5 font-medium text-foreground whitespace-nowrap">{v.title}</td>
-                    <td className="p-2.5 w-32">
+                  <TableRow key={v.id}>
+                    <TableCell className="font-medium text-xs whitespace-nowrap">{v.title}</TableCell>
+                    <TableCell className="w-32">
                       <MoneyInput
                         value={v.price}
                         onChange={(val) => updateVariant(v.id, "price", val || "")}
                         className="text-xs h-8"
                       />
-                    </td>
-                    <td className="p-2.5 w-36">
+                    </TableCell>
+                    <TableCell className="w-36">
                       <Input
                         value={v.sku}
                         onChange={(e) => updateVariant(v.id, "sku", e.target.value)}
                         className="text-xs h-8 font-mono"
                       />
-                    </td>
-                    <td className="p-2.5 w-36">
+                    </TableCell>
+                    <TableCell className="w-36">
                       <Input
                         value={v.barcode}
                         onChange={(e) => updateVariant(v.id, "barcode", e.target.value)}
                         placeholder="Barcode"
                         className="text-xs h-8 font-mono"
                       />
-                    </td>
-                    <td className="p-2.5 w-28">
+                    </TableCell>
+                    <TableCell className="w-28">
                       <QuantityInput
                         value={v.quantity}
                         onChange={(val) => updateVariant(v.id, "quantity", val || "")}
                         unit={baseUnitSymbol}
                         className="text-xs h-8"
                       />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </div>
       )}

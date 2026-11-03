@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { PlusIcon, TrashIcon } from "@indisoftpro/ui/components/ui/icons";

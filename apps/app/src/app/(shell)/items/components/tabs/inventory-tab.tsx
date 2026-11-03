@@ -14,7 +14,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
-import { WarehouseIcon } from "@indisoftpro/ui/components/ui/icons";
 
 interface InventoryTabProps {
   trackInventory: boolean;

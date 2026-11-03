@@ -14,10 +14,12 @@ export default async function ItemsPage() {
 
   if (!resolution.ok) {
     return (
-      <main className="flex flex-col gap-6 p-6">
+      <main className="flex flex-col gap-6 px-6 py-4">
         <SceneHeader
           description="Goods and services you buy and sell, with their units, groups and godowns."
-          icon={<PackageIcon aria-hidden="true" className="size-5 text-chart-1" />}
+          icon={
+            <PackageIcon aria-hidden="true" className="size-5 text-chart-1" />
+          }
           title="Items"
         />
         <TenantBlocked block={resolution.block} />
@@ -28,10 +30,12 @@ export default async function ItemsPage() {
   const result = await getMastersAction();
   if (!result.ok) {
     return (
-      <main className="flex flex-col gap-6 p-6">
+      <main className="flex flex-col gap-6 px-6 py-4">
         <SceneHeader
           description="Goods and services you buy and sell, with their units, groups and godowns."
-          icon={<PackageIcon aria-hidden="true" className="size-5 text-chart-1" />}
+          icon={
+            <PackageIcon aria-hidden="true" className="size-5 text-chart-1" />
+          }
           title="Items"
         />
         <EmptyState
@@ -44,7 +48,7 @@ export default async function ItemsPage() {
   }
 
   return (
-    <main className="flex flex-col gap-6 p-6">
+    <main className="flex flex-col gap-6 px-6 py-4">
       <ItemsScreen
         bundle={result.data}
         canWrite={resolution.tenant.role !== "viewer"}

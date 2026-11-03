@@ -2,14 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import {
-  ChevronLeftIcon,
-  CheckIcon,
-  SparklesIcon,
-  CopyIcon,
-  MoreHorizontalIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+import { ChevronLeftIcon } from "@indisoftpro/ui/components/ui/icons";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
@@ -35,11 +28,8 @@ export function HeaderDirtyPill({
   onModeChange,
   onSave,
   onSaveAndAddAnother,
-  onDuplicate,
   onDiscard,
 }: HeaderDirtyPillProps) {
-  const router = useRouter();
-
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-background/95 backdrop-blur-md transition-all">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
@@ -79,21 +69,22 @@ export function HeaderDirtyPill({
               Unsaved item
             </span>
             <span className="h-3 w-px bg-neutral-700" />
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={onDiscard}
-              className="text-neutral-400 hover:text-white transition-colors cursor-pointer text-xs font-medium"
+              className="text-neutral-400 hover:text-white transition-colors h-7 px-2 text-xs font-medium hover:bg-transparent"
             >
               Discard
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              size="sm"
               disabled={isPending}
               onClick={onSave}
-              className="rounded-full bg-white text-neutral-950 hover:bg-neutral-100 px-3.5 py-1 text-xs font-semibold shadow-xs cursor-pointer transition-all disabled:opacity-60 flex items-center gap-1.5"
+              className="rounded-full bg-white text-neutral-950 hover:bg-neutral-100 px-3.5 h-7 text-xs font-semibold shadow-xs transition-all disabled:opacity-60 flex items-center gap-1.5"
             >
               {isPending ? "Saving..." : "Save"}
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -105,58 +96,56 @@ export function HeaderDirtyPill({
             aria-label="Item view mode"
             className="flex items-center rounded-lg bg-surface-secondary/90 p-0.5 border border-border text-xs font-medium"
           >
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               role="radio"
               aria-checked={mode === "standard"}
               onClick={() => onModeChange("standard")}
               className={cn(
-                "px-2.5 py-1 rounded-md transition-all cursor-pointer",
+                "h-7 px-2.5 rounded-md transition-all text-xs",
                 mode === "standard"
-                  ? "bg-card text-foreground shadow-2xs font-semibold"
-                  : "text-text-secondary hover:text-foreground",
+                  ? "bg-card text-foreground shadow-2xs font-semibold hover:bg-card"
+                  : "text-text-secondary hover:text-foreground hover:bg-transparent",
               )}
             >
               Standard
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
               role="radio"
               aria-checked={mode === "advanced"}
               onClick={() => onModeChange("advanced")}
               className={cn(
-                "px-2.5 py-1 rounded-md transition-all cursor-pointer",
+                "h-7 px-2.5 rounded-md transition-all text-xs",
                 mode === "advanced"
-                  ? "bg-card text-foreground shadow-2xs font-semibold"
-                  : "text-text-secondary hover:text-foreground",
+                  ? "bg-card text-foreground shadow-2xs font-semibold hover:bg-card"
+                  : "text-text-secondary hover:text-foreground hover:bg-transparent",
               )}
             >
               Advanced
-            </button>
+            </Button>
           </div>
 
           {/* Quick Actions Dropdown / Secondary Options */}
           {onSaveAndAddAnother && (
             <Button
-              type="button"
               variant="outline"
               size="sm"
               disabled={isPending}
               onClick={onSaveAndAddAnother}
-              className="hidden sm:inline-flex text-xs h-8"
+              className="h-8 text-xs font-medium hidden sm:inline-flex"
             >
               Save & add another
             </Button>
           )}
 
-          {/* Primary Save Button (always visible in header) */}
           <Button
-            type="button"
-            variant="default"
             size="sm"
             disabled={isPending}
             onClick={onSave}
-            className="text-xs h-8 px-3.5 font-medium cursor-pointer"
+            className="h-8 px-4 text-xs font-semibold shadow-xs"
           >
             {isPending ? "Saving..." : "Save item"}
           </Button>

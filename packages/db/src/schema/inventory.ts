@@ -7,10 +7,13 @@ import {
   boolean,
   integer,
   numeric,
+  unique,
+  index,
 } from "drizzle-orm/pg-core";
 import { company } from "./company";
 import { account } from "./kernel";
 import { voucher, voucherLine } from "./kernel";
+import { sql } from "drizzle-orm";
 
 /** Unit of measure. Simple (Nos, Kg) or compound (Doz of 12 Nos). */
 export const unit = pgTable("unit", {
@@ -116,6 +119,38 @@ export const stockItem = pgTable("stock_item", {
     precision: 18,
     scale: 2,
   }),
+  taxInclusive: boolean("tax_inclusive").notNull().default(false),
+  isNonGst: boolean("is_non_gst").notNull().default(false),
+  isNilRated: boolean("is_nil_rated").notNull().default(false),
+  isExempt: boolean("is_exempt").notNull().default(false),
+  reverseCharge: boolean("reverse_charge").notNull().default(false),
+  itcEligibility: text("itc_eligibility").notNull().default("eligible"),
+  cessRate: numeric("cess_rate", { precision: 5, scale: 2 }).notNull().default("0.00"),
+  status: text("status").notNull().default("active"),
+  itemType: text("item_type").notNull().default("stock"),
+  vendor: text("vendor"),
+  invoiceTemplate: text("invoice_template").default("standard"),
+  tags: text("tags").array(),
+  media: text("media").array(),
+  barcode: text("barcode"),
+  mpn: text("mpn"),
+  brand: text("brand"),
+  countryOfOrigin: text("country_of_origin"),
+  valuationMethod: text("valuation_method").default("fifo"),
+  incomeAccountId: uuid("income_account_id").references(() => account.id),
+  expenseAccountId: uuid("expense_account_id").references(() => account.id),
+  assetAccountId: uuid("asset_account_id").references(() => account.id),
+  allowNegativeStock: boolean("allow_negative_stock").notNull().default(false),
+  sellOutOfStock: boolean("sell_out_of_stock").notNull().default(false),
+  minSalesQty: numeric("min_sales_qty", { precision: 18, scale: 4 }),
+  maxSalesQty: numeric("max_sales_qty", { precision: 18, scale: 4 }),
+  salesDescription: text("sales_description"),
+  purchaseDescription: text("purchase_description"),
+  leadTimeDays: integer("lead_time_days"),
+  defaultSalesUnit: text("default_sales_unit"),
+  defaultPurchaseUnit: text("default_purchase_unit"),
+  customFields: text("custom_fields"),
+  notes: text("notes"),
   tallyGuid: text("tally_guid"),
   importJobId: uuid("import_job_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -355,3 +390,110 @@ export const voucherTaxLine = pgTable("voucher_tax_line", {
   importJobId: uuid("import_job_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
+
+/** Autosaved draft for item creation/editing per user and company. */
+export const itemFormDraft = pgTable(
+  "item_form_draft",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull(),
+    draftKey: text("draft_key").notNull(),
+    payload: text("payload").notNull(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [
+    unique("item_form_draft_company_user_key").on(
+      table.companyId,
+      table.userId,
+      table.draftKey,
+    ),
+    index("item_form_draft_company_idx").on(table.companyId, table.userId),
+  ],
+);
+
+/** User view preferences for item creation (mode and active views). */
+export const itemViewPreference = pgTable(
+  "item_view_preference",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull(),
+    mode: text("mode").notNull().default("standard"),
+    activeViews: text("active_views").array().notNull().default(sql`'{}'`),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [
+    unique("item_view_pref_company_user_key").on(
+      table.companyId,
+      table.userId,
+    ),
+    index("item_view_pref_company_idx").on(table.companyId, table.userId),
+  ],
+);
+
+/** Item variants (color, size, etc.) */
+export const itemVariant = pgTable(
+  "item_variant",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    stockItemId: uuid("stock_item_id")
+      .notNull()
+      .references(() => stockItem.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    optionValues: text("option_values").notNull(), // JSON
+    sku: text("sku"),
+    barcode: text("barcode"),
+    sellingPrice: numeric("selling_price", { precision: 18, scale: 2 }),
+    buyingPrice: numeric("buying_price", { precision: 18, scale: 2 }),
+    openingQuantity: numeric("opening_quantity", { precision: 18, scale: 4 })
+      .notNull()
+      .default("0.0000"),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("item_variant_company_stock_idx").on(
+      table.companyId,
+      table.stockItemId,
+    ),
+  ],
+);
+
+/** Bill of Materials lines for manufactured items */
+export const itemBomLine = pgTable(
+  "item_bom_line",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    parentItemId: uuid("parent_item_id")
+      .notNull()
+      .references(() => stockItem.id, { onDelete: "cascade" }),
+    componentItemId: uuid("component_item_id")
+      .notNull()
+      .references(() => stockItem.id, { onDelete: "cascade" }),
+    quantity: numeric("quantity", { precision: 18, scale: 4 }).notNull(),
+    scrapPercent: numeric("scrap_percent", { precision: 5, scale: 2 })
+      .notNull()
+      .default("0.00"),
+    unitName: text("unit_name"),
+    notes: text("notes"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("item_bom_line_company_parent_idx").on(
+      table.companyId,
+      table.parentItemId,
+    ),
+  ],
+);

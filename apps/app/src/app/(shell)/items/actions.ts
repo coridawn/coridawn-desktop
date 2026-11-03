@@ -3,11 +3,14 @@
 import {
   createStockMasters,
   createStockValuation,
+  suggestHsnAndTax,
+  validateHsnCode,
   type GodownRow,
   type ItemInput,
   type StockGroupRow,
   type StockItemRow,
   type UnitRow,
+  type HsnSuggestion,
 } from "@indisoftpro/services/stock";
 import type { StockLevel } from "@indisoftpro/contracts";
 import type { ItemMovementRow } from "@indisoftpro/services/stock";
@@ -22,6 +25,8 @@ export type MastersBundle = {
   units: UnitRow[];
   godowns: GodownRow[];
   groups: StockGroupRow[];
+  viewPreference?: { mode: string; activeViews: string[] } | null;
+  draft?: string | null;
 };
 
 /** A delete that the books refuse, with the reason shown to the owner. */
@@ -34,6 +39,7 @@ const asOutcome = (
 
 export async function getMastersAction(
   search?: string,
+  draftKey?: string,
 ): Promise<GateResult<MastersBundle>> {
   const gate = await readGate();
   return attempt(gate, "load your items", async (scope) => ({
@@ -41,6 +47,8 @@ export async function getMastersAction(
     units: await masters.listUnits(scope),
     godowns: await masters.listGodowns(scope),
     groups: await masters.listStockGroups(scope),
+    viewPreference: await masters.getViewPreference(scope),
+    draft: draftKey ? await masters.getDraft(scope, draftKey) : null,
   }));
 }
 
@@ -164,4 +172,121 @@ export async function getItemViewAction(
     }),
     movements: await valuation.getItemMovements(scope, itemId),
   }));
+}
+
+export async function suggestHsnAction(
+  title: string,
+  description?: string,
+): Promise<GateResult<{ suggestions: HsnSuggestion[]; cached: boolean }>> {
+  const gate = await readGate();
+  return attempt(gate, "suggest tax codes", async (scope) =>
+    suggestHsnAndTax(scope, title, description),
+  );
+}
+
+export async function validateHsnCodeAction(
+  code: string,
+): Promise<GateResult<boolean>> {
+  const gate = await readGate();
+  return attempt(gate, "verify tax code", async () =>
+    validateHsnCode(code),
+  );
+}
+
+export async function saveDraftAction(
+  draftKey: string,
+  payload: string,
+): Promise<GateResult<null>> {
+  const gate = await writeGate();
+  return attempt(gate, "save item draft", async (scope) => {
+    await masters.saveDraft(scope, draftKey, payload);
+    return null;
+  });
+}
+
+export async function loadDraftAction(
+  draftKey: string,
+): Promise<GateResult<string | null>> {
+  const gate = await readGate();
+  return attempt(gate, "load item draft", (scope) =>
+    masters.getDraft(scope, draftKey),
+  );
+}
+
+export async function clearDraftAction(
+  draftKey: string,
+): Promise<GateResult<null>> {
+  const gate = await writeGate();
+  return attempt(gate, "clear item draft", async (scope) => {
+    await masters.clearDraft(scope, draftKey);
+    return null;
+  });
+}
+
+export async function saveViewPreferenceAction(
+  mode: "standard" | "advanced",
+  activeViews: string[],
+): Promise<GateResult<null>> {
+  const gate = await writeGate();
+  return attempt(gate, "save view preferences", async (scope) => {
+    await masters.saveViewPreference(scope, mode, activeViews);
+    return null;
+  });
+}
+
+export async function duplicateItemAction(
+  itemId: string,
+): Promise<GateResult<StockItemRow>> {
+  const gate = await writeGate();
+  return attempt(gate, "duplicate that item", async (scope) => {
+    const original = await masters.getItem(scope, itemId);
+    if (!original) throw new Error("Original item not found");
+    const duplicateInput: ItemInput = {
+      name: `${original.name} (Copy)`,
+      alias: original.alias ? `${original.alias}-copy` : null,
+      description: original.description,
+      stockGroupId: original.stockGroupId,
+      unitId: original.unitId,
+      altUnit: original.altUnit,
+      altConversion: original.altConversion,
+      hsnSac: original.hsnSac,
+      gstRate: original.gstRate,
+      sellingPrice: original.sellingPrice,
+      buyingPrice: original.buyingPrice,
+      mrp: original.mrp,
+      reorderLevel: original.reorderLevel,
+      openingQuantity: "0.0000",
+      openingRate: original.buyingPrice || "0.00",
+      taxInclusive: original.taxInclusive,
+      isNonGst: original.isNonGst,
+      isNilRated: original.isNilRated,
+      isExempt: original.isExempt,
+      reverseCharge: original.reverseCharge,
+      itcEligibility: original.itcEligibility,
+      cessRate: original.cessRate,
+      status: "draft",
+      itemType: original.itemType,
+      vendor: original.vendor,
+      invoiceTemplate: original.invoiceTemplate,
+      tags: original.tags,
+      media: original.media,
+      barcode: null,
+      mpn: original.mpn,
+      brand: original.brand,
+      countryOfOrigin: original.countryOfOrigin,
+      valuationMethod: original.valuationMethod,
+      allowNegativeStock: original.allowNegativeStock,
+      sellOutOfStock: original.sellOutOfStock,
+      minSalesQty: original.minSalesQty,
+      maxSalesQty: original.maxSalesQty,
+      salesDescription: original.salesDescription,
+      purchaseDescription: original.purchaseDescription,
+      leadTimeDays: original.leadTimeDays,
+      defaultSalesUnit: original.defaultSalesUnit,
+      defaultPurchaseUnit: original.defaultPurchaseUnit,
+      customFields: original.customFields,
+      notes: original.notes,
+    };
+    return masters.createItem(scope, duplicateInput);
+  });
 }
