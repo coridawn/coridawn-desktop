@@ -2,15 +2,39 @@ import type { Period, ReportScope } from "@indisoftpro/contracts";
 import {
   hostedProvider,
   ruleProvider,
+  verifyGeminiModelsAtBoot,
   type AiProvider,
 } from "@indisoftpro/ai";
 import {
   ask,
   createAiConfigStore,
   indiaCalendarDate,
+  type AiStreamStepEvent,
+  type AiUserRole,
   type AskResult,
 } from "@indisoftpro/services/ai";
 import type { Tenant } from "./tenant-context";
+
+let bootModelsVerified = false;
+
+async function ensureBootModelCheck() {
+  if (bootModelsVerified) return;
+  bootModelsVerified = true;
+  if (!process.env.GEMINI_API_KEY) return;
+  try {
+    await verifyGeminiModelsAtBoot({
+      apiKey: process.env.GEMINI_API_KEY,
+      model: process.env.GEMINI_MODEL ?? "gemini-2.0-flash",
+      fastModel: process.env.GEMINI_FAST_MODEL ?? "gemini-2.0-flash",
+      embeddingModel: process.env.GEMINI_EMBEDDING_MODEL ?? "text-embedding-004",
+    });
+  } catch (err) {
+    console.warn(
+      "[ai-boot] Gemini model check notice:",
+      err instanceof Error ? err.message : "check skipped",
+    );
+  }
+}
 
 /** Indian financial year: 1 April to 31 March. */
 export function currentFy(today = new Date()): Period {
@@ -39,6 +63,7 @@ export function assistantProvider(input: {
   hostedConsent: boolean;
   key?: string;
   model?: string;
+  fastModel?: string;
 }): AiProvider {
   if (!input.hostedConsent) return ruleProvider();
   const key = input.key;
@@ -46,6 +71,7 @@ export function assistantProvider(input: {
   return hostedProvider({
     apiKey: key,
     model: input.model ?? "gemini-2.0-flash",
+    fastModel: input.fastModel ?? "gemini-2.0-flash",
   });
 }
 
@@ -55,8 +81,10 @@ export async function askForTenant(
     question: string;
     scopeMode?: "company" | "all";
     today?: string;
+    onStep?: (step: AiStreamStepEvent) => void;
   },
 ): Promise<AskResult> {
+  await ensureBootModelCheck();
   const scope = scopeFor(tenant);
   const configStore = createAiConfigStore();
   const config = await configStore.get(scope);
@@ -77,15 +105,18 @@ export async function askForTenant(
     hostedConsent,
     key,
     model: process.env.GEMINI_MODEL,
+    fastModel: process.env.GEMINI_FAST_MODEL,
   });
 
   const result = await ask({
     scope,
     userId: tenant.userId,
+    role: tenant.role as AiUserRole,
     question: input.question,
     scopeMode: input.scopeMode ?? "company",
     today: input.today,
     provider,
+    onStep: input.onStep,
   });
   if (!capped) return result;
 
@@ -93,7 +124,7 @@ export async function askForTenant(
     ...result,
     envelope: {
       ...result.envelope,
-      skeleton: `Hosted AI has reached this company's daily limit. It resets at midnight India Standard Time. ${result.envelope.skeleton}`,
+      skeleton: `Hosted AI has reached this business's daily limit. It resets at midnight India Standard Time. ${result.envelope.skeleton}`,
     },
   };
 }

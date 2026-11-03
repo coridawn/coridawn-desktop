@@ -344,3 +344,32 @@ describe("book text is untrusted", () => {
     expect(looksLikeInstruction("Payment against invoice 4471")).toBe(false);
   });
 });
+
+
+import { guardAnswerDigits } from "../index";
+
+describe("D4 adversarial digit guard", () => {
+  it("blocks any model number not present in tool facts or user question", () => {
+    const facts: Fact[] = [
+      { key: "f_sales", label: "Sales", value: "1250.00", kind: "money" },
+      { key: "f_count", label: "Invoices", value: "2", kind: "count" },
+    ];
+    const valid = guardAnswerDigits({
+      candidateText: "Sales were ₹1250.00 across 2 invoices.",
+      fallbackText: "Fallback text",
+      facts,
+      userQuestion: "what were my sales in the last 30 days?",
+    });
+    expect(valid.blocked).toBe(false);
+
+    const hallucinated = guardAnswerDigits({
+      candidateText: "Sales were ₹99999.00 across 2 invoices.",
+      fallbackText: "Sales were 1250.00 across 2 invoices.",
+      facts,
+      userQuestion: "what were my sales?",
+    });
+    expect(hallucinated.blocked).toBe(true);
+    expect(hallucinated.text).toBe("Sales were 1250.00 across 2 invoices.");
+    expect(hallucinated.note).toContain("Digit guard");
+  });
+});

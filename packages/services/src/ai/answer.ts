@@ -4,6 +4,7 @@ import {
   MAX_TOOL_CALLS,
   TOOL_HINTS,
   TOOL_TEMPLATES,
+  guardAnswerDigits,
   refusedEnvelope,
   renderAnswer,
   ruleProvider,
@@ -19,10 +20,19 @@ import {
 import { matchQuestion, DEVANAGARI_REGEX, DEVANAGARI_MESSAGE } from "@indisoftpro/ai";
 import { createAiExecutor, emptyResult, type AiToolResult } from "./executor";
 import { listUserCompanies, type AiCompany } from "./companies";
+import { detectProposedNote } from "./learning";
 
 const executor = createAiExecutor();
 
 export type AiScopeMode = "company" | "all";
+export type AiUserRole = "owner" | "accountant" | "staff" | "viewer";
+
+export type AiStreamStepEvent = {
+  tool: string;
+  label: string;
+  status: "running" | "done" | "failed";
+  elapsedMs?: number;
+};
 
 export type AskInput = {
   scope: ReportScope;
@@ -31,9 +41,11 @@ export type AskInput = {
   question: string;
   today?: string;
   scopeMode?: AiScopeMode;
+  role?: AiUserRole;
   /** Omitted means NO-MODEL MODE: the rules answer instantly, on this server. */
   provider?: AiProvider;
   timeoutMs?: number;
+  onStep?: (step: AiStreamStepEvent) => void;
 };
 
 export type AskResult = {
@@ -44,11 +56,14 @@ export type AskResult = {
     status: "ok" | "failed" | "refused";
     output: { facts: Fact[]; blocks: InsightBlock[]; sources: Source[] } | null;
     error: string | null;
+    elapsedMs?: number;
   }>;
   /** Set when the question produced a draft entry; it has not been posted. */
   draft?: { voucherId: string };
   companies?: AiCompany[];
 };
+
+const DRAFT_TOOLS = new Set(["draft_entry", "create_draft_entry", "prepare_reminder_draft"]);
 
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
@@ -102,6 +117,7 @@ function dedupeSources(sources: Source[]): Source[] {
 /**
  * One plan across every company the user owns. Each company's tools run in
  * their own tenant transaction; only the typed results meet here, in code.
+ * Drafts are only ever created in the current business (D2).
  */
 async function runAcrossCompanies(
   userId: string,
@@ -109,13 +125,13 @@ async function runAcrossCompanies(
   plan: ToolPlan,
   timeoutMs: number,
 ): Promise<{ result: AiToolResult; companies: AiCompany[] }> {
-  if (plan.tool === "portfolio_summary" || plan.tool === "draft_entry") {
+  if (plan.tool === "portfolio_summary" || DRAFT_TOOLS.has(plan.tool)) {
     const result = await withTimeout(executor.run(scope, plan), timeoutMs);
     return { result, companies: [] };
   }
   const companies = await listUserCompanies(userId);
   if (companies.length === 0) {
-    return { result: emptyResult("You are not a member of any company yet."), companies };
+    return { result: emptyResult("You are not a member of any business yet."), companies };
   }
   const results: AiToolResult[] = [];
   const perCompany: Array<{ name: string; facts: Fact[] }> = [];
@@ -140,7 +156,7 @@ async function runAcrossCompanies(
   }
   if (results.length === 0) {
     return {
-      result: emptyResult("None of your companies could answer that from its books."),
+      result: emptyResult("None of your businesses could answer that from its books."),
       companies,
     };
   }
@@ -149,10 +165,10 @@ async function runAcrossCompanies(
   const blocks: InsightBlock[] = headings.length
     ? [
         tableBlock(
-          "Company by company",
-          ["Company", ...headings.map((entry) => entry.label)],
+          "Business by business",
+          ["Business", ...headings.map((entry) => entry.label)],
           perCompany.map((company) => [
-            { key: "company", label: "Company", value: company.name, kind: "text" as const },
+            { key: "company", label: "Business", value: company.name, kind: "text" as const },
             ...headings.map((heading) => {
               const found = company.facts.find((entry) => entry.key === heading.key);
               return found ?? { key: heading.key, label: heading.label, value: "—", kind: "text" as const };
@@ -195,7 +211,7 @@ function chipsFor(
         },
         {
           kind: "scope",
-          label: scopeMode === "all" ? "All my companies" : "This company",
+          label: scopeMode === "all" ? "All my businesses" : "This business",
           value: scopeMode,
         },
       ]
@@ -214,6 +230,7 @@ export async function ask(input: AskInput): Promise<AskResult> {
   const scopeMode = input.scopeMode ?? "company";
   const timeoutMs = input.timeoutMs ?? 8_000;
   const provider = input.provider ?? ruleProvider();
+  const proposedNote = detectProposedNote(input.question);
 
   if (DEVANAGARI_REGEX.test(input.question)) {
     return {
@@ -239,11 +256,12 @@ export async function ask(input: AskInput): Promise<AskResult> {
   }
   const chips = chipsFor(input.question, today, plans ?? [], scopeMode);
   if (!plans || plans.length === 0) {
+    const baseRefusal = refusedEnvelope(
+      "I can only answer from your books. Try asking about sales, who owes you, stock, or a party.",
+      chips,
+    );
     return {
-      envelope: refusedEnvelope(
-        "I can only answer from your books. Try asking about sales, who owes you, stock, or a party.",
-        chips,
-      ),
+      envelope: proposedNote ? { ...baseRefusal, proposedNote } : baseRefusal,
       runs: [],
     };
   }
@@ -256,6 +274,23 @@ export async function ask(input: AskInput): Promise<AskResult> {
   let refusal: string | null = null;
 
   for (const plan of capped) {
+    if (input.role === "viewer" && DRAFT_TOOLS.has(plan.tool)) {
+      const viewerMsg = "Viewers have read-only access and cannot create draft entries or reminders.";
+      refusal = refusal ?? viewerMsg;
+      runs.push({
+        tool: plan.tool,
+        input: plan.input,
+        status: "refused",
+        output: null,
+        error: viewerMsg,
+      });
+      continue;
+    }
+
+    const stepLabel = TOOL_HINTS[plan.tool] ?? plan.tool;
+    const t0 = Date.now();
+    input.onStep?.({ tool: plan.tool, label: stepLabel, status: "running" });
+
     try {
       const run =
         scopeMode === "all"
@@ -264,19 +299,23 @@ export async function ask(input: AskInput): Promise<AskResult> {
               result: await withTimeout(executor.run(input.scope, plan), timeoutMs),
               companies: undefined,
             };
+      const elapsedMs = Date.now() - t0;
       if (run.companies && run.companies.length > 0) companies = run.companies;
       const result = run.result;
       if (result.refusal) {
         refusal = refusal ?? result.refusal;
+        input.onStep?.({ tool: plan.tool, label: stepLabel, status: "failed", elapsedMs });
         runs.push({
           tool: plan.tool,
           input: plan.input,
           status: "refused",
           output: null,
           error: result.refusal,
+          elapsedMs,
         });
         continue;
       }
+      input.onStep?.({ tool: plan.tool, label: stepLabel, status: "done", elapsedMs });
       results.push(result);
       runs.push({
         tool: plan.tool,
@@ -284,25 +323,30 @@ export async function ask(input: AskInput): Promise<AskResult> {
         status: "ok",
         output: { facts: result.facts, blocks: result.blocks, sources: result.sources },
         error: null,
+        elapsedMs,
       });
       if (result.draft) draft = result.draft;
     } catch (error) {
+      const elapsedMs = Date.now() - t0;
+      input.onStep?.({ tool: plan.tool, label: stepLabel, status: "failed", elapsedMs });
       runs.push({
         tool: plan.tool,
         input: plan.input,
         status: "failed",
         output: null,
         error: error instanceof Error ? error.message : "The tool failed.",
+        elapsedMs,
       });
     }
   }
 
   if (results.length === 0) {
+    const env = refusedEnvelope(
+      refusal ?? "I could not answer that from your books.",
+      chips,
+    );
     return {
-      envelope: refusedEnvelope(
-        refusal ?? "I could not answer that from your books.",
-        chips,
-      ),
+      envelope: proposedNote ? { ...env, proposedNote } : env,
       runs,
       ...(companies ? { companies } : {}),
     };
@@ -310,21 +354,29 @@ export async function ask(input: AskInput): Promise<AskResult> {
 
   const facts = mergeFacts(results);
   const blocks = results.flatMap((result) => result.blocks).slice(0, 6);
+  const rawSkeleton = skeletonsFor(capped);
+  const renderedSkeleton = renderAnswer(rawSkeleton, facts);
+  const guarded = guardAnswerDigits({
+    candidateText: renderedSkeleton,
+    fallbackText: renderedSkeleton,
+    facts,
+    userQuestion: input.question,
+  });
+
   const envelope: AnswerEnvelope = {
     mode: provider.id,
     outcome,
-    skeleton: skeletonsFor(capped),
+    skeleton: guarded.text,
     facts,
     blocks,
     sources: dedupeSources(results.flatMap((result) => result.sources)),
     chips,
     ...(draft ? { draft } : {}),
+    ...(proposedNote ? { proposedNote } : {}),
+    ...(guarded.blocked && guarded.note ? { digitGuardNote: guarded.note } : {}),
   };
   return {
-    envelope: {
-      ...envelope,
-      skeleton: renderAnswer(envelope.skeleton, facts),
-    },
+    envelope,
     runs,
     ...(draft ? { draft } : {}),
     ...(companies ? { companies } : {}),

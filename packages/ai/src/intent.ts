@@ -289,6 +289,99 @@ export function matchQuestion(
     return { plans, chips: chips(plans, period, scopeLabel) };
   }
 
+  // Reminder draft (D3: prepare_reminder_draft)
+  if (has(q, "reminder", "remind")) {
+    const party = captureName(normalized);
+    if (party) {
+      plans.push({
+        tool: "prepare_reminder_draft",
+        input: {
+          party,
+          channel: has(q, "email") ? "email" : has(q, "sms") ? "sms" : "whatsapp",
+        },
+      });
+      return { plans, chips: chips(plans, period, scopeLabel) };
+    }
+  }
+
+  // Anomalies scan (D3: find_anomalies)
+  if (
+    has(
+      q,
+      "anomalies",
+      "anomaly",
+      "duplicate",
+      "duplicates",
+      "unusual",
+      "missing gstin",
+      "negative stock",
+    )
+  ) {
+    plans.push({
+      tool: "find_anomalies",
+      input: { from: period.from, to: period.to },
+    });
+    return { plans, chips: chips(plans, period, scopeLabel) };
+  }
+
+  // Explain figure (D3: explain_figure)
+  if (has(q, "explain", "breakdown of", "entries behind", "how did you calculate")) {
+    const fig = has(q, "expense", "expenses")
+      ? "expenses"
+      : has(q, "receivable", "receivables", "owed")
+        ? "receivables"
+        : has(q, "payable", "payables")
+          ? "payables"
+          : has(q, "profit")
+            ? "profit"
+            : has(q, "stock")
+              ? "stock"
+              : "sales";
+    plans.push({
+      tool: "explain_figure",
+      input: { figure: fig, from: period.from, to: period.to },
+    });
+    return { plans, chips: chips(plans, period, scopeLabel) };
+  }
+
+  // Top N items / expenses / suppliers (D3: top_n)
+  if (
+    has(q, "top") &&
+    has(q, "items", "item", "selling", "performing", "expenses", "expense", "suppliers", "supplier")
+  ) {
+    const dim = has(q, "expense", "expenses")
+      ? "expenses"
+      : has(q, "supplier", "suppliers")
+        ? "suppliers"
+        : "items";
+    plans.push({
+      tool: "top_n",
+      input: {
+        dimension: dim,
+        limit: limitFor(normalized),
+        from: period.from,
+        to: period.to,
+      },
+    });
+    return { plans, chips: chips(plans, period, scopeLabel) };
+  }
+
+  // Trial balance or day book (D3: get_report)
+  if (has(q, "trial balance")) {
+    plans.push({
+      tool: "get_report",
+      input: { report: "trial_balance", from: period.from, to: period.to },
+    });
+    return { plans, chips: chips(plans, period, scopeLabel) };
+  }
+  if (has(q, "day book", "daybook")) {
+    plans.push({
+      tool: "get_report",
+      input: { report: "day_book", from: period.from, to: period.to },
+    });
+    return { plans, chips: chips(plans, period, scopeLabel) };
+  }
+
   if (
     has(
       q,

@@ -66,3 +66,17 @@ All reference measurements are read directly from pixels in `docs/reference/shop
 | `section-gap` | 16px | Gap between stacked cards and sections |
 | `page-gutter` | 24px | Outer padding inside L1 frame |
 | `focus-ring` | 2px ring, 2px offset | Uniform focus visible on all interactive elements |
+
+---
+
+## 5. Assistant & Streaming Metrics (Workstream D at 1920×1080)
+
+| Element | Reference Metric | Reference Value | Current Build Value | Target Status |
+|:---|:---|:---|:---|:---|
+| **Right Assistant Panel Width** | Width at 1920 | 445px (23.2%) | 23.5% (~451px) pushing main frame | Exact |
+| **Assistant Panel Gap** | Gap from Main Frame | 5px | 5px (`ml-[5px]`) | Exact |
+| **Scope Switch Pill** | Height / Radius | 28px / 9999px | 28px (`h-7`) / 9999px (`rounded-full`) | Exact |
+| **Message Prose Typography** | Font size / Line height | 14px / 20px | 14px / 20px (`text-sm leading-relaxed`) | Exact |
+| **Embedded DataTable Row** | Height / Font size | 40px / 14px tabular | 40px / 14px tabular (`DataTable`) | Exact |
+| **Embedded Chart Card** | Radius / Border | 12px / 1px hairline | 12px (`rounded-xl`) / 1px hairline | Exact |
+| **Composer Card** | Radius / Action Buttons | 12px / 28px compact + 36px send | 12px (`rounded-xl`) / 28px & 36px tokens | Exact |

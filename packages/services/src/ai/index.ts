@@ -6,4 +6,5 @@ export * from "./overlap";
 export * from "./portfolio";
 export * from "./config";
 export * from "./glossary";
+export * from "./learning";
 export * from "./answer";

@@ -14,6 +14,7 @@ export type Fact = {
   label: string;
   value: string;
   kind: FactKind;
+  href?: string;
 };
 
 /** Where a fact came from, so every answer can show its sources. */
@@ -40,7 +41,20 @@ export type ToolName =
   | "list_overdue"
   | "compare_periods"
   | "portfolio_summary"
-  | "draft_entry";
+  | "draft_entry"
+  | "list_parties"
+  | "get_party_statement"
+  | "list_items"
+  | "get_stock_position"
+  | "search_entries"
+  | "get_entry"
+  | "get_report"
+  | "get_dashboard_kpis"
+  | "top_n"
+  | "find_anomalies"
+  | "create_draft_entry"
+  | "prepare_reminder_draft"
+  | "explain_figure";
 
 export const TOOL_NAMES: ToolName[] = [
   "get_summary",
@@ -59,6 +73,19 @@ export const TOOL_NAMES: ToolName[] = [
   "compare_periods",
   "portfolio_summary",
   "draft_entry",
+  "list_parties",
+  "get_party_statement",
+  "list_items",
+  "get_stock_position",
+  "search_entries",
+  "get_entry",
+  "get_report",
+  "get_dashboard_kpis",
+  "top_n",
+  "find_anomalies",
+  "create_draft_entry",
+  "prepare_reminder_draft",
+  "explain_figure",
 ];
 
 /** A tool call the model (or the rule engine) asked for, arguments included. */
@@ -74,15 +101,34 @@ export type Chip = {
   value: string;
 };
 
-/** A table or figure returned by a tool, rendered as an inline insight card. */
+export type ChartSeriesPoint = {
+  label: string;
+  value: string;
+  secondaryValue?: string;
+};
+
+/** A table, figure, or chart returned by a tool, rendered as an inline insight card. */
 export type InsightBlock =
   | {
       kind: "table";
       caption: string;
       columns: string[];
-      rows: { cells: Fact[] }[];
+      rows: { cells: Fact[]; href?: string }[];
+      reportHref?: string;
     }
-  | { kind: "figures"; caption: string; facts: Fact[] };
+  | { kind: "figures"; caption: string; facts: Fact[] }
+  | {
+      kind: "chart";
+      chartType: "bar" | "line" | "donut";
+      caption: string;
+      unit: "money" | "quantity" | "count";
+      points: ChartSeriesPoint[];
+    };
+
+export type ProposedNote = {
+  text: string;
+  category: "payment_habit" | "unit_preference" | "naming" | "general";
+};
 
 export type AnswerEnvelope = {
   mode: "rule" | "local" | "hosted";
@@ -94,7 +140,17 @@ export type AnswerEnvelope = {
   sources: Source[];
   chips: Chip[];
   /** Set when the answer produced a draft entry; it has never been posted. */
-  draft?: { voucherId: string };
+  draft?: {
+    voucherId: string;
+    kind?: "sale" | "purchase" | "reminder";
+    partyName?: string;
+    amount?: string;
+    summary?: string;
+  };
+  /** Optional proposed note ("Remember this?" chip) confirmed only by the user. */
+  proposedNote?: ProposedNote;
+  /** Set when digit guard rewrote or blocked an unverified model number. */
+  digitGuardNote?: string;
   /** Set when the answer was refused, so the UI can explain why. */
   reason?: string;
 };

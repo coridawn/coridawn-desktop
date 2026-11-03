@@ -21,7 +21,7 @@ import {
   LandmarkIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { useAiPanel } from "@/components/shell/ai-panel-context";
-import { ShopifySetupGuide, type SetupTask } from "@/components/onboarding/shopify-setup-guide";
+import { SetupGuide, type SetupTask } from "@/components/onboarding/setup-guide";
 import type { DashboardData } from "@/lib/dashboard-data";
 import type { ChecklistItem } from "@indisoftpro/services/automation";
 import { cn } from "@indisoftpro/ui/lib/utils";
@@ -147,8 +147,8 @@ export function HomeView({
     },
   ];
 
-  // Shopify Admin Setup Guide Tasks with live database status
-  const shopifyTasks: SetupTask[] = React.useMemo(() => {
+  // Setup Guide Tasks with live database status
+  const setupTasks: SetupTask[] = React.useMemo(() => {
     const openingCheck =
       checklist.find((c) => c.key === "opening")?.done ?? false;
     const saleCheck = checklist.find((c) => c.key === "sale")?.done ?? false;
@@ -161,7 +161,7 @@ export function HomeView({
         title: "Add your first item or service",
         subtitle: "Track inventory, prices, units, and GST tax rates.",
         description:
-          "Add products or services you buy and sell. Indisoftpro automatically computes your stock valuation, warns on low stock, and populates tax slabs in sales and purchases.",
+          "Add items or services you buy and sell. Indisoftpro automatically computes your stock valuation, warns on low stock, and populates tax slabs in sales and purchases.",
         primaryAction: {
           label: "Add item",
           href: "/items/new",
@@ -195,7 +195,7 @@ export function HomeView({
       {
         id: "parties",
         title: "Add customers & suppliers",
-        subtitle: "Maintain party ledgers, GSTINs, and credit terms.",
+        subtitle: "Maintain party accounts, GSTINs, and credit terms.",
         description:
           "Keep complete customer and vendor profiles with verified GSTIN, state code, credit limits, and contact details for automated payment reminders.",
         primaryAction: {
@@ -450,11 +450,11 @@ export function HomeView({
         </div>
       )}
 
-      {/* Shopify Admin Style Setup Guide (Accordion checklist with progress and actions) */}
+      {/* Setup Guide (Accordion checklist with progress and actions) */}
       <div className="mt-8 w-full flex justify-center">
-        <ShopifySetupGuide
+        <SetupGuide
           companyName={companyName}
-          initialTasks={shopifyTasks}
+          initialTasks={setupTasks}
         />
       </div>
 

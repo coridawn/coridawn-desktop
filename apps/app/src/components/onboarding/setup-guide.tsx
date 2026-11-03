@@ -35,7 +35,7 @@ export interface SetupTask {
   serverDone: boolean;
 }
 
-interface ShopifySetupGuideProps {
+interface SetupGuideProps {
   companyName: string;
   initialTasks?: SetupTask[];
   onCompleteAll?: () => void;
@@ -44,10 +44,10 @@ interface ShopifySetupGuideProps {
 const STORAGE_COLLAPSED_KEY = "indisoftpro_setup_guide_collapsed";
 const STORAGE_COMPLETED_KEY = "indisoftpro_setup_tasks_overrides";
 
-export function ShopifySetupGuide({
+export function SetupGuide({
   companyName,
   initialTasks,
-}: ShopifySetupGuideProps) {
+}: SetupGuideProps) {
   // Track open accordion step (default: 0)
   const [activeStep, setActiveStep] = React.useState<number | null>(0);
   const [isCollapsed, setIsCollapsed] = React.useState(false);
@@ -77,7 +77,7 @@ export function ShopifySetupGuide({
         title: "Add your first item or service",
         subtitle: "Track inventory, prices, units, and GST tax rates.",
         description:
-          "Add products or services you buy and sell. Indisoftpro automatically computes your stock valuation, warns on low stock, and populates tax slabs in sales and purchases.",
+          "Add items or services you buy and sell. Indisoftpro automatically computes your stock valuation, warns on low stock, and populates tax slabs in sales and purchases.",
         primaryAction: {
           label: "Add item",
           href: "/items/new",
@@ -111,7 +111,7 @@ export function ShopifySetupGuide({
       {
         id: "parties",
         title: "Add customers & suppliers",
-        subtitle: "Maintain party ledgers, GSTINs, and credit terms.",
+        subtitle: "Maintain party accounts, GSTINs, and credit terms.",
         description:
           "Keep complete customer and vendor profiles with verified GSTIN, state code, credit limits, and contact details for automated payment reminders.",
         primaryAction: {
@@ -214,7 +214,7 @@ export function ShopifySetupGuide({
       data-slot="card"
       className="w-full max-w-[860px] rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-xs transition-shadow hover:shadow-sm"
     >
-      {/* Setup Guide Header (Shopify Polaris Pattern) */}
+      {/* Setup Guide Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-border/80">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
@@ -229,7 +229,7 @@ export function ShopifySetupGuide({
             Use this guide to get {companyName} fully configured and ready for business.
           </p>
 
-          {/* Shopify-styled smooth progress bar */}
+          {/* Smooth progress bar */}
           <div className="pt-1.5 flex items-center gap-3">
             <div className="h-1.5 w-44 rounded-full bg-surface-secondary overflow-hidden">
               <div
@@ -292,35 +292,24 @@ export function ShopifySetupGuide({
               <div key={task.id} className="py-2.5 transition-colors">
                 {/* Task Accordion Row Header */}
                 <div
-                  role="button"
-                  tabIndex={0}
                   onClick={() => toggleAccordion(idx)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      toggleAccordion(idx);
-                    }
-                  }}
                   className={cn(
                     "flex items-center justify-between gap-3 rounded-xl p-2 cursor-pointer transition-colors select-none",
                     isExpanded ? "bg-surface-secondary/50" : "hover:bg-surface-secondary/30",
                   )}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    {/* Circular toggle checkbox button (Shopify check style) */}
-                    <button
+                    {/* Circular toggle checkbox button (28px compact token) */}
+                    <Button
                       type="button"
+                      size="icon-xs"
+                      variant={isCompleted ? "solid" : "outline"}
                       aria-label={isCompleted ? `Mark ${task.title} incomplete` : `Mark ${task.title} complete`}
                       onClick={(e) => toggleTaskDone(e, task.id)}
-                      className={cn(
-                        "flex size-5 shrink-0 items-center justify-center rounded-full border transition-all cursor-pointer",
-                        isCompleted
-                          ? "bg-foreground border-foreground text-background"
-                          : "border-muted-foreground/50 hover:border-foreground bg-transparent text-transparent",
-                      )}
+                      className="size-7 shrink-0 rounded-full"
                     >
-                      <CheckIcon className={cn("size-3 stroke-[2.5]", isCompleted ? "opacity-100" : "opacity-0")} />
-                    </button>
+                      <CheckIcon className={cn("size-3.5", isCompleted ? "opacity-100" : "opacity-0")} />
+                    </Button>
 
                     <div className="min-w-0">
                       <span
@@ -341,7 +330,7 @@ export function ShopifySetupGuide({
 
                   <div className="flex items-center gap-2 shrink-0">
                     {isCompleted && (
-                      <span className="hidden sm:inline-flex rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                      <span className="hidden sm:inline-flex rounded-full bg-surface-secondary px-2 py-0.5 text-xs font-medium text-muted-foreground">
                         Done
                       </span>
                     )}
@@ -354,7 +343,7 @@ export function ShopifySetupGuide({
                   </div>
                 </div>
 
-                {/* Expanded Step Body (Shopify Action Card Pattern) */}
+                {/* Expanded Step Body */}
                 {isExpanded && (
                   <div className="pl-10 pr-2 pt-2.5 pb-2">
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-xl bg-surface-secondary/40 p-4 border border-border/60">
@@ -363,7 +352,7 @@ export function ShopifySetupGuide({
                           {task.description}
                         </p>
 
-                        {/* Action buttons (Shopify black capsule primary CTA + outline secondary) */}
+                        {/* Action buttons */}
                         <div className="flex flex-wrap items-center gap-2.5 pt-1">
                           <Button
                             variant="default"

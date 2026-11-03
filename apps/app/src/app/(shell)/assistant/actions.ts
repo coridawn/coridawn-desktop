@@ -3,8 +3,12 @@
 import { revalidatePath } from "next/cache";
 import {
   createAiChatStore,
+  createAiExecutor,
+  createAiNotesStore,
+  recordAiFeedback,
   type AskResult,
 } from "@indisoftpro/services/ai";
+import { extractBillDraft } from "@indisoftpro/ai";
 import { askForTenant } from "@/lib/ai-context";
 import { writeGate } from "@/lib/tenant-gate";
 
@@ -59,4 +63,151 @@ export async function askAction(input: {
     chatId,
     answer: { envelope: answer.envelope, runs: answer.runs },
   };
+}
+
+export async function confirmAiNoteAction(input: {
+  text: string;
+  sourceMessage?: string;
+}): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+  const gate = await writeGate();
+  if (!gate.ok) return { ok: false, error: gate.error };
+  try {
+    const store = createAiNotesStore();
+    const note = await store.confirmNote(gate.scope, {
+      text: input.text,
+      sourceMessage: input.sourceMessage,
+    });
+    revalidatePath("/settings/assistant");
+    return { ok: true, id: note.id };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Could not save note." };
+  }
+}
+
+export async function updateAiNoteAction(input: {
+  noteId: string;
+  text: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  const gate = await writeGate();
+  if (!gate.ok) return { ok: false, error: gate.error };
+  try {
+    await createAiNotesStore().updateNote(gate.scope, input.noteId, input.text);
+    revalidatePath("/settings/assistant");
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Could not update note." };
+  }
+}
+
+export async function deleteAiNoteAction(input: {
+  noteId: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  const gate = await writeGate();
+  if (!gate.ok) return { ok: false, error: gate.error };
+  try {
+    await createAiNotesStore().deleteNote(gate.scope, input.noteId);
+    revalidatePath("/settings/assistant");
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Could not delete note." };
+  }
+}
+
+export async function recordAiFeedbackAction(input: {
+  messageId?: string | null;
+  question: string;
+  sentiment: "up" | "down";
+  toolTrace?: unknown[];
+}): Promise<{ ok: boolean }> {
+  const gate = await writeGate();
+  if (!gate.ok) return { ok: false };
+  try {
+    await recordAiFeedback(gate.scope, input);
+    return { ok: true };
+  } catch {
+    return { ok: false };
+  }
+}
+
+export async function renameChatAction(input: {
+  chatId: string;
+  title: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  const gate = await writeGate();
+  if (!gate.ok) return { ok: false, error: gate.error };
+  try {
+    await createAiChatStore().rename(gate.scope, input.chatId, input.title);
+    revalidatePath("/assistant");
+    revalidatePath(`/assistant/${input.chatId}`);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Could not rename conversation." };
+  }
+}
+
+export async function deleteChatAction(input: {
+  chatId: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  const gate = await writeGate();
+  if (!gate.ok) return { ok: false, error: gate.error };
+  try {
+    await createAiChatStore().remove(gate.scope, input.chatId);
+    revalidatePath("/assistant");
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Could not delete conversation." };
+  }
+}
+
+export async function attachBillDraftAction(input: {
+  fileName: string;
+  mimeType: string;
+  base64Data: string;
+}): Promise<
+  | { ok: true; voucherId?: string; summary: string }
+  | { ok: false; error: string }
+> {
+  const gate = await writeGate();
+  if (!gate.ok) return { ok: false, error: gate.error };
+
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return {
+      ok: false,
+      error: "Add GEMINI_API_KEY to .env.local and enable Hosted AI in Settings → Assistant to scan bill images.",
+    };
+  }
+
+  try {
+    const parsed = await extractBillDraft({
+      apiKey,
+      model: process.env.GEMINI_MODEL ?? "gemini-2.0-flash",
+      base64Data: input.base64Data,
+      mimeType: input.mimeType,
+    });
+    if (!parsed) {
+      return { ok: false, error: "Could not extract bill fields from the attached file." };
+    }
+    const exec = createAiExecutor();
+    const res = await exec.run(gate.scope, {
+      tool: "create_draft_entry",
+      input: {
+        kind: "purchase",
+        party: parsed.supplierName,
+        amount: parsed.totalAmount,
+        date: parsed.invoiceDate,
+        narration: `Bill ${parsed.invoiceNumber ?? input.fileName} (draft from attachment)`,
+      },
+    });
+    return {
+      ok: true,
+      voucherId: res.draft?.voucherId,
+      summary: `Prepared a purchase draft for ${parsed.supplierName} (₹${parsed.totalAmount}) from ${input.fileName}.`,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Failed to extract bill draft.",
+    };
+  }
 }

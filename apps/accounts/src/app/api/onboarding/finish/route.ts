@@ -13,17 +13,30 @@ import {
 import { validateGstin, derivePanFromGstin } from "@indisoftpro/tax";
 import { seedDefaultChartOfAccounts } from "@/lib/seed-coa";
 
+const optionalString = z
+  .string()
+  .transform((val) => (val.trim() === "" ? undefined : val.trim()))
+  .optional();
+
 const finishSchema = z.object({
   idempotencyKey: z.string().min(1),
   legalName: z.string().min(1, "Legal name is required"),
-  tradeName: z.string().optional(),
-  businessType: z.string().optional(),
-  address: z.string().optional(),
-  stateCode: z.string().length(2, "State code must be 2 digits").optional(),
-  gstin: z.string().optional(),
-  pan: z.string().optional(),
-  email: z.string().email().optional().or(z.literal("")),
-  phone: z.string().optional(),
+  tradeName: optionalString,
+  businessType: optionalString,
+  address: optionalString,
+  stateCode: z
+    .string()
+    .transform((val) => (val.trim() === "" ? undefined : val.trim()))
+    .refine((val) => !val || val.length === 2, "State code must be 2 digits")
+    .optional(),
+  gstin: optionalString,
+  pan: optionalString,
+  email: z
+    .string()
+    .transform((val) => (val.trim() === "" ? undefined : val.trim()))
+    .pipe(z.string().email())
+    .optional(),
+  phone: optionalString,
   fyStart: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date (YYYY-MM-DD)")
@@ -34,12 +47,13 @@ const finishSchema = z.object({
     .default("2026-04-01"),
   currency: z.string().default("INR"),
   numberFormat: z.enum(["indian", "international"]).default("indian"),
-  logoUrl: z.string().optional(),
-  logoSeed: z.string().optional(),
+  logoUrl: optionalString,
+  logoSeed: optionalString,
   importSource: z
     .enum(["fresh", "tally_bridge", "tally_xml", "csv"])
+    .optional()
     .default("fresh"),
-  importJobId: z.string().uuid().optional(),
+  importJobId: optionalString,
 });
 
 export async function POST(req: Request) {
@@ -171,22 +185,24 @@ export async function POST(req: Request) {
         .insert(schema.company)
         .values({
           legalName: data.legalName.trim(),
-          tradeName: data.tradeName?.trim() || null,
+          tradeName: data.tradeName || null,
           ownerUserId: session.user.id,
           businessType: data.businessType || null,
-          gstin: data.gstin?.trim() || null,
+          gstin: data.gstin || null,
           pan: derivedPan || null,
           stateCode: data.stateCode || null,
-          address: data.address?.trim() || null,
-          email: data.email?.trim() || null,
-          phone: data.phone?.trim() || null,
+          address: data.address || null,
+          email: data.email || null,
+          phone: data.phone || null,
           currency: data.currency,
           numberFormat: data.numberFormat,
           booksBeginDate: data.booksBeginDate,
           logoUrl: data.logoUrl || null,
           logoSeed: data.logoSeed || null,
           importSource:
-            data.importSource === "fresh" ? null : data.importSource,
+            !data.importSource || data.importSource === "fresh"
+              ? null
+              : data.importSource,
         })
         .returning();
 

@@ -568,10 +568,35 @@ export async function seedCompanyMasters({
   tx,
   companyId,
 }: SeedMastersContext): Promise<void> {
-  const fiscalYears = await tx
+  let fiscalYears = await tx
     .select({ id: schema.fiscalYear.id })
     .from(schema.fiscalYear)
     .where(eq(schema.fiscalYear.companyId, companyId));
+
+  if (fiscalYears.length === 0) {
+    const [co] = await tx
+      .select({ booksBeginDate: schema.company.booksBeginDate })
+      .from(schema.company)
+      .where(eq(schema.company.id, companyId));
+    const beginStr = co?.booksBeginDate || "2026-04-01";
+    const d = new Date(`${beginStr}T00:00:00Z`);
+    const startYear =
+      d.getUTCMonth() >= 3 ? d.getUTCFullYear() : d.getUTCFullYear() - 1;
+    const endYear = startYear + 1;
+    const [insertedFy] = await tx
+      .insert(schema.fiscalYear)
+      .values({
+        companyId,
+        name: `FY ${startYear}-${String(endYear).slice(-2)}`,
+        startDate: `${startYear}-04-01`,
+        endDate: `${endYear}-03-31`,
+        isClosed: false,
+      })
+      .returning({ id: schema.fiscalYear.id });
+    if (insertedFy) {
+      fiscalYears = [insertedFy];
+    }
+  }
   const groupMap = new Map<string, string>();
   const primaryGroups = ACCOUNT_GROUPS_SEED.filter((g) => g.isPrimary);
   const subGroups = ACCOUNT_GROUPS_SEED.filter((g) => !g.isPrimary);

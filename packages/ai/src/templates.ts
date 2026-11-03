@@ -36,6 +36,32 @@ export const TOOL_TEMPLATES: Record<ToolName, string> = {
     "Across {f_companies} companies you made sales of {f_sales} and a profit of {f_profit}. Customers owe {f_receivable}; you owe {f_payable}.",
   draft_entry:
     "I prepared a draft {f_kind} for {f_party} of {f_amount}. Nothing is posted until you review it.",
+  list_parties:
+    "You have {f_count} matching parties with total outstanding of {f_total}. The largest is {f_top_party} at {f_top_amount}.",
+  get_party_statement:
+    "{f_party} has {f_entries} entries and closes at {f_closing} {f_side}.",
+  list_items:
+    "Found {f_count} items in your register. Total stock value across active items is {f_value}.",
+  get_stock_position:
+    "You are holding stock worth {f_value} across {f_items} items.",
+  search_entries:
+    "Found {f_count} entries totaling {f_total} in the selected window.",
+  get_entry:
+    "Entry {f_number} ({f_type}) for {f_party} on {f_date} totals {f_amount} ({f_status}).",
+  get_report:
+    "The {f_report} report for this period shows {f_primary_label} of {f_primary} and {f_secondary_label} of {f_secondary}.",
+  get_dashboard_kpis:
+    "Sales of {f_sales}, expenses of {f_expenses} and a profit of {f_profit}. Customers owe you {f_receivable}; you owe {f_payable}.",
+  top_n:
+    "Your top {f_dimension} is {f_top_name} at {f_top_value}. Total across the top {f_count} is {f_total}.",
+  find_anomalies:
+    "Scanned your books and found {f_count} anomalies: {f_summary}.",
+  create_draft_entry:
+    "I prepared a draft {f_kind} for {f_party} of {f_amount}. Nothing is posted until you review it.",
+  prepare_reminder_draft:
+    "I saved a payment reminder draft for {f_party} covering {f_amount} via {f_channel}. Nothing is sent until you approve it.",
+  explain_figure:
+    "{f_figure} of {f_total} is made up of {f_count} posted entries; the largest is {f_top_number} at {f_top_amount}.",
 };
 
 /** Facts are strings the books produced; `kind` is only for presentation. */
@@ -52,12 +78,32 @@ export function tableBlock(
   caption: string,
   columns: string[],
   rows: Fact[][],
+  options?: { hrefs?: (string | undefined)[]; reportHref?: string },
 ): InsightBlock {
   return {
     kind: "table",
     caption,
     columns,
-    rows: rows.map((cells) => ({ cells })),
+    rows: rows.map((cells, idx) => ({
+      cells,
+      ...(options?.hrefs?.[idx] ? { href: options.hrefs[idx] } : {}),
+    })),
+    ...(options?.reportHref ? { reportHref: options.reportHref } : {}),
+  };
+}
+
+export function chartBlock(
+  chartType: "bar" | "line" | "donut",
+  caption: string,
+  unit: "money" | "quantity" | "count",
+  points: { label: string; value: string; secondaryValue?: string }[],
+): InsightBlock {
+  return {
+    kind: "chart",
+    chartType,
+    caption,
+    unit,
+    points,
   };
 }
 

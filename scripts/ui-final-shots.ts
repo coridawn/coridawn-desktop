@@ -199,6 +199,42 @@ export const SHOTS: FinalShotSpec[] = [
     url: `${APP_URL}/vouchers/${demoEntities.voucherId}`,
     authenticated: true,
   },
+  {
+    slice: "workstream-d",
+    slug: "assistant-full",
+    route: "/assistant (Full-Page Assistant + Scope Switch + Rendered Table & Chart)",
+    twin: "Twin 02 (02-assistant-fullpage-working.png)",
+    title: "Assistant — Real Gemini SSE Streaming, Scope Switch, Interactive DataTable & Chart (1920x1080)",
+    subtitle:
+      "Workstream D: SSE token streaming, 'This business' / 'All my businesses' scope pill, embedded DataTable & Chart cards, digit guard, and feedback.",
+    refFile: "docs/reference/shopify/02-assistant-fullpage-working.png",
+    url: `${APP_URL}/assistant`,
+    authenticated: true,
+    prepare1920: async (page) => {
+      const input = page.getByPlaceholder("Ask Assistant about your business...");
+      if (await input.isVisible()) {
+        await input.fill("Give me a business summary with sales and receivables");
+        await page.getByRole("button", { name: "Send" }).click();
+        await page.waitForTimeout(2600);
+      }
+    },
+  },
+  {
+    slice: "workstream-d",
+    slug: "assistant-panel",
+    route: `/vouchers/${demoEntities.voucherId} + Assistant Right Panel (445px Push Layout)`,
+    twin: "Twin 10 (10-order-detail-assistant-collapsed.png)",
+    title: "Assistant Right Panel — 445px Separate Frame Pushing Main Frame (1920x1080)",
+    subtitle:
+      "Workstream D & A3: Separate 445px white rounded frame with 5px gap pushing the main frame, scope switch, streaming steps, and bill attachment.",
+    refFile: "docs/reference/shopify/10-order-detail-assistant-collapsed.png",
+    url: `${APP_URL}/vouchers/${demoEntities.voucherId}`,
+    authenticated: true,
+    prepare1920: async (page) => {
+      await page.keyboard.press("Control+j");
+      await page.waitForTimeout(400);
+    },
+  },
 ];
 
 async function safeScreenshot(
@@ -380,6 +416,31 @@ function generateIndexHtml(shots: FinalShotSpec[]) {
     })
     .join("\n");
 
+  const streamSection = existsSync(resolve(finalDir, "assistant/stream-final.png"))
+    ? `<section class="card">
+        <div class="card-header">
+          <div>
+            <span class="badge">Checkpoint C — Workstream D</span>
+            <h2>Assistant SSE Streaming Session (500ms Intervals + Interactive Table & Chart)</h2>
+            <p class="subtitle">Recorded browser session capturing incremental streaming reveal every 500ms plus rendered DataTable and Chart cards.</p>
+          </div>
+          <div class="route-pill">/assistant</div>
+        </div>
+        <div class="thumb-grid" style="grid-template-columns: repeat(6, 1fr);">
+          ${["0000ms", "0500ms", "1000ms", "1500ms", "2000ms", "final"]
+            .map(
+              (f) => `<div class="thumb-col">
+            <div class="thumb-title">Frame ${f}</div>
+            <a href="assistant/stream-${f}.png" target="_blank">
+              <img src="assistant/stream-${f}.png" loading="lazy" alt="Stream ${f}" />
+            </a>
+          </div>`,
+            )
+            .join("")}
+        </div>
+      </section>`
+    : "";
+
   const html = `<!doctype html>
 <html lang="en">
 <head>
@@ -473,6 +534,7 @@ function generateIndexHtml(shots: FinalShotSpec[]) {
     <p class="meta">Truth Rule T1 & Method M2: Exact 1920×1080 desktop + 390×844 mobile unscaled production screenshots with 50% blend overlays.</p>
   </header>
   <main class="grid">
+    ${streamSection}
     ${rows}
   </main>
 </body>

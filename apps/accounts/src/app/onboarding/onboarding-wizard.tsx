@@ -456,13 +456,15 @@ export function OnboardingWizard() {
                 <Button primaryCta onClick={handleNext} className="w-full">
                   Continue
                 </Button>
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="sm"
                   onClick={handleSkip}
-                  className="w-full py-1.5 text-center text-xs text-muted-foreground hover:text-foreground transition-colors font-medium cursor-pointer"
+                  className="w-full text-center text-xs text-muted-foreground hover:text-foreground border-transparent font-medium"
                 >
                   Skip setup &amp; open workspace →
-                </button>
+                </Button>
               </div>
             </div>
           )}
@@ -504,13 +506,15 @@ export function OnboardingWizard() {
                 <Button primaryCta onClick={handleNext} className="w-full">
                   Continue
                 </Button>
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="sm"
                   onClick={handleSkip}
-                  className="w-full py-1.5 text-center text-xs text-muted-foreground hover:text-foreground transition-colors font-medium cursor-pointer"
+                  className="w-full text-center text-xs text-muted-foreground hover:text-foreground border-transparent font-medium"
                 >
                   Skip setup &amp; open workspace →
-                </button>
+                </Button>
               </div>
             </div>
           )}

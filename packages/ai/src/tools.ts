@@ -58,6 +58,83 @@ export const TOOL_INPUTS: Record<ToolName, z.ZodType<object>> = {
       .regex(/^\d{1,15}(\.\d{1,2})?$/, "Rate must be plain digits"),
     date,
   }),
+  list_parties: z.object({
+    side: z.enum(["debtor", "creditor", "both"]).optional(),
+    search: z.string().max(120).optional(),
+    limit: z.number().int().min(1).max(50).optional(),
+  }),
+  get_party_statement: z.object({
+    ...period,
+    party: z.string().min(1).max(120),
+  }),
+  list_items: z.object({
+    search: z.string().max(120).optional(),
+    limit: z.number().int().min(1).max(50).optional(),
+  }),
+  get_stock_position: z.object({
+    item: z.string().max(120).optional(),
+    lowOnly: z.boolean().optional(),
+  }),
+  search_entries: z.object({
+    from: date.optional(),
+    to: date.optional(),
+    query: z.string().max(120).optional(),
+    voucherType: z.string().max(40).optional(),
+    limit: z.number().int().min(1).max(50).optional(),
+  }),
+  get_entry: z.object({
+    voucherNumber: z.string().max(80).optional(),
+    voucherId: z.string().max(80).optional(),
+  }),
+  get_report: z.object({
+    report: z.enum([
+      "trial_balance",
+      "profit_and_loss",
+      "balance_sheet",
+      "receivables",
+      "payables",
+      "day_book",
+      "gst_summary",
+      "stock_summary",
+    ]),
+    from: date.optional(),
+    to: date.optional(),
+  }),
+  get_dashboard_kpis: z.object({
+    from: date.optional(),
+    to: date.optional(),
+  }),
+  top_n: z.object({
+    dimension: z.enum(["customers", "items", "expenses", "suppliers"]),
+    limit: z.number().int().min(1).max(20).optional(),
+    from: date.optional(),
+    to: date.optional(),
+  }),
+  find_anomalies: z.object({
+    from: date.optional(),
+    to: date.optional(),
+  }),
+  create_draft_entry: z.object({
+    kind: z.enum(["sale", "purchase"]),
+    party: z.string().min(1).max(120),
+    item: z.string().min(1).max(120).optional(),
+    quantity: z
+      .string()
+      .regex(/^\d{1,15}(\.\d{1,4})?$/, "Quantity must be plain digits"),
+    rate: z
+      .string()
+      .regex(/^\d{1,15}(\.\d{1,2})?$/, "Rate must be plain digits"),
+    date,
+  }),
+  prepare_reminder_draft: z.object({
+    party: z.string().min(1).max(120),
+    channel: z.enum(["whatsapp", "email", "sms"]).optional(),
+  }),
+  explain_figure: z.object({
+    figure: z.enum(["sales", "expenses", "receivables", "payables", "profit", "stock"]),
+    from: date.optional(),
+    to: date.optional(),
+  }),
 };
 
 const toolName = z.enum(TOOL_NAMES as [ToolName, ...ToolName[]]);
@@ -128,6 +205,19 @@ export const TOOL_HINTS: Record<ToolName, string> = {
   compare_periods: "one measure across two periods",
   portfolio_summary: "key numbers for every company this user owns",
   draft_entry: "prepare a draft sale or purchase for the owner to review",
+  list_parties: "list customers and suppliers with balances",
+  get_party_statement: "full account statement and running balance for one party",
+  list_items: "list stock and service items with HSN and rates",
+  get_stock_position: "current stock quantities, valuation and reorder status",
+  search_entries: "search posted or draft entries by number, party or date",
+  get_entry: "inspect a single entry's lines and tax breakdown",
+  get_report: "run trial balance, P&L, balance sheet, receivables, payables, day book, GST or stock summary",
+  get_dashboard_kpis: "sales, expenses, profit, receivables and payables KPIs",
+  top_n: "top customers, items, suppliers or expense heads ranked with chart",
+  find_anomalies: "scan for duplicate invoice numbers, negative stock, missing GSTINs or unusual amounts",
+  create_draft_entry: "create a draft sale or purchase entry for review (never posted automatically)",
+  prepare_reminder_draft: "prepare a payment reminder draft for a customer (never sent automatically)",
+  explain_figure: "show the exact posted entries that make up a report total",
 };
 
 /** Tool list for a model prompt: names plus what they answer. */

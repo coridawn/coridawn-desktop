@@ -97,3 +97,50 @@ const INSTRUCTION_PATTERNS = [
 export function looksLikeInstruction(value: string): boolean {
   return INSTRUCTION_PATTERNS.some((pattern) => pattern.test(value));
 }
+
+function normalizeDigitToken(raw: string): string {
+  return raw.replace(/[,₹\s%]/g, "").replace(/\.00$/, "");
+}
+
+/**
+ * Digit Guard (D4): verifies that every numeric token in a candidate prose
+ * sentence appears in either the turn's tool facts or the user's question.
+ * If any unverified number is detected, it falls back to `fallbackText` and
+ * returns a visible `digitGuardNote`.
+ */
+export function guardAnswerDigits(input: {
+  candidateText: string;
+  fallbackText: string;
+  facts: Fact[];
+  userQuestion: string;
+}): { text: string; blocked: boolean; note?: string } {
+  const allowed = new Set<string>();
+  for (const f of input.facts) {
+    const tokens = f.value.match(/\d+(?:[.,]\d+)*/g) ?? [];
+    for (const t of tokens) {
+      allowed.add(normalizeDigitToken(t));
+      allowed.add(t.replace(/,/g, ""));
+    }
+  }
+  const qTokens = input.userQuestion.match(/\d+(?:[.,]\d+)*/g) ?? [];
+  for (const t of qTokens) {
+    allowed.add(normalizeDigitToken(t));
+    allowed.add(t.replace(/,/g, ""));
+  }
+
+  const candidateTokens =
+    input.candidateText.match(/\d+(?:,\d+)*(?:\.\d+)?/g) ?? [];
+  for (const token of candidateTokens) {
+    const norm = normalizeDigitToken(token);
+    const plain = token.replace(/,/g, "");
+    if (!allowed.has(norm) && !allowed.has(plain)) {
+      return {
+        text: input.fallbackText,
+        blocked: true,
+        note: "Digit guard: unverified model figure replaced with exact book figures.",
+      };
+    }
+  }
+
+  return { text: input.candidateText, blocked: false };
+}

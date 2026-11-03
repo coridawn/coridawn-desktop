@@ -1,11 +1,13 @@
 import postgres, { type Sql } from "postgres";
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import * as schema from "./schema";
 
 if (!process.env.DATABASE_URL) {
-  const rootEnv = resolve(import.meta.dirname, "../../../.env");
+  const __dirname = dirname(fileURLToPath(import.meta.url));
+  const rootEnv = resolve(__dirname, "../../../.env");
   if (existsSync(rootEnv) && typeof process.loadEnvFile === "function") {
     process.loadEnvFile(rootEnv);
   }

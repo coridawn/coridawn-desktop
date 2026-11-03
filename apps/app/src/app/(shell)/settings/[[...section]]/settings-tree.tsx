@@ -5,6 +5,7 @@ import {
   SalesIcon,
   PrinterIcon,
   SlidersIcon,
+  SparklesIcon,
   UsersIcon,
   WalletIcon,
 } from "@indisoftpro/ui/components/ui/icons";
@@ -61,11 +62,18 @@ export const settingsSections: SettingsSectionDef[] = [
     aliases: [],
   },
   {
+    id: "assistant",
+    label: "Assistant",
+    description: "What the assistant knows, confirmed business notes, and SQL-derived profile",
+    icon: SparklesIcon,
+    aliases: ["ai", "what-the-assistant-knows"],
+  },
+  {
     id: "developer",
     label: "Developer & data",
     description: "Company identifiers, API tokens, and danger zone",
     icon: SlidersIcon,
-    aliases: ["danger", "ai"],
+    aliases: ["danger"],
   },
 ];
 

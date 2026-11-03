@@ -21,6 +21,12 @@ import { notFound, redirect } from "next/navigation";
 import { isBillingEnabled } from "@/lib/billing-flag";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { resolveTenant } from "@/lib/tenant-context";
+import { scopeFor } from "@/lib/ai-context";
+import {
+  computeDerivedBusinessProfile,
+  createAiNotesStore,
+} from "@indisoftpro/services/ai";
+import { AssistantNotesSettings } from "@/modules/settings/assistant-notes-settings";
 import { FiscalYearSettings } from "@/modules/settings/fiscal-year-settings";
 import { getFiscalYearsAction } from "./actions";
 import { SettingsTree, resolveSectionId } from "./settings-tree";
@@ -292,6 +298,14 @@ export default async function SettingsPage({
               </Button>
             </div>
           </section>
+        )}
+
+        {item.id === "assistant" && (
+          <AssistantNotesSettings
+            canWrite={tenant.role !== "viewer"}
+            derivedFacts={await computeDerivedBusinessProfile(scopeFor(tenant))}
+            initialNotes={await createAiNotesStore().list(scopeFor(tenant))}
+          />
         )}
 
         {item.id === "developer" && (
