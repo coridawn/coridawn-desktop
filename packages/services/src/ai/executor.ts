@@ -356,6 +356,21 @@ async function runCompanyTool(
           textFact("top_customer", "Top Customer", topCustomerName),
           moneyFact("top_amount", "Top Customer Amount", topCustomerAmount),
         ]),
+        tableBlock(
+          "Sales summary",
+          ["Measure", "Value"],
+          [
+            [textFact("measure", "Measure", "Total Sales"), moneyFact("val", "Value", salesTotal)],
+            [textFact("measure", "Measure", "Posted Invoices"), countFact("val", "Value", sales.length)],
+            [textFact("measure", "Measure", "Net Profit"), moneyFact("val", "Value", profit.netProfit)],
+          ],
+          { reportHref: "/reports/profit-and-loss" },
+        ),
+        chartBlock("bar", "Sales & Profit (INR)", "money", [
+          { label: "Total Sales", value: salesTotal },
+          { label: "Expenses", value: profit.totalExpenses },
+          { label: "Net Profit", value: profit.netProfit },
+        ]),
         chartBlock("bar", "Monthly Sales Trend (INR)", "money", monthPoints),
         tableBlock(
           "Sales Invoices",

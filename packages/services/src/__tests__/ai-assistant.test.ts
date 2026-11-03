@@ -394,4 +394,70 @@ describe("D7: 25 golden questions, role guard, and prompt-injection in names", (
     expect(res.envelope.outcome).toBe("exact");
     expect(res.envelope.facts.find((f) => f.key === "f_top_party")?.value).toBe("Acme Corp");
   });
+
+  it("AC-01: answers greeting and capabilities with friendly prose and 3 chips (never 'I can only answer from your books')", async () => {
+    const res = await ask({
+      scope: alpha.scope,
+      userId: mine,
+      question: "Hi, what can you do?",
+      today,
+    });
+    expect(res.envelope.outcome).toBe("exact");
+    expect(res.envelope.skeleton).not.toContain("I can only answer from your books");
+    expect(res.envelope.skeleton.toLowerCase()).toContain("indisoftpro");
+    expect(res.envelope.chips.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("AC-02: answers low stock explaining reorder status and provides table and action card", async () => {
+    const res = await ask({
+      scope: alpha.scope,
+      userId: mine,
+      question: "Which items are low in stock?",
+      today,
+    });
+    expect(res.envelope.outcome).toBe("exact");
+    expect(res.envelope.blocks.some((b) => b.kind === "table")).toBe(true);
+    expect(res.envelope.blocks.some((b) => b.kind === "action")).toBe(true);
+    const actionBlock = res.envelope.blocks.find((b) => b.kind === "action") as any;
+    expect(actionBlock.title).toBe("Set reorder levels");
+    expect(actionBlock.href).toBe("/items");
+  });
+
+  it("AC-03: answers sales for this FY with chart and interactive table", async () => {
+    const res = await ask({
+      scope: alpha.scope,
+      userId: mine,
+      question: "Show my sales for this FY",
+      today,
+    });
+    expect(res.envelope.outcome).toBe("exact");
+    expect(res.envelope.blocks.some((b) => b.kind === "chart")).toBe(true);
+    expect(res.envelope.blocks.some((b) => b.kind === "table")).toBe(true);
+    const charts = res.envelope.blocks.filter((b) => b.kind === "chart") as any[];
+    expect(charts.some((c) => c.points.length >= 12)).toBe(true);
+  });
+
+  it("AC-04: answers receivables with ageing buckets and ranked debtors table", async () => {
+    const res = await ask({
+      scope: alpha.scope,
+      userId: mine,
+      question: "Who owes me money?",
+      today,
+    });
+    expect(res.envelope.outcome).toBe("exact");
+    expect(res.envelope.blocks.some((b) => b.kind === "table")).toBe(true);
+    expect(res.envelope.blocks.some((b) => b.kind === "chart")).toBe(true);
+    expect(res.envelope.facts.some((f) => f.key === "f_total")).toBe(true);
+  });
+
+  it("AC-08: decomposes figure into voucher entries", async () => {
+    const res = await ask({
+      scope: alpha.scope,
+      userId: mine,
+      question: "explain figure sales",
+      today,
+    });
+    expect(res.envelope.outcome).toBe("exact");
+    expect(res.envelope.blocks.some((b) => b.kind === "table")).toBe(true);
+  });
 });
