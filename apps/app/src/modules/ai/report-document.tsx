@@ -1,16 +1,14 @@
+"use client";
+
+import React, { useState } from "react";
 import type { Fact, InsightBlock } from "@indisoftpro/ai";
 import { Money } from "@indisoftpro/ui/components/ui/money";
 import { Quantity } from "@indisoftpro/ui/components/ui/quantity";
-import {
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+import { Input } from "@indisoftpro/ui/components/ui/input";
+import { Button } from "@indisoftpro/ui/components/ui/button";
+import { CheckIcon, EditIcon, SparklesIcon } from "@indisoftpro/ui/components/ui/icons";
 import type { SavedReport, SavedReportBlock } from "@indisoftpro/services/ai";
+import { InteractiveChartBlock, InteractiveTableBlock } from "./answer-card";
 
 function FactValue({ fact }: { fact: Fact }) {
   if (fact.kind === "money") return <Money tabular value={fact.value} />;
@@ -19,38 +17,27 @@ function FactValue({ fact }: { fact: Fact }) {
 }
 
 function Insight({ block }: { block: InsightBlock }) {
+  if (block.kind === "chart") {
+    return <InteractiveChartBlock block={block} />;
+  }
+
+  if (block.kind === "table") {
+    return <InteractiveTableBlock block={block} />;
+  }
+
   if (block.kind === "figures") {
     return (
-      <div className="rounded-lg border bg-card">
-        <div className="rounded-lg border bg-card">
-          <p className="font-medium text-sm">{block.caption}</p>
-          <dl className="grid gap-2 sm:grid-cols-2">
-            {block.facts.map((fact) => (
-              <div
-                className="flex items-baseline justify-between gap-3"
-                key={fact.key}
-              >
-                <dt className="text-muted-foreground text-xs">{fact.label}</dt>
-                <dd className="text-sm">
-                  <FactValue fact={fact} />
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </div>
-    );
-  }
-  if (block.kind === "chart") {
-    return (
-      <div className="rounded-lg border bg-card p-4">
-        <p className="font-medium text-sm mb-2">{block.caption}</p>
-        <dl className="grid gap-1.5">
-          {block.points.map((pt) => (
-            <div key={pt.label} className="flex items-center justify-between text-xs">
-              <dt className="text-muted-foreground">{pt.label}</dt>
-              <dd className="font-medium tabular-nums">
-                {block.unit === "money" ? <Money tabular value={pt.value} /> : pt.value}
+      <div className="rounded-lg border border-border/60 bg-card p-4 shadow-xs">
+        <p className="font-medium text-sm text-foreground mb-3">{block.caption}</p>
+        <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {block.facts.map((fact) => (
+            <div
+              className="flex flex-col gap-1 rounded-md border border-border/40 bg-surface-secondary/40 p-2.5"
+              key={fact.key}
+            >
+              <dt className="text-muted-foreground text-xs font-medium">{fact.label}</dt>
+              <dd className="text-base font-semibold text-foreground tracking-tight">
+                <FactValue fact={fact} />
               </dd>
             </div>
           ))}
@@ -58,53 +45,32 @@ function Insight({ block }: { block: InsightBlock }) {
       </div>
     );
   }
-  if (block.kind === "table") {
-    return (
-      <Table>
-        <TableCaption>{block.caption}</TableCaption>
-        <TableHeader>
-          <TableRow>
-            {block.columns.map((column) => (
-              <TableHead key={column}>{column}</TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {block.rows.map((row, index) => (
-            <TableRow key={row.cells[0]?.value ?? index}>
-              {row.cells.map((cell, cellIndex) => (
-                <TableCell key={`${cell.key}-${cellIndex}`}>
-                  <FactValue fact={cell} />
-                </TableCell>
-              ))}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    );
-  }
+
   return null;
 }
 
 function Block({ block }: { block: SavedReportBlock }) {
   switch (block.kind) {
     case "heading":
-      return <h2 className="font-semibold text-lg">{block.text}</h2>;
+      return <h2 className="font-semibold text-lg text-foreground mt-4">{block.text}</h2>;
     case "text":
-      return <p className="text-muted-foreground text-sm">{block.text}</p>;
+      return <p className="text-muted-foreground text-sm leading-relaxed">{block.text}</p>;
     case "takeaways": {
       const lines = (block.text ?? "").split("\n").filter(Boolean);
       if (lines.length === 0) return null;
       return (
-        <div className="rounded-lg border bg-card">
-          <div className="rounded-lg border bg-card">
-            <p className="font-medium text-sm">What this means</p>
-            <ul className="list-disc ps-5 text-sm">
-              {lines.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
+        <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 shadow-xs my-2">
+          <div className="flex items-center gap-2 mb-2 text-primary font-medium text-sm">
+            <SparklesIcon className="size-4" />
+            <span>Key Takeaways & What This Means</span>
           </div>
+          <ul className="list-disc ps-5 space-y-1.5 text-sm text-foreground/90">
+            {lines.map((line) => (
+              <li key={line} className="leading-snug">
+                {line}
+              </li>
+            ))}
+          </ul>
         </div>
       );
     }
@@ -112,7 +78,7 @@ function Block({ block }: { block: SavedReportBlock }) {
       const blocks = block.output?.blocks ?? [];
       if (blocks.length === 0) return null;
       return (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-4 my-2">
           {blocks.map((entry, index) => (
             <Insight block={entry} key={`${entry.kind}-${index}`} />
           ))}
@@ -129,18 +95,60 @@ export function ReportDocument({
   report: SavedReport;
   shared?: boolean;
 }) {
+  const [title, setTitle] = useState(report.name);
+  const [isEditingTitle, setIsEditingTitle] = useState(false);
+
   return (
-    <article className="flex flex-col gap-4">
-      <header className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <h1 className="font-semibold text-xl">{report.name}</h1>
-          <p className="text-muted-foreground text-xs">
-            {report.periodFrom} to {report.periodTo} · Updated{" "}
-            {report.updatedAt.slice(0, 16)}
+    <article className="flex flex-col gap-5 max-w-5xl mx-auto w-full">
+      <header className="flex flex-wrap items-baseline justify-between gap-3 border-b border-border/40 pb-4">
+        <div className="min-w-0 flex-1">
+          {isEditingTitle && !shared ? (
+            <div className="flex items-center gap-2">
+              <Input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                className="text-xl font-semibold h-10 max-w-md"
+                autoFocus
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") setIsEditingTitle(false);
+                }}
+              />
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setIsEditingTitle(false)}
+                aria-label="Save title"
+              >
+                <CheckIcon className="size-3.5" />
+              </Button>
+            </div>
+          ) : (
+            <div className="group flex items-center gap-2">
+              <h1 className="font-semibold text-2xl tracking-tight text-foreground">
+                {title}
+              </h1>
+              {!shared && (
+                <button
+                  type="button"
+                  onClick={() => setIsEditingTitle(true)}
+                  aria-label="Edit title"
+                  className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-foreground transition-opacity"
+                >
+                  <EditIcon className="size-4" />
+                </button>
+              )}
+            </div>
+          )}
+          <p className="text-muted-foreground text-xs mt-1.5 flex items-center gap-2">
+            <span>
+              Period: {report.periodFrom} to {report.periodTo}
+            </span>
+            <span>·</span>
+            <span>Last modified {report.updatedAt.slice(0, 10)}</span>
           </p>
         </div>
         {shared ? (
-          <span className="text-muted-foreground text-xs">
+          <span className="rounded-full bg-surface-secondary px-3 py-1 text-muted-foreground text-xs font-medium border border-border">
             Read-only shared view
           </span>
         ) : null}

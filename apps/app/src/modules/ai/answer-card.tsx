@@ -236,7 +236,7 @@ function downloadBlob(filename: string, content: string, mimeType = "text/csv;ch
   URL.revokeObjectURL(url);
 }
 
-function InteractiveTableBlock({
+export function InteractiveTableBlock({
   block,
 }: {
   block: Extract<InsightBlock, { kind: "table" }>;
@@ -381,7 +381,7 @@ function InteractiveTableBlock({
   );
 }
 
-function InteractiveChartBlock({
+export function InteractiveChartBlock({
   block,
 }: {
   block: Extract<InsightBlock, { kind: "chart" }>;
