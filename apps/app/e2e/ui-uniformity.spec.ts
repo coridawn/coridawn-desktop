@@ -109,7 +109,11 @@ test.describe("UI Uniformity Spec (A3)", () => {
               return rect.width > 0 && rect.height > 0 && el.offsetParent !== null;
             });
 
-            for (const el of controls) {
+            for (const rawEl of controls) {
+              const isInnerGroupPart = rawEl.tagName === "INPUT" || rawEl.getAttribute("data-slot")?.startsWith("number-field-");
+              const el = (isInnerGroupPart && rawEl.closest('[data-slot="input-control"]'))
+                ? (rawEl.closest('[data-slot="input-control"]') as HTMLElement)
+                : rawEl;
               const rect = el.getBoundingClientRect();
               const cs = window.getComputedStyle(el);
               const h = Math.round(rect.height);
@@ -122,7 +126,7 @@ test.describe("UI Uniformity Spec (A3)", () => {
               const isMultiline = el.tagName === "BUTTON" && (el.scrollHeight > 50 || el.classList.contains("h-auto"));
 
               if (!isAllowedHeight && !isIconSquare && !isMultiline) {
-                issues.push(`Control <${el.tagName.toLowerCase()} class="${el.className.slice(0, 40)}"> has irregular height ${h}px (allowed: 28, 36, 44)`);
+                issues.push(`Control <${el.tagName.toLowerCase()} text="${el.textContent?.trim().slice(0, 25)}" aria="${el.getAttribute("aria-label") ?? ""}" class="${el.className.slice(0, 40)}"> has irregular height ${h}px (allowed: 28, 36, 44)`);
               }
 
               // Check radius: in {0, 8, 12, 16} OR pill (>= height / 2 - 1)

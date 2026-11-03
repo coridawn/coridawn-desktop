@@ -94,7 +94,7 @@ export function GstinField({
           disabled={disabled}
           placeholder={placeholder}
           maxLength={15}
-          className="uppercase tracking-wider font-medium sm:h-8 h-9"
+          className="uppercase tracking-wider font-medium h-9"
         />
         {gstin.length === 15 && (
           <div className="absolute right-2 flex items-center">

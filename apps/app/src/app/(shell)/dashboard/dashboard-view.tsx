@@ -516,7 +516,7 @@ export function DashboardView({
                     )}
                     {observation.explainQuestion && (
                       <Button
-                        className="h-auto px-1 text-xs"
+                        className="px-1.5 text-xs"
                         onClick={() => ask(observation.explainQuestion ?? "")}
                         size="xs"
                         variant="ghost"

@@ -1332,7 +1332,7 @@ export function Gallery() {
                         type="button"
                         variant="secondary"
                         onClick={() => setSubscribeModalOpen(true)}
-                        className="rounded-full h-10 px-5 font-medium border border-border"
+                        className="rounded-full h-9 px-5 font-medium border border-border"
                       >
                         Open Subscribe Modal
                       </Button>
@@ -1361,7 +1361,7 @@ export function Gallery() {
                         <div className="space-y-6">
                           <Button
                             type="button"
-                            className="w-full h-12 rounded-full bg-primary text-primary-foreground font-semibold shadow-sm hover:opacity-90"
+                            className="w-full h-11 rounded-full bg-primary text-primary-foreground font-semibold shadow-sm hover:opacity-90"
                             onClick={() => setSubscribeModalOpen(true)}
                           >
                             Try Basic
@@ -1412,7 +1412,7 @@ export function Gallery() {
                         <div className="space-y-6">
                           <Button
                             type="button"
-                            className="w-full h-12 rounded-full bg-primary text-primary-foreground font-semibold shadow-sm hover:opacity-90"
+                            className="w-full h-11 rounded-full bg-primary text-primary-foreground font-semibold shadow-sm hover:opacity-90"
                             onClick={() => setSubscribeModalOpen(true)}
                           >
                             Try Grow
@@ -1463,7 +1463,7 @@ export function Gallery() {
                         <div className="space-y-6">
                           <Button
                             type="button"
-                            className="w-full h-12 rounded-full bg-primary text-primary-foreground font-semibold shadow-sm hover:opacity-90"
+                            className="w-full h-11 rounded-full bg-primary text-primary-foreground font-semibold shadow-sm hover:opacity-90"
                             onClick={() => setSubscribeModalOpen(true)}
                           >
                             Try Advanced
@@ -1514,7 +1514,7 @@ export function Gallery() {
                         <div className="space-y-6">
                           <Button
                             type="button"
-                            className="w-full h-12 rounded-full bg-primary text-primary-foreground font-semibold shadow-sm hover:opacity-90"
+                            className="w-full h-11 rounded-full bg-primary text-primary-foreground font-semibold shadow-sm hover:opacity-90"
                             onClick={() => setSubscribeModalOpen(true)}
                           >
                             Contact sales
@@ -1677,7 +1677,7 @@ export function Gallery() {
                           {payMethod === "upi" && (
                             <div className="space-y-2">
                               <span className="text-xs font-medium text-foreground block">UPI ID / VPA</span>
-                              <Input placeholder="username@okhdfcbank" className="h-10 text-sm" />
+                              <Input placeholder="username@okhdfcbank" className="h-9 text-sm" />
                               <p className="text-2xs text-muted-foreground">
                                 A collect request will be sent to your UPI app.
                               </p>
@@ -1687,16 +1687,16 @@ export function Gallery() {
                             <div className="space-y-3">
                               <div className="space-y-1">
                                 <span className="text-xs font-medium text-foreground block">Card number</span>
-                                <Input placeholder="4111 2222 3333 4444" className="h-10 text-sm" />
+                                <Input placeholder="4111 2222 3333 4444" className="h-9 text-sm" />
                               </div>
                               <div className="grid grid-cols-2 gap-3">
                                 <div className="space-y-1">
                                   <span className="text-xs font-medium text-foreground block">Expiry</span>
-                                  <Input placeholder="MM/YY" className="h-10 text-sm" />
+                                  <Input placeholder="MM/YY" className="h-9 text-sm" />
                                 </div>
                                 <div className="space-y-1">
                                   <span className="text-xs font-medium text-foreground block">CVV</span>
-                                  <Input placeholder="123" className="h-10 text-sm" maxLength={4} />
+                                  <Input placeholder="123" className="h-9 text-sm" maxLength={4} />
                                 </div>
                               </div>
                             </div>
@@ -1725,7 +1725,7 @@ export function Gallery() {
                         <div className="space-y-3 pt-4 border-t border-border">
                           <Button
                             type="button"
-                            className="w-full h-12 rounded-full bg-primary text-primary-foreground font-semibold"
+                            className="w-full h-11 rounded-full bg-primary text-primary-foreground font-semibold"
                             onClick={() => setSubscribeModalOpen(false)}
                           >
                             Start 14-day free trial

@@ -116,7 +116,7 @@ export function DateField({
           onChange={handleTextChange}
           placeholder="dd/mm/yyyy"
           disabled={disabled}
-          className="pr-9 tabular-nums sm:h-8"
+          className="pr-9 tabular-nums"
         />
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger

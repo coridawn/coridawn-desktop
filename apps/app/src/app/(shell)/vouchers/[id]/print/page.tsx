@@ -122,7 +122,7 @@ export default async function VoucherPrintPage({
         </div>
         <div>
           <Button
-            className="h-10 sm:h-8"
+            className="h-9"
             data-primary-cta
             onClick={undefined}
             size="sm"

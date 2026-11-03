@@ -122,7 +122,7 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
                     variant="outline"
                     size="default"
                     disabled
-                    className="w-full justify-center h-10 text-xs font-medium"
+                    className="w-full justify-center h-9 text-xs font-medium"
                   >
                     Active plan
                   </Button>
@@ -131,7 +131,7 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
                     variant="outline"
                     size="default"
                     render={<Link href="mailto:sales@indisoftpro.com?subject=Subscription%20Inquiry" />}
-                    className="w-full justify-center h-10 text-xs font-semibold gap-1.5"
+                    className="w-full justify-center h-9 text-xs font-semibold gap-1.5"
                   >
                     <span>{plan.ctaText}</span>
                     <ArrowRightIcon className="size-3.5" aria-hidden="true" />

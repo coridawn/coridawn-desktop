@@ -109,7 +109,7 @@ export function MultiSelect({
         type="button"
         disabled={disabled}
         className={cn(
-          "relative flex min-h-9 sm:min-h-8 w-full cursor-pointer select-none flex-wrap items-center justify-between gap-1.5 rounded-lg border border-border bg-card p-1 px-2.5 text-left text-sm text-foreground outline-none transition-all",
+          "relative flex min-h-9 w-full cursor-pointer select-none flex-wrap items-center justify-between gap-1.5 rounded-md border border-border bg-card p-1 px-2.5 text-left text-sm text-foreground outline-none transition-all",
           "hover:border-border-strong",
           "focus-visible:border-border-strong focus-visible:ring-2 focus-visible:ring-interactive/40 focus-visible:ring-offset-1",
           "disabled:pointer-events-none disabled:opacity-40",

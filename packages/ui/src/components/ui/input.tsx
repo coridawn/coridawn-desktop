@@ -36,12 +36,12 @@ export function Input({
         cn(
           !unstyled &&
             "relative inline-flex w-full items-center rounded-md border border-input bg-card not-dark:bg-clip-padding text-sm shadow-xs/5 ring-ring/24 transition-shadow before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-md)-1px)] not-has-disabled:not-has-focus-visible:not-has-aria-invalid:before:shadow-[0_1px_--theme(--color-black/4%)] has-focus-visible:has-aria-invalid:border-destructive/64 has-focus-visible:has-aria-invalid:ring-destructive/16 has-aria-invalid:border-destructive/36 has-focus-visible:border-ring has-autofill:bg-foreground/4 has-disabled:opacity-64 has-[:disabled,:focus-visible,[aria-invalid]]:shadow-none has-focus-visible:ring-[3px]",
-          size === "sm" ? "h-7" : "h-9",
+          !unstyled && (size === "sm" ? "h-7" : "h-9"),
           className,
         ) || undefined
       }
       data-size={size}
-      data-slot="input-control"
+      data-slot={unstyled ? undefined : "input-control"}
     >
       {nativeInput ? (
         <input

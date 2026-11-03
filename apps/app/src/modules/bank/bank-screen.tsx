@@ -345,7 +345,7 @@ export function BankScreen({
             <Button
               size="sm"
               variant="outline"
-              className="min-h-10 sm:min-h-8"
+              className="h-9"
               onClick={() => setAddOpen(true)}
             >
               Add bank account
@@ -355,7 +355,7 @@ export function BankScreen({
             <Button
               size="sm"
               data-primary-cta=""
-              className="min-h-10 sm:min-h-8"
+              className="h-9"
               onClick={() => setImportOpen(true)}
             >
               Import statement

@@ -157,7 +157,7 @@ export function PartyProfileView({
                 size="sm"
                 variant="outline"
                 onClick={() => setEditOpen(true)}
-                className="h-8 rounded-full px-3 text-xs"
+                className="h-9 rounded-full px-3 text-xs"
               >
                 <EditIcon aria-hidden="true" className="size-3.5" />
                 Edit
@@ -166,7 +166,7 @@ export function PartyProfileView({
                 size="sm"
                 variant="outline"
                 onClick={() => setReminderOpen(true)}
-                className="h-8 rounded-full px-3 text-xs"
+                className="h-9 rounded-full px-3 text-xs"
               >
                 <MessageSquareIcon aria-hidden="true" className="size-3.5" />
                 Draft reminder
@@ -176,7 +176,7 @@ export function PartyProfileView({
                   size="sm"
                   variant="outline"
                   onClick={() => setMergeOpen(true)}
-                  className="h-8 rounded-full px-3 text-xs"
+                  className="h-9 rounded-full px-3 text-xs"
                 >
                   Merge duplicate
                 </Button>
@@ -275,7 +275,7 @@ export function PartyProfileView({
                 <Button
                   primaryCta
                   size="xs"
-                  className="h-8 rounded-full px-3.5 text-xs font-medium"
+                  className="h-9 rounded-full px-3.5 text-xs font-medium"
                   render={
                     <Link
                       href={

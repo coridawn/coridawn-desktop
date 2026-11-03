@@ -72,7 +72,7 @@ export function PartyPicker({
             <UsersIcon className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <ComboboxInput
               placeholder={placeholder}
-              className="pl-8 sm:h-8"
+              className="pl-8"
               aria-label="Customer or supplier"
             />
           </div>
@@ -112,7 +112,7 @@ export function PartyPicker({
             disabled={disabled}
             aria-label="New party"
             title="Create new customer or supplier"
-            className="h-8 rounded-full border-0 bg-surface-secondary px-3 text-xs font-medium text-foreground hover:bg-border"
+            className="h-9 rounded-full border-0 bg-surface-secondary px-3 text-xs font-medium text-foreground hover:bg-border"
           >
             <PlusIcon className="size-3.5 text-text-secondary" />
             <span className="hidden sm:inline">New</span>
@@ -186,7 +186,7 @@ export function ItemPicker({
           <PackageIcon className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <ComboboxInput
             placeholder={placeholder}
-            className="pl-8 sm:h-8"
+            className="pl-8"
             aria-label="Item name or barcode"
           />
         </div>
@@ -231,7 +231,7 @@ export function ItemPicker({
           disabled={disabled}
           aria-label="New item"
           title="Create new item"
-          className="h-8 rounded-full border-0 bg-surface-secondary px-3 text-xs font-medium text-foreground hover:bg-border"
+          className="h-9 rounded-full border-0 bg-surface-secondary px-3 text-xs font-medium text-foreground hover:bg-border"
         >
           <PlusIcon className="size-3.5 text-text-secondary" />
           <span className="hidden sm:inline">New</span>

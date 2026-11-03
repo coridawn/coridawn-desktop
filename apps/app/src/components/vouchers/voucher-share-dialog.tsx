@@ -151,7 +151,7 @@ export function VoucherShareDialog({
             </div>
             <div className="flex justify-end pt-2">
               <Button
-                className="h-10 sm:h-8"
+                className="h-9"
                 data-primary-cta
                 size="sm"
                 onClick={handleOpenWhatsApp}
@@ -188,7 +188,7 @@ export function VoucherShareDialog({
               <span>Includes PDF attachment: {voucherNumber}.pdf</span>
             </div>
             <div className="flex justify-end pt-2">
-              <Button className="h-10 sm:h-8" data-primary-cta size="sm">
+              <Button className="h-9" data-primary-cta size="sm">
                 Send invoice email
               </Button>
             </div>
@@ -213,7 +213,7 @@ export function VoucherShareDialog({
             </div>
             <div className="flex justify-end pt-2">
               <Button
-                className="h-10 sm:h-8"
+                className="h-9"
                 data-primary-cta
                 size="sm"
                 onClick={handleCopy}
@@ -261,7 +261,7 @@ export function VoucherShareDialog({
             </div>
             <div className="flex justify-end pt-2">
               <Button
-                className="h-10 sm:h-8"
+                className="h-9"
                 data-primary-cta
                 size="sm"
                 render={<a href={`/vouchers/${voucherId}/print?format=tax-invoice`} target="_blank" rel="noreferrer" />}

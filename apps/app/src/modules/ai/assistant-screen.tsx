@@ -164,7 +164,7 @@ export function AssistantScreen({
                   variant="ghost"
                   size="xs"
                   render={<Link href={`/assistant/${h.id}`} />}
-                  className="h-6 rounded-full bg-surface-secondary px-2.5 text-2xs text-muted-foreground hover:text-foreground border-transparent max-w-[160px] truncate"
+                  className="h-7 rounded-full bg-surface-secondary px-2.5 text-xs text-muted-foreground hover:text-foreground border-transparent max-w-[160px] truncate"
                 >
                   {h.title}
                 </Button>
@@ -179,7 +179,7 @@ export function AssistantScreen({
             size="icon-sm"
             variant="ghost"
             render={<Link href="/assistant" />}
-            className="size-8 rounded-full bg-surface-secondary text-foreground hover:bg-muted border-transparent"
+            className="size-7 rounded-full bg-surface-secondary text-foreground hover:bg-muted border-transparent"
           >
             <EditIcon className="size-4" />
           </Button>
@@ -188,7 +188,7 @@ export function AssistantScreen({
             size="icon-sm"
             variant="ghost"
             render={<Link href="/dashboard" />}
-            className="size-8 rounded-full bg-surface-secondary text-foreground hover:bg-muted border-transparent"
+            className="size-7 rounded-full bg-surface-secondary text-foreground hover:bg-muted border-transparent"
           >
             <ExternalLinkIcon className="size-4" />
           </Button>
@@ -197,7 +197,7 @@ export function AssistantScreen({
             size="icon-sm"
             variant="ghost"
             render={<Link href="/" />}
-            className="size-8 rounded-full bg-surface-secondary text-foreground hover:bg-muted border-transparent"
+            className="size-7 rounded-full bg-surface-secondary text-foreground hover:bg-muted border-transparent"
           >
             <XIcon className="size-4" />
           </Button>

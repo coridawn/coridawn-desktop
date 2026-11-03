@@ -565,7 +565,7 @@ export function ItemsScreen({
               description="Add the goods and services you buy and sell, and their opening stock."
               primaryAction={
                 canWrite ? (
-                  <Button size="default" primaryCta onClick={openNew}>
+                  <Button size="default" variant="secondary" onClick={openNew}>
                     <PlusIcon aria-hidden="true" />
                     New item
                   </Button>

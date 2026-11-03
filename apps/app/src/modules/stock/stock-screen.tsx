@@ -164,7 +164,7 @@ export function StockScreen({
             <Button
               size="sm"
               data-primary-cta=""
-              className="min-h-10 sm:min-h-8"
+              className="h-9"
               disabled={stockItems.length === 0}
               onClick={() => setCountOpen(true)}
             >
@@ -173,7 +173,7 @@ export function StockScreen({
             <Button
               size="sm"
               variant="outline"
-              className="min-h-10 sm:min-h-8"
+              className="h-9"
               disabled={stockItems.length === 0}
               onClick={() => setTransferOpen(true)}
             >
@@ -242,7 +242,7 @@ export function StockScreen({
                       <Button
                         size="sm"
                         variant="outline"
-                        className="h-8 text-xs"
+                        className="h-7 text-xs"
                         render={<Link href={`/vouchers/new?type=purchases&item=${row.stockItemId}`} />}
                       >
                         Record purchase

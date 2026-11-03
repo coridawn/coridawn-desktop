@@ -104,7 +104,7 @@ export function Button({
       buttonVariants({ size: effectiveSize, variant: effectiveVariant }),
       className,
       isPrimaryCta &&
-        "h-[46px]! min-h-[46px]! max-h-[48px]! rounded-full! px-5 font-semibold text-sm bg-primary! text-primary-foreground! border-transparent!",
+        "h-11! min-h-11! max-h-11! rounded-full! px-5 font-semibold text-sm bg-primary! text-primary-foreground! border-transparent!",
     ),
     "aria-disabled": loading || undefined,
     "data-loading": loading ? "" : undefined,

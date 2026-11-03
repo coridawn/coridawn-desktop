@@ -85,7 +85,7 @@ export function NotificationsScreen({
         </div>
         <div>
           <Button
-            className="h-10 sm:h-8"
+            className="h-9"
             data-primary-cta
             disabled={!canWrite || pending || unread === 0}
             onClick={() => act(() => markAllNotificationsReadAction())}

@@ -74,7 +74,7 @@ export function DataToolbar({
               value={search ?? ""}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={searchPlaceholder}
-              className="pl-8 sm:h-8"
+              className="pl-8"
               type="search"
             />
           </div>

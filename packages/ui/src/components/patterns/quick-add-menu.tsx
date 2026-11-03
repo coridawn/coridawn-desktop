@@ -66,7 +66,6 @@ export function QuickAddMenu({
                 size="icon-sm"
                 variant="ghost"
                 aria-label="Quick create"
-                className="size-8"
               >
                 <PlusIcon className="size-4" />
               </Button>

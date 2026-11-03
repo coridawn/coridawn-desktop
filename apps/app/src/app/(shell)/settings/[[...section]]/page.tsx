@@ -143,7 +143,7 @@ export default async function SettingsPage({
             />
 
             <div className="flex justify-end pt-2">
-              <Button className="h-10 sm:h-8" data-primary-cta size="sm">
+              <Button className="h-9" data-primary-cta size="sm">
                 Save business profile
               </Button>
             </div>
@@ -174,7 +174,7 @@ export default async function SettingsPage({
                 </div>
               </div>
               <div className="flex justify-end pt-2">
-                <Button className="h-10 sm:h-8" data-primary-cta size="sm">
+                <Button className="h-9" data-primary-cta size="sm">
                   Save numbering rules
                 </Button>
               </div>
@@ -218,7 +218,7 @@ export default async function SettingsPage({
               </div>
             </div>
             <div className="flex justify-end pt-2">
-              <Button className="h-10 sm:h-8" data-primary-cta size="sm">
+              <Button className="h-9" data-primary-cta size="sm">
                 Save template settings
               </Button>
             </div>
@@ -234,7 +234,7 @@ export default async function SettingsPage({
                   Manage members and access roles for this company.
                 </p>
               </div>
-              <Button className="h-10 sm:h-8" data-primary-cta size="sm">
+              <Button className="h-9" data-primary-cta size="sm">
                 <PlusIcon aria-hidden className="mr-1.5 size-4" />
                 Invite member
               </Button>
@@ -286,7 +286,7 @@ export default async function SettingsPage({
               </div>
             </div>
             <div className="flex justify-end pt-2">
-              <Button className="h-10 sm:h-8" data-primary-cta size="sm">
+              <Button className="h-9" data-primary-cta size="sm">
                 <DownloadIcon aria-hidden className="mr-1.5 size-4" />
                 Download backup archive
               </Button>
@@ -312,7 +312,7 @@ export default async function SettingsPage({
                 />
               </div>
               <div className="flex justify-end pt-2">
-                <Button className="h-10 sm:h-8" data-primary-cta size="sm">
+                <Button className="h-9" data-primary-cta size="sm">
                   Save API settings
                 </Button>
               </div>

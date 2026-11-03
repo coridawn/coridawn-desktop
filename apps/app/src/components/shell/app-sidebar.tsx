@@ -17,12 +17,9 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@indisoftpro/ui/components/ui/sidebar";
-import { Kbd, KbdGroup } from "@indisoftpro/ui/components/ui/kbd";
 import {
   ChevronRightIcon,
-  PanelLeftIcon,
   SettingsIcon,
-  SlidersIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import Link from "next/link";
@@ -48,6 +45,7 @@ function NavListInner({
     <SidebarMenu className="gap-0">
       {items.map(({ href, label, icon: Icon, badge }) => {
         let isActive = false;
+
         if (href === "/") {
           isActive = pathname === "/";
         } else if (href === "/vouchers?type=sales") {
@@ -64,7 +62,9 @@ function NavListInner({
           <SidebarMenuItem
             key={`${href}-${label}`}
             data-sidebar-nav-item={markPrimary ? "" : undefined}
-            data-icon-id={markPrimary ? label.toLowerCase().replace(/\s+/g, "-") : undefined}
+            data-icon-id={
+              markPrimary ? label.toLowerCase().replace(/\s+/g, "-") : undefined
+            }
             className="h-[37.5px] flex items-center group-data-[collapsible=icon]:justify-center"
           >
             <SidebarMenuButton
@@ -79,7 +79,7 @@ function NavListInner({
                   : "text-shell-text hover:bg-shell-hover-bg hover:text-white",
               )}
             >
-              <Icon aria-hidden="true" className="size-[18px] shrink-0" />
+              <Icon aria-hidden="true" className="size-3 shrink-0" />
               <span className="group-data-[collapsible=icon]:hidden truncate">
                 {label}
               </span>
@@ -120,7 +120,7 @@ function NavList(props: {
  */
 export function AppSidebar() {
   const pathname = usePathname();
-  const { state, toggleSidebar } = useSidebar();
+  const { state } = useSidebar();
   const collapsed = state === "collapsed";
   const [advancedMode, setAdvancedMode] = useState(() => {
     if (typeof window === "undefined") return false;
@@ -130,16 +130,6 @@ export function AppSidebar() {
       return false;
     }
   });
-
-  const toggleAdvanced = () => {
-    const next = !advancedMode;
-    setAdvancedMode(next);
-    try {
-      localStorage.setItem("indisoftpro_advanced_mode", String(next));
-    } catch {
-      // ignore
-    }
-  };
 
   return (
     <Sidebar
@@ -219,7 +209,10 @@ export function AppSidebar() {
                   : "text-shell-text hover:bg-shell-hover-bg hover:text-white",
               )}
             >
-              <SettingsIcon aria-hidden="true" className="size-[18px] shrink-0" />
+              <SettingsIcon
+                aria-hidden="true"
+                className="size-[18px] shrink-0"
+              />
               <span className="group-data-[collapsible=icon]:hidden">
                 Settings
               </span>

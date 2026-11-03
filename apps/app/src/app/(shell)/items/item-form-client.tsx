@@ -1040,24 +1040,20 @@ export function ItemFormClient({
             </span>
             <div className="flex flex-wrap items-center gap-1.5">
               {tags.map((tag) => (
-                <span
+                <Button
                   key={tag}
-                  className="inline-flex items-center gap-1 rounded-md bg-surface-secondary px-2 py-1 text-xs font-medium text-foreground"
+                  type="button"
+                  variant="secondary"
+                  size="xs"
+                  aria-label={`Remove ${tag}`}
+                  onClick={() =>
+                    setTags((prev) => prev.filter((t) => t !== tag))
+                  }
+                  className="rounded-full bg-surface-secondary border-0 text-xs font-medium text-foreground hover:bg-border"
                 >
                   <span>{tag}</span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    aria-label={`Remove ${tag}`}
-                    onClick={() =>
-                      setTags((prev) => prev.filter((t) => t !== tag))
-                    }
-                    className="size-4 p-0 text-text-secondary hover:text-foreground"
-                  >
-                    <XIcon className="size-2.5" />
-                  </Button>
-                </span>
+                  <XIcon className="size-3 text-text-secondary" />
+                </Button>
               ))}
               <Button
                 type="button"

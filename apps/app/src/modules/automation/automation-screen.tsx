@@ -239,7 +239,7 @@ export function AutomationScreen({
                 disabled={!canWrite || pending}
                 size="sm"
                 variant="outline"
-                className="min-h-10 sm:min-h-8"
+                className="h-9"
                 onClick={() =>
                   run(async () => {
                     const result = await sweepRemindersAction();
@@ -256,7 +256,7 @@ export function AutomationScreen({
                 disabled={!canWrite}
                 size="sm"
                 data-primary-cta=""
-                className="min-h-10 sm:min-h-8"
+                className="h-9"
                 onClick={() => setCustomRuleOpen(true)}
               >
                 Custom rule
@@ -269,7 +269,7 @@ export function AutomationScreen({
               disabled={!canWrite || pending}
               size="sm"
               data-primary-cta=""
-              className="min-h-10 sm:min-h-8"
+              className="h-9"
               onClick={() => {
                 const first = openDrafts[0];
                 if (first) {
@@ -381,7 +381,7 @@ export function AutomationScreen({
                         <Button
                           disabled={!canWrite || pending}
                           size="sm"
-                          className="h-8 px-2.5 text-xs"
+                          className="h-7 px-2.5 text-xs"
                           onClick={() =>
                             run(
                               () => sendReminderAction(draft.id),
@@ -395,7 +395,7 @@ export function AutomationScreen({
                           disabled={!canWrite || pending}
                           size="sm"
                           variant="ghost"
-                          className="h-8 px-2 text-xs text-destructive hover:text-destructive"
+                          className="h-7 px-2 text-xs text-destructive hover:text-destructive"
                           onClick={() =>
                             run(
                               () => discardReminderAction(draft.id),

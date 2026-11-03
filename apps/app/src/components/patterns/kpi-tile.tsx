@@ -25,7 +25,7 @@ export function KpiTile({
         <span className="text-th text-muted-foreground">{kpi.label}</span>
         <Button
           aria-label={`Explain ${kpi.label}`}
-          className="ms-auto shrink-0 size-6"
+          className="ms-auto shrink-0 size-7"
           onClick={() => onExplain(kpi.explainQuestion)}
           size="icon-xs"
           variant="ghost"

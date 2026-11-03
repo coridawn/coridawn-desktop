@@ -41,7 +41,7 @@ export function TooltipHelp({
             variant="ghost"
             aria-label={`What is ${term}?`}
             className={cn(
-              "inline-flex size-4 items-center justify-center text-muted-foreground hover:text-foreground",
+              "inline-flex items-center justify-center text-muted-foreground hover:text-foreground",
               className,
             )}
           >

@@ -320,7 +320,7 @@ export function VoucherDetailClient({
                       size="xs"
                       primaryCta
                       onClick={() => setIsAmending(true)}
-                      className="h-8 rounded-full px-3.5 text-xs font-medium gap-1.5"
+                      className="h-9 rounded-full px-3.5 text-xs font-medium gap-1.5"
                     >
                       <RefreshCwIcon className="size-3" />
                       <span>Amend</span>

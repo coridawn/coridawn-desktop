@@ -241,7 +241,7 @@ export default async function ItemPage({
                 primaryCta
                 render={<Link href="/vouchers/new?type=sales" />}
                 size="xs"
-                className="h-8 rounded-full px-3.5 text-xs font-medium"
+                className="h-9 rounded-full px-3.5 text-xs font-medium"
               >
                 Record sale
               </Button>

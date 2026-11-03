@@ -302,7 +302,7 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
                 <Button
                   render={<Link href="/vouchers/new?type=sales" />}
                   size="default"
-                  primaryCta
+                  variant="secondary"
                 >
                   Add sale
                 </Button>

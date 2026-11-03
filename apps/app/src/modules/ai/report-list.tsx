@@ -126,7 +126,7 @@ export function ReportList({
           </div>
           {error && <p className="text-destructive text-sm">{error}</p>}
           <Button
-            className="h-10 sm:h-8"
+            className="h-9"
             data-primary-cta=""
             disabled={pending}
             onClick={submit}

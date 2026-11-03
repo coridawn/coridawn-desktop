@@ -669,7 +669,7 @@ export function EntryFlowForm({
                       value={poNumber}
                       onChange={(e) => setPoNumber(e.target.value)}
                       placeholder="e.g. PO-2026-084"
-                      className="h-8 text-xs"
+                      className="h-9 text-xs"
                     />
                   </div>
                 )}
@@ -866,7 +866,7 @@ export function EntryFlowForm({
                         updateLine(line.key, { description: e.target.value })
                       }
                       placeholder="Description"
-                      className="h-8 text-xs"
+                      className="h-9 text-xs"
                     />
                   </TableCell>
                   <TableCell>
@@ -885,7 +885,7 @@ export function EntryFlowForm({
                         label: s.name,
                       }))}
                     >
-                      <SelectTrigger className="h-8 text-xs w-full">
+                      <SelectTrigger className="h-9 text-xs w-full">
                         <SelectValue placeholder="No item" />
                       </SelectTrigger>
                       <SelectPopup>
@@ -904,7 +904,7 @@ export function EntryFlowForm({
                       onChange={(e) =>
                         updateLine(line.key, { quantity: e.target.value })
                       }
-                      className="h-8 text-xs text-right tabular-nums"
+                      className="h-9 text-xs text-right tabular-nums"
                     />
                   </TableCell>
                   <TableCell>
@@ -914,7 +914,7 @@ export function EntryFlowForm({
                       onChange={(e) =>
                         updateLine(line.key, { rate: e.target.value })
                       }
-                      className="h-8 text-xs text-right tabular-nums"
+                      className="h-9 text-xs text-right tabular-nums"
                     />
                   </TableCell>
                   <TableCell>
@@ -924,7 +924,7 @@ export function EntryFlowForm({
                       onChange={(e) =>
                         updateLine(line.key, { discount: e.target.value })
                       }
-                      className="h-8 text-xs text-right tabular-nums"
+                      className="h-9 text-xs text-right tabular-nums"
                     />
                   </TableCell>
                   <TableCell>
@@ -947,7 +947,7 @@ export function EntryFlowForm({
                         })),
                       ]}
                     >
-                      <SelectTrigger className="h-8 text-xs w-full">
+                      <SelectTrigger className="h-9 text-xs w-full">
                         <SelectValue placeholder="No tax" />
                       </SelectTrigger>
                       <SelectPopup>
@@ -977,7 +977,7 @@ export function EntryFlowForm({
                         label: a.name,
                       }))}
                     >
-                      <SelectTrigger className="h-8 text-xs w-full">
+                      <SelectTrigger className="h-9 text-xs w-full">
                         <SelectValue placeholder="Account" />
                       </SelectTrigger>
                       <SelectPopup>
@@ -1093,7 +1093,7 @@ export function EntryFlowForm({
                         label: a.name,
                       }))}
                     >
-                      <SelectTrigger className="h-8 text-xs w-full">
+                      <SelectTrigger className="h-9 text-xs w-full">
                         <SelectValue placeholder="Account" />
                       </SelectTrigger>
                       <SelectPopup>
@@ -1116,7 +1116,7 @@ export function EntryFlowForm({
                           ),
                         )
                       }
-                      className="h-8 text-xs text-right tabular-nums"
+                      className="h-9 text-xs text-right tabular-nums"
                     />
                   </TableCell>
                   <TableCell>
@@ -1130,7 +1130,7 @@ export function EntryFlowForm({
                           ),
                         )
                       }
-                      className="h-8 text-xs text-right tabular-nums"
+                      className="h-9 text-xs text-right tabular-nums"
                     />
                   </TableCell>
                   <TableCell>
@@ -1249,7 +1249,7 @@ export function EntryFlowForm({
                                     [bill.billName]: e.target.value,
                                   }))
                                 }
-                                className="h-8 text-xs text-right tabular-nums"
+                                className="h-9 text-xs text-right tabular-nums"
                               />
                             </TableCell>
                           </TableRow>

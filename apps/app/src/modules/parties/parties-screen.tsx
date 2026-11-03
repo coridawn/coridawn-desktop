@@ -161,7 +161,7 @@ export function PartiesScreen({
             <Button
               size="sm"
               variant="outline"
-              className="min-h-10 sm:min-h-8"
+              className="h-9"
               onClick={() => setImportOpen(true)}
             >
               Import CSV/Excel
@@ -169,7 +169,7 @@ export function PartiesScreen({
             <Button
               size="sm"
               data-primary-cta=""
-              className="min-h-10 sm:min-h-8"
+              className="h-9"
               onClick={() => setCreateOpen(true)}
             >
               New party
@@ -269,7 +269,7 @@ export function PartiesScreen({
                         <Button
                           size="sm"
                           variant="ghost"
-                          className="h-8 px-2 text-xs"
+                          className="h-7 px-2 text-xs"
                           onClick={() => setEditing(party)}
                         >
                           <EditIcon aria-hidden="true" className="size-3.5" />
@@ -278,7 +278,7 @@ export function PartiesScreen({
                         <Button
                           size="sm"
                           variant="outline"
-                          className="h-8 px-2 text-xs"
+                          className="h-7 px-2 text-xs"
                           render={<Link href={`/parties/${party.accountId}`} />}
                         >
                           View

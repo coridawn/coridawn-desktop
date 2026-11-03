@@ -194,7 +194,7 @@ export function AiPanel() {
                     setTurns([]);
                     setQuestion("");
                   }}
-                  className="size-8 rounded-full bg-surface-secondary text-foreground hover:bg-muted border-transparent"
+                  className="size-7 rounded-full bg-surface-secondary text-foreground hover:bg-muted border-transparent"
                 >
                   <EditIcon className="size-4" />
                 </Button>
@@ -213,7 +213,7 @@ export function AiPanel() {
                   render={
                     <Link href={chatId ? `/assistant/${chatId}` : "/assistant"} />
                   }
-                  className="size-8 rounded-full bg-surface-secondary text-foreground hover:bg-muted border-transparent"
+                  className="size-7 rounded-full bg-surface-secondary text-foreground hover:bg-muted border-transparent"
                 >
                   <ExternalLinkIcon className="size-4" />
                 </Button>
@@ -230,7 +230,7 @@ export function AiPanel() {
                   size="icon-sm"
                   variant="ghost"
                   onClick={() => setOpen(false)}
-                  className="size-8 rounded-full bg-surface-secondary text-foreground hover:bg-muted border-transparent"
+                  className="size-7 rounded-full bg-surface-secondary text-foreground hover:bg-muted border-transparent"
                 >
                   <XIcon className="size-4" />
                 </Button>
@@ -322,7 +322,7 @@ export function AiPanel() {
             }}
             placeholder="Work with Assistant"
             value={preset ?? question}
-            className="h-8 border-0! bg-transparent px-0 text-xs text-foreground shadow-none! ring-0! focus-visible:ring-0! focus-visible:border-transparent! placeholder:text-muted-foreground"
+            className="h-9 border-0! bg-transparent px-0 text-xs text-foreground shadow-none! ring-0! focus-visible:ring-0! focus-visible:border-transparent! placeholder:text-muted-foreground"
           />
 
           <div className="mt-2 flex items-center justify-between">

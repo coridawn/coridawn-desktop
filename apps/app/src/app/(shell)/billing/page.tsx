@@ -72,7 +72,7 @@ export default async function BillingPage({
             <Button
               render={<Link href="/billing/plans" />}
               size="sm"
-              primaryCta
+              variant="secondary"
               className="gap-1.5"
             >
               <SparklesIcon className="size-3.5" aria-hidden="true" />

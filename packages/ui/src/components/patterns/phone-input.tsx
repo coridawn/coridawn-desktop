@@ -36,9 +36,9 @@ export function PhoneInput({
 
   return (
     <div
-      data-slot="phone-input"
+      data-slot="input-control"
       className={cn(
-        "flex items-center rounded-lg border border-border bg-card shadow-xs transition-colors hover:border-border-strong focus-within:border-interactive focus-within:ring-2 focus-within:ring-interactive/20 overflow-hidden sm:h-8 h-9",
+        "flex items-center rounded-md border border-border bg-card shadow-xs transition-colors hover:border-border-strong focus-within:border-interactive focus-within:ring-2 focus-within:ring-interactive/20 overflow-hidden h-9",
         disabled && "opacity-64 pointer-events-none",
         className,
       )}
@@ -47,12 +47,13 @@ export function PhoneInput({
         +91
       </div>
       <Input
+        unstyled
         value={phone}
         onChange={handleChange}
         disabled={disabled}
         placeholder={placeholder}
         type="tel"
-        className="border-0 shadow-none focus-visible:ring-0 rounded-none sm:h-8 h-9 tabular-nums"
+        className="flex-1 h-full tabular-nums"
       />
     </div>
   );

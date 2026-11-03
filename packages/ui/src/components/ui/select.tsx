@@ -16,7 +16,7 @@ import { cn } from "@indisoftpro/ui/lib/utils";
 export const Select: typeof SelectPrimitive.Root = SelectPrimitive.Root;
 
 export const selectTriggerVariants = cva(
-  "relative inline-flex h-9 w-full min-w-[140px] select-none items-center justify-between gap-2 rounded-md border border-border bg-card px-3 text-left text-sm text-foreground outline-none transition-all hover:border-border-strong focus-visible:border-border-strong focus-visible:ring-2 focus-visible:ring-interactive/40 focus-visible:ring-offset-1 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  "relative inline-flex h-9 w-full min-w-0 select-none items-center justify-between gap-2 rounded-md border border-border bg-card px-3 text-left text-sm text-foreground outline-none transition-all hover:border-border-strong focus-visible:border-border-strong focus-visible:ring-2 focus-visible:ring-interactive/40 focus-visible:ring-offset-1 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     defaultVariants: {
       size: "default",

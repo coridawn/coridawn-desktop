@@ -184,7 +184,7 @@ export function MoneyInput({
           required={required}
           placeholder={placeholder}
           aria-invalid={error ? true : undefined}
-          className="w-full sm:h-8 h-9 [&_input]:pl-7 [&_input]:text-right [&_input]:tabular-nums"
+          className="w-full h-9 [&_input]:pl-7 [&_input]:text-right [&_input]:tabular-nums"
           onChange={(e) => {
             const raw = e.target.value;
             setText(raw);

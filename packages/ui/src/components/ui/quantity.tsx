@@ -179,7 +179,7 @@ export function QuantityInput({
           disabled={disabled}
           required={required}
           aria-invalid={error ? true : undefined}
-          className="w-28 sm:h-8 h-9 [&_input]:text-right [&_input]:tabular-nums"
+          className="w-28 h-9 [&_input]:text-right [&_input]:tabular-nums"
         />
         {units && units.length > 0 && onUnitChange ? (
           <Select
@@ -189,7 +189,7 @@ export function QuantityInput({
             }}
             disabled={disabled}
           >
-            <SelectTrigger className="w-28 sm:h-8 h-9 text-xs font-medium">
+            <SelectTrigger className="w-28 h-9 text-xs font-medium">
               <SelectValue placeholder="Unit">
                 {unit ? formatUnitLabel(unit, false) : "Unit"}
               </SelectValue>
@@ -203,7 +203,7 @@ export function QuantityInput({
             </SelectContent>
           </Select>
         ) : unit ? (
-          <span className="inline-flex items-center rounded-md border border-border/60 bg-surface-secondary px-2.5 py-1 text-xs font-medium text-text-secondary sm:h-8 h-9">
+          <span className="inline-flex items-center rounded-md border border-border/60 bg-surface-secondary px-2.5 py-1 text-xs font-medium text-text-secondary h-9">
             {formatUnitLabel(unit, false)}
           </span>
         ) : null}
