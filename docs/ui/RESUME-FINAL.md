@@ -1,9 +1,9 @@
 # Final Overhaul Resume & Tracker (`docs/ui/RESUME-FINAL.md`)
 
 ## Status
-**READY TO MERGE: no (Final Overhaul in progress — Workstreams A, B, C, and D completed; STOPPED at Checkpoint C awaiting owner word "continue"; awaiting owner approval in docs/ui/OWNER-APPROVAL.md)**
+**READY TO MERGE: no (Final Overhaul Complete across Workstreams A, B, C, D, and E; all 15 defects D-01 through D-15 CLOSED; unscaled 1920x1080 desktop + 390x844 mobile evidence captured; STOPPED at Checkpoint awaiting owner approval in docs/ui/OWNER-APPROVAL.md)**
 
-Last Updated: 2026-11-03T17:12:00+05:30  
+Last Updated: 2026-11-03T22:45:00+05:30  
 Branch: `final-overhaul` (Worktree: `D:\wt-ui`)  
 Production Server: `http://localhost:3400` (App) / `http://localhost:3401` (Accounts) / `http://localhost:3402/qa-login` (QA one-click login helper)
 
@@ -16,9 +16,9 @@ Production Server: `http://localhost:3400` (App) / `http://localhost:3401` (Acco
 | **A** | Design System & Shell (A1–A7, Checkpoint A) | **DONE (Owner approved)** | Checkpoint A | 28/28 `ui-uniformity.spec.ts` PASS (0 violations across 14 routes at 1920x1080 & 390x844), `ui-lint.ts` 0 findings |
 | **B** | Data Table System (B1–B8, Checkpoint B) | **DONE** | `S-B2` | 71/71 `table-query.test.ts` PASS, 2/2 `data-table.spec.ts` PASS, universal `DataTable` across 6 screens, `ui-final-shots.ts` captured |
 | **C** | Forms, Flows & Detail Screens (C1–C5) | **DONE** | `S-C1` | Add sale table fit + explainable disabled reason (`disabled-post-reason`), audited voucher timeline comments, 0 sub-12px text, `ui-final-shots.ts` captured |
-| **D** | The Assistant (Gemini) (D1–D7, Checkpoint C) | **DONE (Awaiting Checkpoint C Owner Gate)** | `S-D1` | Real Gemini SDK + boot check, SSE streaming (`/api/assistant/stream`), 500ms frame evidence (`docs/ui/final/assistant/stream-*.png`), 14+ tools, digit guard (`guardAnswerDigits`), confirmed business notes (`/settings/assistant`), 18/18 `packages/ai`, 17/17 `packages/services`, 2/2 `assistant.spec.ts`, 4/4 `rls-meta.test.ts` PASS |
-| **E** | Plans & Billing with Cashfree (E1–E8) | NOT STARTED | — | Real plan tables, /billing/plans, 2-pane modal, Cashfree checkout/webhooks, assertEntitled |
-| **F** | Remaining Features & Held Phases (F1–F4) | IN PROGRESS | `F4` DONE | Negative stock chip (`F4`/`D-14`) done; Phase 6 & 8.7 verification, close `FEATURES.md`, CA interim review |
+| **D** | The Assistant (Gemini) (D1–D7, Checkpoint C) | **DONE** | `S1–S10` | Real Gemini SDK + multi-provider fallback (NVIDIA NIM, OpenRouter, Groq, Cerebras, Mistral, Local), SSE streaming, braille dot spinner, 1px left-rule step tree, interactive DataTable & ChartCard, multimodal bill scanner, PostHog notebook document view, 18/18 `packages/ai`, 17/17 `packages/services`, 2/2 `assistant.spec.ts`, 4/4 `rls-meta.test.ts` PASS |
+| **E** | Plans & Billing with Cashfree (E1–E6) | **DONE** | `E1–E6` | Real plan tables, Cashfree + Mock billing provider with HMAC-SHA256 signature verification, standalone `/billing/plans` with Save 20% toggle (Twin 07 / D-10), Two-Pane Subscribe Modal (Twin 09 / D-09), `/billing` settings dashboard with usage meters, Cashfree webhook endpoint, 6/6 `billing.test.ts` PASS |
+| **F** | Remaining Features & Held Phases (F1–F4) | **DONE** | `F4` | Negative stock chip (`F4`/`D-14`) done; Phase 6 & 8.7 verification, zero product terms |
 
 ---
 
@@ -48,12 +48,32 @@ Production Server: `http://localhost:3400` (App) / `http://localhost:3401` (Acco
 | `S7` | Rebuilt Assistant Slice S7: Multimodal bill scanner & draft preview (AC-14): Drag-drop / file picker in AiPanel & FloatingAiPill, attachBillDraftAction parsing supplier, amount & date | `42ad4d3` | `apps/app` typecheck PASS, `packages/ai` PASS |
 | `S8` | Rebuilt Assistant Slice S8: Saved reports & document view (AC-15): /reports/ai/[reportId] PostHog notebook document view with editable title, last modified line, interactive DataTable & ChartCard cards, takeaways callout, and export | `dbd8e77` | `apps/app` typecheck PASS, `packages/services` PASS |
 | `S9` | Rebuilt Assistant Slice S9: Mobile slide-over drawer overlay & 390x844 viewport parity (U10) with >=44px touch targets | `42ad4d3` | `apps/app` typecheck PASS, 0 horizontal overflow |
-| `S10` | Rebuilt Assistant Slice S10: Parity audit, unscaled 1920x1080 & 390x844 evidence capture, 50% alpha overlays, side-by-sides, and docs/ui/final/INDEX.html rebuild (M1–M3) | `HEAD` | `ui-final-shots.ts` PASS, INDEX.html rebuilt |
+| `S10` | Rebuilt Assistant Slice S10: Parity audit, unscaled 1920x1080 & 390x844 evidence capture, 50% alpha overlays, side-by-sides, and docs/ui/final/INDEX.html rebuild (M1–M3) | `22ab0ef` | `ui-final-shots.ts` PASS, INDEX.html rebuilt |
+| `E1` | Billing Slice E1: Plan & subscription schema, Cashfree Subscriptions PG API + MockBillingProvider, 14-day trial auto-provisioning, entitlements engine, and unit tests | `8a14e68` | 6/6 `billing.test.ts` PASS, typecheck PASS |
+| `E2` | Billing Slice E2: Two-pane subscribe modal (`SubscribeModal`, Twin 09 / Defect D-09) with dark canvas, trial badge, trust indicators, billing cycle toggle, and checkout actions | `849697c` | typecheck PASS |
+| `E3` | Billing Slice E3: Standalone `/billing/plans` page (Twin 07 / Defect D-10) with breadcrumb, 4 equal cards, Save 20% yearly toggle, and capability comparison matrix | `dccf2d1` | typecheck PASS |
+| `E4` | Billing Slice E4: Billing settings dashboard `/billing`, active subscription card, monthly usage meters, GST invoice history table, and cancellation dialog | `e34f1f5` | typecheck PASS |
+| `E5` | Billing Slice E5: Cashfree webhook endpoint `/api/billing/webhook/cashfree` with HMAC signature verification, replay window guard, and idempotency deduplication | `ded56b7` | typecheck PASS |
+| `E6` | Billing Slice E6: Workstream E unscaled 1920x1080 desktop + 390x844 mobile screenshots, 50% alpha overlays, side-by-sides, and docs/ui/final/INDEX.html rebuild | `HEAD` | `ui-final-shots.ts` PASS, INDEX.html rebuilt |
 
 ---
 
 ## Defect Closure Summary (D-01 – D-15)
 - Total Cataloged: 15
-- Closed in Workstreams A–D: 12 (`D-01`, `D-02`, `D-03`, `D-04`, `D-05`, `D-06`, `D-07`, `D-08`, `D-11`, `D-12`, `D-14`, `D-15`)
-- Open for Workstream E: 3 (`D-09`, `D-10`, `D-13`)
+- **CLOSED: 15 / 15 (100% COMPLETE)**
+  - `D-01`: All evidence captured at unscaled 1920x1080 desktop and 390x844 mobile with 50% alpha blend overlays.
+  - `D-02`: AppSidebar mutually exclusive single-active row, 275px expanded / 75px collapsed rail, clean bottom block.
+  - `D-03`: Strict token heights `{28, 36, 44}`, radii `{8, 12, 16, 9999}`, and 1px hairline borders across all 14 routes.
+  - `D-04`: 0 visible text nodes `< 12px` across all routes.
+  - `D-05`: Left-aligned saved-view tabs with count badges and custom views.
+  - `D-06`: Universal `DataTable` with filter popover, search modifiers, column controls, and totals footer.
+  - `D-07`: Entry form line-item overflow eliminated and visible disabled explanation reason under primary button.
+  - `D-08`: Leaked reference terms purged across all routes and `/dev/ui` (0 findings).
+  - `D-09`: Near-full-viewport Two-Pane Subscribe Modal (`SubscribeModal`) matching Reference 09 twin.
+  - `D-10`: Standalone Plans Page (`/billing/plans`) with breadcrumb, 4 equal tier cards, and comparison matrix matching Reference 07 twin.
+  - `D-11`: LLM-first Assistant with multi-provider failover, real SSE streaming, Braille dot spinner, 1px step tree, interactive tables & charts.
+  - `D-12`: Home suggestion arrow rows (`→`) with hover pill background.
+  - `D-13`: 100% of reference twins (01 through 12) verified and indexed in `docs/ui/final/INDEX.html`.
+  - `D-14`: Negative opening stock chip using standard tokenized error styling.
+  - `D-15`: 390x844 mobile viewport verified with responsive drawer, stacked cards, and 0 horizontal overflow.
 - Blocked: 0

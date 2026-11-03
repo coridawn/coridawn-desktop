@@ -235,6 +235,56 @@ export const SHOTS: FinalShotSpec[] = [
       await page.waitForTimeout(400);
     },
   },
+  {
+    slice: "workstream-e",
+    slug: "plans-page",
+    route: "/billing/plans",
+    twin: "Twin 07 (07-plans-collapsed.png)",
+    title: "Billing Plans — 4-Tier Cards, Monthly/Yearly Toggle & Feature Comparison (1920x1080)",
+    subtitle:
+      "Workstream E & Twin 07: Clean standalone /billing/plans route with breadcrumb, Save 20% yearly toggle, Starter/Growth/Pro/Enterprise cards, and full capability matrix.",
+    refFile: "docs/reference/shopify/07-plans-collapsed.png",
+    url: `${APP_URL}/billing/plans`,
+    authenticated: true,
+  },
+  {
+    slice: "workstream-e",
+    slug: "subscribe-modal",
+    route: "/billing/plans (Subscribe Modal)",
+    twin: "Twin 09 (09-subscribe-modal.png)",
+    title: "Subscribe Modal — Near-Full-Viewport Two-Pane Modal & Cashfree Checkout (1920x1080)",
+    subtitle:
+      "Workstream E & Twin 09: Dark charcoal left canvas with trial status and trust indicators, white right card with UPI AutoPay / Card / Net Banking and statutory GST breakdown.",
+    refFile: "docs/reference/shopify/09-subscribe-modal.png",
+    url: `${APP_URL}/billing/plans`,
+    authenticated: true,
+    prepare1920: async (page) => {
+      const btn = page.getByRole("button", { name: "Try Pro free" }).first();
+      if (await btn.isVisible()) {
+        await btn.click();
+        await page.waitForTimeout(500);
+      }
+    },
+    prepare390: async (page) => {
+      const btn = page.getByRole("button", { name: "Try Pro free" }).first();
+      if (await btn.isVisible()) {
+        await btn.click();
+        await page.waitForTimeout(500);
+      }
+    },
+  },
+  {
+    slice: "workstream-e",
+    slug: "billing-settings",
+    route: "/billing",
+    twin: "Twin 07 (07-plans-collapsed.png)",
+    title: "Billing Settings — Active Subscription, Usage Meters & Invoices (1920x1080)",
+    subtitle:
+      "Workstream E: Active Pro trial card, monthly usage meters, GST invoice history table, and 1-click cancellation dialog.",
+    refFile: "docs/reference/shopify/07-plans-collapsed.png",
+    url: `${APP_URL}/billing`,
+    authenticated: true,
+  },
 ];
 
 async function safeScreenshot(
