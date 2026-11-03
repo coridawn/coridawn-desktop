@@ -762,12 +762,14 @@ export function createTransactionService(deps?: {
             voucher_number: string | null;
             total_amount: string | null;
             linked_id: string | null;
+            comment_text: string | null;
           }>(sql`
           SELECT al.created_at::text AS created_at,
                  al.action,
                  v.voucher_number,
                  v.total_amount::text,
-                 al.entity_id AS linked_id
+                 al.entity_id AS linked_id,
+                 al.changes->>'comment' AS comment_text
           FROM audit_log al
           LEFT JOIN voucher v ON v.id = al.entity_id AND al.entity_type = 'voucher'
           WHERE al.company_id = ${scope.companyId}
@@ -779,11 +781,14 @@ export function createTransactionService(deps?: {
         `);
           return rows.map((r) => ({
             at: r.created_at,
-            label: TIMELINE_LABELS[r.action] ?? r.action,
+            label:
+              r.action === "COMMENT_VOUCHER" && r.comment_text
+                ? `Comment: ${r.comment_text}`
+                : (TIMELINE_LABELS[r.action] ?? r.action),
             voucherId: r.linked_id,
             voucherNumber: r.voucher_number,
             amount:
-              r.total_amount === null
+              r.action === "COMMENT_VOUCHER" || r.total_amount === null
                 ? null
                 : new Decimal(r.total_amount).toFixed(2),
           }));
@@ -799,4 +804,5 @@ const TIMELINE_LABELS: Record<string, string> = {
   POST_VOUCHER: "Posted to your books",
   REVERSE_VOUCHER: "Cancelled by reversal",
   AMEND_VOUCHER: "Amended",
+  COMMENT_VOUCHER: "Comment added",
 };

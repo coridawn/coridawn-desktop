@@ -464,13 +464,13 @@ export default async function ItemPage({
 
           {/* Stock Health Risk Bar (Twin 10 & 11) */}
           <div className="space-y-2 pb-4 pt-1 text-xs">
-            <span className="block text-2xs font-medium text-text-secondary">
+            <span className="block text-xs font-medium text-text-secondary">
               Stock availability
             </span>
             <p className="text-foreground">
               Valuation verified across {levels.length || 1} godown location.
             </p>
-            <div className="grid grid-cols-3 gap-1.5 pt-1 text-center text-2xs text-text-secondary">
+            <div className="grid grid-cols-3 gap-1.5 pt-1 text-center text-xs text-text-secondary">
               <div className="space-y-1">
                 <div className="h-1.5 rounded-full bg-success" />
                 <span className="font-semibold text-foreground">Healthy</span>
@@ -489,7 +489,7 @@ export default async function ItemPage({
           {/* Tags Block */}
           <div className="space-y-2 pb-4 pt-1">
             <div className="flex items-center justify-between">
-              <span className="text-2xs font-medium text-text-secondary">
+              <span className="text-xs font-medium text-text-secondary">
                 Tags
               </span>
               <PlusIcon className="size-3.5 text-text-secondary" />
@@ -506,7 +506,7 @@ export default async function ItemPage({
 
           {/* Timeline Block with "Leave a comment" Input (Twins 10 & 11) */}
           <div className="space-y-3 pt-1">
-            <span className="block text-2xs font-medium text-text-secondary">
+            <span className="block text-xs font-medium text-text-secondary">
               Timeline
             </span>
 
@@ -529,7 +529,7 @@ export default async function ItemPage({
                       {m.quantity}) in {m.godownName ?? "Primary"}.
                     </span>
                   </div>
-                  <span className="text-2xs text-text-secondary shrink-0">
+                  <span className="text-xs text-text-secondary shrink-0">
                     <DateText value={m.occurredOn} />
                   </span>
                 </li>
@@ -542,7 +542,7 @@ export default async function ItemPage({
                       Item {item.name} created in stock register.
                     </span>
                   </div>
-                  <span className="text-2xs text-text-secondary shrink-0">
+                  <span className="text-xs text-text-secondary shrink-0">
                     Active
                   </span>
                 </li>

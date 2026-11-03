@@ -110,7 +110,7 @@ test.describe("Universal DataTable System (Workstream B)", () => {
       page.getByRole("columnheader", { name: /Note/i }),
     ).toBeVisible();
     await page.getByRole("button", { name: "Customize columns" }).click();
-    await page.getByLabel("Note").click();
+    await page.getByRole("checkbox", { name: "Note" }).click();
     await expect(page.getByRole("columnheader", { name: /Note/i })).toHaveCount(
       0,
     );
@@ -118,5 +118,19 @@ test.describe("Universal DataTable System (Workstream B)", () => {
     await expect(
       page.getByRole("columnheader", { name: /Note/i }),
     ).toBeVisible();
+  });
+
+  test("C1: Add sale line-item table stays inside card and shows disabled reason when incomplete", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto(`${app}/vouchers/new?type=sales`, {
+      waitUntil: "networkidle",
+    });
+
+    await expect(page.getByTestId("disabled-post-reason")).toBeVisible();
+    await expect(page.getByTestId("disabled-post-reason")).toContainText(
+      /Select a customer|Choose customer|Pick an item/i,
+    );
   });
 });

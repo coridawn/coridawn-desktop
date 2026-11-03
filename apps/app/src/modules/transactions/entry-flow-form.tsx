@@ -359,16 +359,35 @@ export function EntryFlowForm({
     };
   }, [allocationRows, amount, flow.hasItems, items, journal, preview]);
 
-  const readyToPost = useMemo(() => {
-    if (flow.party !== "none" && !partyAccountId) return false;
-    if (flow.id === "transfer") {
-      return (
-        new Decimal(amount || "0").gt(0) && !!cashAccountId && !!toAccountId
-      );
+  const disabledReason = useMemo((): string | null => {
+    if (flow.party !== "none" && !partyAccountId) {
+      return `Select a ${flow.party === "supplier" ? "supplier" : "customer"} to post this entry.`;
     }
-    if (flow.settlesBills) return new Decimal(amount || "0").gt(0);
-    if (flow.id === "adjustment") return totals.balanced;
-    return new Decimal(totals.grand).gt(0);
+    if (flow.id === "transfer") {
+      if (!cashAccountId || !toAccountId) {
+        return "Select both source and destination accounts.";
+      }
+      if (!new Decimal(amount || "0").gt(0)) {
+        return "Enter a transfer amount greater than ₹0.00.";
+      }
+      return null;
+    }
+    if (flow.settlesBills) {
+      if (!new Decimal(amount || "0").gt(0)) {
+        return "Enter an amount greater than ₹0.00.";
+      }
+      return null;
+    }
+    if (flow.id === "adjustment") {
+      if (!totals.balanced) {
+        return "Total debits must equal total credits and be greater than ₹0.00.";
+      }
+      return null;
+    }
+    if (!new Decimal(totals.grand).gt(0)) {
+      return "Enter a line item rate and quantity greater than ₹0.00.";
+    }
+    return null;
   }, [
     amount,
     cashAccountId,
@@ -378,6 +397,36 @@ export function EntryFlowForm({
     totals.balanced,
     totals.grand,
   ]);
+
+  const readyToPost = disabledReason === null;
+
+  const addLine = useCallback(() => {
+    setItems((rows) => [
+      ...rows,
+      emptyLine(
+        rows[rows.length - 1]?.accountId ?? defaultLedger,
+        `line-${Date.now()}-${rows.length + 1}`,
+      ),
+    ]);
+  }, [defaultLedger]);
+
+  const handleLineInputKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        if (readyToPost && !isPending) {
+          e.preventDefault();
+          submit(true);
+        }
+        return;
+      }
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        addLine();
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [readyToPost, isPending, addLine],
+  );
 
   const updateLine = useCallback((key: string, patch: Partial<FlowLine>) => {
     setItems((rows) =>
@@ -455,7 +504,7 @@ export function EntryFlowForm({
           <p className="text-meta text-muted-foreground mt-1">{flow.hint}</p>
         </div>
         {savedVoucherId && (
-          <Badge variant="outline" className="text-2xs">
+          <Badge variant="outline" className="text-xs">
             Draft saved
           </Badge>
         )}
@@ -481,7 +530,7 @@ export function EntryFlowForm({
                       <span className="size-2 rounded-full bg-success" />
                       <span>{savedVoucherId ? "Draft saved" : "Active draft"}</span>
                     </div>
-                    <span className="text-2xs text-text-secondary">GST Ready</span>
+                    <span className="text-xs text-text-secondary">GST Ready</span>
                   </div>
 
                   <div className="flex items-center justify-between gap-2 pt-1">
@@ -619,15 +668,25 @@ export function EntryFlowForm({
               </div>
 
               <div className="space-y-2 pt-2">
-                <Button
-                  primaryCta
-                  size="default"
-                  className="w-full rounded-full"
-                  disabled={isPending || !readyToPost}
-                  onClick={() => submit(true)}
-                >
-                  {isPending ? "Posting…" : "Save and post"}
-                </Button>
+                <div title={disabledReason ?? "Ctrl+Enter to save and post"}>
+                  <Button
+                    primaryCta
+                    size="default"
+                    className="w-full rounded-full"
+                    disabled={isPending || !readyToPost}
+                    onClick={() => submit(true)}
+                  >
+                    {isPending ? "Posting…" : "Save and post"}
+                  </Button>
+                </div>
+                {disabledReason && (
+                  <p
+                    data-testid="disabled-post-reason"
+                    className="text-xs text-muted-foreground text-center"
+                  >
+                    {disabledReason}
+                  </p>
+                )}
                 <Button
                   variant="outline"
                   size="sm"
@@ -865,8 +924,9 @@ export function EntryFlowForm({
                       onChange={(e) =>
                         updateLine(line.key, { description: e.target.value })
                       }
+                      onKeyDown={handleLineInputKeyDown}
                       placeholder="Description"
-                      className="h-9 text-xs"
+                      className="h-9 text-sm"
                     />
                   </TableCell>
                   <TableCell>
@@ -885,7 +945,7 @@ export function EntryFlowForm({
                         label: s.name,
                       }))}
                     >
-                      <SelectTrigger className="h-9 text-xs w-full">
+                      <SelectTrigger className="h-9 text-sm w-full">
                         <SelectValue placeholder="No item" />
                       </SelectTrigger>
                       <SelectPopup>
@@ -904,7 +964,8 @@ export function EntryFlowForm({
                       onChange={(e) =>
                         updateLine(line.key, { quantity: e.target.value })
                       }
-                      className="h-9 text-xs text-right tabular-nums"
+                      onKeyDown={handleLineInputKeyDown}
+                      className="h-9 text-sm text-right tabular-nums"
                     />
                   </TableCell>
                   <TableCell>
@@ -914,7 +975,8 @@ export function EntryFlowForm({
                       onChange={(e) =>
                         updateLine(line.key, { rate: e.target.value })
                       }
-                      className="h-9 text-xs text-right tabular-nums"
+                      onKeyDown={handleLineInputKeyDown}
+                      className="h-9 text-sm text-right tabular-nums"
                     />
                   </TableCell>
                   <TableCell>
@@ -924,7 +986,8 @@ export function EntryFlowForm({
                       onChange={(e) =>
                         updateLine(line.key, { discount: e.target.value })
                       }
-                      className="h-9 text-xs text-right tabular-nums"
+                      onKeyDown={handleLineInputKeyDown}
+                      className="h-9 text-sm text-right tabular-nums"
                     />
                   </TableCell>
                   <TableCell>

@@ -239,7 +239,7 @@ export function PartyProfileView({
         <div className="lg:col-span-2 space-y-4">
           {party.notes && (
             <div className="rounded-lg border border-border bg-card p-4 space-y-1.5">
-              <span className="text-2xs font-medium text-text-secondary">
+              <span className="text-xs font-medium text-text-secondary">
                 Note on party
               </span>
               <p className="text-xs text-foreground">
@@ -443,7 +443,7 @@ export function PartyProfileView({
                           <Money value={draft.amountDue} tabular />
                         </span>
                       )}
-                      <span className="text-2xs text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         <DateText value={draft.createdAt} showTime />
                       </span>
                     </div>
@@ -486,7 +486,7 @@ export function PartyProfileView({
 
           {/* Address & GSTIN Block */}
           <div className="space-y-1.5 pb-4 pt-1 text-xs">
-            <span className="block text-2xs font-medium text-text-secondary">
+            <span className="block text-xs font-medium text-text-secondary">
               Billing address &amp; GSTIN
             </span>
             <p className="text-foreground font-medium">{party.name}</p>
@@ -499,7 +499,7 @@ export function PartyProfileView({
 
           {/* Credit Risk Bar (Twin 10 & 11) */}
           <div className="space-y-2 pb-4 pt-1 text-xs">
-            <span className="block text-2xs font-medium text-text-secondary">
+            <span className="block text-xs font-medium text-text-secondary">
               Credit risk
             </span>
             <p className="text-foreground">
@@ -507,7 +507,7 @@ export function PartyProfileView({
                 ? "Party balance exceeds configured credit limit."
                 : "Within normal credit terms. Ready for invoicing."}
             </p>
-            <div className="grid grid-cols-3 gap-1.5 pt-1 text-center text-2xs text-text-secondary">
+            <div className="grid grid-cols-3 gap-1.5 pt-1 text-center text-xs text-text-secondary">
               <div className="space-y-1">
                 <div
                   className={
@@ -541,7 +541,7 @@ export function PartyProfileView({
 
           {/* Bank & Account Summary */}
           <div className="space-y-1.5 pb-4 pt-1 text-xs">
-            <span className="block text-2xs font-medium text-text-secondary">
+            <span className="block text-xs font-medium text-text-secondary">
               Account classification
             </span>
             <div className="flex items-center gap-2 text-foreground">
@@ -566,7 +566,7 @@ export function PartyProfileView({
           {/* Tags Block */}
           <div className="space-y-2 pb-4 pt-1">
             <div className="flex items-center justify-between">
-              <span className="text-2xs font-medium text-text-secondary">
+              <span className="text-xs font-medium text-text-secondary">
                 Tags
               </span>
               <Button
@@ -598,7 +598,7 @@ export function PartyProfileView({
 
           {/* Timeline Block with "Leave a comment" Input (Twins 10 & 11) */}
           <div className="space-y-3 pt-1">
-            <span className="block text-2xs font-medium text-text-secondary">
+            <span className="block text-xs font-medium text-text-secondary">
               Timeline
             </span>
 
@@ -622,7 +622,7 @@ export function PartyProfileView({
                     <span className="mt-1.5 size-2 shrink-0 rounded-full bg-foreground" />
                     <span className="text-foreground">{c.text}</span>
                   </div>
-                  <span className="text-2xs text-text-secondary shrink-0">
+                  <span className="text-xs text-text-secondary shrink-0">
                     {c.time}
                   </span>
                 </li>
@@ -638,7 +638,7 @@ export function PartyProfileView({
                       Entry {entry.voucherNumber} posted to {party.name} account.
                     </span>
                   </div>
-                  <span className="text-2xs text-text-secondary shrink-0">
+                  <span className="text-xs text-text-secondary shrink-0">
                     <DateText value={entry.date} />
                   </span>
                 </li>
@@ -651,7 +651,7 @@ export function PartyProfileView({
                       Party account {party.name} created in chart of accounts.
                     </span>
                   </div>
-                  <span className="text-2xs text-text-secondary shrink-0">
+                  <span className="text-xs text-text-secondary shrink-0">
                     Active
                   </span>
                 </li>

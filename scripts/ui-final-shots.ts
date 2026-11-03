@@ -163,6 +163,42 @@ export const SHOTS: FinalShotSpec[] = [
     url: `${APP_URL}/parties`,
     authenticated: true,
   },
+  {
+    slice: "workstream-c",
+    slug: "vouchers-new-sales",
+    route: "/vouchers/new?type=sales (Add Sale Flow)",
+    twin: "Twin 03 (03-add-product-panel-popover.png)",
+    title: "Add Sale — Contained Line-Item Table, Explainable Disabled Button & Right Rail (1920x1080)",
+    subtitle:
+      "Workstream C1: line-item table stays strictly inside its card, 14px inputs, and explainable disabled reason below Save and post.",
+    refFile: "docs/reference/shopify/03-add-product-panel-popover.png",
+    url: `${APP_URL}/vouchers/new?type=sales`,
+    authenticated: true,
+  },
+  {
+    slice: "workstream-c",
+    slug: "item-new",
+    route: "/items/new (Add Item Form)",
+    twin: "Twin 03 (03-add-product-panel-popover.png)",
+    title: "Add Item — Two-Column Form, Expansion Chips, Searchable Popovers & Soft Icon Tiles (1920x1080)",
+    subtitle:
+      "Workstream C2: Item form with Title, Description, Pricing (+ Compare-at, + Cost per item), Inventory (+ SKU), and Right-Rail Organization.",
+    refFile: "docs/reference/shopify/03-add-product-panel-popover.png",
+    url: `${APP_URL}/items/new`,
+    authenticated: true,
+  },
+  {
+    slice: "workstream-c",
+    slug: "voucher-detail",
+    route: `/vouchers/${demoEntities.voucherId} (Entry Detail Twin)`,
+    twin: "Twin 11 (11-order-detail.png)",
+    title: "Entry Detail — Two-Column Order Twin, Payment Summary & Audited Timeline (1920x1080)",
+    subtitle:
+      "Workstream C3: Header with status chips & prev/next arrows, line-item card, payment summary with bold Total, right rail with audited timeline comments.",
+    refFile: "docs/reference/shopify/11-order-detail.png",
+    url: `${APP_URL}/vouchers/${demoEntities.voucherId}`,
+    authenticated: true,
+  },
 ];
 
 async function safeScreenshot(

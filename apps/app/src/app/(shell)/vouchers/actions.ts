@@ -604,3 +604,53 @@ export async function amendVoucherAction(
     };
   }
 }
+
+/**
+ * Adds an audited comment to a voucher's timeline in audit_log (C3).
+ */
+export async function addVoucherCommentAction(
+  voucherId: string,
+  comment: string,
+): Promise<ServerActionResult<{ at: string; label: string }>> {
+  const trimmed = comment.trim();
+  if (!trimmed) {
+    return {
+      ok: false,
+      error: "Comment cannot be empty",
+      code: "VALIDATION_ERROR",
+    };
+  }
+  const authRes = await getTenantContext(true);
+  if (!authRes.ok)
+    return { ok: false, error: authRes.error, code: authRes.code };
+  const { companyId, userId } = authRes.ctx;
+
+  try {
+    const res = await withTenantTx(dbSql, companyId, userId, async (tx) => {
+      const [inserted] = await tx
+        .insert(schema.auditLog)
+        .values({
+          companyId,
+          userId,
+          action: "COMMENT_VOUCHER",
+          entityType: "voucher",
+          entityId: voucherId,
+          changes: { comment: trimmed.slice(0, 1000) },
+        })
+        .returning({ createdAt: schema.auditLog.createdAt });
+
+      return {
+        at: inserted?.createdAt?.toISOString() ?? new Date().toISOString(),
+        label: `Comment: ${trimmed.slice(0, 1000)}`,
+      };
+    });
+
+    return { ok: true, data: res };
+  } catch (err) {
+    return {
+      ok: false,
+      error: messageOf(err, "Failed to record comment"),
+      code: "COMMENT_FAILED",
+    };
+  }
+}

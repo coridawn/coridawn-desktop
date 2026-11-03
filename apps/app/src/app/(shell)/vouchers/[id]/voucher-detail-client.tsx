@@ -47,6 +47,7 @@ import {
   type TaxDocumentsInitial,
 } from "@/modules/transactions/tax-documents-panel";
 import {
+  addVoucherCommentAction,
   reverseVoucherAction,
   type InventoryMasters,
   type VoucherAccountOption,
@@ -138,12 +139,21 @@ export function VoucherDetailClient({
 
   const handleAddComment = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!commentText.trim()) return;
+    const text = commentText.trim();
+    if (!text) return;
+    setCommentText("");
     setLocalComments((prev) => [
-      { text: commentText.trim(), time: "Just now" },
+      { text, time: "Just now" },
       ...prev,
     ]);
-    setCommentText("");
+    startTransition(async () => {
+      const res = await addVoucherCommentAction(voucher.id, text);
+      if (res.ok) {
+        router.refresh();
+      } else {
+        setErrorMsg(res.error);
+      }
+    });
   };
 
   if (isAmending) {
@@ -277,7 +287,7 @@ export function VoucherDetailClient({
         <div className="lg:col-span-2 space-y-4">
           {voucher.narration && (
             <div className="rounded-lg border border-border bg-card p-4 space-y-1.5">
-              <span className="text-2xs font-medium text-text-secondary">
+              <span className="text-xs font-medium text-text-secondary">
                 Entry note
               </span>
               <p className="text-xs text-foreground">
@@ -355,7 +365,7 @@ export function VoucherDetailClient({
                           <p className="font-semibold text-foreground truncate">
                             {s.stockItemName}
                           </p>
-                          <span className="inline-flex items-center rounded bg-surface-secondary px-1.5 py-0.5 text-2xs font-medium text-text-secondary mt-0.5">
+                          <span className="inline-flex items-center rounded bg-surface-secondary px-1.5 py-0.5 text-xs font-medium text-text-secondary mt-0.5">
                             {s.godownName || "Main location"} •{" "}
                             {s.unitSymbol || "Nos"}
                           </span>
@@ -394,7 +404,7 @@ export function VoucherDetailClient({
                             <p className="font-semibold text-foreground truncate">
                               {line.ledgerName || line.accountId}
                             </p>
-                            <span className="inline-flex items-center rounded bg-surface-secondary px-1.5 py-0.5 text-2xs font-medium text-text-secondary mt-0.5">
+                            <span className="inline-flex items-center rounded bg-surface-secondary px-1.5 py-0.5 text-xs font-medium text-text-secondary mt-0.5">
                               {isDebit ? "Debit (Dr)" : "Credit (Cr)"}
                             </span>
                           </div>
@@ -467,7 +477,7 @@ export function VoucherDetailClient({
                       className="flex items-center justify-between"
                     >
                       <div className="flex items-center gap-2">
-                        <span className="inline-flex items-center rounded bg-primary px-1.5 py-0.5 text-2xs font-semibold text-primary-foreground">
+                        <span className="inline-flex items-center rounded bg-primary px-1.5 py-0.5 text-xs font-semibold text-primary-foreground">
                           {isDebit ? "Dr" : "Cr"}
                         </span>
                         <span className="text-foreground font-medium">
@@ -545,7 +555,7 @@ export function VoucherDetailClient({
                         <TableRow className="bg-surface-secondary/30">
                           <TableCell />
                           <TableCell colSpan={3} className="py-2">
-                            <div className="text-text-secondary font-medium text-2xs mb-1">
+                            <div className="text-text-secondary font-medium text-xs mb-1">
                               Bill allocations
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -617,7 +627,7 @@ export function VoucherDetailClient({
 
           {/* Billing / Place of Supply Block */}
           <div className="space-y-1.5 pb-4 pt-1 text-xs">
-            <span className="block text-2xs font-medium text-text-secondary">
+            <span className="block text-xs font-medium text-text-secondary">
               Billing &amp; Place of supply
             </span>
             <p className="text-foreground font-medium">{partyName}</p>
@@ -630,13 +640,13 @@ export function VoucherDetailClient({
 
           {/* Audit / Compliance Risk Bar (Twin 10 & 11) */}
           <div className="space-y-2 pb-4 pt-1 text-xs">
-            <span className="block text-2xs font-medium text-text-secondary">
+            <span className="block text-xs font-medium text-text-secondary">
               Audit risk
             </span>
             <p className="text-foreground">
               Double-entry balanced. Safe to include in GSTR-1 / GSTR-3B.
             </p>
-            <div className="grid grid-cols-3 gap-1.5 pt-1 text-center text-2xs text-text-secondary">
+            <div className="grid grid-cols-3 gap-1.5 pt-1 text-center text-xs text-text-secondary">
               <div className="space-y-1">
                 <div className="h-1.5 rounded-full bg-success" />
                 <span className="font-semibold text-foreground">Low</span>
@@ -654,7 +664,7 @@ export function VoucherDetailClient({
 
           {/* Conversion / Source Summary (Twin 10 & 11) */}
           <div className="space-y-1.5 pb-4 pt-1 text-xs">
-            <span className="block text-2xs font-medium text-text-secondary">
+            <span className="block text-xs font-medium text-text-secondary">
               Entry summary
             </span>
             <div className="flex items-center gap-2 text-foreground">
@@ -672,7 +682,7 @@ export function VoucherDetailClient({
           {/* Tags Block (Twin 10 & 11) */}
           <div className="space-y-2 pb-4 pt-1">
             <div className="flex items-center justify-between">
-              <span className="text-2xs font-medium text-text-secondary">
+              <span className="text-xs font-medium text-text-secondary">
                 Tags
               </span>
               <Button
@@ -704,7 +714,7 @@ export function VoucherDetailClient({
 
           {/* Timeline Block with "Leave a comment" Input (Twins 10 & 11) */}
           <div className="space-y-3 pt-1">
-            <span className="block text-2xs font-medium text-text-secondary">
+            <span className="block text-xs font-medium text-text-secondary">
               Timeline
             </span>
 
@@ -728,7 +738,7 @@ export function VoucherDetailClient({
                     <span className="mt-1.5 size-2 shrink-0 rounded-full bg-foreground" />
                     <span className="text-foreground">{c.text}</span>
                   </div>
-                  <span className="text-2xs text-text-secondary shrink-0">
+                  <span className="text-xs text-text-secondary shrink-0">
                     {c.time}
                   </span>
                 </li>
@@ -766,7 +776,7 @@ export function VoucherDetailClient({
                         )}
                     </div>
                   </div>
-                  <span className="text-2xs text-text-secondary tabular-nums shrink-0">
+                  <span className="text-xs text-text-secondary tabular-nums shrink-0">
                     {clockOf(event.at)}
                   </span>
                 </li>
@@ -781,7 +791,7 @@ export function VoucherDetailClient({
                       {voucher.voucherType.replace(/_/g, " ")} register.
                     </span>
                   </div>
-                  <span className="text-2xs text-text-secondary shrink-0">
+                  <span className="text-xs text-text-secondary shrink-0">
                     1:36pm
                   </span>
                 </li>
