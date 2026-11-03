@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
 import type { PartyInput, PartyRow, PartySide } from "@indisoftpro/services/parties";
@@ -35,8 +35,21 @@ import {
   TableHeader,
   TableRow,
 } from "@indisoftpro/ui/components/ui/table";
+import {
+  DataTable,
+  type DataTableColumn,
+} from "@indisoftpro/ui/components/patterns/data-table";
 import { SavedViewTabs } from "@indisoftpro/ui/components/patterns/saved-view-tabs";
 import { DataToolbar } from "@indisoftpro/ui/components/patterns/data-toolbar";
+import {
+  matchesFilterValue,
+  parseSearchQuery,
+  serializeFormulaSafeCsv,
+  tokenToActiveFilter,
+  type ActiveFilter,
+  type FilterFieldDef,
+  type SortSpec,
+} from "@indisoftpro/ui/lib/table-query";
 import {
   checkGstinAction,
   createPartyAction,
@@ -89,9 +102,55 @@ export function PartiesScreen({
   const [createOpen, setCreateOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [search, setSearch] = useState(initialSearch);
+  const [activeFilters, setActiveFilters] = useState<ActiveFilter[]>([]);
+  const [sorts, setSorts] = useState<SortSpec[]>([]);
+  const [hiddenColumnIds, setHiddenColumnIds] = useState<string[]>([]);
+  const [columnOrder, setColumnOrder] = useState<string[]>([
+    "name",
+    "contact",
+    "outstanding",
+    "overdue",
+    "lastEntryDate",
+    "actions",
+  ]);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
   const [activeTab, setActiveTab] = useState<string>(
     side === "debtor" ? "customers" : side === "creditor" ? "suppliers" : "all"
+  );
+
+  const filterFields = useMemo<FilterFieldDef[]>(
+    () => [
+      {
+        id: "side",
+        label: "Party type",
+        type: "enum",
+        options: [
+          { value: "debtor", label: "Customer" },
+          { value: "creditor", label: "Supplier" },
+        ],
+      },
+      {
+        id: "amount",
+        label: "Balance",
+        type: "money",
+      },
+      {
+        id: "due",
+        label: "Overdue status",
+        type: "status",
+        options: [
+          { value: "overdue", label: "Overdue" },
+          { value: "current", label: "Current" },
+        ],
+      },
+      {
+        id: "gstin",
+        label: "GSTIN",
+        type: "text",
+      },
+    ],
+    [],
   );
 
   const customerCount = rows.filter((r) => r.side === "debtor").length;
@@ -105,30 +164,76 @@ export function PartiesScreen({
     { id: "overdue", label: "Overdue", count: overdueCount },
   ];
 
-  const filteredRows = rows.filter((r) => {
-    if (activeTab === "customers" && r.side !== "debtor") return false;
-    if (activeTab === "suppliers" && r.side !== "creditor") return false;
-    if (activeTab === "overdue" && !new Decimal(r.overdue).greaterThan(0)) return false;
+  const filteredRows = useMemo(() => {
+    let result = rows.filter((r) => {
+      if (activeTab === "customers" && r.side !== "debtor") return false;
+      if (activeTab === "suppliers" && r.side !== "creditor") return false;
+      if (activeTab === "overdue" && !new Decimal(r.overdue).greaterThan(0))
+        return false;
+      return true;
+    });
 
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      const matchName = r.name.toLowerCase().includes(q);
-      const matchPhone = r.phone?.toLowerCase().includes(q);
-      const matchGstin = r.gstin?.toLowerCase().includes(q);
-      if (!matchName && !matchPhone && !matchGstin) return false;
+    const parsed = parseSearchQuery(search);
+    const allFilters: ActiveFilter[] = [
+      ...activeFilters,
+      ...parsed.tokens.map(tokenToActiveFilter),
+    ];
+
+    if (allFilters.length > 0) {
+      result = result.filter((r) =>
+        allFilters.every((f) => {
+          const isOverdue = new Decimal(r.overdue).greaterThan(0);
+          const val =
+            f.fieldId === "side" || f.fieldId === "type"
+              ? r.side
+              : f.fieldId === "amount" || f.fieldId === "total"
+                ? r.outstanding
+                : f.fieldId === "due"
+                  ? isOverdue
+                    ? "overdue"
+                    : "current"
+                  : f.fieldId === "gstin"
+                    ? r.gstin ?? ""
+                    : r.name;
+          const def = filterFields.find((d) => d.id === f.fieldId);
+          return matchesFilterValue(val, f, def?.type ?? "text");
+        }),
+      );
     }
-    return true;
-  });
+
+    if (parsed.freeText) {
+      const q = parsed.freeText.toLowerCase();
+      result = result.filter((r) => {
+        const matchName = r.name.toLowerCase().includes(q);
+        const matchPhone = r.phone?.toLowerCase().includes(q);
+        const matchGstin = r.gstin?.toLowerCase().includes(q);
+        return Boolean(matchName || matchPhone || matchGstin);
+      });
+    }
+    return result;
+  }, [rows, activeTab, search, activeFilters, filterFields]);
 
   function exportCsv() {
-    const header = "Name,Type,Phone,GSTIN,Outstanding,Overdue,Last Entry\n";
-    const body = filteredRows
-      .map(
-        (r) =>
-          `"${r.name.replace(/"/g, '""')}","${r.side === "debtor" ? "Customer" : "Supplier"}","${r.phone ?? ""}","${r.gstin ?? ""}","${r.outstanding}","${r.overdue}","${r.lastEntryDate ?? ""}"`
-      )
-      .join("\n");
-    const blob = new Blob([header + body], { type: "text/csv;charset=utf-8;" });
+    const headers = [
+      "Name",
+      "Type",
+      "Phone",
+      "GSTIN",
+      "Outstanding",
+      "Overdue",
+      "Last Entry",
+    ];
+    const dataMatrix = filteredRows.map((r) => [
+      r.name,
+      r.side === "debtor" ? "Customer" : "Supplier",
+      r.phone ?? "",
+      r.gstin ?? "",
+      r.outstanding,
+      r.overdue,
+      r.lastEntryDate ?? "",
+    ]);
+    const csvContent = serializeFormulaSafeCsv(headers, dataMatrix);
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -136,40 +241,239 @@ export function PartiesScreen({
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   }
 
+  const columns = useMemo<DataTableColumn<PartyRow>[]>(() => {
+    const cols: DataTableColumn<PartyRow>[] = [
+      {
+        id: "name",
+        header: "Party",
+        pinned: "left",
+        sortType: "text",
+        sortAccessor: (p) => p.name,
+        cell: (party) => {
+          const initials =
+            party.name
+              .split(" ")
+              .map((w) => w[0])
+              .filter(Boolean)
+              .slice(0, 2)
+              .join("")
+              .toUpperCase() || "PA";
+          return (
+            <div className="flex items-center gap-2.5">
+              <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-foreground">
+                {initials}
+              </div>
+              <div className="flex flex-col min-w-0">
+                <Link
+                  className="font-medium text-foreground hover:underline truncate"
+                  href={`/parties/${party.accountId}`}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {party.name}
+                </Link>
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <span className="capitalize">
+                    {party.side === "debtor" ? "Customer" : "Supplier"}
+                  </span>
+                  {party.gstin && <span>• {party.gstin}</span>}
+                </div>
+              </div>
+            </div>
+          );
+        },
+      },
+      {
+        id: "contact",
+        header: "Contact",
+        sortType: "text",
+        sortAccessor: (p) => p.phone ?? p.email ?? "",
+        cell: (party) => (
+          <span className="text-muted-foreground">
+            {party.phone ?? party.email ?? "—"}
+          </span>
+        ),
+      },
+      {
+        id: "outstanding",
+        header: "Balance",
+        align: "right",
+        sortType: "money",
+        sortAccessor: (p) => p.outstanding,
+        totalAccessor: (p) => p.outstanding,
+        cell: (party) => {
+          const hasOutstanding = new Decimal(party.outstanding).greaterThan(0);
+          return hasOutstanding ? (
+            <div className="flex flex-col items-end">
+              <span className="font-medium">
+                <Money value={party.outstanding} tabular />
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {party.side === "debtor" ? "owes you" : "you owe"}
+              </span>
+            </div>
+          ) : (
+            <span className="text-muted-foreground text-xs">Settled</span>
+          );
+        },
+      },
+      {
+        id: "overdue",
+        header: "Overdue",
+        align: "right",
+        sortType: "money",
+        sortAccessor: (p) => p.overdue,
+        totalAccessor: (p) => p.overdue,
+        cell: (party) => {
+          const hasOverdue = new Decimal(party.overdue).greaterThan(0);
+          return hasOverdue ? (
+            <div className="flex flex-col items-end">
+              <span className="font-medium text-destructive">
+                <Money value={party.overdue} tabular />
+              </span>
+              <span className="text-xs text-destructive">overdue</span>
+            </div>
+          ) : (
+            <span className="text-xs text-muted-foreground">Current</span>
+          );
+        },
+      },
+      {
+        id: "lastEntryDate",
+        header: "Last entry",
+        align: "right",
+        sortType: "date",
+        sortAccessor: (p) => p.lastEntryDate ?? "",
+        cell: (party) =>
+          party.lastEntryDate ? <DateText value={party.lastEntryDate} /> : "—",
+      },
+    ];
+
+    if (canWrite) {
+      cols.push({
+        id: "actions",
+        header: "",
+        align: "right",
+        sortable: false,
+        pinned: "right",
+        cell: (party) => (
+          <div
+            className="flex items-center justify-end gap-1"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={() => setEditing(party)}
+            >
+              <EditIcon aria-hidden="true" className="size-3.5" />
+              Edit
+            </Button>
+            <Button
+              size="xs"
+              variant="outline"
+              render={<Link href={`/parties/${party.accountId}`} />}
+            >
+              View
+            </Button>
+          </div>
+        ),
+      });
+    }
+    return cols;
+  }, [canWrite]);
+
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       {/* Saved View Tabs */}
       <SavedViewTabs
         value={activeTab}
         tabs={tabs}
         onValueChange={setActiveTab}
+        storageKey="parties"
       />
 
       {/* Toolbar */}
       <DataToolbar
         search={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Search customers & suppliers by name, phone or GSTIN..."
+        searchPlaceholder="Search by name, phone, GSTIN, or type amount:>10000, due:overdue..."
+        filterFields={filterFields}
+        activeFilters={activeFilters}
+        onFiltersChange={setActiveFilters}
+        sortableColumns={[
+          { id: "name", label: "Party" },
+          { id: "contact", label: "Contact" },
+          { id: "outstanding", label: "Balance" },
+          { id: "overdue", label: "Overdue" },
+          { id: "lastEntryDate", label: "Last entry" },
+        ]}
+        sorts={sorts}
+        onSortsChange={setSorts}
+        columnOptions={columnOrder
+          .filter((id) => id !== "actions")
+          .map((id) => ({
+            id,
+            label:
+              id === "name"
+                ? "Party"
+                : id === "contact"
+                  ? "Contact"
+                  : id === "outstanding"
+                    ? "Balance"
+                    : id === "overdue"
+                      ? "Overdue"
+                      : "Last entry",
+            visible: !hiddenColumnIds.includes(id),
+            pinned: id === "name",
+          }))}
+        onToggleColumn={(id, visible) => {
+          setHiddenColumnIds((prev) =>
+            visible ? prev.filter((c) => c !== id) : [...prev, id],
+          );
+        }}
+        onMoveColumn={(id, direction) => {
+          setColumnOrder((prev) => {
+            const idx = prev.indexOf(id);
+            if (idx < 0) return prev;
+            const targetIdx = direction === "up" ? idx - 1 : idx + 1;
+            if (targetIdx < 0 || targetIdx >= prev.length) return prev;
+            const next = [...prev];
+            const [moved] = next.splice(idx, 1);
+            if (moved) next.splice(targetIdx, 0, moved);
+            return next;
+          });
+        }}
+        onResetColumns={() => {
+          setHiddenColumnIds([]);
+          setColumnOrder([
+            "name",
+            "contact",
+            "outstanding",
+            "overdue",
+            "lastEntryDate",
+            "actions",
+          ]);
+        }}
         density={density}
         onDensityChange={setDensity}
         onExportCsv={exportCsv}
+        onExportExcel={exportCsv}
       >
         {canWrite && (
           <div className="flex items-center gap-2">
             <Button
               size="sm"
               variant="outline"
-              className="h-9"
               onClick={() => setImportOpen(true)}
             >
               Import CSV/Excel
             </Button>
             <Button
-              size="sm"
-              data-primary-cta=""
-              className="h-9"
+              primaryCta
+              size="default"
               onClick={() => setCreateOpen(true)}
             >
               New party
@@ -178,129 +482,43 @@ export function PartiesScreen({
         )}
       </DataToolbar>
 
-      {/* Main Table */}
-      <div className="overflow-hidden rounded-xl border border-border bg-card shadow-card">
-        <Table>
-          <TableHeader className="bg-surface-subdued">
-            <TableRow>
-              <TableHead className="text-th">Party</TableHead>
-              <TableHead className="text-th">Contact</TableHead>
-              <TableHead className="text-th text-end">Balance</TableHead>
-              <TableHead className="text-th text-end">Overdue</TableHead>
-              <TableHead className="text-th text-end">Last entry</TableHead>
-              {canWrite && <TableHead className="text-th text-end">Actions</TableHead>}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredRows.map((party) => {
-              const initials =
-                party.name
-                  .split(" ")
-                  .map((w) => w[0])
-                  .filter(Boolean)
-                  .slice(0, 2)
-                  .join("")
-                  .toUpperCase() || "PA";
-              const hasOutstanding = new Decimal(party.outstanding).greaterThan(0);
-              const hasOverdue = new Decimal(party.overdue).greaterThan(0);
-              const rowHeight = density === "compact" ? "h-8" : "h-10";
-
-              return (
-                <TableRow key={party.accountId} className={`${rowHeight} hover:bg-muted/30`}>
-                  <TableCell className="text-table">
-                    <div className="flex items-center gap-2.5">
-                      <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-foreground">
-                        {initials}
-                      </div>
-                      <div className="flex flex-col min-w-0">
-                        <Link
-                          className="font-medium text-foreground hover:underline truncate"
-                          href={`/parties/${party.accountId}`}
-                        >
-                          {party.name}
-                        </Link>
-                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                          <span className="capitalize">{party.side === "debtor" ? "Customer" : "Supplier"}</span>
-                          {party.gstin && <span>• {party.gstin}</span>}
-                        </div>
-                      </div>
-                    </div>
-                  </TableCell>
-
-                  <TableCell className="text-table text-muted-foreground">
-                    {party.phone ?? party.email ?? "—"}
-                  </TableCell>
-
-                  <TableCell className="text-end text-table tabular-nums">
-                    {hasOutstanding ? (
-                      <div className="flex flex-col items-end">
-                        <span className="font-medium">
-                          <Money value={party.outstanding} tabular />
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                          {party.side === "debtor" ? "owes you" : "you owe"}
-                        </span>
-                      </div>
-                    ) : (
-                      <span className="text-muted-foreground text-xs">Settled</span>
-                    )}
-                  </TableCell>
-
-                  <TableCell className="text-end text-table tabular-nums">
-                    {hasOverdue ? (
-                      <div className="flex flex-col items-end">
-                        <span className="font-medium text-destructive">
-                          <Money value={party.overdue} tabular />
-                        </span>
-                        <span className="text-xs text-destructive">overdue</span>
-                      </div>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">Current</span>
-                    )}
-                  </TableCell>
-
-                  <TableCell className="text-end text-table tabular-nums">
-                    {party.lastEntryDate ? <DateText value={party.lastEntryDate} /> : "—"}
-                  </TableCell>
-
-                  {canWrite && (
-                    <TableCell className="text-end">
-                      <div className="flex items-center justify-end gap-1">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="h-7 px-2 text-xs"
-                          onClick={() => setEditing(party)}
-                        >
-                          <EditIcon aria-hidden="true" className="size-3.5" />
-                          Edit
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-7 px-2 text-xs"
-                          render={<Link href={`/parties/${party.accountId}`} />}
-                        >
-                          View
-                        </Button>
-                      </div>
-                    </TableCell>
-                  )}
-                </TableRow>
-              );
-            })}
-            {filteredRows.length === 0 && (
-              <TableRow>
-                <TableCell className="py-8 text-center text-muted-foreground" colSpan={canWrite ? 6 : 5}>
-                  {search
-                    ? `No party matches “${search}”.`
-                    : "No parties in this view yet."}
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      {/* Universal DataTable */}
+      <DataTable
+        data={filteredRows}
+        columns={columns}
+        keyExtractor={(party) => party.accountId}
+        density={density}
+        sorts={sorts}
+        onSortsChange={setSorts}
+        hiddenColumnIds={hiddenColumnIds}
+        columnOrder={columnOrder}
+        selectedIds={selectedIds}
+        onSelectedIdsChange={setSelectedIds}
+        hasActiveFilters={
+          Boolean(search.trim()) ||
+          activeFilters.length > 0 ||
+          activeTab !== "all"
+        }
+        onClearFilters={() => {
+          setSearch("");
+          setActiveFilters([]);
+          setActiveTab("all");
+        }}
+        bulkActions={
+          selectedIds.length > 0 ? (
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              onClick={exportCsv}
+              className="rounded-full"
+            >
+              Export selected ({selectedIds.length})
+            </Button>
+          ) : undefined
+        }
+        emptyState="No parties in this view yet."
+      />
 
       {/* Edit Party Dialog */}
       <EditPartyDialog

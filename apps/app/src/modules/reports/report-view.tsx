@@ -14,7 +14,13 @@ import {
   ChevronRightIcon,
   BarChart3Icon,
   SparklesIcon,
+  ArrowUpIcon,
+  ArrowDownIcon,
+  ArrowUpDownIcon,
+  SearchIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { Input } from "@indisoftpro/ui/components/ui/input";
+import { sortRowsMulti, type SortSpec } from "@indisoftpro/ui/lib/table-query";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
   Menu,
@@ -211,62 +217,143 @@ function GridRow({
 }
 
 function GridTable({ grid }: { grid: ReportGrid }) {
+  const [closed, setClosed] = useState<Record<string, boolean>>({});
+  const [search, setSearch] = useState("");
+  const [sorts, setSorts] = useState<SortSpec[]>([]);
+
+  const filteredAndSortedRows = useMemo(() => {
+    let result = grid.rows;
+    const q = search.trim().toLowerCase();
+    if (q) {
+      result = result.filter(
+        (row) =>
+          (row.group ?? "").toLowerCase().includes(q) ||
+          row.cells.some((c) => c.text.toLowerCase().includes(q)),
+      );
+    }
+    if (sorts.length > 0) {
+      result = sortRowsMulti(result, sorts, (colId) => {
+        const colIdx = Number(colId);
+        const col = grid.columns[colIdx];
+        if (!col) return null;
+        return {
+          accessor: (r) => r.cells[colIdx]?.value ?? r.cells[colIdx]?.text ?? "",
+          type: col.numeric ? "money" : "text",
+        };
+      });
+    }
+    return result;
+  }, [grid.rows, grid.columns, search, sorts]);
+
   const groups = useMemo(() => {
-    if (!grid.rows.some((row) => row.group)) return null;
+    if (!filteredAndSortedRows.some((row) => row.group)) return null;
     const seen: string[] = [];
-    for (const row of grid.rows) {
+    for (const row of filteredAndSortedRows) {
       const name = row.group ?? "";
       if (!seen.includes(name)) seen.push(name);
     }
     return seen;
-  }, [grid]);
-  const [closed, setClosed] = useState<Record<string, boolean>>({});
+  }, [filteredAndSortedRows]);
 
   if (grid.rows.length === 0 && !grid.footer) return null;
   const span = grid.columns.length;
   const allClosed = groups?.every((name) => closed[name] === true) ?? false;
 
+  const toggleSort = (colIdx: number, shiftKey: boolean) => {
+    const colId = String(colIdx);
+    const existing = sorts.find((s) => s.columnId === colId);
+    if (shiftKey) {
+      if (!existing) setSorts([...sorts, { columnId: colId, direction: "asc" }]);
+      else if (existing.direction === "asc")
+        setSorts(
+          sorts.map((s) =>
+            s.columnId === colId ? { ...s, direction: "desc" } : s,
+          ),
+        );
+      else setSorts(sorts.filter((s) => s.columnId !== colId));
+    } else {
+      if (!existing) setSorts([{ columnId: colId, direction: "asc" }]);
+      else if (existing.direction === "asc")
+        setSorts([{ columnId: colId, direction: "desc" }]);
+      else setSorts([]);
+    }
+  };
+
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card shadow-card">
-      <div className="flex flex-wrap items-center gap-2 px-4 py-3">
-        <h2 className="font-medium text-sm">{grid.caption}</h2>
-        {grid.note && (
-          <p className="text-muted-foreground text-xs">{grid.note}</p>
-        )}
-        {groups && (
-          <Button
-            className="ms-auto"
-            onClick={() =>
-              setClosed(
-                allClosed
-                  ? {}
-                  : Object.fromEntries(groups.map((name) => [name, true])),
-              )
-            }
-            size="xs"
-            variant="ghost"
-          >
-            {allClosed ? "Expand all" : "Collapse all"}
-          </Button>
-        )}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-border/60">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="font-medium text-sm">{grid.caption}</h2>
+          {grid.note && (
+            <p className="text-muted-foreground text-xs">{grid.note}</p>
+          )}
+        </div>
+        <div className="flex items-center gap-2 print:hidden">
+          {grid.rows.length > 3 && (
+            <div className="relative w-52">
+              <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Filter rows..."
+                aria-label={`Filter ${grid.caption}`}
+                className="pl-8"
+              />
+            </div>
+          )}
+          {groups && (
+            <Button
+              onClick={() =>
+                setClosed(
+                  allClosed
+                    ? {}
+                    : Object.fromEntries(groups.map((name) => [name, true])),
+                )
+              }
+              size="xs"
+              variant="ghost"
+            >
+              {allClosed ? "Expand all" : "Collapse all"}
+            </Button>
+          )}
+        </div>
       </div>
       <Table>
         <TableHeader>
           <TableRow>
-            {grid.columns.map((column) => (
-              <TableHead
-                className={column.numeric ? "text-end" : undefined}
-                key={column.header}
-              >
-                {column.header}
-              </TableHead>
-            ))}
+            {grid.columns.map((column, colIdx) => {
+              const sortEntry = sorts.find(
+                (s) => s.columnId === String(colIdx),
+              );
+              return (
+                <TableHead
+                  className={
+                    column.numeric
+                      ? "text-end cursor-pointer select-none"
+                      : "cursor-pointer select-none"
+                  }
+                  key={column.header}
+                  onClick={(e) => toggleSort(colIdx, e.shiftKey)}
+                >
+                  <span className="inline-flex items-center gap-1">
+                    <span>{column.header}</span>
+                    {sortEntry?.direction === "asc" ? (
+                      <ArrowUpIcon className="size-3 text-foreground" />
+                    ) : sortEntry?.direction === "desc" ? (
+                      <ArrowDownIcon className="size-3 text-foreground" />
+                    ) : (
+                      <ArrowUpDownIcon className="size-3 opacity-35" />
+                    )}
+                  </span>
+                </TableHead>
+              );
+            })}
           </TableRow>
         </TableHeader>
         <TableBody>
           {groups
             ? groups.map((name) => {
-                const rows = grid.rows.filter(
+                const rows = filteredAndSortedRows.filter(
                   (row) => (row.group ?? "") === name,
                 );
                 const isClosed = closed[name] === true;
@@ -314,7 +401,7 @@ function GridTable({ grid }: { grid: ReportGrid }) {
                       ))),
                 ];
               })
-            : grid.rows.map((row) => (
+            : filteredAndSortedRows.map((row) => (
                 <GridRow columns={grid.columns} key={row.id} row={row} />
               ))}
         </TableBody>

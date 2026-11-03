@@ -127,6 +127,42 @@ export const SHOTS: FinalShotSpec[] = [
     url: `${APP_URL}/`,
     authenticated: true,
   },
+  {
+    slice: "workstream-b",
+    slug: "vouchers-list",
+    route: "/vouchers (Universal DataTable + Saved Views + Filters)",
+    twin: "Twin 11 (11-order-detail.png)",
+    title: "Entries — Left-Aligned Saved Views, Filter Popover, Sort, Columns & Totals (1920x1080)",
+    subtitle:
+      "Workstream B: compact left-aligned saved-view pills (+ Save view), searchable Add filter + popover, search modifier tokens, multi-sort, column chooser & totals footer.",
+    refFile: "docs/reference/shopify/11-order-detail.png",
+    url: `${APP_URL}/vouchers`,
+    authenticated: true,
+  },
+  {
+    slice: "workstream-b",
+    slug: "items-list",
+    route: "/items (Items DataTable + Negative Stock Chip)",
+    twin: "Twin 03 (03-add-product-panel-popover.png)",
+    title: "Items — Universal DataTable, Filters, Sort & Tokenized Negative Stock Chip (1920x1080)",
+    subtitle:
+      "Workstream B & F4: Items register on universal DataTable with tokenized negative opening stock chip, filter pills, multi-sort, and totals footer.",
+    refFile: "docs/reference/shopify/03-add-product-panel-popover.png",
+    url: `${APP_URL}/items`,
+    authenticated: true,
+  },
+  {
+    slice: "workstream-b",
+    slug: "parties-list",
+    route: "/parties (Customers & Suppliers DataTable)",
+    twin: "Twin 11 (11-order-detail.png)",
+    title: "Parties — Customers & Suppliers Register on Universal DataTable (1920x1080)",
+    subtitle:
+      "Workstream B: Parties list migrated to DataTable with Balance & Overdue footer totals, saved views, search modifiers, and column chooser.",
+    refFile: "docs/reference/shopify/11-order-detail.png",
+    url: `${APP_URL}/parties`,
+    authenticated: true,
+  },
 ];
 
 async function safeScreenshot(

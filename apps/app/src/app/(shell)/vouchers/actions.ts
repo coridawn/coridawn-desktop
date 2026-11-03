@@ -1,7 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
-import { and, eq, desc, gte, lte, sql } from "drizzle-orm";
+import { and, asc, eq, desc, gte, ilike, lte, or, sql } from "drizzle-orm";
 import { auth } from "@indisoftpro/auth";
 import { createDb, createSql, schema, withTenantTx } from "@indisoftpro/db";
 import {
@@ -143,14 +143,30 @@ async function getTenantContext(
   return { ok: true, ctx: { userId, companyId: activeCompanyId, role } };
 }
 
+const ALLOWED_SORT_COLUMNS = {
+  date: schema.voucher.date,
+  voucherNumber: schema.voucher.voucherNumber,
+  voucherType: schema.voucher.voucherType,
+  partyName: schema.voucher.partyName,
+  totalAmount: schema.voucher.totalAmount,
+  status: schema.voucher.status,
+} as const;
+
 /**
- * Lists vouchers with optional filters for type, status, and date range.
+ * Lists vouchers with parameterized server-side filters, keyset/offset pagination,
+ * and whitelisted sorting inside withTenantTx (B6).
  */
 export async function getVouchersAction(params?: {
   voucherType?: string;
   status?: string;
   fromDate?: string;
   toDate?: string;
+  party?: string;
+  minAmount?: string;
+  maxAmount?: string;
+  q?: string;
+  sortField?: string;
+  sortDir?: "asc" | "desc";
   page?: number;
   pageSize?: number;
 }): Promise<
@@ -162,7 +178,7 @@ export async function getVouchersAction(params?: {
   const { companyId, userId } = authRes.ctx;
 
   const page = Math.max(1, params?.page || 1);
-  const pageSize = Math.min(100, Math.max(1, params?.pageSize || 25));
+  const pageSize = Math.min(200, Math.max(1, params?.pageSize || 100));
   const offset = (page - 1) * pageSize;
 
   try {
@@ -170,7 +186,9 @@ export async function getVouchersAction(params?: {
       const conditions = [eq(schema.voucher.companyId, companyId)];
 
       if (params?.voucherType && params.voucherType !== "all") {
-        conditions.push(eq(schema.voucher.voucherType, params.voucherType));
+        const vt =
+          params.voucherType === "purchases" ? "purchase" : params.voucherType;
+        conditions.push(eq(schema.voucher.voucherType, vt));
       }
       if (params?.status && params.status !== "all") {
         conditions.push(eq(schema.voucher.status, params.status));
@@ -181,14 +199,46 @@ export async function getVouchersAction(params?: {
       if (params?.toDate) {
         conditions.push(lte(schema.voucher.date, params.toDate));
       }
+      if (params?.party) {
+        conditions.push(ilike(schema.voucher.partyName, `%${params.party}%`));
+      }
+      if (params?.minAmount && /^\d+(\.\d+)?$/.test(params.minAmount)) {
+        conditions.push(
+          sql`${schema.voucher.totalAmount}::numeric >= ${params.minAmount}::numeric`,
+        );
+      }
+      if (params?.maxAmount && /^\d+(\.\d+)?$/.test(params.maxAmount)) {
+        conditions.push(
+          sql`${schema.voucher.totalAmount}::numeric <= ${params.maxAmount}::numeric`,
+        );
+      }
+      if (params?.q && params.q.trim()) {
+        const needle = `%${params.q.trim().slice(0, 120)}%`;
+        const searchOr = or(
+          ilike(schema.voucher.voucherNumber, needle),
+          ilike(schema.voucher.partyName, needle),
+          ilike(schema.voucher.narration, needle),
+          ilike(schema.voucher.referenceNo, needle),
+        );
+        if (searchOr) conditions.push(searchOr);
+      }
 
       const whereClause = and(...conditions);
+
+      const sortKey = (
+        params?.sortField && params.sortField in ALLOWED_SORT_COLUMNS
+          ? params.sortField
+          : "date"
+      ) as keyof typeof ALLOWED_SORT_COLUMNS;
+      const sortCol = ALLOWED_SORT_COLUMNS[sortKey];
+      const primaryOrder =
+        params?.sortDir === "asc" ? asc(sortCol) : desc(sortCol);
 
       const vouchers = await tx
         .select()
         .from(schema.voucher)
         .where(whereClause)
-        .orderBy(desc(schema.voucher.date), desc(schema.voucher.createdAt))
+        .orderBy(primaryOrder, desc(schema.voucher.createdAt))
         .limit(pageSize)
         .offset(offset);
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { BankOverview } from "@/app/(shell)/banking/actions";
 import {
@@ -56,6 +56,20 @@ import {
   XIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { SavedViewTabs } from "@indisoftpro/ui/components/patterns/saved-view-tabs";
+import { DataToolbar } from "@indisoftpro/ui/components/patterns/data-toolbar";
+import {
+  DataTable,
+  type DataTableColumn,
+} from "@indisoftpro/ui/components/patterns/data-table";
+import {
+  matchesFilterValue,
+  parseSearchQuery,
+  serializeFormulaSafeCsv,
+  tokenToActiveFilter,
+  type ActiveFilter,
+  type FilterFieldDef,
+  type SortSpec,
+} from "@indisoftpro/ui/lib/table-query";
 import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
 import { EmptyScene } from "@/components/patterns/empty-scene";
 
@@ -251,17 +265,242 @@ export function BankScreen({
   const unmatchedCount = overview.rows.filter((r) => r.status === "unmatched").length;
   const matchedCount = overview.rows.filter((r) => r.status === "matched").length;
 
+  const [search, setSearch] = useState("");
+  const [activeFilters, setActiveFilters] = useState<ActiveFilter[]>([]);
+  const [sorts, setSorts] = useState<SortSpec[]>([]);
+  const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
+
+  const filterFields = useMemo<FilterFieldDef[]>(
+    () => [
+      {
+        id: "status",
+        label: "Status",
+        type: "status",
+        options: [
+          { value: "unmatched", label: "Open / Unmatched" },
+          { value: "matched", label: "Matched" },
+          { value: "ignored", label: "Ignored" },
+        ],
+      },
+      {
+        id: "amount",
+        label: "Amount",
+        type: "money",
+      },
+      {
+        id: "date",
+        label: "Date",
+        type: "date",
+      },
+    ],
+    [],
+  );
+
   const tabs = [
     { id: "all", label: "All statement lines", count: overview.rows.length },
     { id: "unmatched", label: "Open / Unmatched", count: unmatchedCount },
     { id: "matched", label: "Matched", count: matchedCount },
   ];
 
-  const filteredRows = overview.rows.filter((r) => {
-    if (activeTab === "unmatched") return r.status === "unmatched";
-    if (activeTab === "matched") return r.status === "matched";
-    return true;
-  });
+  const filteredRows = useMemo(() => {
+    let result = overview.rows.filter((r) => {
+      if (activeTab === "unmatched") return r.status === "unmatched";
+      if (activeTab === "matched") return r.status === "matched";
+      return true;
+    });
+
+    const parsed = parseSearchQuery(search);
+    const allFilters: ActiveFilter[] = [
+      ...activeFilters,
+      ...parsed.tokens.map(tokenToActiveFilter),
+    ];
+
+    if (allFilters.length > 0) {
+      result = result.filter((r) =>
+        allFilters.every((f) => {
+          const amt = Number(r.credit) > 0 ? r.credit : r.debit;
+          const val =
+            f.fieldId === "status"
+              ? r.status
+              : f.fieldId === "amount" || f.fieldId === "total"
+                ? amt
+                : f.fieldId === "date"
+                  ? r.txnDate
+                  : r.description;
+          const def = filterFields.find((d) => d.id === f.fieldId);
+          return matchesFilterValue(val, f, def?.type ?? "text");
+        }),
+      );
+    }
+
+    if (parsed.freeText) {
+      const q = parsed.freeText.toLowerCase();
+      result = result.filter(
+        (r) =>
+          r.description.toLowerCase().includes(q) ||
+          (r.reference ?? "").toLowerCase().includes(q),
+      );
+    }
+    return result;
+  }, [overview.rows, activeTab, search, activeFilters, filterFields]);
+
+  const exportBankCsv = () => {
+    const headers = [
+      "Date",
+      "Description",
+      "Reference",
+      "Money in",
+      "Money out",
+      "Status",
+    ];
+    const dataMatrix = filteredRows.map((r) => [
+      r.txnDate,
+      r.description,
+      r.reference ?? "",
+      r.credit,
+      r.debit,
+      r.status,
+    ]);
+    const csvContent = serializeFormulaSafeCsv(headers, dataMatrix);
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `bank-statement-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const bankColumns = useMemo<DataTableColumn<BankRow>[]>(() => {
+    const cols: DataTableColumn<BankRow>[] = [
+      {
+        id: "txnDate",
+        header: "Date",
+        sortType: "date",
+        sortAccessor: (r) => r.txnDate,
+        cell: (row) => <DateText value={row.txnDate} />,
+      },
+      {
+        id: "description",
+        header: "Description",
+        sortType: "text",
+        sortAccessor: (r) => r.description,
+        cell: (row) => (
+          <span className="max-w-xs truncate font-medium block">
+            {row.description}
+          </span>
+        ),
+      },
+      {
+        id: "reference",
+        header: "Reference",
+        sortType: "text",
+        sortAccessor: (r) => r.reference ?? "",
+        cell: (row) => (
+          <span className="text-xs text-muted-foreground">
+            {row.reference || "—"}
+          </span>
+        ),
+      },
+      {
+        id: "credit",
+        header: "Money in",
+        align: "right",
+        sortType: "money",
+        sortAccessor: (r) => r.credit,
+        totalAccessor: (r) => r.credit,
+        cell: (row) =>
+          Number(row.credit) > 0 ? (
+            <span className="text-success font-medium">
+              <Money value={row.credit} tabular />
+            </span>
+          ) : (
+            "—"
+          ),
+      },
+      {
+        id: "debit",
+        header: "Money out",
+        align: "right",
+        sortType: "money",
+        sortAccessor: (r) => r.debit,
+        totalAccessor: (r) => r.debit,
+        cell: (row) =>
+          Number(row.debit) > 0 ? <Money value={row.debit} tabular /> : "—",
+      },
+      {
+        id: "status",
+        header: "Status",
+        sortType: "status",
+        sortAccessor: (r) => r.status,
+        cell: (row) => (
+          <Badge
+            size="sm"
+            variant={
+              row.status === "matched"
+                ? "success"
+                : row.status === "unmatched"
+                  ? "warning"
+                  : "secondary"
+            }
+          >
+            {row.status === "matched"
+              ? "Matched"
+              : row.status === "unmatched"
+                ? "Open"
+                : "Ignored"}
+          </Badge>
+        ),
+      },
+    ];
+    if (canWrite) {
+      cols.push({
+        id: "actions",
+        header: "",
+        align: "right",
+        sortable: false,
+        cell: (row) => (
+          <div className="flex items-center justify-end gap-1.5">
+            {row.status === "unmatched" && (
+              <>
+                <Button
+                  disabled={loadingRow === row.id}
+                  size="xs"
+                  onClick={() => openMatch(row)}
+                >
+                  Match
+                </Button>
+                <Button
+                  disabled={loadingRow === row.id}
+                  size="xs"
+                  variant="outline"
+                  onClick={() => openCategory(row)}
+                >
+                  Category
+                </Button>
+                <Button
+                  disabled={loadingRow === row.id}
+                  size="xs"
+                  variant="ghost"
+                  onClick={() => {
+                    startTransition(async () => {
+                      await ignoreBankRowAction(row.id);
+                      router.refresh();
+                    });
+                  }}
+                >
+                  Ignore
+                </Button>
+              </>
+            )}
+          </div>
+        ),
+      });
+    }
+    return cols;
+  }, [canWrite, loadingRow, router]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -305,7 +544,7 @@ export function BankScreen({
 
               <div className="grid grid-cols-2 gap-2 text-xs border-t border-border pt-2.5">
                 <div>
-                  <span className="text-muted-foreground block text-2xs">
+                  <span className="text-muted-foreground block text-xs">
                     Book balance
                   </span>
                   <span className="font-semibold tabular-nums text-foreground">
@@ -313,7 +552,7 @@ export function BankScreen({
                   </span>
                 </div>
                 <div className="text-right">
-                  <span className="text-muted-foreground block text-2xs">
+                  <span className="text-muted-foreground block text-xs">
                     Statement
                   </span>
                   <span className="font-semibold tabular-nums text-foreground">
@@ -369,125 +608,58 @@ export function BankScreen({
         value={activeTab}
         tabs={tabs}
         onValueChange={setActiveTab}
+        storageKey="banking"
+      />
+
+      <DataToolbar
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search statement lines by description or reference, or type amount:>5000..."
+        filterFields={filterFields}
+        activeFilters={activeFilters}
+        onFiltersChange={setActiveFilters}
+        sortableColumns={[
+          { id: "txnDate", label: "Date" },
+          { id: "description", label: "Description" },
+          { id: "credit", label: "Money in" },
+          { id: "debit", label: "Money out" },
+          { id: "status", label: "Status" },
+        ]}
+        sorts={sorts}
+        onSortsChange={setSorts}
+        density={density}
+        onDensityChange={setDensity}
+        onExportCsv={exportBankCsv}
+        onExportExcel={exportBankCsv}
       />
 
       {/* Statement Lines Table */}
-      {filteredRows.length === 0 ? (
+      {overview.rows.length === 0 ? (
         <EmptyScene
           icon={LandmarkIcon}
           title="No statement lines"
-          description={
-            overview.rows.length === 0
-              ? "No statement lines imported yet. Use Import statement above to upload a CSV or Excel statement."
-              : "No statement lines in this filter view."
-          }
+          description="No statement lines imported yet. Use Import statement above to upload a CSV or Excel statement."
         />
       ) : (
-        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-card">
-          <Table>
-            <TableHeader className="bg-surface-subdued">
-              <TableRow>
-                <TableHead className="text-th">Date</TableHead>
-                <TableHead className="text-th">Description</TableHead>
-                <TableHead className="text-th">Reference</TableHead>
-                <TableHead className="text-th text-end">Money in</TableHead>
-                <TableHead className="text-th text-end">Money out</TableHead>
-                <TableHead className="text-th">Status</TableHead>
-                {canWrite && <TableHead className="text-th text-end">Actions</TableHead>}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredRows.slice(0, 100).map((row) => (
-                <TableRow key={row.id} className="h-10 hover:bg-muted/30">
-                  <TableCell className="text-table">
-                    <DateText value={row.txnDate} />
-                  </TableCell>
-                  <TableCell className="text-table max-w-xs truncate font-medium">
-                    {row.description}
-                  </TableCell>
-                  <TableCell className="text-table text-xs text-muted-foreground">
-                    {row.reference || "—"}
-                  </TableCell>
-                  <TableCell className="text-end text-table tabular-nums">
-                    {Number(row.credit) > 0 ? (
-                      <span className="text-success font-medium">
-                        <Money value={row.credit} tabular />
-                      </span>
-                    ) : (
-                      "—"
-                    )}
-                  </TableCell>
-                  <TableCell className="text-end text-table tabular-nums">
-                    {Number(row.debit) > 0 ? (
-                      <Money value={row.debit} tabular />
-                    ) : (
-                      "—"
-                    )}
-                  </TableCell>
-                  <TableCell className="text-table">
-                    <Badge
-                      size="sm"
-                      variant={
-                        row.status === "matched"
-                          ? "success"
-                          : row.status === "unmatched"
-                            ? "warning"
-                            : "secondary"
-                      }
-                    >
-                      {row.status === "matched"
-                        ? "Matched"
-                        : row.status === "unmatched"
-                          ? "Open"
-                          : "Ignored"}
-                    </Badge>
-                  </TableCell>
-                  {canWrite && (
-                    <TableCell className="text-end">
-                      <div className="flex items-center justify-end gap-1.5">
-                        {row.status === "unmatched" && (
-                          <>
-                            <Button
-                              disabled={loadingRow === row.id}
-                              size="sm"
-                              className="h-7 text-xs px-2"
-                              onClick={() => openMatch(row)}
-                            >
-                              Match
-                            </Button>
-                            <Button
-                              disabled={loadingRow === row.id}
-                              size="sm"
-                              variant="outline"
-                              className="h-7 text-xs px-2"
-                              onClick={() => openCategory(row)}
-                            >
-                              Category
-                            </Button>
-                            <Button
-                              disabled={loadingRow === row.id}
-                              size="sm"
-                              variant="ghost"
-                              className="h-7 text-xs px-1.5 text-muted-foreground"
-                              onClick={() => {
-                                startTransition(async () => {
-                                  await ignoreBankRowAction(row.id);
-                                  router.refresh();
-                                });
-                              }}
-                            >
-                              Ignore
-                            </Button>
-                          </>
-                        )}
-                      </div>
-                    </TableCell>
-                  )}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        <DataTable
+          data={filteredRows}
+          columns={bankColumns}
+          keyExtractor={(row) => row.id}
+          density={density}
+          sorts={sorts}
+          onSortsChange={setSorts}
+          hasActiveFilters={
+            Boolean(search.trim()) ||
+            activeFilters.length > 0 ||
+            activeTab !== "all"
+          }
+          onClearFilters={() => {
+            setSearch("");
+            setActiveFilters([]);
+            setActiveTab("all");
+          }}
+          emptyState="No statement lines in this filter view."
+        />
       )}
 
       {/* Import Statement Dialog */}

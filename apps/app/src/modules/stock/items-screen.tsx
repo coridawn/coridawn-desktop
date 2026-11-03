@@ -59,6 +59,15 @@ import {
   SavedViewTabs,
   type SavedViewTabItem,
 } from "@indisoftpro/ui/components/patterns/saved-view-tabs";
+import {
+  matchesFilterValue,
+  parseSearchQuery,
+  serializeFormulaSafeCsv,
+  tokenToActiveFilter,
+  type ActiveFilter,
+  type FilterFieldDef,
+  type SortSpec,
+} from "@indisoftpro/ui/lib/table-query";
 import { StatusChip } from "@indisoftpro/ui/components/patterns/status-chip";
 import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
 import { ItemChooserDialog } from "./item-chooser-dialog";
@@ -219,8 +228,72 @@ export function ItemsScreen({
   }, [router]);
 
   const [activeTab, setActiveTab] = useState("all");
+  const [activeFilters, setActiveFilters] = useState<ActiveFilter[]>([]);
+  const [sorts, setSorts] = useState<SortSpec[]>([]);
+  const [hiddenColumnIds, setHiddenColumnIds] = useState<string[]>([]);
+  const [columnOrder, setColumnOrder] = useState<string[]>([
+    "name",
+    "type",
+    "stock",
+    "selling",
+    "opening",
+    "hsn",
+    "status",
+    "actions",
+  ]);
   const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  const filterFields = useMemo<FilterFieldDef[]>(() => {
+    const uniqueGroups = Array.from(
+      new Set(
+        bundle.items
+          .map((i) => i.stockGroupName)
+          .filter((g): g is string => Boolean(g)),
+      ),
+    ).sort();
+    return [
+      {
+        id: "type",
+        label: "Type",
+        type: "enum",
+        options: [
+          { value: "goods", label: "Goods" },
+          { value: "service", label: "Service" },
+        ],
+      },
+      {
+        id: "status",
+        label: "Status",
+        type: "status",
+        options: [
+          { value: "active", label: "Active" },
+          { value: "inactive", label: "Inactive" },
+        ],
+      },
+      {
+        id: "group",
+        label: "Group",
+        type: "enum",
+        options: uniqueGroups.map((g) => ({ value: g, label: g })),
+      },
+      {
+        id: "price",
+        label: "Sale price",
+        type: "money",
+      },
+      {
+        id: "qty",
+        label: "Stock quantity",
+        type: "number",
+      },
+      {
+        id: "hsn",
+        label: "HSN / SAC",
+        type: "text",
+      },
+    ];
+  }, [bundle.items]);
 
   const inactiveCount = useMemo(
     () => bundle.items.filter((i) => !i.isActive).length,
@@ -292,8 +365,42 @@ export function ItemsScreen({
       result = result.filter((i) => !i.isActive);
     }
 
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
+    const parsed = parseSearchQuery(search);
+    const allFilters: ActiveFilter[] = [
+      ...activeFilters,
+      ...parsed.tokens.map(tokenToActiveFilter),
+    ];
+
+    if (allFilters.length > 0) {
+      result = result.filter((item) =>
+        allFilters.every((f) => {
+          const isService = item.hsnSac?.startsWith("99") || !item.unitId;
+          const val =
+            f.fieldId === "type"
+              ? isService
+                ? "service"
+                : "goods"
+              : f.fieldId === "status"
+                ? item.isActive
+                  ? "active"
+                  : "inactive"
+                : f.fieldId === "group"
+                  ? item.stockGroupName ?? ""
+                  : f.fieldId === "price" || f.fieldId === "amount"
+                    ? item.sellingPrice ?? "0"
+                    : f.fieldId === "qty"
+                      ? item.openingQuantity ?? "0"
+                      : f.fieldId === "hsn"
+                        ? item.hsnSac ?? ""
+                        : item.name;
+          const def = filterFields.find((d) => d.id === f.fieldId);
+          return matchesFilterValue(val, f, def?.type ?? "text");
+        }),
+      );
+    }
+
+    if (parsed.freeText) {
+      const q = parsed.freeText.toLowerCase();
       result = result.filter(
         (item) =>
           item.name.toLowerCase().includes(q) ||
@@ -303,13 +410,13 @@ export function ItemsScreen({
       );
     }
     return result;
-  }, [bundle.items, activeTab, search]);
+  }, [bundle.items, activeTab, search, activeFilters, filterFields]);
 
   const exportCsv = () => {
     const headers = ["Name", "Group", "Unit", "HSN/SAC", "Buying", "Selling", "Opening value", "Status"];
-    const csvRows = filteredItems.map((i) => [
-      `"${i.name.replace(/"/g, '""')}"`,
-      `"${(i.stockGroupName ?? "").replace(/"/g, '""')}"`,
+    const dataMatrix = filteredItems.map((i) => [
+      i.name,
+      i.stockGroupName ?? "",
       i.unitSymbol ?? i.unitName ?? "",
       i.hsnSac ?? "",
       i.buyingPrice ?? "",
@@ -317,16 +424,16 @@ export function ItemsScreen({
       i.openingValue ?? "",
       i.isActive ? "Active" : "Inactive",
     ]);
-    const csvContent =
-      "data:text/csv;charset=utf-8," +
-      [headers.join(","), ...csvRows.map((e) => e.join(","))].join("\n");
-    const encodedUri = encodeURI(csvContent);
+    const csvContent = serializeFormulaSafeCsv(headers, dataMatrix);
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `items-${new Date().toISOString().slice(0, 10)}.csv`);
+    link.href = url;
+    link.download = `items-${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   const columns = useMemo<DataTableColumn<StockItemRow>[]>(
@@ -334,17 +441,20 @@ export function ItemsScreen({
       {
         id: "name",
         header: "Item",
+        pinned: "left",
+        sortType: "text",
+        sortAccessor: (item) => item.name,
         cell: (item: StockItemRow) => (
           <div className="flex flex-col">
             <Link
-              className="font-semibold text-foreground hover:underline text-xs"
+              className="font-semibold text-foreground hover:underline text-sm"
               href={`/items/${item.id}`}
               onClick={(e) => e.stopPropagation()}
             >
               {item.name}
             </Link>
             {item.alias && (
-              <span className="text-2xs text-text-secondary">{item.alias}</span>
+              <span className="text-xs text-text-secondary">{item.alias}</span>
             )}
           </div>
         ),
@@ -353,12 +463,15 @@ export function ItemsScreen({
         id: "type",
         header: "Type",
         width: "100px",
+        sortType: "enum",
+        sortAccessor: (item) =>
+          item.hsnSac?.startsWith("99") || !item.unitId ? "Service" : "Goods",
         cell: (item: StockItemRow) => {
           const isService = item.hsnSac?.startsWith("99") || !item.unitId;
           return (
             <span
               className={cn(
-                "inline-flex items-center px-2 py-0.5 rounded-full text-2xs font-semibold border",
+                "inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border",
                 isService
                   ? "bg-chart-2/10 text-chart-2 border-chart-2/20"
                   : "bg-surface-secondary text-text-secondary border-border",
@@ -372,6 +485,8 @@ export function ItemsScreen({
       {
         id: "stock",
         header: "In stock",
+        sortType: "number",
+        sortAccessor: (item) => item.openingQuantity ?? "0",
         cell: (item: StockItemRow) => {
           const isService = item.hsnSac?.startsWith("99") || !item.unitId;
           if (isService) {
@@ -384,19 +499,19 @@ export function ItemsScreen({
 
           return (
             <div className="flex items-center gap-2">
-              <span className="tabular-nums text-xs font-medium text-foreground">
+              <span className="tabular-nums text-sm font-medium text-foreground">
                 {item.openingQuantity} {item.unitSymbol ?? item.unitName ?? ""}
               </span>
               {isOut ? (
-                <span className="rounded-full bg-critical/15 text-critical px-1.5 py-0.5 text-2xs font-semibold">
+                <span className="rounded-full bg-critical/15 text-critical px-2 py-0.5 text-xs font-semibold">
                   Out of stock
                 </span>
               ) : isLow ? (
-                <span className="rounded-full bg-warning/15 text-warning px-1.5 py-0.5 text-2xs font-semibold">
+                <span className="rounded-full bg-warning/15 text-warning px-2 py-0.5 text-xs font-semibold">
                   Low stock
                 </span>
               ) : (
-                <span className="rounded-full bg-success/15 text-success px-1.5 py-0.5 text-2xs font-semibold">
+                <span className="rounded-full bg-success/15 text-success px-2 py-0.5 text-xs font-semibold">
                   In stock
                 </span>
               )}
@@ -408,6 +523,8 @@ export function ItemsScreen({
         id: "selling",
         header: "Sale price",
         align: "right",
+        sortType: "money",
+        sortAccessor: (item) => item.sellingPrice ?? null,
         cell: (item: StockItemRow) =>
           item.sellingPrice ? (
             <Money tabular value={item.sellingPrice} />
@@ -419,11 +536,22 @@ export function ItemsScreen({
         id: "opening",
         header: "Stock value",
         align: "right",
+        sortType: "money",
+        sortAccessor: (item) => item.openingValue ?? "0",
+        totalAccessor: (item) => {
+          const val = new Decimal(item.openingValue || "0");
+          return val.isNegative() ? "0" : val.toFixed(2);
+        },
         cell: (item: StockItemRow) => {
           const val = new Decimal(item.openingValue || "0");
           if (val.isNegative()) {
             return (
-              <Badge variant="destructive" size="sm" className="text-2xs">
+              <Badge
+                variant="destructive"
+                size="sm"
+                data-testid="negative-opening-stock-chip"
+                className="text-xs font-semibold"
+              >
                 Negative ({item.openingValue})
               </Badge>
             );
@@ -434,6 +562,8 @@ export function ItemsScreen({
       {
         id: "hsn",
         header: "Tax / HSN",
+        sortType: "text",
+        sortAccessor: (item) => item.hsnSac ?? "",
         cell: (item: StockItemRow) => (
           <span className="text-xs text-text-secondary tabular-nums">
             {item.hsnSac ? `HSN ${item.hsnSac}` : "18% GST"}
@@ -444,6 +574,8 @@ export function ItemsScreen({
         id: "status",
         header: "Status",
         width: "90px",
+        sortType: "status",
+        sortAccessor: (item) => (item.isActive ? "Active" : "Inactive"),
         cell: (item: StockItemRow) => (
           <StatusChip status={item.isActive ? "Active" : "Inactive"} size="sm" />
         ),
@@ -453,6 +585,8 @@ export function ItemsScreen({
         header: "",
         align: "right",
         width: "60px",
+        sortable: false,
+        pinned: "right",
         cell: (item: StockItemRow) =>
           canWrite ? (
             <div onClick={(e) => e.stopPropagation()}>
@@ -518,20 +652,87 @@ export function ItemsScreen({
         </p>
       )}
 
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3">
         <SavedViewTabs
           tabs={tabs}
           value={activeTab}
           onValueChange={setActiveTab}
+          storageKey="items"
         />
 
         <DataToolbar
           search={search}
           onSearchChange={setSearch}
-          searchPlaceholder="Search by name, group, or HSN..."
+          searchPlaceholder="Search by name, group, HSN, or type price:>1000, qty:<5..."
+          filterFields={filterFields}
+          activeFilters={activeFilters}
+          onFiltersChange={setActiveFilters}
+          sortableColumns={[
+            { id: "name", label: "Item" },
+            { id: "type", label: "Type" },
+            { id: "stock", label: "In stock" },
+            { id: "selling", label: "Sale price" },
+            { id: "opening", label: "Stock value" },
+            { id: "hsn", label: "Tax / HSN" },
+            { id: "status", label: "Status" },
+          ]}
+          sorts={sorts}
+          onSortsChange={setSorts}
+          columnOptions={columnOrder
+            .filter((id) => id !== "actions")
+            .map((id) => ({
+              id,
+              label:
+                id === "name"
+                  ? "Item"
+                  : id === "type"
+                    ? "Type"
+                    : id === "stock"
+                      ? "In stock"
+                      : id === "selling"
+                        ? "Sale price"
+                        : id === "opening"
+                          ? "Stock value"
+                          : id === "hsn"
+                            ? "Tax / HSN"
+                            : "Status",
+              visible: !hiddenColumnIds.includes(id),
+              pinned: id === "name",
+            }))}
+          onToggleColumn={(id, visible) => {
+            setHiddenColumnIds((prev) =>
+              visible ? prev.filter((c) => c !== id) : [...prev, id],
+            );
+          }}
+          onMoveColumn={(id, direction) => {
+            setColumnOrder((prev) => {
+              const idx = prev.indexOf(id);
+              if (idx < 0) return prev;
+              const targetIdx = direction === "up" ? idx - 1 : idx + 1;
+              if (targetIdx < 0 || targetIdx >= prev.length) return prev;
+              const next = [...prev];
+              const [moved] = next.splice(idx, 1);
+              if (moved) next.splice(targetIdx, 0, moved);
+              return next;
+            });
+          }}
+          onResetColumns={() => {
+            setHiddenColumnIds([]);
+            setColumnOrder([
+              "name",
+              "type",
+              "stock",
+              "selling",
+              "opening",
+              "hsn",
+              "status",
+              "actions",
+            ]);
+          }}
           density={density}
           onDensityChange={setDensity}
           onExportCsv={exportCsv}
+          onExportExcel={exportCsv}
         />
 
         <DataTable
@@ -539,23 +740,34 @@ export function ItemsScreen({
           columns={columns}
           keyExtractor={(item) => item.id}
           density={density}
+          sorts={sorts}
+          onSortsChange={setSorts}
+          hiddenColumnIds={hiddenColumnIds}
+          columnOrder={columnOrder}
           selectedIds={selectedIds}
           onSelectedIdsChange={setSelectedIds}
           onRowClick={(item) => router.push(`/items/${item.id}`)}
+          hasActiveFilters={
+            Boolean(search.trim()) ||
+            activeFilters.length > 0 ||
+            activeTab !== "all"
+          }
+          onClearFilters={() => {
+            setSearch("");
+            setActiveFilters([]);
+            setActiveTab("all");
+          }}
           bulkActions={
             selectedIds.length > 0 ? (
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-muted-foreground font-medium">
-                  {selectedIds.length} {selectedIds.length === 1 ? "item" : "items"} selected
-                </span>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => setSelectedIds([])}
-                >
-                  Clear
-                </Button>
-              </div>
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                onClick={exportCsv}
+                className="rounded-full"
+              >
+                Export selected ({selectedIds.length})
+              </Button>
             ) : undefined
           }
           emptyState={

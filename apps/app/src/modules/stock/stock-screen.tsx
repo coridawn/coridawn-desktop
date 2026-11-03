@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
 import type { IsoDate } from "@indisoftpro/contracts";
 import type { NegativeStockPolicy } from "@indisoftpro/services/stock";
+import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
 import {
@@ -41,6 +42,20 @@ import {
 } from "@indisoftpro/ui/components/ui/icons";
 import { StatStrip, type StatItem } from "@indisoftpro/ui/components/patterns/stat-strip";
 import { SavedViewTabs } from "@indisoftpro/ui/components/patterns/saved-view-tabs";
+import { DataToolbar } from "@indisoftpro/ui/components/patterns/data-toolbar";
+import {
+  DataTable,
+  type DataTableColumn,
+} from "@indisoftpro/ui/components/patterns/data-table";
+import {
+  matchesFilterValue,
+  parseSearchQuery,
+  serializeFormulaSafeCsv,
+  tokenToActiveFilter,
+  type ActiveFilter,
+  type FilterFieldDef,
+  type SortSpec,
+} from "@indisoftpro/ui/lib/table-query";
 import {
   countStockAction,
   setNegativeStockAction,
@@ -69,6 +84,192 @@ export function StockScreen({
   const [countOpen, setCountOpen] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<string>(splitByGodown ? "godowns" : "overview");
+  const [search, setSearch] = useState("");
+  const [activeFilters, setActiveFilters] = useState<ActiveFilter[]>([]);
+  const [sorts, setSorts] = useState<SortSpec[]>([]);
+  const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
+
+  const filterFields = useMemo<FilterFieldDef[]>(() => {
+    const uniqueGodowns = Array.from(
+      new Set(view.levels.map((l) => l.godownName ?? "Primary")),
+    ).sort();
+    return [
+      {
+        id: "godown",
+        label: "Godown",
+        type: "enum",
+        options: uniqueGodowns.map((g) => ({ value: g, label: g })),
+      },
+      {
+        id: "qty",
+        label: "Quantity",
+        type: "number",
+      },
+      {
+        id: "amount",
+        label: "Stock value",
+        type: "money",
+      },
+    ];
+  }, [view.levels]);
+
+  const filteredLevels = useMemo(() => {
+    let result = view.levels;
+    const parsed = parseSearchQuery(search);
+    const allFilters: ActiveFilter[] = [
+      ...activeFilters,
+      ...parsed.tokens.map(tokenToActiveFilter),
+    ];
+    if (allFilters.length > 0) {
+      result = result.filter((l) =>
+        allFilters.every((f) => {
+          const val =
+            f.fieldId === "godown"
+              ? l.godownName ?? "Primary"
+              : f.fieldId === "qty"
+                ? l.quantity
+                : f.fieldId === "amount" || f.fieldId === "total"
+                  ? l.value
+                  : l.stockItemName;
+          const def = filterFields.find((d) => d.id === f.fieldId);
+          return matchesFilterValue(val, f, def?.type ?? "text");
+        }),
+      );
+    }
+    if (parsed.freeText) {
+      const q = parsed.freeText.toLowerCase();
+      result = result.filter(
+        (l) =>
+          l.stockItemName.toLowerCase().includes(q) ||
+          (l.godownName ?? "Primary").toLowerCase().includes(q),
+      );
+    }
+    return result;
+  }, [view.levels, search, activeFilters, filterFields]);
+
+  const exportStockCsv = () => {
+    const headers = splitByGodown
+      ? ["Item", "Godown", "Quantity", "Unit", "Average rate", "Value"]
+      : ["Item", "Quantity", "Unit", "Average rate", "Value"];
+    const dataMatrix = filteredLevels.map((l) =>
+      splitByGodown
+        ? [
+            l.stockItemName,
+            l.godownName ?? "Primary",
+            l.quantity,
+            l.unitSymbol ?? "",
+            l.valuationRate,
+            l.value,
+          ]
+        : [
+            l.stockItemName,
+            l.quantity,
+            l.unitSymbol ?? "",
+            l.valuationRate,
+            l.value,
+          ],
+    );
+    const csvContent = serializeFormulaSafeCsv(headers, dataMatrix);
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `stock-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const levelColumns = useMemo<DataTableColumn<StockView["levels"][number]>[]>(() => {
+    const cols: DataTableColumn<StockView["levels"][number]>[] = [
+      {
+        id: "item",
+        header: "Item",
+        pinned: "left",
+        sortType: "text",
+        sortAccessor: (l) => l.stockItemName,
+        cell: (level) => (
+          <Link
+            className="font-medium text-foreground hover:underline"
+            href={`/items/${level.stockItemId}`}
+          >
+            {level.stockItemName}
+          </Link>
+        ),
+      },
+    ];
+    if (splitByGodown) {
+      cols.push({
+        id: "godown",
+        header: "Godown",
+        sortType: "text",
+        sortAccessor: (l) => l.godownName ?? "Primary",
+        cell: (level) => (
+          <span className="text-muted-foreground">
+            {level.godownName ?? "Primary"}
+          </span>
+        ),
+      });
+    }
+    cols.push(
+      {
+        id: "quantity",
+        header: "Quantity",
+        align: "right",
+        sortType: "number",
+        sortAccessor: (l) => l.quantity,
+        cell: (level) => (
+          <Quantity
+            decimals={4}
+            showUnit
+            unit={level.unitSymbol ?? undefined}
+            value={level.quantity}
+          />
+        ),
+      },
+      {
+        id: "valuationRate",
+        header: "Average rate",
+        align: "right",
+        sortType: "money",
+        sortAccessor: (l) => l.valuationRate,
+        cell: (level) => <Money value={level.valuationRate} tabular />,
+      },
+      {
+        id: "value",
+        header: "Value",
+        align: "right",
+        sortType: "money",
+        sortAccessor: (l) => l.value,
+        totalAccessor: (l) => {
+          const v = new Decimal(l.value || "0");
+          return v.isNegative() ? "0" : v.toFixed(2);
+        },
+        cell: (level) => {
+          const v = new Decimal(level.value || "0");
+          if (v.isNegative()) {
+            return (
+              <Badge
+                variant="destructive"
+                size="sm"
+                data-testid="negative-stock-value-chip"
+                className="text-xs font-semibold"
+              >
+                Negative ({level.value})
+              </Badge>
+            );
+          }
+          return (
+            <span className="font-medium">
+              <Money value={level.value} tabular />
+            </span>
+          );
+        },
+      },
+    );
+    return cols;
+  }, [splitByGodown]);
 
   const totalValue = view.levels.reduce(
     (sum, level) => sum.plus(level.value),
@@ -194,11 +395,34 @@ export function StockScreen({
         value={activeTab}
         tabs={tabs}
         onValueChange={handleTabChange}
+        storageKey="stock"
+      />
+
+      <DataToolbar
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search items or godowns, or type qty:<5, amount:>10000..."
+        filterFields={filterFields}
+        activeFilters={activeFilters}
+        onFiltersChange={setActiveFilters}
+        sortableColumns={[
+          { id: "item", label: "Item" },
+          ...(splitByGodown ? [{ id: "godown", label: "Godown" }] : []),
+          { id: "quantity", label: "Quantity" },
+          { id: "valuationRate", label: "Average rate" },
+          { id: "value", label: "Value" },
+        ]}
+        sorts={sorts}
+        onSortsChange={setSorts}
+        density={density}
+        onDensityChange={setDensity}
+        onExportCsv={exportStockCsv}
+        onExportExcel={exportStockCsv}
       />
 
       {/* Tab contents */}
       {activeTab === "low_stock" ? (
-        <div className="overflow-hidden rounded-lg border border-border bg-card">
+        <div className="overflow-hidden rounded-xl border border-border bg-card">
           <Table>
             <TableHeader className="bg-muted/50">
               <TableRow>
@@ -240,9 +464,8 @@ export function StockScreen({
                     </TableCell>
                     <TableCell className="text-end">
                       <Button
-                        size="sm"
+                        size="xs"
                         variant="outline"
-                        className="h-7 text-xs"
                         render={<Link href={`/vouchers/new?type=purchases&item=${row.stockItemId}`} />}
                       >
                         Record purchase
@@ -262,56 +485,24 @@ export function StockScreen({
           </Table>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-lg border border-border bg-card">
-          <Table>
-            <TableHeader className="bg-muted/50">
-              <TableRow>
-                <TableHead className="text-th">Item</TableHead>
-                {splitByGodown && <TableHead className="text-th">Godown</TableHead>}
-                <TableHead className="text-th text-end">Quantity</TableHead>
-                <TableHead className="text-th text-end">Average rate</TableHead>
-                <TableHead className="text-th text-end">Value</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {view.levels.map((level) => (
-                <TableRow key={`${level.stockItemId}:${level.godownId ?? "primary"}`} className="h-10 hover:bg-muted/30">
-                  <TableCell className="text-table font-medium">
-                    <Link className="hover:underline" href={`/items/${level.stockItemId}`}>
-                      {level.stockItemName}
-                    </Link>
-                  </TableCell>
-                  {splitByGodown && (
-                    <TableCell className="text-table text-muted-foreground">
-                      {level.godownName ?? "Primary"}
-                    </TableCell>
-                  )}
-                  <TableCell className="text-end text-table tabular-nums">
-                    <Quantity
-                      decimals={4}
-                      showUnit
-                      unit={level.unitSymbol ?? undefined}
-                      value={level.quantity}
-                    />
-                  </TableCell>
-                  <TableCell className="text-end text-table tabular-nums">
-                    <Money value={level.valuationRate} tabular />
-                  </TableCell>
-                  <TableCell className="text-end text-table tabular-nums font-medium">
-                    <Money value={level.value} tabular />
-                  </TableCell>
-                </TableRow>
-              ))}
-              {view.levels.length === 0 && (
-                <TableRow>
-                  <TableCell className="text-table text-muted-foreground py-8 text-center" colSpan={splitByGodown ? 5 : 4}>
-                    Nothing in stock. Record a purchase or set opening stock on an item to see levels here.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
+        <DataTable
+          data={filteredLevels}
+          columns={levelColumns}
+          keyExtractor={(level) =>
+            `${level.stockItemId}:${level.godownId ?? "primary"}`
+          }
+          density={density}
+          sorts={sorts}
+          onSortsChange={setSorts}
+          hasActiveFilters={
+            Boolean(search.trim()) || activeFilters.length > 0
+          }
+          onClearFilters={() => {
+            setSearch("");
+            setActiveFilters([]);
+          }}
+          emptyState="Nothing in stock. Record a purchase or set opening stock on an item to see levels here."
+        />
       )}
 
       {/* Negative stock setting */}
