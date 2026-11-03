@@ -665,7 +665,7 @@ export function Gallery() {
                       onNewPartyClick={() => setDialogOpen(true)}
                     />
 
-                    <div className="text-section pt-2">Item & product picker</div>
+                    <div className="text-section pt-2">Item picker</div>
                     <ItemPicker
                       items={[
                         { id: "spacer", name: "Tile Spacer 2mm", sku: "TS-2MM", stock: 120, unit: "Box", salePrice: "450.00" },

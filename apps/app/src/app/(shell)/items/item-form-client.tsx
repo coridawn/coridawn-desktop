@@ -165,7 +165,7 @@ export function ItemFormClient({
     React.useState<PillSelectOption[]>(DEFAULT_VENDORS);
   const [tags, setTags] = React.useState<string[]>(["GST Ready", "Retail"]);
   const [collections, setCollections] = React.useState<string[]>([
-    "Primary Catalogue",
+    "Primary Item Group",
   ]);
 
   const markDirty = () => setIsDirty(true);
@@ -241,7 +241,7 @@ export function ItemFormClient({
 
   const handleSave = () => {
     if (!name.trim()) {
-      setError("Please enter a product title / name.");
+      setError("Please enter an item title / name.");
       return;
     }
     setError(null);
@@ -296,7 +296,7 @@ export function ItemFormClient({
         </div>
       )}
 
-      {/* Main 2-Column Add Product Grid (Twins 03, 04, 08) */}
+      {/* Main 2-Column Add Item Grid (Twins 03, 04, 08) */}
       <div className="max-w-5xl mx-auto w-full px-4 sm:px-6 pt-4 pb-8 grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         {/* Left Main Column (2/3 width) */}
         <div className="lg:col-span-2 space-y-4">
@@ -320,14 +320,14 @@ export function ItemFormClient({
               </span>
             </div>
 
-            {/* Product Title Heading + Input (Twin 04: large clean heading + field) */}
+            {/* Item Title Heading + Input (Twin 04: large clean heading + field) */}
             <div className="space-y-1.5">
               <h1 className="text-lg font-semibold tracking-tight text-text-secondary">
-                {name || (isNew ? "Add product title" : "Edit product")}
+                {name || (isNew ? "Add item title" : "Edit item")}
               </h1>
               <Input
                 id="item-title-input"
-                aria-label="Product title"
+                aria-label="Item title"
                 value={name}
                 onChange={(e) => {
                   setName(e.target.value);
@@ -371,7 +371,7 @@ export function ItemFormClient({
                   setDescription(e.target.value);
                   markDirty();
                 }}
-                placeholder="Add a product description"
+                placeholder="Add an item description"
                 rows={4}
                 className="border-0 rounded-none shadow-none focus-visible:ring-0 text-xs resize-none px-3.5 py-2.5"
               />
@@ -855,7 +855,7 @@ export function ItemFormClient({
               primaryCta
               className="rounded-full px-5 text-xs font-medium"
             >
-              {isPending ? "Saving..." : isNew ? "Save product" : "Save changes"}
+              {isPending ? "Saving..." : isNew ? "Save item" : "Save changes"}
             </Button>
           </div>
         </div>
@@ -995,17 +995,17 @@ export function ItemFormClient({
                   markDirty();
                 }}
                 options={[
-                  { value: "default", label: "Default product" },
+                  { value: "default", label: "Default item" },
                   { value: "inclusive", label: "MRP tax-inclusive" },
                 ]}
               />
             </div>
           </div>
 
-          {/* Collections Block (Twin 03 & 04) */}
+          {/* Item Groups Block (Twin 03 & 04) */}
           <div className="space-y-2.5 pb-4 pt-1">
             <span className="block text-xs font-medium text-text-secondary">
-              Collections
+              Item groups
             </span>
             <div className="flex flex-wrap items-center gap-1.5">
               {collections.map((col) => (

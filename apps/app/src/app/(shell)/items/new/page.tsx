@@ -7,7 +7,7 @@ import { resolveTenant } from "@/lib/tenant-context";
 import { getMastersAction } from "../actions";
 import { ItemFormClient } from "../item-form-client";
 
-export const metadata: Metadata = { title: "New product — Indisoftpro" };
+export const metadata: Metadata = { title: "New item — Indisoftpro" };
 
 export default async function NewItemPage({
   searchParams,
@@ -22,7 +22,7 @@ export default async function NewItemPage({
         <SceneHeader
           description="Create a new stock item, service or consumable."
           icon={<PackageIcon aria-hidden="true" className="size-5 text-chart-1" />}
-          title="New product"
+          title="New item"
         />
         <TenantBlocked block={resolution.block} />
       </main>
@@ -36,7 +36,7 @@ export default async function NewItemPage({
         <SceneHeader
           description="Create a new stock item, service or consumable."
           icon={<PackageIcon aria-hidden="true" className="size-5 text-chart-1" />}
-          title="New product"
+          title="New item"
         />
         <EmptyState
           icon={PackageIcon}

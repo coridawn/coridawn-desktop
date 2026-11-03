@@ -150,16 +150,16 @@ export default async function ItemPage({
             render={<Link href={`/items/${itemId}?edit=true`} />}
             size="sm"
             variant="outline"
-            className="h-8 rounded-full px-3 text-xs"
+            className="rounded-full px-3 text-xs"
           >
             <EditIcon className="size-3.5" />
-            Edit product
+            Edit item
           </Button>
           <Button
             render={<Link href="/items" />}
             size="sm"
             variant="outline"
-            className="h-8 rounded-full px-3 text-xs"
+            className="rounded-full px-3 text-xs"
           >
             All items
           </Button>
@@ -218,8 +218,8 @@ export default async function ItemPage({
         <div className="lg:col-span-2 space-y-4">
           {item.description && (
             <div className="rounded-lg border border-border bg-card p-4 space-y-1.5">
-              <span className="text-2xs font-medium text-text-secondary">
-                Product description
+              <span className="text-xs font-medium text-text-secondary">
+                Item description
               </span>
               <p className="text-xs text-foreground">
                 <span className="rounded bg-surface-secondary border border-border px-2 py-0.5 text-foreground font-medium">
