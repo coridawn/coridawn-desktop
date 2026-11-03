@@ -54,6 +54,7 @@ import {
   QuickAddMenu,
   RightPanel,
 } from "@indisoftpro/ui/components/patterns";
+import { SubscribeModal } from "@/modules/billing/subscribe-modal";
 import {
   Combobox,
   ComboboxEmpty,
@@ -327,7 +328,6 @@ export function Gallery() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [subscribeModalOpen, setSubscribeModalOpen] = useState(false);
-  const [payMethod, setPayMethod] = useState<"upi" | "card" | "netbanking">("upi");
   const [tableSearch, setTableSearch] = useState("");
   const [tableTab, setTableTab] = useState("all");
   const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
@@ -1605,139 +1605,7 @@ export function Gallery() {
                 </PatternSection>
 
                 {/* Two-Pane Subscribe Modal (Twin 09 Fixture) */}
-                <Dialog open={subscribeModalOpen} onOpenChange={setSubscribeModalOpen}>
-                  <DialogPopup className="max-w-4xl p-0 overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
-                    <div className="grid grid-cols-1 md:grid-cols-2">
-                      {/* Left Pane (Dark Canvas) */}
-                      <div className="bg-shell-bg text-white p-8 flex flex-col justify-between space-y-8">
-                        <div className="space-y-4">
-                          <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-emerald-400">
-                            14-day free trial
-                          </span>
-                          <h2 className="text-2xl font-semibold tracking-tight text-white">
-                            Start your free trial with Indisoftpro
-                          </h2>
-                          <p className="text-sm text-neutral-300 leading-relaxed">
-                            Get instant access to automated invoicing, GST return preparation,
-                            multi-location stock tracking, and our AI accounting assistant.
-                          </p>
-                        </div>
-                        <div className="space-y-3">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => setSubscribeModalOpen(false)}
-                            className="w-full rounded-full border-white/20 text-white hover:bg-white/10"
-                          >
-                            See plans first
-                          </Button>
-                        </div>
-                      </div>
-
-                      {/* Right Pane (White Card) */}
-                      <div className="bg-card text-foreground p-8 flex flex-col justify-between space-y-6">
-                        <div className="space-y-5">
-                          <div className="flex items-center justify-between">
-                            <h3 className="text-lg font-semibold tracking-tight">Payment method</h3>
-                            <span className="text-xs text-muted-foreground">Secure checkout</span>
-                          </div>
-
-                          {/* Payment Method Selector */}
-                          <div className="grid grid-cols-3 gap-2 p-1 rounded-lg bg-surface-secondary border border-border">
-                            <Button
-                              type="button"
-                              variant={payMethod === "upi" ? "secondary" : "ghost"}
-                              size="xs"
-                              onClick={() => setPayMethod("upi")}
-                              className="w-full text-xs font-medium"
-                            >
-                              UPI
-                            </Button>
-                            <Button
-                              type="button"
-                              variant={payMethod === "card" ? "secondary" : "ghost"}
-                              size="xs"
-                              onClick={() => setPayMethod("card")}
-                              className="w-full text-xs font-medium"
-                            >
-                              Card
-                            </Button>
-                            <Button
-                              type="button"
-                              variant={payMethod === "netbanking" ? "secondary" : "ghost"}
-                              size="xs"
-                              onClick={() => setPayMethod("netbanking")}
-                              className="w-full text-xs font-medium"
-                            >
-                              Net Banking
-                            </Button>
-                          </div>
-
-                          {/* Form Fields */}
-                          {payMethod === "upi" && (
-                            <div className="space-y-2">
-                              <span className="text-xs font-medium text-foreground block">UPI ID / VPA</span>
-                              <Input placeholder="username@okhdfcbank" className="h-9 text-sm" />
-                              <p className="text-2xs text-muted-foreground">
-                                A collect request will be sent to your UPI app.
-                              </p>
-                            </div>
-                          )}
-                          {payMethod === "card" && (
-                            <div className="space-y-3">
-                              <div className="space-y-1">
-                                <span className="text-xs font-medium text-foreground block">Card number</span>
-                                <Input placeholder="4111 2222 3333 4444" className="h-9 text-sm" />
-                              </div>
-                              <div className="grid grid-cols-2 gap-3">
-                                <div className="space-y-1">
-                                  <span className="text-xs font-medium text-foreground block">Expiry</span>
-                                  <Input placeholder="MM/YY" className="h-9 text-sm" />
-                                </div>
-                                <div className="space-y-1">
-                                  <span className="text-xs font-medium text-foreground block">CVV</span>
-                                  <Input placeholder="123" className="h-9 text-sm" maxLength={4} />
-                                </div>
-                              </div>
-                            </div>
-                          )}
-                          {payMethod === "netbanking" && (
-                            <div className="space-y-2">
-                              <span className="text-xs font-medium text-foreground block">Select bank</span>
-                              <div className="grid grid-cols-2 gap-2 text-xs">
-                                <div className="p-2.5 rounded border border-border hover:border-primary cursor-pointer text-center font-medium">
-                                  HDFC Bank
-                                </div>
-                                <div className="p-2.5 rounded border border-border hover:border-primary cursor-pointer text-center font-medium">
-                                  ICICI Bank
-                                </div>
-                                <div className="p-2.5 rounded border border-border hover:border-primary cursor-pointer text-center font-medium">
-                                  State Bank of India
-                                </div>
-                                <div className="p-2.5 rounded border border-border hover:border-primary cursor-pointer text-center font-medium">
-                                  Axis Bank
-                                </div>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="space-y-3 pt-4 border-t border-border">
-                          <Button
-                            type="button"
-                            className="w-full h-11 rounded-full bg-primary text-primary-foreground font-semibold"
-                            onClick={() => setSubscribeModalOpen(false)}
-                          >
-                            Start 14-day free trial
-                          </Button>
-                          <p className="text-center text-2xs text-muted-foreground leading-relaxed">
-                            Free for 14 days, then ₹1,999/month. Cancel anytime with one click in Settings.
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  </DialogPopup>
-                </Dialog>
+                <SubscribeModal open={subscribeModalOpen} onOpenChange={setSubscribeModalOpen} />
 
                 <DetailSheet
                   open={sheetOpen}

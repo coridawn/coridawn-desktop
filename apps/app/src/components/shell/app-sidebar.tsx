@@ -25,9 +25,11 @@ import { cn } from "@indisoftpro/ui/lib/utils";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
+import { isBillingEnabled } from "@/lib/billing-flag";
 import { AccountMenu } from "./account-menu";
 import { CommandPalette } from "./command-palette";
 import { booksNav, businessNav, type NavItem, primaryNav } from "./nav";
+import { Button } from "@indisoftpro/ui/components/ui/button";
 
 function NavListInner({
   items,
@@ -65,7 +67,7 @@ function NavListInner({
             data-icon-id={
               markPrimary ? label.toLowerCase().replace(/\s+/g, "-") : undefined
             }
-            className="h-[37.5px] flex items-center group-data-[collapsible=icon]:justify-center"
+            className="h-8 flex items-center group-data-[collapsible=icon]:justify-center"
           >
             <SidebarMenuButton
               aria-label={label}
@@ -73,13 +75,19 @@ function NavListInner({
               render={<Link href={href} />}
               tooltip={label}
               className={cn(
-                "h-9 rounded-md px-3 text-nav font-normal transition-colors cursor-pointer group-data-[collapsible=icon]:justify-center",
+                "h-7 rounded-lg px-2 text-nav font-medium transition-colors cursor-pointer group-data-[collapsible=icon]:justify-center",
                 isActive
-                  ? "bg-shell-active-bg text-white font-medium"
-                  : "text-shell-text hover:bg-shell-hover-bg hover:text-white",
+                  ? "bg-shell-active-bg border-t border-shell-border/40 text-gray-100 font-medium"
+                  : "text-shell-text-hover hover:bg-shell-nav-hover-bg hover:text-gray-100 hover:[&>svg]:text-gray-100",
               )}
             >
-              <Icon aria-hidden="true" className="size-3 shrink-0" />
+              <Icon
+                aria-hidden="true"
+                className={cn(
+                  "size-4 shrink-0",
+                  isActive ? "text-gray-100" : "text-shell-text",
+                )}
+              />
               <span className="group-data-[collapsible=icon]:hidden truncate">
                 {label}
               </span>
@@ -110,7 +118,7 @@ function NavList(props: {
 
 /**
  * Indisoftpro Dark Navigation Sidebar (FS-1 Contract):
- * - 275px wide expanded, collapsible to 75px icon rail via toggle or Ctrl+B
+ * - 13.75rem wide expanded, collapsible to 75px icon rail via toggle or Ctrl+B
  * - Near-black background (--shell-bg) with soft bottom brand accent glow
  * - Brand mark + company switcher at top
  * - Full-width 36px search pill with "Ctrl K" inside the sidebar
@@ -134,13 +142,20 @@ export function AppSidebar() {
   return (
     <Sidebar
       collapsible="icon"
-      className="border-r-0 bg-shell-bg text-shell-text relative overflow-hidden"
+      className="border-r-0 bg-shell-bg text-shell-text relative x-overflow-hidden overflow-y-clip"
     >
       {/* Soft brand accent glow rising from the bottom of the sidebar */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-linear-to-t from-brand/25 via-brand/8 to-transparent"
-      />
+        className="pointer-events-none absolute w-64 z-1 inset-x-0 bottom-0 h-36"
+      >
+        <div className="absolute bg-brand/30 translate-y-4 -translate-x-16 blur-2xl w-72 h-48 rotate-6 rounded-full"></div>
+        <div className="absolute bg-brand/30 translate-y-12 translate-x-36 blur-xl w-64 h-40 -rotate-4 rounded-full"></div>
+        <div className="absolute bg-brand/40 translate-y-20 translate-x-64 blur-xl w-48 h-24 -rotate-6 rounded-full"></div>
+
+        <div className="absolute bg-brand/40 -hue-rotate-15 -translate-x-10 translate-y-32 blur-lg w-72 h-12 rounded-full"></div>
+        <div className="absolute bg-brand/20 -translate-x-10 translate-y-32 blur-lg w-72 h-6 rounded-full"></div>
+      </div>
 
       <SidebarHeader className="relative z-10 gap-2.5 px-3 pt-3 pb-2 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-2">
         <AccountMenu collapsed={collapsed} />
@@ -157,13 +172,13 @@ export function AppSidebar() {
         <Collapsible defaultOpen>
           <SidebarGroup className="p-0 pt-3 group-data-[collapsible=icon]:pt-1">
             <SidebarGroupLabel
-              className="h-7 px-3 text-xs font-medium normal-case tracking-normal text-shell-text-muted hover:text-white transition-colors cursor-pointer group-data-[collapsible=icon]:hidden"
+              className="h-7 px-2 text-xs font-medium normal-case tracking-normal text-shell-text-muted hover:text-white transition-colors cursor-pointer group-data-[collapsible=icon]:hidden"
               render={<CollapsibleTrigger />}
             >
               <span>Business</span>
               <ChevronRightIcon
                 aria-hidden="true"
-                className="ms-1 size-3.5 text-shell-text-muted transition-transform group-data-[open]:rotate-90"
+                className="ms-1 size-3.5 text-shell-text-muted transition-transform group-data-open:rotate-90"
               />
             </SidebarGroupLabel>
             <CollapsiblePanel>
@@ -183,7 +198,7 @@ export function AppSidebar() {
                 <span>Books</span>
                 <ChevronRightIcon
                   aria-hidden="true"
-                  className="ms-1 size-3.5 text-shell-text-muted transition-transform group-data-[open]:rotate-90"
+                  className="ms-1 size-3.5 text-shell-text-muted transition-transform group-data-open:rotate-90"
                 />
               </SidebarGroupLabel>
               <CollapsiblePanel>
@@ -194,25 +209,22 @@ export function AppSidebar() {
         )}
       </SidebarContent>
 
-      <SidebarFooter className="relative z-10 border-t border-shell-border/50 px-2.5 py-2 space-y-0.5 group-data-[collapsible=icon]:px-2">
+      <SidebarFooter className="relative z-10 px-2 py-4 space-y-0.5 group-data-[collapsible=icon]:px-2">
         <SidebarMenu className="gap-0">
-          <SidebarMenuItem className="h-[37.5px] flex items-center group-data-[collapsible=icon]:justify-center">
+          <SidebarMenuItem className="h-7 flex items-center group-data-[collapsible=icon]:justify-center">
             <SidebarMenuButton
               aria-label="Settings"
               isActive={pathname.startsWith("/settings")}
               render={<Link href="/settings" />}
               tooltip="Settings"
               className={cn(
-                "h-9 rounded-md px-3 text-nav transition-colors cursor-pointer group-data-[collapsible=icon]:justify-center",
+                "h-7 rounded-lg px-2 text-nav font-medium transition-colors cursor-pointer group-data-[collapsible=icon]:justify-center",
                 pathname.startsWith("/settings")
-                  ? "bg-shell-active-bg text-white font-medium"
-                  : "text-shell-text hover:bg-shell-hover-bg hover:text-white",
+                  ? "bg-shell-active-bg border-t border-shell-border/40 text-gray-100 font-medium"
+                  : "text-shell-text-hover hover:bg-shell-nav-hover-bg hover:text-gray-100 hover:[&>svg]:text-gray-100",
               )}
             >
-              <SettingsIcon
-                aria-hidden="true"
-                className="size-[18px] shrink-0"
-              />
+              <SettingsIcon aria-hidden="true" className="size-4 shrink-0" />
               <span className="group-data-[collapsible=icon]:hidden">
                 Settings
               </span>
@@ -221,25 +233,30 @@ export function AppSidebar() {
         </SidebarMenu>
 
         {/* Plan Block: only shown when billing is enabled */}
-        {process.env.NEXT_PUBLIC_BILLING_ENABLED === "true" && (
-          <div className="group-data-[collapsible=icon]:hidden pt-1.5">
-            <div className="flex items-center justify-between rounded-xl bg-shell-active-bg p-3 text-xs border border-shell-border">
-              <div className="flex flex-col min-w-0 pr-2">
-                <span className="font-medium text-white truncate text-xs">
-                  Active Subscription
+        {isBillingEnabled() && (
+          <>
+            <div className="flex items-center justify-center w-full px-3">
+              <span className="w-full h-[0.5px] bg-white/20"></span>
+            </div>
+            <div className="flex flex-col gap-2 w-full px-3 pt-1">
+              <div className="flex items-center justify-between text-xs text-neutral-300 font-medium">
+                <span className="flex items-center gap-1.5 text-emerald-400">
+                  <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  14-day free trial
                 </span>
-                <span className="text-xs text-shell-text-muted truncate">
-                  Plan & Usage
-                </span>
+                <span className="text-3xs text-neutral-400">Pro tier</span>
               </div>
-              <Link
-                href="/billing/plans"
-                className="inline-flex shrink-0 items-center justify-center rounded-full bg-white px-3 py-1 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
-              >
-                Plans
+              <Link href="/billing/plans" className="w-full">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="w-full h-8 text-xs font-semibold rounded-lg bg-white/5 border-white/15 text-white hover:bg-white/10 hover:text-white justify-center"
+                >
+                  Select a plan
+                </Button>
               </Link>
             </div>
-          </div>
+          </>
         )}
       </SidebarFooter>
     </Sidebar>
