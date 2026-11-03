@@ -16,18 +16,17 @@ export const buttonVariants = cva(
     },
     variants: {
       size: {
-        default: "h-9 px-4",
-        cta: "h-[46px] px-5 text-sm font-semibold",
+        default: "h-9 px-4 text-sm",
+        cta: "h-11 px-5 text-sm font-semibold",
         icon: "size-9 rounded-full",
-        "icon-lg": "size-10 rounded-full",
-        "icon-sm": "size-8 rounded-full",
-        "icon-xl":
-          "size-11 rounded-full [&_svg:not([class*='size-'])]:size-5",
+        "icon-lg": "size-11 rounded-full",
+        "icon-sm": "size-7 rounded-full",
+        "icon-xl": "size-11 rounded-full [&_svg:not([class*='size-'])]:size-5",
         "icon-xs":
           "size-7 rounded-full not-in-data-[slot=input-group]:[&_svg:not([class*='size-'])]:size-3.5",
-        lg: "h-[46px] px-5 text-sm font-semibold",
-        sm: "h-8 gap-1.5 px-3 text-xs",
-        xl: "h-12 px-6 text-base font-semibold [&_svg:not([class*='size-'])]:size-5",
+        lg: "h-11 px-5 text-sm font-semibold",
+        sm: "h-7 gap-1.5 px-3 text-xs",
+        xl: "h-11 px-6 text-sm font-semibold [&_svg:not([class*='size-'])]:size-5",
         xs: "h-7 gap-1 px-2.5 text-xs [&_svg:not([class*='size-'])]:size-3.5",
       },
       variant: {

@@ -28,7 +28,8 @@ Production Server: `http://localhost:3400` (App) / `http://localhost:3401` (Acco
 | Slice | Description | Commit | Gate Results |
 |---|---|---|---|
 | `S-A0` | Create RESUME-FINAL, FINAL-DEFECTS, MEASUREMENTS, and record uniformity-before | `3c2f142` | PASS (spec caught 2333 baseline violations) |
-| `S-A1` | Strict design tokens: control heights {28, 36, 44}, radii {8, 12, 16, 9999}, type scale (min 12px), 4px grid spacing | pending | typecheck PASS, ui:lint static PASS |
+| `S-A1` | Strict design tokens: control heights {28, 36, 44}, radii {8, 12, 16, 9999}, type scale (min 12px), 4px grid spacing | `8baeccd` | typecheck PASS, ui:lint static PASS |
+| `S-A2` | Component normalization: Button, Input, Select, SegmentedControl/Tabs, Combobox, Toggle, Dialog, Field | pending | typecheck PASS, ui:lint static PASS |
 
 ---
 

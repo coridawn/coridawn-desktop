@@ -22,9 +22,8 @@ export function Input({
   ...props
 }: InputProps): React.ReactElement {
   const inputClassName = cn(
-    "h-9.5 w-full min-w-0 rounded-inherit px-[calc(--spacing(3)-1px)] text-foreground leading-8 outline-none [transition:background-color_5000000s_ease-in-out_0s] placeholder:text-muted-foreground/72 autofill:[-webkit-text-fill-color:var(--foreground)] sm:h-7.5",
-    size === "sm" && "h-7.5 px-[calc(--spacing(2.5)-1px)] leading-7 sm:h-6.5",
-    size === "lg" && "h-9.5 leading-9 sm:h-8.5",
+    "h-full w-full min-w-0 rounded-inherit px-3 text-foreground text-sm outline-none placeholder:text-muted-foreground/72 autofill:[-webkit-text-fill-color:var(--foreground)]",
+    size === "sm" && "px-2.5 text-xs",
     props.type === "search" &&
       "[&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none [&::-webkit-search-results-button]:appearance-none [&::-webkit-search-results-decoration]:appearance-none",
     props.type === "file" &&
@@ -36,7 +35,8 @@ export function Input({
       className={
         cn(
           !unstyled &&
-            "relative inline-flex w-full rounded-md border border-input bg-card not-dark:bg-clip-padding text-sm shadow-xs/5 ring-ring/24 transition-shadow before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-md)-1px)] not-has-disabled:not-has-focus-visible:not-has-aria-invalid:before:shadow-[0_1px_--theme(--color-black/4%)] has-focus-visible:has-aria-invalid:border-destructive/64 has-focus-visible:has-aria-invalid:ring-destructive/16 has-aria-invalid:border-destructive/36 has-focus-visible:border-ring has-autofill:bg-foreground/4 has-disabled:opacity-64 has-[:disabled,:focus-visible,[aria-invalid]]:shadow-none has-focus-visible:ring-[3px]",
+            "relative inline-flex w-full items-center rounded-md border border-input bg-card not-dark:bg-clip-padding text-sm shadow-xs/5 ring-ring/24 transition-shadow before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-md)-1px)] not-has-disabled:not-has-focus-visible:not-has-aria-invalid:before:shadow-[0_1px_--theme(--color-black/4%)] has-focus-visible:has-aria-invalid:border-destructive/64 has-focus-visible:has-aria-invalid:ring-destructive/16 has-aria-invalid:border-destructive/36 has-focus-visible:border-ring has-autofill:bg-foreground/4 has-disabled:opacity-64 has-[:disabled,:focus-visible,[aria-invalid]]:shadow-none has-focus-visible:ring-[3px]",
+          size === "sm" ? "h-7" : "h-9",
           className,
         ) || undefined
       }
