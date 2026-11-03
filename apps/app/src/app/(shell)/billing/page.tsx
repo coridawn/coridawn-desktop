@@ -3,13 +3,12 @@ import { notFound } from "next/navigation";
 import { SceneHeader } from "@/components/shell/scene-header";
 import {
   WalletIcon,
-  SparklesIcon,
   ArrowRightIcon,
-  LockIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { isBillingEnabled } from "@/lib/billing-flag";
+import { getSubscriptionStatusAction } from "./actions";
+import { BillingClient } from "./billing-client";
 
 export default async function BillingPage({
   searchParams,
@@ -21,6 +20,58 @@ export default async function BillingPage({
   }
 
   const { reason } = await searchParams;
+  const statusRes = await getSubscriptionStatusAction();
+
+  // Fallback data if gate is in demo/unauthenticated mode
+  const subscription = statusRes.ok
+    ? statusRes.data.subscription
+    : {
+        id: "sub_demo",
+        companyId: "demo_company",
+        planId: "pro",
+        planName: "pro",
+        planDisplayName: "Business Pro Plan",
+        interval: "yearly" as const,
+        status: "trialing" as const,
+        trialEndsAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
+        currentPeriodStart: new Date().toISOString(),
+        currentPeriodEnd: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
+        cancelAtPeriodEnd: false,
+        cashfreeSubscriptionId: null,
+        cashfreeCustomerId: null,
+        graceEndsAt: null,
+        trialDaysLeft: 14,
+      };
+
+  const entitlements = statusRes.ok
+    ? statusRes.data.entitlements
+    : {
+        planName: "pro",
+        features: {
+          basic_accounting: true,
+          gst_reports: true,
+          stock_inventory: true,
+          einvoice: true,
+          ewaybill: true,
+          reminders: true,
+          ai_assistant: true,
+          bank_matching: true,
+          multi_godown: true,
+          api_access: false,
+        },
+        status: "trialing" as const,
+        isReadOnly: false,
+        limits: {
+          users: 10,
+          entries_per_month: -1,
+          items: -1,
+          ai_queries_per_month: -1,
+          einvoices_per_month: -1,
+          companies: 5,
+        },
+      };
+
+  const invoices = statusRes.ok ? statusRes.data.invoices : [];
 
   return (
     <main className="flex flex-col gap-6 p-6 max-w-5xl">
@@ -41,59 +92,12 @@ export default async function BillingPage({
         title="Billing & Subscriptions"
       />
 
-      {reason === "company_limit" && (
-        <section
-          aria-live="polite"
-          className="rounded-xl border border-warning/40 bg-warning/8 p-4 text-xs space-y-1"
-        >
-          <h2 className="font-semibold text-sm text-foreground">Company limit reached</h2>
-          <p className="text-muted-foreground">
-            Your current plan includes 1 company. Upgrade to Pro to manage additional companies under one account.
-          </p>
-        </section>
-      )}
-
-      {/* Current Plan Overview Card */}
-      <div className="rounded-xl border border-border bg-card p-6 shadow-card space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <h2 className="text-lg font-semibold text-foreground">Current Plan</h2>
-              <Badge variant="outline" size="sm" className="bg-surface-subdued text-text-secondary">
-                Active
-              </Badge>
-            </div>
-            <p className="text-xs text-text-secondary">
-              Manage your subscription tier, billing period, and add-on modules.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Button
-              render={<Link href="/billing/plans" />}
-              size="sm"
-              variant="secondary"
-              className="gap-1.5"
-            >
-              <SparklesIcon className="size-3.5" aria-hidden="true" />
-              Change plan
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* Payment Security Card */}
-      <div className="rounded-xl border border-border bg-card p-6 shadow-card space-y-3">
-        <h3 className="text-sm font-semibold text-foreground">Payment mandate & security</h3>
-        <p className="text-xs text-text-secondary max-w-2xl leading-relaxed">
-          Payments are secured via recurring e-mandates adhering to statutory recurring guidelines.
-          Subscriptions can be paused, changed, or canceled at any time with no lock-in.
-        </p>
-        <div className="flex items-center gap-2 pt-1 text-xs text-emerald-600 font-medium">
-          <LockIcon className="size-4 shrink-0" aria-hidden="true" />
-          <span>Statutory Compliant · TLS Encryption · Zero Card Data on Host</span>
-        </div>
-      </div>
+      <BillingClient
+        subscription={subscription}
+        entitlements={entitlements}
+        invoices={invoices}
+        reason={reason}
+      />
     </main>
   );
 }
