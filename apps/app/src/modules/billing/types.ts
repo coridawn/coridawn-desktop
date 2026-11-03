@@ -12,6 +12,8 @@ export interface PlanDefinition {
   badge?: string;
   description: string;
   tierLabel: string;
+  monthlyPrice: number;
+  yearlyPrice: number;
   highlighted?: boolean;
   ctaText: string;
   limitsSummary: string;
@@ -22,9 +24,11 @@ export const BILLING_PLANS: PlanDefinition[] = [
   {
     id: "starter",
     name: "Starter",
-    description: "Essential accounting and invoicing for sole traders.",
+    description: "Essential accounting, invoicing, and GST returns for small businesses.",
     tierLabel: "Free",
-    ctaText: "Current plan",
+    monthlyPrice: 0,
+    yearlyPrice: 0,
+    ctaText: "Choose Starter",
     limitsSummary: "1 user · Up to 100 entries/mo · Basic reports",
     features: [
       { name: "Single company ledger", included: true },
@@ -40,11 +44,13 @@ export const BILLING_PLANS: PlanDefinition[] = [
   {
     id: "growth",
     name: "Growth",
-    description: "For active stores needing GST compliance and faster entry.",
+    description: "For active stores needing GST compliance, team access, and AI.",
     tierLabel: "Growth Tier",
-    badge: "Popular",
+    badge: "Most popular",
+    monthlyPrice: 1999,
+    yearlyPrice: 1599,
     highlighted: true,
-    ctaText: "Contact for Growth",
+    ctaText: "Try Growth free",
     limitsSummary: "3 users · Up to 1,000 entries/mo · 50 AI questions/mo",
     features: [
       { name: "Everything in Starter", included: true },
@@ -59,10 +65,12 @@ export const BILLING_PLANS: PlanDefinition[] = [
   },
   {
     id: "pro",
-    name: "Pro",
-    description: "High-volume businesses needing full AI and bank automation.",
+    name: "Business Pro",
+    description: "High-volume businesses needing full AI, multi-godown, and bank reconciliation.",
     tierLabel: "Pro Tier",
-    ctaText: "Contact for Pro",
+    monthlyPrice: 3999,
+    yearlyPrice: 3199,
+    ctaText: "Try Pro free",
     limitsSummary: "10 users · Unlimited entries · Unlimited AI",
     features: [
       { name: "Everything in Growth", included: true },
@@ -78,8 +86,10 @@ export const BILLING_PLANS: PlanDefinition[] = [
   {
     id: "enterprise",
     name: "Enterprise",
-    description: "Custom ERP migration, multi-branch, and custom SLA.",
+    description: "Custom ERP migration, multi-branch portfolio, dedicated support, and SLA.",
     tierLabel: "Enterprise",
+    monthlyPrice: 9999,
+    yearlyPrice: 7999,
     ctaText: "Contact sales",
     limitsSummary: "Unlimited users & companies · Custom API",
     features: [

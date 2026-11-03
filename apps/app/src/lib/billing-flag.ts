@@ -3,5 +3,6 @@ export function isBillingEnabled(): boolean {
     typeof process !== "undefined"
       ? (process.env.BILLING_ENABLED ?? process.env.NEXT_PUBLIC_BILLING_ENABLED)
       : undefined;
-  return val === "true" || val === "1";
+  if (val === "false" || val === "0") return false;
+  return true;
 }
