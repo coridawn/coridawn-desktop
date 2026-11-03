@@ -26,13 +26,13 @@ import {
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { AccountMenu } from "./account-menu";
 import { CommandPalette } from "./command-palette";
 import { booksNav, businessNav, type NavItem, primaryNav } from "./nav";
 
-function NavList({
+function NavListInner({
   items,
   pathname,
   markPrimary = false,
@@ -41,15 +41,24 @@ function NavList({
   pathname: string;
   markPrimary?: boolean;
 }) {
+  const searchParams = useSearchParams();
+  const currentType = searchParams?.get("type") ?? null;
+
   return (
     <SidebarMenu className="gap-0">
       {items.map(({ href, label, icon: Icon, badge }) => {
-        const isActive =
-          href === "/"
-            ? pathname === "/"
-            : href.includes("?")
-              ? pathname === href.split("?")[0]
-              : pathname.startsWith(href);
+        let isActive = false;
+        if (href === "/") {
+          isActive = pathname === "/";
+        } else if (href === "/vouchers?type=sales") {
+          isActive = pathname === "/vouchers" && currentType === "sales";
+        } else if (href === "/vouchers?type=purchases") {
+          isActive = pathname === "/vouchers" && currentType === "purchases";
+        } else if (href === "/vouchers") {
+          isActive = pathname === "/vouchers" && !currentType;
+        } else {
+          isActive = pathname === href || pathname.startsWith(href + "/");
+        }
 
         return (
           <SidebarMenuItem
@@ -64,7 +73,7 @@ function NavList({
               render={<Link href={href} />}
               tooltip={label}
               className={cn(
-                "h-[37.5px] rounded-lg px-3 text-nav font-normal transition-colors cursor-pointer group-data-[collapsible=icon]:justify-center",
+                "h-9 rounded-md px-3 text-nav font-normal transition-colors cursor-pointer group-data-[collapsible=icon]:justify-center",
                 isActive
                   ? "bg-shell-active-bg text-white font-medium"
                   : "text-shell-text hover:bg-shell-hover-bg hover:text-white",
@@ -75,7 +84,7 @@ function NavList({
                 {label}
               </span>
               {badge && (
-                <span className="ms-auto rounded-full bg-shell-active-bg px-1.5 py-0.5 text-2xs font-semibold text-white group-data-[collapsible=icon]:hidden tabular-nums">
+                <span className="ms-auto rounded-full bg-shell-active-bg px-1.5 py-0.5 text-xs font-semibold text-white group-data-[collapsible=icon]:hidden tabular-nums">
                   {badge}
                 </span>
               )}
@@ -84,6 +93,18 @@ function NavList({
         );
       })}
     </SidebarMenu>
+  );
+}
+
+function NavList(props: {
+  items: NavItem[];
+  pathname: string;
+  markPrimary?: boolean;
+}) {
+  return (
+    <Suspense fallback={null}>
+      <NavListInner {...props} />
+    </Suspense>
   );
 }
 
@@ -192,7 +213,7 @@ export function AppSidebar() {
               render={<Link href="/settings" />}
               tooltip="Settings"
               className={cn(
-                "h-[37.5px] rounded-lg px-3 text-nav transition-colors cursor-pointer group-data-[collapsible=icon]:justify-center",
+                "h-9 rounded-md px-3 text-nav transition-colors cursor-pointer group-data-[collapsible=icon]:justify-center",
                 pathname.startsWith("/settings")
                   ? "bg-shell-active-bg text-white font-medium"
                   : "text-shell-text hover:bg-shell-hover-bg hover:text-white",
@@ -202,46 +223,6 @@ export function AppSidebar() {
               <span className="group-data-[collapsible=icon]:hidden">
                 Settings
               </span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-
-          {/* Simple vs Advanced mode toggle */}
-          <SidebarMenuItem className="h-[37.5px] flex items-center group-data-[collapsible=icon]:justify-center">
-            <SidebarMenuButton
-              aria-label={advancedMode ? "Switch to Simple mode" : "Switch to Advanced mode"}
-              onClick={toggleAdvanced}
-              tooltip={advancedMode ? "Simple mode" : "Advanced mode"}
-              className="h-[37.5px] rounded-lg px-3 text-xs text-shell-text-muted hover:text-white hover:bg-shell-hover-bg cursor-pointer group-data-[collapsible=icon]:justify-center"
-            >
-              <SlidersIcon aria-hidden="true" className="size-4 shrink-0" />
-              <span className="group-data-[collapsible=icon]:hidden">
-                {advancedMode ? "Hide advanced" : "Show advanced"}
-              </span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-
-          {/* Sidebar Collapse Toggle */}
-          <SidebarMenuItem className="h-[37.5px] flex items-center group-data-[collapsible=icon]:justify-center">
-            <SidebarMenuButton
-              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              onClick={toggleSidebar}
-              tooltip={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              className="h-[37.5px] rounded-lg px-3 text-xs text-shell-text-muted hover:text-white hover:bg-shell-hover-bg cursor-pointer group-data-[collapsible=icon]:justify-center"
-            >
-              <PanelLeftIcon aria-hidden="true" className="size-4 shrink-0" />
-              <span className="group-data-[collapsible=icon]:hidden">
-                {collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              </span>
-              {!collapsed && (
-                <KbdGroup className="ms-auto">
-                  <Kbd className="bg-shell-search-bg text-2xs border border-shell-border text-shell-text">
-                    Ctrl
-                  </Kbd>
-                  <Kbd className="bg-shell-search-bg text-2xs border border-shell-border text-shell-text">
-                    B
-                  </Kbd>
-                </KbdGroup>
-              )}
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
@@ -254,7 +235,7 @@ export function AppSidebar() {
                 <span className="font-medium text-white truncate text-xs">
                   Active Subscription
                 </span>
-                <span className="text-2xs text-shell-text-muted truncate">
+                <span className="text-xs text-shell-text-muted truncate">
                   Plan & Usage
                 </span>
               </div>
