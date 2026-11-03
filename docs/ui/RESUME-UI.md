@@ -1,19 +1,29 @@
 # Final Overhaul V3 — Resume & State Tracker (`docs/ui/RESUME-UI.md`)
 
 ## Next
-**READY TO MERGE: no (owner rejected visuals, fidelity pass at CHECKPOINT A awaiting owner "continue")**
+**READY TO MERGE: no (fidelity pass complete, awaiting owner review in docs/ui/OWNER-APPROVAL.md)**
 
 Fidelity pass (owner prompt 2026-11-03):
 - F1 done (`e3bf776`): Set `READY TO MERGE: no (owner rejected visuals, fidelity pass in progress)` in `docs/ui/RESUME-UI.md` and `docs/ui/MERGE-READINESS.md`; created `docs/ui/OWNER-APPROVAL.md` with `Pending owner review`.
 - F2 done (`6ef3c3a`): Measured all 14 reference images (`01`–`12` + `before-01` & `before-02`) and wrote `docs/ui/SHOPIFY-REFERENCE.md`.
 - DIAGNOSE done (`3482beb`): Wrote `docs/ui/FIDELITY-DEFECTS.md` (`FD-01`–`FD-20`).
 - Checks C1–C4 done (`578060e`): Added automated contrast, geometry, copy, and interactive visibility checks (`scripts/ui-lint.ts` + `apps/app/e2e/ui-fidelity.spec.ts`) and saved failing pre-fix output (`161` findings + `2` failed Playwright specs) to `docs/ui/evidence/fidelity/before-checks.txt`.
-- Slice FS-1 (Tokens, Shell, 275px/75px Sidebar, Right Assistant Frame, `/dev/ui`) & Slice FS-2 (`/sign-in` & `/onboarding` Twin 01) completed:
-  - `pnpm ui:lint`: **0 findings** (`docs/ui/evidence/fidelity/after-fs1-fs2-lint.txt`)
-  - `e2e/ui-fidelity.spec.ts`: **2/2 passed**
-  - Side-by-side comparison gallery generated at `D:\wt-ui\docs\ui\fidelity\INDEX.html` (`FS-1/` and `FS-2/`).
-- **STOPPED AT CHECKPOINT A**: Waiting for owner to review `D:\wt-ui\docs\ui\fidelity\INDEX.html` and live servers (`http://localhost:3400`, `http://localhost:3401`, one-click QA sign-in at `http://localhost:3402/qa-login`) and reply `"continue"` before starting `FS-3`..`FS-9`.
-- Approval gate: `docs/ui/OWNER-APPROVAL.md` must say `"approved"` before `READY TO MERGE` can return to `yes`.
+- All 9 Slices Completed:
+  - `FS-1` (`3767cc0`): Tokens, Shell, 275px/75px Sidebar, Right Assistant Frame, `/dev/ui` (Twins 01, 05, 12, before-01).
+  - `FS-2` (`3767cc0`): `/sign-in` & `/onboarding` Twin 01 pill choices, dark gradient canvas, left circular back button.
+  - `FS-3` (`4a66ca4`): Home `/` centered greeting, 660px composer, arrow-prefixed suggestions, 3-column setup grid (Twins 05, 06).
+  - `FS-4` (`234d469`): Assistant right frame pushing main frame & full-page working/chart state (Twins 02, 03, 10).
+  - `FS-5` (`b1b7f68`): Add item `/items/new` & `/vouchers/new?type=sales` 2-column cards, `+` chips, dark toggles, popover with `+ Add` (Twins 03, 04, 08).
+  - `FS-6` (`1193bb9`): Detail pages (`/vouchers/[id]`, `/parties/[accountId]`, `/items/[itemId]`) Order layout twin (Twins 10, 11).
+  - `FS-7` (`d643754`): Unified lists (`/vouchers`, `/items`, `/stock`, `/parties`) with single h1, tabbed saved views, hairline borders.
+  - `FS-8` (`9e2d581`): Plans 4-card grid and 2-pane subscribe modal fixtures in `/dev/ui` (Twins 07, 09), billing gated behind `BILLING_ENABLED=false`.
+  - `FS-9` (`79abd39`): Mobile 390×844 responsive navigation, fluid cards, sticky bottom controls, and live evidence gallery at `docs/ui/fidelity/INDEX.html`.
+- Verification Gate Results:
+  - `pnpm ui:lint` (M1 static + M2 DOM at 1440 & 390 + M3 copy + C1 contrast + C2 geometry + C3 brand + C4 overlays): **0 findings** (`docs/ui/evidence/fidelity/latest-lint.txt`).
+  - `pnpm --filter @indisoftpro/app test:e2e e2e/ui-fidelity.spec.ts`: **2/2 passed** (0 contrast violations, exact shell and button geometry).
+  - Screenshots: 19 side-by-side comparison images generated in `docs/ui/fidelity/` linking to full size.
+  - Live Servers: Serving on `http://localhost:3400` (app), `http://localhost:3401` (accounts), `http://localhost:3402/qa-login` (QA one-click login helper).
+- Approval gate: `docs/ui/OWNER-APPROVAL.md` status is `Pending owner review`. `READY TO MERGE` remains `no` until owner signs off.
 
 ---
 

@@ -2,8 +2,8 @@
 
 **Branch**: `final-overhaul`  
 **Target Integration Branch**: `qa-hardening` (or `main` via coordinator)  
-**Status**: **READY TO MERGE: no (owner rejected visuals, fidelity pass in progress)**  
-**Evidence Verified**: `docs/ui/evidence/closeout/` (full `ui:lint` 0 findings, `ui:shots` 26 screenshots)
+**Status**: **READY TO MERGE: no (fidelity pass complete, awaiting owner review in docs/ui/OWNER-APPROVAL.md)**  
+**Evidence Verified**: `docs/ui/evidence/fidelity/` (full `ui:lint` 0 findings, `ui-fidelity.spec.ts` 2/2 passed, 19 side-by-side screenshots across FS-1..FS-9 in `docs/ui/fidelity/INDEX.html`)
 
 ---
 
