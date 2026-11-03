@@ -236,7 +236,7 @@ type ItemSqlRow = {
 
 const ITEM_SELECT = sql`
   SELECT i.id, i.name, i.alias, i.description, i.stock_group_id,
-         i.stock_group_name, i.unit_id, u.name AS unit_name,
+         COALESCE(sg.name, i.stock_group_name) AS stock_group_name, i.unit_id, u.name AS unit_name,
          COALESCE(u.symbol, i.base_unit) AS unit_symbol,
          COALESCE(u.decimal_places, 0) AS decimal_places,
          i.base_unit, i.alt_unit, i.alt_conversion::text, i.hsn_sac,
@@ -258,6 +258,7 @@ const ITEM_SELECT = sql`
          AS usage_count
   FROM stock_item i
     LEFT JOIN unit u ON u.id = i.unit_id
+    LEFT JOIN stock_group sg ON sg.id = i.stock_group_id
 `;
 
 function mapItem(row: ItemSqlRow): StockItemRow {

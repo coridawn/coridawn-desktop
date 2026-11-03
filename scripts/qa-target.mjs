@@ -126,7 +126,7 @@ export function applyQaTestTarget(env = process.env) {
   if (env.DATABASE_URL) {
     if (env.QA_MODE === "1") assertQaDatabaseUrl(env.DATABASE_URL);
     const settings = readQaSettings();
-    if (settings) {
+    if (settings && (env.QA_MODE === "1" || env.VITEST || env.NODE_ENV === "test")) {
       if (!isQaDatabaseUrl(env.DATABASE_URL)) {
         throw new Error(
           "Tests cannot use an explicit DATABASE_URL outside this checkout's isolated QA database.",
@@ -143,6 +143,9 @@ export function applyQaTestTarget(env = process.env) {
   }
   const settings = readQaSettings();
   if (!settings) return "none";
+  if (env.QA_MODE !== "1" && !env.VITEST && env.NODE_ENV !== "test") {
+    return "none";
+  }
   env.DATABASE_URL = settings.databaseUrl;
   env.QA_MODE = "1";
   env.QA_PORT = settings.port;
