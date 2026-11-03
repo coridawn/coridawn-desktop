@@ -1,0 +1,48 @@
+# Failing Baseline Checks on Current Broken V3 Build (`before-checks.txt`)
+
+Proves that checks **C1** (axe-core WCAG AA color-contrast + computed text luminance contrast), **C2** (Playwright geometry & fidelity assertions), **C3** (banned words & reference brand names in `/dev/ui`, product routes, and source), and **C4** (production build / zero dev indicators) **FAIL** on the broken V3 build prior to `FS-1`–`FS-9`.
+
+---
+
+## 1. `pnpm ui:lint` Output (`161` Total Findings)
+
+Command: `pnpm ui:lint`
+
+# UI Lint Report (2026-11-03T05:04:28.325Z) — Total findings: 161
+
+| Rule | Count | Sample Targets & Details |
+|---|---:|---|
+| `C1.axe-color-contrast` | 13 | / (1440x900) (.rounded-\[\.25rem\].pointer-events-none.h-5:nth-child(1): Fix any of the following: Element has insufficient color contrast of 4 (foreground color: #7f7f7f, background color: #ffffff, font size: 7.5); /dashboard (1440x900) (.rounded-\[\.25rem\].h-5.min-w-5:nth-child(1): Fix any of the following: Element has insufficient color contrast of 4 (foreground color: #7f7f7f, background color: #ffffff, font size: 7.5); /vouchers/new?type=sales (1440x900) (.rounded-\[\.25rem\].px-1.h-5:nth-child(1): Fix any of the following: Element has insufficient color contrast of 4 (foreground color: #7f7f7f, background color: #ffffff, font size: 7.5); /vouchers (1440x900) (.px-1.h-5.min-w-5:nth-child(1): Fix any of the following: Element has insufficient color contrast of 4 (foreground color: #7f7f7f, background color: #ffffff, font size: 7.5); /items (1440x900) (.px-1.h-5.min-w-5:nth-child(1): Fix any of the following: Element has insufficient color contrast of 4 (foreground color: #7f7f7f, background color: #ffffff, font size: 7.5) |
+| `C1.computed-text-contrast` | 31 | /dev/ui (1440x900) ("Delete" has contrast 1.00:1 < 4.5:1 (fg=rgb(255, 255, 255), bg=rgb(255,255,255))); / (1440x900) ("Demo Traders" has contrast 1.00:1 < 4.5:1 (fg=rgb(255, 255, 255), bg=rgb(255,255,255))); / (1440x900) ("Home" has contrast 1.00:1 < 4.5:1 (fg=rgb(255, 255, 255), bg=rgb(255,255,255))); /dashboard (1440x900) ("Demo Traders" has contrast 1.00:1 < 4.5:1 (fg=rgb(255, 255, 255), bg=rgb(255,255,255))); /dashboard (1440x900) ("Overview" has contrast 1.00:1 < 4.5:1 (fg=rgb(255, 255, 255), bg=rgb(255,255,255))) |
+| `C2.frame-inset` | 14 | /dev/ui (1440x900) (Frame inset top=4px right=4px bottom=-4319px (expected 5px)); / (1440x900) (Frame inset top=6px right=6px bottom=6px (expected 5px)); /dashboard (1440x900) (Frame inset top=6px right=6px bottom=6px (expected 5px)) |
+| `C2.frame-radius` | 14 | /dev/ui (1440x900) (Frame border-radius is 0px (expected 12 ± 2px)); / (1440x900) (Frame border-radius is 0px (expected 12 ± 2px)); /dashboard (1440x900) (Frame border-radius is 0px (expected 12 ± 2px)); /vouchers/new?type=sales (1440x900) (Frame border-radius is 0px (expected 12 ± 2px)); /vouchers (1440x900) (Frame border-radius is 0px (expected 12 ± 2px)) |
+| `C2.frame-white-surface` | 14 | /dev/ui (1440x900) (Main frame [data-layer="L1"] background is rgba(0, 0, 0, 0) (expected white #ffffff)); / (1440x900) (Main frame [data-layer="L1"] background is rgba(0, 0, 0, 0) (expected white #ffffff)); /dashboard (1440x900) (Main frame [data-layer="L1"] background is rgba(0, 0, 0, 0) (expected white #ffffff)); /vouchers/new?type=sales (1440x900) (Main frame [data-layer="L1"] background is rgba(0, 0, 0, 0) (expected white #ffffff)); /vouchers (1440x900) (Main frame [data-layer="L1"] background is rgba(0, 0, 0, 0) (expected white #ffffff)) |
+| `C2.primary-button-height` | 25 | /dev/ui (1440x900) (Primary CTA height 32px outside 44-48px range); /dashboard (1440x900) (Primary CTA height 32px outside 44-48px range); /vouchers/new?type=sales (1440x900) (Primary CTA height 32px outside 44-48px range); /vouchers (1440x900) (Primary CTA height 32px outside 44-48px range); /items (1440x900) (Primary CTA height 32px outside 44-48px range) |
+| `C2.sidebar-width` | 14 | /dev/ui (1440x900) (Sidebar expanded width is 240px (expected 275 ± 4px)); / (1440x900) (Sidebar expanded width is 240px (expected 275 ± 4px)); /dashboard (1440x900) (Sidebar expanded width is 240px (expected 275 ± 4px)); /vouchers/new?type=sales (1440x900) (Sidebar expanded width is 240px (expected 275 ± 4px)); /vouchers (1440x900) (Sidebar expanded width is 240px (expected 275 ± 4px)) |
+| `C3.no-reference-brand-in-source` | 17 | apps/app/src/app/(shell)/assistant/page.tsx (Contains forbidden reference brand identifier "Sidekick"); apps/app/src/app/(shell)/billing/plans/plans-client.tsx (Contains forbidden reference brand identifier "Sidekick"); apps/app/src/app/(shell)/home-view.tsx (Contains forbidden reference brand identifier "Sidekick"); apps/app/src/app/dev/ui/gallery.tsx (Contains forbidden reference brand identifier "PostHog"); apps/app/src/components/shell/ai-panel.tsx (Contains forbidden reference brand identifier "Sidekick") |
+| `M1.no-arbitrary-font-size` | 22 | apps/app/src/app/(shell)/billing/plans/plans-client.tsx (Uses off-token arbitrary font size "text-[11px]" (use text-2xs, text-xs, text-sm, text-nav, etc.)); apps/app/src/app/(shell)/home-view.tsx (Uses off-token arbitrary font size "text-[11px]" (use text-2xs, text-xs, text-sm, text-nav, etc.)); apps/app/src/app/(shell)/items/item-form-client.tsx (Uses off-token arbitrary font size "text-[11px]" (use text-2xs, text-xs, text-sm, text-nav, etc.)); apps/app/src/app/(shell)/vouchers/[id]/print/page.tsx (Uses off-token arbitrary font size "text-[11px]" (use text-2xs, text-xs, text-sm, text-nav, etc.)); apps/app/src/components/shell/ai-panel.tsx (Uses off-token arbitrary font size "text-[11px]" (use text-2xs, text-xs, text-sm, text-nav, etc.)) |
+| `M2.accessible-names` | 2 | /items/new (1440x900) (<a> has no accessible name); /items/new (390x844) (<a> has no accessible name) |
+| `M3.copy-banned-words` | 8 | /dev/ui (1440x900) (Visible text contains banned word "ledger"); / (1440x900) (Visible text contains banned word "sidekick"); /assistant (1440x900) (Visible text contains banned word "sidekick"); /items/new (1440x900) (Visible text contains banned word "ledger"); /dev/ui (390x844) (Visible text contains banned word "ledger") |
+
+---
+
+## 2. Playwright Fidelity Spec Output (`apps/app/e2e/ui-fidelity.spec.ts` — 2 Failed)
+
+Command: `pnpm --filter @indisoftpro/app exec playwright test e2e/ui-fidelity.spec.ts`
+
+```text
+Running 2 tests using 1 worker
+
+  1) [chromium] › e2e\ui-fidelity.spec.ts:26:3 › UI Fidelity & Contrast Spec (C1, C2, C3, C4) › C1 + C2 + C4: Shell, sidebar (expanded & collapsed), frame inset/radius, nav row height, assistant panel geometry, and contrast at 1440x900
+    Error: axe-core color-contrast violations on /dashboard
+    expect(received).toEqual(expected)
+    Element has insufficient color contrast of 4 (foreground color: #7f7f7f, background color: #ffffff, font size: 7.5pt (10px)). Expected contrast ratio of 4.5:1
+
+  2) [chromium] › e2e\ui-fidelity.spec.ts:143:3 › UI Fidelity & Contrast Spec (C1, C2, C3, C4) › C1 + C2 + C3 + C4: Sign-in, Onboarding, and /dev/ui primary button capsule (44-48px, pill radius), contrast, and zero banned words
+    Error: expect(locator).toBeVisible() failed
+    Locator: locator('[data-primary-cta]').first()
+    Expected: visible
+    Error: element(s) not found on /sign-in
+
+  2 failed
+```

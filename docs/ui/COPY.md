@@ -1,6 +1,6 @@
 # UI Copy Rules & Banned-Word Dictionary (`U7` / `M3`)
 
-Used by `pnpm ui:lint` (`M1`–`M3`) to check visible UI text across all routes.
+Used by `pnpm ui:lint` (`M1`–`M3`) to check visible UI text across all routes (including `/dev/ui`, `/sign-in`, and `/onboarding`).
 
 ```json
 {
@@ -29,6 +29,8 @@ Used by `pnpm ui:lint` (`M1`–`M3`) to check visible UI text across all routes.
     "busy",
     "zoho",
     "posthog",
+    "shopify",
+    "sidekick",
     "erpnext",
     "quickbooks"
   ],
@@ -59,7 +61,8 @@ Used by `pnpm ui:lint` (`M1`–`M3`) to check visible UI text across all routes.
     "journal": "Adjustment",
     "profit and loss": "Did I make money?",
     "recurring entry": "Repeat an entry",
-    "job / sweep / run history": "Recipes / Waiting for you / History"
+    "job / sweep / run history": "Recipes / Waiting for you / History",
+    "sidekick": "Assistant"
   }
 }
 ```
