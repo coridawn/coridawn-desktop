@@ -1,0 +1,2333 @@
+﻿pnpm.exe : $ playwright test e2e/ui-uniformity.spec.ts
+At C:\Users\offic\AppData\Roaming\nvm\v25.9.0\pnpm.ps1:14 char:3
++   & "$basedir/node_modules/pnpm/pnpm.exe"   $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ($ playwright te...formity.spec.ts:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+2026-11-03T07:49:28.033Z WARN [Better Auth]: Social provider google is missing clientId or clientSecret
+
+Running 28 tests using 1 worker
+
+2026-11-03T07:49:31.739Z WARN [Better Auth]: Social provider google is missing clientId or clientSecret
+[WebServer] 2026-11-03T07:49:36.214Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:36.218Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:36.221Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:36.225Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+Uniformity violations on /dev/ui (1920x1080):
+  Control <button class="peer/menu-button flex w-full items-cente"> has irregular height 38px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 32px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 46px (allowed: 28, 36, 44)
+  Control <button class="relative flex shrink-0 grow cursor-point"> has irregular height 30px (allowed: 28, 36, 44)
+  Control <button class="relative grow cursor-pointer justify-cen"> has irregular height 30px (allowed: 28, 36, 44)
+  Control <input class="h-9.5 w-full min-w-0 rounded-inherit px-"> has irregular height 30px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex min-w-[140px] selec"> has irregular height 32px (allowed: 28, 36, 44)
+  Control <button class="relative flex min-h-9 sm:min-h-8 w-full "> has irregular height 32px (allowed: 28, 36, 44)
+  Control <button class="relative shrink-0 cursor-pointer gap-2 w"> has irregular height 16px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex w-full min-w-[140px"> has irregular height 32px (allowed: 28, 36, 44)
+  Control <button class="relative flex shrink-0 cursor-pointer it"> has irregular height 30px (allowed: 28, 36, 44)
+  Control <button class="relative flex shrink-0 cursor-pointer it"> has irregular radius 11px (allowed: 8, 12, 16, or 
+pill)
+  Control <input class="h-8.5 in-data-[size=lg]:h-9.5 in-data-[s"> has irregular height 30px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 40px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 48px (allowed: 28, 36, 44)
+  Text "Ctrl K" has sub-12px font size 11px
+  Text "Ctrl" has sub-12px font size 11px
+  Text "B" has sub-12px font size 11px
+  Text "Receivables" has sub-12px font size 11px
+  Text "Payables" has sub-12px font size 11px
+  Text "Cash & bank" has sub-12px font size 11px
+  Text "Did I make money?" has sub-12px font size 11px
+  Text "1" has sub-12px font size 11px
+[WebServer] 2026-11-03T07:49:36.863Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:36.876Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:36.885Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:36.892Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+  x   1 [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /dev/ui at 1920x1080 (4.8s)
+2026-11-03T07:49:41.019Z WARN [Better Auth]: Social provider google is missing clientId or clientSecret
+[WebServer] 2026-11-03T07:49:43.376Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:43.379Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:43.451Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:43.452Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+Uniformity violations on /dev/ui (390x844):
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 32px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 46px (allowed: 28, 36, 44)
+  Control <button class="relative flex shrink-0 grow cursor-point"> has irregular height 34px (allowed: 28, 36, 44)
+  Control <button class="relative grow cursor-pointer justify-cen"> has irregular height 34px (allowed: 28, 36, 44)
+  Control <input class="h-9.5 w-full min-w-0 rounded-inherit px-"> has irregular height 38px (allowed: 28, 36, 44)
+  Control <button class="absolute top-1/2 inline-flex size-8 shri"> has irregular height 32px (allowed: 28, 36, 44)
+  Control <button class="relative shrink-0 cursor-pointer gap-2 w"> has irregular height 16px (allowed: 28, 36, 44)
+  Control <button class="relative flex shrink-0 cursor-pointer it"> has irregular height 34px (allowed: 28, 36, 44)
+  Control <button class="relative flex shrink-0 cursor-pointer it"> has irregular radius 11px (allowed: 8, 12, 16, or 
+pill)
+  Control <input class="h-8.5 in-data-[size=lg]:h-9.5 in-data-[s"> has irregular height 34px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 40px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 48px (allowed: 28, 36, 44)
+  Text "Receivables" has sub-12px font size 11px
+  Text "Payables" has sub-12px font size 11px
+  Text "Cash & bank" has sub-12px font size 11px
+  Text "Did I make money?" has sub-12px font size 11px
+  Text "1" has sub-12px font size 11px
+  x   2 [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /dev/ui at 390x844 (2.9s)
+2026-11-03T07:49:47.511Z WARN [Better Auth]: Social provider google is missing clientId or clientSecret
+[WebServer] 2026-11-03T07:49:49.225Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:49.227Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:49.229Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:49.231Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:49.315Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:49.317Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:49.320Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:49.326Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:49.403Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:49.405Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:49.418Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:49.463Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:49.464Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:49.465Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:49.482Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:49.532Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:49.535Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:49.537Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:49.554Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:49.616Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:49.619Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:49.620Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:49.665Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:49.672Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:49.674Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:49.675Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:49.724Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+Uniformity violations on / (1920x1080):
+  Control <button class="peer/menu-button flex w-full items-cente"> has irregular height 38px (allowed: 28, 36, 44)
+  Control <input class="h-9.5 w-full min-w-0 rounded-inherit px-"> has irregular height 30px (allowed: 28, 36, 44)
+  Text "Ctrl K" has sub-12px font size 11px
+  Text "Ctrl" has sub-12px font size 11px
+  Text "B" has sub-12px font size 11px
+  Text "GST ready" has sub-12px font size 11px
+  Text "1/5 tasks completed" has sub-12px font size 11px
+[WebServer] 2026-11-03T07:49:49.740Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:49.742Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:49.743Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:49.841Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:49.875Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:49.882Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:49.891Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+  x   3 [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on / at 1920x1080 (2.3s)
+2026-11-03T07:49:53.805Z WARN [Better Auth]: Social provider google is missing clientId or clientSecret
+[WebServer] 2026-11-03T07:49:55.474Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:55.477Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:55.479Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:55.523Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:55.524Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:49:55.525Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+Uniformity violations on / (390x844):
+  Control <input class="h-9.5 w-full min-w-0 rounded-inherit px-"> has irregular height 38px (allowed: 28, 36, 44)
+  Text "GST ready" has sub-12px font size 11px
+  Text "1/5 tasks completed" has sub-12px font size 11px
+  x   4 [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on / at 390x844 (2.2s)
+2026-11-03T07:49:59.695Z WARN [Better Auth]: Social provider google is missing clientId or clientSecret
+[WebServer] 2026-11-03T07:50:01.971Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:01.973Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:01.975Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:01.980Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:02.069Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:02.070Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:02.071Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:02.073Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:02.131Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:02.133Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:02.134Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:02.135Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:02.196Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:02.201Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:02.204Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:02.205Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:02.262Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:02.264Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:02.265Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:02.266Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:02.357Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:02.361Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:02.375Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:02.379Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+Uniformity violations on /dashboard (1920x1080):
+  Control <button class="peer/menu-button flex w-full items-cente"> has irregular height 38px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 32px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex cursor-pointer item"> has irregular height 24px (allowed: 28, 36, 44)
+  Text "Ctrl K" has sub-12px font size 11px
+  Text "Ctrl" has sub-12px font size 11px
+  Text "B" has sub-12px font size 11px
+  Text "Money in bank and cash" has sub-12px font size 11px
+  Text "Customers owe you" has sub-12px font size 11px
+  Text "You owe suppliers" has sub-12px font size 11px
+  Text "Sales this period" has sub-12px font size 11px
+  Text "Expenses this period" has sub-12px font size 11px
+  Text "Profit this period" has sub-12px font size 11px
+[WebServer] 2026-11-03T07:50:02.510Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:02.516Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:02.524Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:02.532Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:02.623Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:02.631Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:02.633Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:02.635Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:02.743Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:02.750Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:02.752Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:02.760Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+  x   5 [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /dashboard at 1920x1080 (2.8s)
+2026-11-03T07:50:06.521Z WARN [Better Auth]: Social provider google is missing clientId or clientSecret
+[WebServer] 2026-11-03T07:50:08.496Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:08.497Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:08.499Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:08.500Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:08.545Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:08.555Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:08.556Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:08.561Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:08.596Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:08.615Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:08.616Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:08.619Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:08.660Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:08.687Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:08.690Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:08.692Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+Uniformity violations on /dashboard (390x844):
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 32px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex min-w-[140px] selec"> has irregular height 32px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex cursor-pointer item"> has irregular height 24px (allowed: 28, 36, 44)
+  Text "Money in bank and cash" has sub-12px font size 11px
+  Text "Customers owe you" has sub-12px font size 11px
+  Text "You owe suppliers" has sub-12px font size 11px
+  Text "Sales this period" has sub-12px font size 11px
+  Text "Expenses this period" has sub-12px font size 11px
+  Text "Profit this period" has sub-12px font size 11px
+  x   6 [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /dashboard at 390x844 (2.5s)
+2026-11-03T07:50:12.959Z WARN [Better Auth]: Social provider google is missing clientId or clientSecret
+Uniformity violations on /vouchers (1920x1080):
+  Sidebar has 2 active nav rows highlighted simultaneously
+  View has 2 primary CTA buttons (allowed at most 1)
+  Control <button class="peer/menu-button flex w-full items-cente"> has irregular height 38px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 46px (allowed: 28, 36, 44)
+  Control <button class="relative grow cursor-pointer justify-cen"> has irregular height 30px (allowed: 28, 36, 44)
+  Control <input class="h-9.5 w-full min-w-0 rounded-inherit px-"> has irregular height 30px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 32px (allowed: 28, 36, 44)
+  Text "Ctrl K" has sub-12px font size 11px
+  Text "Ctrl" has sub-12px font size 11px
+  Text "B" has sub-12px font size 11px
+[WebServer] 2026-11-03T07:50:16.475Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:16.522Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:16.524Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:16.529Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:16.591Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:16.612Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:16.613Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:16.619Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:16.654Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:16.676Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:16.678Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+  x   7 [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /vouchers at 1920x1080 (3.5s)
+2026-11-03T07:50:21.376Z WARN [Better Auth]: Social provider google is missing clientId or clientSecret
+[WebServer] 2026-11-03T07:50:23.174Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:23.175Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:23.176Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:23.220Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:23.221Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:23.222Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:23.268Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+Uniformity violations on /vouchers (390x844):
+  View has 2 primary CTA buttons (allowed at most 1)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 46px (allowed: 28, 36, 44)
+  Control <button class="relative grow cursor-pointer justify-cen"> has irregular height 34px (allowed: 28, 36, 44)
+  Control <input class="h-9.5 w-full min-w-0 rounded-inherit px-"> has irregular height 38px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 32px (allowed: 28, 36, 44)
+  x   8 [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /vouchers at 390x844 (2.0s)
+2026-11-03T07:50:27.025Z WARN [Better Auth]: Social provider google is missing clientId or clientSecret
+[WebServer] 2026-11-03T07:50:29.747Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+Uniformity violations on /vouchers/new?type=sales (1920x1080):
+  Control <button class="peer/menu-button flex w-full items-cente"> has irregular height 38px (allowed: 28, 36, 44)
+  Control <input class="h-9.5 w-full min-w-0 rounded-inherit px-"> has irregular height 30px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 32px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex min-w-[140px] selec"> has irregular height 32px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 46px (allowed: 28, 36, 44)
+  Text "Ctrl K" has sub-12px font size 11px
+  Text "Ctrl" has sub-12px font size 11px
+  Text "B" has sub-12px font size 11px
+  Text "GST Ready" has sub-12px font size 11px
+[WebServer] 2026-11-03T07:50:29.760Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:29.762Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:29.767Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:29.917Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:29.920Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:29.924Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:29.929Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:29.993Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:29.994Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:29.998Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:30.000Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:30.063Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:30.064Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:30.067Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:30.068Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:30.156Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:30.162Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:30.164Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:30.166Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+  x   9 [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /vouchers/new?type=sales at 1920x1080 (2.9s)
+2026-11-03T07:50:34.481Z WARN [Better Auth]: Social provider google is missing clientId or clientSecret
+[WebServer] 2026-11-03T07:50:36.690Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:36.692Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:36.694Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:36.765Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:36.767Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:36.775Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:36.845Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+Uniformity violations on /vouchers/new?type=sales (390x844):
+  Control <input class="h-9.5 w-full min-w-0 rounded-inherit px-"> has irregular height 38px (allowed: 28, 36, 44)
+  Control <button class="absolute top-1/2 inline-flex size-8 shri"> has irregular height 32px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 32px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex min-w-[140px] selec"> has irregular height 32px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 46px (allowed: 28, 36, 44)
+  Text "GST Ready" has sub-12px font size 11px
+[WebServer] 2026-11-03T07:50:37.046Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:37.100Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+  x  10 [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /vouchers/new?type=sales at 390x844 (2.7s)
+2026-11-03T07:50:41.963Z WARN [Better Auth]: Social provider google is missing clientId or clientSecret
+[WebServer] 2026-11-03T07:50:44.050Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:44.051Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:44.130Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:44.131Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:44.153Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:44.168Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:44.244Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:44.245Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:44.251Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:44.254Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:44.308Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:44.319Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:44.331Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:44.333Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:44.373Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:44.403Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:44.415Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:44.417Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:44.441Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:44.500Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:44.504Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:44.508Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:44.521Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+Uniformity violations on /items (1920x1080):
+  View has 2 primary CTA buttons (allowed at most 1)
+  Control <button class="peer/menu-button flex w-full items-cente"> has irregular height 38px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 32px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 46px (allowed: 28, 36, 44)
+  Control <button class="relative grow cursor-pointer justify-cen"> has irregular height 30px (allowed: 28, 36, 44)
+  Control <input class="h-9.5 w-full min-w-0 rounded-inherit px-"> has irregular height 30px (allowed: 28, 36, 44)
+  Text "Ctrl K" has sub-12px font size 11px
+  Text "Ctrl" has sub-12px font size 11px
+  Text "B" has sub-12px font size 11px
+  x  11 [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /items at 1920x1080 (2.6s)
+2026-11-03T07:50:48.809Z WARN [Better Auth]: Social provider google is missing clientId or clientSecret
+[WebServer] 2026-11-03T07:50:50.923Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:50.926Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:50.999Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:51.002Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+Uniformity violations on /items (390x844):
+  View has 2 primary CTA buttons (allowed at most 1)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 32px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 46px (allowed: 28, 36, 44)
+  Control <button class="relative grow cursor-pointer justify-cen"> has irregular height 34px (allowed: 28, 36, 44)
+  Control <input class="h-9.5 w-full min-w-0 rounded-inherit px-"> has irregular height 38px (allowed: 28, 36, 44)
+  x  12 [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /items at 390x844 (2.4s)
+2026-11-03T07:50:55.586Z WARN [Better Auth]: Social provider google is missing clientId or clientSecret
+[WebServer] 2026-11-03T07:50:57.516Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:57.518Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:57.519Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:57.522Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:57.578Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:57.579Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:57.581Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:57.582Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:57.624Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:57.626Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:57.631Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:57.632Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:57.668Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:57.681Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:57.682Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:57.684Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:57.717Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:57.744Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:57.746Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:57.748Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:57.779Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:57.810Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:57.811Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:57.813Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:57.854Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:57.886Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:50:57.887Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+Uniformity violations on /items/new (1920x1080):
+  Control <button class="peer/menu-button flex w-full items-cente"> has irregular height 38px (allowed: 28, 36, 44)
+  Control <input class="h-9.5 w-full min-w-0 rounded-inherit px-"> has irregular height 30px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex min-w-[140px] selec"> has irregular height 32px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 46px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 16px (allowed: 28, 36, 44)
+  Text "Ctrl K" has sub-12px font size 11px
+  Text "Ctrl" has sub-12px font size 11px
+  Text "B" has sub-12px font size 11px
+  Text "HTML" has sub-12px font size 11px
+  x  13 [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /items/new at 1920x1080 (2.5s)
+2026-11-03T07:51:02.247Z WARN [Better Auth]: Social provider google is missing clientId or clientSecret
+[WebServer] 2026-11-03T07:51:03.953Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:03.953Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:03.954Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:03.993Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:03.994Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:03.996Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+Uniformity violations on /items/new (390x844):
+  Control <input class="h-9.5 w-full min-w-0 rounded-inherit px-"> has irregular height 38px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 46px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 16px (allowed: 28, 36, 44)
+  Text "HTML" has sub-12px font size 11px
+  x  14 [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /items/new at 390x844 (2.1s)
+2026-11-03T07:51:08.180Z WARN [Better Auth]: Social provider google is missing clientId or clientSecret
+[WebServer] 2026-11-03T07:51:10.048Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:10.050Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:10.053Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:10.054Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:10.101Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:10.101Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:10.105Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:10.106Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:10.147Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:10.152Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:10.155Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:10.157Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:10.208Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:10.211Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:10.212Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:10.214Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:10.263Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:10.267Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:10.267Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:10.269Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:10.313Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+Uniformity violations on /stock (1920x1080):
+  Control <button class="peer/menu-button flex w-full items-cente"> has irregular height 38px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 32px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 46px (allowed: 28, 36, 44)
+  Control <button class="relative grow cursor-pointer justify-cen"> has irregular height 30px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex min-w-[140px] selec"> has irregular height 32px (allowed: 28, 36, 44)
+  Text "Ctrl K" has sub-12px font size 11px
+  Text "Ctrl" has sub-12px font size 11px
+  Text "B" has sub-12px font size 11px
+  Text "Total stock value" has sub-12px font size 11px
+  Text "Items in stock" has sub-12px font size 11px
+  Text "Low stock" has sub-12px font size 11px
+  Text "Out of stock" has sub-12px font size 11px
+  x  15 [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /stock at 1920x1080 (2.3s)
+2026-11-03T07:51:14.766Z WARN [Better Auth]: Social provider google is missing clientId or clientSecret
+[WebServer] 2026-11-03T07:51:16.551Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:16.552Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:16.596Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:16.598Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+Uniformity violations on /stock (390x844):
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 32px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 46px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 40px (allowed: 28, 36, 44)
+  Control <button class="relative grow cursor-pointer justify-cen"> has irregular height 34px (allowed: 28, 36, 44)
+  Text "Total stock value" has sub-12px font size 11px
+  Text "Items in stock" has sub-12px font size 11px
+  Text "Low stock" has sub-12px font size 11px
+  Text "Out of stock" has sub-12px font size 11px
+  x  16 [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /stock at 390x844 (2.2s)
+2026-11-03T07:51:20.765Z WARN [Better Auth]: Social provider google is missing clientId or clientSecret
+[WebServer] 2026-11-03T07:51:22.619Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:22.620Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:22.622Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:22.690Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:22.692Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:22.693Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:22.694Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:22.738Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:22.743Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:22.745Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:22.747Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:22.793Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:22.795Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:22.795Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:22.797Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:22.850Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:22.851Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:22.853Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:22.854Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:22.919Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:22.923Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:22.924Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:22.926Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+Uniformity violations on /parties (1920x1080):
+  Control <button class="peer/menu-button flex w-full items-cente"> has irregular height 38px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 32px (allowed: 28, 36, 44)
+  Control <button class="relative grow cursor-pointer justify-cen"> has irregular height 30px (allowed: 28, 36, 44)
+  Control <input class="h-9.5 w-full min-w-0 rounded-inherit px-"> has irregular height 30px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 46px (allowed: 28, 36, 44)
+  Text "Ctrl K" has sub-12px font size 11px
+  Text "Ctrl" has sub-12px font size 11px
+  Text "B" has sub-12px font size 11px
+[WebServer] 2026-11-03T07:51:22.984Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+  x  17 [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /parties at 1920x1080 (2.2s)
+2026-11-03T07:51:26.834Z WARN [Better Auth]: Social provider google is missing clientId or clientSecret
+[WebServer] 2026-11-03T07:51:28.508Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:28.510Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:28.548Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:28.549Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+Uniformity violations on /parties (390x844):
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 32px (allowed: 28, 36, 44)
+  Control <button class="relative grow cursor-pointer justify-cen"> has irregular height 34px (allowed: 28, 36, 44)
+  Control <input class="h-9.5 w-full min-w-0 rounded-inherit px-"> has irregular height 38px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 40px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 46px (allowed: 28, 36, 44)
+  x  18 [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /parties at 390x844 (2.1s)
+2026-11-03T07:51:32.977Z WARN [Better Auth]: Social provider google is missing clientId or clientSecret
+[WebServer] 2026-11-03T07:51:34.569Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:34.572Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:34.575Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:34.577Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:34.664Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:34.664Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:34.666Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:34.668Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:34.722Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:34.723Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:34.725Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:34.726Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:34.781Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:34.782Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:34.784Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:34.786Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:34.844Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:34.845Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:34.848Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:34.849Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:34.907Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:34.909Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:34.912Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:34.914Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:34.970Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:34.973Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:34.975Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:34.976Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:35.034Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:35.036Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:35.038Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:35.040Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+Uniformity violations on /reports (1920x1080):
+  Control <button class="peer/menu-button flex w-full items-cente"> has irregular height 38px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 32px (allowed: 28, 36, 44)
+  Control <input class="h-9.5 w-full min-w-0 rounded-inherit px-"> has irregular height 30px (allowed: 28, 36, 44)
+  Text "Ctrl K" has sub-12px font size 11px
+  Text "Ctrl" has sub-12px font size 11px
+  Text "B" has sub-12px font size 11px
+[WebServer] 2026-11-03T07:51:35.108Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:35.110Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:35.111Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:35.112Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:35.199Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:35.201Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:35.205Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:35.207Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:35.275Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+  x  19 [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /reports at 1920x1080 (2.2s)
+2026-11-03T07:51:38.788Z WARN [Better Auth]: Social provider google is missing clientId or clientSecret
+[WebServer] 2026-11-03T07:51:40.285Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:40.286Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:40.288Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:40.289Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:40.334Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:40.335Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:40.338Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:40.339Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:40.381Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:40.383Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:40.390Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:40.391Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:40.437Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:40.438Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+Uniformity violations on /reports (390x844):
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 32px (allowed: 28, 36, 44)
+  Control <input class="h-9.5 w-full min-w-0 rounded-inherit px-"> has irregular height 38px (allowed: 28, 36, 44)
+  x  20 [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /reports at 390x844 (2.0s)
+2026-11-03T07:51:44.508Z WARN [Better Auth]: Social provider google is missing clientId or clientSecret
+[WebServer] 2026-11-03T07:51:46.021Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:46.022Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:46.023Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:46.026Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:46.084Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:46.085Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:46.086Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:46.086Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:46.126Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:46.130Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:46.130Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:46.133Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:46.174Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:46.175Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:46.177Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:46.179Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:46.223Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:46.225Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:46.227Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:46.228Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:46.277Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:46.282Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:46.284Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:46.286Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:46.345Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:46.346Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:46.348Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:46.350Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:46.398Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:46.399Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+Uniformity violations on /settings (1920x1080):
+  Control <button class="peer/menu-button flex w-full items-cente"> has irregular height 38px (allowed: 28, 36, 44)
+  Control <input class="h-9.5 w-full min-w-0 rounded-inherit px-"> has irregular height 30px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 46px (allowed: 28, 36, 44)
+  Text "Ctrl K" has sub-12px font size 11px
+  Text "Ctrl" has sub-12px font size 11px
+  Text "B" has sub-12px font size 11px
+  x  21 [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /settings at 1920x1080 (1.9s)
+2026-11-03T07:51:50.411Z WARN [Better Auth]: Social provider google is missing clientId or clientSecret
+[WebServer] 2026-11-03T07:51:51.950Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:51.951Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:51.951Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:51.952Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:52.022Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:52.024Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:52.033Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:52.034Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:52.110Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+Uniformity violations on /settings (390x844):
+  Control <input class="h-9.5 w-full min-w-0 rounded-inherit px-"> has irregular height 38px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 46px (allowed: 28, 36, 44)
+  x  22 [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /settings at 390x844 (2.0s)
+2026-11-03T07:51:55.728Z WARN [Better Auth]: Social provider google is missing clientId or clientSecret
+[WebServer] 2026-11-03T07:51:57.233Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:57.234Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:57.239Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:57.241Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:57.285Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:57.286Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:57.288Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:57.289Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:57.346Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:57.346Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:57.348Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:57.350Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:57.411Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:57.411Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:57.414Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:57.416Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:57.471Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:57.476Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:57.478Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:57.479Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:51:57.525Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+Uniformity violations on /banking (1920x1080):
+  Control <button class="peer/menu-button flex w-full items-cente"> has irregular height 38px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 32px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 46px (allowed: 28, 36, 44)
+  Control <button class="relative grow cursor-pointer justify-cen"> has irregular height 30px (allowed: 28, 36, 44)
+  Text "Ctrl K" has sub-12px font size 11px
+  Text "Ctrl" has sub-12px font size 11px
+  Text "B" has sub-12px font size 11px
+  x  23 [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /banking at 1920x1080 (2.0s)
+2026-11-03T07:52:02.042Z WARN [Better Auth]: Social provider google is missing clientId or clientSecret
+[WebServer] 2026-11-03T07:52:04.142Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:04.144Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:04.181Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:04.183Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+Uniformity violations on /banking (390x844):
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 32px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 40px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 46px (allowed: 28, 36, 44)
+  Control <button class="relative grow cursor-pointer justify-cen"> has irregular height 34px (allowed: 28, 36, 44)
+  x  24 [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /banking at 390x844 (2.5s)
+2026-11-03T07:52:08.638Z WARN [Better Auth]: Social provider google is missing clientId or clientSecret
+[WebServer] 2026-11-03T07:52:10.463Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:10.465Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:10.467Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:10.521Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:10.534Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:10.535Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:10.537Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:10.572Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:10.586Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:10.587Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:10.589Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:10.627Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:10.647Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:10.655Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:10.658Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:10.689Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:10.728Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:10.729Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:10.730Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:10.766Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:10.800Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:10.803Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:10.804Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:10.851Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:10.885Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:10.887Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+Uniformity violations on /automation (1920x1080):
+  Control <button class="peer/menu-button flex w-full items-cente"> has irregular height 38px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 32px (allowed: 28, 36, 44)
+  Control <button class="relative grow cursor-pointer justify-cen"> has irregular height 30px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 46px (allowed: 28, 36, 44)
+  Text "Ctrl K" has sub-12px font size 11px
+  Text "Ctrl" has sub-12px font size 11px
+  Text "B" has sub-12px font size 11px
+  x  25 [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /automation at 1920x1080 (2.4s)
+2026-11-03T07:52:15.238Z WARN [Better Auth]: Social provider google is missing clientId or clientSecret
+[WebServer] 2026-11-03T07:52:17.090Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:17.091Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:17.092Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+Uniformity violations on /automation (390x844):
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 32px (allowed: 28, 36, 44)
+  Control <button class="relative grow cursor-pointer justify-cen"> has irregular height 34px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 40px (allowed: 28, 36, 44)
+  Control <button class="relative inline-flex shrink-0 cursor-poi"> has irregular height 46px (allowed: 28, 36, 44)
+  x  26 [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /automation at 390x844 (2.2s)
+2026-11-03T07:52:21.720Z WARN [Better Auth]: Social provider google is missing clientId or clientSecret
+[WebServer] 2026-11-03T07:52:24.543Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:24.545Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:24.545Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:24.548Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:24.612Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:24.616Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:24.617Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:24.620Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:24.674Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:24.675Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:24.677Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:24.679Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:24.723Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:24.741Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:24.748Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:24.749Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:24.780Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:24.819Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:24.827Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:24.829Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:24.863Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:24.899Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:24.903Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:24.904Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:24.949Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:24.983Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:24.986Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+Uniformity violations on /assistant (1920x1080):
+  Control <button class="peer/menu-button flex w-full items-cente"> has irregular height 38px (allowed: 28, 36, 44)
+  Control <input class="h-9.5 w-full min-w-0 rounded-inherit px-"> has irregular height 30px (allowed: 28, 36, 44)
+  Text "Ctrl K" has sub-12px font size 11px
+  Text "Ctrl" has sub-12px font size 11px
+  Text "B" has sub-12px font size 11px
+  x  27 [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /assistant at 1920x1080 (3.1s)
+2026-11-03T07:52:28.851Z WARN [Better Auth]: Social provider google is missing clientId or clientSecret
+[WebServer] 2026-11-03T07:52:30.477Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:30.479Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:30.481Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:30.482Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:30.551Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:30.553Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:30.556Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+[WebServer] 2026-11-03T07:52:30.558Z WARN [Better Auth]: Cookie cache payload failed schema validation { issues: [ { 
+code: 'invalid_type', path: [Array] } ] }
+Uniformity violations on /assistant (390x844):
+  Control <input class="h-9.5 w-full min-w-0 rounded-inherit px-"> has irregular height 38px (allowed: 28, 36, 44)
+  x  28 [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /assistant at 390x844 (2.2s)
+
+
+  1) [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /dev/ui at 1920x1080 
+
+    Error: Uniformity violations on /dev/ui at 1920x1080
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 25
+
+    - Array []
+    + Array [
+    +   "Control <button class=\"peer/menu-button flex w-full items-cente\"> has irregular height 38px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 32px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 46px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative flex shrink-0 grow cursor-point\"> has irregular height 30px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative grow cursor-pointer justify-cen\"> has irregular height 30px (allowed: 28, 36, 44)",
+    +   "Control <input class=\"h-9.5 w-full min-w-0 rounded-inherit px-\"> has irregular height 30px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex min-w-[140px] selec\"> has irregular height 32px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative flex min-h-9 sm:min-h-8 w-full \"> has irregular height 32px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative shrink-0 cursor-pointer gap-2 w\"> has irregular height 16px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex w-full min-w-[140px\"> has irregular height 32px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative flex shrink-0 cursor-pointer it\"> has irregular height 30px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative flex shrink-0 cursor-pointer it\"> has irregular radius 11px (allowed: 8, 12, 16, or pill)",
+    +   "Control <input class=\"h-8.5 in-data-[size=lg]:h-9.5 in-data-[s\"> has irregular height 30px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 40px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 48px (allowed: 28, 36, 44)",
+    +   "Text \"Ctrl K\" has sub-12px font size 11px",
+    +   "Text \"Ctrl\" has sub-12px font size 11px",
+    +   "Text \"B\" has sub-12px font size 11px",
+    +   "Text \"Receivables\" has sub-12px font size 11px",
+    +   "Text \"Payables\" has sub-12px font size 11px",
+    +   "Text \"Cash & bank\" has sub-12px font size 11px",
+    +   "Text \"Did I make money?\" has sub-12px font size 11px",
+    +   "Text \"1\" has sub-12px font size 11px",
+    + ]
+
+      174 |           console.error(`Uniformity violations on ${route} (${vp.name}):\n  ${audit.issues.join("\n  ")}`);
+      175 |         }
+    > 176 |         expect(audit.issues, `Uniformity violations on ${route} at ${vp.name}`).toEqual([]);
+          |                                                                                 ^
+      177 |       });
+      178 |     }
+      179 |   }
+        at D:\wt-ui\apps\app\e2e\ui-uniformity.spec.ts:176:81
+
+    Error Context: test-results\ui-uniformity-UI-Uniformit-28bf6-mity-on-dev-ui-at-1920x1080-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\ui-uniformity-UI-Uniformit-28bf6-mity-on-dev-ui-at-1920x1080-chromium\trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results\ui-uniformity-UI-Uniformit-28bf6-mity-on-dev-ui-at-1920x1080-chromium\trace.zip
+
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  2) [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /dev/ui at 390x844 
+
+    Error: Uniformity violations on /dev/ui at 390x844
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 19
+
+    - Array []
+    + Array [
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 32px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 46px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative flex shrink-0 grow cursor-point\"> has irregular height 34px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative grow cursor-pointer justify-cen\"> has irregular height 34px (allowed: 28, 36, 44)",
+    +   "Control <input class=\"h-9.5 w-full min-w-0 rounded-inherit px-\"> has irregular height 38px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"absolute top-1/2 inline-flex size-8 shri\"> has irregular height 32px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative shrink-0 cursor-pointer gap-2 w\"> has irregular height 16px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative flex shrink-0 cursor-pointer it\"> has irregular height 34px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative flex shrink-0 cursor-pointer it\"> has irregular radius 11px (allowed: 8, 12, 16, or pill)",
+    +   "Control <input class=\"h-8.5 in-data-[size=lg]:h-9.5 in-data-[s\"> has irregular height 34px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 40px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 48px (allowed: 28, 36, 44)",
+    +   "Text \"Receivables\" has sub-12px font size 11px",
+    +   "Text \"Payables\" has sub-12px font size 11px",
+    +   "Text \"Cash & bank\" has sub-12px font size 11px",
+    +   "Text \"Did I make money?\" has sub-12px font size 11px",
+    +   "Text \"1\" has sub-12px font size 11px",
+    + ]
+
+      174 |           console.error(`Uniformity violations on ${route} (${vp.name}):\n  ${audit.issues.join("\n  ")}`);
+      175 |         }
+    > 176 |         expect(audit.issues, `Uniformity violations on ${route} at ${vp.name}`).toEqual([]);
+          |                                                                                 ^
+      177 |       });
+      178 |     }
+      179 |   }
+        at D:\wt-ui\apps\app\e2e\ui-uniformity.spec.ts:176:81
+
+    Error Context: test-results\ui-uniformity-UI-Uniformit-77dc8-ormity-on-dev-ui-at-390x844-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\ui-uniformity-UI-Uniformit-77dc8-ormity-on-dev-ui-at-390x844-chromium\trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results\ui-uniformity-UI-Uniformit-77dc8-ormity-on-dev-ui-at-390x844-chromium\trace.zip
+
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  3) [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on / at 1920x1080 
+
+    Error: Uniformity violations on / at 1920x1080
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 9
+
+    - Array []
+    + Array [
+    +   "Control <button class=\"peer/menu-button flex w-full items-cente\"> has irregular height 38px (allowed: 28, 36, 44)",
+    +   "Control <input class=\"h-9.5 w-full min-w-0 rounded-inherit px-\"> has irregular height 30px (allowed: 28, 36, 44)",
+    +   "Text \"Ctrl K\" has sub-12px font size 11px",
+    +   "Text \"Ctrl\" has sub-12px font size 11px",
+    +   "Text \"B\" has sub-12px font size 11px",
+    +   "Text \"GST ready\" has sub-12px font size 11px",
+    +   "Text \"1/5 tasks completed\" has sub-12px font size 11px",
+    + ]
+
+      174 |           console.error(`Uniformity violations on ${route} (${vp.name}):\n  ${audit.issues.join("\n  ")}`);
+      175 |         }
+    > 176 |         expect(audit.issues, `Uniformity violations on ${route} at ${vp.name}`).toEqual([]);
+          |                                                                                 ^
+      177 |       });
+      178 |     }
+      179 |   }
+        at D:\wt-ui\apps\app\e2e\ui-uniformity.spec.ts:176:81
+
+    Error Context: test-results\ui-uniformity-UI-Uniformit-8842f--Uniformity-on-at-1920x1080-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\ui-uniformity-UI-Uniformit-8842f--Uniformity-on-at-1920x1080-chromium\trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results\ui-uniformity-UI-Uniformit-8842f--Uniformity-on-at-1920x1080-chromium\trace.zip
+
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  4) [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on / at 390x844 
+
+    Error: Uniformity violations on / at 390x844
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 5
+
+    - Array []
+    + Array [
+    +   "Control <input class=\"h-9.5 w-full min-w-0 rounded-inherit px-\"> has irregular height 38px (allowed: 28, 36, 44)",
+    +   "Text \"GST ready\" has sub-12px font size 11px",
+    +   "Text \"1/5 tasks completed\" has sub-12px font size 11px",
+    + ]
+
+      174 |           console.error(`Uniformity violations on ${route} (${vp.name}):\n  ${audit.issues.join("\n  ")}`);
+      175 |         }
+    > 176 |         expect(audit.issues, `Uniformity violations on ${route} at ${vp.name}`).toEqual([]);
+          |                                                                                 ^
+      177 |       });
+      178 |     }
+      179 |   }
+        at D:\wt-ui\apps\app\e2e\ui-uniformity.spec.ts:176:81
+
+    Error Context: test-results\ui-uniformity-UI-Uniformity-Spec-A3-Uniformity-on-at-390x844-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\ui-uniformity-UI-Uniformity-Spec-A3-Uniformity-on-at-390x844-chromium\trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results\ui-uniformity-UI-Uniformity-Spec-A3-Uniformity-on-at-390x844-chromium\trace.zip
+
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  5) [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /dashboard at 1920x1080 
+
+    Error: Uniformity violations on /dashboard at 1920x1080
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 14
+
+    - Array []
+    + Array [
+    +   "Control <button class=\"peer/menu-button flex w-full items-cente\"> has irregular height 38px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 32px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex cursor-pointer item\"> has irregular height 24px (allowed: 28, 36, 44)",
+    +   "Text \"Ctrl K\" has sub-12px font size 11px",
+    +   "Text \"Ctrl\" has sub-12px font size 11px",
+    +   "Text \"B\" has sub-12px font size 11px",
+    +   "Text \"Money in bank and cash\" has sub-12px font size 11px",
+    +   "Text \"Customers owe you\" has sub-12px font size 11px",
+    +   "Text \"You owe suppliers\" has sub-12px font size 11px",
+    +   "Text \"Sales this period\" has sub-12px font size 11px",
+    +   "Text \"Expenses this period\" has sub-12px font size 11px",
+    +   "Text \"Profit this period\" has sub-12px font size 11px",
+    + ]
+
+      174 |           console.error(`Uniformity violations on ${route} (${vp.name}):\n  ${audit.issues.join("\n  ")}`);
+      175 |         }
+    > 176 |         expect(audit.issues, `Uniformity violations on ${route} at ${vp.name}`).toEqual([]);
+          |                                                                                 ^
+      177 |       });
+      178 |     }
+      179 |   }
+        at D:\wt-ui\apps\app\e2e\ui-uniformity.spec.ts:176:81
+
+    Error Context: test-results\ui-uniformity-UI-Uniformit-84352-y-on-dashboard-at-1920x1080-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\ui-uniformity-UI-Uniformit-84352-y-on-dashboard-at-1920x1080-chromium\trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results\ui-uniformity-UI-Uniformit-84352-y-on-dashboard-at-1920x1080-chromium\trace.zip
+
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  6) [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /dashboard at 390x844 
+
+    Error: Uniformity violations on /dashboard at 390x844
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 11
+
+    - Array []
+    + Array [
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 32px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex min-w-[140px] selec\"> has irregular height 32px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex cursor-pointer item\"> has irregular height 24px (allowed: 28, 36, 44)",
+    +   "Text \"Money in bank and cash\" has sub-12px font size 11px",
+    +   "Text \"Customers owe you\" has sub-12px font size 11px",
+    +   "Text \"You owe suppliers\" has sub-12px font size 11px",
+    +   "Text \"Sales this period\" has sub-12px font size 11px",
+    +   "Text \"Expenses this period\" has sub-12px font size 11px",
+    +   "Text \"Profit this period\" has sub-12px font size 11px",
+    + ]
+
+      174 |           console.error(`Uniformity violations on ${route} (${vp.name}):\n  ${audit.issues.join("\n  ")}`);
+      175 |         }
+    > 176 |         expect(audit.issues, `Uniformity violations on ${route} at ${vp.name}`).toEqual([]);
+          |                                                                                 ^
+      177 |       });
+      178 |     }
+      179 |   }
+        at D:\wt-ui\apps\app\e2e\ui-uniformity.spec.ts:176:81
+
+    Error Context: test-results\ui-uniformity-UI-Uniformit-d6911-ity-on-dashboard-at-390x844-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\ui-uniformity-UI-Uniformit-d6911-ity-on-dashboard-at-390x844-chromium\trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results\ui-uniformity-UI-Uniformit-d6911-ity-on-dashboard-at-390x844-chromium\trace.zip
+
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  7) [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /vouchers at 1920x1080 
+
+    Error: Uniformity violations on /vouchers at 1920x1080
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 12
+
+    - Array []
+    + Array [
+    +   "Sidebar has 2 active nav rows highlighted simultaneously",
+    +   "View has 2 primary CTA buttons (allowed at most 1)",
+    +   "Control <button class=\"peer/menu-button flex w-full items-cente\"> has irregular height 38px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 46px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative grow cursor-pointer justify-cen\"> has irregular height 30px (allowed: 28, 36, 44)",
+    +   "Control <input class=\"h-9.5 w-full min-w-0 rounded-inherit px-\"> has irregular height 30px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 32px (allowed: 28, 36, 44)",
+    +   "Text \"Ctrl K\" has sub-12px font size 11px",
+    +   "Text \"Ctrl\" has sub-12px font size 11px",
+    +   "Text \"B\" has sub-12px font size 11px",
+    + ]
+
+      174 |           console.error(`Uniformity violations on ${route} (${vp.name}):\n  ${audit.issues.join("\n  ")}`);
+      175 |         }
+    > 176 |         expect(audit.issues, `Uniformity violations on ${route} at ${vp.name}`).toEqual([]);
+          |                                                                                 ^
+      177 |       });
+      178 |     }
+      179 |   }
+        at D:\wt-ui\apps\app\e2e\ui-uniformity.spec.ts:176:81
+
+    Error Context: test-results\ui-uniformity-UI-Uniformit-49c9d-ty-on-vouchers-at-1920x1080-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\ui-uniformity-UI-Uniformit-49c9d-ty-on-vouchers-at-1920x1080-chromium\trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results\ui-uniformity-UI-Uniformit-49c9d-ty-on-vouchers-at-1920x1080-chromium\trace.zip
+
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  8) [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /vouchers at 390x844 
+
+    Error: Uniformity violations on /vouchers at 390x844
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 7
+
+    - Array []
+    + Array [
+    +   "View has 2 primary CTA buttons (allowed at most 1)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 46px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative grow cursor-pointer justify-cen\"> has irregular height 34px (allowed: 28, 36, 44)",
+    +   "Control <input class=\"h-9.5 w-full min-w-0 rounded-inherit px-\"> has irregular height 38px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 32px (allowed: 28, 36, 44)",
+    + ]
+
+      174 |           console.error(`Uniformity violations on ${route} (${vp.name}):\n  ${audit.issues.join("\n  ")}`);
+      175 |         }
+    > 176 |         expect(audit.issues, `Uniformity violations on ${route} at ${vp.name}`).toEqual([]);
+          |                                                                                 ^
+      177 |       });
+      178 |     }
+      179 |   }
+        at D:\wt-ui\apps\app\e2e\ui-uniformity.spec.ts:176:81
+
+    Error Context: test-results\ui-uniformity-UI-Uniformit-2738c-mity-on-vouchers-at-390x844-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\ui-uniformity-UI-Uniformit-2738c-mity-on-vouchers-at-390x844-chromium\trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results\ui-uniformity-UI-Uniformit-2738c-mity-on-vouchers-at-390x844-chromium\trace.zip
+
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  9) [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /vouchers/new?type=sales at 1920x1080 
+
+    Error: Uniformity violations on /vouchers/new?type=sales at 1920x1080
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 11
+
+    - Array []
+    + Array [
+    +   "Control <button class=\"peer/menu-button flex w-full items-cente\"> has irregular height 38px (allowed: 28, 36, 44)",
+    +   "Control <input class=\"h-9.5 w-full min-w-0 rounded-inherit px-\"> has irregular height 30px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 32px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex min-w-[140px] selec\"> has irregular height 32px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 46px (allowed: 28, 36, 44)",
+    +   "Text \"Ctrl K\" has sub-12px font size 11px",
+    +   "Text \"Ctrl\" has sub-12px font size 11px",
+    +   "Text \"B\" has sub-12px font size 11px",
+    +   "Text \"GST Ready\" has sub-12px font size 11px",
+    + ]
+
+      174 |           console.error(`Uniformity violations on ${route} (${vp.name}):\n  ${audit.issues.join("\n  ")}`);
+      175 |         }
+    > 176 |         expect(audit.issues, `Uniformity violations on ${route} at ${vp.name}`).toEqual([]);
+          |                                                                                 ^
+      177 |       });
+      178 |     }
+      179 |   }
+        at D:\wt-ui\apps\app\e2e\ui-uniformity.spec.ts:176:81
+
+    Error Context: test-results\ui-uniformity-UI-Uniformit-7e142-new-type-sales-at-1920x1080-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\ui-uniformity-UI-Uniformit-7e142-new-type-sales-at-1920x1080-chromium\trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results\ui-uniformity-UI-Uniformit-7e142-new-type-sales-at-1920x1080-chromium\trace.zip
+
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  10) [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /vouchers/new?type=sales at 390x844 
+
+    Error: Uniformity violations on /vouchers/new?type=sales at 390x844
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 8
+
+    - Array []
+    + Array [
+    +   "Control <input class=\"h-9.5 w-full min-w-0 rounded-inherit px-\"> has irregular height 38px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"absolute top-1/2 inline-flex size-8 shri\"> has irregular height 32px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 32px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex min-w-[140px] selec\"> has irregular height 32px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 46px (allowed: 28, 36, 44)",
+    +   "Text \"GST Ready\" has sub-12px font size 11px",
+    + ]
+
+      174 |           console.error(`Uniformity violations on ${route} (${vp.name}):\n  ${audit.issues.join("\n  ")}`);
+      175 |         }
+    > 176 |         expect(audit.issues, `Uniformity violations on ${route} at ${vp.name}`).toEqual([]);
+          |                                                                                 ^
+      177 |       });
+      178 |     }
+      179 |   }
+        at D:\wt-ui\apps\app\e2e\ui-uniformity.spec.ts:176:81
+
+    Error Context: test-results\ui-uniformity-UI-Uniformit-21d68-s-new-type-sales-at-390x844-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\ui-uniformity-UI-Uniformit-21d68-s-new-type-sales-at-390x844-chromium\trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results\ui-uniformity-UI-Uniformit-21d68-s-new-type-sales-at-390x844-chromium\trace.zip
+
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  11) [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /items at 1920x1080 
+
+    Error: Uniformity violations on /items at 1920x1080
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 11
+
+    - Array []
+    + Array [
+    +   "View has 2 primary CTA buttons (allowed at most 1)",
+    +   "Control <button class=\"peer/menu-button flex w-full items-cente\"> has irregular height 38px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 32px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 46px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative grow cursor-pointer justify-cen\"> has irregular height 30px (allowed: 28, 36, 44)",
+    +   "Control <input class=\"h-9.5 w-full min-w-0 rounded-inherit px-\"> has irregular height 30px (allowed: 28, 36, 44)",
+    +   "Text \"Ctrl K\" has sub-12px font size 11px",
+    +   "Text \"Ctrl\" has sub-12px font size 11px",
+    +   "Text \"B\" has sub-12px font size 11px",
+    + ]
+
+      174 |           console.error(`Uniformity violations on ${route} (${vp.name}):\n  ${audit.issues.join("\n  ")}`);
+      175 |         }
+    > 176 |         expect(audit.issues, `Uniformity violations on ${route} at ${vp.name}`).toEqual([]);
+          |                                                                                 ^
+      177 |       });
+      178 |     }
+      179 |   }
+        at D:\wt-ui\apps\app\e2e\ui-uniformity.spec.ts:176:81
+
+    Error Context: test-results\ui-uniformity-UI-Uniformit-8a5dd-rmity-on-items-at-1920x1080-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\ui-uniformity-UI-Uniformit-8a5dd-rmity-on-items-at-1920x1080-chromium\trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results\ui-uniformity-UI-Uniformit-8a5dd-rmity-on-items-at-1920x1080-chromium\trace.zip
+
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  12) [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /items at 390x844 
+
+    Error: Uniformity violations on /items at 390x844
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 7
+
+    - Array []
+    + Array [
+    +   "View has 2 primary CTA buttons (allowed at most 1)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 32px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 46px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative grow cursor-pointer justify-cen\"> has irregular height 34px (allowed: 28, 36, 44)",
+    +   "Control <input class=\"h-9.5 w-full min-w-0 rounded-inherit px-\"> has irregular height 38px (allowed: 28, 36, 44)",
+    + ]
+
+      174 |           console.error(`Uniformity violations on ${route} (${vp.name}):\n  ${audit.issues.join("\n  ")}`);
+      175 |         }
+    > 176 |         expect(audit.issues, `Uniformity violations on ${route} at ${vp.name}`).toEqual([]);
+          |                                                                                 ^
+      177 |       });
+      178 |     }
+      179 |   }
+        at D:\wt-ui\apps\app\e2e\ui-uniformity.spec.ts:176:81
+
+    Error Context: test-results\ui-uniformity-UI-Uniformit-241a1-formity-on-items-at-390x844-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\ui-uniformity-UI-Uniformit-241a1-formity-on-items-at-390x844-chromium\trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results\ui-uniformity-UI-Uniformit-241a1-formity-on-items-at-390x844-chromium\trace.zip
+
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  13) [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /items/new at 1920x1080 
+
+    Error: Uniformity violations on /items/new at 1920x1080
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 11
+
+    - Array []
+    + Array [
+    +   "Control <button class=\"peer/menu-button flex w-full items-cente\"> has irregular height 38px (allowed: 28, 36, 44)",
+    +   "Control <input class=\"h-9.5 w-full min-w-0 rounded-inherit px-\"> has irregular height 30px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex min-w-[140px] selec\"> has irregular height 32px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 46px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 16px (allowed: 28, 36, 44)",
+    +   "Text \"Ctrl K\" has sub-12px font size 11px",
+    +   "Text \"Ctrl\" has sub-12px font size 11px",
+    +   "Text \"B\" has sub-12px font size 11px",
+    +   "Text \"HTML\" has sub-12px font size 11px",
+    + ]
+
+      174 |           console.error(`Uniformity violations on ${route} (${vp.name}):\n  ${audit.issues.join("\n  ")}`);
+      175 |         }
+    > 176 |         expect(audit.issues, `Uniformity violations on ${route} at ${vp.name}`).toEqual([]);
+          |                                                                                 ^
+      177 |       });
+      178 |     }
+      179 |   }
+        at D:\wt-ui\apps\app\e2e\ui-uniformity.spec.ts:176:81
+
+    Error Context: test-results\ui-uniformity-UI-Uniformit-52a61-y-on-items-new-at-1920x1080-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\ui-uniformity-UI-Uniformit-52a61-y-on-items-new-at-1920x1080-chromium\trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results\ui-uniformity-UI-Uniformit-52a61-y-on-items-new-at-1920x1080-chromium\trace.zip
+
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  14) [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /items/new at 390x844 
+
+    Error: Uniformity violations on /items/new at 390x844
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 6
+
+    - Array []
+    + Array [
+    +   "Control <input class=\"h-9.5 w-full min-w-0 rounded-inherit px-\"> has irregular height 38px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 46px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 16px (allowed: 28, 36, 44)",
+    +   "Text \"HTML\" has sub-12px font size 11px",
+    + ]
+
+      174 |           console.error(`Uniformity violations on ${route} (${vp.name}):\n  ${audit.issues.join("\n  ")}`);
+      175 |         }
+    > 176 |         expect(audit.issues, `Uniformity violations on ${route} at ${vp.name}`).toEqual([]);
+          |                                                                                 ^
+      177 |       });
+      178 |     }
+      179 |   }
+        at D:\wt-ui\apps\app\e2e\ui-uniformity.spec.ts:176:81
+
+    Error Context: test-results\ui-uniformity-UI-Uniformit-976e3-ity-on-items-new-at-390x844-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\ui-uniformity-UI-Uniformit-976e3-ity-on-items-new-at-390x844-chromium\trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results\ui-uniformity-UI-Uniformit-976e3-ity-on-items-new-at-390x844-chromium\trace.zip
+
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  15) [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /stock at 1920x1080 
+
+    Error: Uniformity violations on /stock at 1920x1080
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 14
+
+    - Array []
+    + Array [
+    +   "Control <button class=\"peer/menu-button flex w-full items-cente\"> has irregular height 38px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 32px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 46px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative grow cursor-pointer justify-cen\"> has irregular height 30px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex min-w-[140px] selec\"> has irregular height 32px (allowed: 28, 36, 44)",
+    +   "Text \"Ctrl K\" has sub-12px font size 11px",
+    +   "Text \"Ctrl\" has sub-12px font size 11px",
+    +   "Text \"B\" has sub-12px font size 11px",
+    +   "Text \"Total stock value\" has sub-12px font size 11px",
+    +   "Text \"Items in stock\" has sub-12px font size 11px",
+    +   "Text \"Low stock\" has sub-12px font size 11px",
+    +   "Text \"Out of stock\" has sub-12px font size 11px",
+    + ]
+
+      174 |           console.error(`Uniformity violations on ${route} (${vp.name}):\n  ${audit.issues.join("\n  ")}`);
+      175 |         }
+    > 176 |         expect(audit.issues, `Uniformity violations on ${route} at ${vp.name}`).toEqual([]);
+          |                                                                                 ^
+      177 |       });
+      178 |     }
+      179 |   }
+        at D:\wt-ui\apps\app\e2e\ui-uniformity.spec.ts:176:81
+
+    Error Context: test-results\ui-uniformity-UI-Uniformit-fe3ed-rmity-on-stock-at-1920x1080-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\ui-uniformity-UI-Uniformit-fe3ed-rmity-on-stock-at-1920x1080-chromium\trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results\ui-uniformity-UI-Uniformit-fe3ed-rmity-on-stock-at-1920x1080-chromium\trace.zip
+
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  16) [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /stock at 390x844 
+
+    Error: Uniformity violations on /stock at 390x844
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 10
+
+    - Array []
+    + Array [
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 32px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 46px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 40px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative grow cursor-pointer justify-cen\"> has irregular height 34px (allowed: 28, 36, 44)",
+    +   "Text \"Total stock value\" has sub-12px font size 11px",
+    +   "Text \"Items in stock\" has sub-12px font size 11px",
+    +   "Text \"Low stock\" has sub-12px font size 11px",
+    +   "Text \"Out of stock\" has sub-12px font size 11px",
+    + ]
+
+      174 |           console.error(`Uniformity violations on ${route} (${vp.name}):\n  ${audit.issues.join("\n  ")}`);
+      175 |         }
+    > 176 |         expect(audit.issues, `Uniformity violations on ${route} at ${vp.name}`).toEqual([]);
+          |                                                                                 ^
+      177 |       });
+      178 |     }
+      179 |   }
+        at D:\wt-ui\apps\app\e2e\ui-uniformity.spec.ts:176:81
+
+    Error Context: test-results\ui-uniformity-UI-Uniformit-3d998-formity-on-stock-at-390x844-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\ui-uniformity-UI-Uniformit-3d998-formity-on-stock-at-390x844-chromium\trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results\ui-uniformity-UI-Uniformit-3d998-formity-on-stock-at-390x844-chromium\trace.zip
+
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  17) [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /parties at 1920x1080 
+
+    Error: Uniformity violations on /parties at 1920x1080
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 10
+
+    - Array []
+    + Array [
+    +   "Control <button class=\"peer/menu-button flex w-full items-cente\"> has irregular height 38px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 32px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative grow cursor-pointer justify-cen\"> has irregular height 30px (allowed: 28, 36, 44)",
+    +   "Control <input class=\"h-9.5 w-full min-w-0 rounded-inherit px-\"> has irregular height 30px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 46px (allowed: 28, 36, 44)",
+    +   "Text \"Ctrl K\" has sub-12px font size 11px",
+    +   "Text \"Ctrl\" has sub-12px font size 11px",
+    +   "Text \"B\" has sub-12px font size 11px",
+    + ]
+
+      174 |           console.error(`Uniformity violations on ${route} (${vp.name}):\n  ${audit.issues.join("\n  ")}`);
+      175 |         }
+    > 176 |         expect(audit.issues, `Uniformity violations on ${route} at ${vp.name}`).toEqual([]);
+          |                                                                                 ^
+      177 |       });
+      178 |     }
+      179 |   }
+        at D:\wt-ui\apps\app\e2e\ui-uniformity.spec.ts:176:81
+
+    Error Context: test-results\ui-uniformity-UI-Uniformit-805d5-ity-on-parties-at-1920x1080-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\ui-uniformity-UI-Uniformit-805d5-ity-on-parties-at-1920x1080-chromium\trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results\ui-uniformity-UI-Uniformit-805d5-ity-on-parties-at-1920x1080-chromium\trace.zip
+
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  18) [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /parties at 390x844 
+
+    Error: Uniformity violations on /parties at 390x844
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 7
+
+    - Array []
+    + Array [
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 32px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative grow cursor-pointer justify-cen\"> has irregular height 34px (allowed: 28, 36, 44)",
+    +   "Control <input class=\"h-9.5 w-full min-w-0 rounded-inherit px-\"> has irregular height 38px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 40px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 46px (allowed: 28, 36, 44)",
+    + ]
+
+      174 |           console.error(`Uniformity violations on ${route} (${vp.name}):\n  ${audit.issues.join("\n  ")}`);
+      175 |         }
+    > 176 |         expect(audit.issues, `Uniformity violations on ${route} at ${vp.name}`).toEqual([]);
+          |                                                                                 ^
+      177 |       });
+      178 |     }
+      179 |   }
+        at D:\wt-ui\apps\app\e2e\ui-uniformity.spec.ts:176:81
+
+    Error Context: test-results\ui-uniformity-UI-Uniformit-c8b72-rmity-on-parties-at-390x844-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\ui-uniformity-UI-Uniformit-c8b72-rmity-on-parties-at-390x844-chromium\trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results\ui-uniformity-UI-Uniformit-c8b72-rmity-on-parties-at-390x844-chromium\trace.zip
+
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  19) [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /reports at 1920x1080 
+
+    Error: Uniformity violations on /reports at 1920x1080
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 8
+
+    - Array []
+    + Array [
+    +   "Control <button class=\"peer/menu-button flex w-full items-cente\"> has irregular height 38px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 32px (allowed: 28, 36, 44)",
+    +   "Control <input class=\"h-9.5 w-full min-w-0 rounded-inherit px-\"> has irregular height 30px (allowed: 28, 36, 44)",
+    +   "Text \"Ctrl K\" has sub-12px font size 11px",
+    +   "Text \"Ctrl\" has sub-12px font size 11px",
+    +   "Text \"B\" has sub-12px font size 11px",
+    + ]
+
+      174 |           console.error(`Uniformity violations on ${route} (${vp.name}):\n  ${audit.issues.join("\n  ")}`);
+      175 |         }
+    > 176 |         expect(audit.issues, `Uniformity violations on ${route} at ${vp.name}`).toEqual([]);
+          |                                                                                 ^
+      177 |       });
+      178 |     }
+      179 |   }
+        at D:\wt-ui\apps\app\e2e\ui-uniformity.spec.ts:176:81
+
+    Error Context: test-results\ui-uniformity-UI-Uniformit-3b2b5-ity-on-reports-at-1920x1080-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\ui-uniformity-UI-Uniformit-3b2b5-ity-on-reports-at-1920x1080-chromium\trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results\ui-uniformity-UI-Uniformit-3b2b5-ity-on-reports-at-1920x1080-chromium\trace.zip
+
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  20) [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /reports at 390x844 
+
+    Error: Uniformity violations on /reports at 390x844
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 4
+
+    - Array []
+    + Array [
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 32px (allowed: 28, 36, 44)",
+    +   "Control <input class=\"h-9.5 w-full min-w-0 rounded-inherit px-\"> has irregular height 38px (allowed: 28, 36, 44)",
+    + ]
+
+      174 |           console.error(`Uniformity violations on ${route} (${vp.name}):\n  ${audit.issues.join("\n  ")}`);
+      175 |         }
+    > 176 |         expect(audit.issues, `Uniformity violations on ${route} at ${vp.name}`).toEqual([]);
+          |                                                                                 ^
+      177 |       });
+      178 |     }
+      179 |   }
+        at D:\wt-ui\apps\app\e2e\ui-uniformity.spec.ts:176:81
+
+    Error Context: test-results\ui-uniformity-UI-Uniformit-22d6c-rmity-on-reports-at-390x844-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\ui-uniformity-UI-Uniformit-22d6c-rmity-on-reports-at-390x844-chromium\trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results\ui-uniformity-UI-Uniformit-22d6c-rmity-on-reports-at-390x844-chromium\trace.zip
+
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  21) [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /settings at 1920x1080 
+
+    Error: Uniformity violations on /settings at 1920x1080
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 8
+
+    - Array []
+    + Array [
+    +   "Control <button class=\"peer/menu-button flex w-full items-cente\"> has irregular height 38px (allowed: 28, 36, 44)",
+    +   "Control <input class=\"h-9.5 w-full min-w-0 rounded-inherit px-\"> has irregular height 30px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 46px (allowed: 28, 36, 44)",
+    +   "Text \"Ctrl K\" has sub-12px font size 11px",
+    +   "Text \"Ctrl\" has sub-12px font size 11px",
+    +   "Text \"B\" has sub-12px font size 11px",
+    + ]
+
+      174 |           console.error(`Uniformity violations on ${route} (${vp.name}):\n  ${audit.issues.join("\n  ")}`);
+      175 |         }
+    > 176 |         expect(audit.issues, `Uniformity violations on ${route} at ${vp.name}`).toEqual([]);
+          |                                                                                 ^
+      177 |       });
+      178 |     }
+      179 |   }
+        at D:\wt-ui\apps\app\e2e\ui-uniformity.spec.ts:176:81
+
+    Error Context: test-results\ui-uniformity-UI-Uniformit-90fc9-ty-on-settings-at-1920x1080-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\ui-uniformity-UI-Uniformit-90fc9-ty-on-settings-at-1920x1080-chromium\trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results\ui-uniformity-UI-Uniformit-90fc9-ty-on-settings-at-1920x1080-chromium\trace.zip
+
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  22) [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /settings at 390x844 
+
+    Error: Uniformity violations on /settings at 390x844
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 4
+
+    - Array []
+    + Array [
+    +   "Control <input class=\"h-9.5 w-full min-w-0 rounded-inherit px-\"> has irregular height 38px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 46px (allowed: 28, 36, 44)",
+    + ]
+
+      174 |           console.error(`Uniformity violations on ${route} (${vp.name}):\n  ${audit.issues.join("\n  ")}`);
+      175 |         }
+    > 176 |         expect(audit.issues, `Uniformity violations on ${route} at ${vp.name}`).toEqual([]);
+          |                                                                                 ^
+      177 |       });
+      178 |     }
+      179 |   }
+        at D:\wt-ui\apps\app\e2e\ui-uniformity.spec.ts:176:81
+
+    Error Context: test-results\ui-uniformity-UI-Uniformit-6fa05-mity-on-settings-at-390x844-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\ui-uniformity-UI-Uniformit-6fa05-mity-on-settings-at-390x844-chromium\trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results\ui-uniformity-UI-Uniformit-6fa05-mity-on-settings-at-390x844-chromium\trace.zip
+
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  23) [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /banking at 1920x1080 
+
+    Error: Uniformity violations on /banking at 1920x1080
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 9
+
+    - Array []
+    + Array [
+    +   "Control <button class=\"peer/menu-button flex w-full items-cente\"> has irregular height 38px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 32px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 46px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative grow cursor-pointer justify-cen\"> has irregular height 30px (allowed: 28, 36, 44)",
+    +   "Text \"Ctrl K\" has sub-12px font size 11px",
+    +   "Text \"Ctrl\" has sub-12px font size 11px",
+    +   "Text \"B\" has sub-12px font size 11px",
+    + ]
+
+      174 |           console.error(`Uniformity violations on ${route} (${vp.name}):\n  ${audit.issues.join("\n  ")}`);
+      175 |         }
+    > 176 |         expect(audit.issues, `Uniformity violations on ${route} at ${vp.name}`).toEqual([]);
+          |                                                                                 ^
+      177 |       });
+      178 |     }
+      179 |   }
+        at D:\wt-ui\apps\app\e2e\ui-uniformity.spec.ts:176:81
+
+    Error Context: test-results\ui-uniformity-UI-Uniformit-d0bfa-ity-on-banking-at-1920x1080-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\ui-uniformity-UI-Uniformit-d0bfa-ity-on-banking-at-1920x1080-chromium\trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results\ui-uniformity-UI-Uniformit-d0bfa-ity-on-banking-at-1920x1080-chromium\trace.zip
+
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  24) [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /banking at 390x844 
+
+    Error: Uniformity violations on /banking at 390x844
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 6
+
+    - Array []
+    + Array [
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 32px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 40px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 46px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative grow cursor-pointer justify-cen\"> has irregular height 34px (allowed: 28, 36, 44)",
+    + ]
+
+      174 |           console.error(`Uniformity violations on ${route} (${vp.name}):\n  ${audit.issues.join("\n  ")}`);
+      175 |         }
+    > 176 |         expect(audit.issues, `Uniformity violations on ${route} at ${vp.name}`).toEqual([]);
+          |                                                                                 ^
+      177 |       });
+      178 |     }
+      179 |   }
+        at D:\wt-ui\apps\app\e2e\ui-uniformity.spec.ts:176:81
+
+    Error Context: test-results\ui-uniformity-UI-Uniformit-77efe-rmity-on-banking-at-390x844-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\ui-uniformity-UI-Uniformit-77efe-rmity-on-banking-at-390x844-chromium\trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results\ui-uniformity-UI-Uniformit-77efe-rmity-on-banking-at-390x844-chromium\trace.zip
+
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  25) [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /automation at 1920x1080 
+
+    Error: Uniformity violations on /automation at 1920x1080
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 9
+
+    - Array []
+    + Array [
+    +   "Control <button class=\"peer/menu-button flex w-full items-cente\"> has irregular height 38px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 32px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative grow cursor-pointer justify-cen\"> has irregular height 30px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 46px (allowed: 28, 36, 44)",
+    +   "Text \"Ctrl K\" has sub-12px font size 11px",
+    +   "Text \"Ctrl\" has sub-12px font size 11px",
+    +   "Text \"B\" has sub-12px font size 11px",
+    + ]
+
+      174 |           console.error(`Uniformity violations on ${route} (${vp.name}):\n  ${audit.issues.join("\n  ")}`);
+      175 |         }
+    > 176 |         expect(audit.issues, `Uniformity violations on ${route} at ${vp.name}`).toEqual([]);
+          |                                                                                 ^
+      177 |       });
+      178 |     }
+      179 |   }
+        at D:\wt-ui\apps\app\e2e\ui-uniformity.spec.ts:176:81
+
+    Error Context: test-results\ui-uniformity-UI-Uniformit-9f291--on-automation-at-1920x1080-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\ui-uniformity-UI-Uniformit-9f291--on-automation-at-1920x1080-chromium\trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results\ui-uniformity-UI-Uniformit-9f291--on-automation-at-1920x1080-chromium\trace.zip
+
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  26) [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /automation at 390x844 
+
+    Error: Uniformity violations on /automation at 390x844
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 6
+
+    - Array []
+    + Array [
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 32px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative grow cursor-pointer justify-cen\"> has irregular height 34px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 40px (allowed: 28, 36, 44)",
+    +   "Control <button class=\"relative inline-flex shrink-0 cursor-poi\"> has irregular height 46px (allowed: 28, 36, 44)",
+    + ]
+
+      174 |           console.error(`Uniformity violations on ${route} (${vp.name}):\n  ${audit.issues.join("\n  ")}`);
+      175 |         }
+    > 176 |         expect(audit.issues, `Uniformity violations on ${route} at ${vp.name}`).toEqual([]);
+          |                                                                                 ^
+      177 |       });
+      178 |     }
+      179 |   }
+        at D:\wt-ui\apps\app\e2e\ui-uniformity.spec.ts:176:81
+
+    Error Context: test-results\ui-uniformity-UI-Uniformit-57d86-ty-on-automation-at-390x844-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\ui-uniformity-UI-Uniformit-57d86-ty-on-automation-at-390x844-chromium\trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results\ui-uniformity-UI-Uniformit-57d86-ty-on-automation-at-390x844-chromium\trace.zip
+
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  27) [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /assistant at 1920x1080 
+
+    Error: Uniformity violations on /assistant at 1920x1080
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 7
+
+    - Array []
+    + Array [
+    +   "Control <button class=\"peer/menu-button flex w-full items-cente\"> has irregular height 38px (allowed: 28, 36, 44)",
+    +   "Control <input class=\"h-9.5 w-full min-w-0 rounded-inherit px-\"> has irregular height 30px (allowed: 28, 36, 44)",
+    +   "Text \"Ctrl K\" has sub-12px font size 11px",
+    +   "Text \"Ctrl\" has sub-12px font size 11px",
+    +   "Text \"B\" has sub-12px font size 11px",
+    + ]
+
+      174 |           console.error(`Uniformity violations on ${route} (${vp.name}):\n  ${audit.issues.join("\n  ")}`);
+      175 |         }
+    > 176 |         expect(audit.issues, `Uniformity violations on ${route} at ${vp.name}`).toEqual([]);
+          |                                                                                 ^
+      177 |       });
+      178 |     }
+      179 |   }
+        at D:\wt-ui\apps\app\e2e\ui-uniformity.spec.ts:176:81
+
+    Error Context: test-results\ui-uniformity-UI-Uniformit-52d24-y-on-assistant-at-1920x1080-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\ui-uniformity-UI-Uniformit-52d24-y-on-assistant-at-1920x1080-chromium\trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results\ui-uniformity-UI-Uniformit-52d24-y-on-assistant-at-1920x1080-chromium\trace.zip
+
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  28) [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /assistant at 390x844 
+
+    Error: Uniformity violations on /assistant at 390x844
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 3
+
+    - Array []
+    + Array [
+    +   "Control <input class=\"h-9.5 w-full min-w-0 rounded-inherit px-\"> has irregular height 38px (allowed: 28, 36, 44)",
+    + ]
+
+      174 |           console.error(`Uniformity violations on ${route} (${vp.name}):\n  ${audit.issues.join("\n  ")}`);
+      175 |         }
+    > 176 |         expect(audit.issues, `Uniformity violations on ${route} at ${vp.name}`).toEqual([]);
+          |                                                                                 ^
+      177 |       });
+      178 |     }
+      179 |   }
+        at D:\wt-ui\apps\app\e2e\ui-uniformity.spec.ts:176:81
+
+    Error Context: test-results\ui-uniformity-UI-Uniformit-88327-ity-on-assistant-at-390x844-chromium\error-context.md
+
+    attachment #2: trace (application/zip) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\ui-uniformity-UI-Uniformit-88327-ity-on-assistant-at-390x844-chromium\trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results\ui-uniformity-UI-Uniformit-88327-ity-on-assistant-at-390x844-chromium\trace.zip
+
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  28 failed
+    [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /dev/ui at 1920x1080 
+    [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /dev/ui at 390x844 
+    [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on / at 1920x1080 
+    [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on / at 390x844 
+    [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /dashboard at 1920x1080 
+    [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /dashboard at 390x844 
+    [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /vouchers at 1920x1080 
+    [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /vouchers at 390x844 
+    [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /vouchers/new?type=sales at 1920x1080 
+    [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /vouchers/new?type=sales at 390x844 
+    [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /items at 1920x1080 
+    [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /items at 390x844 
+    [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /items/new at 1920x1080 
+    [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /items/new at 390x844 
+    [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /stock at 1920x1080 
+    [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /stock at 390x844 
+    [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /parties at 1920x1080 
+    [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /parties at 390x844 
+    [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /reports at 1920x1080 
+    [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /reports at 390x844 
+    [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /settings at 1920x1080 
+    [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /settings at 390x844 
+    [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /banking at 1920x1080 
+    [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /banking at 390x844 
+    [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /automation at 1920x1080 
+    [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /automation at 390x844 
+    [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /assistant at 1920x1080 
+    [chromium] ΓÇ║ e2e\ui-uniformity.spec.ts:57:7 ΓÇ║ UI Uniformity Spec (A3) ΓÇ║ Uniformity on /assistant at 390x844 
+[ELIFECYCLE] Command failed with exit code 1.
+Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL
+
+  ├ù "pnpm recursive run" failed in D:\wt-ui\apps\app
+
