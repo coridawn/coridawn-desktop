@@ -21,6 +21,7 @@ import {
   LandmarkIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { useAiPanel } from "@/components/shell/ai-panel-context";
+import { ShopifySetupGuide, type SetupTask } from "@/components/onboarding/shopify-setup-guide";
 import type { DashboardData } from "@/lib/dashboard-data";
 import type { ChecklistItem } from "@indisoftpro/services/automation";
 import { cn } from "@indisoftpro/ui/lib/utils";
@@ -145,6 +146,108 @@ export function HomeView({
       onClick: () => handleSendPrompt("Explain how to import bank statements"),
     },
   ];
+
+  // Shopify Admin Setup Guide Tasks with live database status
+  const shopifyTasks: SetupTask[] = React.useMemo(() => {
+    const openingCheck =
+      checklist.find((c) => c.key === "opening")?.done ?? false;
+    const saleCheck = checklist.find((c) => c.key === "sale")?.done ?? false;
+    const bankCheck = checklist.find((c) => c.key === "bank")?.done ?? false;
+    const gstCheck = checklist.find((c) => c.key === "gst")?.done ?? true;
+
+    return [
+      {
+        id: "item",
+        title: "Add your first item or service",
+        subtitle: "Track inventory, prices, units, and GST tax rates.",
+        description:
+          "Add products or services you buy and sell. Indisoftpro automatically computes your stock valuation, warns on low stock, and populates tax slabs in sales and purchases.",
+        primaryAction: {
+          label: "Add item",
+          href: "/items/new",
+        },
+        secondaryAction: {
+          label: "Import from spreadsheet",
+          href: "/imports",
+        },
+        icon: PackageIcon,
+        accentColor: "text-foreground",
+        serverDone: openingCheck || dashboardData.recent.length > 0,
+      },
+      {
+        id: "sale",
+        title: "Issue a GST sales invoice",
+        subtitle: "Bill customers with automatic CGST, SGST, IGST calculations.",
+        description:
+          "Issue a GST-compliant tax invoice. Our engine automatically calculates taxes based on customer location, generates UPI payment QR code, and updates books.",
+        primaryAction: {
+          label: "Create invoice",
+          href: "/vouchers/new?type=sales",
+        },
+        secondaryAction: {
+          label: "View sales register",
+          href: "/vouchers?type=sales",
+        },
+        icon: SalesIcon,
+        accentColor: "text-brand",
+        serverDone: saleCheck || dashboardData.recent.length > 0,
+      },
+      {
+        id: "parties",
+        title: "Add customers & suppliers",
+        subtitle: "Maintain party ledgers, GSTINs, and credit terms.",
+        description:
+          "Keep complete customer and vendor profiles with verified GSTIN, state code, credit limits, and contact details for automated payment reminders.",
+        primaryAction: {
+          label: "Add customer or party",
+          href: "/parties",
+        },
+        secondaryAction: {
+          label: "Import contacts",
+          href: "/imports",
+        },
+        icon: UsersIcon,
+        accentColor: "text-ai",
+        serverDone: dashboardData.topCustomers.length > 0,
+      },
+      {
+        id: "gst",
+        title: "Configure GST & business details",
+        subtitle: "State code, invoice prefix, and tax categories.",
+        description:
+          "Ensure your 15-digit GSTIN, state code, registered business name, and invoice numbering sequence are verified for compliant GSTR-1, GSTR-3B, and e-invoicing.",
+        primaryAction: {
+          label: "Configure GST",
+          href: "/gst/settings",
+        },
+        secondaryAction: {
+          label: "Company settings",
+          href: "/settings",
+        },
+        icon: TaxesIcon,
+        accentColor: "text-success",
+        serverDone: gstCheck,
+      },
+      {
+        id: "banking",
+        title: "Set up bank account & UPI",
+        subtitle: "Receive payments and reconcile bank transactions.",
+        description:
+          "Add your bank account details and UPI VPA. Payment links and QR codes print automatically on customer invoices for instant receivables collection.",
+        primaryAction: {
+          label: "Configure banking",
+          href: "/banking",
+        },
+        secondaryAction: {
+          label: "Import bank statement",
+          href: "/banking",
+        },
+        icon: LandmarkIcon,
+        accentColor: "text-interactive",
+        serverDone: bankCheck,
+      },
+    ];
+  }, [checklist, dashboardData]);
 
   // Twin 06: 3-column Setup Cards Grid with soft rounded icon tiles (Brand Rule)
   const setupCards: SetupCardItem[] = [
@@ -346,6 +449,14 @@ export function HomeView({
           ))}
         </div>
       )}
+
+      {/* Shopify Admin Style Setup Guide (Accordion checklist with progress and actions) */}
+      <div className="mt-8 w-full flex justify-center">
+        <ShopifySetupGuide
+          companyName={companyName}
+          initialTasks={shopifyTasks}
+        />
+      </div>
 
       {/* Twin 06: 3-Column Setup Cards Grid with Soft Rounded Icon Tiles */}
       <div

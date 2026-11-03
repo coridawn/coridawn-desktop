@@ -41,29 +41,49 @@ function Insight({ block }: { block: InsightBlock }) {
       </div>
     );
   }
-  return (
-    <Table>
-      <TableCaption>{block.caption}</TableCaption>
-      <TableHeader>
-        <TableRow>
-          {block.columns.map((column) => (
-            <TableHead key={column}>{column}</TableHead>
+  if (block.kind === "chart") {
+    return (
+      <div className="rounded-lg border bg-card p-4">
+        <p className="font-medium text-sm mb-2">{block.caption}</p>
+        <dl className="grid gap-1.5">
+          {block.points.map((pt) => (
+            <div key={pt.label} className="flex items-center justify-between text-xs">
+              <dt className="text-muted-foreground">{pt.label}</dt>
+              <dd className="font-medium tabular-nums">
+                {block.unit === "money" ? <Money tabular value={pt.value} /> : pt.value}
+              </dd>
+            </div>
           ))}
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {block.rows.map((row, index) => (
-          <TableRow key={row.cells[0]?.value ?? index}>
-            {row.cells.map((cell, cellIndex) => (
-              <TableCell key={`${cell.key}-${cellIndex}`}>
-                <FactValue fact={cell} />
-              </TableCell>
+        </dl>
+      </div>
+    );
+  }
+  if (block.kind === "table") {
+    return (
+      <Table>
+        <TableCaption>{block.caption}</TableCaption>
+        <TableHeader>
+          <TableRow>
+            {block.columns.map((column) => (
+              <TableHead key={column}>{column}</TableHead>
             ))}
           </TableRow>
-        ))}
-      </TableBody>
-    </Table>
-  );
+        </TableHeader>
+        <TableBody>
+          {block.rows.map((row, index) => (
+            <TableRow key={row.cells[0]?.value ?? index}>
+              {row.cells.map((cell, cellIndex) => (
+                <TableCell key={`${cell.key}-${cellIndex}`}>
+                  <FactValue fact={cell} />
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    );
+  }
+  return null;
 }
 
 function Block({ block }: { block: SavedReportBlock }) {
@@ -89,59 +109,48 @@ function Block({ block }: { block: SavedReportBlock }) {
       );
     }
     case "insight": {
-      const output = block.output;
-      if (!output) {
-        return (
-          <p className="text-muted-foreground text-sm">
-            This figure was not available when the report was built.
-          </p>
-        );
-      }
+      const blocks = block.output?.blocks ?? [];
+      if (blocks.length === 0) return null;
       return (
         <div className="flex flex-col gap-3">
-          {output.blocks.map((insight, index) => (
-            <Insight block={insight} key={`${block.id}-${index}`} />
+          {blocks.map((entry, index) => (
+            <Insight block={entry} key={`${entry.kind}-${index}`} />
           ))}
-          {output.blocks.length === 0 && output.facts.length > 0 && (
-            <Insight block={{ kind: "figures", caption: block.tool ?? "Figures", facts: output.facts }} />
-          )}
         </div>
       );
     }
-    default:
-      return null;
   }
 }
 
-/**
- * The saved report itself. It renders only what the tools stored, so a shared
- * link shows the same numbers the owner saw and re-running it is explicit.
- */
-export function ReportDocument({ report }: { report: SavedReport }) {
-  const sources = new Map<string, string>();
-  for (const block of report.blocks) {
-    for (const source of block.output?.sources ?? []) {
-      sources.set(`${source.report}|${source.from}|${source.to}`, source.report);
-    }
-  }
-
+export function ReportDocument({
+  report,
+  shared = false,
+}: {
+  report: SavedReport;
+  shared?: boolean;
+}) {
   return (
     <article className="flex flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <h1 className="font-semibold text-2xl">{report.name}</h1>
-        <p className="text-muted-foreground text-sm">
-          {report.periodFrom} to {report.periodTo}
-        </p>
+      <header className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <h1 className="font-semibold text-xl">{report.name}</h1>
+          <p className="text-muted-foreground text-xs">
+            {report.periodFrom} to {report.periodTo} · Updated{" "}
+            {report.updatedAt.slice(0, 16)}
+          </p>
+        </div>
+        {shared ? (
+          <span className="text-muted-foreground text-xs">
+            Read-only shared view
+          </span>
+        ) : null}
       </header>
-      {report.blocks.map((block) => (
-        <Block block={block} key={block.id} />
-      ))}
-      {sources.size > 0 && (
-        <footer className="border-t pt-3 text-muted-foreground text-xs">
-          Built from: {[...sources.values()].join(", ")}. Figures come from your
-          books; the assistant does not calculate them.
-        </footer>
-      )}
+
+      <div className="flex flex-col gap-4">
+        {report.blocks.map((block) => (
+          <Block block={block} key={block.id} />
+        ))}
+      </div>
     </article>
   );
 }

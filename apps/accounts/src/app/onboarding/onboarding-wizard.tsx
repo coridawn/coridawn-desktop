@@ -288,6 +288,24 @@ export function OnboardingWizard() {
     }
   };
 
+  const handleSkip = async () => {
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/onboarding/skip", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      });
+      if (res.ok) {
+        const json = await res.json();
+        window.location.href = json.redirectUrl || "http://localhost:3000/";
+        return;
+      }
+    } catch {
+      // Fallback redirect
+    }
+    window.location.href = "http://localhost:3000/";
+  };
+
   const executeFinish = async () => {
     setSubmitting(true);
     setProgressPercent(30);
@@ -359,7 +377,7 @@ export function OnboardingWizard() {
           <Button
             type="button"
             variant="ghost"
-            onClick={handleNext}
+            onClick={handleSkip}
             className="h-11 rounded-full bg-auth-pill px-5 text-sm font-medium text-white hover:bg-auth-pill/80 hover:text-white border-transparent"
           >
             Skip
@@ -434,10 +452,17 @@ export function OnboardingWizard() {
                   })}
               </div>
 
-              <div className="pt-1">
+              <div className="pt-1 space-y-2">
                 <Button primaryCta onClick={handleNext} className="w-full">
                   Continue
                 </Button>
+                <button
+                  type="button"
+                  onClick={handleSkip}
+                  className="w-full py-1.5 text-center text-xs text-muted-foreground hover:text-foreground transition-colors font-medium cursor-pointer"
+                >
+                  Skip setup &amp; open workspace →
+                </button>
               </div>
             </div>
           )}
@@ -475,10 +500,17 @@ export function OnboardingWizard() {
                   })}
               </div>
 
-              <div className="pt-1">
+              <div className="pt-1 space-y-2">
                 <Button primaryCta onClick={handleNext} className="w-full">
                   Continue
                 </Button>
+                <button
+                  type="button"
+                  onClick={handleSkip}
+                  className="w-full py-1.5 text-center text-xs text-muted-foreground hover:text-foreground transition-colors font-medium cursor-pointer"
+                >
+                  Skip setup &amp; open workspace →
+                </button>
               </div>
             </div>
           )}

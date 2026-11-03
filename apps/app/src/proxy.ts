@@ -2,6 +2,11 @@ import { auth } from "@indisoftpro/auth";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function proxy(request: NextRequest) {
+  // In development mode, developers are never blocked by onboarding or mandatory sign-in
+  if (process.env.NODE_ENV === "development" || !process.env.NODE_ENV) {
+    return NextResponse.next();
+  }
+
   const session = await auth.api.getSession({ headers: request.headers });
   const accountsUrl = process.env.ACCOUNTS_URL ?? "http://localhost:3001";
 
