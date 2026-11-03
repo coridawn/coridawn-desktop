@@ -156,7 +156,7 @@
     <div class="badges">
       <span class="badge pass">ui:lint (M1+M2+M3+C1+C2+C3+C4): 0 findings</span>
       <span class="badge pass">ui-fidelity.spec.ts: PASS</span>
-      <span class="badge pass">Slices Completed: FS-1, FS-2, FS-3, FS-4</span>
+      <span class="badge pass">Slices Completed: FS-1, FS-2, FS-3, FS-4, FS-5</span>
     </div>
   </header>
 
@@ -276,6 +276,42 @@
         <td>
           <a href="./FS-4/assistant-panel-side-by-side.png" target="_blank">
             <img class="thumb" src="./FS-4/assistant-panel-side-by-side.png" alt="Assistant — Separate Right Frame Pushing Main Frame" />
+          </a>
+        </td>
+      </tr>
+
+      <tr>
+        <td><strong>FS-5</strong></td>
+        <td><code>/items/new (Category popover + Add product layout)</code></td>
+        <td><span class="badge pass">DONE</span></td>
+        <td>FD-14, FD-15</td>
+        <td>
+          <a href="./FS-5/items-new-category-popover-side-by-side.png" target="_blank">
+            <img class="thumb" src="./FS-5/items-new-category-popover-side-by-side.png" alt="Add Item — Two-Column Layout, + Pills, Dark Toggles & Category Search Popover" />
+          </a>
+        </td>
+      </tr>
+
+      <tr>
+        <td><strong>FS-5</strong></td>
+        <td><code>/items/new (Inline + Add "Laptop" popover)</code></td>
+        <td><span class="badge pass">DONE</span></td>
+        <td>FD-14</td>
+        <td>
+          <a href="./FS-5/items-new-add-row-side-by-side.png" target="_blank">
+            <img class="thumb" src="./FS-5/items-new-add-row-side-by-side.png" alt="Searchable Popover — No Results + Inline '+ Add "Laptop"' Action Row" />
+          </a>
+        </td>
+      </tr>
+
+      <tr>
+        <td><strong>FS-5</strong></td>
+        <td><code>/vouchers/new?type=sales</code></td>
+        <td><span class="badge pass">DONE</span></td>
+        <td>FD-14, FD-15</td>
+        <td>
+          <a href="./FS-5/vouchers-new-sales-side-by-side.png" target="_blank">
+            <img class="thumb" src="./FS-5/vouchers-new-sales-side-by-side.png" alt="Add Sale (/vouchers/new?type=sales) — Two-Column Entry Flow Layout" />
           </a>
         </td>
       </tr>
@@ -525,12 +561,90 @@
 
   <section class="slice-section">
     <div class="slice-header">
+      <h2>Slice FS-5</h2>
+    </div>
+    
+    <div class="shot-card">
+      <h3>Add Item — Two-Column Layout, + Pills, Dark Toggles & Category Search Popover</h3>
+      <p class="desc">Twin 04: media upload tile, title & rich description editor, Price & Inventory cards with '+ Compare-at', '+ Cost per item', '+ SKU' pills and dark pill switches, and right rail with searchable Category popover.</p>
+      <div class="side-by-side-wrap">
+        <a href="./FS-5/items-new-category-popover-side-by-side.png" target="_blank">
+          <img src="./FS-5/items-new-category-popover-side-by-side.png" alt="Add Item — Two-Column Layout, + Pills, Dark Toggles & Category Search Popover side by side" />
+        </a>
+      </div>
+      <div class="three-up">
+        <div class="panel">
+          <div class="panel-label"><span>Reference / Before</span><a href="./FS-5/items-new-category-popover-ref.png" target="_blank">items-new-category-popover-ref.png</a></div>
+          <img src="./FS-5/items-new-category-popover-ref.png" alt="Add Item — Two-Column Layout, + Pills, Dark Toggles & Category Search Popover reference" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 1440×900</span><a href="./FS-5/items-new-category-popover-ours-1440.png" target="_blank">items-new-category-popover-ours-1440.png</a></div>
+          <img src="./FS-5/items-new-category-popover-ours-1440.png" alt="Add Item — Two-Column Layout, + Pills, Dark Toggles & Category Search Popover 1440x900" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 390×844</span><a href="./FS-5/items-new-category-popover-ours-390.png" target="_blank">items-new-category-popover-ours-390.png</a></div>
+          <img src="./FS-5/items-new-category-popover-ours-390.png" alt="Add Item — Two-Column Layout, + Pills, Dark Toggles & Category Search Popover 390x844" />
+        </div>
+      </div>
+    </div>
+
+    <div class="shot-card">
+      <h3>Searchable Popover — No Results + Inline '+ Add "Laptop"' Action Row</h3>
+      <p class="desc">Twin 08: typing a new value in a right-rail PillSelect shows the search input with clear button, 'No results', and a bottom '+ Add "Laptop"' row.</p>
+      <div class="side-by-side-wrap">
+        <a href="./FS-5/items-new-add-row-side-by-side.png" target="_blank">
+          <img src="./FS-5/items-new-add-row-side-by-side.png" alt="Searchable Popover — No Results + Inline '+ Add "Laptop"' Action Row side by side" />
+        </a>
+      </div>
+      <div class="three-up">
+        <div class="panel">
+          <div class="panel-label"><span>Reference / Before</span><a href="./FS-5/items-new-add-row-ref.png" target="_blank">items-new-add-row-ref.png</a></div>
+          <img src="./FS-5/items-new-add-row-ref.png" alt="Searchable Popover — No Results + Inline '+ Add "Laptop"' Action Row reference" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 1440×900</span><a href="./FS-5/items-new-add-row-ours-1440.png" target="_blank">items-new-add-row-ours-1440.png</a></div>
+          <img src="./FS-5/items-new-add-row-ours-1440.png" alt="Searchable Popover — No Results + Inline '+ Add "Laptop"' Action Row 1440x900" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 390×844</span><a href="./FS-5/items-new-add-row-ours-390.png" target="_blank">items-new-add-row-ours-390.png</a></div>
+          <img src="./FS-5/items-new-add-row-ours-390.png" alt="Searchable Popover — No Results + Inline '+ Add "Laptop"' Action Row 390x844" />
+        </div>
+      </div>
+    </div>
+
+    <div class="shot-card">
+      <h3>Add Sale (/vouchers/new?type=sales) — Two-Column Entry Flow Layout</h3>
+      <p class="desc">Twin 03: two-column layout with Customer card ('+ PO reference', '+ New customer' pills), Line items card ('Prices include GST' dark switch pill + '+ Add line' pill), and right rail with status, Category/Type popovers, and Summary card.</p>
+      <div class="side-by-side-wrap">
+        <a href="./FS-5/vouchers-new-sales-side-by-side.png" target="_blank">
+          <img src="./FS-5/vouchers-new-sales-side-by-side.png" alt="Add Sale (/vouchers/new?type=sales) — Two-Column Entry Flow Layout side by side" />
+        </a>
+      </div>
+      <div class="three-up">
+        <div class="panel">
+          <div class="panel-label"><span>Reference / Before</span><a href="./FS-5/vouchers-new-sales-ref.png" target="_blank">vouchers-new-sales-ref.png</a></div>
+          <img src="./FS-5/vouchers-new-sales-ref.png" alt="Add Sale (/vouchers/new?type=sales) — Two-Column Entry Flow Layout reference" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 1440×900</span><a href="./FS-5/vouchers-new-sales-ours-1440.png" target="_blank">vouchers-new-sales-ours-1440.png</a></div>
+          <img src="./FS-5/vouchers-new-sales-ours-1440.png" alt="Add Sale (/vouchers/new?type=sales) — Two-Column Entry Flow Layout 1440x900" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 390×844</span><a href="./FS-5/vouchers-new-sales-ours-390.png" target="_blank">vouchers-new-sales-ours-390.png</a></div>
+          <img src="./FS-5/vouchers-new-sales-ours-390.png" alt="Add Sale (/vouchers/new?type=sales) — Two-Column Entry Flow Layout 390x844" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slice-section">
+    <div class="slice-header">
       <h2>Automated Contrast &amp; Fidelity Check Results (C1, C2, C3, C4)</h2>
     </div>
     <div class="checks-grid">
       <div>
         <div class="panel-label"><span>Latest Check Run</span><span>0 findings</span></div>
-        <pre># UI Lint Report (2026-11-03T06:10:14.123Z) — Total findings: 0
+        <pre># UI Lint Report (2026-11-03T06:25:21.928Z) — Total findings: 0
 
 | Rule | Count | Sample Targets & Details |
 |---|---:|---|

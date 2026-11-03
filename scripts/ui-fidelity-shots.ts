@@ -198,6 +198,66 @@ export const SHOTS: ShotSpec[] = [
       }
     },
   },
+  {
+    slice: "FS-5",
+    slug: "items-new-category-popover",
+    route: "/items/new (Category popover + Add product layout)",
+    defectsClosed: "FD-14, FD-15",
+    title: "Add Item — Two-Column Layout, + Pills, Dark Toggles & Category Search Popover",
+    subtitle:
+      "Twin 04: media upload tile, title & rich description editor, Price & Inventory cards with '+ Compare-at', '+ Cost per item', '+ SKU' pills and dark pill switches, and right rail with searchable Category popover.",
+    refFile: "docs/reference/shopify/04-add-product-category-popover.png",
+    url: `${APP_URL}/items/new`,
+    authenticated: true,
+    prepare1440: async (page) => {
+      const aiBtn = page.locator('header button[aria-label="AI assistant"]').first();
+      if (await aiBtn.isVisible()) {
+        await aiBtn.click();
+        await page.waitForTimeout(350);
+      }
+      const catBtn = page.getByRole("button", { name: "Category" }).first();
+      if (await catBtn.isVisible()) {
+        await catBtn.click();
+        await page.waitForTimeout(250);
+      }
+    },
+  },
+  {
+    slice: "FS-5",
+    slug: "items-new-add-row",
+    route: "/items/new (Inline + Add \"Laptop\" popover)",
+    defectsClosed: "FD-14",
+    title: "Searchable Popover — No Results + Inline '+ Add \"Laptop\"' Action Row",
+    subtitle:
+      "Twin 08: typing a new value in a right-rail PillSelect shows the search input with clear button, 'No results', and a bottom '+ Add \"Laptop\"' row.",
+    refFile: "docs/reference/shopify/08-popover-add-row.png",
+    url: `${APP_URL}/items/new`,
+    authenticated: true,
+    prepare1440: async (page) => {
+      const typeBtn = page.getByRole("button", { name: "Type" }).first();
+      if (await typeBtn.isVisible()) {
+        await typeBtn.click();
+        await page.waitForTimeout(200);
+        const searchInput = page.getByPlaceholder("Search item types").first();
+        if (await searchInput.isVisible()) {
+          await searchInput.fill("Laptop");
+          await page.waitForTimeout(200);
+        }
+      }
+    },
+  },
+  {
+    slice: "FS-5",
+    slug: "vouchers-new-sales",
+    route: "/vouchers/new?type=sales",
+    defectsClosed: "FD-14, FD-15",
+    title: "Add Sale (/vouchers/new?type=sales) — Two-Column Entry Flow Layout",
+    subtitle:
+      "Twin 03: two-column layout with Customer card ('+ PO reference', '+ New customer' pills), Line items card ('Prices include GST' dark switch pill + '+ Add line' pill), and right rail with status, Category/Type popovers, and Summary card.",
+    refFile: "docs/reference/shopify/03-add-product-panel-popover.png",
+    url: `${APP_URL}/vouchers/new?type=sales`,
+    authenticated: true,
+  },
 ];
 
 async function buildSideBySide(

@@ -3,10 +3,11 @@
 import * as React from "react";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import {
-  ChevronDownIcon,
+  ChevronsUpDownIcon,
   CheckIcon,
   PlusIcon,
   SearchIcon,
+  XIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import {
   Popover,
@@ -27,6 +28,7 @@ export interface PillSelectProps {
   defaultValue?: string;
   options: PillSelectOption[];
   placeholder?: string;
+  searchPlaceholder?: string;
   onChange?: (value: string) => void;
   className?: string;
   label?: string;
@@ -42,6 +44,7 @@ export function PillSelect({
   defaultValue,
   options = [],
   placeholder = "None",
+  searchPlaceholder = "Search options",
   onChange,
   className,
   label,
@@ -49,7 +52,7 @@ export function PillSelect({
   allowCreate = false,
   onCreateOption,
   disabled = false,
-  align = "start",
+  align = "end",
 }: PillSelectProps): React.ReactElement {
   const [internalValue, setInternalValue] = React.useState<string>(
     defaultValue ?? "",
@@ -60,7 +63,7 @@ export function PillSelect({
   const currentValue = controlledValue !== undefined ? controlledValue : internalValue;
   const selectedOption = options.find((opt) => opt.value === currentValue);
 
-  const shouldShowSearch = searchable ?? options.length > 6;
+  const shouldShowSearch = searchable ?? (allowCreate || options.length > 4);
 
   const filteredOptions = React.useMemo(() => {
     if (!search.trim()) return options;
@@ -85,8 +88,16 @@ export function PillSelect({
   }
 
   function handleCreate() {
-    if (!search.trim() || !onCreateOption) return;
-    onCreateOption(search.trim());
+    const trimmed = search.trim();
+    if (!trimmed) return;
+    if (onCreateOption) {
+      onCreateOption(trimmed);
+    } else {
+      if (controlledValue === undefined) {
+        setInternalValue(trimmed);
+      }
+      onChange?.(trimmed);
+    }
     setOpen(false);
     setSearch("");
   }
@@ -97,101 +108,113 @@ export function PillSelect({
         type="button"
         disabled={disabled}
         className={cn(
-          "inline-flex h-7 items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground outline-none transition-colors",
-          "hover:bg-surface-secondary hover:border-border-strong",
-          "focus-visible:border-border-strong focus-visible:ring-2 focus-visible:ring-interactive/40 focus-visible:ring-offset-1",
+          "inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-foreground outline-none transition-colors",
+          open
+            ? "bg-surface-secondary text-foreground"
+            : "bg-transparent hover:bg-surface-secondary text-text-secondary hover:text-foreground",
+          "focus-visible:ring-2 focus-visible:ring-interactive/40 focus-visible:ring-offset-1",
           "disabled:pointer-events-none disabled:opacity-40",
-          !selectedOption && "text-muted-foreground",
           className,
         )}
         data-slot="pill-select-trigger"
         aria-label={label ?? (selectedOption ? selectedOption.label : placeholder)}
       >
         <span className="truncate max-w-[160px]">
-          {selectedOption ? selectedOption.label : placeholder}
+          {selectedOption ? selectedOption.label : currentValue || placeholder}
         </span>
-        <ChevronDownIcon className="size-3.5 opacity-60 shrink-0" />
+        <ChevronsUpDownIcon className="size-3.5 text-text-secondary shrink-0" />
       </PopoverTrigger>
 
       <PopoverContent
         align={align}
         sideOffset={6}
-        className="w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-popover p-1 shadow-popover"
+        className="w-60 max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-popover p-0 shadow-popover overflow-hidden"
         data-slot="pill-select-content"
       >
         {shouldShowSearch && (
-          <div className="relative mb-1 px-1 pt-0.5">
-            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
+          <div className="flex items-center gap-2 border-b border-border px-3 py-2">
+            <SearchIcon className="size-3.5 text-text-secondary shrink-0 pointer-events-none" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Filter options…"
-              className="w-full h-8 rounded-lg border border-border bg-card pl-8 pr-2.5 text-xs text-foreground outline-none focus:border-border-strong focus:ring-1 focus:ring-interactive/30"
+              placeholder={searchPlaceholder}
+              className="flex-1 bg-transparent text-xs font-medium text-foreground placeholder:text-text-secondary outline-none"
               autoFocus
             />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                aria-label="Clear search"
+                className="flex size-4 items-center justify-center rounded-full bg-text-secondary/20 text-text-secondary hover:bg-text-secondary/30 hover:text-foreground"
+              >
+                <XIcon className="size-2.5" />
+              </button>
+            )}
           </div>
         )}
 
-        <div className="max-h-60 overflow-y-auto space-y-0.5 p-0.5">
-          {filteredOptions.length === 0 && !allowCreate && (
-            <div className="px-3 py-3 text-center text-xs text-muted-foreground">
-              No matching options
+        <div className="max-h-60 overflow-y-auto p-1 space-y-0.5">
+          {filteredOptions.length === 0 ? (
+            <div className="px-3 py-3 text-center text-xs text-text-secondary">
+              No results
             </div>
-          )}
-
-          {filteredOptions.map((opt) => {
-            const isSelected = opt.value === currentValue;
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                disabled={opt.disabled}
-                onClick={() => handleSelect(opt.value)}
-                className={cn(
-                  "flex h-9 min-h-[36px] w-full cursor-pointer select-none items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-left text-xs text-foreground outline-none transition-colors",
-                  "hover:bg-surface-secondary hover:text-foreground",
-                  "focus-visible:bg-surface-secondary",
-                  "disabled:pointer-events-none disabled:opacity-40",
-                  isSelected && "font-medium",
-                )}
-                data-slot="pill-select-item"
-              >
-                <div className="flex flex-1 min-w-0 items-center gap-2 truncate">
-                  <span className="truncate">{opt.label}</span>
-                  {opt.badge && (
-                    <span className="rounded-full bg-muted px-1.5 py-0.2 text-2xs text-muted-foreground">
-                      {opt.badge}
+          ) : (
+            filteredOptions.map((opt) => {
+              const isSelected = opt.value === currentValue;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  disabled={opt.disabled}
+                  onClick={() => handleSelect(opt.value)}
+                  className={cn(
+                    "flex h-8 w-full cursor-pointer select-none items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-foreground outline-none transition-colors",
+                    "hover:bg-surface-secondary hover:text-foreground",
+                    "focus-visible:bg-surface-secondary",
+                    "disabled:pointer-events-none disabled:opacity-40",
+                    isSelected && "bg-surface-secondary font-medium",
+                  )}
+                  data-slot="pill-select-item"
+                >
+                  <div className="flex flex-1 min-w-0 items-center gap-2 truncate">
+                    <span className="truncate">{opt.label}</span>
+                    {opt.badge && (
+                      <span className="rounded-full bg-muted px-1.5 py-0.2 text-2xs text-muted-foreground">
+                        {opt.badge}
+                      </span>
+                    )}
+                  </div>
+                  {opt.meta && (
+                    <span className="text-2xs text-muted-foreground tabular-nums shrink-0">
+                      {opt.meta}
                     </span>
                   )}
-                </div>
-                {opt.meta && (
-                  <span className="text-2xs text-muted-foreground tabular-nums shrink-0">
-                    {opt.meta}
-                  </span>
-                )}
-                {isSelected && (
-                  <CheckIcon className="size-4 shrink-0 text-foreground ml-auto" />
-                )}
-              </button>
-            );
-          })}
-
-          {allowCreate && search.trim() && !hasExactMatch && (
-            <>
-              <div className="my-1 h-px bg-border" />
-              <button
-                type="button"
-                onClick={handleCreate}
-                className="flex h-9 min-h-[36px] w-full cursor-pointer select-none items-center gap-2 rounded-lg px-3 py-1.5 text-left text-xs font-medium text-foreground outline-none transition-colors hover:bg-surface-secondary"
-                data-slot="pill-select-create"
-              >
-                <PlusIcon className="size-3.5 text-muted-foreground shrink-0" />
-                <span className="truncate">Add &ldquo;{search.trim()}&rdquo;</span>
-              </button>
-            </>
+                  {isSelected && (
+                    <CheckIcon className="size-3.5 shrink-0 text-foreground ml-auto" />
+                  )}
+                </button>
+              );
+            })
           )}
         </div>
+
+        {allowCreate && search.trim() && !hasExactMatch && (
+          <div className="border-t border-border p-1">
+            <button
+              type="button"
+              onClick={handleCreate}
+              className="flex h-8 w-full cursor-pointer select-none items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-semibold text-foreground outline-none transition-colors hover:bg-surface-secondary"
+              data-slot="pill-select-create"
+            >
+              <span className="flex size-4 items-center justify-center rounded-full border border-text-secondary text-text-secondary shrink-0">
+                <PlusIcon className="size-2.5" />
+              </span>
+              <span className="truncate">Add &ldquo;{search.trim()}&rdquo;</span>
+            </button>
+          </div>
+        )}
       </PopoverContent>
     </Popover>
   );

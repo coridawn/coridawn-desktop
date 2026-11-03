@@ -107,13 +107,14 @@ export function PartyPicker({
         {onNewPartyClick && (
           <Button
             size="sm"
-            variant="chunky"
+            variant="secondary"
             onClick={onNewPartyClick}
             disabled={disabled}
             aria-label="New party"
             title="Create new customer or supplier"
+            className="h-8 rounded-full border-0 bg-surface-secondary px-3 text-xs font-medium text-foreground hover:bg-border"
           >
-            <PlusIcon className="size-4" />
+            <PlusIcon className="size-3.5 text-text-secondary" />
             <span className="hidden sm:inline">New</span>
           </Button>
         )}
@@ -225,13 +226,14 @@ export function ItemPicker({
       {onNewItemClick && (
         <Button
           size="sm"
-          variant="chunky"
+          variant="secondary"
           onClick={onNewItemClick}
           disabled={disabled}
           aria-label="New item"
           title="Create new item"
+          className="h-8 rounded-full border-0 bg-surface-secondary px-3 text-xs font-medium text-foreground hover:bg-border"
         >
-          <PlusIcon className="size-4" />
+          <PlusIcon className="size-3.5 text-text-secondary" />
           <span className="hidden sm:inline">New</span>
         </Button>
       )}

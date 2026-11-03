@@ -39,6 +39,7 @@ import {
 import { EntryLayout } from "@indisoftpro/ui/components/patterns/entry-layout";
 import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
 import { PartyPicker, type PartyOption } from "@indisoftpro/ui/components/patterns/pickers";
+import { PillSelect, type PillSelectOption } from "@indisoftpro/ui/components/ui/pill-select";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Input } from "@indisoftpro/ui/components/ui/input";
@@ -167,6 +168,21 @@ export function EntryFlowForm({
   const [newPartyOpen, setNewPartyOpen] = useState(false);
   /** A party created from this form is not in the list the server sent. */
   const [createdParties, setCreatedParties] = useState<FlowAccount[]>([]);
+  const [supplyCategory, setSupplyCategory] = useState("B2B Regular");
+  const [supplyCategories, setSupplyCategories] = useState<PillSelectOption[]>([
+    { value: "B2B Regular", label: "B2B Regular" },
+    { value: "B2C Retail", label: "B2C Retail" },
+    { value: "Export / LUT", label: "Export / LUT" },
+    { value: "SEZ Supply", label: "SEZ Supply" },
+  ]);
+  const [channelType, setChannelType] = useState("Counter & GST");
+  const [channelOptions, setChannelOptions] = useState<PillSelectOption[]>([
+    { value: "Counter & GST", label: "Counter & GST" },
+    { value: "Wholesale Credit", label: "Wholesale Credit" },
+    { value: "Online Order", label: "Online Order" },
+  ]);
+  const [showPoField, setShowPoField] = useState(false);
+  const [poNumber, setPoNumber] = useState("");
 
   const allParties = useMemo(
     () => [...parties, ...createdParties],
@@ -458,71 +474,121 @@ export function EntryFlowForm({
         rail={
           <div className="space-y-4">
             {flow.hasItems && (
-              <div className="rounded-xl border border-border bg-card p-4 space-y-3.5 shadow-card">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-                  Invoice details
-                </h2>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="date" className="text-xs font-medium">Invoice date</Label>
-                  <DateField
-                    value={date}
-                    onChange={(val) => setDate(val)}
-                    className="w-full"
-                  />
-                </div>
-
-                {dueDate && (
-                  <div className="space-y-1">
-                    <Label className="text-xs font-medium">Payment due date</Label>
-                    <p className="text-xs tabular-nums text-text-secondary pt-0.5">
-                      {dueDate}
-                    </p>
+              <div className="rounded-lg border border-border bg-card p-4 divide-y divide-border space-y-3.5">
+                <div className="space-y-2 pb-3.5">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-xs font-medium text-foreground">
+                      <span className="size-2 rounded-full bg-success" />
+                      <span>{savedVoucherId ? "Draft saved" : "Active draft"}</span>
+                    </div>
+                    <span className="text-2xs text-text-secondary">GST Ready</span>
                   </div>
-                )}
 
-                {flow.createsBill && (
-                  <div className="space-y-1.5">
-                    <Label htmlFor="reference" className="text-xs font-medium">
-                      {flow.party === "supplier" ? "Supplier bill no." : "Invoice no."}
-                    </Label>
-                    <Input
-                      id="reference"
-                      value={reference}
-                      onChange={(e) => setReference(e.target.value)}
-                      placeholder="e.g. INV-101"
-                      className="tabular-nums text-xs"
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <span className="text-xs font-medium text-foreground">Category</span>
+                    <PillSelect
+                      label="Category"
+                      placeholder="Select"
+                      searchPlaceholder="Search supply categories"
+                      searchable
+                      allowCreate
+                      value={supplyCategory}
+                      onChange={setSupplyCategory}
+                      onCreateOption={(newVal) => {
+                        setSupplyCategories((prev) => [
+                          ...prev,
+                          { value: newVal, label: newVal },
+                        ]);
+                        setSupplyCategory(newVal);
+                      }}
+                      options={supplyCategories}
                     />
                   </div>
-                )}
 
-                {flow.cash !== "none" && (
-                  <div className="space-y-1.5">
-                    <Label htmlFor="cash" className="text-xs font-medium">
-                      {flow.cash === "in" ? "Receive into" : "Pay from"}
-                    </Label>
-                    <Select
-                      value={cashAccountId}
-                      onValueChange={(value) => setCashAccountId(value ?? "")}
-                      items={cashAccounts.map((a) => ({ value: a.id, label: a.name }))}
-                    >
-                      <SelectTrigger id="cash" className="w-full text-xs">
-                        <SelectValue placeholder="Cash or bank" />
-                      </SelectTrigger>
-                      <SelectPopup>
-                        {cashAccounts.map((a) => (
-                          <SelectItem key={a.id} value={a.id}>
-                            {a.name}
-                          </SelectItem>
-                        ))}
-                      </SelectPopup>
-                    </Select>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-foreground">Type</span>
+                    <PillSelect
+                      label="Type"
+                      placeholder="None"
+                      searchPlaceholder="Search channel types"
+                      searchable
+                      allowCreate
+                      value={channelType}
+                      onChange={setChannelType}
+                      onCreateOption={(newVal) => {
+                        setChannelOptions((prev) => [
+                          ...prev,
+                          { value: newVal, label: newVal },
+                        ]);
+                        setChannelType(newVal);
+                      }}
+                      options={channelOptions}
+                    />
                   </div>
-                )}
+                </div>
+
+                <div className="space-y-3 pt-1">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="date" className="text-xs font-medium">Invoice date</Label>
+                    <DateField
+                      value={date}
+                      onChange={(val) => setDate(val)}
+                      className="w-full"
+                    />
+                  </div>
+
+                  {dueDate && (
+                    <div className="space-y-1">
+                      <Label className="text-xs font-medium">Payment due date</Label>
+                      <p className="text-xs tabular-nums text-text-secondary pt-0.5">
+                        {dueDate}
+                      </p>
+                    </div>
+                  )}
+
+                  {flow.createsBill && (
+                    <div className="space-y-1.5">
+                      <Label htmlFor="reference" className="text-xs font-medium">
+                        {flow.party === "supplier" ? "Supplier bill no." : "Invoice no."}
+                      </Label>
+                      <Input
+                        id="reference"
+                        value={reference}
+                        onChange={(e) => setReference(e.target.value)}
+                        placeholder="e.g. INV-101"
+                        className="tabular-nums text-xs"
+                      />
+                    </div>
+                  )}
+
+                  {flow.cash !== "none" && (
+                    <div className="space-y-1.5">
+                      <Label htmlFor="cash" className="text-xs font-medium">
+                        {flow.cash === "in" ? "Receive into" : "Pay from"}
+                      </Label>
+                      <Select
+                        value={cashAccountId}
+                        onValueChange={(value) => setCashAccountId(value ?? "")}
+                        items={cashAccounts.map((a) => ({ value: a.id, label: a.name }))}
+                      >
+                        <SelectTrigger id="cash" className="w-full text-xs">
+                          <SelectValue placeholder="Cash or bank" />
+                        </SelectTrigger>
+                        <SelectPopup>
+                          {cashAccounts.map((a) => (
+                            <SelectItem key={a.id} value={a.id}>
+                              {a.name}
+                            </SelectItem>
+                          ))}
+                        </SelectPopup>
+                      </Select>
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 
-            <div className="rounded-xl border border-border bg-card p-4 space-y-4 shadow-card">
+            <div className="rounded-lg border border-border bg-card p-4 space-y-4">
               <h2 className="text-sm font-semibold text-foreground">Summary</h2>
               <div className="space-y-2 border-b border-border pb-3 text-xs">
                 <div className="flex justify-between text-text-secondary">
@@ -565,7 +631,7 @@ export function EntryFlowForm({
                 <Button
                   variant="outline"
                   size="sm"
-                  className="w-full"
+                  className="w-full rounded-full"
                   disabled={isPending}
                   onClick={() => submit(false)}
                 >
@@ -579,7 +645,7 @@ export function EntryFlowForm({
         {flow.hasItems ? (
           <>
             {flow.party !== "none" && (
-              <section className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-card">
+              <section className="rounded-lg border border-border bg-card p-4 space-y-3">
                 <h2 className="text-sm font-semibold text-foreground">
                   {flow.party === "supplier" ? "Supplier details" : "Customer details"}
                 </h2>
@@ -592,6 +658,42 @@ export function EntryFlowForm({
                     onNewPartyClick={() => setNewPartyOpen(true)}
                     placeholder={flow.party === "supplier" ? "Choose or search supplier..." : "Choose or search customer..."}
                   />
+                </div>
+                {showPoField && (
+                  <div className="space-y-1 pt-1 max-w-xs">
+                    <Label htmlFor="po-number" className="text-xs font-medium text-text-secondary">
+                      PO / Buyer reference
+                    </Label>
+                    <Input
+                      id="po-number"
+                      value={poNumber}
+                      onChange={(e) => setPoNumber(e.target.value)}
+                      placeholder="e.g. PO-2026-084"
+                      className="h-8 text-xs"
+                    />
+                  </div>
+                )}
+                <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="xs"
+                    onClick={() => setShowPoField((prev) => !prev)}
+                    className="h-7 rounded-full border-0 bg-surface-secondary px-3 text-xs font-medium text-foreground hover:bg-border"
+                  >
+                    <PlusIcon className="size-3 text-text-secondary" />
+                    <span>PO reference</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="xs"
+                    onClick={() => setNewPartyOpen(true)}
+                    className="h-7 rounded-full border-0 bg-surface-secondary px-3 text-xs font-medium text-foreground hover:bg-border"
+                  >
+                    <PlusIcon className="size-3 text-text-secondary" />
+                    <span>New {flow.party === "supplier" ? "supplier" : "customer"}</span>
+                  </Button>
                 </div>
               </section>
             )}
@@ -707,22 +809,24 @@ export function EntryFlowForm({
         )}
 
       {flow.hasItems && (
-        <section className="rounded-xl border border-border bg-card overflow-hidden shadow-card">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
+        <section className="rounded-lg border border-border bg-card overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-border">
+            <h2 className="text-xs font-semibold text-foreground">
               {flow.party === "supplier" ? "What you bought" : "What you sold"}
             </h2>
-            <div className="flex items-center gap-3">
-              <Label className="flex items-center gap-2 text-xs font-normal text-muted-foreground">
-                Prices include GST
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex h-7 items-center gap-2 rounded-full bg-surface-secondary px-3 text-xs font-medium text-foreground">
+                <span>Prices include GST</span>
                 <Switch
                   checked={taxInclusive}
                   onCheckedChange={setTaxInclusive}
+                  aria-label="Prices include GST"
                 />
-              </Label>
+              </div>
               <Button
-                variant="outline"
-                size="sm"
+                variant="secondary"
+                size="xs"
+                className="h-7 rounded-full border-0 bg-surface-secondary px-3 text-xs font-medium text-foreground hover:bg-border"
                 onClick={() =>
                   setItems((rows) => [
                     ...rows,
@@ -733,7 +837,7 @@ export function EntryFlowForm({
                   ])
                 }
               >
-                <PlusIcon className="size-3.5" aria-hidden="true" />
+                <PlusIcon className="size-3 text-text-secondary" aria-hidden="true" />
                 Add line
               </Button>
             </div>
@@ -741,15 +845,15 @@ export function EntryFlowForm({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Description</TableHead>
-                <TableHead className="w-40">Item</TableHead>
-                <TableHead className="w-20 text-right">Qty</TableHead>
-                <TableHead className="w-28 text-right">Rate</TableHead>
-                <TableHead className="w-28 text-right">Discount</TableHead>
-                <TableHead className="w-44">Tax</TableHead>
-                <TableHead className="w-28 text-right">Amount</TableHead>
-                <TableHead className="w-40">Account</TableHead>
-                <TableHead className="w-10" />
+                <TableHead className="min-w-28">Description</TableHead>
+                <TableHead className="w-28">Item</TableHead>
+                <TableHead className="w-16 text-right">Qty</TableHead>
+                <TableHead className="w-20 text-right">Rate</TableHead>
+                <TableHead className="w-20 text-right">Discount</TableHead>
+                <TableHead className="w-28">Tax</TableHead>
+                <TableHead className="w-20 text-right">Amount</TableHead>
+                <TableHead className="w-28">Account</TableHead>
+                <TableHead className="w-8" />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -1251,7 +1355,7 @@ function BooksEffect({
         </ul>
       )}
       {preview?.tax.hasUnverifiedRates && (
-        <p className="flex items-center gap-1.5 px-4 py-2 text-xs border-t text-amber-700 dark:text-amber-400">
+        <p className="flex items-center gap-1.5 px-4 py-2 text-xs border-t text-warning-foreground">
           <AlertTriangleIcon className="size-3.5" aria-hidden="true" />
           Rates not verified
         </p>
