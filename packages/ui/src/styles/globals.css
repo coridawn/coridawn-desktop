@@ -750,11 +750,8 @@
   }
 }
 
-/* Wide-gamut enhancement for supported displays; sRGB values above are fallbacks. */
-@supports (color: color(display-p3 1 0 0)) {
-  @media (color-gamut: p3) {
-    :root,
-    :host {
+:root,
+:host {
       color-scheme: light;
 
       /* Brand: our deep teal mark and soft glow, cleanly isolated */
@@ -978,8 +975,6 @@
       --shadow-modal:
         0 16px 40px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(255, 255, 255, 0.08);
     }
-  }
-}
 
 /* -------------------------------------------------------------------------- */
 /* Base styles — readable defaults, clear focus, and reduced-motion support.   */
