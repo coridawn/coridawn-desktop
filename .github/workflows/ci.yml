@@ -19,14 +19,25 @@ jobs:
         env:
           POSTGRES_USER: indisoftpro
           POSTGRES_PASSWORD: indisoftpro
-          POSTGRES_DB: indisoftpro_test
-        ports: ["54329:5432"]
+          POSTGRES_DB: hisab_qa
+        ports: ["54340:5432"]
         options: >-
-          --health-cmd "pg_isready -U indisoftpro -d indisoftpro_test"
+          --health-cmd "pg_isready -U indisoftpro -d hisab_qa"
           --health-interval 2s --health-timeout 3s --health-retries 30
     env:
-      DATABASE_URL: postgres://indisoftpro:indisoftpro@localhost:54329/indisoftpro_test
+      DATABASE_URL: postgres://indisoftpro:indisoftpro@localhost:54340/hisab_qa
+      QA_MODE: "1"
+      QA_PORT: "54340"
+      QA_SESSION_SECRET: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+      BETTER_AUTH_SECRET: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+      APP_URL: "http://localhost:3300"
+      ACCOUNTS_URL: "http://localhost:3301"
+      NEXT_PUBLIC_APP_URL: "http://localhost:3300"
+      NEXT_PUBLIC_ACCOUNTS_URL: "http://localhost:3301"
+      E2E_APP_PORT: "3300"
+      E2E_ACCOUNTS_PORT: "3301"
       TURBO_TELEMETRY_DISABLED: "1"
+      NODE_OPTIONS: "--max-old-space-size=8192"
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -37,6 +48,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint
+      - name: Run database migrations and seed
+        run: |
+          pnpm db:migrate
+          pnpm exec tsx scripts/qa-seed.ts
       - run: pnpm test
       - run: pnpm build
       - run: pnpm --filter @indisoftpro/app exec playwright install --with-deps chromium
