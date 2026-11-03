@@ -4,7 +4,7 @@ import { TOOL_NAMES, type ToolName, type ToolPlan } from "./types";
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be YYYY-MM-DD");
 
-const period = { from: date, to: date };
+const period = { from: date.optional(), to: date.optional() };
 
 /**
  * One schema per tool. A plan that fails this check is thrown away and the
@@ -135,6 +135,15 @@ export const TOOL_INPUTS: Record<ToolName, z.ZodType<object>> = {
     from: date.optional(),
     to: date.optional(),
   }),
+  run_query: z.object({
+    view: z.enum([
+      "v_sales_summary",
+      "v_receivables_ageing",
+      "v_stock_valuation",
+      "v_ledger_balances",
+    ]),
+    parameters: z.record(z.string(), z.unknown()).optional(),
+  }),
 };
 
 const toolName = z.enum(TOOL_NAMES as [ToolName, ...ToolName[]]);
@@ -218,6 +227,7 @@ export const TOOL_HINTS: Record<ToolName, string> = {
   create_draft_entry: "create a draft sale or purchase entry for review (never posted automatically)",
   prepare_reminder_draft: "prepare a payment reminder draft for a customer (never sent automatically)",
   explain_figure: "show the exact posted entries that make up a report total",
+  run_query: "safe parameterized ledger and balance query against accounting views",
 };
 
 /** Tool list for a model prompt: names plus what they answer. */

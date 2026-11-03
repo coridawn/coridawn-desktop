@@ -62,6 +62,8 @@ export const TOOL_TEMPLATES: Record<ToolName, string> = {
     "I saved a payment reminder draft for {f_party} covering {f_amount} via {f_channel}. Nothing is sent until you approve it.",
   explain_figure:
     "{f_figure} of {f_total} is made up of {f_count} posted entries; the largest is {f_top_number} at {f_top_amount}.",
+  run_query:
+    "Query on {f_view} returned {f_count} records totaling {f_total}.",
 };
 
 /** Facts are strings the books produced; `kind` is only for presentation. */
@@ -111,13 +113,42 @@ export function figuresBlock(caption: string, facts: Fact[]): InsightBlock {
   return { kind: "figures", caption, facts };
 }
 
+export function actionCardBlock(
+  title: string,
+  description: string,
+  actionLabel: string,
+  href: string,
+  actionPayload?: Record<string, unknown>,
+): InsightBlock {
+  return {
+    kind: "action",
+    title,
+    description,
+    actionLabel,
+    href,
+    actionPayload,
+  };
+}
+
+/** Formats ISO YYYY-MM-DD to Indian DD/MM/YYYY */
+export function formatDdMmYyyy(isoDate: string): string {
+  if (!isoDate || typeof isoDate !== "string") return isoDate;
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate);
+  if (match) {
+    return `${match[3]}/${match[2]}/${match[1]}`;
+  }
+  return isoDate;
+}
+
 export function sourceFor(
   report: string,
   from: string,
   to: string,
   companyIds?: string[],
 ): Source {
+  const formattedFrom = formatDdMmYyyy(from);
+  const formattedTo = formatDdMmYyyy(to);
   return companyIds
-    ? { report, from, to, companyIds }
-    : { report, from, to };
+    ? { report, from: formattedFrom, to: formattedTo, companyIds }
+    : { report, from: formattedFrom, to: formattedTo };
 }

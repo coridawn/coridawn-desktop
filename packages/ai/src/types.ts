@@ -54,7 +54,8 @@ export type ToolName =
   | "find_anomalies"
   | "create_draft_entry"
   | "prepare_reminder_draft"
-  | "explain_figure";
+  | "explain_figure"
+  | "run_query";
 
 export const TOOL_NAMES: ToolName[] = [
   "get_summary",
@@ -86,6 +87,7 @@ export const TOOL_NAMES: ToolName[] = [
   "create_draft_entry",
   "prepare_reminder_draft",
   "explain_figure",
+  "run_query",
 ];
 
 /** A tool call the model (or the rule engine) asked for, arguments included. */
@@ -123,6 +125,14 @@ export type InsightBlock =
       caption: string;
       unit: "money" | "quantity" | "count";
       points: ChartSeriesPoint[];
+    }
+  | {
+      kind: "action";
+      title: string;
+      description?: string;
+      actionLabel: string;
+      href?: string;
+      actionPayload?: Record<string, unknown>;
     };
 
 export type ProposedNote = {

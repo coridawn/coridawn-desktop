@@ -16,8 +16,10 @@ import type {
   ToolPlan,
 } from "@indisoftpro/ai";
 import {
+  actionCardBlock,
   chartBlock,
   figuresBlock,
+  formatDdMmYyyy,
   sourceFor,
   tableBlock,
   TOOL_TEMPLATES,
@@ -138,43 +140,79 @@ function outstandingResult(
 ): AiToolResult {
   const rows = topRows(report.rows, (row) => row.totalDue, limit);
   const top = rows[0];
+  const overdueTotal = sum(report.rows.map((r) => r.overdue));
+  const criticalOverdue = report.ageing?.find((a) => a.bucket === "over_90")?.amount ?? "0.00";
+
   const facts: Fact[] = [
     moneyFact("f_total", kind === "receivable" ? "Total receivable" : "Total payable", report.total),
     textFact("f_top_party", kind === "receivable" ? "Biggest customer" : "Biggest supplier", top?.partyName ?? "Nobody"),
     moneyFact("f_top_amount", "Biggest amount", top?.totalDue ?? "0.00"),
+    moneyFact("f_overdue", "Total overdue", overdueTotal),
+    moneyFact("f_critical_overdue", "Overdue (90+ days)", criticalOverdue),
   ];
-  const block = tableBlock(
-    kind === "receivable" ? "Who owes you" : "Who you owe",
-    ["Party", "Outstanding", "Overdue", "Bills"],
-    rows.map((row) => [
-      textFact("party", "Party", row.partyName),
-      moneyFact("total", "Outstanding", row.totalDue),
-      moneyFact("overdue", "Overdue", row.overdue),
-      countFact("bills", "Bills", row.openBillCount),
-    ]),
-    {
-      hrefs: rows.map((row) => `/parties/${row.accountId}`),
-      reportHref: kind === "receivable" ? "/reports/receivables" : "/reports/payables",
-    },
-  );
-  const chart =
-    rows.length > 0
-      ? chartBlock(
+
+  const blocks: InsightBlock[] = [];
+
+  if (rows.length > 0) {
+    blocks.push(
+      tableBlock(
+        kind === "receivable" ? "Customer Receivables" : "Supplier Payables",
+        ["Party", "Total Due", "Overdue", "Bills"],
+        rows.map((row) => [
+          textFact("party", "Party", row.partyName),
+          moneyFact("total", "Total Due", row.totalDue),
+          moneyFact("overdue", "Overdue", row.overdue),
+          countFact("bills", "Bills", row.openBillCount),
+        ]),
+        {
+          hrefs: rows.map((row) => `/parties/${row.accountId}`),
+          reportHref: kind === "receivable" ? "/reports/receivables" : "/reports/payables",
+        },
+      ),
+    );
+
+    if (report.ageing && report.ageing.length > 0) {
+      blocks.push(
+        chartBlock(
           "bar",
-          kind === "receivable"
-            ? "Top customer receivables (INR)"
-            : "Top supplier payables (INR)",
+          kind === "receivable" ? "Receivables Ageing Breakdown (INR)" : "Payables Ageing Breakdown (INR)",
+          "money",
+          report.ageing.map((a) => ({
+            label: `${a.bucket} Days`,
+            value: a.amount,
+          })),
+        ),
+      );
+    } else {
+      blocks.push(
+        chartBlock(
+          "bar",
+          kind === "receivable" ? "Top customer receivables (INR)" : "Top supplier payables (INR)",
           "money",
           rows.slice(0, 6).map((row) => ({
             label: row.partyName,
             value: row.totalDue,
             secondaryValue: row.overdue,
           })),
-        )
-      : null;
+        ),
+      );
+    }
+
+    if (kind === "receivable" && top && new Decimal(top.overdue || 0).gt(0)) {
+      blocks.push(
+        actionCardBlock(
+          "Send payment reminder",
+          `Prepare and send payment reminder to ${top.partyName} for overdue balance.`,
+          "Review Party Statement",
+          `/parties/${top.accountId}`,
+        ),
+      );
+    }
+  }
+
   return {
     facts,
-    blocks: rows.length ? (chart ? [block, chart] : [block]) : [],
+    blocks,
     sources: [source],
     ...(top ? { entity: { kind: "party" as const, id: top.accountId, name: top.partyName } } : {}),
   };
@@ -270,33 +308,81 @@ async function runCompanyTool(
       const entries = await reports.listRecentEntries(window, 200);
       const sales = entries.filter((row) => /sale|invoice/i.test(row.voucherType) && row.status === "posted");
       const salesTotal = salesOf(profit);
+
+      const fyMonths = [
+        { label: "Apr", prefix: "04" },
+        { label: "May", prefix: "05" },
+        { label: "Jun", prefix: "06" },
+        { label: "Jul", prefix: "07" },
+        { label: "Aug", prefix: "08" },
+        { label: "Sep", prefix: "09" },
+        { label: "Oct", prefix: "10" },
+        { label: "Nov", prefix: "11" },
+        { label: "Dec", prefix: "12" },
+        { label: "Jan", prefix: "01" },
+        { label: "Feb", prefix: "02" },
+        { label: "Mar", prefix: "03" },
+      ];
+
+      const monthPoints = fyMonths.map((m) => {
+        const inMonth = sales.filter((e) => e.date && e.date.slice(5, 7) === m.prefix);
+        const sumVal = sum(inMonth.map((e) => e.amount));
+        return {
+          label: m.label,
+          value: sumVal,
+        };
+      });
+
+      const partyTotals = new Map<string, Decimal>();
+      for (const s of sales) {
+        const name = s.partyName ?? "Direct Counter Sales";
+        partyTotals.set(name, (partyTotals.get(name) ?? new Decimal(0)).plus(s.amount || 0));
+      }
+      let topCustomerName = "Direct Sales";
+      let topCustomerAmount = "0.00";
+      let maxVal = new Decimal(0);
+      for (const [pName, pAmt] of partyTotals.entries()) {
+        if (pAmt.gt(maxVal)) {
+          maxVal = pAmt;
+          topCustomerName = pName;
+          topCustomerAmount = pAmt.toFixed(2);
+        }
+      }
+
+      const blocks: InsightBlock[] = [
+        figuresBlock("Sales in this period", [
+          moneyFact("sales", "Total Sales", salesTotal),
+          countFact("entries", "Invoices", sales.length),
+          textFact("top_customer", "Top Customer", topCustomerName),
+          moneyFact("top_amount", "Top Customer Amount", topCustomerAmount),
+        ]),
+        chartBlock("bar", "Monthly Sales Trend (INR)", "money", monthPoints),
+        tableBlock(
+          "Sales Invoices",
+          ["Date", "Invoice #", "Customer", "Amount"],
+          sales.slice(0, 25).map((e) => [
+            { key: "date", label: "Date", value: formatDdMmYyyy(e.date), kind: "date" as const },
+            textFact("number", "Invoice #", e.voucherNumber),
+            textFact("party", "Customer", e.partyName ?? "—"),
+            moneyFact("amount", "Amount", e.amount),
+          ]),
+          {
+            hrefs: sales.slice(0, 25).map((e) => `/vouchers/${e.voucherId}`),
+            reportHref: "/reports/profit-and-loss",
+          },
+        ),
+      ];
+
       return {
         facts: [
           moneyFact("f_sales", "Sales", salesTotal),
           countFact("f_count", "Entries", sales.length),
+          textFact("f_top_party", "Top Customer", topCustomerName),
+          moneyFact("f_top_amount", "Top Customer Amount", topCustomerAmount),
+          moneyFact("f_net_profit", "Net Profit", profit.netProfit),
         ],
-        blocks: [
-          figuresBlock("Sales in this period", [
-            moneyFact("sales", "Sales", salesTotal),
-            countFact("entries", "Entries", sales.length),
-          ]),
-          tableBlock(
-            "Sales summary",
-            ["Measure", "Value"],
-            [
-              [textFact("measure", "Measure", "Total Sales"), moneyFact("val", "Value", salesTotal)],
-              [textFact("measure", "Measure", "Posted Invoices"), countFact("val", "Value", sales.length)],
-              [textFact("measure", "Measure", "Net Profit"), moneyFact("val", "Value", profit.netProfit)],
-            ],
-            { reportHref: "/reports/profit-and-loss" },
-          ),
-          chartBlock("bar", "Sales & Profit (INR)", "money", [
-            { label: "Total Sales", value: salesTotal },
-            { label: "Expenses", value: profit.totalExpenses },
-            { label: "Net Profit", value: profit.netProfit },
-          ]),
-        ],
-        sources: [sourceFor("Profit and loss", from, to)],
+        blocks,
+        sources: [sourceFor("Sales register", from, to)],
       };
     }
     case "get_expenses": {
@@ -392,27 +478,78 @@ async function runCompanyTool(
       };
     }
     case "get_low_stock": {
-      const rows = await valuation.getLowStock(window, { asOf: to });
-      const names = rows.slice(0, 5).map((row) => row.stockItemName).join(", ");
+      const allValues = await valuation.listStockValues(window, { asOf: to });
+      const configuredRows = allValues.filter((row) => row.reorderLevel !== null);
+      const isReorderConfigured = configuredRows.length > 0;
+      const lowStockRows = isReorderConfigured
+        ? allValues.filter((row) => row.reorderLevel !== null && row.isLowStock)
+        : allValues.filter((row) => new Decimal(row.quantity).lte(0));
+
+      const outOfStockCount = allValues.filter((row) => new Decimal(row.quantity).lte(0)).length;
+      const names = lowStockRows.slice(0, 5).map((row) => row.stockItemName).join(", ");
+      const blocks: InsightBlock[] = [];
+
+      if (!isReorderConfigured) {
+        blocks.push(
+          tableBlock(
+            "Out of stock items (No reorder levels configured)",
+            ["Item", "In stock", "Reorder level", "Unit"],
+            lowStockRows.map((row) => [
+              textFact("item", "Item", row.stockItemName),
+              { key: "qty", label: "In stock", value: row.quantity, kind: "quantity" as const },
+              textFact("reorder", "Reorder level", "Not configured"),
+              textFact("unit", "Unit", row.unitSymbol ?? "PCS"),
+            ]),
+            {
+              hrefs: lowStockRows.map((row) => `/items/${row.stockItemId}`),
+              reportHref: "/items",
+            },
+          ),
+        );
+        blocks.push(
+          actionCardBlock(
+            "Set reorder levels",
+            "Configure minimum reorder thresholds on your item catalogue to receive automatic alerts before items run out.",
+            "Configure in Items",
+            "/items",
+          ),
+        );
+      } else if (lowStockRows.length > 0) {
+        blocks.push(
+          tableBlock(
+            "At or below reorder level",
+            ["Item", "In stock", "Reorder level", "Unit"],
+            lowStockRows.map((row) => [
+              textFact("item", "Item", row.stockItemName),
+              { key: "qty", label: "In stock", value: row.quantity, kind: "quantity" as const },
+              { key: "reorder", label: "Reorder level", value: row.reorderLevel ?? "0", kind: "quantity" as const },
+              textFact("unit", "Unit", row.unitSymbol ?? "PCS"),
+            ]),
+            {
+              hrefs: lowStockRows.map((row) => `/items/${row.stockItemId}`),
+              reportHref: "/items",
+            },
+          ),
+        );
+      }
+
       return {
         facts: [
-          countFact("f_count", "Items", rows.length),
+          countFact("f_count", "Items", lowStockRows.length),
           textFact("f_names", "Items", names || "nothing"),
+          countFact("f_out_of_stock", "Out of stock", outOfStockCount),
+          countFact("f_reorder_configured", "Reorder levels configured", configuredRows.length),
+          countFact("f_total_items", "Total catalogue items", allValues.length),
+          textFact(
+            "f_reorder_status",
+            "Reorder status",
+            isReorderConfigured
+              ? `${configuredRows.length} items configured`
+              : "No reorder levels are currently configured",
+          ),
         ],
-        blocks: rows.length
-          ? [
-              tableBlock(
-                "At or below reorder level",
-                ["Item", "In stock", "Reorder level"],
-                rows.slice(0, 20).map((row) => [
-                  textFact("item", "Item", row.stockItemName),
-                  { key: "qty", label: "In stock", value: row.quantity, kind: "quantity" },
-                  { key: "reorder", label: "Reorder level", value: row.reorderLevel ?? "0", kind: "quantity" },
-                ]),
-              ),
-            ]
-          : [],
-        sources: [sourceFor("Low stock", from, to)],
+        blocks,
+        sources: [sourceFor("Stock summary", from, to)],
       };
     }
     case "find_party": {
@@ -1145,7 +1282,7 @@ async function runCompanyTool(
                 `Entries behind ${fig}`,
                 ["Date", "Number", "Party", "Amount"],
                 sorted.map((e) => [
-                  { key: "date", label: "Date", value: e.date, kind: "date" as const },
+                  { key: "date", label: "Date", value: formatDdMmYyyy(e.date), kind: "date" as const },
                   textFact("number", "Number", e.voucherNumber),
                   textFact("party", "Party", e.partyName ?? "—"),
                   moneyFact("amount", "Amount", e.amount),
@@ -1159,6 +1296,113 @@ async function runCompanyTool(
           : [],
         sources: [sourceFor("Voucher register", from, to)],
       };
+    }
+    case "run_query": {
+      const view = text(input.view);
+      const permittedViews = [
+        "v_sales_summary",
+        "v_receivables_ageing",
+        "v_stock_valuation",
+        "v_ledger_balances",
+      ];
+      if (!permittedViews.includes(view)) {
+        return emptyResult(
+          `Refused: View "${view}" is not permitted. Permitted views are: ${permittedViews.join(", ")}.`,
+        );
+      }
+      if (view === "v_sales_summary") {
+        const entries = await reports.listRecentEntries(window, 100);
+        const sales = entries.filter((row) => /sale|invoice/i.test(row.voucherType) && row.status === "posted");
+        const total = sum(sales.map((s) => s.amount));
+        return {
+          facts: [
+            textFact("f_view", "View", view),
+            countFact("f_count", "Records", sales.length),
+            moneyFact("f_total", "Total sales", total),
+          ],
+          blocks: [
+            tableBlock(
+              "Sales Summary Query",
+              ["Date", "Invoice", "Party", "Amount"],
+              sales.slice(0, 25).map((s) => [
+                { key: "date", label: "Date", value: formatDdMmYyyy(s.date), kind: "date" as const },
+                textFact("inv", "Invoice", s.voucherNumber),
+                textFact("party", "Party", s.partyName ?? "—"),
+                moneyFact("amt", "Amount", s.amount),
+              ]),
+            ),
+          ],
+          sources: [sourceFor("Sales register view", from, to)],
+        };
+      } else if (view === "v_receivables_ageing") {
+        const rec = await reports.getReceivables(window, to);
+        return {
+          facts: [
+            textFact("f_view", "View", view),
+            countFact("f_count", "Debtors", rec.rows.length),
+            moneyFact("f_total", "Total outstanding", rec.total),
+          ],
+          blocks: [
+            tableBlock(
+              "Receivables Ageing Query",
+              ["Customer", "1-30 Days", "31-60 Days", "61-90 Days", "90+ Days", "Total"],
+              rec.rows.slice(0, 25).map((r) => [
+                textFact("party", "Customer", r.partyName),
+                moneyFact("b0", "1-30", r.buckets.days_1_30 ?? "0.00"),
+                moneyFact("b31", "31-60", r.buckets.days_31_60 ?? "0.00"),
+                moneyFact("b61", "61-90", r.buckets.days_61_90 ?? "0.00"),
+                moneyFact("b90", "90+", r.buckets.over_90 ?? "0.00"),
+                moneyFact("tot", "Total", r.totalDue),
+              ]),
+            ),
+          ],
+          sources: [sourceFor("Receivables ageing view", from, to)],
+        };
+      } else if (view === "v_stock_valuation") {
+        const items = await valuation.listStockValues(window, { asOf: to });
+        const totalVal = sum(items.map((i) => i.value));
+        return {
+          facts: [
+            textFact("f_view", "View", view),
+            countFact("f_count", "Items", items.length),
+            moneyFact("f_total", "Total valuation", totalVal),
+          ],
+          blocks: [
+            tableBlock(
+              "Stock Valuation Query",
+              ["Item", "Quantity", "Rate", "Value"],
+              items.slice(0, 25).map((i) => [
+                textFact("item", "Item", i.stockItemName),
+                { key: "qty", label: "Quantity", value: i.quantity, kind: "quantity" as const },
+                moneyFact("rate", "Rate", i.valuationRate),
+                moneyFact("val", "Value", i.value),
+              ]),
+            ),
+          ],
+          sources: [sourceFor("Stock valuation view", from, to)],
+        };
+      } else {
+        const bs = await reports.getBalanceSheet(window, to);
+        const combined = [...(bs.assets ?? []), ...(bs.liabilities ?? [])];
+        return {
+          facts: [
+            textFact("f_view", "View", view),
+            countFact("f_count", "Accounts", combined.length),
+            moneyFact("f_total", "Total Assets", bs.totalAssets),
+          ],
+          blocks: [
+            tableBlock(
+              "Ledger Balances Query",
+              ["Account", "Balance"],
+              combined.slice(0, 25).map((a) => [
+                textFact("acc", "Account", a.accountName),
+                moneyFact("bal", "Balance", a.amount),
+              ]),
+            ),
+          ],
+          sources: [sourceFor("Balance sheet view", from, to)],
+        };
+      }
     }
     default:
       return emptyResult("I do not have a tool for that.");

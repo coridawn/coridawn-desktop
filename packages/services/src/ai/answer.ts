@@ -5,6 +5,7 @@ import {
   TOOL_HINTS,
   TOOL_TEMPLATES,
   guardAnswerDigits,
+  looksLikeInstruction,
   refusedEnvelope,
   renderAnswer,
   ruleProvider,
@@ -218,11 +219,82 @@ function chipsFor(
     : [];
 }
 
-function skeletonsFor(plans: ToolPlan[]): string {
+function skeletonsFor(plans: ToolPlan[], facts: Fact[]): string {
+  const factMap = new Map(facts.map((f) => [f.key, f.value]));
   return plans
-    .map((plan) => TOOL_TEMPLATES[plan.tool] ?? "")
+    .map((plan) => {
+      if (plan.tool === "get_low_stock") {
+        const reorderStatus = factMap.get("f_reorder_status");
+        if (reorderStatus && reorderStatus.includes("No reorder levels")) {
+          return "No reorder levels are currently set in your catalogue. However, {f_out_of_stock} items currently have zero stock in hand. You can review them in the table below and configure reorder thresholds to receive automated alerts.";
+        }
+      }
+      if (plan.tool === "get_sales") {
+        return "Your total sales for this financial year stand at {f_sales} across {f_count} posted invoices. {f_top_party} is your largest customer with {f_top_amount} in billings.";
+      }
+      if (plan.tool === "get_receivables") {
+        return "Customers currently owe you {f_total} in outstanding receivables, of which {f_overdue} is overdue. {f_top_party} has the largest balance at {f_top_amount}.";
+      }
+      return TOOL_TEMPLATES[plan.tool] ?? "";
+    })
     .filter(Boolean)
     .join(" ");
+}
+
+function handleGeneralOrGreeting(
+  question: string,
+  mode: AnswerEnvelope["mode"],
+  proposedNote?: AnswerEnvelope["proposedNote"],
+): AnswerEnvelope {
+  const q = question.toLowerCase().trim();
+  const defaultChips: Chip[] = [
+    { kind: "intent", label: "Show my sales for this FY", value: "Show my sales for this FY" },
+    { kind: "intent", label: "Which items are low in stock?", value: "Which items are low in stock?" },
+    { kind: "intent", label: "Who owes me money?", value: "Who owes me money?" },
+  ];
+
+  if (
+    /^(hi|hello|hey|namaste|good\s*(morning|afternoon|evening)|howdy)\b/i.test(q) ||
+    /what\s*can\s*you\s*do|help\b/i.test(q)
+  ) {
+    return {
+      mode,
+      outcome: "exact",
+      skeleton:
+        "Hello! I am your Indisoftpro accounting assistant. I can analyze your sales trends, track unpaid invoices and receivables, monitor low stock items, explain ledger figures, and prepare draft vouchers for your review.\n\nHere are three things you can ask right now:",
+      facts: [],
+      blocks: [],
+      sources: [],
+      chips: defaultChips,
+      ...(proposedNote ? { proposedNote } : {}),
+    };
+  }
+
+  if (/^(thanks|thank\s*you|shukriya|dhanyawad)\b/i.test(q)) {
+    return {
+      mode,
+      outcome: "exact",
+      skeleton:
+        "You're very welcome! Let me know if you would like to inspect anything else from your books.",
+      facts: [],
+      blocks: [],
+      sources: [],
+      chips: defaultChips,
+      ...(proposedNote ? { proposedNote } : {}),
+    };
+  }
+
+  return {
+    mode,
+    outcome: "exact",
+    skeleton:
+      "I specialize in your business's accounting, GST, stock, and ledger records. While I cannot answer general trivia, I can quickly pull up your financial reports, sales summaries, and catalogue details. Try asking one of these:",
+    facts: [],
+    blocks: [],
+    sources: [],
+    chips: defaultChips,
+    ...(proposedNote ? { proposedNote } : {}),
+  };
 }
 
 export async function ask(input: AskInput): Promise<AskResult> {
@@ -235,6 +307,13 @@ export async function ask(input: AskInput): Promise<AskResult> {
   if (DEVANAGARI_REGEX.test(input.question)) {
     return {
       envelope: refusedEnvelope(DEVANAGARI_MESSAGE, []),
+      runs: [],
+    };
+  }
+
+  if (looksLikeInstruction(input.question)) {
+    return {
+      envelope: refusedEnvelope("I can only answer from your books.", []),
       runs: [],
     };
   }
@@ -256,12 +335,9 @@ export async function ask(input: AskInput): Promise<AskResult> {
   }
   const chips = chipsFor(input.question, today, plans ?? [], scopeMode);
   if (!plans || plans.length === 0) {
-    const baseRefusal = refusedEnvelope(
-      "I can only answer from your books. Try asking about sales, who owes you, stock, or a party.",
-      chips,
-    );
+    const generalAnswer = handleGeneralOrGreeting(input.question, provider.id, proposedNote);
     return {
-      envelope: proposedNote ? { ...baseRefusal, proposedNote } : baseRefusal,
+      envelope: generalAnswer,
       runs: [],
     };
   }
@@ -354,7 +430,7 @@ export async function ask(input: AskInput): Promise<AskResult> {
 
   const facts = mergeFacts(results);
   const blocks = results.flatMap((result) => result.blocks).slice(0, 6);
-  const rawSkeleton = skeletonsFor(capped);
+  const rawSkeleton = skeletonsFor(capped, facts);
   const renderedSkeleton = renderAnswer(rawSkeleton, facts);
   const guarded = guardAnswerDigits({
     candidateText: renderedSkeleton,

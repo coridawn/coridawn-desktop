@@ -39,11 +39,10 @@ async function ensureBootModelCheck() {
 /** Indian financial year: 1 April to 31 March. */
 export function currentFy(today = new Date()): Period {
   const year = today.getMonth() >= 3 ? today.getFullYear() : today.getFullYear() - 1;
-  const iso = (value: Date) => value.toISOString().slice(0, 10);
   return {
     key: "this_fy",
-    from: iso(new Date(year, 3, 1)),
-    to: iso(new Date(year + 1, 2, 31)),
+    from: `${year}-04-01`,
+    to: `${year + 1}-03-31`,
   };
 }
 
