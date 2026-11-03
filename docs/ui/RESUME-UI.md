@@ -1,7 +1,10 @@
 # Final Overhaul V3 — Resume & State Tracker (`docs/ui/RESUME-UI.md`)
 
 ## Next
-Branch closeout complete on `final-overhaul`. Scratch branch `ui-on-qa-trial` verified and preserved. Hand off to coordinator agent to merge `final-overhaul` into `qa-hardening`. Post-merge agent can proceed with Phase 6 (Assistant engine) and Phase 8.7 (Entitlement guards) per `docs/ui/PHASE-6-8.7-SPEC.md`.
+**READY TO MERGE: no (owner rejected visuals, fidelity pass in progress)**
+
+Fidelity pass (owner prompt 2026-11-03): F1 done → F2 `docs/ui/SHOPIFY-REFERENCE.md` → `docs/ui/FIDELITY-DEFECTS.md` → checks C1–C4 proven failing on current build → FS-1, FS-2 → CHECKPOINT A (stop, wait for owner "continue").
+Approval gate: `docs/ui/OWNER-APPROVAL.md` must say "approved" before READY TO MERGE can return to yes.
 
 ---
 
@@ -26,8 +29,8 @@ Branch closeout complete on `final-overhaul`. Scratch branch `ui-on-qa-trial` ve
 
 ---
 
-## READY TO MERGE: yes
-**Why**:
+## READY TO MERGE: no (owner rejected visuals, fidelity pass in progress)
+**Why the earlier "yes" was wrong (kept for history)**: the checks below were green while the shell had invisible nav text, invisible ghost/link buttons, a dev overlay in screenshots and banned words in /dev/ui. They did not test what the owner sees.
 1. **Machine Checks Clean**: Full `pnpm ui:lint` (M1 static AST, M2 DOM checks across 13 routes at 1440x900 and 390x844 signed in, M3 copy) completed with **0 findings, Exit Code 0**.
 2. **Visual Proof Captured**: Full `pnpm ui:shots` captured **26 signed-in production screenshots** in `docs/ui/evidence/closeout/`.
 3. **Mocks Removed & Gated**: Hardcoded mock values (11 days banner, usage meters, security numbers, "Save 20%") purged; entire billing section server-gated behind `BILLING_ENABLED=false` with 4/4 passing unit tests and 404 route verification.

@@ -2,7 +2,7 @@
 
 **Branch**: `final-overhaul`  
 **Target Integration Branch**: `qa-hardening` (or `main` via coordinator)  
-**Status**: **READY TO MERGE**  
+**Status**: **READY TO MERGE: no (owner rejected visuals, fidelity pass in progress)**  
 **Evidence Verified**: `docs/ui/evidence/closeout/` (full `ui:lint` 0 findings, `ui:shots` 26 screenshots)
 
 ---
@@ -91,4 +91,8 @@ As documented in `docs/ui/MERGE-PREVIEW.md`, modernizing to the Shopify/Polaris 
 - **Visual Capture**: 26 production screenshots saved in `docs/ui/evidence/closeout/`.
 - **DATA-01 Defect**: Escalate to QA; UI renders destructive error chip `Negative (val)` instead of clamping or hiding with `.abs()`.
 - **Billing Isolation**: Server-side flag `BILLING_ENABLED=false` verified with unit tests (4/4 passing) and route test.
-- **Honest Feature Ledger**: 20 DONE, 9 PARTIAL, 1 NOT STARTED, 0 BLOCKED.
+- **Honest Feature Ledger**: 20 DONE, 9 PARTIAL, 1 NOT STARTED, 0 BLOCKED (to be re-audited: "DONE" now requires a side-by-side fidelity image).
+
+## 7. Merge Verdict
+
+**READY TO MERGE: no (owner rejected visuals, fidelity pass in progress).** Owner approval is recorded in `docs/ui/OWNER-APPROVAL.md`; this stays "no" until that file says "approved".
