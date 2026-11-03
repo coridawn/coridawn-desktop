@@ -1,0 +1,103 @@
+import { NextResponse } from "next/server";
+import { createSql } from "@indisoftpro/db";
+import { getBillingProvider } from "@indisoftpro/services";
+
+const sql = createSql();
+
+export async function POST(req: Request) {
+  try {
+    const signature = req.headers.get("x-webhook-signature") || "";
+    const timestamp = req.headers.get("x-webhook-timestamp") || "";
+    const rawBody = await req.text();
+
+    const provider = getBillingProvider();
+    const isValid = provider.verifyWebhookSignature(rawBody, signature, timestamp);
+
+    if (!isValid) {
+      return NextResponse.json(
+        { error: "Invalid or expired webhook signature" },
+        { status: 401 },
+      );
+    }
+
+    let payload: any;
+    try {
+      payload = JSON.parse(rawBody);
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
+    }
+
+    const eventId = payload.event_id || payload.data?.subscription?.subscription_id || `${Date.now()}`;
+    const eventType = payload.type || payload.event || "UNKNOWN";
+
+    // Idempotency check via billing_event
+    const existing = (await sql`
+      SELECT id FROM billing_event WHERE provider_event_id = ${eventId} LIMIT 1
+    `) as any[];
+
+    if (existing.length > 0) {
+      return NextResponse.json({ received: true, duplicate: true });
+    }
+
+    // Insert billing event
+    await sql`
+      INSERT INTO billing_event (provider_event_id, event_type, raw_payload, processed_at, result)
+      VALUES (${eventId}, ${eventType}, ${JSON.stringify(payload)}, NOW(), 'processed')
+    `;
+
+    const subDetails = payload.data?.subscription;
+    const paymentDetails = payload.data?.payment;
+
+    if (subDetails?.subscription_id) {
+      const cfSubId = subDetails.subscription_id;
+
+      if (eventType === "SUBSCRIPTION_ACTIVATED" || eventType === "PAYMENT_SUCCESS") {
+        await sql`
+          UPDATE subscription
+          SET status = 'active',
+              current_period_start = NOW(),
+              current_period_end = NOW() + INTERVAL '1 month',
+              updated_at = NOW()
+          WHERE cashfree_subscription_id = ${cfSubId}
+        `;
+
+        if (paymentDetails?.payment_amount) {
+          const invNum = `INV-${Date.now().toString().slice(-6)}`;
+          await sql`
+            INSERT INTO billing_invoice (
+              company_id, subscription_id, invoice_number, amount,
+              currency, status, period_start, period_end
+            )
+            SELECT s.company_id, s.id, ${invNum}, ${paymentDetails.payment_amount},
+                   'INR', 'paid', NOW()::text, (NOW() + INTERVAL '1 month')::text
+            FROM subscription s
+            WHERE s.cashfree_subscription_id = ${cfSubId}
+            LIMIT 1
+          `;
+        }
+      } else if (eventType === "PAYMENT_FAILED") {
+        await sql`
+          UPDATE subscription
+          SET status = 'past_due',
+              updated_at = NOW()
+          WHERE cashfree_subscription_id = ${cfSubId}
+        `;
+      } else if (eventType === "SUBSCRIPTION_CANCELLED") {
+        await sql`
+          UPDATE subscription
+          SET status = 'canceled',
+              cancel_at_period_end = true,
+              updated_at = NOW()
+          WHERE cashfree_subscription_id = ${cfSubId}
+        `;
+      }
+    }
+
+    return NextResponse.json({ received: true, status: "processed" });
+  } catch (error: any) {
+    return NextResponse.json(
+      { error: "Webhook processing error", details: error?.message },
+      { status: 500 },
+    );
+  }
+}
