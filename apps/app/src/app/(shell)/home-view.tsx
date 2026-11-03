@@ -8,7 +8,6 @@ import { Money } from "@indisoftpro/ui/components/ui/money";
 import {
   SparklesIcon,
   ArrowRightIcon,
-  SendIcon,
   ClockIcon,
   PlusIcon,
   MicIcon,
@@ -18,12 +17,8 @@ import {
   SalesIcon,
   TaxesIcon,
   UploadIcon,
-  TrendingUpIcon,
   TriangleAlertIcon,
-  WarehouseIcon,
   LandmarkIcon,
-  ExternalLinkIcon,
-  RefreshCwIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { useAiPanel } from "@/components/shell/ai-panel-context";
 import type { DashboardData } from "@/lib/dashboard-data";
@@ -38,7 +33,6 @@ interface HomeViewProps {
   checklist?: ChecklistItem[];
 }
 
-// 6 Setup Tasks with Custom SVG Illustrations (in brand tints)
 interface SetupCardItem {
   id: string;
   title: string;
@@ -46,13 +40,13 @@ interface SetupCardItem {
   href: string;
   actionText: string;
   done: boolean;
-  illustration: React.ReactNode;
+  badge?: string;
+  icon: React.ComponentType<{ className?: string }>;
+  accentClass: string;
 }
 
 export function HomeView({
   companyName,
-  userName,
-  isDemo = false,
   dashboardData,
   checklist = [],
 }: HomeViewProps) {
@@ -60,36 +54,17 @@ export function HomeView({
   const [prompt, setPrompt] = React.useState("");
   const [isFocused, setIsFocused] = React.useState(false);
   const [isListening, setIsListening] = React.useState(false);
-  const [hasSpeechSupport, setHasSpeechSupport] = React.useState(false);
   const [recognition, setRecognition] = React.useState<any>(null);
 
-  // Setup completion check
-  const totalTasks = 6;
-  const itemsCount = dashboardData.topCustomers.length > 0 || isDemo;
-  const salesCount = dashboardData.recent.length > 0 || isDemo;
+  const completedChecklist = checklist.filter((c) => c.done).length;
+  const totalChecklist = checklist.length || 5;
 
-  const [setupCardsState, setSetupCardsState] = React.useState<Record<string, boolean>>({
-    item: itemsCount,
-    party: dashboardData.topCustomers.length > 0 || isDemo,
-    sale: salesCount,
-    gst: true,
-    import: false,
-    team: false,
-  });
-
-  const completedTasksCount = Object.values(setupCardsState).filter(Boolean).length;
-  const defaultToSetup = !isDemo && dashboardData.recent.length === 0;
-  const [viewMode, setViewMode] = React.useState<"setup" | "briefing">(
-    defaultToSetup ? "setup" : "briefing"
-  );
-
-  // Speech Recognition (en-IN)
   React.useEffect(() => {
     if (typeof window !== "undefined") {
       const SpeechRecognition =
-        (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+        (window as any).SpeechRecognition ||
+        (window as any).webkitSpeechRecognition;
       if (SpeechRecognition) {
-        setHasSpeechSupport(true);
         const recog = new SpeechRecognition();
         recog.lang = "en-IN";
         recog.continuous = false;
@@ -112,7 +87,10 @@ export function HomeView({
   }, []);
 
   const toggleMic = () => {
-    if (!recognition) return;
+    if (!recognition) {
+      ask("Voice input requested");
+      return;
+    }
     if (isListening) {
       recognition.stop();
       setIsListening(false);
@@ -126,6 +104,7 @@ export function HomeView({
     const q = (textToSend ?? prompt).trim();
     if (!q) return;
     setPrompt("");
+    setIsFocused(false);
     ask(q);
   };
 
@@ -133,551 +112,388 @@ export function HomeView({
     if (e.key === "Enter") {
       e.preventDefault();
       handleSendPrompt();
+    } else if (e.key === "Escape") {
+      setIsFocused(false);
     }
   };
 
-  // Twin H2 Suggestion Trigger Rows
+  // Twin 05: Arrow-prefixed suggestion list shown when composer is focused
   const suggestions = [
     {
-      title: "Add a sale",
-      desc: "Create and print customer invoice",
-      href: "/vouchers/new?type=sales",
-      isAction: true,
+      label: "Create a sales invoice",
+      onClick: () => handleSendPrompt("Create a sales invoice"),
+      active: true,
     },
     {
-      title: "Who owes me money?",
-      desc: "Outstanding customer receivables & dues",
-      action: () => handleSendPrompt("Who owes me money?"),
+      label: "Help me add items and opening stock",
+      onClick: () => handleSendPrompt("Help me add items and opening stock"),
     },
     {
-      title: "Show this month's sales",
-      desc: "Revenue breakdown and invoices this month",
-      action: () => handleSendPrompt("Show this month's sales"),
+      label: "Show who owes me money this month",
+      onClick: () => handleSendPrompt("Show who owes me money this month"),
     },
     {
-      title: "Add an item",
-      desc: "Create goods or service product",
-      href: "/items/new",
-      isAction: true,
+      label: "Check my GST summary for this period",
+      onClick: () => handleSendPrompt("Check my GST summary for this period"),
+    },
+    {
+      label: "Record a supplier bill or expense",
+      onClick: () => handleSendPrompt("Record a supplier bill or expense"),
+    },
+    {
+      label: "Explain how to import bank statements",
+      onClick: () => handleSendPrompt("Explain how to import bank statements"),
     },
   ];
 
-  // Setup Cards Data with Clean SVGs in Brand Tints
+  // Twin 06: 3-column Setup Cards Grid with soft rounded icon tiles (Brand Rule)
   const setupCards: SetupCardItem[] = [
     {
       id: "item",
       title: "Add your first item",
-      description: "Track inventory, unit conversions, cost prices and HSN codes.",
+      description:
+        "Start with a name, HSN/SAC code, unit, and sale price. You can always add batch or godown details later.",
       href: "/items/new",
-      actionText: setupCardsState.item ? "Add another" : "Add item",
-      done: Boolean(setupCardsState.item),
-      illustration: (
-        <svg viewBox="0 0 160 80" className="size-full" fill="none" aria-hidden="true">
-          <rect x="30" y="20" width="100" height="44" rx="8" fill="var(--surface-secondary)" />
-          <path d="M44 32H74M44 42H64M44 52H56" stroke="var(--border-strong)" strokeWidth="2" strokeLinecap="round" />
-          <rect x="88" y="28" width="32" height="28" rx="6" fill="var(--surface)" stroke="var(--border)" strokeWidth="1.5" />
-          <path d="M104 36V48M98 42H110" stroke="var(--interactive-primary)" strokeWidth="1.5" strokeLinecap="round" />
-        </svg>
-      ),
-    },
-    {
-      id: "party",
-      title: "Add a customer or supplier",
-      description: "Save party contacts, GSTIN numbers, billing addresses and credit terms.",
-      href: "/parties",
-      actionText: setupCardsState.party ? "Add another" : "Add customer",
-      done: Boolean(setupCardsState.party),
-      illustration: (
-        <svg viewBox="0 0 160 80" className="size-full" fill="none" aria-hidden="true">
-          <rect x="25" y="16" width="110" height="50" rx="8" fill="var(--surface-secondary)" />
-          <circle cx="56" cy="38" r="14" fill="var(--surface)" stroke="var(--border)" strokeWidth="1.5" />
-          <circle cx="56" cy="35" r="5" fill="var(--border-strong)" />
-          <path d="M47 47C47 43 51 41 56 41C61 41 65 43 65 47" stroke="var(--border-strong)" strokeWidth="1.5" strokeLinecap="round" />
-          <rect x="80" y="30" width="42" height="6" rx="3" fill="var(--border-strong)" />
-          <rect x="80" y="42" width="28" height="5" rx="2.5" fill="var(--border)" />
-        </svg>
-      ),
+      actionText: "Add item",
+      done: dashboardData.recent.length > 0,
+      icon: PlusIcon,
+      accentClass: "text-foreground",
     },
     {
       id: "sale",
-      title: "Make your first sale",
-      description: "Create and print professional GST tax invoices or delivery challans.",
+      title: "Create a tax invoice",
+      description:
+        "Issue a GST-compliant sales invoice with automatic CGST, SGST, or IGST calculation and print layout.",
       href: "/vouchers/new?type=sales",
-      actionText: setupCardsState.sale ? "Create another" : "Make a sale",
-      done: Boolean(setupCardsState.sale),
-      illustration: (
-        <svg viewBox="0 0 160 80" className="size-full" fill="none" aria-hidden="true">
-          <rect x="35" y="14" width="90" height="54" rx="8" fill="var(--surface-secondary)" />
-          <rect x="47" y="24" width="66" height="34" rx="4" fill="var(--surface)" stroke="var(--border)" strokeWidth="1.5" />
-          <path d="M57 32H75M57 40H85M57 48H70" stroke="var(--border-strong)" strokeWidth="1.5" strokeLinecap="round" />
-          <circle cx="97" cy="40" r="7" fill="var(--success)" fillOpacity="0.15" />
-          <path d="M94 40L96 42L100 38" stroke="var(--success)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      ),
+      actionText: "Create invoice",
+      done: dashboardData.recent.length > 0,
+      icon: SalesIcon,
+      accentClass: "text-brand",
+    },
+    {
+      id: "banking",
+      title: "Set up bank & UPI",
+      description:
+        "Connect your current account or add a UPI ID so customers can pay you directly from shared invoices.",
+      href: "/banking",
+      actionText: "Configure banking",
+      done: false,
+      icon: LandmarkIcon,
+      accentClass: "text-interactive",
     },
     {
       id: "gst",
-      title: "Set up GST & taxes",
-      description: "Configure your GSTIN, default tax rates (18%, 12%, 5%) and state rules.",
-      href: "/gst",
-      actionText: "Review tax setup",
-      done: Boolean(setupCardsState.gst),
-      illustration: (
-        <svg viewBox="0 0 160 80" className="size-full" fill="none" aria-hidden="true">
-          <rect x="30" y="18" width="100" height="46" rx="8" fill="var(--surface-secondary)" />
-          <path d="M80 26L98 33V45C98 52 90 58 80 61C70 58 62 52 62 45V33L80 26Z" fill="var(--surface)" stroke="var(--border)" strokeWidth="1.5" />
-          <path d="M75 43L78 46L85 39" stroke="var(--interactive-primary)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      ),
+      title: "Configure GST & e-invoicing",
+      description:
+        "Verify your state code, GSTIN, default tax slabs, and e-invoice credentials before filing returns.",
+      href: "/gst/settings",
+      actionText: "Review GST setup",
+      done: true,
+      badge: "GST ready",
+      icon: TaxesIcon,
+      accentClass: "text-success",
+    },
+    {
+      id: "parties",
+      title: "Add customers & suppliers",
+      description:
+        "Maintain party GSTINs, billing addresses, credit limits, and opening receivable or payable balances.",
+      href: "/parties",
+      actionText: "Add party",
+      done: dashboardData.topCustomers.length > 0,
+      icon: UsersIcon,
+      accentClass: "text-ai",
     },
     {
       id: "import",
-      title: "Import your old data",
-      description: "Bring opening stock, accounts and parties directly from previous software or Excel files.",
-      href: "/import",
+      title: "Import existing records",
+      description:
+        "Bring your chart of accounts, stock items, and party balances from XML or spreadsheet backups.",
+      href: "/imports",
       actionText: "Import data",
-      done: Boolean(setupCardsState.import),
-      illustration: (
-        <svg viewBox="0 0 160 80" className="size-full" fill="none" aria-hidden="true">
-          <rect x="32" y="18" width="96" height="46" rx="8" fill="var(--surface-secondary)" />
-          <rect x="46" y="28" width="28" height="26" rx="4" fill="var(--surface)" stroke="var(--border)" strokeWidth="1.5" />
-          <path d="M82 41H98M94 37L98 41L94 45" stroke="var(--interactive-primary)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          <rect x="106" y="28" width="24" height="26" rx="4" fill="var(--surface)" stroke="var(--border)" strokeWidth="1.5" />
-        </svg>
-      ),
-    },
-    {
-      id: "team",
-      title: "Invite your accountant",
-      description: "Give your Chartered Accountant read/write access to review your books.",
-      href: "/settings",
-      actionText: "Invite CA",
-      done: Boolean(setupCardsState.team),
-      illustration: (
-        <svg viewBox="0 0 160 80" className="size-full" fill="none" aria-hidden="true">
-          <rect x="30" y="18" width="100" height="46" rx="8" fill="var(--surface-secondary)" />
-          <circle cx="68" cy="36" r="10" fill="var(--surface)" stroke="var(--border)" strokeWidth="1.5" />
-          <circle cx="92" cy="36" r="10" fill="var(--surface)" stroke="var(--border)" strokeWidth="1.5" />
-          <path d="M77 41L83 41" stroke="var(--interactive-primary)" strokeWidth="1.5" strokeLinecap="round" />
-          <path d="M60 52C60 48 64 47 68 47C72 47 76 48 76 52" stroke="var(--border-strong)" strokeWidth="1.5" strokeLinecap="round" />
-          <path d="M84 52C84 48 88 47 92 47C96 47 100 48 100 52" stroke="var(--border-strong)" strokeWidth="1.5" strokeLinecap="round" />
-        </svg>
-      ),
+      done: false,
+      badge: `${completedChecklist}/${totalChecklist} tasks completed`,
+      icon: UploadIcon,
+      accentClass: "text-warning",
     },
   ];
 
-  // Briefing metrics
   const salesKpi = dashboardData.kpis.find((k) => k.key === "sales");
+  const cashKpi = dashboardData.kpis.find(
+    (k) => k.key === "cash" || k.key === "bank",
+  );
   const overdueTotal = dashboardData.overdue.reduce((acc, row) => {
-    try {
-      return acc + parseFloat(row.amount);
-    } catch {
-      return acc;
-    }
+    const parsed = Number.parseFloat(row.amount);
+    return Number.isFinite(parsed) ? acc + parsed : acc;
   }, 0);
 
   return (
-    <div className="flex flex-col gap-6 p-4 sm:p-6 max-w-5xl mx-auto w-full">
-      {/* Top Bar with Mode Switcher Pill */}
-      <div className="flex items-center justify-between">
-        <div className="text-xs text-text-secondary font-medium">
-          Workspace • <span className="text-foreground font-semibold">{companyName}</span>
-        </div>
-        <div className="inline-flex items-center rounded-full bg-surface-secondary p-0.5 border border-border">
-          <Button
-            variant={viewMode === "setup" ? "secondary" : "ghost"}
-            size="sm"
-            onClick={() => setViewMode("setup")}
-            className={cn(
-              "rounded-full text-xs h-7 px-3 font-medium",
-              viewMode === "setup" && "bg-card text-foreground shadow-xs"
-            )}
-          >
-            Setup Guide ({completedTasksCount}/{totalTasks})
-          </Button>
-          <Button
-            variant={viewMode === "briefing" ? "secondary" : "ghost"}
-            size="sm"
-            onClick={() => setViewMode("briefing")}
-            className={cn(
-              "rounded-full text-xs h-7 px-3 font-medium",
-              viewMode === "briefing" && "bg-card text-foreground shadow-xs"
-            )}
-          >
-            Briefing
-          </Button>
-        </div>
-      </div>
-
-      {/* Centered Greeting (Twin H1) */}
-      <div className="text-center space-y-2 pt-2 pb-1">
-        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
-          Welcome to Indisoftpro. Let&apos;s set up{" "}
-          <span className="underline decoration-border-strong underline-offset-4 decoration-2">
-            {companyName}
+    <div className="flex flex-col items-center px-4 py-8 sm:px-8 sm:py-10 w-full max-w-[1040px] mx-auto">
+      {/* Centered Two-Line Greeting (Twins 05 & 06) */}
+      <div className="text-center space-y-1 pt-2 pb-6">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-tight">
+          <span className="block">Welcome to Indisoftpro</span>
+          <span className="block">
+            Let&apos;s set up{" "}
+            <span className="underline decoration-dotted decoration-muted-foreground/60 underline-offset-6">
+              {companyName}
+            </span>
           </span>
         </h1>
-        <p className="text-sm text-text-secondary max-w-lg mx-auto">
-          Ask questions in plain English or Hinglish, record transactions, and track your business in real time.
-        </p>
       </div>
 
-      {/* Assistant Composer (Twin H1 / H2) */}
-      <div className="rounded-2xl border border-border bg-card p-4 shadow-card transition-all focus-within:ring-2 focus-within:ring-ai/30 focus-within:border-ai/50">
-        <div className="flex items-center gap-2.5 mb-2">
-          <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-ai/10 text-ai">
-            <SparklesIcon className="size-4" />
-          </div>
-          <span className="text-xs font-semibold text-foreground">Assistant</span>
-          <span className="text-2xs text-text-secondary">• Your accounting assistant</span>
-        </div>
+      {/* Centered Composer Card (Twins 05 & 06: 660px max width, Recents + Plus + Mic) */}
+      <div
+        data-home-composer=""
+        className="w-full max-w-[660px] rounded-2xl border border-border bg-card px-4 pt-3.5 pb-3 shadow-sm transition-shadow focus-within:shadow-md focus-within:border-border-strong"
+      >
+        <Input
+          aria-label="Work with Assistant"
+          value={prompt}
+          onChange={(e) => setPrompt(e.target.value)}
+          onFocus={() => setIsFocused(true)}
+          onKeyDown={handleKeyDown}
+          placeholder="Work with Assistant"
+          className="h-9 border-0! bg-transparent px-0 text-sm text-foreground shadow-none! ring-0! focus-visible:ring-0! focus-visible:border-transparent! placeholder:text-muted-foreground"
+        />
 
-        <div className="flex items-center gap-2">
-          <Input
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            onFocus={() => setIsFocused(true)}
-            onKeyDown={handleKeyDown}
-            placeholder="Ask Assistant anything about your business..."
-            className="border-0 bg-transparent px-1 text-sm shadow-none focus-visible:ring-0 placeholder:text-text-secondary"
-          />
-          {hasSpeechSupport && (
+        <div className="mt-3 flex items-center justify-between">
+          {/* Left: Assistant avatar badge */}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            aria-label="Open Assistant"
+            onClick={() => ask(prompt.trim() || "How can you help with my books?")}
+            className="flex size-7 items-center justify-center rounded-full bg-ai/15 text-ai hover:bg-ai/25 hover:text-ai border-transparent"
+          >
+            <SparklesIcon className="size-4" />
+          </Button>
+
+          {/* Right: Recents | + | Mic */}
+          <div className="flex items-center gap-1">
             <Button
               type="button"
               variant="ghost"
-              size="icon"
+              size="sm"
+              onClick={() => ask("Show my recent questions")}
+              className="h-7 rounded-full px-2.5 text-xs font-medium text-foreground hover:bg-surface-secondary gap-1.5 border-transparent"
+            >
+              <ClockIcon className="size-3.5 text-muted-foreground" />
+              <span>Recents</span>
+            </Button>
+
+            <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
+
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label="Attach file or bill"
+              onClick={() => ask("Attach a supplier bill")}
+              className="size-7 rounded-full text-foreground hover:bg-surface-secondary border-transparent"
+            >
+              <PlusIcon className="size-4" />
+            </Button>
+
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label="Voice input"
               onClick={toggleMic}
-              title={isListening ? "Listening... click to stop" : "Voice input (en-IN)"}
               className={cn(
-                "size-8 rounded-full shrink-0 text-text-secondary hover:text-foreground",
-                isListening && "text-critical animate-pulse bg-critical/10"
+                "size-7 rounded-full text-foreground hover:bg-surface-secondary border-transparent",
+                isListening && "bg-destructive/10 text-destructive animate-pulse",
               )}
             >
               <MicIcon className="size-4" />
             </Button>
-          )}
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            onClick={() => handleSendPrompt()}
-            disabled={!prompt.trim()}
-            className="rounded-full px-3.5 py-1.5 gap-1.5 h-8 shrink-0"
-          >
-            <SendIcon className="size-3.5" />
-            <span>Ask</span>
-          </Button>
-        </div>
-
-        {/* Suggestion Rows with Arrows (Twin H2) */}
-        <div className="mt-3.5 pt-3 border-t border-border/60">
-          <div className="text-2xs font-medium text-text-secondary mb-2 px-1">
-            Suggested actions &amp; queries:
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-            {suggestions.map((item) => {
-              if (item.isAction && item.href) {
-                return (
-                  <Link
-                    key={item.title}
-                    href={item.href}
-                    className="group flex items-center justify-between rounded-lg px-2.5 py-2 hover:bg-surface-secondary transition-colors text-left"
-                  >
-                    <div>
-                      <div className="text-xs font-medium text-foreground group-hover:text-primary transition-colors">
-                        {item.title}
-                      </div>
-                      <div className="text-2xs text-text-secondary">{item.desc}</div>
-                    </div>
-                    <ArrowRightIcon className="size-3.5 text-text-secondary group-hover:text-foreground group-hover:translate-x-0.5 transition-all shrink-0 ml-2" />
-                  </Link>
-                );
-              }
-              return (
-                <div
-                  key={item.title}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => item.action?.()}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      item.action?.();
-                    }
-                  }}
-                  className="group flex cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 hover:bg-surface-secondary transition-colors text-left w-full"
-                >
-                  <div>
-                    <div className="text-xs font-medium text-foreground group-hover:text-primary transition-colors">
-                      {item.title}
-                    </div>
-                    <div className="text-2xs text-text-secondary">{item.desc}</div>
-                  </div>
-                  <ArrowRightIcon className="size-3.5 text-text-secondary group-hover:text-foreground group-hover:translate-x-0.5 transition-all shrink-0 ml-2" />
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Toolbar Footer */}
-        <div className="mt-3 pt-2.5 border-t border-border/40 flex items-center justify-between text-xs text-text-secondary">
-          <div className="flex items-center gap-1.5">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => ask("Show my recent activity")}
-              className="h-6 px-2 text-2xs text-text-secondary hover:text-foreground gap-1"
-            >
-              <ClockIcon className="size-3" />
-              <span>Recents</span>
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => ask("Attach bill photo")}
-              className="h-6 px-2 text-2xs text-text-secondary hover:text-foreground gap-1"
-            >
-              <PlusIcon className="size-3" />
-              <span>Attach</span>
-            </Button>
-          </div>
-          <span className="text-2xs text-text-secondary hidden sm:inline">
-            Assistant creates drafts only • AI does not post entries
-          </span>
         </div>
       </div>
 
-      <p className="text-2xs text-text-secondary text-center -mt-3">
-        Assistant can make mistakes. Verify important numbers with your accountant.
-      </p>
-
-      {/* VIEW MODE: Setup Guide Cards Grid (Twin H1 / H2) */}
-      {viewMode === "setup" && (
-        <div className="space-y-4 pt-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm font-semibold text-foreground">Getting started setup checklist</h2>
-              <span className="inline-flex items-center rounded-full bg-surface-secondary px-2.5 py-0.5 text-xs font-medium text-text-secondary border border-border">
-                {completedTasksCount} of {totalTasks} tasks done
-              </span>
-            </div>
+      {/* Twin 05: Arrow-prefixed suggestion list shown when composer is focused */}
+      {isFocused && (
+        <div
+          data-home-suggestions=""
+          role="listbox"
+          aria-label="Suggested prompts"
+          className="mt-2 w-full max-w-[660px] space-y-0.5"
+        >
+          {suggestions.map((item, idx) => (
             <Button
+              key={item.label}
+              type="button"
               variant="ghost"
-              size="sm"
-              onClick={() => setViewMode("briefing")}
-              className="text-xs text-text-secondary hover:text-foreground"
+              role="option"
+              aria-selected={idx === 0}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                item.onClick();
+              }}
+              onClick={() => item.onClick()}
+              className={cn(
+                "flex h-9 w-full items-center justify-start gap-3 rounded-xl px-3.5 text-left text-xs border-transparent",
+                idx === 0
+                  ? "bg-surface-secondary font-medium text-foreground"
+                  : "text-foreground hover:bg-surface-secondary/70",
+              )}
             >
-              Skip to live briefing →
+              <ArrowRightIcon className="size-3.5 shrink-0 text-muted-foreground" />
+              <span>{item.label}</span>
             </Button>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {setupCards.map((card) => (
-              <div
-                key={card.id}
-                className={cn(
-                  "flex flex-col justify-between rounded-xl border border-border bg-card p-4 transition-all hover:shadow-card",
-                  card.done && "bg-surface/50 border-border/70"
-                )}
-              >
-                <div>
-                  <div className="h-20 w-full rounded-lg bg-surface-secondary mb-3 flex items-center justify-center overflow-hidden">
-                    {card.illustration}
-                  </div>
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-semibold text-xs text-foreground leading-snug">
-                      {card.title}
-                    </h3>
-                    {card.done && (
-                      <span className="flex size-4.5 shrink-0 items-center justify-center rounded-full bg-success/15 text-success">
-                        <CheckIcon className="size-3" />
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-2xs text-text-secondary mt-1 leading-normal">
-                    {card.description}
-                  </p>
-                </div>
-
-                <div className="mt-4 pt-3 border-t border-border/50 flex items-center justify-between">
-                  <Button
-                    render={<Link href={card.href} />}
-                    size="sm"
-                    variant={card.done ? "outline" : "primary"}
-                    className={cn(
-                      "text-xs h-7 px-3",
-                      !card.done && "rounded-full"
-                    )}
-                  >
-                    {card.actionText}
-                  </Button>
-                  <span className="text-2xs font-medium text-text-secondary">
-                    {card.done ? "Completed" : "Pending"}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
+          ))}
         </div>
       )}
 
-      {/* VIEW MODE: Live Briefing Dashboard */}
-      {viewMode === "briefing" && (
-        <div className="space-y-6 pt-2">
-          {/* Today Strip */}
-          <div className="rounded-xl border border-border bg-card p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border">
-            <div className="p-2 sm:px-4 sm:first:pl-0">
-              <span className="text-xs text-text-secondary font-medium">Sales recorded</span>
-              <div className="mt-1 text-xl font-semibold text-foreground tracking-tight tabular-nums">
+      {/* Twin 06: 3-Column Setup Cards Grid with Soft Rounded Icon Tiles */}
+      <div
+        data-home-setup-grid=""
+        className="mt-8 grid w-full max-w-[920px] grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+      >
+        {setupCards.map((card) => {
+          const Icon = card.icon;
+          return (
+            <div
+              key={card.id}
+              data-slot="card"
+              className="flex flex-col justify-between rounded-lg border border-border bg-card p-3 shadow-xs transition-shadow hover:shadow-md"
+            >
+              <div>
+                {/* Soft rounded illustration tile using our icon barrel (Brand Rule) */}
+                <div className="relative mb-3.5 flex h-36 w-full items-center justify-center overflow-hidden rounded-xl bg-surface-secondary">
+                  {card.badge && (
+                    <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-chip-selected px-2.5 py-1 text-2xs font-medium text-white">
+                      {card.done && <CheckIcon className="size-3 text-white" />}
+                      <span>{card.badge}</span>
+                    </span>
+                  )}
+                  <div className="flex size-16 items-center justify-center rounded-2xl border border-border bg-card shadow-xs">
+                    <Icon className={cn("size-6", card.accentClass)} />
+                  </div>
+                </div>
+
+                <div className="px-1.5">
+                  <h2 className="text-sm font-semibold text-foreground leading-snug">
+                    {card.title}
+                  </h2>
+                  <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
+                    {card.description}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-4 px-1.5 pb-1 pt-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  render={<Link href={card.href} />}
+                  className="h-8 rounded-full px-3.5 text-xs font-semibold"
+                >
+                  {card.actionText}
+                </Button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Live Business Summary Strip (Real Database Data Only — Zero Hardcoded Mock Values) */}
+      {(dashboardData.recent.length > 0 || dashboardData.overdue.length > 0) && (
+        <div className="mt-8 w-full max-w-[920px] space-y-4">
+          <div
+            data-slot="card"
+            className="grid grid-cols-1 divide-y divide-border rounded-lg border border-border bg-card p-4 sm:grid-cols-3 sm:divide-y-0 sm:divide-x"
+          >
+            <div className="py-2 sm:py-0 sm:pr-4">
+              <span className="text-xs font-medium text-muted-foreground">
+                Sales recorded
+              </span>
+              <div className="mt-1 text-lg font-semibold text-foreground tabular-nums">
                 <Money value={salesKpi?.value ?? "0.00"} />
               </div>
-              <span className="text-2xs text-text-secondary">
-                {dashboardData.recent.length} recent transactions
+              <span className="text-2xs text-muted-foreground">
+                {dashboardData.recent.length} recent entries
               </span>
             </div>
 
-            <div className="p-2 sm:px-4">
-              <span className="text-xs text-text-secondary font-medium">Money in bank &amp; cash</span>
-              <div className="mt-1 text-xl font-semibold text-foreground tracking-tight tabular-nums">
-                <Money value={isDemo ? "148250.00" : "0.00"} />
+            <div className="py-2 sm:py-0 sm:px-4">
+              <span className="text-xs font-medium text-muted-foreground">
+                Cash &amp; bank balance
+              </span>
+              <div className="mt-1 text-lg font-semibold text-foreground tabular-nums">
+                <Money value={cashKpi?.value ?? "0.00"} />
               </div>
-              <span className="text-2xs text-text-secondary">
-                Settled account balances
+              <span className="text-2xs text-muted-foreground">
+                From active accounts
               </span>
             </div>
 
-            <div className="p-2 sm:px-4 sm:last:pr-0">
-              <span className="text-xs text-text-secondary font-medium">Customers owe you</span>
-              <div className="mt-1 text-xl font-semibold text-critical tracking-tight tabular-nums">
+            <div className="py-2 sm:py-0 sm:pl-4">
+              <span className="text-xs font-medium text-muted-foreground">
+                Overdue receivables
+              </span>
+              <div className="mt-1 text-lg font-semibold text-destructive tabular-nums">
                 <Money value={overdueTotal.toFixed(2)} />
               </div>
-              <span className="text-2xs text-text-secondary">
+              <span className="text-2xs text-muted-foreground">
                 {dashboardData.overdue.length} overdue invoices
               </span>
             </div>
           </div>
 
-          {/* Needs Attention Section */}
-          <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <TriangleAlertIcon className="size-4 text-warning" />
-                <h3 className="text-xs font-semibold text-foreground">Needs your attention</h3>
+          {dashboardData.overdue.length > 0 && (
+            <div
+              data-slot="card"
+              className="rounded-lg border border-border bg-card p-4"
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <TriangleAlertIcon className="size-4 text-warning" />
+                  <h3 className="text-xs font-semibold text-foreground">
+                    Overdue customer invoices
+                  </h3>
+                </div>
+                <Link
+                  href="/vouchers?type=sales"
+                  className="text-xs font-medium text-interactive hover:underline"
+                >
+                  View all
+                </Link>
               </div>
-              <span className="text-2xs text-text-secondary">
-                {dashboardData.overdue.length} items flagged
-              </span>
-            </div>
-
-            {dashboardData.overdue.length === 0 ? (
-              <div className="rounded-lg bg-surface-secondary/50 p-4 text-center text-xs text-text-secondary">
-                All caught up! No overdue customer balances or critical stock warnings today.
-              </div>
-            ) : (
               <div className="divide-y divide-border">
-                {dashboardData.overdue.slice(0, 4).map((item, idx) => (
-                  <div key={idx} className="py-2.5 flex items-center justify-between gap-4">
-                    <div className="space-y-0.5">
-                      <div className="text-xs font-medium text-foreground">{item.partyName}</div>
-                      <div className="text-2xs text-text-secondary">
-                        Invoice {item.voucherNumber} • Due {item.dueDate}
+                {dashboardData.overdue.slice(0, 3).map((item) => (
+                  <div
+                    key={item.voucherId}
+                    className="flex items-center justify-between gap-4 py-2 text-xs"
+                  >
+                    <div>
+                      <div className="font-medium text-foreground">
+                        {item.partyName}
+                      </div>
+                      <div className="text-2xs text-muted-foreground">
+                        {item.voucherNumber} • Due {item.dueDate}
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="text-xs font-semibold text-critical tabular-nums">
+                      <span className="font-semibold text-destructive tabular-nums">
                         <Money value={item.amount} />
                       </span>
                       <Button
                         render={<Link href={`/vouchers/${item.voucherId}`} />}
-                        variant="outline"
+                        variant="secondary"
                         size="sm"
-                        className="h-7 text-xs"
+                        className="h-7 rounded-full px-3 text-xs"
                       >
-                        Remind
+                        Open
                       </Button>
                     </div>
                   </div>
                 ))}
               </div>
-            )}
-          </div>
-
-          {/* Top Customers & Top Items */}
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-xl border border-border bg-card p-4 sm:p-5 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <UsersIcon className="size-4 text-primary" />
-                    <h3 className="text-xs font-semibold text-foreground">Top customers</h3>
-                  </div>
-                  <Button
-                    render={<Link href="/parties" />}
-                    variant="ghost"
-                    size="sm"
-                    className="text-xs h-6 px-1.5 text-text-secondary"
-                  >
-                    View all
-                  </Button>
-                </div>
-                {dashboardData.topCustomers.length === 0 ? (
-                  <div className="py-6 text-center text-xs text-text-secondary">
-                    No customer sales recorded yet.
-                  </div>
-                ) : (
-                  <div className="divide-y divide-border">
-                    {dashboardData.topCustomers.map((cust, idx) => (
-                      <div key={idx} className="py-2 flex items-center justify-between text-xs">
-                        <span className="font-medium text-foreground">{cust.name}</span>
-                        <span className="tabular-nums text-foreground">
-                          <Money value={cust.revenue} />
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
             </div>
-
-            <div className="rounded-xl border border-border bg-card p-4 sm:p-5 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <PackageIcon className="size-4 text-primary" />
-                    <h3 className="text-xs font-semibold text-foreground">Recent transactions</h3>
-                  </div>
-                  <Button
-                    render={<Link href="/vouchers" />}
-                    variant="ghost"
-                    size="sm"
-                    className="text-xs h-6 px-1.5 text-text-secondary"
-                  >
-                    View day book
-                  </Button>
-                </div>
-                {dashboardData.recent.length === 0 ? (
-                  <div className="py-6 text-center text-xs text-text-secondary">
-                    No transactions recorded yet.
-                  </div>
-                ) : (
-                  <div className="divide-y divide-border">
-                    {dashboardData.recent.slice(0, 5).map((entry, idx) => (
-                      <div key={idx} className="py-2 flex items-center justify-between text-xs">
-                        <div>
-                          <div className="font-medium text-foreground">{entry.partyName || "Direct entry"}</div>
-                          <div className="text-2xs text-text-secondary">{entry.voucherNumber} • {entry.date}</div>
-                        </div>
-                        <span className="tabular-nums font-medium text-foreground">
-                          <Money value={entry.amount} />
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
+          )}
         </div>
       )}
     </div>

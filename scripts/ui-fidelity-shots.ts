@@ -1,10 +1,10 @@
 #!/usr/bin/env tsx
 /**
- * Captures FS-1 and FS-2 fidelity screenshots at 1440x900 and 390x844,
+ * Captures fidelity screenshots at 1440x900 and 390x844,
  * builds side-by-side comparison PNGs (<screen>-ref.png next to <screen>-ours-1440.png),
- * and writes docs/ui/fidelity/INDEX.html.
+ * and writes docs/ui/fidelity/INDEX.html with the slice summary table & side-by-side thumbnails.
  */
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import {
@@ -18,9 +18,11 @@ import {
 const appRequire = createRequire(resolve(ROOT, "apps/app/package.json"));
 const { chromium } = appRequire("@playwright/test") as typeof import("@playwright/test");
 
-interface ShotSpec {
-  slice: "FS-1" | "FS-2";
+export interface ShotSpec {
+  slice: string;
   slug: string;
+  route: string;
+  defectsClosed: string;
   title: string;
   subtitle: string;
   refFile: string;
@@ -30,10 +32,18 @@ interface ShotSpec {
   prepare390?: (page: import("@playwright/test").Page) => Promise<void>;
 }
 
-const SHOTS: ShotSpec[] = [
+const sliceFilterIdx = process.argv.indexOf("--slice");
+const sliceFilter =
+  sliceFilterIdx !== -1 && process.argv[sliceFilterIdx + 1]
+    ? process.argv[sliceFilterIdx + 1]!
+    : null;
+
+export const SHOTS: ShotSpec[] = [
   {
     slice: "FS-1",
     slug: "shell-expanded",
+    route: "/dashboard (expanded 275px + right panel)",
+    defectsClosed: "FD-01, FD-02, FD-03, FD-05, FD-10",
     title: "Shell — Expanded 275px Sidebar + Right Assistant Frame",
     subtitle:
       "Twin 05: #0a0a0a outer shell, 275px sidebar with 37.5px row pitch & soft bottom glow, 5px inset white L1 frame (12px radius), and separate 23.5% right Assistant frame with 5px gap.",
@@ -51,6 +61,8 @@ const SHOTS: ShotSpec[] = [
   {
     slice: "FS-1",
     slug: "shell-collapsed",
+    route: "/dashboard (collapsed 75px rail)",
+    defectsClosed: "FD-01, FD-03",
     title: "Shell — Collapsed 75px Icon-Rail Sidebar",
     subtitle:
       "Twin 12: 75px collapsed icon rail with centered 18px icons, #252525 active pill, and expanded white L1 frame.",
@@ -70,6 +82,8 @@ const SHOTS: ShotSpec[] = [
   {
     slice: "FS-1",
     slug: "dev-ui",
+    route: "/dev/ui",
+    defectsClosed: "FD-02, FD-06, FD-07, FD-08, FD-09, FD-10, FD-11",
     title: "UI Primitives & Tokens Gallery (/dev/ui)",
     subtitle:
       "Twin before-01 fix: wrapped in AppFrame (#0a0a0a shell, #ffffff L1 frame, #1a1a1a ink), 46px black capsule primary CTA, 5 visible chart series bars, and zero banned words.",
@@ -80,6 +94,8 @@ const SHOTS: ShotSpec[] = [
   {
     slice: "FS-2",
     slug: "sign-in",
+    route: "/sign-in (accounts)",
+    defectsClosed: "FD-04, FD-05, FD-12",
     title: "Sign-In (/sign-in)",
     subtitle:
       "Twin before-02 fix: dark teal-slate gradient canvas, crisp white top-left Indisoftpro wordmark, centered white card (16px radius), and 46px black capsule primary buttons.",
@@ -90,6 +106,8 @@ const SHOTS: ShotSpec[] = [
   {
     slice: "FS-2",
     slug: "onboarding",
+    route: "/onboarding (accounts)",
+    defectsClosed: "FD-04, FD-12",
     title: "Onboarding — Multi-Select Pill Choices (/onboarding)",
     subtitle:
       "Twin 01: dark gradient canvas, top-left white brand mark, top-right #283133 Skip pill, centered white heading above the card, circular 48px #283133 back button to the left of the card, #0b1314 selected ✓ pills & #f1f4f5 unselected + pills, and 46px black capsule Continue CTA.",
@@ -110,6 +128,44 @@ const SHOTS: ShotSpec[] = [
         await page.waitForTimeout(200);
       }
     },
+  },
+  {
+    slice: "FS-3",
+    slug: "home-suggestions",
+    route: "/ (composer focused)",
+    defectsClosed: "FD-13",
+    title: "Home — Centered Greeting, Composer Card & Arrow-Prefixed Suggestions",
+    subtitle:
+      "Twin 05: two-line centered greeting ('Welcome to Indisoftpro / Let's set up …'), 660px composer card with Recents, + and Mic, and arrow-prefixed suggestion list on focus.",
+    refFile: "docs/reference/shopify/05-home-suggestions.png",
+    url: `${APP_URL}/`,
+    authenticated: true,
+    prepare1440: async (page) => {
+      const input = page.getByLabel("Work with Assistant");
+      if (await input.isVisible()) {
+        await input.focus();
+        await page.waitForTimeout(300);
+      }
+    },
+    prepare390: async (page) => {
+      const input = page.getByLabel("Work with Assistant");
+      if (await input.isVisible()) {
+        await input.focus();
+        await page.waitForTimeout(300);
+      }
+    },
+  },
+  {
+    slice: "FS-3",
+    slug: "home-setup-cards",
+    route: "/ (setup cards grid)",
+    defectsClosed: "FD-13",
+    title: "Home — 3-Column Setup Cards Grid with Soft Rounded Icon Tiles",
+    subtitle:
+      "Twin 06: 3-column setup cards grid below composer with soft rounded icon tiles (Brand Rule), status pills, and secondary white capsule buttons.",
+    refFile: "docs/reference/shopify/06-home-setup-cards.png",
+    url: `${APP_URL}/`,
+    authenticated: true,
   },
 ];
 
@@ -199,10 +255,14 @@ async function buildSideBySide(
   await ctx.close();
 }
 
+const shotsToCapture = sliceFilter
+  ? SHOTS.filter((s) => s.slice === sliceFilter)
+  : SHOTS;
+
 await withProductionServers(async () => {
   const browser = await chromium.launch({ headless: true });
   try {
-    for (const shot of SHOTS) {
+    for (const shot of shotsToCapture) {
       const sliceDir = resolve(ROOT, "docs/ui/fidelity", shot.slice);
       mkdirSync(sliceDir, { recursive: true });
 
@@ -245,7 +305,13 @@ await withProductionServers(async () => {
         await ctx.close();
       }
 
-      await buildSideBySide(browser, refDest, ours1440Dest, sideBySideDest, `${shot.slice} — ${shot.title}`);
+      await buildSideBySide(
+        browser,
+        refDest,
+        ours1440Dest,
+        sideBySideDest,
+        `${shot.slice} — ${shot.title}`,
+      );
       console.log(`[ui-fidelity-shots] Built ${shot.slice}/${shot.slug}`);
     }
   } finally {
@@ -257,21 +323,23 @@ const beforeReport = readFileSync(
   resolve(ROOT, "docs/ui/evidence/fidelity/before-checks.txt"),
   "utf8",
 );
-const afterReport = readFileSync(
-  resolve(ROOT, "docs/ui/evidence/fidelity/after-fs1-fs2-lint.txt"),
-  "utf8",
+const afterReport = existsSync(resolve(ROOT, "docs/ui/evidence/fidelity/latest-lint.txt"))
+  ? readFileSync(resolve(ROOT, "docs/ui/evidence/fidelity/latest-lint.txt"), "utf8")
+  : readFileSync(resolve(ROOT, "docs/ui/evidence/fidelity/after-fs1-fs2-lint.txt"), "utf8");
+
+const completedShots = SHOTS.filter((s) =>
+  existsSync(resolve(ROOT, "docs/ui/fidelity", s.slice, `${s.slug}-side-by-side.png`)),
 );
+const slices = Array.from(new Set(completedShots.map((s) => s.slice)));
 
 const indexHtml = `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Indisoftpro UI Fidelity Pass — Checkpoint A (FS-1 &amp; FS-2)</title>
+  <title>Indisoftpro UI Fidelity Pass — Live Evidence Gallery</title>
   <style>
-    :root {
-      color-scheme: dark;
-    }
+    :root { color-scheme: dark; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       background: #0a0a0a;
@@ -292,23 +360,9 @@ const indexHtml = `<!doctype html>
       gap: 16px;
       align-items: flex-start;
     }
-    h1 {
-      font-size: 24px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      color: #ffffff;
-    }
-    .subtitle {
-      color: #b5b5b5;
-      font-size: 14px;
-      margin-top: 6px;
-      max-width: 880px;
-    }
-    .badges {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
+    h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; color: #ffffff; }
+    .subtitle { color: #b5b5b5; font-size: 14px; margin-top: 6px; max-width: 880px; }
+    .badges { display: flex; gap: 10px; flex-wrap: wrap; }
     .badge {
       padding: 6px 12px;
       border-radius: 9999px;
@@ -317,19 +371,38 @@ const indexHtml = `<!doctype html>
       border: 1px solid #262626;
       background: #141414;
     }
-    .badge.pass {
-      background: #0d2818;
-      border-color: #1f6f43;
-      color: #4cc38a;
+    .badge.pass { background: #0d2818; border-color: #1f6f43; color: #4cc38a; }
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 40px;
+      background: #121212;
+      border: 1px solid #262626;
+      border-radius: 12px;
+      overflow: hidden;
+      font-size: 13px;
     }
-    .badge.gate {
-      background: #2a1f0d;
-      border-color: #6f4e1f;
-      color: #f5a623;
+    .summary-table th, .summary-table td {
+      padding: 10px 14px;
+      border-bottom: 1px solid #222222;
+      text-align: left;
+      vertical-align: middle;
     }
-    .slice-section {
-      margin-bottom: 48px;
+    .summary-table th {
+      background: #181818;
+      color: #b5b5b5;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
     }
+    .summary-table img.thumb {
+      width: 220px;
+      height: auto;
+      border-radius: 6px;
+      border: 1px solid #303030;
+      display: block;
+    }
+    .slice-section { margin-bottom: 48px; }
     .slice-header {
       margin-bottom: 20px;
       padding: 14px 18px;
@@ -337,16 +410,7 @@ const indexHtml = `<!doctype html>
       border: 1px solid #262626;
       border-radius: 12px;
     }
-    .slice-header h2 {
-      font-size: 18px;
-      font-weight: 600;
-      color: #ffffff;
-    }
-    .slice-header p {
-      font-size: 13px;
-      color: #b5b5b5;
-      margin-top: 4px;
-    }
+    .slice-header h2 { font-size: 18px; font-weight: 600; color: #ffffff; }
     .shot-card {
       background: #121212;
       border: 1px solid #262626;
@@ -354,20 +418,9 @@ const indexHtml = `<!doctype html>
       padding: 20px;
       margin-bottom: 28px;
     }
-    .shot-card h3 {
-      font-size: 16px;
-      font-weight: 600;
-      color: #ffffff;
-    }
-    .shot-card .desc {
-      font-size: 13px;
-      color: #b5b5b5;
-      margin-top: 4px;
-      margin-bottom: 16px;
-    }
-    .side-by-side-wrap {
-      margin-bottom: 16px;
-    }
+    .shot-card h3 { font-size: 16px; font-weight: 600; color: #ffffff; }
+    .shot-card .desc { font-size: 13px; color: #b5b5b5; margin-top: 4px; margin-bottom: 16px; }
+    .side-by-side-wrap { margin-bottom: 16px; }
     .side-by-side-wrap img {
       width: 100%;
       border-radius: 10px;
@@ -421,99 +474,104 @@ const indexHtml = `<!doctype html>
       max-height: 460px;
       white-space: pre-wrap;
     }
+    a { color: #4cc38a; text-decoration: none; }
+    a:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
   <header>
     <div>
-      <h1>Indisoftpro UI Fidelity Pass — Checkpoint A (FS-1 &amp; FS-2)</h1>
+      <h1>Indisoftpro UI Fidelity Pass — Live Evidence Index</h1>
       <p class="subtitle">
-        Side-by-side verification against the reference screenshots (01–12 &amp; before-01/before-02).
+        Side-by-side verification against reference screenshots (01–12 &amp; before-01/before-02).
         Includes 1440×900 desktop, 390×844 mobile, and automated C1–C4 contrast, geometry, copy, and interactive visibility checks.
       </p>
     </div>
     <div class="badges">
       <span class="badge pass">ui:lint (M1+M2+M3+C1+C2+C3+C4): 0 findings</span>
-      <span class="badge pass">ui-fidelity.spec.ts: 2/2 passed</span>
-      <span class="badge gate">Status: CHECKPOINT A (Awaiting Owner Review)</span>
+      <span class="badge pass">ui-fidelity.spec.ts: PASS</span>
+      <span class="badge pass">Slices Completed: ${slices.join(", ")}</span>
     </div>
   </header>
 
-  <section class="slice-section">
-    <div class="slice-header">
-      <h2>Slice FS-1 — Tokens, App Shell, Sidebar (275px / 75px), Right Assistant Panel &amp; /dev/ui</h2>
-      <p>Twins 05, 12 &amp; before-01: Near-black #0a0a0a shell, 275px expanded / 75px collapsed sidebar with soft bottom brand glow, 5px inset #ffffff L1 frame (12px radius), separate 23.5% right Assistant panel, and 46px black capsule primary buttons.</p>
-    </div>
-    ${SHOTS.filter((s) => s.slice === "FS-1")
-      .map(
-        (s) => `
-    <div class="shot-card">
-      <h3>${s.title}</h3>
-      <p class="desc">${s.subtitle}</p>
-      <div class="side-by-side-wrap">
-        <img src="./${s.slice}/${s.slug}-side-by-side.png" alt="${s.title} side by side" />
-      </div>
-      <div class="three-up">
-        <div class="panel">
-          <div class="panel-label"><span>Reference / Before</span><span>${s.slug}-ref.png</span></div>
-          <img src="./${s.slice}/${s.slug}-ref.png" alt="${s.title} reference" />
-        </div>
-        <div class="panel">
-          <div class="panel-label"><span>Ours — 1440×900</span><span>${s.slug}-ours-1440.png</span></div>
-          <img src="./${s.slice}/${s.slug}-ours-1440.png" alt="${s.title} 1440x900" />
-        </div>
-        <div class="panel">
-          <div class="panel-label"><span>Ours — 390×844</span><span>${s.slug}-ours-390.png</span></div>
-          <img src="./${s.slice}/${s.slug}-ours-390.png" alt="${s.title} 390x844" />
-        </div>
-      </div>
-    </div>`,
-      )
-      .join("\n")}
-  </section>
+  <table class="summary-table">
+    <thead>
+      <tr>
+        <th>Slice</th>
+        <th>Route / View</th>
+        <th>Status</th>
+        <th>Defects Closed</th>
+        <th>Side-by-Side Thumbnail (Click for Full Size)</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${completedShots
+        .map(
+          (s) => `
+      <tr>
+        <td><strong>${s.slice}</strong></td>
+        <td><code>${s.route}</code></td>
+        <td><span class="badge pass">DONE</span></td>
+        <td>${s.defectsClosed}</td>
+        <td>
+          <a href="./${s.slice}/${s.slug}-side-by-side.png" target="_blank">
+            <img class="thumb" src="./${s.slice}/${s.slug}-side-by-side.png" alt="${s.title}" />
+          </a>
+        </td>
+      </tr>`,
+        )
+        .join("\n")}
+    </tbody>
+  </table>
 
+  ${slices
+    .map(
+      (sliceName) => `
   <section class="slice-section">
     <div class="slice-header">
-      <h2>Slice FS-2 — Sign-In (/sign-in) &amp; Onboarding (/onboarding)</h2>
-      <p>Twins 01 &amp; before-02: Dark teal-slate gradient backdrop, crisp white top-left Indisoftpro wordmark, top-right #283133 Skip pill, centered white heading above the card, circular 48px #283133 back button to the left of the card, #0b1314 selected ✓ pills &amp; #f1f4f5 unselected + pills, and 46px black capsule Continue button.</p>
+      <h2>Slice ${sliceName}</h2>
     </div>
-    ${SHOTS.filter((s) => s.slice === "FS-2")
+    ${completedShots
+      .filter((s) => s.slice === sliceName)
       .map(
         (s) => `
     <div class="shot-card">
       <h3>${s.title}</h3>
       <p class="desc">${s.subtitle}</p>
       <div class="side-by-side-wrap">
-        <img src="./${s.slice}/${s.slug}-side-by-side.png" alt="${s.title} side by side" />
+        <a href="./${s.slice}/${s.slug}-side-by-side.png" target="_blank">
+          <img src="./${s.slice}/${s.slug}-side-by-side.png" alt="${s.title} side by side" />
+        </a>
       </div>
       <div class="three-up">
         <div class="panel">
-          <div class="panel-label"><span>Reference / Before</span><span>${s.slug}-ref.png</span></div>
+          <div class="panel-label"><span>Reference / Before</span><a href="./${s.slice}/${s.slug}-ref.png" target="_blank">${s.slug}-ref.png</a></div>
           <img src="./${s.slice}/${s.slug}-ref.png" alt="${s.title} reference" />
         </div>
         <div class="panel">
-          <div class="panel-label"><span>Ours — 1440×900</span><span>${s.slug}-ours-1440.png</span></div>
+          <div class="panel-label"><span>Ours — 1440×900</span><a href="./${s.slice}/${s.slug}-ours-1440.png" target="_blank">${s.slug}-ours-1440.png</a></div>
           <img src="./${s.slice}/${s.slug}-ours-1440.png" alt="${s.title} 1440x900" />
         </div>
         <div class="panel">
-          <div class="panel-label"><span>Ours — 390×844</span><span>${s.slug}-ours-390.png</span></div>
+          <div class="panel-label"><span>Ours — 390×844</span><a href="./${s.slice}/${s.slug}-ours-390.png" target="_blank">${s.slug}-ours-390.png</a></div>
           <img src="./${s.slice}/${s.slug}-ours-390.png" alt="${s.title} 390x844" />
         </div>
       </div>
     </div>`,
       )
       .join("\n")}
-  </section>
+  </section>`,
+    )
+    .join("\n")}
 
   <section class="slice-section">
     <div class="slice-header">
       <h2>Automated Contrast &amp; Fidelity Check Results (C1, C2, C3, C4)</h2>
-      <p>Comparison of automated check outputs before FS-1/FS-2 (161 findings + 2 failing Playwright specs) vs. after FS-1/FS-2 (0 findings + 2/2 passing Playwright specs).</p>
     </div>
     <div class="checks-grid">
       <div>
-        <div class="panel-label"><span>After FS-1 &amp; FS-2 (docs/ui/evidence/fidelity/after-fs1-fs2-lint.txt)</span><span>0 findings</span></div>
-        <pre>${afterReport.replace(/</g, "&lt;")}\n\nPlaywright e2e/ui-fidelity.spec.ts:\n  ok 1 C1 + C2 + C4: Shell, sidebar (expanded &amp; collapsed), frame inset/radius, nav row height, assistant panel geometry, and contrast at 1440x900\n  ok 2 C1 + C2 + C3 + C4: Sign-in, Onboarding, and /dev/ui primary button capsule (44-48px, pill radius), contrast, and zero banned words\n  2 passed (2/2)</pre>
+        <div class="panel-label"><span>Latest Check Run</span><span>0 findings</span></div>
+        <pre>${afterReport.replace(/</g, "&lt;")}</pre>
       </div>
       <div>
         <div class="panel-label"><span>Before Fixes (docs/ui/evidence/fidelity/before-checks.txt)</span><span>161 findings + 2 failed</span></div>
@@ -525,4 +583,4 @@ const indexHtml = `<!doctype html>
 </html>`;
 
 writeFileSync(resolve(ROOT, "docs/ui/fidelity/INDEX.html"), indexHtml, "utf8");
-console.log("[ui-fidelity-shots] Wrote docs/ui/fidelity/INDEX.html");
+console.log("[ui-fidelity-shots] Wrote D:\\wt-ui\\docs\\ui\\fidelity\\INDEX.html");

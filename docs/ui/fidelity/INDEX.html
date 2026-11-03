@@ -3,11 +3,9 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Indisoftpro UI Fidelity Pass — Checkpoint A (FS-1 &amp; FS-2)</title>
+  <title>Indisoftpro UI Fidelity Pass — Live Evidence Gallery</title>
   <style>
-    :root {
-      color-scheme: dark;
-    }
+    :root { color-scheme: dark; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       background: #0a0a0a;
@@ -28,23 +26,9 @@
       gap: 16px;
       align-items: flex-start;
     }
-    h1 {
-      font-size: 24px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      color: #ffffff;
-    }
-    .subtitle {
-      color: #b5b5b5;
-      font-size: 14px;
-      margin-top: 6px;
-      max-width: 880px;
-    }
-    .badges {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
+    h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; color: #ffffff; }
+    .subtitle { color: #b5b5b5; font-size: 14px; margin-top: 6px; max-width: 880px; }
+    .badges { display: flex; gap: 10px; flex-wrap: wrap; }
     .badge {
       padding: 6px 12px;
       border-radius: 9999px;
@@ -53,19 +37,38 @@
       border: 1px solid #262626;
       background: #141414;
     }
-    .badge.pass {
-      background: #0d2818;
-      border-color: #1f6f43;
-      color: #4cc38a;
+    .badge.pass { background: #0d2818; border-color: #1f6f43; color: #4cc38a; }
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 40px;
+      background: #121212;
+      border: 1px solid #262626;
+      border-radius: 12px;
+      overflow: hidden;
+      font-size: 13px;
     }
-    .badge.gate {
-      background: #2a1f0d;
-      border-color: #6f4e1f;
-      color: #f5a623;
+    .summary-table th, .summary-table td {
+      padding: 10px 14px;
+      border-bottom: 1px solid #222222;
+      text-align: left;
+      vertical-align: middle;
     }
-    .slice-section {
-      margin-bottom: 48px;
+    .summary-table th {
+      background: #181818;
+      color: #b5b5b5;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
     }
+    .summary-table img.thumb {
+      width: 220px;
+      height: auto;
+      border-radius: 6px;
+      border: 1px solid #303030;
+      display: block;
+    }
+    .slice-section { margin-bottom: 48px; }
     .slice-header {
       margin-bottom: 20px;
       padding: 14px 18px;
@@ -73,16 +76,7 @@
       border: 1px solid #262626;
       border-radius: 12px;
     }
-    .slice-header h2 {
-      font-size: 18px;
-      font-weight: 600;
-      color: #ffffff;
-    }
-    .slice-header p {
-      font-size: 13px;
-      color: #b5b5b5;
-      margin-top: 4px;
-    }
+    .slice-header h2 { font-size: 18px; font-weight: 600; color: #ffffff; }
     .shot-card {
       background: #121212;
       border: 1px solid #262626;
@@ -90,20 +84,9 @@
       padding: 20px;
       margin-bottom: 28px;
     }
-    .shot-card h3 {
-      font-size: 16px;
-      font-weight: 600;
-      color: #ffffff;
-    }
-    .shot-card .desc {
-      font-size: 13px;
-      color: #b5b5b5;
-      margin-top: 4px;
-      margin-bottom: 16px;
-    }
-    .side-by-side-wrap {
-      margin-bottom: 16px;
-    }
+    .shot-card h3 { font-size: 16px; font-weight: 600; color: #ffffff; }
+    .shot-card .desc { font-size: 13px; color: #b5b5b5; margin-top: 4px; margin-bottom: 16px; }
+    .side-by-side-wrap { margin-bottom: 16px; }
     .side-by-side-wrap img {
       width: 100%;
       border-radius: 10px;
@@ -157,47 +140,149 @@
       max-height: 460px;
       white-space: pre-wrap;
     }
+    a { color: #4cc38a; text-decoration: none; }
+    a:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
   <header>
     <div>
-      <h1>Indisoftpro UI Fidelity Pass — Checkpoint A (FS-1 &amp; FS-2)</h1>
+      <h1>Indisoftpro UI Fidelity Pass — Live Evidence Index</h1>
       <p class="subtitle">
-        Side-by-side verification against the reference screenshots (01–12 &amp; before-01/before-02).
+        Side-by-side verification against reference screenshots (01–12 &amp; before-01/before-02).
         Includes 1440×900 desktop, 390×844 mobile, and automated C1–C4 contrast, geometry, copy, and interactive visibility checks.
       </p>
     </div>
     <div class="badges">
       <span class="badge pass">ui:lint (M1+M2+M3+C1+C2+C3+C4): 0 findings</span>
-      <span class="badge pass">ui-fidelity.spec.ts: 2/2 passed</span>
-      <span class="badge gate">Status: CHECKPOINT A (Awaiting Owner Review)</span>
+      <span class="badge pass">ui-fidelity.spec.ts: PASS</span>
+      <span class="badge pass">Slices Completed: FS-1, FS-2, FS-3</span>
     </div>
   </header>
 
+  <table class="summary-table">
+    <thead>
+      <tr>
+        <th>Slice</th>
+        <th>Route / View</th>
+        <th>Status</th>
+        <th>Defects Closed</th>
+        <th>Side-by-Side Thumbnail (Click for Full Size)</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      <tr>
+        <td><strong>FS-1</strong></td>
+        <td><code>/dashboard (expanded 275px + right panel)</code></td>
+        <td><span class="badge pass">DONE</span></td>
+        <td>FD-01, FD-02, FD-03, FD-05, FD-10</td>
+        <td>
+          <a href="./FS-1/shell-expanded-side-by-side.png" target="_blank">
+            <img class="thumb" src="./FS-1/shell-expanded-side-by-side.png" alt="Shell — Expanded 275px Sidebar + Right Assistant Frame" />
+          </a>
+        </td>
+      </tr>
+
+      <tr>
+        <td><strong>FS-1</strong></td>
+        <td><code>/dashboard (collapsed 75px rail)</code></td>
+        <td><span class="badge pass">DONE</span></td>
+        <td>FD-01, FD-03</td>
+        <td>
+          <a href="./FS-1/shell-collapsed-side-by-side.png" target="_blank">
+            <img class="thumb" src="./FS-1/shell-collapsed-side-by-side.png" alt="Shell — Collapsed 75px Icon-Rail Sidebar" />
+          </a>
+        </td>
+      </tr>
+
+      <tr>
+        <td><strong>FS-1</strong></td>
+        <td><code>/dev/ui</code></td>
+        <td><span class="badge pass">DONE</span></td>
+        <td>FD-02, FD-06, FD-07, FD-08, FD-09, FD-10, FD-11</td>
+        <td>
+          <a href="./FS-1/dev-ui-side-by-side.png" target="_blank">
+            <img class="thumb" src="./FS-1/dev-ui-side-by-side.png" alt="UI Primitives & Tokens Gallery (/dev/ui)" />
+          </a>
+        </td>
+      </tr>
+
+      <tr>
+        <td><strong>FS-2</strong></td>
+        <td><code>/sign-in (accounts)</code></td>
+        <td><span class="badge pass">DONE</span></td>
+        <td>FD-04, FD-05, FD-12</td>
+        <td>
+          <a href="./FS-2/sign-in-side-by-side.png" target="_blank">
+            <img class="thumb" src="./FS-2/sign-in-side-by-side.png" alt="Sign-In (/sign-in)" />
+          </a>
+        </td>
+      </tr>
+
+      <tr>
+        <td><strong>FS-2</strong></td>
+        <td><code>/onboarding (accounts)</code></td>
+        <td><span class="badge pass">DONE</span></td>
+        <td>FD-04, FD-12</td>
+        <td>
+          <a href="./FS-2/onboarding-side-by-side.png" target="_blank">
+            <img class="thumb" src="./FS-2/onboarding-side-by-side.png" alt="Onboarding — Multi-Select Pill Choices (/onboarding)" />
+          </a>
+        </td>
+      </tr>
+
+      <tr>
+        <td><strong>FS-3</strong></td>
+        <td><code>/ (composer focused)</code></td>
+        <td><span class="badge pass">DONE</span></td>
+        <td>FD-13</td>
+        <td>
+          <a href="./FS-3/home-suggestions-side-by-side.png" target="_blank">
+            <img class="thumb" src="./FS-3/home-suggestions-side-by-side.png" alt="Home — Centered Greeting, Composer Card & Arrow-Prefixed Suggestions" />
+          </a>
+        </td>
+      </tr>
+
+      <tr>
+        <td><strong>FS-3</strong></td>
+        <td><code>/ (setup cards grid)</code></td>
+        <td><span class="badge pass">DONE</span></td>
+        <td>FD-13</td>
+        <td>
+          <a href="./FS-3/home-setup-cards-side-by-side.png" target="_blank">
+            <img class="thumb" src="./FS-3/home-setup-cards-side-by-side.png" alt="Home — 3-Column Setup Cards Grid with Soft Rounded Icon Tiles" />
+          </a>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  
   <section class="slice-section">
     <div class="slice-header">
-      <h2>Slice FS-1 — Tokens, App Shell, Sidebar (275px / 75px), Right Assistant Panel &amp; /dev/ui</h2>
-      <p>Twins 05, 12 &amp; before-01: Near-black #0a0a0a shell, 275px expanded / 75px collapsed sidebar with soft bottom brand glow, 5px inset #ffffff L1 frame (12px radius), separate 23.5% right Assistant panel, and 46px black capsule primary buttons.</p>
+      <h2>Slice FS-1</h2>
     </div>
     
     <div class="shot-card">
       <h3>Shell — Expanded 275px Sidebar + Right Assistant Frame</h3>
       <p class="desc">Twin 05: #0a0a0a outer shell, 275px sidebar with 37.5px row pitch & soft bottom glow, 5px inset white L1 frame (12px radius), and separate 23.5% right Assistant frame with 5px gap.</p>
       <div class="side-by-side-wrap">
-        <img src="./FS-1/shell-expanded-side-by-side.png" alt="Shell — Expanded 275px Sidebar + Right Assistant Frame side by side" />
+        <a href="./FS-1/shell-expanded-side-by-side.png" target="_blank">
+          <img src="./FS-1/shell-expanded-side-by-side.png" alt="Shell — Expanded 275px Sidebar + Right Assistant Frame side by side" />
+        </a>
       </div>
       <div class="three-up">
         <div class="panel">
-          <div class="panel-label"><span>Reference / Before</span><span>shell-expanded-ref.png</span></div>
+          <div class="panel-label"><span>Reference / Before</span><a href="./FS-1/shell-expanded-ref.png" target="_blank">shell-expanded-ref.png</a></div>
           <img src="./FS-1/shell-expanded-ref.png" alt="Shell — Expanded 275px Sidebar + Right Assistant Frame reference" />
         </div>
         <div class="panel">
-          <div class="panel-label"><span>Ours — 1440×900</span><span>shell-expanded-ours-1440.png</span></div>
+          <div class="panel-label"><span>Ours — 1440×900</span><a href="./FS-1/shell-expanded-ours-1440.png" target="_blank">shell-expanded-ours-1440.png</a></div>
           <img src="./FS-1/shell-expanded-ours-1440.png" alt="Shell — Expanded 275px Sidebar + Right Assistant Frame 1440x900" />
         </div>
         <div class="panel">
-          <div class="panel-label"><span>Ours — 390×844</span><span>shell-expanded-ours-390.png</span></div>
+          <div class="panel-label"><span>Ours — 390×844</span><a href="./FS-1/shell-expanded-ours-390.png" target="_blank">shell-expanded-ours-390.png</a></div>
           <img src="./FS-1/shell-expanded-ours-390.png" alt="Shell — Expanded 275px Sidebar + Right Assistant Frame 390x844" />
         </div>
       </div>
@@ -207,19 +292,21 @@
       <h3>Shell — Collapsed 75px Icon-Rail Sidebar</h3>
       <p class="desc">Twin 12: 75px collapsed icon rail with centered 18px icons, #252525 active pill, and expanded white L1 frame.</p>
       <div class="side-by-side-wrap">
-        <img src="./FS-1/shell-collapsed-side-by-side.png" alt="Shell — Collapsed 75px Icon-Rail Sidebar side by side" />
+        <a href="./FS-1/shell-collapsed-side-by-side.png" target="_blank">
+          <img src="./FS-1/shell-collapsed-side-by-side.png" alt="Shell — Collapsed 75px Icon-Rail Sidebar side by side" />
+        </a>
       </div>
       <div class="three-up">
         <div class="panel">
-          <div class="panel-label"><span>Reference / Before</span><span>shell-collapsed-ref.png</span></div>
+          <div class="panel-label"><span>Reference / Before</span><a href="./FS-1/shell-collapsed-ref.png" target="_blank">shell-collapsed-ref.png</a></div>
           <img src="./FS-1/shell-collapsed-ref.png" alt="Shell — Collapsed 75px Icon-Rail Sidebar reference" />
         </div>
         <div class="panel">
-          <div class="panel-label"><span>Ours — 1440×900</span><span>shell-collapsed-ours-1440.png</span></div>
+          <div class="panel-label"><span>Ours — 1440×900</span><a href="./FS-1/shell-collapsed-ours-1440.png" target="_blank">shell-collapsed-ours-1440.png</a></div>
           <img src="./FS-1/shell-collapsed-ours-1440.png" alt="Shell — Collapsed 75px Icon-Rail Sidebar 1440x900" />
         </div>
         <div class="panel">
-          <div class="panel-label"><span>Ours — 390×844</span><span>shell-collapsed-ours-390.png</span></div>
+          <div class="panel-label"><span>Ours — 390×844</span><a href="./FS-1/shell-collapsed-ours-390.png" target="_blank">shell-collapsed-ours-390.png</a></div>
           <img src="./FS-1/shell-collapsed-ours-390.png" alt="Shell — Collapsed 75px Icon-Rail Sidebar 390x844" />
         </div>
       </div>
@@ -229,19 +316,21 @@
       <h3>UI Primitives & Tokens Gallery (/dev/ui)</h3>
       <p class="desc">Twin before-01 fix: wrapped in AppFrame (#0a0a0a shell, #ffffff L1 frame, #1a1a1a ink), 46px black capsule primary CTA, 5 visible chart series bars, and zero banned words.</p>
       <div class="side-by-side-wrap">
-        <img src="./FS-1/dev-ui-side-by-side.png" alt="UI Primitives & Tokens Gallery (/dev/ui) side by side" />
+        <a href="./FS-1/dev-ui-side-by-side.png" target="_blank">
+          <img src="./FS-1/dev-ui-side-by-side.png" alt="UI Primitives & Tokens Gallery (/dev/ui) side by side" />
+        </a>
       </div>
       <div class="three-up">
         <div class="panel">
-          <div class="panel-label"><span>Reference / Before</span><span>dev-ui-ref.png</span></div>
+          <div class="panel-label"><span>Reference / Before</span><a href="./FS-1/dev-ui-ref.png" target="_blank">dev-ui-ref.png</a></div>
           <img src="./FS-1/dev-ui-ref.png" alt="UI Primitives & Tokens Gallery (/dev/ui) reference" />
         </div>
         <div class="panel">
-          <div class="panel-label"><span>Ours — 1440×900</span><span>dev-ui-ours-1440.png</span></div>
+          <div class="panel-label"><span>Ours — 1440×900</span><a href="./FS-1/dev-ui-ours-1440.png" target="_blank">dev-ui-ours-1440.png</a></div>
           <img src="./FS-1/dev-ui-ours-1440.png" alt="UI Primitives & Tokens Gallery (/dev/ui) 1440x900" />
         </div>
         <div class="panel">
-          <div class="panel-label"><span>Ours — 390×844</span><span>dev-ui-ours-390.png</span></div>
+          <div class="panel-label"><span>Ours — 390×844</span><a href="./FS-1/dev-ui-ours-390.png" target="_blank">dev-ui-ours-390.png</a></div>
           <img src="./FS-1/dev-ui-ours-390.png" alt="UI Primitives & Tokens Gallery (/dev/ui) 390x844" />
         </div>
       </div>
@@ -250,27 +339,28 @@
 
   <section class="slice-section">
     <div class="slice-header">
-      <h2>Slice FS-2 — Sign-In (/sign-in) &amp; Onboarding (/onboarding)</h2>
-      <p>Twins 01 &amp; before-02: Dark teal-slate gradient backdrop, crisp white top-left Indisoftpro wordmark, top-right #283133 Skip pill, centered white heading above the card, circular 48px #283133 back button to the left of the card, #0b1314 selected ✓ pills &amp; #f1f4f5 unselected + pills, and 46px black capsule Continue button.</p>
+      <h2>Slice FS-2</h2>
     </div>
     
     <div class="shot-card">
       <h3>Sign-In (/sign-in)</h3>
       <p class="desc">Twin before-02 fix: dark teal-slate gradient canvas, crisp white top-left Indisoftpro wordmark, centered white card (16px radius), and 46px black capsule primary buttons.</p>
       <div class="side-by-side-wrap">
-        <img src="./FS-2/sign-in-side-by-side.png" alt="Sign-In (/sign-in) side by side" />
+        <a href="./FS-2/sign-in-side-by-side.png" target="_blank">
+          <img src="./FS-2/sign-in-side-by-side.png" alt="Sign-In (/sign-in) side by side" />
+        </a>
       </div>
       <div class="three-up">
         <div class="panel">
-          <div class="panel-label"><span>Reference / Before</span><span>sign-in-ref.png</span></div>
+          <div class="panel-label"><span>Reference / Before</span><a href="./FS-2/sign-in-ref.png" target="_blank">sign-in-ref.png</a></div>
           <img src="./FS-2/sign-in-ref.png" alt="Sign-In (/sign-in) reference" />
         </div>
         <div class="panel">
-          <div class="panel-label"><span>Ours — 1440×900</span><span>sign-in-ours-1440.png</span></div>
+          <div class="panel-label"><span>Ours — 1440×900</span><a href="./FS-2/sign-in-ours-1440.png" target="_blank">sign-in-ours-1440.png</a></div>
           <img src="./FS-2/sign-in-ours-1440.png" alt="Sign-In (/sign-in) 1440x900" />
         </div>
         <div class="panel">
-          <div class="panel-label"><span>Ours — 390×844</span><span>sign-in-ours-390.png</span></div>
+          <div class="panel-label"><span>Ours — 390×844</span><a href="./FS-2/sign-in-ours-390.png" target="_blank">sign-in-ours-390.png</a></div>
           <img src="./FS-2/sign-in-ours-390.png" alt="Sign-In (/sign-in) 390x844" />
         </div>
       </div>
@@ -280,19 +370,21 @@
       <h3>Onboarding — Multi-Select Pill Choices (/onboarding)</h3>
       <p class="desc">Twin 01: dark gradient canvas, top-left white brand mark, top-right #283133 Skip pill, centered white heading above the card, circular 48px #283133 back button to the left of the card, #0b1314 selected ✓ pills & #f1f4f5 unselected + pills, and 46px black capsule Continue CTA.</p>
       <div class="side-by-side-wrap">
-        <img src="./FS-2/onboarding-side-by-side.png" alt="Onboarding — Multi-Select Pill Choices (/onboarding) side by side" />
+        <a href="./FS-2/onboarding-side-by-side.png" target="_blank">
+          <img src="./FS-2/onboarding-side-by-side.png" alt="Onboarding — Multi-Select Pill Choices (/onboarding) side by side" />
+        </a>
       </div>
       <div class="three-up">
         <div class="panel">
-          <div class="panel-label"><span>Reference / Before</span><span>onboarding-ref.png</span></div>
+          <div class="panel-label"><span>Reference / Before</span><a href="./FS-2/onboarding-ref.png" target="_blank">onboarding-ref.png</a></div>
           <img src="./FS-2/onboarding-ref.png" alt="Onboarding — Multi-Select Pill Choices (/onboarding) reference" />
         </div>
         <div class="panel">
-          <div class="panel-label"><span>Ours — 1440×900</span><span>onboarding-ours-1440.png</span></div>
+          <div class="panel-label"><span>Ours — 1440×900</span><a href="./FS-2/onboarding-ours-1440.png" target="_blank">onboarding-ours-1440.png</a></div>
           <img src="./FS-2/onboarding-ours-1440.png" alt="Onboarding — Multi-Select Pill Choices (/onboarding) 1440x900" />
         </div>
         <div class="panel">
-          <div class="panel-label"><span>Ours — 390×844</span><span>onboarding-ours-390.png</span></div>
+          <div class="panel-label"><span>Ours — 390×844</span><a href="./FS-2/onboarding-ours-390.png" target="_blank">onboarding-ours-390.png</a></div>
           <img src="./FS-2/onboarding-ours-390.png" alt="Onboarding — Multi-Select Pill Choices (/onboarding) 390x844" />
         </div>
       </div>
@@ -301,22 +393,70 @@
 
   <section class="slice-section">
     <div class="slice-header">
+      <h2>Slice FS-3</h2>
+    </div>
+    
+    <div class="shot-card">
+      <h3>Home — Centered Greeting, Composer Card & Arrow-Prefixed Suggestions</h3>
+      <p class="desc">Twin 05: two-line centered greeting ('Welcome to Indisoftpro / Let's set up …'), 660px composer card with Recents, + and Mic, and arrow-prefixed suggestion list on focus.</p>
+      <div class="side-by-side-wrap">
+        <a href="./FS-3/home-suggestions-side-by-side.png" target="_blank">
+          <img src="./FS-3/home-suggestions-side-by-side.png" alt="Home — Centered Greeting, Composer Card & Arrow-Prefixed Suggestions side by side" />
+        </a>
+      </div>
+      <div class="three-up">
+        <div class="panel">
+          <div class="panel-label"><span>Reference / Before</span><a href="./FS-3/home-suggestions-ref.png" target="_blank">home-suggestions-ref.png</a></div>
+          <img src="./FS-3/home-suggestions-ref.png" alt="Home — Centered Greeting, Composer Card & Arrow-Prefixed Suggestions reference" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 1440×900</span><a href="./FS-3/home-suggestions-ours-1440.png" target="_blank">home-suggestions-ours-1440.png</a></div>
+          <img src="./FS-3/home-suggestions-ours-1440.png" alt="Home — Centered Greeting, Composer Card & Arrow-Prefixed Suggestions 1440x900" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 390×844</span><a href="./FS-3/home-suggestions-ours-390.png" target="_blank">home-suggestions-ours-390.png</a></div>
+          <img src="./FS-3/home-suggestions-ours-390.png" alt="Home — Centered Greeting, Composer Card & Arrow-Prefixed Suggestions 390x844" />
+        </div>
+      </div>
+    </div>
+
+    <div class="shot-card">
+      <h3>Home — 3-Column Setup Cards Grid with Soft Rounded Icon Tiles</h3>
+      <p class="desc">Twin 06: 3-column setup cards grid below composer with soft rounded icon tiles (Brand Rule), status pills, and secondary white capsule buttons.</p>
+      <div class="side-by-side-wrap">
+        <a href="./FS-3/home-setup-cards-side-by-side.png" target="_blank">
+          <img src="./FS-3/home-setup-cards-side-by-side.png" alt="Home — 3-Column Setup Cards Grid with Soft Rounded Icon Tiles side by side" />
+        </a>
+      </div>
+      <div class="three-up">
+        <div class="panel">
+          <div class="panel-label"><span>Reference / Before</span><a href="./FS-3/home-setup-cards-ref.png" target="_blank">home-setup-cards-ref.png</a></div>
+          <img src="./FS-3/home-setup-cards-ref.png" alt="Home — 3-Column Setup Cards Grid with Soft Rounded Icon Tiles reference" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 1440×900</span><a href="./FS-3/home-setup-cards-ours-1440.png" target="_blank">home-setup-cards-ours-1440.png</a></div>
+          <img src="./FS-3/home-setup-cards-ours-1440.png" alt="Home — 3-Column Setup Cards Grid with Soft Rounded Icon Tiles 1440x900" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 390×844</span><a href="./FS-3/home-setup-cards-ours-390.png" target="_blank">home-setup-cards-ours-390.png</a></div>
+          <img src="./FS-3/home-setup-cards-ours-390.png" alt="Home — 3-Column Setup Cards Grid with Soft Rounded Icon Tiles 390x844" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slice-section">
+    <div class="slice-header">
       <h2>Automated Contrast &amp; Fidelity Check Results (C1, C2, C3, C4)</h2>
-      <p>Comparison of automated check outputs before FS-1/FS-2 (161 findings + 2 failing Playwright specs) vs. after FS-1/FS-2 (0 findings + 2/2 passing Playwright specs).</p>
     </div>
     <div class="checks-grid">
       <div>
-        <div class="panel-label"><span>After FS-1 &amp; FS-2 (docs/ui/evidence/fidelity/after-fs1-fs2-lint.txt)</span><span>0 findings</span></div>
-        <pre># UI Lint Report (2026-11-03T05:39:59.437Z) — Total findings: 0
+        <div class="panel-label"><span>Latest Check Run</span><span>0 findings</span></div>
+        <pre># UI Lint Report (2026-11-03T06:04:08.212Z) — Total findings: 0
 
 | Rule | Count | Sample Targets & Details |
 |---|---:|---|
-
-
-Playwright e2e/ui-fidelity.spec.ts:
-  ok 1 C1 + C2 + C4: Shell, sidebar (expanded &amp; collapsed), frame inset/radius, nav row height, assistant panel geometry, and contrast at 1440x900
-  ok 2 C1 + C2 + C3 + C4: Sign-in, Onboarding, and /dev/ui primary button capsule (44-48px, pill radius), contrast, and zero banned words
-  2 passed (2/2)</pre>
+</pre>
       </div>
       <div>
         <div class="panel-label"><span>Before Fixes (docs/ui/evidence/fidelity/before-checks.txt)</span><span>161 findings + 2 failed</span></div>
