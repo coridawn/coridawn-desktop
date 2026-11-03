@@ -31,12 +31,13 @@ Production Server: `http://localhost:3400` (App) / `http://localhost:3401` (Acco
 | `S-A1` | Strict design tokens: control heights {28, 36, 44}, radii {8, 12, 16, 9999}, type scale (min 12px), 4px grid spacing | `8baeccd` | typecheck PASS, ui:lint static PASS |
 | `S-A2` | Component normalization: Button, Input, Select, SegmentedControl/Tabs, Combobox, Toggle, Dialog, Field | `64b4e9f` | typecheck PASS, ui:lint static PASS |
 | `S-A4` | App shell & sidebar: 275px/75px rail, mutual exclusivity on nav active states (Fix D-02), clean bottom block | `2da29e2` | typecheck PASS, ui:lint static PASS |
-| `S-A5` | Brand & copy audit: purge all "product", "store", "collections" leaks across item screens (Fix D-08) | pending | typecheck PASS, ui:lint static PASS |
+| `S-A5` | Brand & copy audit: purge all "product", "store", "collections" leaks across item screens (Fix D-08) | `089a966` | typecheck PASS, ui:lint static PASS |
+| `S-A6` | Home view: arrow rows (`→`) with hover pill, 15px type, composer card focus, button heights (Fix D-12) | pending | typecheck PASS, ui:lint static PASS |
 
 ---
 
 ## Defect Closure Summary (D-01 – D-15)
 - Total Cataloged: 15
-- Closed: 2 (D-02, D-08)
-- In Progress: 13
+- Closed: 3 (D-02, D-08, D-12)
+- In Progress: 12
 - Blocked: 0

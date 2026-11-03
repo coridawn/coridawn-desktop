@@ -313,13 +313,13 @@ export function HomeView({
         </div>
       </div>
 
-      {/* Twin 05: Arrow-prefixed suggestion list shown when composer is focused */}
+      {/* Twin 05: Arrow-prefixed suggestion list shown when composer is focused (D-12) */}
       {isFocused && (
         <div
           data-home-suggestions=""
           role="listbox"
           aria-label="Suggested prompts"
-          className="mt-2 w-full max-w-[660px] space-y-0.5"
+          className="mt-3 w-full max-w-[660px] space-y-1"
         >
           {suggestions.map((item, idx) => (
             <Button
@@ -334,14 +334,14 @@ export function HomeView({
               }}
               onClick={() => item.onClick()}
               className={cn(
-                "flex h-9 w-full items-center justify-start gap-3 rounded-xl px-3.5 text-left text-xs border-transparent",
+                "flex h-9 w-full items-center justify-start gap-3 rounded-full px-4 text-left text-body-lg text-foreground transition-colors border-transparent",
                 idx === 0
-                  ? "bg-surface-secondary font-medium text-foreground"
-                  : "text-foreground hover:bg-surface-secondary/70",
+                  ? "bg-surface-secondary font-medium"
+                  : "hover:bg-surface-secondary/80 font-normal",
               )}
             >
-              <ArrowRightIcon className="size-3.5 shrink-0 text-muted-foreground" />
-              <span>{item.label}</span>
+              <ArrowRightIcon className="size-4 shrink-0 text-muted-foreground" />
+              <span className="truncate">{item.label}</span>
             </Button>
           ))}
         </div>
@@ -364,7 +364,7 @@ export function HomeView({
                 {/* Soft rounded illustration tile using our icon barrel (Brand Rule) */}
                 <div className="relative mb-3.5 flex h-36 w-full items-center justify-center overflow-hidden rounded-xl bg-surface-secondary">
                   {card.badge && (
-                    <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-chip-selected px-2.5 py-1 text-2xs font-medium text-white">
+                    <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-chip-selected px-2.5 py-1 text-xs font-medium text-white">
                       {card.done && <CheckIcon className="size-3 text-white" />}
                       <span>{card.badge}</span>
                     </span>
@@ -389,7 +389,7 @@ export function HomeView({
                   variant="secondary"
                   size="sm"
                   render={<Link href={card.href} />}
-                  className="h-8 rounded-full px-3.5 text-xs font-semibold"
+                  className="rounded-full px-3.5 text-xs font-semibold"
                 >
                   {card.actionText}
                 </Button>
@@ -413,7 +413,7 @@ export function HomeView({
               <div className="mt-1 text-lg font-semibold text-foreground tabular-nums">
                 <Money value={salesKpi?.value ?? "0.00"} />
               </div>
-              <span className="text-2xs text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {dashboardData.recent.length} recent entries
               </span>
             </div>
@@ -425,7 +425,7 @@ export function HomeView({
               <div className="mt-1 text-lg font-semibold text-foreground tabular-nums">
                 <Money value={cashKpi?.value ?? "0.00"} />
               </div>
-              <span className="text-2xs text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 From active accounts
               </span>
             </div>
@@ -437,7 +437,7 @@ export function HomeView({
               <div className="mt-1 text-lg font-semibold text-destructive tabular-nums">
                 <Money value={overdueTotal.toFixed(2)} />
               </div>
-              <span className="text-2xs text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {dashboardData.overdue.length} overdue invoices
               </span>
             </div>
