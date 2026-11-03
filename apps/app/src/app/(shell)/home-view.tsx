@@ -55,23 +55,46 @@ export function HomeView({
   const [prompt, setPrompt] = React.useState("");
   const [isFocused, setIsFocused] = React.useState(false);
   const [isListening, setIsListening] = React.useState(false);
-  const [recognition, setRecognition] = React.useState<any>(null);
+  const [recognition, setRecognition] = React.useState<{
+    start: () => void;
+    stop: () => void;
+  } | null>(null);
 
   const completedChecklist = checklist.filter((c) => c.done).length;
   const totalChecklist = checklist.length || 5;
 
   React.useEffect(() => {
     if (typeof window !== "undefined") {
-      const SpeechRecognition =
-        (window as any).SpeechRecognition ||
-        (window as any).webkitSpeechRecognition;
+      const win = window as unknown as {
+        SpeechRecognition?: new () => {
+          lang: string;
+          continuous: boolean;
+          interimResults: boolean;
+          onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+          onerror: (() => void) | null;
+          onend: (() => void) | null;
+          start: () => void;
+          stop: () => void;
+        };
+        webkitSpeechRecognition?: new () => {
+          lang: string;
+          continuous: boolean;
+          interimResults: boolean;
+          onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+          onerror: (() => void) | null;
+          onend: (() => void) | null;
+          start: () => void;
+          stop: () => void;
+        };
+      };
+      const SpeechRecognition = win.SpeechRecognition || win.webkitSpeechRecognition;
       if (SpeechRecognition) {
         const recog = new SpeechRecognition();
         recog.lang = "en-IN";
         recog.continuous = false;
         recog.interimResults = false;
 
-        recog.onresult = (event: any) => {
+        recog.onresult = (event) => {
           const transcript = event.results[0]?.[0]?.transcript;
           if (transcript) {
             setPrompt(transcript);

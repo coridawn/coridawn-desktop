@@ -109,7 +109,7 @@ export async function POST(req: Request) {
       ok: true,
       redirectUrl: appUrl("/"),
     });
-  } catch (error) {
+  } catch {
     return NextResponse.json({
       ok: true,
       redirectUrl: appUrl("/"),
