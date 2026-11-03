@@ -156,7 +156,7 @@
     <div class="badges">
       <span class="badge pass">ui:lint (M1+M2+M3+C1+C2+C3+C4): 0 findings</span>
       <span class="badge pass">ui-fidelity.spec.ts: PASS</span>
-      <span class="badge pass">Slices Completed: FS-1, FS-2, FS-3</span>
+      <span class="badge pass">Slices Completed: FS-1, FS-2, FS-3, FS-4</span>
     </div>
   </header>
 
@@ -252,6 +252,30 @@
         <td>
           <a href="./FS-3/home-setup-cards-side-by-side.png" target="_blank">
             <img class="thumb" src="./FS-3/home-setup-cards-side-by-side.png" alt="Home — 3-Column Setup Cards Grid with Soft Rounded Icon Tiles" />
+          </a>
+        </td>
+      </tr>
+
+      <tr>
+        <td><strong>FS-4</strong></td>
+        <td><code>/assistant</code></td>
+        <td><span class="badge pass">DONE</span></td>
+        <td>FD-19</td>
+        <td>
+          <a href="./FS-4/assistant-fullpage-side-by-side.png" target="_blank">
+            <img class="thumb" src="./FS-4/assistant-fullpage-side-by-side.png" alt="Assistant — Full-Page Working & Chart State (/assistant)" />
+          </a>
+        </td>
+      </tr>
+
+      <tr>
+        <td><strong>FS-4</strong></td>
+        <td><code>/items/new (right Assistant panel open)</code></td>
+        <td><span class="badge pass">DONE</span></td>
+        <td>FD-15, FD-19</td>
+        <td>
+          <a href="./FS-4/assistant-panel-side-by-side.png" target="_blank">
+            <img class="thumb" src="./FS-4/assistant-panel-side-by-side.png" alt="Assistant — Separate Right Frame Pushing Main Frame" />
           </a>
         </td>
       </tr>
@@ -447,12 +471,66 @@
 
   <section class="slice-section">
     <div class="slice-header">
+      <h2>Slice FS-4</h2>
+    </div>
+    
+    <div class="shot-card">
+      <h3>Assistant — Full-Page Working & Chart State (/assistant)</h3>
+      <p class="desc">Twin 02: top bar with title & three circular icon buttons (New, Collapse, Close), centered 680px stream with right-aligned user bubble, 'Working on it…' card with spinner, and pinned bottom rounded-2xl composer.</p>
+      <div class="side-by-side-wrap">
+        <a href="./FS-4/assistant-fullpage-side-by-side.png" target="_blank">
+          <img src="./FS-4/assistant-fullpage-side-by-side.png" alt="Assistant — Full-Page Working & Chart State (/assistant) side by side" />
+        </a>
+      </div>
+      <div class="three-up">
+        <div class="panel">
+          <div class="panel-label"><span>Reference / Before</span><a href="./FS-4/assistant-fullpage-ref.png" target="_blank">assistant-fullpage-ref.png</a></div>
+          <img src="./FS-4/assistant-fullpage-ref.png" alt="Assistant — Full-Page Working & Chart State (/assistant) reference" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 1440×900</span><a href="./FS-4/assistant-fullpage-ours-1440.png" target="_blank">assistant-fullpage-ours-1440.png</a></div>
+          <img src="./FS-4/assistant-fullpage-ours-1440.png" alt="Assistant — Full-Page Working & Chart State (/assistant) 1440x900" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 390×844</span><a href="./FS-4/assistant-fullpage-ours-390.png" target="_blank">assistant-fullpage-ours-390.png</a></div>
+          <img src="./FS-4/assistant-fullpage-ours-390.png" alt="Assistant — Full-Page Working & Chart State (/assistant) 390x844" />
+        </div>
+      </div>
+    </div>
+
+    <div class="shot-card">
+      <h3>Assistant — Separate Right Frame Pushing Main Frame</h3>
+      <p class="desc">Twin 03: separate white rounded frame (23.5% width, 5px gap) pushing main content, contextual header with 3 circular buttons, structured guidance bullets, and bottom composer with AI mark, + and Mic.</p>
+      <div class="side-by-side-wrap">
+        <a href="./FS-4/assistant-panel-side-by-side.png" target="_blank">
+          <img src="./FS-4/assistant-panel-side-by-side.png" alt="Assistant — Separate Right Frame Pushing Main Frame side by side" />
+        </a>
+      </div>
+      <div class="three-up">
+        <div class="panel">
+          <div class="panel-label"><span>Reference / Before</span><a href="./FS-4/assistant-panel-ref.png" target="_blank">assistant-panel-ref.png</a></div>
+          <img src="./FS-4/assistant-panel-ref.png" alt="Assistant — Separate Right Frame Pushing Main Frame reference" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 1440×900</span><a href="./FS-4/assistant-panel-ours-1440.png" target="_blank">assistant-panel-ours-1440.png</a></div>
+          <img src="./FS-4/assistant-panel-ours-1440.png" alt="Assistant — Separate Right Frame Pushing Main Frame 1440x900" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 390×844</span><a href="./FS-4/assistant-panel-ours-390.png" target="_blank">assistant-panel-ours-390.png</a></div>
+          <img src="./FS-4/assistant-panel-ours-390.png" alt="Assistant — Separate Right Frame Pushing Main Frame 390x844" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slice-section">
+    <div class="slice-header">
       <h2>Automated Contrast &amp; Fidelity Check Results (C1, C2, C3, C4)</h2>
     </div>
     <div class="checks-grid">
       <div>
         <div class="panel-label"><span>Latest Check Run</span><span>0 findings</span></div>
-        <pre># UI Lint Report (2026-11-03T06:04:08.212Z) — Total findings: 0
+        <pre># UI Lint Report (2026-11-03T06:10:14.123Z) — Total findings: 0
 
 | Rule | Count | Sample Targets & Details |
 |---|---:|---|

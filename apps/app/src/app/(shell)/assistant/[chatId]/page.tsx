@@ -39,12 +39,7 @@ export default async function ChatPage({
   if (!chat) notFound();
 
   return (
-    <main className="flex flex-col gap-6 p-6">
-      <SceneHeader
-        description="One conversation with the assistant, kept with its sources."
-        icon={<SparklesIcon aria-hidden="true" className="size-5" />}
-        title="Conversation"
-      />
+    <main className="flex flex-col">
       <AssistantScreen
         canWrite={resolution.tenant.role !== "viewer"}
         chat={{ id: chat.chat.id, title: chat.chat.title, scope: chat.chat.scope }}

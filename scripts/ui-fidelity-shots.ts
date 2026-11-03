@@ -167,6 +167,37 @@ export const SHOTS: ShotSpec[] = [
     url: `${APP_URL}/`,
     authenticated: true,
   },
+  {
+    slice: "FS-4",
+    slug: "assistant-fullpage",
+    route: "/assistant",
+    defectsClosed: "FD-19",
+    title: "Assistant — Full-Page Working & Chart State (/assistant)",
+    subtitle:
+      "Twin 02: top bar with title & three circular icon buttons (New, Collapse, Close), centered 680px stream with right-aligned user bubble, 'Working on it…' card with spinner, and pinned bottom rounded-2xl composer.",
+    refFile: "docs/reference/shopify/02-assistant-fullpage-working.png",
+    url: `${APP_URL}/assistant`,
+    authenticated: true,
+  },
+  {
+    slice: "FS-4",
+    slug: "assistant-panel",
+    route: "/items/new (right Assistant panel open)",
+    defectsClosed: "FD-15, FD-19",
+    title: "Assistant — Separate Right Frame Pushing Main Frame",
+    subtitle:
+      "Twin 03: separate white rounded frame (23.5% width, 5px gap) pushing main content, contextual header with 3 circular buttons, structured guidance bullets, and bottom composer with AI mark, + and Mic.",
+    refFile: "docs/reference/shopify/03-add-product-panel-popover.png",
+    url: `${APP_URL}/items/new`,
+    authenticated: true,
+    prepare1440: async (page) => {
+      const aiBtn = page.locator('header button[aria-label="AI assistant"]').first();
+      if (await aiBtn.isVisible()) {
+        await aiBtn.click();
+        await page.waitForTimeout(450);
+      }
+    },
+  },
 ];
 
 async function buildSideBySide(

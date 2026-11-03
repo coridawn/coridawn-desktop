@@ -10,18 +10,15 @@ import { AssistantScreen } from "@/modules/ai/assistant-screen";
 export const metadata: Metadata = { title: "Assistant — Indisoftpro" };
 
 export default async function AssistantPage() {
-  const header = (
-    <SceneHeader
-      description="Real-time accounting insights and automated drafts with full source audit trail."
-      icon={<SparklesIcon aria-hidden="true" className="size-5" />}
-      title="Assistant"
-    />
-  );
   const resolution = await resolveTenant();
   if (!resolution.ok) {
     return (
       <main className="flex flex-col gap-6 p-6">
-        {header}
+        <SceneHeader
+          description="Real-time accounting insights and automated drafts with full source audit trail."
+          icon={<SparklesIcon aria-hidden="true" className="size-5" />}
+          title="Assistant"
+        />
         <TenantBlocked block={resolution.block} />
       </main>
     );
@@ -31,8 +28,7 @@ export default async function AssistantPage() {
     reportScope(resolution.tenant, thisFy()),
   );
   return (
-    <main className="flex flex-col gap-6 p-6">
-      {header}
+    <main className="flex flex-col">
       <AssistantScreen
         canWrite={resolution.tenant.role !== "viewer"}
         chat={null}

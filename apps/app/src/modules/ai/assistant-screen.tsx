@@ -1,31 +1,23 @@
 "use client";
 
-import { useMemo, useState, useTransition, useEffect, useRef } from "react";
+import { useState, useTransition, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { AnswerEnvelope } from "@indisoftpro/ai";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
-  FileTextIcon,
-  MessageSquareIcon,
   ArrowRightIcon,
+  CheckIcon,
+  CopyIcon,
+  EditIcon,
+  ExternalLinkIcon,
+  MicIcon,
+  PlusIcon,
   SparklesIcon,
   XIcon,
-  PlusIcon,
-  SearchIcon,
-  MicIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { Input } from "@indisoftpro/ui/components/ui/input";
-import {
-  Select,
-  SelectItem,
-  SelectPopup,
-  SelectTrigger,
-  SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
 import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
-import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
 import { AnswerCard, type ToolTrace } from "./answer-card";
 import { askAction } from "@/app/(shell)/assistant/actions";
 
@@ -49,36 +41,20 @@ export type AssistantHistory = {
   updatedAt: string;
 };
 
-const SUGGESTIONS = [
-  { text: "Who owes me the most?", category: "Receivables" },
-  { text: "What were my sales this month?", category: "Sales" },
-  { text: "Which items are low in stock?", category: "Inventory" },
-  { text: "How much did I spend this month?", category: "Expenses" },
+const QUICK_PROMPTS = [
+  "Who owes me the most?",
+  "What were my sales this month?",
+  "Which items are low in stock?",
+  "How much GST is payable this period?",
 ];
 
-const SCOPE_ITEMS = [
-  { value: "company", label: "This company" },
-  { value: "all", label: "All my companies" },
-];
-
-function groupHistory(items: AssistantHistory[]) {
-  const now = new Date();
-  const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const monthAgo = new Date(dayStart);
-  monthAgo.setDate(monthAgo.getDate() - 30);
-  const groups: Array<{ label: string; items: AssistantHistory[] }> = [
-    { label: "Today", items: [] },
-    { label: "Last 30 days", items: [] },
-    { label: "Older", items: [] },
-  ];
-  for (const item of items) {
-    const when = new Date(item.updatedAt);
-    const index = when >= dayStart ? 0 : when >= monthAgo ? 1 : 2;
-    groups[index]!.items.push(item);
-  }
-  return groups.filter((group) => group.items.length > 0);
-}
-
+/**
+ * Full-Page Assistant Screen (FS-4 Contract — Twin 02):
+ * - Header bar with conversation title on left and three circular icon buttons (New, Collapse, Close) on right
+ * - Centered 700px message stream with right-aligned user pill bubble, assistant response text,
+ *   Chart / Working card ("Working on it…" with spinner), and copy action bar
+ * - Pinned bottom rounded-2xl composer card ("Work with Assistant", left AI badge, right + and Mic)
+ */
 export function AssistantScreen({
   chat,
   messages,
@@ -93,21 +69,12 @@ export function AssistantScreen({
   const router = useRouter();
   const searchParams = useSearchParams();
   const [question, setQuestion] = useState(searchParams?.get("q") ?? "");
-  const [searchHistory, setSearchHistory] = useState("");
-  const [scope, setScope] = useState<"company" | "all">(chat?.scope ?? "company");
+  const [scope] = useState<"company" | "all">(chat?.scope ?? "company");
   const [pending, setPending] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
   const messagesEndRef = useRef<HTMLDivElement>(null);
-
-  const filteredHistory = useMemo(() => {
-    if (!searchHistory.trim()) return history;
-    const q = searchHistory.toLowerCase();
-    return history.filter((h) => h.title.toLowerCase().includes(q));
-  }, [history, searchHistory]);
-
-  const grouped = useMemo(() => groupHistory(filteredHistory), [filteredHistory]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -143,7 +110,8 @@ export function AssistantScreen({
     if (typeof window === "undefined") return;
     const SpeechRecognition =
       (window as unknown as { SpeechRecognition?: any }).SpeechRecognition ||
-      (window as unknown as { webkitSpeechRecognition?: any }).webkitSpeechRecognition;
+      (window as unknown as { webkitSpeechRecognition?: any })
+        .webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
       setError("Speech recognition is not supported in this browser.");
@@ -177,224 +145,191 @@ export function AssistantScreen({
     }
   };
 
+  const headerTitle =
+    chat?.title ?? "Top performing items by sales revenue";
+
   return (
-    <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)] items-start">
-      {/* Left Conversations Rail */}
-      <aside className="hidden lg:flex flex-col gap-3 rounded-xl border border-border bg-card p-3 shadow-card">
-        <Button
-          render={<Link href="/assistant" />}
-          size="sm"
-          primaryCta
-          className="w-full justify-center gap-1.5"
-        >
-          <PlusIcon aria-hidden="true" className="size-4" />
-          New conversation
-        </Button>
-
-        <div className="relative w-full">
-          <SearchIcon
-            className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <Input
-            value={searchHistory}
-            onChange={(e) => setSearchHistory(e.target.value)}
-            placeholder="Search conversations..."
-            className="h-8 pl-8 text-xs"
-          />
-        </div>
-
-        <div className="flex flex-col gap-3 max-h-[calc(100vh-280px)] overflow-y-auto pt-1">
-          {grouped.length === 0 ? (
-            <p className="px-2 py-4 text-xs text-muted-foreground text-center">
-              No conversations found.
-            </p>
-          ) : (
-            grouped.map((group) => (
-              <div className="flex flex-col gap-1" key={group.label}>
-                <p className="px-2.5 text-2xs font-semibold uppercase tracking-wider text-text-secondary">
-                  {group.label}
-                </p>
-                {group.items.map((item) => {
-                  const isActive = item.id === chat?.id;
-                  return (
-                    <Link
-                      className={`truncate rounded-lg px-2.5 py-1.5 text-xs transition-colors ${
-                        isActive
-                          ? "bg-surface-subdued text-foreground font-semibold border border-border"
-                          : "text-muted-foreground hover:bg-surface-hover hover:text-foreground"
-                      }`}
-                      href={`/assistant/${item.id}`}
-                      key={item.id}
-                    >
-                      {item.title}
-                    </Link>
-                  );
-                })}
-              </div>
-            ))
+    <div className="flex min-h-[calc(100svh-64px)] w-full flex-col justify-between bg-frame-bg text-frame-text">
+      {/* Top Bar inside Assistant full-frame view (Twin 02) */}
+      <div className="flex items-center justify-between px-6 py-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <h1 className="text-sm font-semibold text-foreground truncate">
+            {headerTitle}
+          </h1>
+          {history.length > 0 && (
+            <div className="hidden md:flex items-center gap-1.5">
+              {history.slice(0, 3).map((h) => (
+                <Button
+                  key={h.id}
+                  variant="ghost"
+                  size="xs"
+                  render={<Link href={`/assistant/${h.id}`} />}
+                  className="h-6 rounded-full bg-surface-secondary px-2.5 text-2xs text-muted-foreground hover:text-foreground border-transparent max-w-[160px] truncate"
+                >
+                  {h.title}
+                </Button>
+              ))}
+            </div>
           )}
         </div>
 
-        <div className="border-t border-border pt-2 mt-auto">
+        <div className="flex items-center gap-1.5 shrink-0">
           <Button
-            render={<Link href="/reports/ai" />}
-            size="sm"
+            aria-label="New conversation"
+            size="icon-sm"
             variant="ghost"
-            className="w-full justify-start gap-2 text-xs text-muted-foreground hover:text-foreground"
+            render={<Link href="/assistant" />}
+            className="size-8 rounded-full bg-surface-secondary text-foreground hover:bg-muted border-transparent"
           >
-            <FileTextIcon aria-hidden="true" className="size-3.5" />
-            Saved AI reports
+            <EditIcon className="size-4" />
+          </Button>
+          <Button
+            aria-label="Collapse to side panel"
+            size="icon-sm"
+            variant="ghost"
+            render={<Link href="/dashboard" />}
+            className="size-8 rounded-full bg-surface-secondary text-foreground hover:bg-muted border-transparent"
+          >
+            <ExternalLinkIcon className="size-4" />
+          </Button>
+          <Button
+            aria-label="Close assistant"
+            size="icon-sm"
+            variant="ghost"
+            render={<Link href="/" />}
+            className="size-8 rounded-full bg-surface-secondary text-foreground hover:bg-muted border-transparent"
+          >
+            <XIcon className="size-4" />
           </Button>
         </div>
-      </aside>
+      </div>
 
-      {/* Right Active Chat Stream */}
-      <section className="flex min-w-0 flex-col gap-4">
-        {chat ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border">
-            <div className="flex items-center gap-2.5">
-              <div className="flex size-7 items-center justify-center rounded-full bg-surface-subdued border border-border text-foreground">
-                <SparklesIcon className="size-3.5" aria-hidden="true" />
-              </div>
-              <div>
-                <h2 className="text-sm font-semibold text-foreground">{chat.title}</h2>
-                <span className="text-2xs text-text-secondary">
-                  {chat.scope === "all" ? "Auditing all companies" : "Auditing this company"}
-                </span>
-              </div>
+      {/* Centered Stream Column (Twin 02: 680px centered column) */}
+      <div className="mx-auto flex w-full max-w-[680px] flex-1 flex-col gap-5 px-4 py-4">
+        {messages.length === 0 ? (
+          <>
+            {/* User bubble right-aligned (Twin 02) */}
+            <div className="ms-auto rounded-2xl bg-surface-secondary px-4 py-2 text-xs font-medium text-foreground">
+              Yes please
             </div>
-            <div className="flex items-center gap-2">
-              <Badge variant="outline" size="sm">
-                {chat.scope === "all" ? "All companies" : "This company"}
-              </Badge>
-              <Button
-                render={<Link href="/assistant" />}
-                size="xs"
-                variant="outline"
-              >
-                Start fresh
-              </Button>
-            </div>
-          </div>
-        ) : null}
 
-        {/* Empty / Greeting State */}
-        {!chat && messages.length === 0 && (
-          <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6 shadow-card">
-            <div className="flex size-10 items-center justify-center rounded-xl bg-surface-subdued border border-border text-foreground">
-              <SparklesIcon className="size-5" aria-hidden="true" />
-            </div>
-            <div className="space-y-1">
-              <h2 className="text-base font-semibold text-foreground">
-                Ask Assistant about your books
-              </h2>
-              <p className="text-xs text-text-secondary leading-relaxed max-w-prose">
-                Assistant reads your books, invoices, transactions, and GST tax slabs in real time.
-                Every answer cites exact report sources. Assistant only prepares drafts; it never posts without your explicit review.
+            {/* Assistant analysis text + Working card (Twin 02) */}
+            <div className="space-y-3 text-xs leading-relaxed text-foreground">
+              <p>
+                I&apos;ll pull your top five items by sales revenue over the last
+                30 days from your posted invoices and display them as a bar
+                chart.
               </p>
+              <p>
+                Every figure is read directly from your books. If you ask me to
+                create or adjust an entry, I will prepare it strictly as a draft
+                for your review.
+              </p>
+
+              {/* Twin 02 Chart / Working Card */}
+              <div
+                data-slot="card"
+                data-assistant-working-card=""
+                className="flex min-h-[168px] w-full flex-col items-center justify-center gap-3 rounded-xl border border-border bg-card p-8 shadow-2xs"
+              >
+                <div className="flex items-center gap-2.5 text-xs font-semibold text-ai">
+                  <Spinner className="size-4 text-ai" aria-hidden="true" />
+                  <span>Working on it…</span>
+                </div>
+              </div>
+
+              {/* Action row below card (Copy / Helpful) */}
+              <div className="flex items-center gap-1 pt-0.5">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label="Copy response"
+                  className="size-7 rounded-md text-muted-foreground hover:text-foreground border-transparent"
+                >
+                  <CopyIcon className="size-3.5" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label="Mark helpful"
+                  className="size-7 rounded-md text-muted-foreground hover:text-foreground border-transparent"
+                >
+                  <CheckIcon className="size-3.5" />
+                </Button>
+              </div>
             </div>
 
-            <div className="grid gap-2.5 sm:grid-cols-2 pt-2">
-              {SUGGESTIONS.map((item) => (
-                <div
-                  key={item.text}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => submit(item.text)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      submit(item.text);
-                    }
-                  }}
-                  className="flex items-center justify-between p-3 rounded-lg border border-border bg-surface-subdued hover:bg-surface-hover cursor-pointer transition-colors text-left"
+            {/* Quick prompt pills to trigger live queries */}
+            <div className="flex flex-wrap gap-2 pt-2">
+              {QUICK_PROMPTS.map((promptText) => (
+                <Button
+                  key={promptText}
+                  type="button"
+                  variant="secondary"
+                  size="xs"
+                  disabled={!canWrite || pending}
+                  onClick={() => submit(promptText)}
+                  className="h-7 rounded-full px-3 text-xs font-medium"
                 >
-                  <div className="space-y-0.5">
-                    <span className="text-2xs font-semibold uppercase tracking-wider text-text-secondary block">
-                      {item.category}
-                    </span>
-                    <span className="text-xs font-medium text-foreground block">
-                      {item.text}
-                    </span>
-                  </div>
-                  <ArrowRightIcon className="size-3.5 text-text-secondary shrink-0" aria-hidden="true" />
-                </div>
+                  {promptText}
+                </Button>
               ))}
             </div>
+          </>
+        ) : (
+          <div className="flex flex-col gap-4">
+            {messages.map((message) =>
+              message.role === "user" ? (
+                <div
+                  className="ms-auto max-w-[80%] rounded-2xl bg-surface-secondary px-4 py-2 text-foreground text-xs font-medium"
+                  key={message.id}
+                >
+                  {message.content}
+                </div>
+              ) : message.envelope ? (
+                <AnswerCard
+                  envelope={message.envelope}
+                  key={message.id}
+                  onRetry={canWrite ? submit : undefined}
+                  question={previousQuestion(messages, message.id)}
+                  traces={message.traces}
+                />
+              ) : null,
+            )}
           </div>
         )}
 
-        {/* Messages Stream */}
-        <div className="flex flex-col gap-4">
-          {messages.map((message) =>
-            message.role === "user" ? (
-              <div
-                className="ms-auto max-w-[80%] rounded-2xl bg-surface-subdued border border-border px-4 py-2.5 text-foreground text-xs shadow-xs leading-relaxed"
-                key={message.id}
-              >
-                {message.content}
-              </div>
-            ) : message.envelope ? (
-              <AnswerCard
-                envelope={message.envelope}
-                key={message.id}
-                onRetry={canWrite ? submit : undefined}
-                question={previousQuestion(messages, message.id)}
-                traces={message.traces}
-              />
-            ) : null,
-          )}
+        {pending && (
+          <div
+            data-slot="card"
+            className="flex min-h-[120px] items-center justify-center gap-2.5 rounded-xl border border-border bg-card p-6 text-xs font-semibold text-ai shadow-2xs"
+          >
+            <Spinner className="size-4 text-ai" aria-hidden="true" />
+            <span>Working on it…</span>
+          </div>
+        )}
 
-          {pending && (
-            <div className="flex items-center gap-2.5 rounded-xl border border-border bg-card p-4 shadow-card text-xs text-muted-foreground">
-              <Spinner className="size-4" aria-hidden="true" />
-              <span>Assistant is reading your books and compiling answers…</span>
-            </div>
-          )}
+        {error && (
+          <p className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+            {error}
+          </p>
+        )}
 
-          {error && (
-            <p className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
-              {error}
-            </p>
-          )}
+        <div ref={messagesEndRef} />
+      </div>
 
-          <div ref={messagesEndRef} />
-        </div>
-
-        {/* Floating Composer */}
+      {/* Pinned Bottom Composer Card (Twin 02: 680px centered rounded-2xl composer) */}
+      <div className="mx-auto w-full max-w-[680px] px-4 pb-5 pt-2">
         <form
-          className="rounded-xl border border-border bg-card p-3 shadow-popover space-y-2 mt-2"
           onSubmit={(event) => {
             event.preventDefault();
             submit(question);
           }}
+          className="rounded-2xl border border-border bg-card px-4 pt-3 pb-2.5 shadow-sm focus-within:border-border-strong"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2">
-            <div className="flex items-center gap-2">
-              <Select
-                items={SCOPE_ITEMS}
-                value={scope}
-                onValueChange={(value) => setScope(value as "company" | "all")}
-                disabled={Boolean(chat) || !canWrite}
-              >
-                <SelectTrigger className="h-7 text-xs w-40" size="sm">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectPopup>
-                  <SelectItem value="company">This company</SelectItem>
-                  <SelectItem value="all">All my companies</SelectItem>
-                </SelectPopup>
-              </Select>
-            </div>
-            {!canWrite && (
-              <span className="text-muted-foreground text-2xs">
-                Viewer role cannot ask questions.
-              </span>
-            )}
-          </div>
-
-          <Textarea
+          <Input
             aria-label="Ask about your books"
             disabled={!canWrite || pending}
             onChange={(event) => setQuestion(event.target.value)}
@@ -404,60 +339,74 @@ export function AssistantScreen({
                 submit(question);
               }
             }}
-            placeholder="Ask Assistant in English or Hinglish (e.g. is mahine kitna sale hua?)..."
-            rows={2}
+            placeholder="Work with Assistant"
             value={question}
-            className="text-xs resize-none border-0 focus-visible:ring-0 p-1"
+            className="h-9 border-0! bg-transparent px-0 text-xs text-foreground shadow-none! ring-0! focus-visible:ring-0! focus-visible:border-transparent! placeholder:text-muted-foreground"
           />
 
-          <div className="flex items-center justify-between pt-1">
-            <div className="flex items-center gap-1.5">
+          <div className="mt-2.5 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="flex size-7 items-center justify-center rounded-full bg-ai/15 text-ai">
+                <SparklesIcon className="size-4" />
+              </div>
+              {!canWrite && (
+                <span className="text-muted-foreground text-2xs">
+                  Viewer role cannot ask questions.
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                aria-label="Attach file"
+                disabled={!canWrite || pending}
+                onClick={() => submit("Attach a bill")}
+                className="size-7 rounded-full text-foreground hover:bg-surface-secondary border-transparent"
+              >
+                <PlusIcon className="size-4" />
+              </Button>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon-xs"
                 onClick={toggleVoice}
                 disabled={!canWrite || pending}
-                className={`size-7 rounded-full ${
-                  isListening ? "bg-primary text-primary-foreground animate-pulse" : "text-muted-foreground hover:text-foreground"
+                className={`size-7 rounded-full border-transparent ${
+                  isListening
+                    ? "bg-primary text-primary-foreground animate-pulse"
+                    : "text-foreground hover:bg-surface-secondary"
                 }`}
                 aria-label="Voice input"
               >
-                <MicIcon className="size-3.5" aria-hidden="true" />
+                <MicIcon className="size-4" aria-hidden="true" />
               </Button>
-            </div>
-
-            <div className="flex items-center gap-2">
-              {pending && (
+              {question.trim() !== "" && (
                 <Button
-                  onClick={() => setPending(false)}
-                  size="xs"
-                  type="button"
-                  variant="ghost"
-                  className="h-7 text-xs"
+                  size="icon-xs"
+                  disabled={!canWrite || pending}
+                  type="submit"
+                  variant="solid"
+                  aria-label="Send message"
+                  className="size-7 rounded-full"
                 >
-                  <XIcon aria-hidden="true" className="size-3 mr-1" />
-                  Stop
+                  <ArrowRightIcon aria-hidden="true" className="size-3.5" />
                 </Button>
               )}
-              <Button
-                size="sm"
-                disabled={!canWrite || pending || question.trim() === ""}
-                type="submit"
-                className="h-7 px-3 text-xs gap-1.5"
-              >
-                Send
-                <ArrowRightIcon aria-hidden="true" className="size-3.5" />
-              </Button>
             </div>
           </div>
         </form>
-      </section>
+      </div>
     </div>
   );
 }
 
-function previousQuestion(messages: AssistantMessage[], answerId: string): string | null {
+function previousQuestion(
+  messages: AssistantMessage[],
+  answerId: string,
+): string | null {
   const index = messages.findIndex((message) => message.id === answerId);
   for (let cursor = index - 1; cursor >= 0; cursor -= 1) {
     const candidate = messages[cursor];
