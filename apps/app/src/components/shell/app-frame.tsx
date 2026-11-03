@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AiPanel } from "./ai-panel";
 import { AiPanelContext } from "./ai-panel-context";
 import { AppSidebar } from "./app-sidebar";
+import { FloatingAiPill } from "./floating-ai-pill";
 import { FrameHeader } from "./frame-header";
 
 export function AppFrame({ children }: { children: React.ReactNode }) {
@@ -72,10 +73,10 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
             className="bg-shell-bg text-shell-text"
           >
             <AppSidebar />
-            <SidebarInset className="flex-row gap-[5px] overflow-hidden bg-shell-bg pt-[5px] pr-[5px] pb-[5px] pl-0 h-svh print:h-auto print:overflow-visible print:p-0">
+            <SidebarInset className="flex-row gap-1.25 overflow-hidden bg-shell-bg pt-1.25 pr-1.25 pb-1.25 pl-0 h-svh print:h-auto print:overflow-visible print:p-0">
               <div
                 data-layer="L1"
-                className="flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-[var(--radius-frame)] bg-frame-bg text-frame-text print:overflow-visible print:rounded-none"
+                className="z-10 flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-frame bg-frame-bg text-frame-text print:overflow-visible print:rounded-none"
               >
                 <FrameHeader />
                 <div className="min-w-0 flex-1 overflow-y-auto bg-page-bg print:overflow-visible">
@@ -83,6 +84,7 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
                 </div>
               </div>
               <AiPanel />
+              <FloatingAiPill />
             </SidebarInset>
           </SidebarProvider>
         </AiPanelContext.Provider>

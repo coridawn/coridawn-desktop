@@ -546,7 +546,39 @@ function Block({ block }: { block: InsightBlock }) {
   if (block.kind === "chart") {
     return <InteractiveChartBlock block={block} />;
   }
-  return <InteractiveTableBlock block={block} />;
+  if (block.kind === "action") {
+    return (
+      <div
+        data-testid="assistant-action-card"
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-border bg-surface-subdued p-4"
+      >
+        <div className="space-y-1">
+          <p className="text-xs font-semibold text-foreground">{block.title}</p>
+          {block.description && (
+            <p className="text-xs text-muted-foreground">{block.description}</p>
+          )}
+        </div>
+        {block.href ? (
+          <Button
+            render={<Link href={block.href} />}
+            size="sm"
+            primaryCta
+            className="shrink-0"
+          >
+            {block.actionLabel}
+          </Button>
+        ) : (
+          <Button size="sm" primaryCta className="shrink-0">
+            {block.actionLabel}
+          </Button>
+        )}
+      </div>
+    );
+  }
+  if (block.kind === "table") {
+    return <InteractiveTableBlock block={block} />;
+  }
+  return null;
 }
 
 export function AnswerCard({
@@ -818,9 +850,6 @@ export function AnswerCard({
               Try again
             </Button>
           )}
-          <Badge className="ms-auto" size="sm" variant="outline">
-            {envelope.mode === "rule" ? "Books engine" : envelope.mode === "local" ? "Local model" : "Gemini"}
-          </Badge>
         </div>
       </article>
     </div>

@@ -56,11 +56,23 @@ type LiveStep = {
   elapsedMs?: number;
 };
 
+const BRAILLE_DOTS = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+
+const ROTATING_STATUSES = [
+  "Thinking…",
+  "Tallying accounts…",
+  "Checking GST schedules…",
+  "Reconciling balances…",
+  "Inspecting ledgers…",
+  "Totting up figures…",
+  "Balancing the books…",
+];
+
 const QUICK_PROMPTS = [
-  "Who owes me the most?",
-  "What were my sales this month?",
-  "Top 5 items by sales",
+  "Show my sales for this FY",
   "Which items are low in stock?",
+  "Who owes me money?",
+  "Top 5 items by sales",
   "How much GST is payable this period?",
 ];
 
@@ -102,9 +114,27 @@ export function AssistantScreen({
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameText, setRenameText] = useState("");
   const [shareCopied, setShareCopied] = useState(false);
+  const [dotIndex, setDotIndex] = useState(0);
+  const [statusIndex, setStatusIndex] = useState(0);
 
   const abortRef = useRef<AbortController | null>(null);
   const streamContainerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!pending) return;
+    const interval = setInterval(() => {
+      setDotIndex((prev) => (prev + 1) % BRAILLE_DOTS.length);
+    }, 80);
+    return () => clearInterval(interval);
+  }, [pending]);
+
+  useEffect(() => {
+    if (!pending) return;
+    const interval = setInterval(() => {
+      setStatusIndex((prev) => (prev + 1) % ROTATING_STATUSES.length);
+    }, 1800);
+    return () => clearInterval(interval);
+  }, [pending]);
 
   useEffect(() => {
     setMessages(initialMessages);
@@ -543,62 +573,22 @@ export function AssistantScreen({
         className="mx-auto flex w-full max-w-[680px] flex-1 flex-col gap-5 px-4 py-4"
       >
         {messages.length === 0 && !pending ? (
-          <>
-            {/* User bubble right-aligned (Twin 02) */}
-            <div className="ms-auto rounded-2xl bg-surface-secondary px-4 py-2 text-sm font-medium text-foreground">
-              Yes please
+          <div className="flex flex-col items-center justify-center text-center py-12 px-4 gap-4 my-auto">
+            <div className="flex size-12 items-center justify-center rounded-2xl bg-surface-secondary border border-border shadow-sm text-foreground">
+              <SparklesIcon className="size-6" />
             </div>
 
-            {/* Assistant analysis text + Working card (Twin 02) */}
-            <div className="space-y-3 text-sm leading-relaxed text-foreground">
-              <p>
-                I&apos;ll pull your top five items by sales revenue over the last
-                30 days from your posted invoices and display them as a bar
-                chart.
+            <div className="space-y-1.5 max-w-md">
+              <h2 className="text-xl font-semibold tracking-tight text-foreground">
+                How can I help with your books today?
+              </h2>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                Ask questions about your sales, track overdue customer invoices, check stock valuation, or generate draft accounting entries.
               </p>
-              <p>
-                Every figure is read directly from your books. If you ask me to
-                create or adjust an entry, I will prepare it strictly as a draft
-                for your review.
-              </p>
-
-              {/* Twin 02 Chart / Working Card */}
-              <div
-                data-slot="card"
-                data-assistant-working-card=""
-                className="flex min-h-[168px] w-full flex-col items-center justify-center gap-3 rounded-xl border border-border bg-card p-8"
-              >
-                <div className="flex items-center gap-2.5 text-sm font-semibold text-ai">
-                  <Spinner className="size-4 text-ai" aria-hidden="true" />
-                  <span>Working on it…</span>
-                </div>
-              </div>
-
-              {/* Action row below card (Copy / Helpful) */}
-              <div className="flex items-center gap-1 pt-0.5">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label="Copy response"
-                  className="size-7 rounded-lg text-muted-foreground hover:text-foreground border-transparent"
-                >
-                  <CopyIcon className="size-3.5" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label="Mark helpful"
-                  className="size-7 rounded-lg text-muted-foreground hover:text-foreground border-transparent"
-                >
-                  <CheckIcon className="size-3.5" />
-                </Button>
-              </div>
             </div>
 
             {/* Quick prompt pills to trigger live queries */}
-            <div className="flex flex-wrap gap-2 pt-2">
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-2 max-w-lg">
               {QUICK_PROMPTS.map((promptText) => (
                 <Button
                   key={promptText}
@@ -613,7 +603,7 @@ export function AssistantScreen({
                 </Button>
               ))}
             </div>
-          </>
+          </div>
         ) : (
           <div className="flex flex-col gap-4">
             {messages.map((message) =>
@@ -648,10 +638,12 @@ export function AssistantScreen({
             className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-ai">
-                <Spinner className="size-4 text-ai" aria-hidden="true" />
+              <div className="flex items-center gap-2 text-xs font-semibold text-primary">
+                <span className="font-mono text-base font-bold">
+                  {BRAILLE_DOTS[dotIndex]}
+                </span>
                 <span data-testid="assistant-thinking-status">
-                  {statusLabel ?? "Thinking"}
+                  {ROTATING_STATUSES[statusIndex]}
                 </span>
               </div>
               <Button
@@ -660,8 +652,10 @@ export function AssistantScreen({
                 variant="secondary"
                 onClick={stopGeneration}
                 data-testid="assistant-stop-btn"
+                className="h-6 gap-1 px-2 text-[11px]"
               >
-                Stop
+                <span className="size-2 rounded-xs bg-destructive" />
+                <span>Stop</span>
               </Button>
             </div>
 

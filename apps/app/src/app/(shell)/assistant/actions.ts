@@ -8,7 +8,7 @@ import {
   recordAiFeedback,
   type AskResult,
 } from "@indisoftpro/services/ai";
-import { extractBillDraft } from "@indisoftpro/ai";
+import { extractBillDraft, type AnswerEnvelope } from "@indisoftpro/ai";
 import { askForTenant } from "@/lib/ai-context";
 import { writeGate } from "@/lib/tenant-gate";
 
@@ -209,5 +209,86 @@ export async function attachBillDraftAction(input: {
       ok: false,
       error: err instanceof Error ? err.message : "Failed to extract bill draft.",
     };
+  }
+}
+
+export async function listChatsAction(): Promise<{
+  ok: boolean;
+  history: Array<{ id: string; title: string; updatedAt: string; scope: "company" | "all" }>;
+  error?: string;
+}> {
+  const gate = await writeGate();
+  if (!gate.ok) return { ok: false, history: [], error: gate.error };
+  try {
+    const list = await createAiChatStore().list(gate.scope);
+    return {
+      ok: true,
+      history: list.map((item) => ({
+        id: item.id,
+        title: item.title,
+        updatedAt: item.updatedAt,
+        scope: item.scope as "company" | "all",
+      })),
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      history: [],
+      error: err instanceof Error ? err.message : "Could not load chats.",
+    };
+  }
+}
+
+export async function getChatAction(chatId: string): Promise<{
+  ok: boolean;
+  chat?: {
+    id: string;
+    title: string;
+    scope: "company" | "all";
+    messages: Array<{
+      id: string;
+      question: string;
+      envelope: AnswerEnvelope;
+      traces?: any[];
+      createdAt: string;
+    }>;
+  };
+  error?: string;
+}> {
+  const gate = await writeGate();
+  if (!gate.ok) return { ok: false, error: gate.error };
+  try {
+    const chatData = await createAiChatStore().get(gate.scope, chatId);
+    if (!chatData) return { ok: false, error: "Chat not found" };
+    return {
+      ok: true,
+      chat: {
+        id: chatData.chat.id,
+        title: chatData.chat.title,
+        scope: chatData.chat.scope as "company" | "all",
+        messages: chatData.messages.map((m) => ({
+          id: m.id,
+          question: m.role === "user" ? m.content : "",
+          envelope: m.envelope ?? ({
+            headline: m.content,
+            explanation: "",
+            caveats: [],
+            nextSteps: [],
+            blocks: [],
+          } as unknown as AnswerEnvelope),
+          traces: m.toolCalls?.map((r, idx) => ({
+            id: r.id || `${chatData.chat.id}-${m.id}-${idx}`,
+            tool: r.tool,
+            input: r.input as Record<string, unknown>,
+            status: r.status,
+            error: r.error,
+            elapsedMs: 0,
+          })),
+          createdAt: m.createdAt,
+        })),
+      },
+    };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Could not load chat." };
   }
 }
