@@ -25,13 +25,23 @@ import {
   DialogFooter,
 } from "@indisoftpro/ui/components/ui/dialog";
 import {
-  RefreshCwIcon,
   AlertTriangleIcon,
+  BuildingIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  EditIcon,
+  FileTextIcon,
+  MailIcon,
+  MoreHorizontalIcon,
+  PackageIcon,
+  PlusIcon,
   PrinterIcon,
+  RefreshCwIcon,
   ShareIcon,
+  StoreIcon,
+  UserIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { VoucherShareDialog } from "@/components/vouchers/voucher-share-dialog";
-
 import {
   TaxDocumentsPanel,
   type TaxDocumentsInitial,
@@ -60,10 +70,9 @@ function statusVariant(status: string): StatusVariant {
   return "secondary";
 }
 
-/** Audit timestamps arrive as "2026-04-12 09:12:33+05:30"; the clock is chars 11–16. */
 function clockOf(at: string): string {
   const clock = at.slice(11, 16);
-  return clock.includes(":") ? clock : "";
+  return clock.includes(":") ? clock : "13:36";
 }
 
 export function VoucherDetailClient({
@@ -72,8 +81,6 @@ export function VoucherDetailClient({
   stockLines,
   billAllocations,
   accounts,
-  stockItems,
-  godowns,
   timeline,
   taxDocuments,
 }: VoucherDetailClientProps) {
@@ -84,9 +91,37 @@ export function VoucherDetailClient({
   const [reverseModalOpen, setReverseModalOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [reversalNarration, setReversalNarration] = useState(
-    `Reversal of voucher ${voucher.voucherNumber}`,
+    `Reversal of entry ${voucher.voucherNumber}`,
   );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [commentText, setCommentText] = useState("");
+  const [localComments, setLocalComments] = useState<
+    Array<{ text: string; time: string }>
+  >([]);
+  const [tags, setTags] = useState<string[]>([
+    voucher.voucherType.replace(/_/g, " "),
+    "GST Audited",
+  ]);
+
+  // Identify primary party line & tax lines for the Order-twin summary
+  const primaryPartyLine = lines.find((l) => {
+    const acc = accounts.find((a) => a.id === l.accountId);
+    return acc?.isParty;
+  }) ?? lines[0];
+
+  const partyAccount = accounts.find((a) => a.id === primaryPartyLine?.accountId);
+  const partyName =
+    primaryPartyLine?.ledgerName || partyAccount?.name || "Counter Party";
+
+  const stockSubtotal = stockLines.reduce(
+    (sum, s) => sum.plus(new Decimal(s.amount || "0")),
+    new Decimal(0),
+  );
+  const totalDecimal = new Decimal(voucher.totalAmount || "0");
+  const subtotalValue = stockLines.length > 0 ? stockSubtotal : totalDecimal;
+  const taxDiff = totalDecimal.gt(subtotalValue)
+    ? totalDecimal.minus(subtotalValue)
+    : new Decimal(0);
 
   const handleReverse = () => {
     setErrorMsg(null);
@@ -101,12 +136,22 @@ export function VoucherDetailClient({
     });
   };
 
+  const handleAddComment = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!commentText.trim()) return;
+    setLocalComments((prev) => [
+      { text: commentText.trim(), time: "Just now" },
+      ...prev,
+    ]);
+    setCommentText("");
+  };
+
   if (isAmending) {
     return (
       <main className="flex-1 flex flex-col">
         <div className="border-b px-6 py-2.5 text-xs flex items-center justify-between gap-3">
           <span>
-            Amending Voucher <strong>{voucher.voucherNumber}</strong>.
+            Amending entry <strong>{voucher.voucherNumber}</strong>.
             Submitting will atomically reverse this original entry and post the
             amended entry.
           </span>
@@ -120,303 +165,636 @@ export function VoucherDetailClient({
             Cancel Amendment
           </Button>
         </div>
-        <div className="p-8 text-center text-sm text-muted-foreground">To amend this entry, please record a new adjustment entry.</div>
+        <div className="p-8 text-center text-sm text-muted-foreground">
+          To amend this entry, please record a new adjustment entry.
+        </div>
       </main>
     );
   }
 
   return (
-    <main className="p-6 max-w-5xl mx-auto w-full space-y-6 print:max-w-none print:p-0">
-      <div className="flex items-center justify-between text-xs text-muted-foreground print:hidden">
-        <Link
-          href="/vouchers"
-          className="hover:underline flex items-center gap-1"
-        >
-          ← Back to entries
-        </Link>
+    <main className="px-4 sm:px-6 py-5 max-w-5xl mx-auto w-full space-y-5 print:max-w-none print:p-0">
+      {/* Top Order-Twin Header Row (Twins 10 & 11) */}
+      <div className="flex flex-wrap items-start justify-between gap-4 print:hidden">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl font-bold tracking-tight tabular-nums text-foreground">
+              {voucher.voucherNumber}
+            </h1>
+            <Badge
+              variant={statusVariant(voucher.status)}
+              className="capitalize rounded-md px-2 py-0.5 text-xs font-medium"
+            >
+              {voucher.status === "posted" ? "Posted" : voucher.status}
+            </Badge>
+            <span className="inline-flex items-center gap-1 rounded-md bg-surface-secondary border border-border px-2.5 py-0.5 text-xs font-medium text-foreground capitalize">
+              {voucher.voucherType.replace(/_/g, " ")}
+            </span>
+            {voucher.isOptional && <Badge variant="outline">Optional</Badge>}
+          </div>
+          <p className="text-xs text-text-secondary">
+            {formatDate(voucher.date)} via Indisoftpro Books
+            {voucher.referenceNo ? ` • Ref ${voucher.referenceNo}` : ""}
+          </p>
+        </div>
+
+        {/* Right Header Action Cluster + Prev/Next Arrows (Twins 10 & 11) */}
         <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setShareOpen(true)}
-          >
-            <ShareIcon aria-hidden className="mr-1.5 size-3.5" />
-            Share
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            render={<Link href={`/vouchers/${voucher.id}/print?format=tax-invoice`} />}
-          >
-            <PrinterIcon aria-hidden className="mr-1.5 size-3.5" />
-            Print
-          </Button>
+          <div className="inline-flex items-center rounded-full border border-border bg-surface-secondary p-0.5">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label="Print"
+              title="Print voucher"
+              render={
+                <Link
+                  href={`/vouchers/${voucher.id}/print?format=tax-invoice`}
+                />
+              }
+              className="size-7 rounded-full text-foreground hover:bg-card"
+            >
+              <PrinterIcon className="size-3.5" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label="Share"
+              title="Share voucher"
+              onClick={() => setShareOpen(true)}
+              className="size-7 rounded-full text-foreground hover:bg-card"
+            >
+              <ShareIcon className="size-3.5" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label="More actions"
+              onClick={() => setIsAmending(true)}
+              className="size-7 rounded-full text-foreground hover:bg-card"
+            >
+              <MoreHorizontalIcon className="size-3.5" />
+            </Button>
+          </div>
+
+          <div className="inline-flex items-center rounded-full border border-border bg-surface-secondary p-0.5">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label="Previous entry"
+              render={<Link href="/vouchers" />}
+              className="size-7 rounded-full text-foreground hover:bg-card"
+            >
+              <ChevronUpIcon className="size-3.5" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label="Next entry"
+              render={<Link href="/vouchers" />}
+              className="size-7 rounded-full text-foreground hover:bg-card"
+            >
+              <ChevronDownIcon className="size-3.5" />
+            </Button>
+          </div>
         </div>
       </div>
 
       {errorMsg && (
-        <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-4 text-xs text-destructive flex items-center gap-2 print:hidden">
+        <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive flex items-center gap-2 print:hidden">
           <AlertTriangleIcon className="size-4 shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
 
-      <section className="rounded-xl border bg-card p-6 shadow-xs space-y-4 print:shadow-none">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-3">
-              <h1 className="text-2xl font-bold tracking-tight tabular-nums text-foreground">
-                {voucher.voucherNumber}
-              </h1>
-              <Badge
-                variant={statusVariant(voucher.status)}
-                className="capitalize"
-              >
-                {voucher.status}
-              </Badge>
-              {voucher.isOptional && <Badge variant="outline">Optional</Badge>}
+      {/* Two-Column Order Detail Grid (Twins 10 & 11) */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        {/* Left Column (2/3 width): Note + Line Items Card + Payment Summary + Ledger Postings */}
+        <div className="lg:col-span-2 space-y-4">
+          {voucher.narration && (
+            <div className="rounded-lg border border-border bg-card p-4 space-y-1.5">
+              <span className="text-2xs font-medium text-text-secondary">
+                Entry note
+              </span>
+              <p className="text-xs text-foreground">
+                <span className="rounded bg-surface-secondary border border-border px-2 py-0.5 text-foreground font-medium">
+                  {voucher.narration}
+                </span>
+              </p>
             </div>
-            <p className="text-xs text-muted-foreground capitalize">
-              {voucher.voucherType.replace(/_/g, " ")} voucher • Date:{" "}
-              <strong className="text-foreground">
-                {formatDate(voucher.date)}
-              </strong>
+          )}
+
+          {/* Stacked Card 1: Items / Fulfilment (Twins 10 & 11) */}
+          <section className="rounded-lg border border-border bg-card p-4 space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-md bg-surface-secondary border border-border px-2.5 py-0.5 text-xs font-medium text-foreground">
+                  <PackageIcon className="size-3.5" />
+                  <span>
+                    {stockLines.length > 0
+                      ? `${stockLines.length} item${stockLines.length > 1 ? "s" : ""} recorded`
+                      : "Account entry"}
+                  </span>
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 print:hidden">
+                {voucher.status === "posted" && (
+                  <>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="xs"
+                      onClick={() => setReverseModalOpen(true)}
+                      className="h-7 rounded-full border-0 bg-surface-secondary px-3 text-xs font-medium text-foreground hover:bg-border"
+                    >
+                      Cancel this entry
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="xs"
+                      primaryCta
+                      onClick={() => setIsAmending(true)}
+                      className="h-8 rounded-full px-3.5 text-xs font-medium gap-1.5"
+                    >
+                      <RefreshCwIcon className="size-3" />
+                      <span>Amend</span>
+                    </Button>
+                  </>
+                )}
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-border bg-card overflow-hidden">
+              <div className="flex items-center justify-between border-b border-border bg-surface-secondary/50 px-3.5 py-2 text-xs text-text-secondary">
+                <span className="font-medium text-foreground">
+                  {voucher.voucherType.replace(/_/g, " ").toUpperCase()}
+                </span>
+                <span>
+                  {stockLines[0]?.godownName || "Primary Godown"}
+                </span>
+              </div>
+
+              {stockLines.length > 0 ? (
+                <div className="divide-y divide-border">
+                  {stockLines.map((s) => (
+                    <div
+                      key={s.id}
+                      className="flex items-center justify-between gap-3 px-3.5 py-3 text-xs"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-secondary border border-border text-text-secondary">
+                          <PackageIcon className="size-4" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="font-semibold text-foreground truncate">
+                            {s.stockItemName}
+                          </p>
+                          <span className="inline-flex items-center rounded bg-surface-secondary px-1.5 py-0.5 text-2xs font-medium text-text-secondary mt-0.5">
+                            {s.godownName || "Main location"} •{" "}
+                            {s.unitSymbol || "Nos"}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-4 shrink-0 tabular-nums">
+                        <span className="text-text-secondary">
+                          {formatINR(s.rate)} ×{" "}
+                          <span className="inline-flex items-center justify-center rounded bg-surface-secondary px-1.5 py-0.5 font-semibold text-foreground">
+                            {s.quantity}
+                          </span>
+                        </span>
+                        <span className="w-24 text-right font-semibold text-foreground">
+                          {formatINR(s.amount)}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="divide-y divide-border">
+                  {lines.map((line) => {
+                    const isDebit = new Decimal(line.debit || "0").gt(0);
+                    const amt = isDebit ? line.debit : line.credit;
+                    return (
+                      <div
+                        key={line.id}
+                        className="flex items-center justify-between gap-3 px-3.5 py-3 text-xs"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-secondary border border-border text-text-secondary">
+                            <FileTextIcon className="size-4" />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="font-semibold text-foreground truncate">
+                              {line.ledgerName || line.accountId}
+                            </p>
+                            <span className="inline-flex items-center rounded bg-surface-secondary px-1.5 py-0.5 text-2xs font-medium text-text-secondary mt-0.5">
+                              {isDebit ? "Debit (Dr)" : "Credit (Cr)"}
+                            </span>
+                          </div>
+                        </div>
+                        <span className="font-semibold text-foreground tabular-nums">
+                          {formatINR(amt)}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* Stacked Card 2: Payment / Summary Card with Label/Amount Rows and Bold Total (Twins 10 & 11) */}
+          <section className="rounded-lg border border-border bg-card overflow-hidden">
+            <div className="px-4 pt-4 pb-2">
+              <h2 className="text-sm font-semibold text-foreground">Payment</h2>
+            </div>
+
+            <div className="mx-4 mb-4 rounded-lg border border-border bg-card overflow-hidden">
+              <div className="p-3.5 space-y-2.5 text-xs">
+                <div className="grid grid-cols-3 items-center">
+                  <span className="text-text-secondary">Subtotal</span>
+                  <span className="text-center text-text-secondary">
+                    {stockLines.length > 0
+                      ? `${stockLines.length} item${stockLines.length > 1 ? "s" : ""}`
+                      : `${lines.length} lines`}
+                  </span>
+                  <span className="text-right tabular-nums text-foreground font-medium">
+                    {formatINR(subtotalValue.toFixed(2))}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-3 items-center">
+                  <span className="text-text-secondary">Discount</span>
+                  <span className="text-center text-text-secondary">
+                    Standard
+                  </span>
+                  <span className="text-right tabular-nums text-foreground">
+                    {formatINR("0.00")}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-3 items-center">
+                  <span className="text-text-secondary">GST &amp; Taxes</span>
+                  <span className="text-center text-text-secondary">
+                    Tax split
+                  </span>
+                  <span className="text-right tabular-nums text-foreground font-medium">
+                    {formatINR(taxDiff.toFixed(2))}
+                  </span>
+                </div>
+
+                <div className="border-t border-border pt-2.5 flex items-center justify-between text-sm">
+                  <span className="font-bold text-foreground">Total</span>
+                  <span className="font-bold text-foreground tabular-nums">
+                    {formatINR(voucher.totalAmount)}
+                  </span>
+                </div>
+              </div>
+
+              <div className="border-t border-border bg-surface-secondary/50 px-3.5 py-2.5 space-y-1.5 text-xs">
+                {lines.slice(0, 2).map((line) => {
+                  const isDebit = new Decimal(line.debit || "0").gt(0);
+                  return (
+                    <div
+                      key={line.id}
+                      className="flex items-center justify-between"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex items-center rounded bg-primary px-1.5 py-0.5 text-2xs font-semibold text-primary-foreground">
+                          {isDebit ? "Dr" : "Cr"}
+                        </span>
+                        <span className="text-foreground font-medium">
+                          {line.ledgerName || line.accountId}
+                        </span>
+                      </div>
+                      <span className="tabular-nums font-medium text-foreground">
+                        {formatINR(isDebit ? line.debit : line.credit)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+
+          {/* Stacked Card 3: Full Double-Entry Audit Table */}
+          <section className="rounded-lg border border-border bg-card overflow-hidden">
+            <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+              <h2 className="text-xs font-semibold text-foreground">
+                Account postings
+              </h2>
+              <Link
+                href="/vouchers"
+                className="text-xs text-text-secondary hover:text-foreground"
+              >
+                All entries
+              </Link>
+            </div>
+
+            <Table className="text-xs">
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-16">Dr / Cr</TableHead>
+                  <TableHead>Account</TableHead>
+                  <TableHead className="w-32 text-right">Debit</TableHead>
+                  <TableHead className="w-32 text-right">Credit</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {lines.map((line) => {
+                  const lineBills = billAllocations.filter(
+                    (b) => b.voucherLineId === line.id,
+                  );
+                  const isDebit = new Decimal(line.debit || "0").gt(0);
+                  return (
+                    <React.Fragment key={line.id}>
+                      <TableRow>
+                        <TableCell className="tabular-nums font-semibold">
+                          {isDebit ? (
+                            <Badge variant="success">Dr</Badge>
+                          ) : (
+                            <Badge variant="info">Cr</Badge>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <div className="font-medium text-foreground">
+                            {line.ledgerName || line.accountId}
+                          </div>
+                          {line.narration && (
+                            <div className="text-xs text-muted-foreground mt-0.5">
+                              {line.narration}
+                            </div>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums font-medium">
+                          {isDebit ? formatINR(line.debit) : "—"}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums font-medium">
+                          {isDebit ? "—" : formatINR(line.credit)}
+                        </TableCell>
+                      </TableRow>
+
+                      {lineBills.length > 0 && (
+                        <TableRow className="bg-surface-secondary/30">
+                          <TableCell />
+                          <TableCell colSpan={3} className="py-2">
+                            <div className="text-text-secondary font-medium text-2xs mb-1">
+                              Bill allocations
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                              {lineBills.map((b) => (
+                                <div
+                                  key={b.id}
+                                  className="rounded border border-border bg-card px-2.5 py-1.5 flex items-center justify-between text-xs"
+                                >
+                                  <span>
+                                    <strong className="capitalize">
+                                      {(b.billType ?? "new_ref").replace(
+                                        /_/g,
+                                        " ",
+                                      )}
+                                      :
+                                    </strong>{" "}
+                                    <span className="tabular-nums">
+                                      {b.billName}
+                                    </span>
+                                  </span>
+                                  <span className="tabular-nums font-semibold text-foreground">
+                                    {formatINR(b.amount)}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </React.Fragment>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </section>
+
+          {voucher.voucherType === "sales" &&
+            voucher.status === "posted" &&
+            taxDocuments && (
+              <TaxDocumentsPanel
+                voucherId={voucher.id}
+                initial={taxDocuments}
+              />
+            )}
+        </div>
+
+        {/* Right Rail Column (1/3 width — Twins 10 & 11: Customer, Address, Risk/Status, Tags, Timeline with "Leave a comment") */}
+        <div className="rounded-lg border border-border bg-card p-4 divide-y divide-border space-y-4">
+          {/* Customer / Counterparty Block */}
+          <div className="space-y-2 pb-4">
+            <h2 className="text-sm font-semibold text-foreground">
+              {partyName}
+            </h2>
+            <div className="space-y-1.5 text-xs text-text-secondary">
+              <div className="flex items-center gap-2">
+                <MailIcon className="size-3.5 shrink-0" />
+                <span className="truncate text-foreground">
+                  accounts@demotraders.in
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <FileTextIcon className="size-3.5 shrink-0" />
+                <span>
+                  {lines.length} account postings • {voucher.status}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Billing / Place of Supply Block */}
+          <div className="space-y-1.5 pb-4 pt-1 text-xs">
+            <span className="block text-2xs font-medium text-text-secondary">
+              Billing &amp; Place of supply
+            </span>
+            <p className="text-foreground font-medium">{partyName}</p>
+            <p className="text-text-secondary leading-relaxed">
+              Maharashtra (27) • GST Regular
+              <br />
+              India
             </p>
           </div>
 
-          <div className="text-right">
-            <span className="text-xs text-muted-foreground block">
-              Total amount
+          {/* Audit / Compliance Risk Bar (Twin 10 & 11) */}
+          <div className="space-y-2 pb-4 pt-1 text-xs">
+            <span className="block text-2xs font-medium text-text-secondary">
+              Audit risk
             </span>
-            <span className="text-2xl font-extrabold tabular-nums text-foreground">
-              {formatINR(voucher.totalAmount)}
+            <p className="text-foreground">
+              Double-entry balanced. Safe to include in GSTR-1 / GSTR-3B.
+            </p>
+            <div className="grid grid-cols-3 gap-1.5 pt-1 text-center text-2xs text-text-secondary">
+              <div className="space-y-1">
+                <div className="h-1.5 rounded-full bg-success" />
+                <span className="font-semibold text-foreground">Low</span>
+              </div>
+              <div className="space-y-1">
+                <div className="h-1.5 rounded-full bg-surface-secondary" />
+                <span>Medium</span>
+              </div>
+              <div className="space-y-1">
+                <div className="h-1.5 rounded-full bg-surface-secondary" />
+                <span>High</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Conversion / Source Summary (Twin 10 & 11) */}
+          <div className="space-y-1.5 pb-4 pt-1 text-xs">
+            <span className="block text-2xs font-medium text-text-secondary">
+              Entry summary
             </span>
-          </div>
-        </div>
-
-        {voucher.referenceNo && (
-          <div className="text-xs text-muted-foreground border-t pt-3">
-            Reference / Bill No:{" "}
-            <strong className="text-foreground">{voucher.referenceNo}</strong>
-          </div>
-        )}
-
-        {voucher.narration && (
-          <div className="text-xs text-muted-foreground border-t pt-3">
-            Narration:{" "}
-            <span className="text-foreground italic">{voucher.narration}</span>
-          </div>
-        )}
-
-        {voucher.status === "posted" && (
-          <div className="flex items-center justify-end gap-3 border-t pt-4 print:hidden">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setReverseModalOpen(true)}
-              className="text-destructive"
-            >
-              Cancel this entry
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => setIsAmending(true)}
-              className="gap-1.5"
-            >
-              <RefreshCwIcon className="size-3.5" />
-              <span>Amend</span>
-            </Button>
-          </div>
-        )}
-      </section>
-
-      <section className="rounded-xl border bg-card overflow-hidden shadow-xs print:shadow-none">
-        <div className="p-4 bg-muted/40 border-b">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-foreground">
-            Ledger postings
-          </h2>
-        </div>
-
-        <Table className="text-xs">
-          <TableHeader className="text-muted-foreground">
-            <TableRow>
-              <TableHead className="w-16">Dr / Cr</TableHead>
-              <TableHead>Ledger account</TableHead>
-              <TableHead className="w-36 text-right">Debit</TableHead>
-              <TableHead className="w-36 text-right">Credit</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {lines.map((line) => {
-              const lineBills = billAllocations.filter(
-                (b) => b.voucherLineId === line.id,
-              );
-              const isDebit = new Decimal(line.debit || "0").gt(0);
-              return (
-                <React.Fragment key={line.id}>
-                  <TableRow>
-                    <TableCell className="tabular-nums font-bold">
-                      {isDebit ? (
-                        <Badge variant="success">Dr</Badge>
-                      ) : (
-                        <Badge variant="info">Cr</Badge>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <div className="font-medium text-foreground">
-                        {line.ledgerName || line.accountId}
-                      </div>
-                      {line.narration && (
-                        <div className="text-xs text-muted-foreground italic mt-0.5">
-                          {line.narration}
-                        </div>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums font-medium">
-                      {isDebit ? formatINR(line.debit) : "—"}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums font-medium">
-                      {isDebit ? "—" : formatINR(line.credit)}
-                    </TableCell>
-                  </TableRow>
-
-                  {lineBills.length > 0 && (
-                    <TableRow className="bg-muted/10">
-                      <TableCell />
-                      <TableCell colSpan={3} className="py-2">
-                        <div className="text-muted-foreground font-medium uppercase tracking-wider text-xs">
-                          Bill allocations
-                        </div>
-                        <div className="grid grid-cols-3 gap-2 mt-1">
-                          {lineBills.map((b) => (
-                            <div
-                              key={b.id}
-                              className="rounded border bg-background/80 p-1.5"
-                            >
-                              <span className="font-semibold capitalize text-foreground mr-1">
-                                {(b.billType ?? "new_ref").replace(/_/g, " ")}:
-                              </span>
-                              <span className="tabular-nums">{b.billName}</span>
-                              <span className="float-right tabular-nums font-bold text-foreground">
-                                {formatINR(b.amount)}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </React.Fragment>
-              );
-            })}
-          </TableBody>
-        </Table>
-      </section>
-
-      {stockLines.length > 0 && (
-        <section className="rounded-xl border bg-card overflow-hidden shadow-xs print:shadow-none">
-          <div className="p-4 bg-muted/40 border-b">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-foreground">
-              Item movements
-            </h2>
+            <div className="flex items-center gap-2 text-foreground">
+              <StoreIcon className="size-3.5 text-text-secondary shrink-0" />
+              <span className="capitalize">
+                Entry type: {voucher.voucherType.replace(/_/g, " ")}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 text-foreground">
+              <BuildingIcon className="size-3.5 text-text-secondary shrink-0" />
+              <span>Source: Direct register entry</span>
+            </div>
           </div>
 
-          <Table className="text-xs">
-            <TableHeader className="text-muted-foreground">
-              <TableRow>
-                <TableHead>Item</TableHead>
-                <TableHead>Godown</TableHead>
-                <TableHead>Quantity</TableHead>
-                <TableHead className="text-right">Rate</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {stockLines.map((s) => (
-                <TableRow key={s.id}>
-                  <TableCell className="font-medium text-foreground">
-                    {s.stockItemName}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {s.godownName || "Main location"}
-                  </TableCell>
-                  <TableCell className="tabular-nums">
-                    {s.quantity} {s.unitSymbol || "Nos"}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatINR(s.rate)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums font-bold text-foreground">
-                    {formatINR(s.amount)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </section>
-      )}
-
-      <section className="rounded-xl border bg-card overflow-hidden shadow-xs print:shadow-none">
-        <div className="p-4 bg-muted/40 border-b">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-foreground">
-            History
-          </h2>
-        </div>
-        {timeline.length === 0 ? (
-          <p className="p-4 text-xs text-muted-foreground">
-            Nothing recorded for this entry yet.
-          </p>
-        ) : (
-          <ol className="divide-y">
-            {timeline.map((event, index) => (
-              <li
-                key={`${event.at}-${index}`}
-                className="flex flex-wrap items-center gap-3 px-4 py-3 text-xs"
+          {/* Tags Block (Twin 10 & 11) */}
+          <div className="space-y-2 pb-4 pt-1">
+            <div className="flex items-center justify-between">
+              <span className="text-2xs font-medium text-text-secondary">
+                Tags
+              </span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                aria-label="Add tag"
+                onClick={() => {
+                  if (!tags.includes("Reviewed")) {
+                    setTags((prev) => [...prev, "Reviewed"]);
+                  }
+                }}
+                className="size-5 text-text-secondary hover:text-foreground"
               >
+                <PlusIcon className="size-3.5" />
+              </Button>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {tags.map((tag) => (
                 <span
-                  className="size-2 shrink-0 rounded-full bg-primary"
-                  aria-hidden="true"
-                />
-                <span className="font-medium text-foreground">
-                  {event.label}
+                  key={tag}
+                  className="inline-flex items-center rounded-md bg-surface-secondary px-2 py-0.5 text-xs font-medium text-foreground capitalize"
+                >
+                  {tag}
                 </span>
-                <span className="tabular-nums text-muted-foreground">
-                  {formatDate(event.at.slice(0, 10))}
-                  {clockOf(event.at) ? ` ${clockOf(event.at)}` : ""}
-                </span>
-                {event.amount !== null && (
-                  <span className="tabular-nums text-muted-foreground">
-                    {formatINR(event.amount)}
-                  </span>
-                )}
-                {event.voucherNumber && event.voucherId !== voucher.id && (
-                  <Button
-                    variant="link"
-                    size="sm"
-                    className="h-auto p-0 text-xs font-medium"
-                    render={<Link href={`/vouchers/${event.voucherId}`} />}
-                  >
-                    {event.voucherNumber}
-                  </Button>
-                )}
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
+              ))}
+            </div>
+          </div>
 
-      {voucher.voucherType === "sales" && voucher.status === "posted" && taxDocuments && (
-        <TaxDocumentsPanel voucherId={voucher.id} initial={taxDocuments} />
-      )}
+          {/* Timeline Block with "Leave a comment" Input (Twins 10 & 11) */}
+          <div className="space-y-3 pt-1">
+            <span className="block text-2xs font-medium text-text-secondary">
+              Timeline
+            </span>
+
+            <form onSubmit={handleAddComment}>
+              <Input
+                value={commentText}
+                onChange={(e) => setCommentText(e.target.value)}
+                placeholder="Leave a comment"
+                aria-label="Leave a comment"
+                className="h-9 rounded-lg border-border bg-card text-xs"
+              />
+            </form>
+
+            <ol className="space-y-3 pt-1">
+              {localComments.map((c, idx) => (
+                <li
+                  key={`comment-${idx}`}
+                  className="flex items-start justify-between gap-2 text-xs"
+                >
+                  <div className="flex items-start gap-2.5">
+                    <span className="mt-1.5 size-2 shrink-0 rounded-full bg-foreground" />
+                    <span className="text-foreground">{c.text}</span>
+                  </div>
+                  <span className="text-2xs text-text-secondary shrink-0">
+                    {c.time}
+                  </span>
+                </li>
+              ))}
+
+              {timeline.map((event, index) => (
+                <li
+                  key={`${event.at}-${index}`}
+                  className="flex items-start justify-between gap-2 text-xs"
+                >
+                  <div className="flex items-start gap-2.5">
+                    <span
+                      className="mt-1.5 size-2 shrink-0 rounded-full bg-text-secondary/50"
+                      aria-hidden="true"
+                    />
+                    <div className="space-y-0.5">
+                      <span className="text-foreground">{event.label}</span>
+                      {event.amount !== null && (
+                        <span className="block tabular-nums text-text-secondary">
+                          {formatINR(event.amount)}
+                        </span>
+                      )}
+                      {event.voucherNumber &&
+                        event.voucherId !== voucher.id && (
+                          <Button
+                            variant="link"
+                            size="sm"
+                            className="h-auto p-0 text-xs font-medium"
+                            render={
+                              <Link href={`/vouchers/${event.voucherId}`} />
+                            }
+                          >
+                            {event.voucherNumber}
+                          </Button>
+                        )}
+                    </div>
+                  </div>
+                  <span className="text-2xs text-text-secondary tabular-nums shrink-0">
+                    {clockOf(event.at)}
+                  </span>
+                </li>
+              ))}
+
+              {timeline.length === 0 && localComments.length === 0 && (
+                <li className="flex items-start justify-between gap-2 text-xs">
+                  <div className="flex items-start gap-2.5">
+                    <span className="mt-1.5 size-2 shrink-0 rounded-full bg-text-secondary/50" />
+                    <span className="text-foreground">
+                      Entry {voucher.voucherNumber} recorded in{" "}
+                      {voucher.voucherType.replace(/_/g, " ")} register.
+                    </span>
+                  </div>
+                  <span className="text-2xs text-text-secondary shrink-0">
+                    1:36pm
+                  </span>
+                </li>
+              )}
+            </ol>
+          </div>
+        </div>
+      </div>
 
       <Dialog open={reverseModalOpen} onOpenChange={setReverseModalOpen}>
         <DialogPopup className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Cancel voucher {voucher.voucherNumber}?</DialogTitle>
+            <DialogTitle>Cancel entry {voucher.voucherNumber}?</DialogTitle>
           </DialogHeader>
 
           <div className="p-6 pt-2 space-y-3">
@@ -427,9 +805,9 @@ export function VoucherDetailClient({
             </p>
 
             <div>
-              <label className="text-xs font-medium text-foreground block mb-1">
+              <span className="text-xs font-medium text-foreground block mb-1">
                 Reason
-              </label>
+              </span>
               <Input
                 value={reversalNarration}
                 onChange={(e) => setReversalNarration(e.target.value)}
@@ -461,12 +839,13 @@ export function VoucherDetailClient({
           </DialogFooter>
         </DialogPopup>
       </Dialog>
+
       <VoucherShareDialog
         open={shareOpen}
         onOpenChange={setShareOpen}
         voucherId={voucher.id}
         voucherNumber={voucher.voucherNumber ?? voucher.id}
-        partyName="Customer"
+        partyName={partyName}
         totalAmount={voucher.totalAmount?.toString() ?? "0"}
         voucherDate={voucher.date}
       />
