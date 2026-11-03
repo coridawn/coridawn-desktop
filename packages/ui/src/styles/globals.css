@@ -587,26 +587,45 @@
   --font-mono:
     "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular,
     Menlo, Consolas, monospace;
-  --text-3xs: 0.625rem;
-  --text-3xs--line-height: 0.875rem;
-  --text-2xs: 0.6875rem;
+  /* Strictly no text under 12px anywhere. Scale: caption 12/16, label 13/18, body 14/20, body-lg 15/22, table 14/20, heading-sm 16/24, heading 20/28, title 24/32, display 36/44 */
+  --text-3xs: 0.75rem;
+  --text-3xs--line-height: 1rem;
+  --text-2xs: 0.75rem;
   --text-2xs--line-height: 1rem;
   --text-xs: 0.75rem;
   --text-xs--line-height: 1rem;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-label: 0.8125rem;
+  --text-label--line-height: 1.125rem;
   --text-sm: 0.875rem;
   --text-sm--line-height: 1.25rem;
-  --text-base: 1rem;
-  --text-base--line-height: 1.5rem;
-  --text-lg: 1.125rem;
-  --text-lg--line-height: 1.75rem;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.25rem;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.25rem;
+  --text-body-lg: 0.9375rem;
+  --text-body-lg--line-height: 1.375rem;
+  --text-table: 0.875rem;
+  --text-table--line-height: 1.25rem;
+  --text-lg: 1rem;
+  --text-lg--line-height: 1.5rem;
+  --text-heading-sm: 1rem;
+  --text-heading-sm--line-height: 1.5rem;
   --text-xl: 1.25rem;
   --text-xl--line-height: 1.75rem;
+  --text-heading: 1.25rem;
+  --text-heading--line-height: 1.75rem;
   --text-2xl: 1.5rem;
   --text-2xl--line-height: 2rem;
-  --text-3xl: 1.875rem;
-  --text-3xl--line-height: 2.25rem;
-  --text-4xl: 2.25rem;
-  --text-4xl--line-height: 2.5rem;
+  --text-title: 1.5rem;
+  --text-title--line-height: 2rem;
+  --text-3xl: 2.25rem;
+  --text-3xl--line-height: 2.75rem;
+  --text-display: 2.25rem;
+  --text-display--line-height: 2.75rem;
+  --text-4xl: 2.5rem;
+  --text-4xl--line-height: 3rem;
   --text-5xl: 3rem;
   --text-5xl--line-height: 1.08;
   --text-6xl: 3.75rem;
@@ -643,25 +662,33 @@
 
   /* Spacing scale (4px base), plus named application control/page sizes. */
   --spacing: 0.25rem;
-  --spacing-control: var(--control-h);
-  --spacing-control-xs: var(--control-h-xs);
-  --spacing-control-sm: var(--control-h-sm);
-  --spacing-control-lg: var(--control-h-lg);
+  --spacing-control-compact: 1.75rem;
+  --spacing-control: 2.25rem;
+  --spacing-control-primary: 2.75rem;
+  --spacing-control-xs: 1.75rem;
+  --spacing-control-sm: 1.75rem;
+  --spacing-control-lg: 2.75rem;
   --container-page: 90rem;
   --container-reading: 72ch;
   --breakpoint-3xl: 120rem;
 
-  /* Rounded corners — the root --radius token below is the single tuning knob. */
-  --radius-xs: calc(var(--radius) * 0.4);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
-  --radius-5xl: calc(var(--radius) * 3);
-  --radius-6xl: calc(var(--radius) * 3.4);
+  /* Rounded corners — strictly control 8, card 12, frame 12, popover 12, modal 16, pill 9999 */
+  --radius-xs: 8px;
+  --radius-sm: 8px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 16px;
+  --radius-4xl: 16px;
+  --radius-5xl: 16px;
+  --radius-6xl: 16px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-frame: 12px;
+  --radius-popover: 12px;
+  --radius-modal: 16px;
+  --radius-full: 9999px;
 
   /* Restrained, layered shadows for data-dense business UI. */
   --shadow-2xs: 0 1px 2px rgb(19 21 38 / 0.04);
@@ -909,22 +936,39 @@
   --highlight: #fffbed;
   --avatar: #1a1a1a;
 
-  /* Layout & Radii (12px frame, 12px card, 8px control, 9999px pill) */
+  /* Layout & Radii: strictly control 8, pill 9999, card 12, frame 12, popover 12, modal 16. Hairline 1px border. */
   --radius: 0.75rem;
-  --radius-sm: 6px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-frame: 12px;
+  --radius-popover: 12px;
+  --radius-modal: 16px;
+  --radius-pill: 9999px;
+  --radius-xs: 8px;
+  --radius-sm: 8px;
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-xl: 12px;
   --radius-2xl: 16px;
-  --radius-pill: 9999px;
-  --radius-frame: 12px;
-  --radius-card: 12px;
+  --radius-full: 9999px;
 
-  /* Control Heights */
-  --control-h-xs: 1.75rem;
-  --control-h-sm: 2rem;
-  --control-h: 2.25rem;
-  --control-h-lg: 2.875rem;
+  /* Control Heights: strictly 28px (compact), 36px (default), 44px (primary capsule, auth, modal) */
+  --control-h-compact: 1.75rem; /* 28px */
+  --control-h-default: 2.25rem; /* 36px */
+  --control-h-primary: 2.75rem; /* 44px */
+  --control-h-xs: 1.75rem;      /* 28px */
+  --control-h-sm: 1.75rem;      /* 28px */
+  --control-h: 2.25rem;         /* 36px */
+  --control-h-md: 2.25rem;      /* 36px */
+  --control-h-lg: 2.75rem;      /* 44px */
+
+  /* 4px Spacing Grid Semantic Tokens */
+  --space-field-gap: 16px;
+  --space-label-gap: 6px;
+  --space-card-pad: 20px;
+  --space-card-pad-sm: 16px;
+  --space-section-gap: 16px;
+  --space-gutter: 24px;
 
   /* Subtle Layered Shadows */
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04);
@@ -998,50 +1042,77 @@
 
 /* Component-layer styles remain overridable by utility classes. */
 @layer components {
-  /* U2 Type Scale Utilities */
+  /* U2 Type Scale Utilities strictly adhering to Workstream A specification */
+  .text-display {
+    font-size: 2.25rem; /* 36px */
+    line-height: 2.75rem; /* 44px */
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+
   .text-title {
-    font-size: 1.25rem;
-    line-height: 1.75rem;
-    font-weight: 600;
+    font-size: 1.5rem; /* 24px */
+    line-height: 2rem; /* 32px */
+    font-weight: 700;
     letter-spacing: -0.015em;
   }
 
-  .text-section {
-    font-size: 1rem;
-    line-height: 1.5rem;
+  .text-heading {
+    font-size: 1.25rem; /* 20px */
+    line-height: 1.75rem; /* 28px */
     font-weight: 600;
     letter-spacing: -0.01em;
   }
 
-  .text-body {
-    font-size: 0.875rem;
-    line-height: 1.25rem;
+  .text-heading-sm,
+  .text-section {
+    font-size: 1rem; /* 16px */
+    line-height: 1.5rem; /* 24px */
+    font-weight: 600;
+    letter-spacing: -0.005em;
+  }
+
+  .text-body-lg {
+    font-size: 0.9375rem; /* 15px */
+    line-height: 1.375rem; /* 22px */
     font-weight: 400;
   }
 
+  .text-body {
+    font-size: 0.875rem; /* 14px */
+    line-height: 1.25rem; /* 20px */
+    font-weight: 400;
+  }
+
+  .text-label {
+    font-size: 0.8125rem; /* 13px */
+    line-height: 1.125rem; /* 18px */
+    font-weight: 500;
+  }
+
   .text-table {
-    font-size: 0.8125rem;
-    line-height: 1.125rem;
+    font-size: 0.875rem; /* 14px */
+    line-height: 1.25rem; /* 20px */
     font-weight: 400;
     font-variant-numeric: tabular-nums;
   }
 
   .text-caption {
-    font-size: 0.75rem;
-    line-height: 1rem;
+    font-size: 0.75rem; /* 12px */
+    line-height: 1rem; /* 16px */
     font-weight: 400;
     color: var(--muted-foreground);
   }
 
   .text-badge {
-    font-size: 0.6875rem;
-    line-height: 0.875rem;
+    font-size: 0.75rem; /* 12px (min 12px) */
+    line-height: 1rem; /* 16px */
     font-weight: 500;
   }
 
   .text-meta {
-    font-size: 0.75rem;
-    line-height: 1rem;
+    font-size: 0.75rem; /* 12px */
+    line-height: 1rem; /* 16px */
     color: var(--muted-foreground);
   }
 
@@ -1054,8 +1125,8 @@
   }
 
   .text-th {
-    font-size: 0.6875rem;
-    line-height: 1rem;
+    font-size: 0.75rem; /* 12px (min 12px) */
+    line-height: 1rem; /* 16px */
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.04em;
