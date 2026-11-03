@@ -91,7 +91,16 @@ export function FloatingAiPill() {
   return (
     <div
       data-testid="floating-ai-pill"
-      className="fixed bottom-5 right-6 z-30 flex items-center shadow-2xl transition-all duration-200 animate-in fade-in slide-in-from-bottom-2"
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => {
+        e.preventDefault();
+        const file = e.dataTransfer.files?.[0];
+        if (file) {
+          setOpen(true);
+          ask(`Upload and scan bill: ${file.name}`);
+        }
+      }}
+      className="fixed bottom-5 right-4 sm:right-6 z-30 flex items-center shadow-2xl transition-all duration-200 animate-in fade-in slide-in-from-bottom-2 max-w-[calc(100vw-2rem)]"
     >
       <input
         ref={fileInputRef}
@@ -102,7 +111,7 @@ export function FloatingAiPill() {
         aria-label="Upload document"
       />
 
-      <div className="relative flex items-center h-11 rounded-full border border-border-strong/50 bg-card/95 backdrop-blur-md px-2 py-1 shadow-lg text-foreground hover:border-border-strong gap-1.5 min-w-[340px] max-w-[480px]">
+      <div className="relative flex items-center h-11 rounded-full border border-border-strong/50 bg-card/95 backdrop-blur-md px-2 py-1 shadow-lg text-foreground hover:border-border-strong gap-1.5 min-w-[280px] sm:min-w-[340px] max-w-[480px] w-full">
         {/* Left AI avatar mark */}
         <div className="flex size-7.5 shrink-0 items-center justify-center rounded-full bg-surface-secondary border border-border text-foreground">
           <SparklesIcon className="size-3.5" aria-hidden="true" />

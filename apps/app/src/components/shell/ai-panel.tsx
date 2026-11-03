@@ -29,7 +29,11 @@ import {
   XIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { AnswerCard, type ToolTrace } from "@/modules/ai/answer-card";
-import { listChatsAction, getChatAction } from "@/app/(shell)/assistant/actions";
+import {
+  listChatsAction,
+  getChatAction,
+  attachBillDraftAction,
+} from "@/app/(shell)/assistant/actions";
 import { useAiPanel } from "./ai-panel-context";
 
 type PanelTurn = {
@@ -167,11 +171,57 @@ export function AiPanel() {
   // Animated Braille dot spinner index
   const [dotIndex, setDotIndex] = useState(0);
   const [statusIndex, setStatusIndex] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
   const turnIdRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const guide = resolveContextGuide(pathname);
+
+  async function handleAttachBill(file: File) {
+    if (!file || pending) return;
+    setError(null);
+    setPending(true);
+    setLiveSteps([
+      {
+        tool: "scan_document",
+        label: `Scanning ${file.name}…`,
+        status: "running",
+      },
+    ]);
+    setStatusIndex(0);
+    setPanelView("chat");
+    setLiveAnnouncement(`Scanning bill document: ${file.name}`);
+
+    try {
+      const base64Data = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = String(reader.result ?? "");
+          const comma = result.indexOf(",");
+          resolve(comma >= 0 ? result.slice(comma + 1) : result);
+        };
+        reader.onerror = () => reject(new Error("Could not read file."));
+        reader.readAsDataURL(file);
+      });
+
+      const outcome = await attachBillDraftAction({
+        fileName: file.name,
+        mimeType: file.type || "image/png",
+        base64Data,
+      });
+
+      if (!outcome.ok) {
+        setError(outcome.error);
+      } else {
+        await submit(`Show my recent purchase entries (${outcome.summary})`);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to scan document.");
+    } finally {
+      setPending(false);
+    }
+  }
 
   // Cycle braille dots every 80ms while pending
   useEffect(() => {
@@ -370,7 +420,18 @@ export function AiPanel() {
       aria-label="AI assistant"
       data-ai-panel=""
       data-state="open"
-      className="flex h-full w-[23.5%] min-w-90 max-w-120 shrink-0 flex-col overflow-hidden rounded-frame bg-frame-bg text-frame-text transition-all z-10"
+      onDragOver={(e) => {
+        e.preventDefault();
+        setIsDragging(true);
+      }}
+      onDragLeave={() => setIsDragging(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setIsDragging(false);
+        const file = e.dataTransfer.files?.[0];
+        if (file) handleAttachBill(file);
+      }}
+      className="fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col overflow-hidden rounded-none bg-frame-bg text-frame-text transition-all shadow-2xl sm:max-w-md md:relative md:inset-auto md:z-10 md:w-[23.5%] md:min-w-90 md:max-w-120 md:rounded-frame md:shadow-none"
     >
       <input
         ref={fileInputRef}
@@ -379,10 +440,22 @@ export function AiPanel() {
         className="hidden"
         onChange={(e) => {
           const file = e.target.files?.[0];
-          if (file) submit(`Upload and parse bill: ${file.name}`);
+          if (file) handleAttachBill(file);
         }}
         aria-label="Upload document"
       />
+
+      {isDragging && (
+        <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-card/90 backdrop-blur-sm border-2 border-dashed border-primary rounded-frame p-6 text-center animate-in fade-in">
+          <UploadIcon className="size-10 text-primary mb-2 animate-bounce" />
+          <p className="text-sm font-medium text-foreground">
+            Drop invoice or bill here
+          </p>
+          <p className="text-xs text-muted-foreground mt-1">
+            Images or PDF up to 10MB to scan and create purchase draft
+          </p>
+        </div>
+      )}
 
       <div
         aria-live="polite"
