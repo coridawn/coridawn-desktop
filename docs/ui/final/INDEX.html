@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Final Overhaul Evidence Index — Indisoftpro</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0a0a0a;
+    color: #e5e5e5;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: 32px;
+  }
+  header {
+    margin-bottom: 32px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid #262626;
+  }
+  h1 { font-size: 24px; font-weight: 700; color: #ffffff; }
+  .meta { color: #8c8c8c; font-size: 14px; margin-top: 6px; }
+  .grid { display: flex; flex-direction: column; gap: 32px; }
+  .card {
+    background: #141414;
+    border: 1px solid #262626;
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 16px;
+    gap: 16px;
+  }
+  h2 { font-size: 18px; font-weight: 600; color: #ffffff; }
+  .subtitle { font-size: 13px; color: #a3a3a3; margin-top: 4px; }
+  .badge {
+    display: inline-block;
+    background: #252525;
+    color: #00c65a;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .route-pill {
+    background: #1a1a1a;
+    border: 1px solid #333;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-family: monospace;
+    font-size: 12px;
+    color: #bbb;
+    white-space: nowrap;
+  }
+  .thumb-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+  .thumb-col {
+    background: #0d0d0d;
+    border: 1px solid #222;
+    border-radius: 8px;
+    padding: 10px;
+  }
+  .thumb-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: #888;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  img {
+    width: 100%;
+    height: 220px;
+    object-fit: contain;
+    background: #050505;
+    border-radius: 4px;
+    display: block;
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Indisoftpro Final Overhaul Evidence Index</h1>
+    <p class="meta">Truth Rule T1 & Method M2: Exact 1920×1080 desktop + 390×844 mobile unscaled production screenshots with 50% blend overlays.</p>
+  </header>
+  <main class="grid">
+    
+      <section class="card" id="shell-expanded">
+        <div class="card-header">
+          <div>
+            <div class="badge">workstream-a · Twin 05 (05-home-suggestions.png)</div>
+            <h2>Shell — Expanded 275px Sidebar + 5px Frame Inset (1920x1080)</h2>
+            <p class="subtitle">Exact 1920x1080: #0a0a0a outer shell, 275px sidebar with 37.5px row pitch & soft bottom glow, 5px inset white L1 frame (12px radius).</p>
+          </div>
+          <div class="route-pill">/dashboard (expanded 275px + right panel)</div>
+        </div>
+        <div class="thumb-grid">
+          <div class="thumb-col">
+            <div class="thumb-title">Reference (1920×1080)</div>
+            <a href="workstream-a/shell-expanded-ref.png" target="_blank">
+              <img src="workstream-a/shell-expanded-ref.png" loading="lazy" alt="Reference" />
+            </a>
+          </div>
+          <div class="thumb-col">
+            <div class="thumb-title">Our Build (1920×1080)</div>
+            <a href="workstream-a/shell-expanded-ours.png" target="_blank">
+              <img src="workstream-a/shell-expanded-ours.png" loading="lazy" alt="Ours Desktop" />
+            </a>
+          </div>
+          <div class="thumb-col">
+            <div class="thumb-title">50% Blend Overlay</div>
+            <a href="workstream-a/shell-expanded-overlay.png" target="_blank">
+              <img src="workstream-a/shell-expanded-overlay.png" loading="lazy" alt="Blend Overlay" />
+            </a>
+          </div>
+          <div class="thumb-col">
+            <div class="thumb-title">Mobile (390×844)</div>
+            <a href="workstream-a/shell-expanded-ours-mobile.png" target="_blank">
+              <img src="workstream-a/shell-expanded-ours-mobile.png" loading="lazy" alt="Ours Mobile" />
+            </a>
+          </div>
+        </div>
+      </section>
+      
+
+      <section class="card" id="shell-collapsed">
+        <div class="card-header">
+          <div>
+            <div class="badge">workstream-a · Twin 12 (12-collapsed-sidebar.png)</div>
+            <h2>Shell — Collapsed 75px Icon-Rail Sidebar (1920x1080)</h2>
+            <p class="subtitle">Exact 1920x1080: 75px collapsed icon rail with centered 18px icons, #252525 active pill, and expanded white L1 frame.</p>
+          </div>
+          <div class="route-pill">/dashboard (collapsed 75px rail)</div>
+        </div>
+        <div class="thumb-grid">
+          <div class="thumb-col">
+            <div class="thumb-title">Reference (1920×1080)</div>
+            <a href="workstream-a/shell-collapsed-ref.png" target="_blank">
+              <img src="workstream-a/shell-collapsed-ref.png" loading="lazy" alt="Reference" />
+            </a>
+          </div>
+          <div class="thumb-col">
+            <div class="thumb-title">Our Build (1920×1080)</div>
+            <a href="workstream-a/shell-collapsed-ours.png" target="_blank">
+              <img src="workstream-a/shell-collapsed-ours.png" loading="lazy" alt="Ours Desktop" />
+            </a>
+          </div>
+          <div class="thumb-col">
+            <div class="thumb-title">50% Blend Overlay</div>
+            <a href="workstream-a/shell-collapsed-overlay.png" target="_blank">
+              <img src="workstream-a/shell-collapsed-overlay.png" loading="lazy" alt="Blend Overlay" />
+            </a>
+          </div>
+          <div class="thumb-col">
+            <div class="thumb-title">Mobile (390×844)</div>
+            <a href="workstream-a/shell-collapsed-ours-mobile.png" target="_blank">
+              <img src="workstream-a/shell-collapsed-ours-mobile.png" loading="lazy" alt="Ours Mobile" />
+            </a>
+          </div>
+        </div>
+      </section>
+      
+
+      <section class="card" id="home-suggestions">
+        <div class="card-header">
+          <div>
+            <div class="badge">workstream-a · Twin 05 (05-home-suggestions.png)</div>
+            <h2>Home — Arrow-Prefixed Suggestions & Composer (1920x1080)</h2>
+            <p class="subtitle">Twin 05: centered composer card with focus reveal, prominent arrow rows (→), 15px text, and full hover pills.</p>
+          </div>
+          <div class="route-pill">/ (home suggestions)</div>
+        </div>
+        <div class="thumb-grid">
+          <div class="thumb-col">
+            <div class="thumb-title">Reference (1920×1080)</div>
+            <a href="workstream-a/home-suggestions-ref.png" target="_blank">
+              <img src="workstream-a/home-suggestions-ref.png" loading="lazy" alt="Reference" />
+            </a>
+          </div>
+          <div class="thumb-col">
+            <div class="thumb-title">Our Build (1920×1080)</div>
+            <a href="workstream-a/home-suggestions-ours.png" target="_blank">
+              <img src="workstream-a/home-suggestions-ours.png" loading="lazy" alt="Ours Desktop" />
+            </a>
+          </div>
+          <div class="thumb-col">
+            <div class="thumb-title">50% Blend Overlay</div>
+            <a href="workstream-a/home-suggestions-overlay.png" target="_blank">
+              <img src="workstream-a/home-suggestions-overlay.png" loading="lazy" alt="Blend Overlay" />
+            </a>
+          </div>
+          <div class="thumb-col">
+            <div class="thumb-title">Mobile (390×844)</div>
+            <a href="workstream-a/home-suggestions-ours-mobile.png" target="_blank">
+              <img src="workstream-a/home-suggestions-ours-mobile.png" loading="lazy" alt="Ours Mobile" />
+            </a>
+          </div>
+        </div>
+      </section>
+      
+
+      <section class="card" id="home-setup-cards">
+        <div class="card-header">
+          <div>
+            <div class="badge">workstream-a · Twin 06 (06-home-setup-cards.png)</div>
+            <h2>Home — 3-Column Setup Cards Grid (1920x1080)</h2>
+            <p class="subtitle">Twin 06: 3-column setup cards grid below composer with soft rounded icon tiles, status pills, and white capsule buttons.</p>
+          </div>
+          <div class="route-pill">/ (setup cards grid)</div>
+        </div>
+        <div class="thumb-grid">
+          <div class="thumb-col">
+            <div class="thumb-title">Reference (1920×1080)</div>
+            <a href="workstream-a/home-setup-cards-ref.png" target="_blank">
+              <img src="workstream-a/home-setup-cards-ref.png" loading="lazy" alt="Reference" />
+            </a>
+          </div>
+          <div class="thumb-col">
+            <div class="thumb-title">Our Build (1920×1080)</div>
+            <a href="workstream-a/home-setup-cards-ours.png" target="_blank">
+              <img src="workstream-a/home-setup-cards-ours.png" loading="lazy" alt="Ours Desktop" />
+            </a>
+          </div>
+          <div class="thumb-col">
+            <div class="thumb-title">50% Blend Overlay</div>
+            <a href="workstream-a/home-setup-cards-overlay.png" target="_blank">
+              <img src="workstream-a/home-setup-cards-overlay.png" loading="lazy" alt="Blend Overlay" />
+            </a>
+          </div>
+          <div class="thumb-col">
+            <div class="thumb-title">Mobile (390×844)</div>
+            <a href="workstream-a/home-setup-cards-ours-mobile.png" target="_blank">
+              <img src="workstream-a/home-setup-cards-ours-mobile.png" loading="lazy" alt="Ours Mobile" />
+            </a>
+          </div>
+        </div>
+      </section>
+      
+
+      <section class="card" id="mobile-shell">
+        <div class="card-header">
+          <div>
+            <div class="badge">workstream-a · Mobile Twin (390x844 viewport)</div>
+            <h2>Mobile Shell (390×844) — Fluid Layout & Touch Targets</h2>
+            <p class="subtitle">Exact 390x844 mobile viewport: responsive header, drawer sheet, fluid cards, and touch-friendly controls.</p>
+          </div>
+          <div class="route-pill">/ (Mobile 390x844 Shell)</div>
+        </div>
+        <div class="thumb-grid">
+          <div class="thumb-col">
+            <div class="thumb-title">Reference (1920×1080)</div>
+            <a href="workstream-a/mobile-shell-ref.png" target="_blank">
+              <img src="workstream-a/mobile-shell-ref.png" loading="lazy" alt="Reference" />
+            </a>
+          </div>
+          <div class="thumb-col">
+            <div class="thumb-title">Our Build (1920×1080)</div>
+            <a href="workstream-a/mobile-shell-ours.png" target="_blank">
+              <img src="workstream-a/mobile-shell-ours.png" loading="lazy" alt="Ours Desktop" />
+            </a>
+          </div>
+          <div class="thumb-col">
+            <div class="thumb-title">50% Blend Overlay</div>
+            <a href="workstream-a/mobile-shell-overlay.png" target="_blank">
+              <img src="workstream-a/mobile-shell-overlay.png" loading="lazy" alt="Blend Overlay" />
+            </a>
+          </div>
+          <div class="thumb-col">
+            <div class="thumb-title">Mobile (390×844)</div>
+            <a href="workstream-a/mobile-shell-ours-mobile.png" target="_blank">
+              <img src="workstream-a/mobile-shell-ours-mobile.png" loading="lazy" alt="Ours Mobile" />
+            </a>
+          </div>
+        </div>
+      </section>
+      
+  </main>
+</body>
+</html>

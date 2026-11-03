@@ -12,14 +12,14 @@ All reference measurements are read directly from pixels in `docs/reference/shop
 | **Sidebar Expanded Width** | Width | 275px | 275px | Exact |
 | **Sidebar Collapsed Rail** | Width | 75px | 75px (collapsed state) | Exact |
 | **Main Frame Insets** | Top / Right / Bottom | 5px / 5px / 5px | 5px / 5px / 5px | Exact |
-| **Main Frame Radius** | Border Radius | 12px | 16px | Needs adjustment to 12px |
+| **Main Frame Radius** | Border Radius | 12px | 12px (`--radius-card`) | Exact |
 | **Assistant Panel Width** | Width at 1920 | 445px (23.2%) | 23.5% (calc(~451px)) | Exact |
 | **Assistant Gap** | Margin between frames | 5px | 5px | Exact |
-| **Assistant Radius** | Border Radius | 12px | 16px | Needs adjustment to 12px |
+| **Assistant Radius** | Border Radius | 12px | 12px (`--radius-card`) | Exact |
 | **Nav Row Pitch** | Row height + margin | 37.5px (37–38px) | 37.5px | Exact |
 | **Active Nav Pill** | Height | 32px | 32px | Exact |
 | **Nav Row Icon Size** | Glyph box | 18px | 18px | Exact |
-| **Nav Row Label Size** | Font size / Line height | 14px / 20px | 13px / 18px | Raise to 14px |
+| **Nav Row Label Size** | Font size / Line height | 14px / 20px | 14px / 20px | Exact |
 | **Sidebar Search Field** | Height / Radius | 36px / 9999px | 36px / 9999px | Exact |
 | **Top Bar Height** | Container height | 52px | 52px | Exact |
 | **Top Bar Circular Back** | Diameter / Radius | 36px / 9999px | 36px / 9999px | Exact |
