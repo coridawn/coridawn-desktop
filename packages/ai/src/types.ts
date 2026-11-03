@@ -159,6 +159,10 @@ export type AnswerEnvelope = {
   };
   /** Optional proposed note ("Remember this?" chip) confirmed only by the user. */
   proposedNote?: ProposedNote;
+  /** Optional model reasoning trace ("Thought >" collapsible row) */
+  thought?: string;
+  /** Optional multi-step execution checklist ("Planning (k/n)") */
+  planning?: { total: number; completed: number; steps: string[] };
   /** Set when digit guard rewrote or blocked an unverified model number. */
   digitGuardNote?: string;
   /** Set when the answer was refused, so the UI can explain why. */

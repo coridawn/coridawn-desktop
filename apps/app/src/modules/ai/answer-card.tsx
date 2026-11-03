@@ -26,6 +26,7 @@ import { serializeFormulaSafeCsv } from "@indisoftpro/ui/lib/table-query";
 import {
   CheckIcon,
   ChevronDownIcon,
+  ChevronRightIcon,
   CopyIcon,
   DownloadIcon,
   ExternalLinkIcon,
@@ -641,6 +642,55 @@ export function AnswerCard({
 
       <article className="flex flex-1 flex-col gap-3 rounded-xl border border-border bg-card p-5">
         <ChipRow chips={envelope.chips} />
+
+        {envelope.thought && (
+          <Collapsible className="group">
+            <CollapsibleTrigger
+              render={
+                <button
+                  type="button"
+                  className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground font-medium py-1"
+                >
+                  <ChevronRightIcon className="size-3.5 transition-transform group-data-panel-open:rotate-90" />
+                  <span>Thought</span>
+                </button>
+              }
+            />
+            <CollapsiblePanel>
+              <div className="mt-1 mb-2 pl-3 border-l-2 border-border-strong/50 text-xs text-muted-foreground leading-relaxed italic">
+                {envelope.thought}
+              </div>
+            </CollapsiblePanel>
+          </Collapsible>
+        )}
+
+        {envelope.planning && (
+          <div className="rounded-xl border border-border bg-surface-secondary/40 p-3 my-1 text-xs space-y-1.5">
+            <p className="font-semibold text-foreground">
+              Planning ({envelope.planning.completed}/{envelope.planning.total})
+            </p>
+            <ul className="space-y-1">
+              {envelope.planning.steps.map((st, i) => (
+                <li key={i} className="flex items-center gap-2">
+                  {i < envelope.planning!.completed ? (
+                    <CheckIcon className="size-3.5 text-success shrink-0" />
+                  ) : (
+                    <span className="size-1.5 rounded-full bg-muted-foreground shrink-0 ml-1" />
+                  )}
+                  <span
+                    className={
+                      i < envelope.planning!.completed
+                        ? "line-through text-muted-foreground"
+                        : "text-foreground font-medium"
+                    }
+                  >
+                    {st}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         <SanitizedMarkdown text={envelope.skeleton} facts={envelope.facts} />
 
