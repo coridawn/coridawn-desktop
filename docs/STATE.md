@@ -13,6 +13,7 @@ Release Merge Complete — **`qa-hardening` & `final-overhaul` MERGED INTO `main
 - **Independent Audit**: Completed by subagent session `0cea0cc6-2ba9-4256-8345-93e8c2348147`. Remediated [F-01], [M-01], [M-02], [M-03] and documented in `docs/merge/INDEPENDENT-REVIEW.md`.
 - **Statutory Review**: `docs/ca-interim-review.md` integrated exactly; `docs/ca-signoff.md` updated with `AI-CA-INTERIM-APPROVED`. Post-merge queue in `docs/merge/POST-MERGE-QUEUE.md`.
 - **Full Merge Dossier**: `docs/merge/FINAL-MERGE-REPORT.md`.
+- **CI Pipeline Configuration**: Updated `.github/workflows/ci.yml` to automatically execute database migrations (`pnpm db:migrate`) and reference seeding (`scripts/qa-seed.ts`) before running package test suites against an isolated PostgreSQL container, aligning remote CI with the local QA test harness.
 
 ## Prior phases
 
