@@ -144,6 +144,7 @@ export const TOOL_INPUTS: Record<ToolName, z.ZodType<object>> = {
     ]),
     parameters: z.record(z.string(), z.unknown()).optional(),
   }),
+  get_gst_summary: z.object(period),
 };
 
 const toolName = z.enum(TOOL_NAMES as [ToolName, ...ToolName[]]);
@@ -228,6 +229,7 @@ export const TOOL_HINTS: Record<ToolName, string> = {
   prepare_reminder_draft: "prepare a payment reminder draft for a customer (never sent automatically)",
   explain_figure: "show the exact posted entries that make up a report total",
   run_query: "safe parameterized ledger and balance query against accounting views",
+  get_gst_summary: "GST liability, outward tax, input tax credit (ITC), and return deadlines",
 };
 
 /** Tool list for a model prompt: names plus what they answer. */

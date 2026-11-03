@@ -33,6 +33,7 @@ import {
 import { createPartyService, type PartyRow } from "../parties/index";
 import { createStockMasters, type StockItemRow } from "../stock/masters";
 import { createStockValuation } from "../stock/valuation";
+import { createGstService } from "../gst/index";
 import { createReportQueries } from "../report-queries";
 import { listUserCompanies } from "./companies";
 import { createAiGlossary } from "./glossary";
@@ -43,6 +44,7 @@ const parties = createPartyService();
 const transactions = createTransactionService();
 const masters = createStockMasters();
 const valuation = createStockValuation();
+const gstService = createGstService();
 const glossary = createAiGlossary();
 
 export type AiToolResult = {
@@ -231,6 +233,102 @@ function salesOf(profit: ProfitAndLoss): Money {
   return sales?.amount ?? profit.totalIncome;
 }
 
+async function gstSummaryResult(
+  scope: ReportScope,
+  from: string,
+  to: string,
+): Promise<AiToolResult> {
+  const summary = await gstService.getSummary(scope, from, to);
+  const sumTax = (rows: Array<{ cgst: string; sgst: string; igst: string; cess: string }>) =>
+    rows.reduce(
+      (acc, r) =>
+        acc
+          .plus(r.cgst || 0)
+          .plus(r.sgst || 0)
+          .plus(r.igst || 0)
+          .plus(r.cess || 0),
+      new Decimal(0),
+    );
+
+  const outwardTax = sumTax(summary.outward);
+  const inwardItc = sumTax(summary.inward);
+  const netPayable = summary.net.payable;
+
+  const facts: Fact[] = [
+    moneyFact("f_net_payable", "Net GST Payable", netPayable),
+    moneyFact("f_outward_tax", "Total Outward Tax", outwardTax.toFixed(2)),
+    moneyFact("f_itc", "Input Tax Credit (ITC)", inwardItc.toFixed(2)),
+    moneyFact("f_cgst", "Net CGST", summary.net.cgst),
+    moneyFact("f_sgst", "Net SGST", summary.net.sgst),
+    moneyFact("f_igst", "Net IGST", summary.net.igst),
+    textFact("f_gstr1_deadline", "GSTR-1 Due Date", "11th of next month"),
+    textFact("f_gstr3b_deadline", "GSTR-3B Due Date", "20th of next month"),
+  ];
+
+  const sumHead = (
+    rows: Array<{ cgst: string; sgst: string; igst: string }>,
+    key: "cgst" | "sgst" | "igst",
+  ) => rows.reduce((a, r) => a.plus(r[key] || 0), new Decimal(0)).toFixed(2);
+
+  const blocks: InsightBlock[] = [
+    figuresBlock("GST Liability & ITC Summary", [
+      moneyFact("net", "Net Payable", netPayable),
+      moneyFact("outward", "Outward Tax", outwardTax.toFixed(2)),
+      moneyFact("itc", "Input Tax Credit", inwardItc.toFixed(2)),
+      moneyFact("cgst", "Net CGST", summary.net.cgst),
+      moneyFact("sgst", "Net SGST", summary.net.sgst),
+    ]),
+    tableBlock(
+      "GST Head Breakdown",
+      ["Tax Head", "Outward (Output)", "Inward (ITC)", "Net Liability"],
+      [
+        [
+          textFact("head", "Tax Head", "CGST"),
+          moneyFact("out", "Outward", sumHead(summary.outward, "cgst")),
+          moneyFact("in", "Inward", sumHead(summary.inward, "cgst")),
+          moneyFact("net", "Net", summary.net.cgst),
+        ],
+        [
+          textFact("head", "Tax Head", "SGST"),
+          moneyFact("out", "Outward", sumHead(summary.outward, "sgst")),
+          moneyFact("in", "Inward", sumHead(summary.inward, "sgst")),
+          moneyFact("net", "Net", summary.net.sgst),
+        ],
+        [
+          textFact("head", "Tax Head", "IGST"),
+          moneyFact("out", "Outward", sumHead(summary.outward, "igst")),
+          moneyFact("in", "Inward", sumHead(summary.inward, "igst")),
+          moneyFact("net", "Net", summary.net.igst),
+        ],
+        [
+          textFact("head", "Tax Head", "Total Payable"),
+          moneyFact("out", "Outward", outwardTax.toFixed(2)),
+          moneyFact("in", "Inward", inwardItc.toFixed(2)),
+          moneyFact("net", "Net", netPayable),
+        ],
+      ],
+      { reportHref: "/gst" },
+    ),
+    chartBlock("bar", "Output Tax vs ITC vs Net Payable (INR)", "money", [
+      { label: "Output Tax", value: outwardTax.toFixed(2) },
+      { label: "Input Credit (ITC)", value: inwardItc.toFixed(2) },
+      { label: "Net Payable", value: netPayable },
+    ]),
+    actionCardBlock(
+      "Review & File GST Returns",
+      "Check GSTR-1 outward invoice details and GSTR-3B summary before monthly filing deadlines (GSTR-1 on the 11th, GSTR-3B on the 20th).",
+      "Open GST Center",
+      "/gst",
+    ),
+  ];
+
+  return {
+    facts,
+    blocks,
+    sources: [sourceFor("GST Return Summary", from, to)],
+  };
+}
+
 async function runCompanyTool(
   scope: ReportScope,
   plan: ToolPlan,
@@ -241,6 +339,8 @@ async function runCompanyTool(
   const window = periodScope(scope, from, to);
 
   switch (plan.tool) {
+    case "get_gst_summary":
+      return gstSummaryResult(scope, from, to);
     case "get_summary":
     case "get_dashboard_kpis": {
       const [profit, receivable, payable] = await Promise.all([
@@ -937,6 +1037,9 @@ async function runCompanyTool(
     }
     case "get_report": {
       const rep = text(input.report) || "profit_and_loss";
+      if (rep === "gst_summary" || rep === "gst") {
+        return gstSummaryResult(scope, from, to);
+      }
       if (rep === "receivables") {
         return runCompanyTool(scope, { tool: "get_receivables", input: { from, to } });
       }
@@ -1592,6 +1695,12 @@ async function draftEntry(
         textFact("party", "Party", party.name),
         moneyFact("amount", "Amount", amount),
       ]),
+      actionCardBlock(
+        "Review and post draft",
+        `Draft ${kind === "sale" ? "Sales Invoice" : "Purchase Bill"} of ${amount} for ${party.name} is ready. Review lines, tax rates, and post to books.`,
+        "Review Voucher",
+        `/vouchers/${voucherId}`,
+      ),
     ],
     sources: [sourceFor("Draft entry", date, date)],
     entity: { kind: "party", id: party.accountId, name: party.name },

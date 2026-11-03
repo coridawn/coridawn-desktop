@@ -64,6 +64,8 @@ export const TOOL_TEMPLATES: Record<ToolName, string> = {
     "{f_figure} of {f_total} is made up of {f_count} posted entries; the largest is {f_top_number} at {f_top_amount}.",
   run_query:
     "Query on {f_view} returned {f_count} records totaling {f_total}.",
+  get_gst_summary:
+    "Net GST payable for this period is {f_net_payable} (Output: {f_outward_tax}, ITC: {f_itc}). Net CGST: {f_cgst}, SGST: {f_sgst}, IGST: {f_igst}. Statutory filing deadlines: GSTR-1 by {f_gstr1_deadline}, GSTR-3B by {f_gstr3b_deadline}.",
 };
 
 /** Facts are strings the books produced; `kind` is only for presentation. */

@@ -4,6 +4,7 @@ import {
   MAX_TOOL_CALLS,
   TOOL_HINTS,
   TOOL_TEMPLATES,
+  actionCardBlock,
   guardAnswerDigits,
   looksLikeInstruction,
   refusedEnvelope,
@@ -127,8 +128,9 @@ async function runAcrossCompanies(
   timeoutMs: number,
 ): Promise<{ result: AiToolResult; companies: AiCompany[] }> {
   if (plan.tool === "portfolio_summary" || DRAFT_TOOLS.has(plan.tool)) {
+    const companies = await listUserCompanies(userId);
     const result = await withTimeout(executor.run(scope, plan), timeoutMs);
-    return { result, companies: [] };
+    return { result, companies };
   }
   const companies = await listUserCompanies(userId);
   if (companies.length === 0) {
@@ -235,6 +237,12 @@ function skeletonsFor(plans: ToolPlan[], facts: Fact[]): string {
       if (plan.tool === "get_receivables") {
         return "Customers currently owe you {f_total} in outstanding receivables, of which {f_overdue} is overdue. {f_top_party} has the largest balance at {f_top_amount}.";
       }
+      if (
+        plan.tool === "get_gst_summary" ||
+        (plan.tool === "get_report" && plan.input?.report === "gst_summary")
+      ) {
+        return "Your estimated net GST liability for this period is {f_net_payable}. Total outward tax liability is {f_outward_tax} with eligible Input Tax Credit (ITC) of {f_itc}. Statutory filing deadlines: GSTR-1 by the 11th, GSTR-3B by the 20th.";
+      }
       return TOOL_TEMPLATES[plan.tool] ?? "";
     })
     .filter(Boolean)
@@ -252,6 +260,73 @@ function handleGeneralOrGreeting(
     { kind: "intent", label: "Which items are low in stock?", value: "Which items are low in stock?" },
     { kind: "intent", label: "Who owes me money?", value: "Who owes me money?" },
   ];
+
+  if (
+    /how\s*(?:do\s*i|to)\s*create\s*(?:a\s*)?debit\s*note/i.test(q) ||
+    (q.includes("debit note") &&
+      (q.includes("how") ||
+        q.includes("create") ||
+        q.includes("make") ||
+        q.includes("kaise")))
+  ) {
+    return {
+      mode,
+      outcome: "exact",
+      skeleton:
+        "To create a Debit Note (Purchase Return / Supplier Adjustment) in Indisoftpro:\n\n1. Go to **Vouchers** and click **New Voucher** (or use the button below).\n2. Select **Debit Note** as the voucher type.\n3. Choose the **Supplier** and reference the original purchase invoice number and date.\n4. Enter the line items being returned with their corresponding GST tax rates.\n5. Click **Save and Post** to adjust your supplier ledger balance and reflect ITC reversal.",
+      facts: [],
+      blocks: [
+        actionCardBlock(
+          "Create Debit Note",
+          "Record a purchase return against a supplier bill with automatic GST ITC adjustment.",
+          "New Debit Note",
+          "/vouchers/new?type=debit_note",
+        ),
+      ],
+      sources: [],
+      chips: [
+        {
+          kind: "intent",
+          label: "Who are my top suppliers?",
+          value: "Who are my top suppliers?",
+        },
+        {
+          kind: "intent",
+          label: "Show my purchases this month",
+          value: "Show my purchases this month",
+        },
+      ],
+      ...(proposedNote ? { proposedNote } : {}),
+    };
+  }
+
+  if (
+    /how\s*(?:do\s*i|to)\s*create\s*(?:a\s*)?credit\s*note/i.test(q) ||
+    (q.includes("credit note") &&
+      (q.includes("how") ||
+        q.includes("create") ||
+        q.includes("make") ||
+        q.includes("kaise")))
+  ) {
+    return {
+      mode,
+      outcome: "exact",
+      skeleton:
+        "To create a Credit Note (Sales Return / Discount) in Indisoftpro:\n\n1. Go to **Vouchers** and click **New Voucher**.\n2. Select **Credit Note** as the voucher type.\n3. Select the **Customer** and reference the original sales tax invoice.\n4. Specify items returned or allowance amount with applicable GST.\n5. Click **Save and Post** to credit customer's account and adjust outward tax liability.",
+      facts: [],
+      blocks: [
+        actionCardBlock(
+          "Create Credit Note",
+          "Issue a sales return credit note against an invoice.",
+          "New Credit Note",
+          "/vouchers/new?type=credit_note",
+        ),
+      ],
+      sources: [],
+      chips: defaultChips,
+      ...(proposedNote ? { proposedNote } : {}),
+    };
+  }
 
   if (
     /^(hi|hello|hey|namaste|good\s*(morning|afternoon|evening)|howdy)\b/i.test(q) ||

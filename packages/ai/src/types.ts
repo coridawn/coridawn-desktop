@@ -55,7 +55,8 @@ export type ToolName =
   | "create_draft_entry"
   | "prepare_reminder_draft"
   | "explain_figure"
-  | "run_query";
+  | "run_query"
+  | "get_gst_summary";
 
 export const TOOL_NAMES: ToolName[] = [
   "get_summary",
@@ -88,6 +89,7 @@ export const TOOL_NAMES: ToolName[] = [
   "prepare_reminder_draft",
   "explain_figure",
   "run_query",
+  "get_gst_summary",
 ];
 
 /** A tool call the model (or the rule engine) asked for, arguments included. */

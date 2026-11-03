@@ -283,6 +283,22 @@ export function matchQuestion(
     return { plans, chips: chips(plans, period, "All my companies") };
   }
 
+  if (
+    has(q, "debit note", "credit note") ||
+    /debit\s*note|credit\s*note/i.test(question) ||
+    ((has(q, "how to", "how 2") || /how\s*(?:do|2|can)\s*(?:i|we)/i.test(question)) &&
+      has(
+        q,
+        "voucher",
+        "invoice",
+        "entry",
+        "bill",
+        "return",
+      ))
+  ) {
+    return null;
+  }
+
   const drafted = draftEntry(normalized, ctx);
   if (drafted) {
     plans.push(drafted);
@@ -450,6 +466,27 @@ export function matchQuestion(
     return { plans, chips: chips(plans, period, scopeLabel) };
   }
 
+  if (
+    has(
+      q,
+      "gst liability",
+      "tax liability",
+      "gst return",
+      "gstr-1",
+      "gstr-3b",
+      "itc",
+      "input tax credit",
+      "gst summary",
+      "gst report",
+    )
+  ) {
+    plans.push({
+      tool: "get_gst_summary",
+      input: { from: period.from, to: period.to },
+    });
+    return { plans, chips: chips(plans, period, scopeLabel) };
+  }
+
   if (has(q, "gst", "tax")) {
     plans.push({
       tool: "get_summary",
@@ -612,6 +649,27 @@ export function matchQuestion(
     return { plans, chips: chips(plans, period, scopeLabel) };
   }
 
+  if (
+    has(
+      q,
+      "gst liability",
+      "tax liability",
+      "gst return",
+      "gstr-1",
+      "gstr-3b",
+      "itc",
+      "input tax credit",
+      "gst summary",
+      "gst report",
+    )
+  ) {
+    plans.push({
+      tool: "get_gst_summary",
+      input: { from: period.from, to: period.to },
+    });
+    return { plans, chips: chips(plans, period, scopeLabel) };
+  }
+
   if (has(q, "gst", "tax")) {
     plans.push({
       tool: "get_summary",
@@ -677,20 +735,36 @@ function draftEntry(text: string, ctx: IntentContext): ToolPlan | null {
   )
     return null;
   const kind = has(q, "purchase", "purchased", "bought") ? "purchase" : "sale";
-  const amount = text.match(
+  const complexAmount = text.match(
     /(\d+(?:\.\d{1,4})?)\s*(?:[A-Za-z]{1,6}\s+)?(?:of\s+)?([A-Za-z][\w-]*(?:\s+[A-Za-z][\w-]*){0,3})?\s*(?:at|@)\s*(\d+(?:\.\d{1,2})?)/,
   );
   const party = captureName(text);
-  if (!party || !amount) return null;
+  if (!party) return null;
+
+  let quantity = "1";
+  let rate = "0.00";
+  let item: string | undefined = undefined;
+
+  if (complexAmount) {
+    quantity = complexAmount[1] ?? "1";
+    item = complexAmount[2]?.trim() || undefined;
+    rate = complexAmount[3] ?? "0.00";
+  } else {
+    // Check for simple amount like "for Acme Corp 500" or "Acme Corp 500.00"
+    const numbers = text.match(/\b\d+(?:\.\d{1,2})?\b/g);
+    if (!numbers || numbers.length === 0) return null;
+    rate = numbers[numbers.length - 1] ?? "0.00";
+  }
+
   const date = resolvePeriod(text, ctx);
   return {
     tool: "draft_entry",
     input: {
       kind,
       party,
-      item: amount[2]?.trim() || undefined,
-      quantity: amount[1] ?? "1",
-      rate: amount[3] ?? "0.00",
+      item,
+      quantity,
+      rate,
       date: date.to,
     },
   };

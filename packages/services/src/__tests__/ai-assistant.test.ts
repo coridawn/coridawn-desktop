@@ -460,4 +460,75 @@ describe("D7: 25 golden questions, role guard, and prompt-injection in names", (
     expect(res.envelope.outcome).toBe("exact");
     expect(res.envelope.blocks.some((b) => b.kind === "table")).toBe(true);
   });
+
+  it("AC-05: GST liability and summary with net tax, ITC, deadlines, and GST action card", async () => {
+    const res = await ask({
+      scope: alpha.scope,
+      userId: mine,
+      question: "What is my GST liability?",
+      today,
+    });
+    expect(res.envelope.outcome).toBe("exact");
+    expect(res.envelope.facts.some((f) => f.key === "f_net_payable")).toBe(true);
+    expect(res.envelope.facts.some((f) => f.key === "f_gstr1_deadline")).toBe(true);
+    expect(res.envelope.blocks.some((b) => b.kind === "table")).toBe(true);
+    expect(res.envelope.blocks.some((b) => b.kind === "chart")).toBe(true);
+    const action = res.envelope.blocks.find((b) => b.kind === "action") as any;
+    expect(action).toBeDefined();
+    expect(action.href).toBe("/gst");
+  });
+
+  it("AC-06: procedural guidance for debit note with steps and action card", async () => {
+    const res = await ask({
+      scope: alpha.scope,
+      userId: mine,
+      question: "How do I create a debit note?",
+      today,
+    });
+    expect(res.envelope.outcome).toBe("exact");
+    expect(res.envelope.skeleton).toContain("Debit Note");
+    expect(res.envelope.skeleton).toContain("1.");
+    const action = res.envelope.blocks.find((b) => b.kind === "action") as any;
+    expect(action).toBeDefined();
+    expect(action.href).toBe("/vouchers/new?type=debit_note");
+  });
+
+  it("AC-07: creates draft voucher and returns review action card", async () => {
+    const res = await ask({
+      scope: alpha.scope,
+      userId: mine,
+      question: "draft sale for Acme Corp 500",
+      today,
+    });
+    expect(res.envelope.outcome).toBe("exact");
+    expect(res.envelope.draft?.voucherId).toBeDefined();
+    const action = res.envelope.blocks.find((b) => b.kind === "action") as any;
+    expect(action).toBeDefined();
+    expect(action.title).toBe("Review and post draft");
+    expect(action.href).toBe(`/vouchers/${res.envelope.draft?.voucherId}`);
+  });
+
+  it("AC-09: answers Hinglish queries seamlessly", async () => {
+    const res = await ask({
+      scope: alpha.scope,
+      userId: mine,
+      question: "sabse zyada udhaar kiska hai",
+      today,
+    });
+    expect(res.envelope.outcome).toBe("exact");
+    expect(res.envelope.facts.find((f) => f.key === "f_top_party")?.value).toBe("Acme Corp");
+  });
+
+  it("AC-11: multi-company consolidation across companies", async () => {
+    const res = await ask({
+      scope: alpha.scope,
+      userId: mine,
+      question: "sales across all my companies",
+      scopeMode: "all",
+      today,
+    });
+    expect(res.envelope.outcome).toBe("exact");
+    expect(res.companies?.length).toBeGreaterThanOrEqual(2);
+    expect(res.envelope.blocks.some((b) => b.kind === "table")).toBe(true);
+  });
 });
