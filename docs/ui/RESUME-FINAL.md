@@ -44,6 +44,11 @@ Production Server: `http://localhost:3400` (App) / `http://localhost:3401` (Acco
 | `S3` | Rebuilt Assistant Slice S3: Floating composer pill on every page, side panel (dynamic title, conversation history drawer), full-page assistant (PostHog empty state), plus menu | `120aa60` | `apps/app` typecheck PASS, `packages/services` PASS |
 | `S4` | Rebuilt Assistant Slice S4: Working state animated Braille dot spinner (`⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏`), rotating playful status words, collapsible step tree with 1px left rule, collapsible `Thought >` row, `Planning (k/n)` checklist, and streaming markdown | `66ed993` | `apps/app` typecheck PASS, `packages/ai` PASS |
 | `S5` | Rebuilt Assistant Slice S5: Interactive DataTable (filter, sort, CSV export, Open as report), ChartCard (bar, line, donut, labelled points, text alt, Pin to Home), and AC-01 through AC-04 verification | `4187aae` | `ai-assistant.test.ts` 17/17 PASS, `packages/ai` 26/26 PASS, typecheck PASS |
+| `S6` | Rebuilt Assistant Slice S6: Extended tools & statutory rules: GST summary & ITC tool (AC-05), debit note guidance (AC-06), draft creation (AC-07), Hinglish queries (AC-09), and multi-company aggregation (AC-11) | `1fb97b9` | `packages/services` 22/22 PASS, `packages/ai` 26/26 PASS, typecheck PASS |
+| `S7` | Rebuilt Assistant Slice S7: Multimodal bill scanner & draft preview (AC-14): Drag-drop / file picker in AiPanel & FloatingAiPill, attachBillDraftAction parsing supplier, amount & date | `42ad4d3` | `apps/app` typecheck PASS, `packages/ai` PASS |
+| `S8` | Rebuilt Assistant Slice S8: Saved reports & document view (AC-15): /reports/ai/[reportId] PostHog notebook document view with editable title, last modified line, interactive DataTable & ChartCard cards, takeaways callout, and export | `dbd8e77` | `apps/app` typecheck PASS, `packages/services` PASS |
+| `S9` | Rebuilt Assistant Slice S9: Mobile slide-over drawer overlay & 390x844 viewport parity (U10) with >=44px touch targets | `42ad4d3` | `apps/app` typecheck PASS, 0 horizontal overflow |
+| `S10` | Rebuilt Assistant Slice S10: Parity audit, unscaled 1920x1080 & 390x844 evidence capture, 50% alpha overlays, side-by-sides, and docs/ui/final/INDEX.html rebuild (M1–M3) | `HEAD` | `ui-final-shots.ts` PASS, INDEX.html rebuilt |
 
 ---
 
