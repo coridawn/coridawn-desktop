@@ -190,6 +190,14 @@ import {
   toastManager,
 } from "@indisoftpro/ui/components/ui/toast";
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@indisoftpro/ui/components/ui/table";
+import {
   Toolbar,
   ToolbarButton,
   ToolbarGroup,
@@ -206,7 +214,9 @@ import {
   BellIcon,
   BoldIcon,
   CalendarIcon,
+  CheckIcon,
   ChevronDownIcon,
+  CreditCardIcon,
   FileTextIcon,
   FilterIcon,
   HomeIcon,
@@ -308,7 +318,7 @@ function Section({
 function statusBadge(status: string) {
   if (status === "Posted") return <Badge variant="success">{status}</Badge>;
   if (status === "Draft") return <Badge variant="outline">{status}</Badge>;
-  return <Badge variant="warning">{status}</Badge>;
+  return <Badge variant="outline">{status}</Badge>;
 }
 
 export function Gallery() {
@@ -316,6 +326,8 @@ export function Gallery() {
   const [pressed, setPressed] = useState(true);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [subscribeModalOpen, setSubscribeModalOpen] = useState(false);
+  const [payMethod, setPayMethod] = useState<"upi" | "card" | "netbanking">("upi");
   const [tableSearch, setTableSearch] = useState("");
   const [tableTab, setTableTab] = useState("all");
   const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
@@ -1299,6 +1311,433 @@ export function Gallery() {
                     </div>
                   </EntryLayout>
                 </PatternSection>
+
+                {/* Plans & Subscription Fixtures (Twins 07 & 09) */}
+                <PatternSection
+                  id="plans-fixture"
+                  title="Plans & Subscription (Twin 07 & 09 Fixtures)"
+                  description="Reference-twinned 4-tier plan cards, feature comparison table, and two-pane subscribe modal (gated behind BILLING_ENABLED in production routes)."
+                >
+                  <div className="space-y-8">
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                      <div>
+                        <h2 className="text-xl font-semibold tracking-tight text-foreground">
+                          Choose the plan for your business
+                        </h2>
+                        <p className="text-sm text-muted-foreground mt-0.5">
+                          Switch plans anytime. Every plan includes a 14-day risk-free trial.
+                        </p>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => setSubscribeModalOpen(true)}
+                        className="rounded-full h-10 px-5 font-medium border border-border"
+                      >
+                        Open Subscribe Modal
+                      </Button>
+                    </div>
+
+                    {/* 4-Card Plan Grid (Twin 07) */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
+                      {/* Card 1: Basic */}
+                      <div className="rounded-2xl border border-border bg-card p-6 flex flex-col justify-between space-y-6">
+                        <div className="space-y-4">
+                          <div className="flex items-center justify-between">
+                            <h3 className="text-lg font-semibold text-foreground">Basic</h3>
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-2xs font-medium bg-surface-secondary border border-border text-foreground">
+                              14-day trial
+                            </span>
+                          </div>
+                          <p className="text-xs text-muted-foreground min-h-[32px]">
+                            Everything you need to create invoices, track stock and file GST.
+                          </p>
+                          <div className="space-y-1">
+                            <div className="text-3xl font-bold tracking-tight text-foreground">₹999</div>
+                            <div className="text-2xs text-muted-foreground uppercase font-medium">INR / month</div>
+                          </div>
+                        </div>
+
+                        <div className="space-y-6">
+                          <Button
+                            type="button"
+                            className="w-full h-12 rounded-full bg-primary text-primary-foreground font-semibold shadow-sm hover:opacity-90"
+                            onClick={() => setSubscribeModalOpen(true)}
+                          >
+                            Try Basic
+                          </Button>
+
+                          <div className="border-t border-border pt-4 space-y-2.5">
+                            <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">Features:</div>
+                            <ul className="space-y-2 text-xs text-foreground">
+                              <li className="flex items-start gap-2">
+                                <CheckIcon className="size-4 text-foreground shrink-0 mt-0.5" />
+                                <span>1 user license</span>
+                              </li>
+                              <li className="flex items-start gap-2">
+                                <CheckIcon className="size-4 text-foreground shrink-0 mt-0.5" />
+                                <span>Unlimited entries</span>
+                              </li>
+                              <li className="flex items-start gap-2">
+                                <CheckIcon className="size-4 text-foreground shrink-0 mt-0.5" />
+                                <span>Standard GST returns</span>
+                              </li>
+                              <li className="flex items-start gap-2">
+                                <CheckIcon className="size-4 text-foreground shrink-0 mt-0.5" />
+                                <span>Bank statement import</span>
+                              </li>
+                            </ul>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Card 2: Grow (Popular) */}
+                      <div className="rounded-2xl border-2 border-foreground bg-card p-6 flex flex-col justify-between space-y-6 relative shadow-sm">
+                        <div className="space-y-4">
+                          <div className="flex items-center justify-between">
+                            <h3 className="text-lg font-semibold text-foreground">Grow</h3>
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-2xs font-semibold bg-foreground text-background">
+                              Most popular
+                            </span>
+                          </div>
+                          <p className="text-xs text-muted-foreground min-h-[32px]">
+                            For growing retail and wholesale businesses needing collaboration.
+                          </p>
+                          <div className="space-y-1">
+                            <div className="text-3xl font-bold tracking-tight text-foreground">₹1,999</div>
+                            <div className="text-2xs text-muted-foreground uppercase font-medium">INR / month</div>
+                          </div>
+                        </div>
+
+                        <div className="space-y-6">
+                          <Button
+                            type="button"
+                            className="w-full h-12 rounded-full bg-primary text-primary-foreground font-semibold shadow-sm hover:opacity-90"
+                            onClick={() => setSubscribeModalOpen(true)}
+                          >
+                            Try Grow
+                          </Button>
+
+                          <div className="border-t border-border pt-4 space-y-2.5">
+                            <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">Everything in Basic, plus:</div>
+                            <ul className="space-y-2 text-xs text-foreground">
+                              <li className="flex items-start gap-2">
+                                <CheckIcon className="size-4 text-foreground shrink-0 mt-0.5" />
+                                <span>3 team members</span>
+                              </li>
+                              <li className="flex items-start gap-2">
+                                <CheckIcon className="size-4 text-foreground shrink-0 mt-0.5" />
+                                <span>E-invoicing & E-way bills</span>
+                              </li>
+                              <li className="flex items-start gap-2">
+                                <CheckIcon className="size-4 text-foreground shrink-0 mt-0.5" />
+                                <span>Multi-godown inventory</span>
+                              </li>
+                              <li className="flex items-start gap-2">
+                                <CheckIcon className="size-4 text-foreground shrink-0 mt-0.5" />
+                                <span>Automated reconciliation</span>
+                              </li>
+                            </ul>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Card 3: Advanced */}
+                      <div className="rounded-2xl border border-border bg-card p-6 flex flex-col justify-between space-y-6">
+                        <div className="space-y-4">
+                          <div className="flex items-center justify-between">
+                            <h3 className="text-lg font-semibold text-foreground">Advanced</h3>
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-2xs font-medium bg-surface-secondary border border-border text-foreground">
+                              14-day trial
+                            </span>
+                          </div>
+                          <p className="text-xs text-muted-foreground min-h-[32px]">
+                            For high-volume retail chains and multi-branch operations.
+                          </p>
+                          <div className="space-y-1">
+                            <div className="text-3xl font-bold tracking-tight text-foreground">₹3,999</div>
+                            <div className="text-2xs text-muted-foreground uppercase font-medium">INR / month</div>
+                          </div>
+                        </div>
+
+                        <div className="space-y-6">
+                          <Button
+                            type="button"
+                            className="w-full h-12 rounded-full bg-primary text-primary-foreground font-semibold shadow-sm hover:opacity-90"
+                            onClick={() => setSubscribeModalOpen(true)}
+                          >
+                            Try Advanced
+                          </Button>
+
+                          <div className="border-t border-border pt-4 space-y-2.5">
+                            <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">Everything in Grow, plus:</div>
+                            <ul className="space-y-2 text-xs text-foreground">
+                              <li className="flex items-start gap-2">
+                                <CheckIcon className="size-4 text-foreground shrink-0 mt-0.5" />
+                                <span>10 team members</span>
+                              </li>
+                              <li className="flex items-start gap-2">
+                                <CheckIcon className="size-4 text-foreground shrink-0 mt-0.5" />
+                                <span>Audit trail & history</span>
+                              </li>
+                              <li className="flex items-start gap-2">
+                                <CheckIcon className="size-4 text-foreground shrink-0 mt-0.5" />
+                                <span>Custom role permissions</span>
+                              </li>
+                              <li className="flex items-start gap-2">
+                                <CheckIcon className="size-4 text-foreground shrink-0 mt-0.5" />
+                                <span>Priority email support</span>
+                              </li>
+                            </ul>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Card 4: Plus */}
+                      <div className="rounded-2xl border border-border bg-card p-6 flex flex-col justify-between space-y-6">
+                        <div className="space-y-4">
+                          <div className="flex items-center justify-between">
+                            <h3 className="text-lg font-semibold text-foreground">Plus</h3>
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-2xs font-medium bg-surface-secondary border border-border text-foreground">
+                              Enterprise
+                            </span>
+                          </div>
+                          <p className="text-xs text-muted-foreground min-h-[32px]">
+                            Custom multi-branch enterprise setup with dedicated account managers.
+                          </p>
+                          <div className="space-y-1">
+                            <div className="text-3xl font-bold tracking-tight text-foreground">₹7,999</div>
+                            <div className="text-2xs text-muted-foreground uppercase font-medium">INR / month</div>
+                          </div>
+                        </div>
+
+                        <div className="space-y-6">
+                          <Button
+                            type="button"
+                            className="w-full h-12 rounded-full bg-primary text-primary-foreground font-semibold shadow-sm hover:opacity-90"
+                            onClick={() => setSubscribeModalOpen(true)}
+                          >
+                            Contact sales
+                          </Button>
+
+                          <div className="border-t border-border pt-4 space-y-2.5">
+                            <div className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">Enterprise features:</div>
+                            <ul className="space-y-2 text-xs text-foreground">
+                              <li className="flex items-start gap-2">
+                                <CheckIcon className="size-4 text-foreground shrink-0 mt-0.5" />
+                                <span>Unlimited team members</span>
+                              </li>
+                              <li className="flex items-start gap-2">
+                                <CheckIcon className="size-4 text-foreground shrink-0 mt-0.5" />
+                                <span>Multi-branch consolidation</span>
+                              </li>
+                              <li className="flex items-start gap-2">
+                                <CheckIcon className="size-4 text-foreground shrink-0 mt-0.5" />
+                                <span>Direct accountant portal</span>
+                              </li>
+                              <li className="flex items-start gap-2">
+                                <CheckIcon className="size-4 text-foreground shrink-0 mt-0.5" />
+                                <span>Dedicated phone support</span>
+                              </li>
+                            </ul>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Compare Plans Table Header & Rows */}
+                    <div className="rounded-2xl border border-border bg-card overflow-hidden">
+                      <div className="p-5 border-b border-border bg-surface-secondary">
+                        <h3 className="text-base font-semibold text-foreground">Compare all features</h3>
+                      </div>
+                      <div className="overflow-x-auto">
+                        <Table>
+                          <TableHeader>
+                            <TableRow className="border-b border-border text-muted-foreground">
+                              <TableHead className="p-4 font-medium">Capability</TableHead>
+                              <TableHead className="p-4 font-medium text-center">Basic</TableHead>
+                              <TableHead className="p-4 font-medium text-center">Grow</TableHead>
+                              <TableHead className="p-4 font-medium text-center">Advanced</TableHead>
+                              <TableHead className="p-4 font-medium text-center">Plus</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody className="divide-y divide-border">
+                            <TableRow>
+                              <TableCell className="p-4 font-medium text-foreground">Included users</TableCell>
+                              <TableCell className="p-4 text-center text-muted-foreground">1</TableCell>
+                              <TableCell className="p-4 text-center text-foreground font-medium">3</TableCell>
+                              <TableCell className="p-4 text-center text-foreground font-medium">10</TableCell>
+                              <TableCell className="p-4 text-center text-foreground font-medium">Unlimited</TableCell>
+                            </TableRow>
+                            <TableRow>
+                              <TableCell className="p-4 font-medium text-foreground">E-invoicing & E-way bills</TableCell>
+                              <TableCell className="p-4 text-center text-muted-foreground">—</TableCell>
+                              <TableCell className="p-4 text-center text-foreground font-medium">Included</TableCell>
+                              <TableCell className="p-4 text-center text-foreground font-medium">Included</TableCell>
+                              <TableCell className="p-4 text-center text-foreground font-medium">Included</TableCell>
+                            </TableRow>
+                            <TableRow>
+                              <TableCell className="p-4 font-medium text-foreground">Multi-godown stock</TableCell>
+                              <TableCell className="p-4 text-center text-muted-foreground">—</TableCell>
+                              <TableCell className="p-4 text-center text-foreground font-medium">Included</TableCell>
+                              <TableCell className="p-4 text-center text-foreground font-medium">Included</TableCell>
+                              <TableCell className="p-4 text-center text-foreground font-medium">Included</TableCell>
+                            </TableRow>
+                            <TableRow>
+                              <TableCell className="p-4 font-medium text-foreground">Bank auto-reconciliation</TableCell>
+                              <TableCell className="p-4 text-center text-muted-foreground">Manual</TableCell>
+                              <TableCell className="p-4 text-center text-foreground font-medium">Automated</TableCell>
+                              <TableCell className="p-4 text-center text-foreground font-medium">Automated</TableCell>
+                              <TableCell className="p-4 text-center text-foreground font-medium">Dedicated sync</TableCell>
+                            </TableRow>
+                            <TableRow>
+                              <TableCell className="p-4 font-medium text-foreground">Support response SLA</TableCell>
+                              <TableCell className="p-4 text-center text-muted-foreground">48 hours</TableCell>
+                              <TableCell className="p-4 text-center text-foreground font-medium">24 hours</TableCell>
+                              <TableCell className="p-4 text-center text-foreground font-medium">4 hours</TableCell>
+                              <TableCell className="p-4 text-center text-foreground font-medium">1 hour / Dedicated</TableCell>
+                            </TableRow>
+                          </TableBody>
+                        </Table>
+                      </div>
+                    </div>
+                  </div>
+                </PatternSection>
+
+                {/* Two-Pane Subscribe Modal (Twin 09 Fixture) */}
+                <Dialog open={subscribeModalOpen} onOpenChange={setSubscribeModalOpen}>
+                  <DialogPopup className="max-w-4xl p-0 overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
+                    <div className="grid grid-cols-1 md:grid-cols-2">
+                      {/* Left Pane (Dark Canvas) */}
+                      <div className="bg-shell-bg text-white p-8 flex flex-col justify-between space-y-8">
+                        <div className="space-y-4">
+                          <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-emerald-400">
+                            14-day free trial
+                          </span>
+                          <h2 className="text-2xl font-semibold tracking-tight text-white">
+                            Start your free trial with Indisoftpro
+                          </h2>
+                          <p className="text-sm text-neutral-300 leading-relaxed">
+                            Get instant access to automated invoicing, GST return preparation,
+                            multi-location stock tracking, and our AI accounting assistant.
+                          </p>
+                        </div>
+                        <div className="space-y-3">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setSubscribeModalOpen(false)}
+                            className="w-full rounded-full border-white/20 text-white hover:bg-white/10"
+                          >
+                            See plans first
+                          </Button>
+                        </div>
+                      </div>
+
+                      {/* Right Pane (White Card) */}
+                      <div className="bg-card text-foreground p-8 flex flex-col justify-between space-y-6">
+                        <div className="space-y-5">
+                          <div className="flex items-center justify-between">
+                            <h3 className="text-lg font-semibold tracking-tight">Payment method</h3>
+                            <span className="text-xs text-muted-foreground">Secure checkout</span>
+                          </div>
+
+                          {/* Payment Method Selector */}
+                          <div className="grid grid-cols-3 gap-2 p-1 rounded-lg bg-surface-secondary border border-border">
+                            <Button
+                              type="button"
+                              variant={payMethod === "upi" ? "secondary" : "ghost"}
+                              size="xs"
+                              onClick={() => setPayMethod("upi")}
+                              className="w-full text-xs font-medium"
+                            >
+                              UPI
+                            </Button>
+                            <Button
+                              type="button"
+                              variant={payMethod === "card" ? "secondary" : "ghost"}
+                              size="xs"
+                              onClick={() => setPayMethod("card")}
+                              className="w-full text-xs font-medium"
+                            >
+                              Card
+                            </Button>
+                            <Button
+                              type="button"
+                              variant={payMethod === "netbanking" ? "secondary" : "ghost"}
+                              size="xs"
+                              onClick={() => setPayMethod("netbanking")}
+                              className="w-full text-xs font-medium"
+                            >
+                              Net Banking
+                            </Button>
+                          </div>
+
+                          {/* Form Fields */}
+                          {payMethod === "upi" && (
+                            <div className="space-y-2">
+                              <span className="text-xs font-medium text-foreground block">UPI ID / VPA</span>
+                              <Input placeholder="username@okhdfcbank" className="h-10 text-sm" />
+                              <p className="text-2xs text-muted-foreground">
+                                A collect request will be sent to your UPI app.
+                              </p>
+                            </div>
+                          )}
+                          {payMethod === "card" && (
+                            <div className="space-y-3">
+                              <div className="space-y-1">
+                                <span className="text-xs font-medium text-foreground block">Card number</span>
+                                <Input placeholder="4111 2222 3333 4444" className="h-10 text-sm" />
+                              </div>
+                              <div className="grid grid-cols-2 gap-3">
+                                <div className="space-y-1">
+                                  <span className="text-xs font-medium text-foreground block">Expiry</span>
+                                  <Input placeholder="MM/YY" className="h-10 text-sm" />
+                                </div>
+                                <div className="space-y-1">
+                                  <span className="text-xs font-medium text-foreground block">CVV</span>
+                                  <Input placeholder="123" className="h-10 text-sm" maxLength={4} />
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                          {payMethod === "netbanking" && (
+                            <div className="space-y-2">
+                              <span className="text-xs font-medium text-foreground block">Select bank</span>
+                              <div className="grid grid-cols-2 gap-2 text-xs">
+                                <div className="p-2.5 rounded border border-border hover:border-primary cursor-pointer text-center font-medium">
+                                  HDFC Bank
+                                </div>
+                                <div className="p-2.5 rounded border border-border hover:border-primary cursor-pointer text-center font-medium">
+                                  ICICI Bank
+                                </div>
+                                <div className="p-2.5 rounded border border-border hover:border-primary cursor-pointer text-center font-medium">
+                                  State Bank of India
+                                </div>
+                                <div className="p-2.5 rounded border border-border hover:border-primary cursor-pointer text-center font-medium">
+                                  Axis Bank
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="space-y-3 pt-4 border-t border-border">
+                          <Button
+                            type="button"
+                            className="w-full h-12 rounded-full bg-primary text-primary-foreground font-semibold"
+                            onClick={() => setSubscribeModalOpen(false)}
+                          >
+                            Start 14-day free trial
+                          </Button>
+                          <p className="text-center text-2xs text-muted-foreground leading-relaxed">
+                            Free for 14 days, then ₹1,999/month. Cancel anytime with one click in Settings.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </DialogPopup>
+                </Dialog>
 
                 <DetailSheet
                   open={sheetOpen}
