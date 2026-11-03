@@ -5,9 +5,19 @@ import { resolve } from "node:path";
 import * as schema from "./schema";
 
 if (!process.env.DATABASE_URL) {
-  const rootEnv = resolve(import.meta.dirname, "../../../.env");
-  if (existsSync(rootEnv) && typeof process.loadEnvFile === "function") {
-    process.loadEnvFile(rootEnv);
+  try {
+    const dir =
+      typeof import.meta.dirname === "string"
+        ? import.meta.dirname
+        : typeof __dirname === "string"
+          ? __dirname
+          : process.cwd();
+    const rootEnv = resolve(dir, "../../../.env");
+    if (existsSync(rootEnv) && typeof process.loadEnvFile === "function") {
+      process.loadEnvFile(rootEnv);
+    }
+  } catch {
+    // Ignore bundler environments where path resolution is not available
   }
 }
 
