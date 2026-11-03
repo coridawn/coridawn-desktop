@@ -7,7 +7,9 @@
 import { spawnSync } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { applyQaTestTarget, QA_PORT } from "./qa-target.mjs";
+import { applyQaTestTarget, readQaSettings, DEFAULT_QA_PORT } from "./qa-target.mjs";
+
+const QA_PORT = readQaSettings()?.port ?? DEFAULT_QA_PORT;
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 

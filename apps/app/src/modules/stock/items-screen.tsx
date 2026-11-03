@@ -344,7 +344,7 @@ export function ItemsScreen({
               {item.name}
             </Link>
             {item.alias && (
-              <span className="text-[11px] text-text-secondary">{item.alias}</span>
+              <span className="text-2xs text-text-secondary">{item.alias}</span>
             )}
           </div>
         ),
@@ -358,7 +358,7 @@ export function ItemsScreen({
           return (
             <span
               className={cn(
-                "inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border",
+                "inline-flex items-center px-2 py-0.5 rounded-full text-2xs font-semibold border",
                 isService
                   ? "bg-chart-2/10 text-chart-2 border-chart-2/20"
                   : "bg-surface-secondary text-text-secondary border-border",
@@ -388,15 +388,15 @@ export function ItemsScreen({
                 {item.openingQuantity} {item.unitSymbol ?? item.unitName ?? ""}
               </span>
               {isOut ? (
-                <span className="rounded-full bg-critical/15 text-critical px-1.5 py-0.5 text-[10px] font-semibold">
+                <span className="rounded-full bg-critical/15 text-critical px-1.5 py-0.5 text-2xs font-semibold">
                   Out of stock
                 </span>
               ) : isLow ? (
-                <span className="rounded-full bg-warning/15 text-warning px-1.5 py-0.5 text-[10px] font-semibold">
+                <span className="rounded-full bg-warning/15 text-warning px-1.5 py-0.5 text-2xs font-semibold">
                   Low stock
                 </span>
               ) : (
-                <span className="rounded-full bg-success/15 text-success px-1.5 py-0.5 text-[10px] font-semibold">
+                <span className="rounded-full bg-success/15 text-success px-1.5 py-0.5 text-2xs font-semibold">
                   In stock
                 </span>
               )}
@@ -423,7 +423,7 @@ export function ItemsScreen({
           const val = new Decimal(item.openingValue || "0");
           if (val.isNegative()) {
             return (
-              <Badge variant="destructive" size="sm" className="text-[10px]">
+              <Badge variant="destructive" size="sm" className="text-2xs">
                 Negative ({item.openingValue})
               </Badge>
             );

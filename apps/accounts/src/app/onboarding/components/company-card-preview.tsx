@@ -93,7 +93,7 @@ export function CompanyCardPreview({
               {gstin?.trim() || "No GSTIN entered"}
             </span>
             {gstinStatus?.valid && (
-              <Badge variant="success" className="h-4 gap-1 px-1.5 text-[10px]">
+              <Badge variant="success" className="h-4 gap-1 px-1.5 text-2xs">
                 <CheckCircle2Icon className="size-2.5" />
                 Verified
               </Badge>

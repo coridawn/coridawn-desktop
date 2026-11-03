@@ -67,21 +67,22 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
     <TooltipProvider>
       <ToastProvider>
         <AiPanelContext.Provider value={ai}>
-          <SidebarProvider>
+          <SidebarProvider
+            data-layer="L0"
+            className="bg-shell-bg text-shell-text"
+          >
             <AppSidebar />
-            <SidebarInset className="flex-row gap-0 overflow-hidden bg-nav p-[6px] md:h-svh print:h-auto print:overflow-visible print:p-0">
+            <SidebarInset className="flex-row gap-[5px] overflow-hidden bg-shell-bg pt-[5px] pr-[5px] pb-[5px] pl-0 h-svh print:h-auto print:overflow-visible print:p-0">
               <div
                 data-layer="L1"
-                className="flex min-w-0 flex-1 overflow-hidden rounded-[var(--radius-frame)] border border-border bg-surface print:overflow-visible print:rounded-none print:border-0"
+                className="flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-[var(--radius-frame)] bg-frame-bg text-frame-text print:overflow-visible print:rounded-none"
               >
-                <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-                  <FrameHeader />
-                  <div className="min-w-0 flex-1 overflow-y-auto print:overflow-visible">
+                <FrameHeader />
+                <div className="min-w-0 flex-1 overflow-y-auto bg-page-bg print:overflow-visible">
                   {children}
                 </div>
-                </div>
-                <AiPanel />
               </div>
+              <AiPanel />
             </SidebarInset>
           </SidebarProvider>
         </AiPanelContext.Provider>

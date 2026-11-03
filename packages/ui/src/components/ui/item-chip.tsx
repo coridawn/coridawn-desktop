@@ -92,7 +92,7 @@ export function ItemChip({
         )}
       </div>
       {showType && (
-        <Badge variant={config.variant} className="text-[10px] px-1.5 py-0.5">
+        <Badge variant={config.variant} className="text-2xs px-1.5 py-0.5">
           {config.label}
         </Badge>
       )}
@@ -102,12 +102,12 @@ export function ItemChip({
         </span>
       )}
       {showGstRate && gstRate && (
-        <Badge variant="outline" className="text-[10px] px-1.5 py-0.5">
+        <Badge variant="outline" className="text-2xs px-1.5 py-0.5">
           {gstRate}%
         </Badge>
       )}
       {hsnSac && (
-        <span className={cn("tabular-nums text-[10px] px-1.5 py-0.5", "bg-muted text-muted-foreground rounded")}>
+        <span className={cn("tabular-nums text-2xs px-1.5 py-0.5", "bg-muted text-muted-foreground rounded")}>
           {hsnSac}
         </span>
       )}

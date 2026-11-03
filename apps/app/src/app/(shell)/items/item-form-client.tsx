@@ -208,7 +208,7 @@ export function ItemFormClient({
       <div className="border-b border-border bg-card px-4 sm:px-6 py-3.5 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Button
-            render={<Link href="/items" />}
+            render={<Link href="/items" aria-label="Back to items" />}
             variant="ghost"
             size="icon"
             className="size-8 rounded-full text-text-secondary hover:text-foreground"
@@ -221,7 +221,7 @@ export function ItemFormClient({
               <h1 className="text-sm font-semibold text-foreground tracking-tight">
                 {name || (isNew ? "New product" : "Edit product")}
               </h1>
-              <span className="inline-flex items-center rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] font-medium text-text-secondary border border-border">
+              <span className="inline-flex items-center rounded-full bg-surface-secondary px-2 py-0.5 text-2xs font-medium text-text-secondary border border-border">
                 {status === "active" ? "Active" : status === "draft" ? "Draft" : "Archived"}
               </span>
             </div>
@@ -230,7 +230,7 @@ export function ItemFormClient({
 
         <div className="flex items-center gap-2">
           <Button
-            render={<Link href="/items" />}
+            render={<Link href="/items" aria-label="Back to items" />}
             variant="outline"
             size="sm"
             className="text-xs h-8"
@@ -242,7 +242,7 @@ export function ItemFormClient({
             size="sm"
             onClick={handleSave}
             disabled={isPending}
-            className="rounded-full px-4 h-8 text-xs font-medium"
+            primaryCta className="px-4 text-xs font-medium"
           >
             {isPending ? "Saving..." : isNew ? "Save product" : "Save changes"}
           </Button>
@@ -301,7 +301,7 @@ export function ItemFormClient({
                   <UploadIcon className="size-4" />
                 </div>
                 <span className="text-xs font-medium text-foreground">Upload product image</span>
-                <span className="text-[11px] text-text-secondary mt-0.5">Accepts PNG, JPG or WEBP up to 5MB</span>
+                <span className="text-2xs text-text-secondary mt-0.5">Accepts PNG, JPG or WEBP up to 5MB</span>
               </div>
             </div>
           </div>
@@ -380,7 +380,7 @@ export function ItemFormClient({
                   <span className="font-semibold text-foreground tabular-nums">
                     ₹{marginInfo.profit}
                   </span>
-                  <span className="rounded-full bg-success/15 px-2 py-0.5 font-semibold text-success text-[11px]">
+                  <span className="rounded-full bg-success/15 px-2 py-0.5 font-semibold text-success text-2xs">
                     {marginInfo.percent}% margin
                   </span>
                 </div>
@@ -496,7 +496,7 @@ export function ItemFormClient({
               <div className="rounded-xl border border-border bg-surface-secondary/40 p-3.5 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-foreground">Unit conversion ratio</span>
-                  <span className="text-[11px] text-text-secondary">1 Base = X Alt</span>
+                  <span className="text-2xs text-text-secondary">1 Base = X Alt</span>
                 </div>
 
                 <div className="flex items-center gap-2 text-xs font-medium">
@@ -575,7 +575,7 @@ export function ItemFormClient({
                   <div className="rounded-xl border border-border bg-surface-secondary/40 p-4 space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-semibold text-foreground">Opening stock as at start of books</span>
-                      <span className="text-[11px] text-text-secondary">Posted to stock ledger</span>
+                      <span className="text-2xs text-text-secondary">Posted to stock register</span>
                     </div>
 
                     <div className="grid gap-3 sm:grid-cols-3">

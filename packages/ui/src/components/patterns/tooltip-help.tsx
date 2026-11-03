@@ -54,7 +54,7 @@ export function TooltipHelp({
           <div className="font-semibold text-foreground">{term}</div>
           <div className="text-muted-foreground leading-relaxed">{children}</div>
           {statutoryRef && (
-            <div className="border-t border-border pt-1.5 text-[11px] font-medium text-foreground">
+            <div className="border-t border-border pt-1.5 text-2xs font-medium text-foreground">
               Reference: {statutoryRef}
             </div>
           )}

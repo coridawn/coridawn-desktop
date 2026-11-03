@@ -79,7 +79,7 @@ export function PartyChip({
         {name}
       </span>
       {showType && (
-        <Badge variant={config.variant} className="text-[10px] px-1.5 py-0.5">
+        <Badge variant={config.variant} className="text-2xs px-1.5 py-0.5">
           {config.label}
         </Badge>
       )}
@@ -89,7 +89,7 @@ export function PartyChip({
         </span>
       )}
       {state && (
-        <span className={cn("text-[10px] px-1.5 py-0.5", "bg-muted text-muted-foreground rounded", "font-medium")}>
+        <span className={cn("text-2xs px-1.5 py-0.5", "bg-muted text-muted-foreground rounded", "font-medium")}>
           {state}
         </span>
       )}

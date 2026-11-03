@@ -1,15 +1,15 @@
-2026-11-01T14:29:21.765Z
-PASS Node.js — 25.9.0
-PASS pnpm — 12.15.0
-PASS Docker engine — 29.9.2
+2026-11-03T05:02:01.261Z
+PASS Node.js â€” 25.9.0
+PASS pnpm â€” 12.15.0
+PASS Docker engine â€” 29.9.2
 PASS Owned QA container
-PASS Port 3200 — free
-PASS Port 3231 — free
-PASS Port 3300 — free; ready for the QA production app
-PASS Port 3301 — production app endpoint responds
-PASS Port 54341 — QA listener present
-PASS Chromium — Playwright launched and closed headless Chromium
-PASS QA database connection — hisab_qa
-PASS Drizzle migrations — 16/16 applied
-PASS Lane migrations — 9/9 applied
-PASS Company-table RLS — 55 company tables; 0 without ENABLE + FORCE RLS
+PASS Port 3200 â€” free
+PASS Port 3231 â€” free
+PASS Port 3300 â€” free; ready for the QA production app
+PASS Port 3301 â€” free; ready for the QA production app
+PASS Port 54341 â€” QA listener present
+PASS Chromium â€” Playwright launched and closed headless Chromium
+PASS QA database connection â€” hisab_qa
+FAIL Drizzle migrations â€” 20/18 applied
+FAIL Lane migrations â€” 12/11 applied
+PASS Company-table RLS â€” 55 company tables; 0 without ENABLE + FORCE RLS

@@ -305,7 +305,7 @@ export function BankScreen({
 
               <div className="grid grid-cols-2 gap-2 text-xs border-t border-border pt-2.5">
                 <div>
-                  <span className="text-muted-foreground block text-[11px]">
+                  <span className="text-muted-foreground block text-2xs">
                     Book balance
                   </span>
                   <span className="font-semibold tabular-nums text-foreground">
@@ -313,7 +313,7 @@ export function BankScreen({
                   </span>
                 </div>
                 <div className="text-right">
-                  <span className="text-muted-foreground block text-[11px]">
+                  <span className="text-muted-foreground block text-2xs">
                     Statement
                   </span>
                   <span className="font-semibold tabular-nums text-foreground">
@@ -910,7 +910,7 @@ function MatchDialog({
                     <span className="font-medium text-foreground">
                       {s.voucherNumber} · {s.partyName || "Direct entry"}
                     </span>
-                    <span className="text-muted-foreground text-[11px]">
+                    <span className="text-muted-foreground text-2xs">
                       Date: <DateText value={s.date} /> · {s.reason}
                     </span>
                   </div>

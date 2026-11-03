@@ -14,8 +14,10 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   HelpCircleIcon,
+  PanelLeftIcon,
   SparklesIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { useSidebar } from "@indisoftpro/ui/components/ui/sidebar";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { useAiPanel } from "./ai-panel-context";
 
@@ -99,6 +101,13 @@ function resolveBreadcrumbs(pathname: string): BreadcrumbConfig {
       isChild: true,
     };
   }
+  if (pathname === "/dev/ui") {
+    return {
+      parent: { label: "Developers", href: "/dev/ui" },
+      title: "Design system",
+      isChild: true,
+    };
+  }
 
   // Fallback: capitalise path segments
   const segments = pathname.split("/").filter(Boolean);
@@ -108,30 +117,40 @@ function resolveBreadcrumbs(pathname: string): BreadcrumbConfig {
 }
 
 /**
- * Standardized Page Frame Header (Twin H1 / P1):
- * - Left: Back button (on child pages), breadcrumb navigation or page title
- * - Right: Ask Sidekick assistant button (toggles panel / Ctrl+J hint), notifications bell, help menu
- * - Sticky with hairline border after scroll
+ * Standardized Page Frame Header (FS-1 Contract):
+ * - Left: Circular back button, breadcrumb "Section / Page"
+ * - Right: Assistant button (toggles separate right panel / Ctrl+J), notifications bell, help
  */
 export function FrameHeader() {
   const pathname = usePathname();
   const router = useRouter();
   const { open, setOpen } = useAiPanel();
+  const { toggleSidebar } = useSidebar();
   const { parent, title, isChild } = resolveBreadcrumbs(pathname);
 
   return (
-    <header className="sticky top-0 z-20 flex h-13 w-full shrink-0 items-center justify-between border-b border-border bg-surface px-6 transition-colors">
-      <div className="flex items-center gap-2.5 min-w-0">
+    <header className="sticky top-0 z-20 flex h-[52px] w-full shrink-0 items-center justify-between border-b border-border bg-frame-bg px-4 md:px-6 text-frame-text transition-colors">
+      <div className="flex items-center gap-2 min-w-0">
+        <Button
+          aria-label="Toggle navigation menu"
+          size="icon-sm"
+          variant="ghost"
+          onClick={toggleSidebar}
+          className="size-9 rounded-full text-muted-foreground hover:text-foreground hover:bg-surface-secondary md:hidden"
+        >
+          <PanelLeftIcon className="size-4" />
+        </Button>
+
         {isChild && (
           <Tooltip>
             <TooltipTrigger
               render={
                 <Button
                   aria-label="Go back"
-                  size="icon-xs"
+                  size="icon-sm"
                   variant="ghost"
                   onClick={() => router.back()}
-                  className="size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-secondary"
+                  className="size-9 rounded-full text-muted-foreground hover:text-foreground hover:bg-surface-secondary"
                 >
                   <ChevronLeftIcon className="size-4" />
                 </Button>
@@ -146,11 +165,11 @@ export function FrameHeader() {
             <>
               <Link
                 href={parent.href}
-                className="text-xs font-normal text-muted-foreground hover:text-foreground transition-colors truncate"
+                className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors truncate"
               >
                 {parent.label}
               </Link>
-              <ChevronRightIcon className="size-3 text-muted-foreground/50 shrink-0" />
+              <ChevronRightIcon className="size-3.5 text-muted-foreground shrink-0" />
             </>
           )}
           <span className="font-semibold text-sm text-foreground truncate">
@@ -164,23 +183,24 @@ export function FrameHeader() {
           <TooltipTrigger
             render={
               <Button
-                aria-label="Ask assistant"
+                aria-label="AI assistant"
+                data-ai-trigger=""
                 size="icon-sm"
                 variant="ghost"
                 onClick={() => setOpen(!open)}
                 className={cn(
-                  "size-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-secondary transition-colors",
+                  "size-9 rounded-full text-muted-foreground hover:text-foreground hover:bg-surface-secondary transition-colors",
                   open && "bg-ai/10 text-ai hover:bg-ai/15",
                 )}
               >
                 <SparklesIcon
                   aria-hidden="true"
-                  className={cn("size-4", open ? "text-ai" : "text-ai/80")}
+                  className={cn("size-4", open ? "text-ai" : "text-foreground")}
                 />
               </Button>
             }
           />
-          <TooltipPopup>Sidekick assistant (Ctrl+J)</TooltipPopup>
+          <TooltipPopup>AI assistant (Ctrl+J)</TooltipPopup>
         </Tooltip>
 
         <Tooltip>
@@ -191,7 +211,7 @@ export function FrameHeader() {
                 size="icon-sm"
                 variant="ghost"
                 render={<Link href="/notifications" />}
-                className="size-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-secondary transition-colors"
+                className="size-9 rounded-full text-muted-foreground hover:text-foreground hover:bg-surface-secondary transition-colors"
               >
                 <BellIcon className="size-4" />
               </Button>
@@ -208,7 +228,7 @@ export function FrameHeader() {
                 size="icon-sm"
                 variant="ghost"
                 render={<Link href="/settings/help" />}
-                className="size-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-secondary transition-colors"
+                className="size-9 rounded-full text-muted-foreground hover:text-foreground hover:bg-surface-secondary transition-colors"
               >
                 <HelpCircleIcon className="size-4" />
               </Button>

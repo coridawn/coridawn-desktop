@@ -12,18 +12,18 @@ import {
 } from "@indisoftpro/ui/components/ui/select";
 import { GstinField } from "@indisoftpro/ui/components/patterns/gstin-field";
 import {
-  BuildingIcon,
   CheckIcon,
   ChevronLeftIcon,
   FileTextIcon,
+  PlusIcon,
   SparklesIcon,
   UploadIcon,
+  WalletIcon,
   WarehouseIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
-// Official Indian State list for selector
 const STATES = [
   { code: "27", name: "Maharashtra" },
   { code: "07", name: "Delhi" },
@@ -51,89 +51,132 @@ const STATES = [
   { code: "04", name: "Chandigarh" },
 ];
 
-const INDUSTRIES = [
+const INDUSTRY_GROUPS = [
   {
-    id: "retail",
-    label: "Shop (retail)",
-    desc: "Over-the-counter sales, barcode billing, quick cash & UPI",
+    heading: "Retail & Distribution",
+    options: [
+      { id: "retail", label: "Shop & counter retail" },
+      { id: "wholesale", label: "Wholesale & distribution" },
+      { id: "supermarket", label: "Kirana & supermarket" },
+      { id: "pharmacy", label: "Medical & pharmacy" },
+      { id: "electronics", label: "Electronics & mobile" },
+      { id: "hardware", label: "Hardware & building material" },
+    ],
   },
   {
-    id: "wholesale",
-    label: "Wholesale or distribution",
-    desc: "Bulk orders, credit terms, godowns, multi-tier pricing",
+    heading: "Manufacturing & Services",
+    options: [
+      { id: "manufacturing", label: "Manufacturing & production" },
+      { id: "textiles", label: "Garments & textiles" },
+      { id: "services", label: "Professional services" },
+      { id: "agency", label: "IT, consulting & agency" },
+    ],
   },
   {
-    id: "manufacturing",
-    label: "Manufacturing",
-    desc: "Raw materials, production, bill of materials & finished goods",
-  },
-  {
-    id: "services",
-    label: "Services",
-    desc: "Consulting, repairs, professional fees, no physical stock",
-  },
-  {
-    id: "restaurant",
-    label: "Restaurant or food",
-    desc: "Daily menu items, kitchen inventory, counter billing",
-  },
-  {
-    id: "online",
-    label: "Online seller",
-    desc: "E-commerce orders across Amazon, Flipkart, Meesho or own site",
-  },
-  {
-    id: "other",
-    label: "Other business",
-    desc: "Trading or general commercial enterprise",
+    heading: "Food & Online Commerce",
+    options: [
+      { id: "restaurant", label: "Restaurant, cafe & bakery" },
+      { id: "online", label: "Online marketplace seller" },
+      { id: "other", label: "General trading business" },
+    ],
   },
 ];
 
-const GOALS = [
-  { id: "billing", label: "Billing & Invoicing", desc: "Fast GST invoices, delivery challans & estimates" },
-  { id: "owes_me", label: "Track who owes me", desc: "Customer dues, payment reminders & party ageing" },
-  { id: "gst", label: "GST & E-invoicing", desc: "GSTR-1/3B summaries, HSN validation & auto tax calculations" },
-  { id: "stock", label: "Stock & Inventory", desc: "Low stock alerts, batch tracking & multi-godown stock" },
-  { id: "expenses", label: "Expenses & Purchases", desc: "Vendor bills, purchase orders & expense tracking" },
-  { id: "reports", label: "Reports & Profit/Loss", desc: "Daily sales summaries, balance sheet & cash flow" },
-  { id: "banking", label: "Bank Matching", desc: "Reconcile bank statements & track ledger balances" },
+const GOAL_GROUPS = [
+  {
+    heading: "Daily Billing & Collections",
+    options: [
+      { id: "billing", label: "Fast GST invoices & bills" },
+      { id: "owes_me", label: "Track customer dues & reminders" },
+      { id: "quotations", label: "Estimates & delivery challans" },
+      { id: "upi", label: "QR & UPI payment links" },
+    ],
+  },
+  {
+    heading: "Inventory & Purchases",
+    options: [
+      { id: "stock", label: "Stock levels & low-stock alerts" },
+      { id: "expenses", label: "Supplier bills & expenses" },
+      { id: "batches", label: "Godowns, batches & units" },
+    ],
+  },
+  {
+    heading: "Compliance & Insights",
+    options: [
+      { id: "gst", label: "GSTR-1, GSTR-3B & e-invoicing" },
+      { id: "reports", label: "Profit, cash flow & balance sheet" },
+      { id: "banking", label: "Bank statement reconciliation" },
+    ],
+  },
 ];
 
 const DATA_SOURCES = [
   {
     id: "fresh",
     label: "Start fresh",
-    desc: "Start with standard Indian Chart of Accounts and blank ledger",
+    desc: "Start with standard Indian Chart of Accounts and clean books",
     icon: SparklesIcon,
   },
   {
-    id: "tally_xml",
-    label: "Import from Tally (XML)",
-    desc: "Upload XML export from Tally Prime / ERP 9 (masters & ledgers)",
+    id: "xml_import",
+    label: "Import XML backup",
+    desc: "Upload standard accounting XML export (masters, items & parties)",
     icon: FileTextIcon,
   },
   {
     id: "csv",
     label: "Import from Excel / CSV",
-    desc: "Import customers, suppliers and item catalogues from spreadsheet",
+    desc: "Import customers, suppliers and item catalogues from a spreadsheet",
     icon: UploadIcon,
   },
   {
     id: "presets",
-    label: "Import from Vyapar or Busy",
-    desc: "Preset column mappers for Vyapar and Busy backup exports",
+    label: "Import desktop backup",
+    desc: "Preset column mappers for earlier billing software exports",
     icon: WarehouseIcon,
   },
 ];
 
+const STEP_META = [
+  {
+    title: "What do you sell?",
+    subtitle: "We'll tailor your items, units and GST rates to match your business.",
+  },
+  {
+    title: "What would you like help with?",
+    subtitle: "Pick as many as you like. You can change these anytime in Settings.",
+  },
+  {
+    title: "Tell us about your business",
+    subtitle: "These details appear on your tax invoices and statutory reports.",
+  },
+  {
+    title: "Bring your existing records",
+    subtitle: "Start fresh with clean books or import your customer and item list.",
+  },
+  {
+    title: "Setting up your books",
+    subtitle: "Preparing your chart of accounts and financial year.",
+  },
+];
+
 /**
- * Shopify Admin Twin O1 Onboarding Wizard:
- * Full-screen dark canvas (--nav-bg) with single centered white card.
- * 5 steps: Industry -> Goals -> Business profile -> Data source -> Launch progress.
+ * Onboarding Wizard (FS-2 Contract — Twin 01):
+ * - Full-screen dark radial gradient canvas (from-onboarding-from to-onboarding-to)
+ * - Top-left white brand mark + wordmark
+ * - Top-right dark capsule "Skip" button (bg-auth-pill text-white rounded-full)
+ * - Centered white heading + muted subtitle ABOVE the card
+ * - Circular dark back button (size-12 rounded-full bg-auth-pill text-white) to the left of the centered white card
+ * - Centered white card (max-w-[620px] rounded-2xl bg-card p-6 md:p-8)
+ * - Pill choice chips: selected = black pill (bg-chip-selected text-white) with check icon; unselected = light pill (bg-chip-idle text-foreground) with leading plus icon
+ * - Bottom-right 46px black capsule "Continue" primaryCta button
  */
 export function OnboardingWizard() {
   const [step, setStep] = React.useState(0);
-  const [selectedIndustry, setSelectedIndustry] = React.useState("retail");
+  const [selectedIndustries, setSelectedIndustries] = React.useState<string[]>([
+    "retail",
+    "wholesale",
+  ]);
   const [selectedGoals, setSelectedGoals] = React.useState<string[]>([
     "billing",
     "owes_me",
@@ -150,7 +193,6 @@ export function OnboardingWizard() {
   const [progressPercent, setProgressPercent] = React.useState(15);
   const [error, setError] = React.useState<string | null>(null);
 
-  // Load draft from API
   React.useEffect(() => {
     async function loadDraft() {
       try {
@@ -159,14 +201,18 @@ export function OnboardingWizard() {
           const json = await res.json();
           if (json.draft?.data) {
             const d = json.draft.data;
-            if (d.selectedIndustry) setSelectedIndustry(d.selectedIndustry);
-            if (d.selectedGoals) setSelectedGoals(d.selectedGoals);
-            if (d.legalName) setLegalName(d.legalName);
-            if (d.tradeName) setTradeName(d.tradeName);
-            if (d.gstin) setGstin(d.gstin);
-            if (d.stateCode) setStateCode(d.stateCode);
-            if (d.dataSource) setDataSource(d.dataSource);
-            if (typeof d.step === "number") setStep(d.step);
+            if (Array.isArray(d.selectedIndustries) && d.selectedIndustries.length > 0) {
+              setSelectedIndustries(d.selectedIndustries);
+            } else if (typeof d.selectedIndustry === "string") {
+              setSelectedIndustries([d.selectedIndustry]);
+            }
+            if (Array.isArray(d.selectedGoals)) setSelectedGoals(d.selectedGoals);
+            if (typeof d.legalName === "string") setLegalName(d.legalName);
+            if (typeof d.tradeName === "string") setTradeName(d.tradeName);
+            if (typeof d.gstin === "string") setGstin(d.gstin);
+            if (typeof d.stateCode === "string") setStateCode(d.stateCode);
+            if (typeof d.dataSource === "string") setDataSource(d.dataSource);
+            if (typeof d.step === "number" && d.step >= 0 && d.step <= 3) setStep(d.step);
           }
         }
       } catch {
@@ -176,7 +222,6 @@ export function OnboardingWizard() {
     void loadDraft();
   }, []);
 
-  // Autosave draft
   React.useEffect(() => {
     const timeout = setTimeout(async () => {
       try {
@@ -185,10 +230,11 @@ export function OnboardingWizard() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             currentStep: `step_${step}`,
-            sourcePath: dataSource,
+            sourcePath: dataSource === "fresh" ? "fresh" : "file",
             data: {
               step,
-              selectedIndustry,
+              selectedIndustries,
+              selectedIndustry: selectedIndustries[0] ?? "retail",
               selectedGoals,
               legalName,
               tradeName,
@@ -199,11 +245,21 @@ export function OnboardingWizard() {
           }),
         });
       } catch {
-        // Retry next time
+        // ignore
       }
     }, 600);
     return () => clearTimeout(timeout);
-  }, [step, selectedIndustry, selectedGoals, legalName, tradeName, gstin, stateCode, dataSource]);
+  }, [step, selectedIndustries, selectedGoals, legalName, tradeName, gstin, stateCode, dataSource]);
+
+  const toggleIndustry = (id: string) => {
+    setSelectedIndustries((prev) =>
+      prev.includes(id)
+        ? prev.length > 1
+          ? prev.filter((item) => item !== id)
+          : prev
+        : [...prev, id],
+    );
+  };
 
   const toggleGoal = (id: string) => {
     setSelectedGoals((prev) =>
@@ -220,15 +276,16 @@ export function OnboardingWizard() {
     if (step < 3) {
       setStep((s) => s + 1);
     } else if (step === 3) {
-      // Advance to step 4 (Launch progress)
       setStep(4);
-      executeFinish();
+      void executeFinish();
     }
   };
 
   const handleBack = () => {
     setError(null);
-    if (step > 0) setStep((s) => s - 1);
+    if (step > 0 && !submitting) {
+      setStep((s) => s - 1);
+    }
   };
 
   const executeFinish = async () => {
@@ -248,14 +305,14 @@ export function OnboardingWizard() {
           idempotencyKey,
           legalName: legalName.trim() || "My Business",
           tradeName: tradeName.trim() || undefined,
-          businessType: selectedIndustry,
+          businessType: selectedIndustries[0] ?? "retail",
           stateCode: stateCode || "27",
           gstin: gstin.trim() || undefined,
           fyStart: fyStart || "2026-04-01",
           booksBeginDate: fyStart || "2026-04-01",
           currency: "INR",
           numberFormat: "indian",
-          importSource: dataSource === "tally_xml" ? "tally_xml" : dataSource === "csv" ? "csv" : "fresh",
+          importSource: dataSource === "xml_import" ? "tally_xml" : dataSource === "csv" ? "csv" : "fresh",
         }),
       });
 
@@ -274,416 +331,375 @@ export function OnboardingWizard() {
     } catch (err: unknown) {
       clearInterval(timer);
       setSubmitting(false);
-      setError(err instanceof Error ? err.message : "Something went wrong creating your company.");
-      setStep(3); // return to selection
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong creating your company.",
+      );
+      setStep(3);
     }
   };
 
+  const currentMeta = STEP_META[step] ?? STEP_META[0]!;
+
   return (
-    <div className="flex min-h-screen w-full flex-col items-center justify-center bg-nav px-4 py-12">
-      {/* Brand logo at top */}
-      <div className="mb-6 flex items-center gap-2.5">
-        <div className="flex size-7 items-center justify-center rounded-lg bg-brand text-white font-bold text-sm">
-          I
+    <main className="relative flex min-h-dvh w-full flex-col items-center justify-center bg-linear-to-b from-onboarding-from to-onboarding-to px-4 py-20 text-white">
+      {/* Top Bar: Left brand logo + Right dark Skip pill (Twin 01) */}
+      <header className="absolute top-6 inset-x-6 flex items-center justify-between sm:top-8 sm:inset-x-8">
+        <div className="flex items-center gap-2.5">
+          <div className="flex size-8 items-center justify-center rounded-lg bg-brand text-white shadow-xs">
+            <WalletIcon aria-hidden="true" className="size-4.5 text-white" />
+          </div>
+          <span className="font-semibold text-xl text-white tracking-tight">
+            Indisoftpro
+          </span>
         </div>
-        <span className="font-semibold text-lg text-white tracking-tight">
-          Indisoftpro
-        </span>
+
+        {step < 3 && (
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={handleNext}
+            className="h-11 rounded-full bg-auth-pill px-5 text-sm font-medium text-white hover:bg-auth-pill/80 hover:text-white border-transparent"
+          >
+            Skip
+          </Button>
+        )}
+      </header>
+
+      {/* Centered white heading + subtitle ABOVE the card (Twin 01) */}
+      <div className="mb-8 max-w-xl text-center space-y-2">
+        <h1 className="font-semibold text-2xl text-white tracking-tight sm:text-3xl">
+          {currentMeta.title}
+        </h1>
+        <p className="text-sm text-shell-text-muted">
+          {currentMeta.subtitle}
+        </p>
       </div>
 
-      {/* Main Single Centered White Card (Twin O1) */}
-      <div className="w-full max-w-xl rounded-2xl border border-white/10 bg-card p-6 md:p-8 shadow-2xl text-card-foreground">
-        {/* Card Header: Navigation & Step Counter */}
-        <div className="flex items-center justify-between mb-6 pb-2 border-b border-border/50">
-          <div className="flex items-center gap-2">
-            {step > 0 && step < 4 && (
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                onClick={handleBack}
-                aria-label="Go back"
-                className="size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-secondary"
-              >
-                <ChevronLeftIcon className="size-4" />
-              </Button>
+      {/* Main row: Circular dark back button to the left of the centered white card */}
+      <div className="relative flex w-full max-w-[660px] flex-col items-center justify-center gap-4 md:flex-row md:items-start">
+        {step < 4 && (
+          <Button
+            type="button"
+            variant="ghost"
+            aria-label="Previous step"
+            onClick={() => {
+              if (step > 0) handleBack();
+            }}
+            className={cn(
+              "size-12 shrink-0 rounded-full bg-auth-pill text-white hover:bg-auth-pill/80 hover:text-white border-transparent self-start md:mt-1",
+              step === 0 && "opacity-75",
             )}
-            <span className="text-xs font-medium text-muted-foreground">
-              {step < 4 ? `Step ${step + 1} of 4` : "Setting up"}
-            </span>
-          </div>
+          >
+            <ChevronLeftIcon className="size-5 text-white" />
+          </Button>
+        )}
 
-          {step < 3 && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleNext}
-              className="text-xs text-muted-foreground hover:text-foreground h-7 px-2"
-            >
-              Skip
-            </Button>
+        {/* Single Centered White Card */}
+        <div
+          data-slot="card"
+          className="w-full max-w-[540px] rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-2xl sm:p-7"
+        >
+          {/* STEP 0: What do you sell? (Pill choice chips matching Twin 01) */}
+          {step === 0 && (
+            <div className="space-y-6">
+              <div className="flex flex-wrap gap-2.5">
+                {INDUSTRY_GROUPS.flatMap((g) => g.options)
+                  .slice(0, 7)
+                  .map((opt) => {
+                    const isSelected = selectedIndustries.includes(opt.id);
+                    return (
+                      <Button
+                        key={opt.id}
+                        type="button"
+                        variant="ghost"
+                        aria-pressed={isSelected}
+                        onClick={() => toggleIndustry(opt.id)}
+                        className={cn(
+                          "h-[42px] rounded-full px-4 text-sm font-medium transition-colors border-transparent",
+                          isSelected
+                            ? "bg-chip-selected text-white hover:bg-chip-selected/90 hover:text-white"
+                            : "bg-chip-idle text-foreground hover:bg-muted",
+                        )}
+                      >
+                        {isSelected ? (
+                          <CheckIcon className="size-4 text-white" />
+                        ) : (
+                          <PlusIcon className="size-4 text-muted-foreground" />
+                        )}
+                        <span>{opt.label}</span>
+                      </Button>
+                    );
+                  })}
+              </div>
+
+              <div className="pt-1">
+                <Button primaryCta onClick={handleNext} className="w-full">
+                  Continue
+                </Button>
+              </div>
+            </div>
           )}
-        </div>
 
-        {/* STEP 1: What do you sell? */}
-        {step === 0 && (
-          <div className="space-y-5">
-            <div>
-              <h1 className="text-xl font-semibold text-foreground tracking-tight">
-                What do you sell?
-              </h1>
-              <p className="text-xs text-muted-foreground mt-1">
-                We'll set up your items, units and tax rates to match your business.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 gap-2 pt-1">
-              {INDUSTRIES.map((ind) => {
-                const isSelected = selectedIndustry === ind.id;
-                return (
-                  <div
-                    key={ind.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => setSelectedIndustry(ind.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        setSelectedIndustry(ind.id);
-                      }
-                    }}
-                    className={cn(
-                      "flex items-start gap-3 rounded-xl border p-3 text-left transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-interactive",
-                      isSelected
-                        ? "border-interactive bg-surface-secondary/70 ring-1 ring-interactive shadow-xs"
-                        : "border-border hover:border-border-strong hover:bg-surface-secondary/30",
-                    )}
-                  >
-                    <div
-                      className={cn(
-                        "mt-0.5 flex size-4.5 shrink-0 items-center justify-center rounded-full border transition-colors",
-                        isSelected
-                          ? "border-interactive bg-interactive text-white"
-                          : "border-muted-foreground/40",
-                      )}
-                    >
-                      {isSelected && <CheckIcon className="size-3" />}
-                    </div>
-                    <div className="flex flex-col min-w-0">
-                      <span className="text-sm font-medium text-foreground leading-tight">
-                        {ind.label}
-                      </span>
-                      <span className="text-xs text-muted-foreground leading-normal mt-0.5">
-                        {ind.desc}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            <Button
-              primaryCta
-              size="lg"
-              onClick={handleNext}
-              className="w-full rounded-full mt-4 h-10 text-sm font-medium"
-            >
-              Continue
-            </Button>
-          </div>
-        )}
-
-        {/* STEP 2: What do you want help with? */}
-        {step === 1 && (
-          <div className="space-y-5">
-            <div>
-              <h1 className="text-xl font-semibold text-foreground tracking-tight">
-                What do you want help with?
-              </h1>
-              <p className="text-xs text-muted-foreground mt-1">
-                Select all that apply. We'll tailor your dashboard and assistant shortcuts.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 gap-2 pt-1">
-              {GOALS.map((goal) => {
-                const isSelected = selectedGoals.includes(goal.id);
-                return (
-                  <div
-                    key={goal.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => toggleGoal(goal.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        toggleGoal(goal.id);
-                      }
-                    }}
-                    className={cn(
-                      "flex items-start gap-3 rounded-xl border p-3 text-left transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-interactive",
-                      isSelected
-                        ? "border-interactive bg-surface-secondary/70 ring-1 ring-interactive shadow-xs"
-                        : "border-border hover:border-border-strong hover:bg-surface-secondary/30",
-                    )}
-                  >
-                    <div
-                      className={cn(
-                        "mt-0.5 flex size-4.5 shrink-0 items-center justify-center rounded-md border transition-colors",
-                        isSelected
-                          ? "border-interactive bg-interactive text-white"
-                          : "border-muted-foreground/40",
-                      )}
-                    >
-                      {isSelected && <CheckIcon className="size-3" />}
-                    </div>
-                    <div className="flex flex-col min-w-0">
-                      <span className="text-sm font-medium text-foreground leading-tight">
-                        {goal.label}
-                      </span>
-                      <span className="text-xs text-muted-foreground leading-normal mt-0.5">
-                        {goal.desc}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            <Button
-              primaryCta
-              size="lg"
-              onClick={handleNext}
-              className="w-full rounded-full mt-4 h-10 text-sm font-medium"
-            >
-              Continue
-            </Button>
-          </div>
-        )}
-
-        {/* STEP 3: Your Business */}
-        {step === 2 && (
-          <div className="space-y-4">
-            <div>
-              <h1 className="text-xl font-semibold text-foreground tracking-tight">
-                Tell us about your business
-              </h1>
-              <p className="text-xs text-muted-foreground mt-1">
-                These details will appear on your GST tax invoices and reports.
-              </p>
-            </div>
-
-            {error && (
-              <div className="rounded-lg bg-destructive/10 border border-destructive/20 p-2.5 text-xs text-destructive">
-                {error}
-              </div>
-            )}
-
-            <div className="space-y-3 pt-1">
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-foreground">
-                  Business Legal Name <span className="text-destructive">*</span>
-                </label>
-                <Input
-                  value={legalName}
-                  onChange={(e) => setLegalName(e.target.value)}
-                  placeholder="e.g. Acme Enterprises Pvt Ltd"
-                  className="sm:h-9"
-                  autoFocus
-                />
+          {/* STEP 1: What would you like help with? (Pill choice chips matching Twin 01) */}
+          {step === 1 && (
+            <div className="space-y-6">
+              <div className="flex flex-wrap gap-2.5">
+                {GOAL_GROUPS.flatMap((g) => g.options)
+                  .slice(0, 7)
+                  .map((opt) => {
+                    const isSelected = selectedGoals.includes(opt.id);
+                    return (
+                      <Button
+                        key={opt.id}
+                        type="button"
+                        variant="ghost"
+                        aria-pressed={isSelected}
+                        onClick={() => toggleGoal(opt.id)}
+                        className={cn(
+                          "h-[42px] rounded-full px-4 text-sm font-medium transition-colors border-transparent",
+                          isSelected
+                            ? "bg-chip-selected text-white hover:bg-chip-selected/90 hover:text-white"
+                            : "bg-chip-idle text-foreground hover:bg-muted",
+                        )}
+                      >
+                        {isSelected ? (
+                          <CheckIcon className="size-4 text-white" />
+                        ) : (
+                          <PlusIcon className="size-4 text-muted-foreground" />
+                        )}
+                        <span>{opt.label}</span>
+                      </Button>
+                    );
+                  })}
               </div>
 
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-foreground">
-                  GSTIN (optional)
-                </label>
-                <GstinField
-                  value={gstin}
-                  onChange={(val) => {
-                    setGstin(val);
-                    if (val.length >= 2) {
-                      setStateCode(val.slice(0, 2));
-                    }
-                  }}
-                  placeholder="e.g. 27AAAAA0000A1Z5"
-                />
+              <div className="pt-1">
+                <Button primaryCta onClick={handleNext} className="w-full">
+                  Continue
+                </Button>
               </div>
+            </div>
+          )}
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
+          {/* STEP 2: Business Details */}
+          {step === 2 && (
+            <div className="space-y-5">
+              {error && (
+                <div className="rounded-lg bg-destructive/10 border border-destructive/20 p-3 text-xs text-destructive">
+                  {error}
+                </div>
+              )}
+
+              <div className="space-y-4">
+                <div className="space-y-1.5">
                   <label className="text-xs font-medium text-foreground">
-                    State
+                    Business Legal Name <span className="text-destructive">*</span>
                   </label>
-                  <Select value={stateCode} onValueChange={(val) => { if (val) setStateCode(val); }}>
-                    <SelectTrigger className="w-full sm:h-9 text-xs">
-                      <SelectValue placeholder="Select state">
-                        {STATES.find((s) => s.code === stateCode)?.name ?? "Maharashtra"}
-                      </SelectValue>
+                  <Input
+                    value={legalName}
+                    onChange={(e) => setLegalName(e.target.value)}
+                    placeholder="e.g. Sharma Enterprises Pvt Ltd"
+                    autoFocus
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-foreground">
+                    GSTIN (optional)
+                  </label>
+                  <GstinField
+                    value={gstin}
+                    onChange={(val) => {
+                      setGstin(val);
+                      if (val.length >= 2) {
+                        setStateCode(val.slice(0, 2));
+                      }
+                    }}
+                    placeholder="e.g. 27AAAAA0000A1Z5"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-foreground">
+                      State
+                    </label>
+                    <Select
+                      value={stateCode}
+                      onValueChange={(val) => {
+                        if (val) setStateCode(val);
+                      }}
+                    >
+                      <SelectTrigger className="w-full text-xs">
+                        <SelectValue placeholder="Select state">
+                          {STATES.find((s) => s.code === stateCode)?.name ??
+                            "Maharashtra"}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {STATES.map((s) => (
+                          <SelectItem key={s.code} value={s.code}>
+                            {s.name} ({s.code})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-foreground">
+                      Financial Year Start
+                    </label>
+                    <Input
+                      value={fyStart}
+                      onChange={(e) => setFyStart(e.target.value)}
+                      placeholder="YYYY-MM-DD"
+                      className="text-xs tabular-nums"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-foreground">
+                    Supply Type
+                  </label>
+                  <Select
+                    value={gstType}
+                    onValueChange={(val) => {
+                      if (val) setGstType(val);
+                    }}
+                  >
+                    <SelectTrigger className="w-full text-xs">
+                      <SelectValue placeholder="Select supply type" />
                     </SelectTrigger>
                     <SelectContent>
-                      {STATES.map((s) => (
-                        <SelectItem key={s.code} value={s.code}>
-                          {s.name} ({s.code})
-                        </SelectItem>
-                      ))}
+                      <SelectItem value="goods">Goods only</SelectItem>
+                      <SelectItem value="services">Services only</SelectItem>
+                      <SelectItem value="both">Both goods and services</SelectItem>
+                      <SelectItem value="exempt">Exempt supplies</SelectItem>
+                      <SelectItem value="not_sure">Configure later</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
+              </div>
 
-                <div className="space-y-1">
-                  <label className="text-xs font-medium text-foreground">
-                    FY Start Date
-                  </label>
-                  <Input
-                    value={fyStart}
-                    onChange={(e) => setFyStart(e.target.value)}
-                    placeholder="YYYY-MM-DD"
-                    className="sm:h-9 text-xs tabular-nums"
-                  />
+              <div className="flex items-center justify-between pt-2">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Step 3 of 4
+                </span>
+                <Button primaryCta onClick={handleNext}>
+                  Continue
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 3: Bring your existing records */}
+          {step === 3 && (
+            <div className="space-y-5">
+              {error && (
+                <div className="rounded-lg bg-destructive/10 border border-destructive/20 p-3 text-xs text-destructive">
+                  {error}
                 </div>
-              </div>
+              )}
 
-              <div className="space-y-1 pt-1">
-                <label className="text-xs font-medium text-foreground">
-                  What do you sell GST-wise?
-                </label>
-                <Select value={gstType} onValueChange={(val) => { if (val) setGstType(val); }}>
-                  <SelectTrigger className="w-full sm:h-9 text-xs">
-                    <SelectValue placeholder="Select type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="goods">Goods only</SelectItem>
-                    <SelectItem value="services">Services only</SelectItem>
-                    <SelectItem value="both">Both goods and services</SelectItem>
-                    <SelectItem value="exempt">Exempt / Non-GST supplies</SelectItem>
-                    <SelectItem value="not_sure">Not sure yet (configure later)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <Button
-              primaryCta
-              size="lg"
-              onClick={handleNext}
-              className="w-full rounded-full mt-4 h-10 text-sm font-medium"
-            >
-              Continue
-            </Button>
-          </div>
-        )}
-
-        {/* STEP 4: Bring your data */}
-        {step === 3 && (
-          <div className="space-y-5">
-            <div>
-              <h1 className="text-xl font-semibold text-foreground tracking-tight">
-                Bring your data
-              </h1>
-              <p className="text-xs text-muted-foreground mt-1">
-                Start fresh with clean books or import records from your existing software.
-              </p>
-            </div>
-
-            {error && (
-              <div className="rounded-lg bg-destructive/10 border border-destructive/20 p-2.5 text-xs text-destructive">
-                {error}
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 gap-2.5 pt-1">
-              {DATA_SOURCES.map((ds) => {
-                const isSelected = dataSource === ds.id;
-                const Icon = ds.icon;
-                return (
-                  <div
-                    key={ds.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => setDataSource(ds.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        setDataSource(ds.id);
-                      }
-                    }}
-                    className={cn(
-                      "flex items-start gap-3.5 rounded-xl border p-3.5 text-left transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-interactive",
-                      isSelected
-                        ? "border-interactive bg-surface-secondary/70 ring-1 ring-interactive shadow-xs"
-                        : "border-border hover:border-border-strong hover:bg-surface-secondary/30",
-                    )}
-                  >
+              <div className="grid grid-cols-1 gap-2.5">
+                {DATA_SOURCES.map((ds) => {
+                  const isSelected = dataSource === ds.id;
+                  const Icon = ds.icon;
+                  return (
                     <div
+                      key={ds.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setDataSource(ds.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setDataSource(ds.id);
+                        }
+                      }}
                       className={cn(
-                        "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border transition-colors",
+                        "flex items-start gap-3.5 rounded-xl border p-3.5 text-left transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-interactive",
                         isSelected
-                          ? "border-interactive bg-interactive text-white"
-                          : "border-border bg-surface text-muted-foreground",
+                          ? "border-interactive bg-surface-secondary ring-1 ring-interactive"
+                          : "border-border hover:border-border-strong hover:bg-surface-secondary/50",
                       )}
                     >
-                      <Icon className="size-4" />
-                    </div>
-                    <div className="flex flex-col min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-semibold text-foreground leading-tight">
-                          {ds.label}
-                        </span>
-                        {isSelected && (
-                          <span className="inline-flex items-center rounded-full bg-interactive/10 px-1.5 py-0.2 text-[10px] font-semibold text-interactive">
-                            Selected
-                          </span>
+                      <div
+                        className={cn(
+                          "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border transition-colors",
+                          isSelected
+                            ? "border-interactive bg-interactive text-white"
+                            : "border-border bg-surface text-muted-foreground",
                         )}
+                      >
+                        <Icon className="size-4" />
                       </div>
-                      <span className="text-xs text-muted-foreground leading-normal mt-1">
-                        {ds.desc}
-                      </span>
+                      <div className="flex flex-col min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-semibold text-foreground leading-tight">
+                            {ds.label}
+                          </span>
+                          {isSelected && (
+                            <span className="inline-flex items-center rounded-full bg-chip-selected px-2 py-0.5 text-2xs font-semibold text-white">
+                              Selected
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-xs text-muted-foreground leading-normal mt-1">
+                          {ds.desc}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            <Button
-              primaryCta
-              size="lg"
-              onClick={handleNext}
-              className="w-full rounded-full mt-4 h-10 text-sm font-medium"
-            >
-              Continue & Create Books
-            </Button>
-          </div>
-        )}
-
-        {/* STEP 5: Setting up your books progress animation */}
-        {step === 4 && (
-          <div className="flex flex-col items-center justify-center py-10 px-4 text-center space-y-4">
-            <div className="flex size-14 items-center justify-center rounded-2xl bg-teal-500/10 text-teal-600">
-              <Spinner className="size-7" />
-            </div>
-
-            <div className="space-y-1">
-              <h2 className="text-lg font-semibold text-foreground tracking-tight">
-                Setting up your books…
-              </h2>
-              <p className="text-xs text-muted-foreground max-w-sm">
-                Creating your company profile, standard chart of accounts, and financial year ledgers.
-              </p>
-            </div>
-
-            <div className="w-full max-w-xs space-y-1 pt-2">
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-secondary">
-                <div
-                  className="h-full bg-interactive transition-all duration-300 rounded-full"
-                  style={{ width: `${progressPercent}%` }}
-                />
+                  );
+                })}
               </div>
-              <span className="text-[11px] text-muted-foreground tabular-nums">
-                {progressPercent}% completed
-              </span>
+
+              <div className="flex items-center justify-between pt-2">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Step 4 of 4
+                </span>
+                <Button primaryCta onClick={handleNext}>
+                  Continue
+                </Button>
+              </div>
             </div>
-          </div>
-        )}
+          )}
+
+          {/* STEP 4: Launch progress */}
+          {step === 4 && (
+            <div className="flex flex-col items-center justify-center py-10 px-4 text-center space-y-4">
+              <div className="flex size-14 items-center justify-center rounded-2xl bg-brand/10 text-brand">
+                <Spinner className="size-7" />
+              </div>
+
+              <div className="space-y-1">
+                <h2 className="text-lg font-semibold text-foreground tracking-tight">
+                  Setting up your books…
+                </h2>
+                <p className="text-xs text-muted-foreground max-w-sm">
+                  Creating your company profile, standard chart of accounts, and financial year records.
+                </p>
+              </div>
+
+              <div className="w-full max-w-xs space-y-1 pt-2">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-secondary">
+                  <div
+                    className="h-full bg-interactive transition-all duration-300 rounded-full"
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                </div>
+                <span className="text-2xs text-muted-foreground tabular-nums">
+                  {progressPercent}% completed
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+    </main>
   );
 }

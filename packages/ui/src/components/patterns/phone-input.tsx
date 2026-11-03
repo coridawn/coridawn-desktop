@@ -13,7 +13,7 @@ export interface PhoneInputProps {
 }
 
 /**
- * PhoneInput per U15 & Shopify Admin Polaris redesign:
+ * PhoneInput per U15 & Indisoftpro Admin Polaris redesign:
  * Standard 10-digit Indian mobile input with +91 country prefix.
  * 32px height on desktop (sm:h-8), 36px on touch (h-9).
  */

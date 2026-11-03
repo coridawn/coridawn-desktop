@@ -223,7 +223,7 @@ export default async function VoucherPrintPage({
                         <TableCell className="py-2 pr-2 tabular-nums text-neutral-500">{idx + 1}</TableCell>
                         <TableCell className="py-2 pr-4 font-medium">
                           {item?.name ?? "Stock item"}
-                          <div className="text-[11px] text-neutral-500">Standard packaging</div>
+                          <div className="text-2xs text-neutral-500">Standard packaging</div>
                         </TableCell>
                         <TableCell className="py-2 pr-4 text-center tabular-nums text-neutral-600">
                           {item?.hsnSac ?? "8471"}
@@ -262,7 +262,7 @@ export default async function VoucherPrintPage({
           <div className="border-t-2 border-neutral-900 pt-3">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">
+                <span className="text-2xs font-bold uppercase tracking-wider text-neutral-500">
                   Amount in Words
                 </span>
                 <p className="mt-0.5 text-xs font-semibold text-neutral-800">
@@ -270,7 +270,7 @@ export default async function VoucherPrintPage({
                 </p>
 
                 {/* Bank Account info */}
-                <div className="mt-4 rounded border border-neutral-200 bg-neutral-50 p-2.5 text-[11px]">
+                <div className="mt-4 rounded border border-neutral-200 bg-neutral-50 p-2.5 text-2xs">
                   <span className="font-bold uppercase tracking-wider text-neutral-600">
                     Bank Details for NEFT / RTGS
                   </span>
@@ -327,7 +327,7 @@ export default async function VoucherPrintPage({
               <div className="flex size-20 items-center justify-center rounded border border-neutral-400 bg-neutral-50">
                 <QrCodeIcon aria-hidden className="size-14 text-neutral-800" />
               </div>
-              <div className="text-[11px] text-neutral-600">
+              <div className="text-2xs text-neutral-600">
                 <p className="font-semibold text-neutral-900">Scan to pay via UPI</p>
                 <p>VPA: demotraders@okhdfcbank</p>
                 <p>Amount: {formatINR(totalAmount)}</p>
@@ -336,7 +336,7 @@ export default async function VoucherPrintPage({
 
             <div className="text-right">
               <p className="font-semibold text-neutral-900">For {companyName}</p>
-              <div className="mt-10 border-t border-neutral-400 pt-1 text-[11px] text-neutral-600">
+              <div className="mt-10 border-t border-neutral-400 pt-1 text-2xs text-neutral-600">
                 Authorized Signatory
               </div>
             </div>
@@ -346,22 +346,22 @@ export default async function VoucherPrintPage({
 
       {/* FORMAT 2: THERMAL 80MM */}
       {format === "thermal-80" && (
-        <article className="mx-auto w-[80mm] max-w-[80mm] border border-neutral-300 bg-white p-4 tabular-nums text-[11px] leading-tight shadow-sm print:border-none print:p-0 print:shadow-none">
+        <article className="mx-auto w-[80mm] max-w-[80mm] border border-neutral-300 bg-white p-4 tabular-nums text-2xs leading-tight shadow-sm print:border-none print:p-0 print:shadow-none">
           <div className="text-center">
             <p className="text-sm font-bold uppercase">{companyName}</p>
-            <p className="text-[10px]">Market Yard, Pune 411037</p>
-            <p className="text-[10px]">GSTIN: 27AABCU9603R1ZM</p>
-            <p className="text-[10px]">Ph: +91 98200 12345</p>
+            <p className="text-2xs">Market Yard, Pune 411037</p>
+            <p className="text-2xs">GSTIN: 27AABCU9603R1ZM</p>
+            <p className="text-2xs">Ph: +91 98200 12345</p>
             <p className="my-1 border-y border-solid border-neutral-400 py-0.5 text-xs font-bold">
               CASH / RETAIL BILL
             </p>
           </div>
 
-          <div className="my-1.5 flex justify-between text-[10px]">
+          <div className="my-1.5 flex justify-between text-2xs">
             <span>Bill: {voucherNumber}</span>
             <span>Date: {voucher.date}</span>
           </div>
-          <div className="text-[10px]">
+          <div className="text-2xs">
             Customer: <span className="font-semibold">{partyName}</span>
           </div>
 
@@ -407,16 +407,16 @@ export default async function VoucherPrintPage({
               <span>NET TOTAL:</span>
               <span>{formatINR(totalAmount)}</span>
             </div>
-            <p className="mt-1 text-[9px] text-neutral-600">
+            <p className="mt-1 text-3xs text-neutral-600">
               {amountToWordsINR(totalAmount)}
             </p>
           </div>
 
-          <div className="mt-4 text-center text-[10px]">
+          <div className="mt-4 text-center text-2xs">
             <p className="border-t border-solid border-neutral-400 pt-2">
               Thank you! Visit Again.
             </p>
-            <p className="text-[9px] text-neutral-500">Goods once sold not returnable</p>
+            <p className="text-3xs text-neutral-500">Goods once sold not returnable</p>
           </div>
         </article>
       )}
@@ -511,13 +511,13 @@ export default async function VoucherPrintPage({
           <div className="mt-12 grid grid-cols-2 gap-8 border-t border-neutral-300 pt-6 text-xs">
             <div>
               <p className="font-semibold text-neutral-900">Receiver's Signature</p>
-              <div className="mt-10 border-t border-neutral-400 pt-1 text-[11px] text-neutral-600">
+              <div className="mt-10 border-t border-neutral-400 pt-1 text-2xs text-neutral-600">
                 Received goods in good condition
               </div>
             </div>
             <div className="text-right">
               <p className="font-semibold text-neutral-900">For {companyName}</p>
-              <div className="mt-10 border-t border-neutral-400 pt-1 text-[11px] text-neutral-600">
+              <div className="mt-10 border-t border-neutral-400 pt-1 text-2xs text-neutral-600">
                 Authorized Dispatcher
               </div>
             </div>

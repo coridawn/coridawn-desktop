@@ -212,7 +212,7 @@ export function AssistantScreen({
           ) : (
             grouped.map((group) => (
               <div className="flex flex-col gap-1" key={group.label}>
-                <p className="px-2.5 text-[10px] font-semibold uppercase tracking-wider text-text-secondary">
+                <p className="px-2.5 text-2xs font-semibold uppercase tracking-wider text-text-secondary">
                   {group.label}
                 </p>
                 {group.items.map((item) => {
@@ -259,7 +259,7 @@ export function AssistantScreen({
               </div>
               <div>
                 <h2 className="text-sm font-semibold text-foreground">{chat.title}</h2>
-                <span className="text-[11px] text-text-secondary">
+                <span className="text-2xs text-text-secondary">
                   {chat.scope === "all" ? "Auditing all companies" : "Auditing this company"}
                 </span>
               </div>
@@ -287,11 +287,11 @@ export function AssistantScreen({
             </div>
             <div className="space-y-1">
               <h2 className="text-base font-semibold text-foreground">
-                Ask Sidekick about your books
+                Ask Assistant about your books
               </h2>
               <p className="text-xs text-text-secondary leading-relaxed max-w-prose">
-                Sidekick reads your books, invoices, transactions, and GST tax slabs in real time.
-                Every answer cites exact report sources. Sidekick only prepares drafts; it never posts without your explicit review.
+                Assistant reads your books, invoices, transactions, and GST tax slabs in real time.
+                Every answer cites exact report sources. Assistant only prepares drafts; it never posts without your explicit review.
               </p>
             </div>
 
@@ -311,7 +311,7 @@ export function AssistantScreen({
                   className="flex items-center justify-between p-3 rounded-lg border border-border bg-surface-subdued hover:bg-surface-hover cursor-pointer transition-colors text-left"
                 >
                   <div className="space-y-0.5">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-text-secondary block">
+                    <span className="text-2xs font-semibold uppercase tracking-wider text-text-secondary block">
                       {item.category}
                     </span>
                     <span className="text-xs font-medium text-foreground block">
@@ -349,7 +349,7 @@ export function AssistantScreen({
           {pending && (
             <div className="flex items-center gap-2.5 rounded-xl border border-border bg-card p-4 shadow-card text-xs text-muted-foreground">
               <Spinner className="size-4" aria-hidden="true" />
-              <span>Sidekick is reading your books and compiling answers…</span>
+              <span>Assistant is reading your books and compiling answers…</span>
             </div>
           )}
 
@@ -388,7 +388,7 @@ export function AssistantScreen({
               </Select>
             </div>
             {!canWrite && (
-              <span className="text-muted-foreground text-[11px]">
+              <span className="text-muted-foreground text-2xs">
                 Viewer role cannot ask questions.
               </span>
             )}
@@ -404,7 +404,7 @@ export function AssistantScreen({
                 submit(question);
               }
             }}
-            placeholder="Ask Sidekick in English or Hinglish (e.g. is mahine kitna sale hua?)..."
+            placeholder="Ask Assistant in English or Hinglish (e.g. is mahine kitna sale hua?)..."
             rows={2}
             value={question}
             className="text-xs resize-none border-0 focus-visible:ring-0 p-1"

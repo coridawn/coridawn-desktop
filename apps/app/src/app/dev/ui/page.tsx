@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { AppFrame } from "@/components/shell/app-frame";
 import { Gallery } from "./gallery";
 
 export const metadata: Metadata = {
@@ -14,5 +15,9 @@ export default function DevUiPage() {
     process.env.ENABLE_DEV_UI !== "1"
   )
     notFound();
-  return <Gallery />;
+  return (
+    <AppFrame>
+      <Gallery />
+    </AppFrame>
+  );
 }

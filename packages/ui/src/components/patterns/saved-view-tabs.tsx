@@ -43,7 +43,7 @@ export function SavedViewTabs({
               {typeof tab.count === "number" && tab.count > 0 && (
                 <span
                   data-qty=""
-                  className="inline-flex items-center justify-center rounded-full bg-tint px-1.5 py-0.2 text-[11px] font-semibold tabular-nums text-foreground"
+                  className="inline-flex items-center justify-center rounded-full bg-tint px-1.5 py-0.2 text-2xs font-semibold tabular-nums text-foreground"
                 >
                   {tab.count}
                 </span>

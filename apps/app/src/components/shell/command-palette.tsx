@@ -83,7 +83,7 @@ const askAi: PaletteItem = {
 };
 
 /**
- * Ctrl/Cmd+K search modelled on Shopify redesign Twin H1:
+ * Ctrl/Cmd+K search modelled on dark sidebar shell (FS-1):
  * Full-width search pill trigger, grouped results, keyboard shortcuts footer.
  */
 export function CommandPalette() {
@@ -161,8 +161,8 @@ export function CommandPalette() {
         onClick={() => setOpen(true)}
         variant="ghost"
         className={cn(
-          "flex w-full items-center gap-2 rounded-lg bg-white/5 px-2.5 py-1.5 text-xs text-sidebar-foreground/70 transition-colors hover:bg-white/10 hover:text-white border-transparent h-auto",
-          collapsed && "justify-center px-0 py-2",
+          "flex h-9 w-full items-center gap-2 rounded-full border border-shell-border bg-shell-search-bg px-3 text-xs text-shell-text transition-colors hover:bg-shell-active-bg hover:text-white",
+          collapsed && "size-9 rounded-lg justify-center p-0 mx-auto",
         )}
       >
         <SearchIcon
@@ -172,7 +172,7 @@ export function CommandPalette() {
         {!collapsed && (
           <>
             <span className="flex-1 text-left font-normal">Search</span>
-            <Kbd className="inline-flex items-center gap-0.5 rounded border border-white/15 bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-sidebar-foreground/80">
+            <Kbd className="inline-flex items-center gap-0.5 rounded border border-shell-border bg-shell-active-bg px-1.5 py-0.5 text-2xs font-medium text-shell-text">
               Ctrl K
             </Kbd>
           </>

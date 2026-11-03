@@ -231,7 +231,7 @@ export function MultiSelect({
                   </div>
                   <span className="flex-1 truncate">{opt.label}</span>
                   {opt.meta && (
-                    <span className="text-[11px] text-muted-foreground tabular-nums shrink-0">
+                    <span className="text-2xs text-muted-foreground tabular-nums shrink-0">
                       {opt.meta}
                     </span>
                   )}

@@ -334,74 +334,13 @@ export function Gallery() {
   const [rightPanelOpen, setRightPanelOpen] = useState(false);
   const [rightPanelTab, setRightPanelTab] = useState<"assistant" | "activity">("assistant");
   return (
-    <TooltipProvider>
-      <ToastProvider>
-        <SidebarProvider>
-          <Sidebar>
-            <SidebarHeader>
-              <div className="flex items-center gap-2 px-2 py-1 font-semibold">
-                <WalletIcon
-                  aria-hidden="true"
-                  className="size-4 text-primary"
-                />
-                Indisoftpro
-                <KbdGroup className="ms-auto">
-                  <Kbd>Ctrl</Kbd>
-                  <Kbd>K</Kbd>
-                </KbdGroup>
-              </div>
-            </SidebarHeader>
-            <SidebarContent>
-              <SidebarGroup>
-                <SidebarGroupLabel>Company</SidebarGroupLabel>
-                <SidebarMenu>
-                  {nav.map(({ icon: Icon, label, active }) => (
-                    <SidebarMenuItem key={label}>
-                      <SidebarMenuButton isActive={active ?? false}>
-                        <Icon aria-hidden="true" />
-                        {label}
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  ))}
-                </SidebarMenu>
-              </SidebarGroup>
-              <SidebarGroup>
-                <SidebarGroupLabel>Starred</SidebarGroupLabel>
-                <SidebarMenu>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton>
-                      <FileTextIcon aria-hidden="true" />
-                      GST summary
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                </SidebarMenu>
-              </SidebarGroup>
-            </SidebarContent>
-            <SidebarFooter>
-              <SidebarMenu>
-                <SidebarMenuItem>
-                  <SidebarMenuButton>
-                    <BellIcon aria-hidden="true" />
-                    Notifications
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuButton>
-                    <SettingsIcon aria-hidden="true" />
-                    Settings
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              </SidebarMenu>
-            </SidebarFooter>
-          </Sidebar>
-          <SidebarInset className="bg-background p-1 overflow-x-hidden min-w-0"><div data-layer="L1" className="min-h-full rounded-[var(--radius-frame)] border border-border bg-surface overflow-x-hidden min-w-0">
             <main className="flex flex-col gap-8 p-4 sm:p-6 overflow-x-hidden min-w-0">
               <PageHeader
                 icon={BarChart3Icon}
                 iconBg="bg-chart-1/10"
                 iconColor="text-chart-1"
                 title="UI gallery"
-                description="Dev sandbox for Base UI primitives & PostHog twins"
+                description="Design system & interactive primitives for Indisoftpro"
                 breadcrumbs={<span>Developers / Design system</span>}
                 primaryAction={
                   <Button primaryCta>
@@ -425,9 +364,9 @@ export function Gallery() {
 
               <Alert>
                 <InfoIcon aria-hidden="true" />
-                <AlertTitle>No vouchers yet</AlertTitle>
+                <AlertTitle>No entries yet</AlertTitle>
                 <AlertDescription>
-                  Import your Tally masters or record your first sales invoice
+                  Import your opening records or record your first sales invoice
                   to get things moving.
                 </AlertDescription>
                 <AlertAction>
@@ -439,9 +378,7 @@ export function Gallery() {
 
               <Section id="buttons" title="Buttons">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button>Primary</Button>
                   <Button variant="solid">Solid</Button>
-                  <Button variant="chunky">Chunky</Button>
                   <Button variant="outline">Outline</Button>
                   <Button variant="secondary">Secondary</Button>
                   <Button variant="ghost">Ghost</Button>
@@ -485,8 +422,7 @@ export function Gallery() {
                     className="text-muted-foreground text-sm"
                     value="results"
                   >
-                    Underline tabs use the orange accent for the active label
-                    and indicator.
+                    Underline tabs use the high-contrast foreground indicator on the light page frame.
                   </TabsPanel>
                   <TabsPanel
                     className="text-muted-foreground text-sm"
@@ -503,8 +439,8 @@ export function Gallery() {
                 </Tabs>
                 <Tabs defaultValue="all">
                   <TabsList>
-                    <TabsTab value="all">All vouchers</TabsTab>
-                    <TabsTab value="mine">My vouchers</TabsTab>
+                    <TabsTab value="all">All entries</TabsTab>
+                    <TabsTab value="mine">My entries</TabsTab>
                   </TabsList>
                 </Tabs>
               </Section>
@@ -542,8 +478,7 @@ export function Gallery() {
                     },
                   ]}
                 />
-                <div className="rounded-lg border bg-card">
-                  <div className="rounded-lg border bg-card">
+                <div className="rounded-xl border border-border bg-card p-4 space-y-4">
                     <div
                       aria-hidden="true"
                       className="flex h-6 overflow-hidden rounded-md font-medium text-white text-xs"
@@ -590,7 +525,6 @@ export function Gallery() {
                         <MeterIndicator />
                       </MeterTrack>
                     </Meter>
-                  </div>
                 </div>
               </Section>
 
@@ -610,7 +544,7 @@ export function Gallery() {
                   <DataToolbar
                     search={tableSearch}
                     onSearchChange={setTableSearch}
-                    searchPlaceholder="Search vouchers by party or number..."
+                    searchPlaceholder="Search entries by party or number..."
                     density={density}
                     onDensityChange={setDensity}
                     onExportCsv={() => {}}
@@ -756,7 +690,7 @@ export function Gallery() {
                 </div>
 
                 <div className="mt-4 rounded-md border border-border bg-card p-4 space-y-4">
-                  <div className="text-section">Shopify Polaris Controls (Phase 2)</div>
+                  <div className="text-section">Monetary, Quantity & Tag Controls</div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-1">
                       <label className="text-xs font-medium text-foreground">Money Input (Shorthand: 5k, 2.5L, 1cr)</label>
@@ -964,8 +898,7 @@ export function Gallery() {
               </Section>
 
               <Section id="forms" title="Form controls">
-                <div className="rounded-lg border bg-card">
-                  <div className="rounded-lg border bg-card">
+                <div className="rounded-xl border border-border bg-card p-6">
                     <Form
                       className="grid gap-4 md:grid-cols-2"
                       onSubmit={(e) => e.preventDefault()}
@@ -994,14 +927,14 @@ export function Gallery() {
                         </Select>
                       </Field>
                       <Field>
-                        <FieldLabel>Ledger (combobox)</FieldLabel>
+                        <FieldLabel>Account (combobox)</FieldLabel>
                         <Combobox items={ledgers}>
                           <ComboboxInput
-                            aria-label="Ledger"
-                            placeholder="Select a ledger…"
+                            aria-label="Account"
+                            placeholder="Select an account…"
                           />
                           <ComboboxPopup>
-                            <ComboboxEmpty>No ledgers found.</ComboboxEmpty>
+                            <ComboboxEmpty>No accounts found.</ComboboxEmpty>
                             <ComboboxList>
                               {(item: (typeof ledgers)[number]) => (
                                 <ComboboxItem key={item.value} value={item}>
@@ -1016,12 +949,12 @@ export function Gallery() {
                         <FieldLabel>Search (autocomplete)</FieldLabel>
                         <Autocomplete items={ledgers}>
                           <AutocompleteInput
-                            aria-label="Search ledgers"
-                            placeholder="Search ledgers…"
+                            aria-label="Search accounts"
+                            placeholder="Search accounts…"
                           />
                           <AutocompletePopup>
                             <AutocompleteEmpty>
-                              No ledgers found.
+                              No accounts found.
                             </AutocompleteEmpty>
                             <AutocompleteList>
                               {(item: (typeof ledgers)[number]) => (
@@ -1060,7 +993,6 @@ export function Gallery() {
                         </Button>
                       </div>
                     </Form>
-                  </div>
                 </div>
               </Section>
 
@@ -1097,7 +1029,7 @@ export function Gallery() {
                     </SheetTrigger>
                     <SheetPopup>
                       <SheetHeader>
-                        <SheetTitle>Voucher details</SheetTitle>
+                        <SheetTitle>Entry details</SheetTitle>
                         <SheetDescription>
                           SI-0001 · Sharma Traders
                         </SheetDescription>
@@ -1174,7 +1106,7 @@ export function Gallery() {
                   <Button
                     onClick={() =>
                       toastManager.add({
-                        title: "Voucher saved",
+                        title: "Entry saved",
                         description: "SI-0001 posted to the day book.",
                       })
                     }
@@ -1222,8 +1154,7 @@ export function Gallery() {
 
               <Section id="misc" title="Toolbar, scroll area, skeleton, empty">
                 <div className="grid gap-3 md:grid-cols-2">
-                  <div className="rounded-lg border bg-card">
-                    <div className="rounded-lg border bg-card">
+                  <div className="rounded-xl border border-border bg-card p-4 space-y-3">
                       <Toolbar>
                         <ToolbarGroup>
                           <ToolbarButton
@@ -1250,7 +1181,7 @@ export function Gallery() {
                           <ToolbarButton
                             render={<Button size="sm" variant="ghost" />}
                           >
-                            Narration
+                            Notes
                           </ToolbarButton>
                         </ToolbarGroup>
                       </Toolbar>
@@ -1271,9 +1202,8 @@ export function Gallery() {
                         <Skeleton className="h-4 w-3/4" />
                         <Skeleton className="h-4 w-2/3" />
                       </div>
-                    </div>
                   </div>
-                  <div className="rounded-lg border bg-card">
+                  <div className="rounded-xl border border-border bg-card p-4">
                     <Empty>
                       <EmptyHeader>
                         <EmptyMedia variant="icon">
@@ -1416,10 +1346,6 @@ export function Gallery() {
                   </div>
                 </QuickDialog>
               </Section>
-            </main></div>
-          </SidebarInset>
-        </SidebarProvider>
-      </ToastProvider>
-    </TooltipProvider>
+            </main>
   );
 }

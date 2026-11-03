@@ -12,7 +12,7 @@ export function Card({
 }: useRender.ComponentProps<"div">): React.ReactElement {
   const defaultProps = {
     className: cn(
-      "relative flex flex-col rounded-md border border-border bg-card text-card-foreground",
+      "relative flex flex-col rounded-lg border border-border bg-card text-card-foreground shadow-card",
       className,
     ),
     "data-slot": "card",

@@ -3,7 +3,7 @@
 "use client";
 
 /**
- * DataGrid - PostHog-styled but spreadsheet-capable data table.
+ * DataGrid - Indisoftpro-styled but spreadsheet-capable data table.
  *
  * Built on TanStack Table v8 (headless) + TanStack Virtual. Every list, register
  * and report table in the product uses this one component.

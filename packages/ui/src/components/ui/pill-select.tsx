@@ -160,13 +160,13 @@ export function PillSelect({
                 <div className="flex flex-1 min-w-0 items-center gap-2 truncate">
                   <span className="truncate">{opt.label}</span>
                   {opt.badge && (
-                    <span className="rounded-full bg-muted px-1.5 py-0.2 text-[10px] text-muted-foreground">
+                    <span className="rounded-full bg-muted px-1.5 py-0.2 text-2xs text-muted-foreground">
                       {opt.badge}
                     </span>
                   )}
                 </div>
                 {opt.meta && (
-                  <span className="text-[11px] text-muted-foreground tabular-nums shrink-0">
+                  <span className="text-2xs text-muted-foreground tabular-nums shrink-0">
                     {opt.meta}
                   </span>
                 )}

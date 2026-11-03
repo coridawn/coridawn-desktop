@@ -56,7 +56,7 @@ export interface GstinFieldProps {
 }
 
 /**
- * GstinField per U15 & Shopify Admin Polaris redesign:
+ * GstinField per U15 & Indisoftpro Admin Polaris redesign:
  * Standard 15-character uppercase GSTIN input showing auto-detected state name badge.
  * 32px height on desktop (sm:h-8), 36px on touch (h-9).
  */

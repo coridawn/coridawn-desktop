@@ -391,7 +391,7 @@ export function ReportView({
               className="gap-1.5"
             >
               <SparklesIcon aria-hidden="true" className="size-3.5" />
-              Ask Sidekick
+              Ask Assistant
             </Button>
             <ExportMenu model={model} />
           </div>

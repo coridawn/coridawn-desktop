@@ -322,14 +322,14 @@ export function HomeView({
         </p>
       </div>
 
-      {/* Sidekick Composer (Twin H1 / H2) */}
+      {/* Assistant Composer (Twin H1 / H2) */}
       <div className="rounded-2xl border border-border bg-card p-4 shadow-card transition-all focus-within:ring-2 focus-within:ring-ai/30 focus-within:border-ai/50">
         <div className="flex items-center gap-2.5 mb-2">
           <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-ai/10 text-ai">
             <SparklesIcon className="size-4" />
           </div>
-          <span className="text-xs font-semibold text-foreground">Sidekick</span>
-          <span className="text-[11px] text-text-secondary">• Your accounting assistant</span>
+          <span className="text-xs font-semibold text-foreground">Assistant</span>
+          <span className="text-2xs text-text-secondary">• Your accounting assistant</span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -338,7 +338,7 @@ export function HomeView({
             onChange={(e) => setPrompt(e.target.value)}
             onFocus={() => setIsFocused(true)}
             onKeyDown={handleKeyDown}
-            placeholder="Ask Sidekick anything about your business..."
+            placeholder="Ask Assistant anything about your business..."
             className="border-0 bg-transparent px-1 text-sm shadow-none focus-visible:ring-0 placeholder:text-text-secondary"
           />
           {hasSpeechSupport && (
@@ -371,7 +371,7 @@ export function HomeView({
 
         {/* Suggestion Rows with Arrows (Twin H2) */}
         <div className="mt-3.5 pt-3 border-t border-border/60">
-          <div className="text-[11px] font-medium text-text-secondary mb-2 px-1">
+          <div className="text-2xs font-medium text-text-secondary mb-2 px-1">
             Suggested actions &amp; queries:
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
@@ -387,7 +387,7 @@ export function HomeView({
                       <div className="text-xs font-medium text-foreground group-hover:text-primary transition-colors">
                         {item.title}
                       </div>
-                      <div className="text-[11px] text-text-secondary">{item.desc}</div>
+                      <div className="text-2xs text-text-secondary">{item.desc}</div>
                     </div>
                     <ArrowRightIcon className="size-3.5 text-text-secondary group-hover:text-foreground group-hover:translate-x-0.5 transition-all shrink-0 ml-2" />
                   </Link>
@@ -411,7 +411,7 @@ export function HomeView({
                     <div className="text-xs font-medium text-foreground group-hover:text-primary transition-colors">
                       {item.title}
                     </div>
-                    <div className="text-[11px] text-text-secondary">{item.desc}</div>
+                    <div className="text-2xs text-text-secondary">{item.desc}</div>
                   </div>
                   <ArrowRightIcon className="size-3.5 text-text-secondary group-hover:text-foreground group-hover:translate-x-0.5 transition-all shrink-0 ml-2" />
                 </div>
@@ -427,7 +427,7 @@ export function HomeView({
               variant="ghost"
               size="sm"
               onClick={() => ask("Show my recent activity")}
-              className="h-6 px-2 text-[11px] text-text-secondary hover:text-foreground gap-1"
+              className="h-6 px-2 text-2xs text-text-secondary hover:text-foreground gap-1"
             >
               <ClockIcon className="size-3" />
               <span>Recents</span>
@@ -436,20 +436,20 @@ export function HomeView({
               variant="ghost"
               size="sm"
               onClick={() => ask("Attach bill photo")}
-              className="h-6 px-2 text-[11px] text-text-secondary hover:text-foreground gap-1"
+              className="h-6 px-2 text-2xs text-text-secondary hover:text-foreground gap-1"
             >
               <PlusIcon className="size-3" />
               <span>Attach</span>
             </Button>
           </div>
-          <span className="text-[11px] text-text-secondary hidden sm:inline">
-            Sidekick creates drafts only • AI does not post entries
+          <span className="text-2xs text-text-secondary hidden sm:inline">
+            Assistant creates drafts only • AI does not post entries
           </span>
         </div>
       </div>
 
-      <p className="text-[11px] text-text-secondary text-center -mt-3">
-        Sidekick can make mistakes. Verify important numbers with your accountant.
+      <p className="text-2xs text-text-secondary text-center -mt-3">
+        Assistant can make mistakes. Verify important numbers with your accountant.
       </p>
 
       {/* VIEW MODE: Setup Guide Cards Grid (Twin H1 / H2) */}
@@ -495,7 +495,7 @@ export function HomeView({
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] text-text-secondary mt-1 leading-normal">
+                  <p className="text-2xs text-text-secondary mt-1 leading-normal">
                     {card.description}
                   </p>
                 </div>
@@ -512,7 +512,7 @@ export function HomeView({
                   >
                     {card.actionText}
                   </Button>
-                  <span className="text-[11px] font-medium text-text-secondary">
+                  <span className="text-2xs font-medium text-text-secondary">
                     {card.done ? "Completed" : "Pending"}
                   </span>
                 </div>
@@ -532,7 +532,7 @@ export function HomeView({
               <div className="mt-1 text-xl font-semibold text-foreground tracking-tight tabular-nums">
                 <Money value={salesKpi?.value ?? "0.00"} />
               </div>
-              <span className="text-[11px] text-text-secondary">
+              <span className="text-2xs text-text-secondary">
                 {dashboardData.recent.length} recent transactions
               </span>
             </div>
@@ -542,7 +542,7 @@ export function HomeView({
               <div className="mt-1 text-xl font-semibold text-foreground tracking-tight tabular-nums">
                 <Money value={isDemo ? "148250.00" : "0.00"} />
               </div>
-              <span className="text-[11px] text-text-secondary">
+              <span className="text-2xs text-text-secondary">
                 Settled account balances
               </span>
             </div>
@@ -552,7 +552,7 @@ export function HomeView({
               <div className="mt-1 text-xl font-semibold text-critical tracking-tight tabular-nums">
                 <Money value={overdueTotal.toFixed(2)} />
               </div>
-              <span className="text-[11px] text-text-secondary">
+              <span className="text-2xs text-text-secondary">
                 {dashboardData.overdue.length} overdue invoices
               </span>
             </div>
@@ -565,7 +565,7 @@ export function HomeView({
                 <TriangleAlertIcon className="size-4 text-warning" />
                 <h3 className="text-xs font-semibold text-foreground">Needs your attention</h3>
               </div>
-              <span className="text-[11px] text-text-secondary">
+              <span className="text-2xs text-text-secondary">
                 {dashboardData.overdue.length} items flagged
               </span>
             </div>
@@ -580,7 +580,7 @@ export function HomeView({
                   <div key={idx} className="py-2.5 flex items-center justify-between gap-4">
                     <div className="space-y-0.5">
                       <div className="text-xs font-medium text-foreground">{item.partyName}</div>
-                      <div className="text-[11px] text-text-secondary">
+                      <div className="text-2xs text-text-secondary">
                         Invoice {item.voucherNumber} • Due {item.dueDate}
                       </div>
                     </div>
@@ -666,7 +666,7 @@ export function HomeView({
                       <div key={idx} className="py-2 flex items-center justify-between text-xs">
                         <div>
                           <div className="font-medium text-foreground">{entry.partyName || "Direct entry"}</div>
-                          <div className="text-[11px] text-text-secondary">{entry.voucherNumber} • {entry.date}</div>
+                          <div className="text-2xs text-text-secondary">{entry.voucherNumber} • {entry.date}</div>
                         </div>
                         <span className="tabular-nums font-medium text-foreground">
                           <Money value={entry.amount} />

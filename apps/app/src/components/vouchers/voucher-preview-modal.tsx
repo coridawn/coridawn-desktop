@@ -55,7 +55,7 @@ export function VoucherPreviewModal({
             <div className="flex items-center gap-2">
               <Badge
                 variant="outline"
-                className="uppercase tabular-nums text-[10px]"
+                className="uppercase tabular-nums text-2xs"
               >
                 {voucherType}
               </Badge>
@@ -110,7 +110,7 @@ export function VoucherPreviewModal({
                         {effect.ledgerName}
                       </div>
                       {effect.billAllocationsCount > 0 && (
-                        <span className="text-[10px] text-muted-foreground">
+                        <span className="text-2xs text-muted-foreground">
                           {effect.billAllocationsCount} bill allocation(s)
                         </span>
                       )}
@@ -156,11 +156,11 @@ export function VoucherPreviewModal({
                   </TableCell>
                   <TableCell className="py-2.5 px-3 text-right">
                     {preview.isBalanced ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600 font-medium">
+                      <span className="inline-flex items-center gap-1 text-2xs text-emerald-600 font-medium">
                         <CheckIcon className="size-3" /> Balanced
                       </span>
                     ) : (
-                      <span className="text-[11px] text-destructive font-medium">
+                      <span className="text-2xs text-destructive font-medium">
                         Diff: ₹{preview.difference}
                       </span>
                     )}
@@ -170,7 +170,7 @@ export function VoucherPreviewModal({
             </Table>
           </div>
 
-          <div className="text-[11px] text-muted-foreground leading-relaxed">
+          <div className="text-2xs text-muted-foreground leading-relaxed">
             Posting assigns the next gapless sequential voucher number per CGST
             Rule 46(b) and commits row-level balance updates through the
             accounting kernel.

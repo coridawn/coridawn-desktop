@@ -80,13 +80,13 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
                   <span className="text-xl font-bold tracking-tight text-foreground">
                     {plan.tierLabel}
                   </span>
-                  <p className="text-[11px] text-text-secondary mt-1">
+                  <p className="text-2xs text-text-secondary mt-1">
                     {plan.limitsSummary}
                   </p>
                 </div>
 
                 <div className="space-y-2.5 pt-1">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
+                  <span className="text-2xs font-semibold uppercase tracking-wider text-text-secondary">
                     Key features
                   </span>
                   <ul className="space-y-2 text-xs">
@@ -188,7 +188,7 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
                 <TableCell className="text-center text-emerald-600">Unlimited</TableCell>
               </TableRow>
               <TableRow>
-                <TableCell className="font-medium">Sidekick AI assistant</TableCell>
+                <TableCell className="font-medium">Assistant AI assistant</TableCell>
                 <TableCell className="text-center text-muted-foreground">—</TableCell>
                 <TableCell className="text-center">50 queries / mo</TableCell>
                 <TableCell className="text-center font-medium text-primary">Unlimited</TableCell>

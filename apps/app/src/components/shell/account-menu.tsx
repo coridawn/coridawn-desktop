@@ -225,7 +225,7 @@ export function AccountMenu({ collapsed = false }: { collapsed?: boolean }) {
       <MenuTrigger
         aria-label="Account menu"
         className={cn(
-          "flex min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 font-medium text-sm text-white outline-none hover:bg-white/10 data-popup-open:bg-white/10 focus-visible:ring-2 focus-visible:ring-sidebar-ring w-full cursor-pointer transition-colors",
+          "flex min-w-0 items-center gap-2.5 rounded-lg px-2 py-1.5 font-medium text-sm text-white outline-none hover:bg-shell-hover-bg data-popup-open:bg-shell-active-bg focus-visible:ring-2 focus-visible:ring-sidebar-ring w-full cursor-pointer transition-colors",
           collapsed && "size-9 justify-center p-0",
         )}
       >
@@ -235,7 +235,7 @@ export function AccountMenu({ collapsed = false }: { collapsed?: boolean }) {
             <span className="truncate text-white font-medium text-sm">{triggerLabel}</span>
             <ChevronsUpDownIcon
               aria-hidden="true"
-              className="size-3.5 shrink-0 text-sidebar-foreground/50 ml-auto"
+              className="size-3.5 shrink-0 text-shell-text-muted ml-auto"
             />
           </>
         )}

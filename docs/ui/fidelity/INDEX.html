@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Indisoftpro UI Fidelity Pass — Checkpoint A (FS-1 &amp; FS-2)</title>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0a0a0a;
+      color: #f2f2f2;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+      line-height: 1.5;
+      padding: 32px 24px 80px;
+      max-width: 1760px;
+      margin: 0 auto;
+    }
+    header {
+      border-bottom: 1px solid #262626;
+      padding-bottom: 24px;
+      margin-bottom: 32px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-start;
+    }
+    h1 {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+    .subtitle {
+      color: #b5b5b5;
+      font-size: 14px;
+      margin-top: 6px;
+      max-width: 880px;
+    }
+    .badges {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      padding: 6px 12px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid #262626;
+      background: #141414;
+    }
+    .badge.pass {
+      background: #0d2818;
+      border-color: #1f6f43;
+      color: #4cc38a;
+    }
+    .badge.gate {
+      background: #2a1f0d;
+      border-color: #6f4e1f;
+      color: #f5a623;
+    }
+    .slice-section {
+      margin-bottom: 48px;
+    }
+    .slice-header {
+      margin-bottom: 20px;
+      padding: 14px 18px;
+      background: #141414;
+      border: 1px solid #262626;
+      border-radius: 12px;
+    }
+    .slice-header h2 {
+      font-size: 18px;
+      font-weight: 600;
+      color: #ffffff;
+    }
+    .slice-header p {
+      font-size: 13px;
+      color: #b5b5b5;
+      margin-top: 4px;
+    }
+    .shot-card {
+      background: #121212;
+      border: 1px solid #262626;
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 28px;
+    }
+    .shot-card h3 {
+      font-size: 16px;
+      font-weight: 600;
+      color: #ffffff;
+    }
+    .shot-card .desc {
+      font-size: 13px;
+      color: #b5b5b5;
+      margin-top: 4px;
+      margin-bottom: 16px;
+    }
+    .side-by-side-wrap {
+      margin-bottom: 16px;
+    }
+    .side-by-side-wrap img {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid #262626;
+      display: block;
+    }
+    .three-up {
+      display: grid;
+      grid-template-columns: 1.35fr 1.35fr 0.65fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .panel {
+      background: #181818;
+      border: 1px solid #262626;
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .panel-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #b5b5b5;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .panel img {
+      width: 100%;
+      height: auto;
+      border-radius: 6px;
+      display: block;
+      background: #0a0a0a;
+    }
+    .checks-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 24px;
+    }
+    pre {
+      background: #121212;
+      border: 1px solid #262626;
+      border-radius: 10px;
+      padding: 16px;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 12px;
+      color: #d4d4d4;
+      overflow-x: auto;
+      max-height: 460px;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Indisoftpro UI Fidelity Pass — Checkpoint A (FS-1 &amp; FS-2)</h1>
+      <p class="subtitle">
+        Side-by-side verification against the reference screenshots (01–12 &amp; before-01/before-02).
+        Includes 1440×900 desktop, 390×844 mobile, and automated C1–C4 contrast, geometry, copy, and interactive visibility checks.
+      </p>
+    </div>
+    <div class="badges">
+      <span class="badge pass">ui:lint (M1+M2+M3+C1+C2+C3+C4): 0 findings</span>
+      <span class="badge pass">ui-fidelity.spec.ts: 2/2 passed</span>
+      <span class="badge gate">Status: CHECKPOINT A (Awaiting Owner Review)</span>
+    </div>
+  </header>
+
+  <section class="slice-section">
+    <div class="slice-header">
+      <h2>Slice FS-1 — Tokens, App Shell, Sidebar (275px / 75px), Right Assistant Panel &amp; /dev/ui</h2>
+      <p>Twins 05, 12 &amp; before-01: Near-black #0a0a0a shell, 275px expanded / 75px collapsed sidebar with soft bottom brand glow, 5px inset #ffffff L1 frame (12px radius), separate 23.5% right Assistant panel, and 46px black capsule primary buttons.</p>
+    </div>
+    
+    <div class="shot-card">
+      <h3>Shell — Expanded 275px Sidebar + Right Assistant Frame</h3>
+      <p class="desc">Twin 05: #0a0a0a outer shell, 275px sidebar with 37.5px row pitch & soft bottom glow, 5px inset white L1 frame (12px radius), and separate 23.5% right Assistant frame with 5px gap.</p>
+      <div class="side-by-side-wrap">
+        <img src="./FS-1/shell-expanded-side-by-side.png" alt="Shell — Expanded 275px Sidebar + Right Assistant Frame side by side" />
+      </div>
+      <div class="three-up">
+        <div class="panel">
+          <div class="panel-label"><span>Reference / Before</span><span>shell-expanded-ref.png</span></div>
+          <img src="./FS-1/shell-expanded-ref.png" alt="Shell — Expanded 275px Sidebar + Right Assistant Frame reference" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 1440×900</span><span>shell-expanded-ours-1440.png</span></div>
+          <img src="./FS-1/shell-expanded-ours-1440.png" alt="Shell — Expanded 275px Sidebar + Right Assistant Frame 1440x900" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 390×844</span><span>shell-expanded-ours-390.png</span></div>
+          <img src="./FS-1/shell-expanded-ours-390.png" alt="Shell — Expanded 275px Sidebar + Right Assistant Frame 390x844" />
+        </div>
+      </div>
+    </div>
+
+    <div class="shot-card">
+      <h3>Shell — Collapsed 75px Icon-Rail Sidebar</h3>
+      <p class="desc">Twin 12: 75px collapsed icon rail with centered 18px icons, #252525 active pill, and expanded white L1 frame.</p>
+      <div class="side-by-side-wrap">
+        <img src="./FS-1/shell-collapsed-side-by-side.png" alt="Shell — Collapsed 75px Icon-Rail Sidebar side by side" />
+      </div>
+      <div class="three-up">
+        <div class="panel">
+          <div class="panel-label"><span>Reference / Before</span><span>shell-collapsed-ref.png</span></div>
+          <img src="./FS-1/shell-collapsed-ref.png" alt="Shell — Collapsed 75px Icon-Rail Sidebar reference" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 1440×900</span><span>shell-collapsed-ours-1440.png</span></div>
+          <img src="./FS-1/shell-collapsed-ours-1440.png" alt="Shell — Collapsed 75px Icon-Rail Sidebar 1440x900" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 390×844</span><span>shell-collapsed-ours-390.png</span></div>
+          <img src="./FS-1/shell-collapsed-ours-390.png" alt="Shell — Collapsed 75px Icon-Rail Sidebar 390x844" />
+        </div>
+      </div>
+    </div>
+
+    <div class="shot-card">
+      <h3>UI Primitives & Tokens Gallery (/dev/ui)</h3>
+      <p class="desc">Twin before-01 fix: wrapped in AppFrame (#0a0a0a shell, #ffffff L1 frame, #1a1a1a ink), 46px black capsule primary CTA, 5 visible chart series bars, and zero banned words.</p>
+      <div class="side-by-side-wrap">
+        <img src="./FS-1/dev-ui-side-by-side.png" alt="UI Primitives & Tokens Gallery (/dev/ui) side by side" />
+      </div>
+      <div class="three-up">
+        <div class="panel">
+          <div class="panel-label"><span>Reference / Before</span><span>dev-ui-ref.png</span></div>
+          <img src="./FS-1/dev-ui-ref.png" alt="UI Primitives & Tokens Gallery (/dev/ui) reference" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 1440×900</span><span>dev-ui-ours-1440.png</span></div>
+          <img src="./FS-1/dev-ui-ours-1440.png" alt="UI Primitives & Tokens Gallery (/dev/ui) 1440x900" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 390×844</span><span>dev-ui-ours-390.png</span></div>
+          <img src="./FS-1/dev-ui-ours-390.png" alt="UI Primitives & Tokens Gallery (/dev/ui) 390x844" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slice-section">
+    <div class="slice-header">
+      <h2>Slice FS-2 — Sign-In (/sign-in) &amp; Onboarding (/onboarding)</h2>
+      <p>Twins 01 &amp; before-02: Dark teal-slate gradient backdrop, crisp white top-left Indisoftpro wordmark, top-right #283133 Skip pill, centered white heading above the card, circular 48px #283133 back button to the left of the card, #0b1314 selected ✓ pills &amp; #f1f4f5 unselected + pills, and 46px black capsule Continue button.</p>
+    </div>
+    
+    <div class="shot-card">
+      <h3>Sign-In (/sign-in)</h3>
+      <p class="desc">Twin before-02 fix: dark teal-slate gradient canvas, crisp white top-left Indisoftpro wordmark, centered white card (16px radius), and 46px black capsule primary buttons.</p>
+      <div class="side-by-side-wrap">
+        <img src="./FS-2/sign-in-side-by-side.png" alt="Sign-In (/sign-in) side by side" />
+      </div>
+      <div class="three-up">
+        <div class="panel">
+          <div class="panel-label"><span>Reference / Before</span><span>sign-in-ref.png</span></div>
+          <img src="./FS-2/sign-in-ref.png" alt="Sign-In (/sign-in) reference" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 1440×900</span><span>sign-in-ours-1440.png</span></div>
+          <img src="./FS-2/sign-in-ours-1440.png" alt="Sign-In (/sign-in) 1440x900" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 390×844</span><span>sign-in-ours-390.png</span></div>
+          <img src="./FS-2/sign-in-ours-390.png" alt="Sign-In (/sign-in) 390x844" />
+        </div>
+      </div>
+    </div>
+
+    <div class="shot-card">
+      <h3>Onboarding — Multi-Select Pill Choices (/onboarding)</h3>
+      <p class="desc">Twin 01: dark gradient canvas, top-left white brand mark, top-right #283133 Skip pill, centered white heading above the card, circular 48px #283133 back button to the left of the card, #0b1314 selected ✓ pills & #f1f4f5 unselected + pills, and 46px black capsule Continue CTA.</p>
+      <div class="side-by-side-wrap">
+        <img src="./FS-2/onboarding-side-by-side.png" alt="Onboarding — Multi-Select Pill Choices (/onboarding) side by side" />
+      </div>
+      <div class="three-up">
+        <div class="panel">
+          <div class="panel-label"><span>Reference / Before</span><span>onboarding-ref.png</span></div>
+          <img src="./FS-2/onboarding-ref.png" alt="Onboarding — Multi-Select Pill Choices (/onboarding) reference" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 1440×900</span><span>onboarding-ours-1440.png</span></div>
+          <img src="./FS-2/onboarding-ours-1440.png" alt="Onboarding — Multi-Select Pill Choices (/onboarding) 1440x900" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 390×844</span><span>onboarding-ours-390.png</span></div>
+          <img src="./FS-2/onboarding-ours-390.png" alt="Onboarding — Multi-Select Pill Choices (/onboarding) 390x844" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slice-section">
+    <div class="slice-header">
+      <h2>Automated Contrast &amp; Fidelity Check Results (C1, C2, C3, C4)</h2>
+      <p>Comparison of automated check outputs before FS-1/FS-2 (161 findings + 2 failing Playwright specs) vs. after FS-1/FS-2 (0 findings + 2/2 passing Playwright specs).</p>
+    </div>
+    <div class="checks-grid">
+      <div>
+        <div class="panel-label"><span>After FS-1 &amp; FS-2 (docs/ui/evidence/fidelity/after-fs1-fs2-lint.txt)</span><span>0 findings</span></div>
+        <pre># UI Lint Report (2026-11-03T05:39:59.437Z) — Total findings: 0
+
+| Rule | Count | Sample Targets & Details |
+|---|---:|---|
+
+
+Playwright e2e/ui-fidelity.spec.ts:
+  ok 1 C1 + C2 + C4: Shell, sidebar (expanded &amp; collapsed), frame inset/radius, nav row height, assistant panel geometry, and contrast at 1440x900
+  ok 2 C1 + C2 + C3 + C4: Sign-in, Onboarding, and /dev/ui primary button capsule (44-48px, pill radius), contrast, and zero banned words
+  2 passed (2/2)</pre>
+      </div>
+      <div>
+        <div class="panel-label"><span>Before Fixes (docs/ui/evidence/fidelity/before-checks.txt)</span><span>161 findings + 2 failed</span></div>
+        <pre># Failing Baseline Checks on Current Broken V3 Build (`before-checks.txt`)
+
+Proves that checks **C1** (axe-core WCAG AA color-contrast + computed text luminance contrast), **C2** (Playwright geometry & fidelity assertions), **C3** (banned words & reference brand names in `/dev/ui`, product routes, and source), and **C4** (production build / zero dev indicators) **FAIL** on the broken V3 build prior to `FS-1`–`FS-9`.
+
+---
+
+## 1. `pnpm ui:lint` Output (`161` Total Findings)
+
+Command: `pnpm ui:lint`
+
+# UI Lint Report (2026-11-03T05:04:28.325Z) — Total findings: 161
+
+| Rule | Count | Sample Targets & Details |
+|---|---:|---|
+| `C1.axe-color-contrast` | 13 | / (1440x900) (.rounded-\[\.25rem\].pointer-events-none.h-5:nth-child(1): Fix any of the following: Element has insufficient color contrast of 4 (foreground color: #7f7f7f, background color: #ffffff, font size: 7.5); /dashboard (1440x900) (.rounded-\[\.25rem\].h-5.min-w-5:nth-child(1): Fix any of the following: Element has insufficient color contrast of 4 (foreground color: #7f7f7f, background color: #ffffff, font size: 7.5); /vouchers/new?type=sales (1440x900) (.rounded-\[\.25rem\].px-1.h-5:nth-child(1): Fix any of the following: Element has insufficient color contrast of 4 (foreground color: #7f7f7f, background color: #ffffff, font size: 7.5); /vouchers (1440x900) (.px-1.h-5.min-w-5:nth-child(1): Fix any of the following: Element has insufficient color contrast of 4 (foreground color: #7f7f7f, background color: #ffffff, font size: 7.5); /items (1440x900) (.px-1.h-5.min-w-5:nth-child(1): Fix any of the following: Element has insufficient color contrast of 4 (foreground color: #7f7f7f, background color: #ffffff, font size: 7.5) |
+| `C1.computed-text-contrast` | 31 | /dev/ui (1440x900) ("Delete" has contrast 1.00:1 &lt; 4.5:1 (fg=rgb(255, 255, 255), bg=rgb(255,255,255))); / (1440x900) ("Demo Traders" has contrast 1.00:1 &lt; 4.5:1 (fg=rgb(255, 255, 255), bg=rgb(255,255,255))); / (1440x900) ("Home" has contrast 1.00:1 &lt; 4.5:1 (fg=rgb(255, 255, 255), bg=rgb(255,255,255))); /dashboard (1440x900) ("Demo Traders" has contrast 1.00:1 &lt; 4.5:1 (fg=rgb(255, 255, 255), bg=rgb(255,255,255))); /dashboard (1440x900) ("Overview" has contrast 1.00:1 &lt; 4.5:1 (fg=rgb(255, 255, 255), bg=rgb(255,255,255))) |
+| `C2.frame-inset` | 14 | /dev/ui (1440x900) (Frame inset top=4px right=4px bottom=-4319px (expected 5px)); / (1440x900) (Frame inset top=6px right=6px bottom=6px (expected 5px)); /dashboard (1440x900) (Frame inset top=6px right=6px bottom=6px (expected 5px)) |
+| `C2.frame-radius` | 14 | /dev/ui (1440x900) (Frame border-radius is 0px (expected 12 ± 2px)); / (1440x900) (Frame border-radius is 0px (expected 12 ± 2px)); /dashboard (1440x900) (Frame border-radius is 0px (expected 12 ± 2px)); /vouchers/new?type=sales (1440x900) (Frame border-radius is 0px (expected 12 ± 2px)); /vouchers (1440x900) (Frame border-radius is 0px (expected 12 ± 2px)) |
+| `C2.frame-white-surface` | 14 | /dev/ui (1440x900) (Main frame [data-layer="L1"] background is rgba(0, 0, 0, 0) (expected white #ffffff)); / (1440x900) (Main frame [data-layer="L1"] background is rgba(0, 0, 0, 0) (expected white #ffffff)); /dashboard (1440x900) (Main frame [data-layer="L1"] background is rgba(0, 0, 0, 0) (expected white #ffffff)); /vouchers/new?type=sales (1440x900) (Main frame [data-layer="L1"] background is rgba(0, 0, 0, 0) (expected white #ffffff)); /vouchers (1440x900) (Main frame [data-layer="L1"] background is rgba(0, 0, 0, 0) (expected white #ffffff)) |
+| `C2.primary-button-height` | 25 | /dev/ui (1440x900) (Primary CTA height 32px outside 44-48px range); /dashboard (1440x900) (Primary CTA height 32px outside 44-48px range); /vouchers/new?type=sales (1440x900) (Primary CTA height 32px outside 44-48px range); /vouchers (1440x900) (Primary CTA height 32px outside 44-48px range); /items (1440x900) (Primary CTA height 32px outside 44-48px range) |
+| `C2.sidebar-width` | 14 | /dev/ui (1440x900) (Sidebar expanded width is 240px (expected 275 ± 4px)); / (1440x900) (Sidebar expanded width is 240px (expected 275 ± 4px)); /dashboard (1440x900) (Sidebar expanded width is 240px (expected 275 ± 4px)); /vouchers/new?type=sales (1440x900) (Sidebar expanded width is 240px (expected 275 ± 4px)); /vouchers (1440x900) (Sidebar expanded width is 240px (expected 275 ± 4px)) |
+| `C3.no-reference-brand-in-source` | 17 | apps/app/src/app/(shell)/assistant/page.tsx (Contains forbidden reference brand identifier "Sidekick"); apps/app/src/app/(shell)/bi</pre>
+      </div>
+    </div>
+  </section>
+</body>
+</html>

@@ -36,11 +36,10 @@ type PanelTurn = {
 };
 
 /**
- * Docked Sidekick Assistant Panel (Shopify Twin P1):
- * - Opens via header button or Ctrl+J keyboard shortcut
- * - Docks at right (30% width, min 360px, max 520px)
- * - Header: Avatar mark, title, New Chat (Plus), Expand (ExternalLink), Close (X)
- * - Remembers open/closed state per user in localStorage
+ * Right Assistant Panel (FS-1 Contract — Twin 09/10):
+ * - Separate white rounded frame beside the main frame (23.5% width, 5px gap)
+ * - Header: Avatar mark, title ("Assistant"), and three round icon buttons (New, Expand, Close)
+ * - Message stream and composer at the bottom
  */
 export function AiPanel() {
   const { open, preset, setOpen, clearPreset } = useAiPanel();
@@ -99,40 +98,42 @@ export function AiPanel() {
 
   return (
     <aside
-      aria-label="Sidekick assistant"
-      className="flex h-full w-[30%] min-w-[360px] max-w-[520px] shrink-0 flex-col border-s border-border bg-card transition-all z-10"
+      aria-label="AI assistant"
+      data-ai-panel=""
+      data-state="open"
+      className="flex h-full w-[23.5%] min-w-[320px] max-w-[460px] shrink-0 flex-col overflow-hidden rounded-[var(--radius-frame)] bg-frame-bg text-frame-text transition-all z-10"
     >
-      {/* Header matching Twin P1 */}
-      <div className="flex h-13 items-center justify-between border-b border-border px-4 py-2 bg-surface">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="flex size-7 items-center justify-center rounded-lg bg-ai/10 text-ai shrink-0">
+      {/* Header with title and three round icon buttons */}
+      <div className="flex h-[52px] items-center justify-between border-b border-border px-4 py-2 bg-frame-bg">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex size-8 items-center justify-center rounded-full bg-ai/10 text-ai shrink-0">
             <SparklesIcon className="size-4" weight="fill" />
           </div>
           <div className="flex flex-col min-w-0">
             <span className="font-semibold text-sm leading-tight text-foreground truncate">
-              Sidekick
+              Assistant
             </span>
-            <span className="text-[11px] text-muted-foreground leading-tight truncate">
+            <span className="text-2xs text-muted-foreground leading-tight truncate">
               Accounting assistant
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           {/* New chat */}
           <Tooltip>
             <TooltipTrigger
               render={
                 <Button
                   aria-label="New chat"
-                  size="icon-xs"
+                  size="icon-sm"
                   variant="ghost"
                   onClick={() => {
                     setChatId(null);
                     setTurns([]);
                     setQuestion("");
                   }}
-                  className="size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-secondary"
+                  className="size-8 rounded-full bg-surface-secondary text-foreground hover:bg-muted"
                 >
                   <PlusIcon className="size-4" />
                 </Button>
@@ -147,12 +148,12 @@ export function AiPanel() {
               render={
                 <Button
                   aria-label="Expand to full page"
-                  size="icon-xs"
+                  size="icon-sm"
                   variant="ghost"
                   render={
                     <Link href={chatId ? `/assistant/${chatId}` : "/assistant"} />
                   }
-                  className="size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-secondary"
+                  className="size-8 rounded-full bg-surface-secondary text-foreground hover:bg-muted"
                 >
                   <ExternalLinkIcon className="size-4" />
                 </Button>
@@ -167,10 +168,10 @@ export function AiPanel() {
               render={
                 <Button
                   aria-label="Close assistant"
-                  size="icon-xs"
+                  size="icon-sm"
                   variant="ghost"
                   onClick={() => setOpen(false)}
-                  className="size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-secondary"
+                  className="size-8 rounded-full bg-surface-secondary text-foreground hover:bg-muted"
                 >
                   <XIcon className="size-4" />
                 </Button>
@@ -185,22 +186,24 @@ export function AiPanel() {
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
         {turns.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 p-4 text-center">
-            <div className="flex size-12 items-center justify-center rounded-2xl bg-ai/10 text-ai">
+            <div className="flex size-14 items-center justify-center rounded-2xl bg-ai/10 text-ai">
               <SparklesIcon
                 aria-hidden="true"
                 weight="fill"
-                className="size-6 text-ai"
+                className="size-7 text-ai"
               />
             </div>
-            <p className="font-semibold text-sm text-foreground">How can I help with your books?</p>
+            <p className="font-semibold text-base text-foreground">
+              How can I help with your books?
+            </p>
             <p className="text-muted-foreground text-xs max-w-xs leading-relaxed">
-              Answers use your actual accounting records. Any voucher or entry prepared is saved only as a draft until you review it.
+              Answers use your actual accounting records. Any entry prepared is saved only as a draft until you review it.
             </p>
           </div>
         ) : (
           turns.map((turn) => (
             <div className="flex flex-col gap-3" key={turn.id}>
-              <div className="ms-auto max-w-[85%] rounded-2xl bg-surface-secondary px-3.5 py-2 text-foreground text-sm border border-border/40">
+              <div className="ms-auto max-w-[85%] rounded-2xl bg-surface-secondary px-3.5 py-2 text-foreground text-sm border border-border">
                 {turn.question}
               </div>
               <AnswerCard
@@ -227,14 +230,14 @@ export function AiPanel() {
 
       {/* Composer */}
       <form
-        className="flex flex-col gap-2.5 border-t border-border p-3 bg-surface"
+        className="flex flex-col gap-2.5 border-t border-border p-3 bg-frame-bg"
         onSubmit={(event) => {
           event.preventDefault();
           submit(preset ?? question);
         }}
       >
         <Textarea
-          aria-label="Ask Sidekick"
+          aria-label="Ask Assistant"
           disabled={pending}
           maxLength={500}
           onChange={(event) => {
@@ -247,10 +250,10 @@ export function AiPanel() {
               submit(preset ?? question);
             }
           }}
-          placeholder="Ask a question about your books…"
+          placeholder="Ask anything about your sales, stock or taxes…"
           rows={2}
           value={preset ?? question}
-          className="resize-none text-xs rounded-lg"
+          className="resize-none text-xs rounded-xl"
         />
         {turns.length === 0 && (
           <div className="flex flex-wrap gap-1.5">
@@ -262,7 +265,7 @@ export function AiPanel() {
                 size="xs"
                 type="button"
                 variant="secondary"
-                className="rounded-full text-[11px] h-6 px-2.5 text-text-secondary"
+                className="rounded-full text-2xs h-7 px-3 text-foreground"
               >
                 {suggestion}
               </Button>
@@ -282,8 +285,8 @@ export function AiPanel() {
             disabled={pending || (preset ?? question).trim() === ""}
             size="sm"
             type="submit"
-            primaryCta
-            className="h-7 text-xs px-3"
+            variant="solid"
+            className="h-8 text-xs px-3.5 rounded-full"
           >
             <ArrowRightIcon aria-hidden="true" className="size-3.5 mr-1" />
             Ask

@@ -439,7 +439,7 @@ export function EntryFlowForm({
           <p className="text-meta text-muted-foreground mt-1">{flow.hint}</p>
         </div>
         {savedVoucherId && (
-          <Badge variant="outline" className="text-[10px]">
+          <Badge variant="outline" className="text-2xs">
             Draft saved
           </Badge>
         )}

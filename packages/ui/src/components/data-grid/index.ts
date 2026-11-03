@@ -1,5 +1,5 @@
 /**
- * DataGrid - PostHog-styled spreadsheet-capable data table
+ * DataGrid - Indisoftpro-styled spreadsheet-capable data table
  * Main exports for the DataGrid component and related utilities
  */
 

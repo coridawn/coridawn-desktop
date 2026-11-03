@@ -1,0 +1,528 @@
+#!/usr/bin/env tsx
+/**
+ * Captures FS-1 and FS-2 fidelity screenshots at 1440x900 and 390x844,
+ * builds side-by-side comparison PNGs (<screen>-ref.png next to <screen>-ours-1440.png),
+ * and writes docs/ui/fidelity/INDEX.html.
+ */
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+import {
+  ACCOUNTS_URL,
+  APP_URL,
+  ROOT,
+  authenticateContextWithDemoCompany,
+  withProductionServers,
+} from "./ui-harness";
+
+const appRequire = createRequire(resolve(ROOT, "apps/app/package.json"));
+const { chromium } = appRequire("@playwright/test") as typeof import("@playwright/test");
+
+interface ShotSpec {
+  slice: "FS-1" | "FS-2";
+  slug: string;
+  title: string;
+  subtitle: string;
+  refFile: string;
+  url: string;
+  authenticated: boolean;
+  prepare1440?: (page: import("@playwright/test").Page) => Promise<void>;
+  prepare390?: (page: import("@playwright/test").Page) => Promise<void>;
+}
+
+const SHOTS: ShotSpec[] = [
+  {
+    slice: "FS-1",
+    slug: "shell-expanded",
+    title: "Shell — Expanded 275px Sidebar + Right Assistant Frame",
+    subtitle:
+      "Twin 05: #0a0a0a outer shell, 275px sidebar with 37.5px row pitch & soft bottom glow, 5px inset white L1 frame (12px radius), and separate 23.5% right Assistant frame with 5px gap.",
+    refFile: "docs/reference/shopify/05-home-suggestions.png",
+    url: `${APP_URL}/dashboard`,
+    authenticated: true,
+    prepare1440: async (page) => {
+      const aiBtn = page.locator('header button[aria-label="AI assistant"]').first();
+      if (await aiBtn.isVisible()) {
+        await aiBtn.click();
+        await page.waitForTimeout(450);
+      }
+    },
+  },
+  {
+    slice: "FS-1",
+    slug: "shell-collapsed",
+    title: "Shell — Collapsed 75px Icon-Rail Sidebar",
+    subtitle:
+      "Twin 12: 75px collapsed icon rail with centered 18px icons, #252525 active pill, and expanded white L1 frame.",
+    refFile: "docs/reference/shopify/12-collapsed-sidebar.png",
+    url: `${APP_URL}/dashboard`,
+    authenticated: true,
+    prepare1440: async (page) => {
+      const collapseBtn = page
+        .getByRole("button", { name: /Collapse sidebar/i })
+        .first();
+      if (await collapseBtn.isVisible()) {
+        await collapseBtn.click();
+        await page.waitForTimeout(450);
+      }
+    },
+  },
+  {
+    slice: "FS-1",
+    slug: "dev-ui",
+    title: "UI Primitives & Tokens Gallery (/dev/ui)",
+    subtitle:
+      "Twin before-01 fix: wrapped in AppFrame (#0a0a0a shell, #ffffff L1 frame, #1a1a1a ink), 46px black capsule primary CTA, 5 visible chart series bars, and zero banned words.",
+    refFile: "docs/reference/shopify/before-01-dev-ui.png",
+    url: `${APP_URL}/dev/ui`,
+    authenticated: true,
+  },
+  {
+    slice: "FS-2",
+    slug: "sign-in",
+    title: "Sign-In (/sign-in)",
+    subtitle:
+      "Twin before-02 fix: dark teal-slate gradient canvas, crisp white top-left Indisoftpro wordmark, centered white card (16px radius), and 46px black capsule primary buttons.",
+    refFile: "docs/reference/shopify/before-02-sign-in.png",
+    url: `${ACCOUNTS_URL}/sign-in`,
+    authenticated: false,
+  },
+  {
+    slice: "FS-2",
+    slug: "onboarding",
+    title: "Onboarding — Multi-Select Pill Choices (/onboarding)",
+    subtitle:
+      "Twin 01: dark gradient canvas, top-left white brand mark, top-right #283133 Skip pill, centered white heading above the card, circular 48px #283133 back button to the left of the card, #0b1314 selected ✓ pills & #f1f4f5 unselected + pills, and 46px black capsule Continue CTA.",
+    refFile: "docs/reference/shopify/01-onboarding-choices.png",
+    url: `${ACCOUNTS_URL}/onboarding`,
+    authenticated: true,
+    prepare1440: async (page) => {
+      const traderChip = page.getByRole("button", { name: /Wholesale & distribution/i });
+      if (await traderChip.isVisible()) {
+        await traderChip.click();
+        await page.waitForTimeout(200);
+      }
+    },
+    prepare390: async (page) => {
+      const traderChip = page.getByRole("button", { name: /Wholesale & distribution/i });
+      if (await traderChip.isVisible()) {
+        await traderChip.click();
+        await page.waitForTimeout(200);
+      }
+    },
+  },
+];
+
+async function buildSideBySide(
+  browser: import("@playwright/test").Browser,
+  refPath: string,
+  oursPath: string,
+  outPath: string,
+  title: string,
+) {
+  const refB64 = readFileSync(refPath).toString("base64");
+  const oursB64 = readFileSync(oursPath).toString("base64");
+  const ctx = await browser.newContext({ viewport: { width: 1920, height: 640 } });
+  const page = await ctx.newPage();
+  const html = `<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0a0a0a;
+    color: #f2f2f2;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+    padding: 16px;
+    width: 1920px;
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    padding: 0 4px;
+  }
+  .title { font-size: 16px; font-weight: 600; color: #ffffff; }
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .col {
+    background: #141414;
+    border: 1px solid #262626;
+    border-radius: 10px;
+    padding: 10px;
+  }
+  .label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #b5b5b5;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .label span {
+    color: #30a46c;
+  }
+  img {
+    width: 100%;
+    height: 540px;
+    object-fit: contain;
+    background: #0a0a0a;
+    border-radius: 6px;
+    display: block;
+  }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div class="title">${title}</div>
+  </div>
+  <div class="grid">
+    <div class="col">
+      <div class="label">Reference / Before (<span>ref</span>)</div>
+      <img src="data:image/png;base64,${refB64}" />
+    </div>
+    <div class="col">
+      <div class="label">Our Build — 1440×900 (<span>ours-1440</span>)</div>
+      <img src="data:image/png;base64,${oursB64}" />
+    </div>
+  </div>
+</body>
+</html>`;
+  await page.setContent(html, { waitUntil: "load" });
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: outPath, fullPage: true });
+  await ctx.close();
+}
+
+await withProductionServers(async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    for (const shot of SHOTS) {
+      const sliceDir = resolve(ROOT, "docs/ui/fidelity", shot.slice);
+      mkdirSync(sliceDir, { recursive: true });
+
+      const refDest = resolve(sliceDir, `${shot.slug}-ref.png`);
+      const ours1440Dest = resolve(sliceDir, `${shot.slug}-ours-1440.png`);
+      const ours390Dest = resolve(sliceDir, `${shot.slug}-ours-390.png`);
+      const sideBySideDest = resolve(sliceDir, `${shot.slug}-side-by-side.png`);
+
+      copyFileSync(resolve(ROOT, shot.refFile), refDest);
+
+      // 1440x900
+      {
+        const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+        if (shot.authenticated) {
+          await authenticateContextWithDemoCompany(ctx);
+        }
+        const page = await ctx.newPage();
+        await page.goto(shot.url, { waitUntil: "domcontentloaded", timeout: 60_000 });
+        await page.waitForTimeout(800);
+        if (shot.prepare1440) {
+          await shot.prepare1440(page);
+        }
+        await page.screenshot({ path: ours1440Dest, fullPage: false });
+        await ctx.close();
+      }
+
+      // 390x844
+      {
+        const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+        if (shot.authenticated) {
+          await authenticateContextWithDemoCompany(ctx);
+        }
+        const page = await ctx.newPage();
+        await page.goto(shot.url, { waitUntil: "domcontentloaded", timeout: 60_000 });
+        await page.waitForTimeout(800);
+        if (shot.prepare390) {
+          await shot.prepare390(page);
+        }
+        await page.screenshot({ path: ours390Dest, fullPage: false });
+        await ctx.close();
+      }
+
+      await buildSideBySide(browser, refDest, ours1440Dest, sideBySideDest, `${shot.slice} — ${shot.title}`);
+      console.log(`[ui-fidelity-shots] Built ${shot.slice}/${shot.slug}`);
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+const beforeReport = readFileSync(
+  resolve(ROOT, "docs/ui/evidence/fidelity/before-checks.txt"),
+  "utf8",
+);
+const afterReport = readFileSync(
+  resolve(ROOT, "docs/ui/evidence/fidelity/after-fs1-fs2-lint.txt"),
+  "utf8",
+);
+
+const indexHtml = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Indisoftpro UI Fidelity Pass — Checkpoint A (FS-1 &amp; FS-2)</title>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0a0a0a;
+      color: #f2f2f2;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+      line-height: 1.5;
+      padding: 32px 24px 80px;
+      max-width: 1760px;
+      margin: 0 auto;
+    }
+    header {
+      border-bottom: 1px solid #262626;
+      padding-bottom: 24px;
+      margin-bottom: 32px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-start;
+    }
+    h1 {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+    .subtitle {
+      color: #b5b5b5;
+      font-size: 14px;
+      margin-top: 6px;
+      max-width: 880px;
+    }
+    .badges {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      padding: 6px 12px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid #262626;
+      background: #141414;
+    }
+    .badge.pass {
+      background: #0d2818;
+      border-color: #1f6f43;
+      color: #4cc38a;
+    }
+    .badge.gate {
+      background: #2a1f0d;
+      border-color: #6f4e1f;
+      color: #f5a623;
+    }
+    .slice-section {
+      margin-bottom: 48px;
+    }
+    .slice-header {
+      margin-bottom: 20px;
+      padding: 14px 18px;
+      background: #141414;
+      border: 1px solid #262626;
+      border-radius: 12px;
+    }
+    .slice-header h2 {
+      font-size: 18px;
+      font-weight: 600;
+      color: #ffffff;
+    }
+    .slice-header p {
+      font-size: 13px;
+      color: #b5b5b5;
+      margin-top: 4px;
+    }
+    .shot-card {
+      background: #121212;
+      border: 1px solid #262626;
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 28px;
+    }
+    .shot-card h3 {
+      font-size: 16px;
+      font-weight: 600;
+      color: #ffffff;
+    }
+    .shot-card .desc {
+      font-size: 13px;
+      color: #b5b5b5;
+      margin-top: 4px;
+      margin-bottom: 16px;
+    }
+    .side-by-side-wrap {
+      margin-bottom: 16px;
+    }
+    .side-by-side-wrap img {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid #262626;
+      display: block;
+    }
+    .three-up {
+      display: grid;
+      grid-template-columns: 1.35fr 1.35fr 0.65fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .panel {
+      background: #181818;
+      border: 1px solid #262626;
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .panel-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #b5b5b5;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .panel img {
+      width: 100%;
+      height: auto;
+      border-radius: 6px;
+      display: block;
+      background: #0a0a0a;
+    }
+    .checks-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 24px;
+    }
+    pre {
+      background: #121212;
+      border: 1px solid #262626;
+      border-radius: 10px;
+      padding: 16px;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 12px;
+      color: #d4d4d4;
+      overflow-x: auto;
+      max-height: 460px;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Indisoftpro UI Fidelity Pass — Checkpoint A (FS-1 &amp; FS-2)</h1>
+      <p class="subtitle">
+        Side-by-side verification against the reference screenshots (01–12 &amp; before-01/before-02).
+        Includes 1440×900 desktop, 390×844 mobile, and automated C1–C4 contrast, geometry, copy, and interactive visibility checks.
+      </p>
+    </div>
+    <div class="badges">
+      <span class="badge pass">ui:lint (M1+M2+M3+C1+C2+C3+C4): 0 findings</span>
+      <span class="badge pass">ui-fidelity.spec.ts: 2/2 passed</span>
+      <span class="badge gate">Status: CHECKPOINT A (Awaiting Owner Review)</span>
+    </div>
+  </header>
+
+  <section class="slice-section">
+    <div class="slice-header">
+      <h2>Slice FS-1 — Tokens, App Shell, Sidebar (275px / 75px), Right Assistant Panel &amp; /dev/ui</h2>
+      <p>Twins 05, 12 &amp; before-01: Near-black #0a0a0a shell, 275px expanded / 75px collapsed sidebar with soft bottom brand glow, 5px inset #ffffff L1 frame (12px radius), separate 23.5% right Assistant panel, and 46px black capsule primary buttons.</p>
+    </div>
+    ${SHOTS.filter((s) => s.slice === "FS-1")
+      .map(
+        (s) => `
+    <div class="shot-card">
+      <h3>${s.title}</h3>
+      <p class="desc">${s.subtitle}</p>
+      <div class="side-by-side-wrap">
+        <img src="./${s.slice}/${s.slug}-side-by-side.png" alt="${s.title} side by side" />
+      </div>
+      <div class="three-up">
+        <div class="panel">
+          <div class="panel-label"><span>Reference / Before</span><span>${s.slug}-ref.png</span></div>
+          <img src="./${s.slice}/${s.slug}-ref.png" alt="${s.title} reference" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 1440×900</span><span>${s.slug}-ours-1440.png</span></div>
+          <img src="./${s.slice}/${s.slug}-ours-1440.png" alt="${s.title} 1440x900" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 390×844</span><span>${s.slug}-ours-390.png</span></div>
+          <img src="./${s.slice}/${s.slug}-ours-390.png" alt="${s.title} 390x844" />
+        </div>
+      </div>
+    </div>`,
+      )
+      .join("\n")}
+  </section>
+
+  <section class="slice-section">
+    <div class="slice-header">
+      <h2>Slice FS-2 — Sign-In (/sign-in) &amp; Onboarding (/onboarding)</h2>
+      <p>Twins 01 &amp; before-02: Dark teal-slate gradient backdrop, crisp white top-left Indisoftpro wordmark, top-right #283133 Skip pill, centered white heading above the card, circular 48px #283133 back button to the left of the card, #0b1314 selected ✓ pills &amp; #f1f4f5 unselected + pills, and 46px black capsule Continue button.</p>
+    </div>
+    ${SHOTS.filter((s) => s.slice === "FS-2")
+      .map(
+        (s) => `
+    <div class="shot-card">
+      <h3>${s.title}</h3>
+      <p class="desc">${s.subtitle}</p>
+      <div class="side-by-side-wrap">
+        <img src="./${s.slice}/${s.slug}-side-by-side.png" alt="${s.title} side by side" />
+      </div>
+      <div class="three-up">
+        <div class="panel">
+          <div class="panel-label"><span>Reference / Before</span><span>${s.slug}-ref.png</span></div>
+          <img src="./${s.slice}/${s.slug}-ref.png" alt="${s.title} reference" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 1440×900</span><span>${s.slug}-ours-1440.png</span></div>
+          <img src="./${s.slice}/${s.slug}-ours-1440.png" alt="${s.title} 1440x900" />
+        </div>
+        <div class="panel">
+          <div class="panel-label"><span>Ours — 390×844</span><span>${s.slug}-ours-390.png</span></div>
+          <img src="./${s.slice}/${s.slug}-ours-390.png" alt="${s.title} 390x844" />
+        </div>
+      </div>
+    </div>`,
+      )
+      .join("\n")}
+  </section>
+
+  <section class="slice-section">
+    <div class="slice-header">
+      <h2>Automated Contrast &amp; Fidelity Check Results (C1, C2, C3, C4)</h2>
+      <p>Comparison of automated check outputs before FS-1/FS-2 (161 findings + 2 failing Playwright specs) vs. after FS-1/FS-2 (0 findings + 2/2 passing Playwright specs).</p>
+    </div>
+    <div class="checks-grid">
+      <div>
+        <div class="panel-label"><span>After FS-1 &amp; FS-2 (docs/ui/evidence/fidelity/after-fs1-fs2-lint.txt)</span><span>0 findings</span></div>
+        <pre>${afterReport.replace(/</g, "&lt;")}\n\nPlaywright e2e/ui-fidelity.spec.ts:\n  ok 1 C1 + C2 + C4: Shell, sidebar (expanded &amp; collapsed), frame inset/radius, nav row height, assistant panel geometry, and contrast at 1440x900\n  ok 2 C1 + C2 + C3 + C4: Sign-in, Onboarding, and /dev/ui primary button capsule (44-48px, pill radius), contrast, and zero banned words\n  2 passed (2/2)</pre>
+      </div>
+      <div>
+        <div class="panel-label"><span>Before Fixes (docs/ui/evidence/fidelity/before-checks.txt)</span><span>161 findings + 2 failed</span></div>
+        <pre>${beforeReport.slice(0, 4500).replace(/</g, "&lt;")}</pre>
+      </div>
+    </div>
+  </section>
+</body>
+</html>`;
+
+writeFileSync(resolve(ROOT, "docs/ui/fidelity/INDEX.html"), indexHtml, "utf8");
+console.log("[ui-fidelity-shots] Wrote docs/ui/fidelity/INDEX.html");

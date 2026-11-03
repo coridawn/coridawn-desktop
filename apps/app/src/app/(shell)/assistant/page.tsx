@@ -7,14 +7,14 @@ import { reportScope, resolveTenant } from "@/lib/tenant-context";
 import { thisFy } from "@/lib/tenant-gate";
 import { AssistantScreen } from "@/modules/ai/assistant-screen";
 
-export const metadata: Metadata = { title: "Sidekick — Indisoftpro" };
+export const metadata: Metadata = { title: "Assistant — Indisoftpro" };
 
 export default async function AssistantPage() {
   const header = (
     <SceneHeader
       description="Real-time accounting insights and automated drafts with full source audit trail."
       icon={<SparklesIcon aria-hidden="true" className="size-5" />}
-      title="Sidekick"
+      title="Assistant"
     />
   );
   const resolution = await resolveTenant();

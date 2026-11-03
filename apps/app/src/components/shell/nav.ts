@@ -27,7 +27,7 @@ export interface NavItem {
 }
 
 /**
- * U12 NAV: Simple mode default (9 visible items per Shopify twin H1)
+ * U12 NAV: Simple mode default (9 visible items per FS-1 design contract)
  * Strict order: Home, Sales, Purchases, Money, Customers and suppliers, Items, Stock, Reports, Automations
  */
 export const primaryNav: NavItem[] = [
