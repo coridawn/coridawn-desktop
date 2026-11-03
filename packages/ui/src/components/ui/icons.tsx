@@ -373,6 +373,8 @@ export const ChevronRightIcon = (props: React.SVGAttributes<SVGElement>) => (
 export const ChevronUpIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={ChevronUp} {...props} />
 );
+export const ArrowUpIcon = ChevronUpIcon;
+export const ArrowDownIcon = ChevronDownIcon;
 export const ChevronsUpDownIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon
     icon={ChevronsUpDownData}
