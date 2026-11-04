@@ -28,14 +28,14 @@ export interface NavItem {
 
 /**
  * U12 NAV: Simple mode default (9 visible items per FS-1 design contract)
- * Strict order: Home, Sales, Purchases, Money, Customers and suppliers, Items, Stock, Reports, Automations
+ * Strict order: Home, Sales, Purchases, Money, Customers & Suppliers, Items, Stock, Reports, Automations
  */
 export const primaryNav: NavItem[] = [
   { href: "/", label: "Home", icon: HomeIcon },
   { href: "/vouchers?type=sales", label: "Sales", icon: SalesIcon },
   { href: "/vouchers?type=purchases", label: "Purchases", icon: PurchasesIcon },
   { href: "/banking", label: "Money", icon: MoneyInIcon },
-  { href: "/parties", label: "Customers and suppliers", icon: UsersIcon },
+  { href: "/parties", label: "Customers & Suppliers", icon: UsersIcon },
   { href: "/items", label: "Items", icon: PackageIcon },
   { href: "/stock", label: "Stock", icon: WarehouseIcon },
   { href: "/reports", label: "Reports", icon: BarChart3Icon },

@@ -119,7 +119,7 @@ export function DashboardView({
   }));
 
   return (
-    <main className="flex flex-col gap-6 p-6">
+    <main className="flex flex-col gap-6 px-6 py-4">
       <SceneHeader
         actions={
           hasEntries ? (
@@ -170,7 +170,10 @@ export function DashboardView({
               value={selection.key}
             >
               <SelectTrigger aria-label="Period" className="w-48" size="sm">
-                <SelectValue>{PERIOD_LABELS[selection.key as keyof typeof PERIOD_LABELS] ?? "This month"}</SelectValue>
+                <SelectValue>
+                  {PERIOD_LABELS[selection.key as keyof typeof PERIOD_LABELS] ??
+                    "This month"}
+                </SelectValue>
               </SelectTrigger>
               <SelectPopup>
                 {(
@@ -216,7 +219,9 @@ export function DashboardView({
 
       {!hasEntries && (
         <div className="rounded-md border border-border bg-card p-4 sm:p-5 flex flex-col gap-3">
-          <h2 className="text-section font-semibold text-foreground">Get started</h2>
+          <h2 className="text-section font-semibold text-foreground">
+            Get started
+          </h2>
           <p className="text-muted-foreground text-sm">
             This company has no entries yet, so every figure below is a real
             zero. Add your first sale, enter opening balances, or import your
@@ -298,7 +303,9 @@ export function DashboardView({
 
           <div className="rounded-md border border-border bg-card overflow-hidden">
             <div className="flex flex-row items-center justify-between gap-2 p-4 border-b border-border">
-              <h3 className="text-section font-semibold text-foreground">Top 5 customers</h3>
+              <h3 className="text-section font-semibold text-foreground">
+                Top 5 customers
+              </h3>
               <Link
                 className="ms-auto text-primary text-xs hover:underline font-medium"
                 href="/reports/receivables"
@@ -348,7 +355,9 @@ export function DashboardView({
 
           <div className="rounded-md border border-border bg-card overflow-hidden">
             <div className="flex flex-row items-center justify-between gap-2 p-4 border-b border-border">
-              <h3 className="text-section font-semibold text-foreground">Overdue invoices</h3>
+              <h3 className="text-section font-semibold text-foreground">
+                Overdue invoices
+              </h3>
               <Link
                 className="ms-auto text-primary text-xs hover:underline font-medium"
                 href="/reports/receivables"
@@ -414,7 +423,9 @@ export function DashboardView({
 
           <div className="rounded-md border border-border bg-card overflow-hidden">
             <div className="flex flex-row items-center justify-between gap-2 p-4 border-b border-border">
-              <h3 className="text-section font-semibold text-foreground">Recent entries</h3>
+              <h3 className="text-section font-semibold text-foreground">
+                Recent entries
+              </h3>
               <Link
                 className="ms-auto text-primary text-xs hover:underline font-medium"
                 href="/vouchers"
@@ -455,7 +466,8 @@ export function DashboardView({
                         </Link>
                       </TableCell>
                       <TableCell>
-                        {VOUCHER_TYPE_LABELS[row.voucherType] ?? row.voucherType.replace(/_/g, " ")}
+                        {VOUCHER_TYPE_LABELS[row.voucherType] ??
+                          row.voucherType.replace(/_/g, " ")}
                       </TableCell>
                       <TableCell>{row.partyName ?? "—"}</TableCell>
                       <TableCell className="text-right">
@@ -468,10 +480,10 @@ export function DashboardView({
                             row.status === "posted"
                               ? "Posted"
                               : row.status === "draft"
-                              ? "Draft"
-                              : row.status === "reversed"
-                              ? "Cancelled"
-                              : "Draft"
+                                ? "Draft"
+                                : row.status === "reversed"
+                                  ? "Cancelled"
+                                  : "Draft"
                           }
                         />
                       </TableCell>

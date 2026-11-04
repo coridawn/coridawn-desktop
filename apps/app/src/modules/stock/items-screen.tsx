@@ -156,9 +156,7 @@ function toInput(form: ItemForm): ItemInput {
     reorderLevel: blank(form.reorderLevel),
     openingQuantity: blank(form.openingQuantity) ?? "0",
     openingRate: blank(form.openingRate) ?? "0",
-    openingDate: form.openingDate
-      ? (form.openingDate as IsoDate)
-      : undefined,
+    openingDate: form.openingDate ? (form.openingDate as IsoDate) : undefined,
     godownId: form.godownId || null,
   };
 }
@@ -209,23 +207,30 @@ export function ItemsScreen({
     });
   }
 
-  const toggleActive = useCallback((item: StockItemRow) => {
-    startTransition(async () => {
-      const result = await setItemActiveAction(item.id, !item.isActive);
-      if (!result.ok) setError(result.error);
-      else router.refresh();
-    });
-  }, [router]);
+  const toggleActive = useCallback(
+    (item: StockItemRow) => {
+      startTransition(async () => {
+        const result = await setItemActiveAction(item.id, !item.isActive);
+        if (!result.ok) setError(result.error);
+        else router.refresh();
+      });
+    },
+    [router],
+  );
 
-  const remove = useCallback((item: StockItemRow) => {
-    startTransition(async () => {
-      const result = await deleteItemAction(item.id);
-      setConfirm(null);
-      if (!result.ok) setError(result.error);
-      else if (result.data.blocked) setError(result.data.reason ?? "Blocked.");
-      else router.refresh();
-    });
-  }, [router]);
+  const remove = useCallback(
+    (item: StockItemRow) => {
+      startTransition(async () => {
+        const result = await deleteItemAction(item.id);
+        setConfirm(null);
+        if (!result.ok) setError(result.error);
+        else if (result.data.blocked)
+          setError(result.data.reason ?? "Blocked.");
+        else router.refresh();
+      });
+    },
+    [router],
+  );
 
   const [activeTab, setActiveTab] = useState("all");
   const [activeFilters, setActiveFilters] = useState<ActiveFilter[]>([]);
@@ -241,7 +246,9 @@ export function ItemsScreen({
     "status",
     "actions",
   ]);
-  const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
+  const [density, setDensity] = useState<"comfortable" | "compact">(
+    "comfortable",
+  );
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const filterFields = useMemo<FilterFieldDef[]>(() => {
@@ -325,9 +332,8 @@ export function ItemsScreen({
 
   const servicesCount = useMemo(
     () =>
-      bundle.items.filter(
-        (i) => i.hsnSac?.startsWith("99") || !i.unitId,
-      ).length,
+      bundle.items.filter((i) => i.hsnSac?.startsWith("99") || !i.unitId)
+        .length,
     [bundle.items],
   );
 
@@ -339,7 +345,13 @@ export function ItemsScreen({
       { id: "services", label: "Services", count: servicesCount },
       { id: "inactive", label: "Inactive", count: inactiveCount },
     ],
-    [bundle.items.length, lowStockCount, outOfStockCount, servicesCount, inactiveCount],
+    [
+      bundle.items.length,
+      lowStockCount,
+      outOfStockCount,
+      servicesCount,
+      inactiveCount,
+    ],
   );
 
   const filteredItems = useMemo(() => {
@@ -385,13 +397,13 @@ export function ItemsScreen({
                   ? "active"
                   : "inactive"
                 : f.fieldId === "group"
-                  ? item.stockGroupName ?? ""
+                  ? (item.stockGroupName ?? "")
                   : f.fieldId === "price" || f.fieldId === "amount"
-                    ? item.sellingPrice ?? "0"
+                    ? (item.sellingPrice ?? "0")
                     : f.fieldId === "qty"
-                      ? item.openingQuantity ?? "0"
+                      ? (item.openingQuantity ?? "0")
                       : f.fieldId === "hsn"
-                        ? item.hsnSac ?? ""
+                        ? (item.hsnSac ?? "")
                         : item.name;
           const def = filterFields.find((d) => d.id === f.fieldId);
           return matchesFilterValue(val, f, def?.type ?? "text");
@@ -413,7 +425,16 @@ export function ItemsScreen({
   }, [bundle.items, activeTab, search, activeFilters, filterFields]);
 
   const exportCsv = () => {
-    const headers = ["Name", "Group", "Unit", "HSN/SAC", "Buying", "Selling", "Opening value", "Status"];
+    const headers = [
+      "Name",
+      "Group",
+      "Unit",
+      "HSN/SAC",
+      "Buying",
+      "Selling",
+      "Opening value",
+      "Status",
+    ];
     const dataMatrix = filteredItems.map((i) => [
       i.name,
       i.stockGroupName ?? "",
@@ -577,7 +598,10 @@ export function ItemsScreen({
         sortType: "status",
         sortAccessor: (item) => (item.isActive ? "Active" : "Inactive"),
         cell: (item: StockItemRow) => (
-          <StatusChip status={item.isActive ? "Active" : "Inactive"} size="sm" />
+          <StatusChip
+            status={item.isActive ? "Active" : "Inactive"}
+            size="sm"
+          />
         ),
       },
       {
@@ -605,13 +629,18 @@ export function ItemsScreen({
                 </MenuTrigger>
                 <MenuPortal>
                   <MenuPopup align="end" className="min-w-36">
-                    <MenuItem onClick={() => router.push(`/items/${item.id}?edit=true`)}>
+                    <MenuItem
+                      onClick={() => router.push(`/items/${item.id}?edit=true`)}
+                    >
                       Edit details
                     </MenuItem>
                     <MenuItem onClick={() => toggleActive(item)}>
                       {item.isActive ? "Deactivate" : "Activate"}
                     </MenuItem>
-                    <MenuItem onClick={() => setConfirm(item)} className="text-critical">
+                    <MenuItem
+                      onClick={() => setConfirm(item)}
+                      className="text-critical"
+                    >
                       Delete
                     </MenuItem>
                   </MenuPopup>
@@ -628,17 +657,19 @@ export function ItemsScreen({
     <div className="flex flex-col gap-6">
       <SceneHeader
         description="Goods and services you buy and sell, with their units, groups and godowns."
-        icon={<PackageIcon aria-hidden="true" className="size-5 text-chart-1" />}
+        icon={
+          <PackageIcon aria-hidden="true" className="size-5 text-chart-1" />
+        }
         title="Items"
         actions={
           canWrite && (
             <div className="flex items-center gap-2">
-              <Button size="sm" variant="outline" onClick={() => setMastersOpen(true)}>
-                <SettingsIcon aria-hidden="true" />
+              <Button variant="outline" onClick={() => setMastersOpen(true)}>
+                <SettingsIcon aria-hidden="true" strokeWidth={2} />
                 Units and groups
               </Button>
-              <Button primaryCta size="default" onClick={openNew}>
-                <PlusIcon aria-hidden="true" />
+              <Button variant="solid" onClick={openNew}>
+                <PlusIcon aria-hidden="true" strokeWidth={2} />
                 New item
               </Button>
             </div>
@@ -824,10 +855,15 @@ export function ItemsScreen({
               <Field id="item-group" label="Group">
                 <Picker
                   id="item-group"
-                  items={bundle.groups.map((g) => ({ value: g.id, label: g.name }))}
+                  items={bundle.groups.map((g) => ({
+                    value: g.id,
+                    label: g.name,
+                  }))}
                   placeholder="No group"
                   value={form.stockGroupId}
-                  onChange={(stockGroupId) => setForm({ ...form, stockGroupId })}
+                  onChange={(stockGroupId) =>
+                    setForm({ ...form, stockGroupId })
+                  }
                 />
               </Field>
               <Field id="item-unit" label="Unit">
@@ -909,9 +945,7 @@ export function ItemsScreen({
                 <Field id="opening-stock-date" label="As at date">
                   <DateField
                     value={form.openingDate}
-                    onChange={(val) =>
-                      setForm({ ...form, openingDate: val })
-                    }
+                    onChange={(val) => setForm({ ...form, openingDate: val })}
                     className="w-full"
                   />
                 </Field>
@@ -959,7 +993,10 @@ export function ItemsScreen({
         </DialogPopup>
       </Dialog>
 
-      <Dialog open={Boolean(confirm)} onOpenChange={(open) => !open && setConfirm(null)}>
+      <Dialog
+        open={Boolean(confirm)}
+        onOpenChange={(open) => !open && setConfirm(null)}
+      >
         <DialogPopup className="max-w-md">
           <DialogHeader>
             <DialogTitle>Delete {confirm?.name}</DialogTitle>
@@ -1078,10 +1115,7 @@ function MastersDialog({
   const [groupName, setGroupName] = useState("");
 
   /** Creates or updates a master; the screen re-reads everything after it. */
-  function add(
-    call: () => Promise<GateResult<unknown>>,
-    onSaved: () => void,
-  ) {
+  function add(call: () => Promise<GateResult<unknown>>, onSaved: () => void) {
     startTransition(async () => {
       const result = await call();
       if (!result.ok) onError(result.error);
@@ -1121,9 +1155,7 @@ function MastersDialog({
                   disabled={isPending}
                   size="icon-xs"
                   variant="ghost"
-                  onClick={() =>
-                    remove(() => deleteUnitAction(unit.id))
-                  }
+                  onClick={() => remove(() => deleteUnitAction(unit.id))}
                 >
                   <TrashIcon aria-hidden="true" />
                 </Button>
@@ -1190,8 +1222,7 @@ function MastersDialog({
               onValueChange={setGroupName}
               onAdd={() =>
                 add(
-                  () =>
-                    saveStockGroupAction({ name: groupName.trim() }),
+                  () => saveStockGroupAction({ name: groupName.trim() }),
                   () => setGroupName(""),
                 )
               }
@@ -1199,7 +1230,11 @@ function MastersDialog({
           </MasterSection>
         </div>
         <DialogFooter>
-          <Button size="sm" variant="outline" onClick={() => onOpenChange(false)}>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+          >
             Close
           </Button>
         </DialogFooter>

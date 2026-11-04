@@ -41,6 +41,11 @@ import {
   confirmAiNoteAction,
   recordAiFeedbackAction,
 } from "@/app/(shell)/assistant/actions";
+import { StreamingText } from "@/components/assistant/streaming-text";
+import { GradientPlanCard } from "@/components/assistant/cards/gradient-plan-card";
+import { KpiCard } from "@/components/assistant/cards/kpi-card";
+import { DraftConfirmationCard } from "@/components/assistant/cards/draft-confirmation-card";
+import { ReportCard } from "@/components/assistant/cards/report-card";
 
 export type ToolTrace = {
   id: string;
@@ -529,6 +534,47 @@ export function InteractiveChartBlock({
 }
 
 function Block({ block }: { block: InsightBlock }) {
+  if (block.kind === "plan") {
+    return (
+      <GradientPlanCard
+        title={block.title}
+        currentStep={block.currentStep}
+        totalSteps={block.totalSteps}
+        steps={block.steps}
+      />
+    );
+  }
+  if (block.kind === "kpi") {
+    return (
+      <KpiCard
+        label={block.label}
+        value={block.value}
+        change={block.change}
+        period={block.period}
+        sparkline={block.sparkline}
+      />
+    );
+  }
+  if (block.kind === "draft_card") {
+    return (
+      <DraftConfirmationCard
+        entity={block.entity}
+        data={block.data}
+        reviewUrl={block.reviewUrl}
+        actions={block.actions}
+      />
+    );
+  }
+  if (block.kind === "report") {
+    return (
+      <ReportCard
+        title={block.title}
+        summary={block.summary}
+        totals={block.totals}
+        link={block.link}
+      />
+    );
+  }
   if (block.kind === "figures") {
     return (
       <div className="rounded-xl border border-border bg-surface-subdued p-4">
@@ -635,36 +681,8 @@ export function AnswerCard({
   const reminderFact = envelope.facts.find((f) => f.key === "reminder_text");
 
   return (
-    <div className="flex items-start gap-3" data-testid="assistant-answer-card">
-      <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-surface-subdued border border-border text-foreground">
-        <SparklesIcon className="size-3.5" aria-hidden="true" />
-      </div>
-
-      <article className="flex flex-1 flex-col gap-3 rounded-xl border border-border bg-card p-5">
-        <ChipRow chips={envelope.chips} />
-
-        {envelope.thought && (
-          <Collapsible className="group">
-            <CollapsibleTrigger
-              render={
-                <button
-                  type="button"
-                  className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground font-medium py-1"
-                >
-                  <ChevronRightIcon className="size-3.5 transition-transform group-data-panel-open:rotate-90" />
-                  <span>Thought</span>
-                </button>
-              }
-            />
-            <CollapsiblePanel>
-              <div className="mt-1 mb-2 pl-3 border-l-2 border-border-strong/50 text-xs text-muted-foreground leading-relaxed italic">
-                {envelope.thought}
-              </div>
-            </CollapsiblePanel>
-          </Collapsible>
-        )}
-
-        {envelope.planning && (
+    <div className="flex flex-col gap-3.5 w-full text-foreground pb-2" data-testid="assistant-answer-card">
+      {envelope.planning && (
           <div className="rounded-xl border border-border bg-surface-secondary/40 p-3 my-1 text-xs space-y-1.5">
             <p className="font-semibold text-foreground">
               Planning ({envelope.planning.completed}/{envelope.planning.total})
@@ -692,7 +710,11 @@ export function AnswerCard({
           </div>
         )}
 
-        <SanitizedMarkdown text={envelope.skeleton} facts={envelope.facts} />
+        <StreamingText
+          text={envelope.skeleton}
+          thought={envelope.thought}
+          thoughtElapsedSeconds={1}
+        />
 
         {envelope.digitGuardNote && (
           <p
@@ -864,6 +886,22 @@ export function AnswerCard({
           </Collapsible>
         )}
 
+        {envelope.chips && envelope.chips.length > 0 && onRetry && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-1 pb-1">
+            <span className="text-[11px] font-medium text-muted-foreground">Try asking:</span>
+            {envelope.chips.map((chip, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => onRetry(chip.label || chip.value)}
+                className="rounded-full border border-border bg-surface-secondary/60 hover:bg-surface-secondary px-2.5 py-1 text-xs text-foreground font-medium transition-colors"
+              >
+                {chip.label}
+              </button>
+            ))}
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center gap-1.5 border-t border-border pt-3">
           <Button
             aria-label="Copy this answer"
@@ -901,7 +939,6 @@ export function AnswerCard({
             </Button>
           )}
         </div>
-      </article>
     </div>
   );
 }

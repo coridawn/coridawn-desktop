@@ -19,13 +19,7 @@ const header = (
   />
 );
 
-function Total({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
+function Total({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border bg-card">
       <div className="flex flex-col gap-1 p-4">
@@ -40,7 +34,7 @@ export default async function PortfolioPage() {
   const user = await resolveUser();
   if (!user) {
     return (
-      <main className="flex flex-col gap-6 p-6">
+      <main className="flex flex-col gap-6 px-6 py-4">
         {header}
         <TenantBlocked block="signed-out" />
       </main>
@@ -53,7 +47,7 @@ export default async function PortfolioPage() {
 
   if (companies.length === 0) {
     return (
-      <main className="flex flex-col gap-6 p-6">
+      <main className="flex flex-col gap-6 px-6 py-4">
         {header}
         <EmptyScene
           description="Create a company or accept an invitation, and its figures will appear here."
@@ -65,7 +59,7 @@ export default async function PortfolioPage() {
   }
 
   return (
-    <main className="flex flex-col gap-6 p-6">
+    <main className="flex flex-col gap-6 px-6 py-4">
       {header}
       <p className="text-muted-foreground text-sm">
         {fy.from} to {fy.to}
@@ -118,7 +112,9 @@ export default async function PortfolioPage() {
 
       {overlaps.sharedParties.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="font-semibold text-lg">Same parties in more than one company</h2>
+          <h2 className="font-semibold text-lg">
+            Same parties in more than one company
+          </h2>
           <div className="rounded-lg border bg-card">
             <div className="flex flex-col gap-2 p-4 text-sm">
               {overlaps.sharedParties.map((party) => (

@@ -28,7 +28,7 @@ export default async function GstSettingsPage() {
   const resolution = await resolveTenant();
   if (!resolution.ok) {
     return (
-      <main className="flex flex-col gap-6 p-6">
+      <main className="flex flex-col gap-6 px-6 py-4">
         {header}
         <TenantBlocked block={resolution.block} />
       </main>
@@ -38,7 +38,7 @@ export default async function GstSettingsPage() {
   const result = await getGstSettingsAction();
   if (!result.ok) {
     return (
-      <main className="flex flex-col gap-6 p-6">
+      <main className="flex flex-col gap-6 px-6 py-4">
         {header}
         <EmptyScene
           description={result.error}
@@ -50,7 +50,7 @@ export default async function GstSettingsPage() {
   }
 
   return (
-    <main className="flex flex-col gap-6 p-6">
+    <main className="flex flex-col gap-6 px-6 py-4">
       {header}
       <SettingsScreen
         canWrite={resolution.tenant.role !== "viewer"}

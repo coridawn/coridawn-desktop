@@ -14,8 +14,8 @@ export const APP_URL = `http://localhost:${APP_PORT}`;
 export const ACCOUNTS_URL = `http://localhost:${ACCOUNTS_PORT}`;
 
 export function setupUiEnv() {
-  applyQaTestTarget();
   process.env.QA_MODE = "1";
+  applyQaTestTarget();
   process.env.ENABLE_DEV_UI = "1";
   process.env.UI_APP_PORT = APP_PORT;
   process.env.UI_ACCOUNTS_PORT = ACCOUNTS_PORT;

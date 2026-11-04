@@ -14,6 +14,7 @@ import {
   TooltipTrigger,
 } from "@indisoftpro/ui/components/ui/tooltip";
 import {
+  ArrowDownIcon,
   ArrowRightIcon,
   CheckIcon,
   ChevronLeftIcon,
@@ -173,10 +174,59 @@ export function AiPanel() {
   const [statusIndex, setStatusIndex] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
 
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const isAtBottomRef = useRef(true);
+  const [showScrollBottom, setShowScrollBottom] = useState(false);
+  const [hasUnseenContent, setHasUnseenContent] = useState(false);
+
   const abortRef = useRef<AbortController | null>(null);
   const turnIdRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const guide = resolveContextGuide(pathname);
+
+  const handleScroll = () => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const distanceToBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    const atBottom = distanceToBottom < 48;
+    isAtBottomRef.current = atBottom;
+    setShowScrollBottom(!atBottom);
+    if (atBottom) {
+      setHasUnseenContent(false);
+    }
+  };
+
+  const scrollToBottom = (smooth = true) => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    el.scrollTo({
+      top: el.scrollHeight,
+      behavior: smooth ? "smooth" : "auto",
+    });
+    setShowScrollBottom(false);
+    setHasUnseenContent(false);
+  };
+
+  // Auto-scroll when new content arrives
+  useEffect(() => {
+    if (isAtBottomRef.current) {
+      scrollToBottom(false);
+    } else {
+      setHasUnseenContent(true);
+    }
+  }, [turns, streamingText, liveSteps]);
+
+  // Global Ctrl+/ or Cmd+/ and Ctrl+J shortcut listener
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && (e.key === "/" || e.key === "j" || e.key === "J")) {
+        e.preventDefault();
+        setOpen(!open);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open, setOpen]);
 
   async function handleAttachBill(file: File) {
     if (!file || pending) return;
@@ -609,7 +659,25 @@ export function AiPanel() {
         </div>
       ) : (
         /* Message stream (Shopify Sidekick plain prose + PostHog tools) */
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-3">
+        <div
+          ref={scrollContainerRef}
+          onScroll={handleScroll}
+          className="relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-3"
+        >
+          {showScrollBottom && (
+            <button
+              type="button"
+              onClick={() => scrollToBottom(true)}
+              className="sticky bottom-2 z-30 self-center flex items-center gap-1.5 rounded-full bg-card border border-border/80 shadow-md px-3 py-1 text-xs font-medium text-foreground hover:bg-surface-secondary transition-all animate-in fade-in"
+            >
+              <ArrowDownIcon className="size-3 text-muted-foreground" />
+              <span>Scroll to latest</span>
+              {hasUnseenContent && (
+                <span className="size-2 rounded-full bg-primary animate-pulse" />
+              )}
+            </button>
+          )}
+
           {turns.length === 0 ? (
             <div className="space-y-3 text-sm text-foreground leading-relaxed pt-2">
               <p>{guide.intro}</p>
@@ -729,15 +797,15 @@ export function AiPanel() {
         </div>
       )}
 
-      {/* Bottom Composer (Shopify Sidekick / PostHog focused pill) */}
+      {/* Bottom Composer (Shopify Sidekick / PostHog focused pill with dvh) */}
       <form
-        className="p-3 bg-frame-bg border-t border-border/40"
+        className="p-3 bg-frame-bg border-t border-border/40 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         onSubmit={(event) => {
           event.preventDefault();
           submit(preset ?? question);
         }}
       >
-        <div className="rounded-2xl border border-border bg-card px-3.5 pt-2 pb-2 focus-within:border-primary/70 transition-colors shadow-sm">
+        <div className="rounded-2xl border border-border bg-card px-3.5 pt-2 pb-2 focus-within:ring-2 focus-within:ring-primary/40 focus-within:border-primary transition-all shadow-sm">
           {/* Removable route context pill */}
           {showContextPill && guide.name !== "General" && (
             <div className="flex items-center gap-1 pb-1">
@@ -755,13 +823,17 @@ export function AiPanel() {
             </div>
           )}
 
-          <Input
+          <textarea
             aria-label="Ask Assistant"
             disabled={pending}
             maxLength={500}
+            rows={1}
             onChange={(event) => {
               setQuestion(event.target.value);
               if (preset !== null) clearPreset();
+              // Auto-grow up to 120px
+              event.target.style.height = "auto";
+              event.target.style.height = `${Math.min(event.target.scrollHeight, 120)}px`;
             }}
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.shiftKey) {
@@ -771,7 +843,7 @@ export function AiPanel() {
             }}
             placeholder="Ask Assistant…"
             value={preset ?? question}
-            className="h-8 border-0! bg-transparent px-0 text-sm text-foreground shadow-none! ring-0! focus-visible:ring-0! focus-visible:border-transparent! placeholder:text-muted-foreground"
+            className="w-full resize-none border-0 bg-transparent px-0 text-sm text-foreground shadow-none ring-0 focus-visible:ring-0 focus-visible:outline-none placeholder:text-muted-foreground min-h-[32px] max-h-[120px] leading-5"
           />
 
           <div className="mt-1 flex items-center justify-between">
@@ -784,7 +856,7 @@ export function AiPanel() {
                   setScope((prev) => (prev === "company" ? "all" : "company"))
                 }
                 aria-label="Toggle business scope"
-                className="h-6 text-[11px] px-2"
+                className="h-6 text-[11px] px-2 rounded-full"
               >
                 {scope === "all" ? "All businesses" : "This business"}
               </Button>
@@ -827,9 +899,19 @@ export function AiPanel() {
                 <TooltipPopup>Voice input</TooltipPopup>
               </Tooltip>
 
-              {(preset ?? question).trim() !== "" && (
+              {pending ? (
                 <Button
-                  disabled={pending}
+                  type="button"
+                  size="icon-xs"
+                  variant="secondary"
+                  onClick={handleStopGenerating}
+                  aria-label="Stop generation"
+                  className="size-7 rounded-full bg-destructive/10 text-destructive hover:bg-destructive/20 border-transparent"
+                >
+                  <span className="size-2 rounded-xs bg-destructive" />
+                </Button>
+              ) : (preset ?? question).trim() !== "" ? (
+                <Button
                   size="icon-xs"
                   type="submit"
                   variant="solid"
@@ -838,7 +920,7 @@ export function AiPanel() {
                 >
                   <ArrowRightIcon aria-hidden="true" className="size-3.5" />
                 </Button>
-              )}
+              ) : null}
             </div>
           </div>
         </div>

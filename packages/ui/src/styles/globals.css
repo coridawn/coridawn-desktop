@@ -539,16 +539,17 @@
   --color-info-foreground: var(--info-foreground);
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
-  --color-nav: var(--nav-bg);
   --color-nav-bg: var(--nav-bg);
   --color-nav-fg: var(--nav-fg);
   --color-nav-fg-muted: var(--nav-fg-muted);
   --color-shell-bg: var(--shell-bg);
   --color-shell-text: var(--shell-text);
+  --color-shell-text-hover: var(--shell-hover-text);
   --color-shell-text-muted: var(--shell-text-muted);
   --color-shell-active-bg: var(--shell-active-bg);
   --color-shell-hover-bg: var(--shell-hover-bg);
   --color-shell-search-bg: var(--shell-search-bg);
+  --color-shell-nav-hover-bg: var(--shell-nav-hover-bg);
   --color-shell-border: var(--shell-border);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
@@ -574,7 +575,7 @@
   --color-auth-pill: #283133;
   --color-chip-idle: #f1f4f5;
   --color-chip-selected: #0b1314;
-  --text-nav: 0.9375rem;
+  --text-nav: 0.8rem;
   --text-nav--line-height: 1.25rem;
 
   /* Typography — pairs carefully sized type with predictable line heights. */
@@ -672,7 +673,7 @@
   --container-reading: 72ch;
   --breakpoint-3xl: 120rem;
 
-  /* Rounded corners — strictly control 8, card 12, frame 12, popover 12, modal 16, pill 9999 */
+  /* Rounded corners — strictly control 8, card 16, frame 16, popover 12, modal 16, pill 9999 */
   --radius-xs: 8px;
   --radius-sm: 8px;
   --radius-md: 8px;
@@ -684,8 +685,8 @@
   --radius-5xl: 16px;
   --radius-6xl: 16px;
   --radius-control: 8px;
-  --radius-card: 12px;
-  --radius-frame: 12px;
+  --radius-card: 16px;
+  --radius-frame: 16px;
   --radius-popover: 12px;
   --radius-modal: 16px;
   --radius-full: 9999px;
@@ -776,6 +777,18 @@
     transform: scale(1);
   }
 }
+@keyframes wordFadeIn {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
 @keyframes toast-success-odd {
   0%,
   100% {
@@ -835,17 +848,19 @@
   color-scheme: light;
 
   /* Brand: our deep teal mark and soft glow */
-  --brand: #0f766e;
+  --brand: #7fc11c;
   --brand-foreground: #ffffff;
 
   /* Layer 0 (Near-black Shell Canvas & Dark Navigation Sidebar) */
   --shell-bg: #0a0a0a;
-  --shell-text: #e5e5e5;
+  --shell-text: #a6a6a6;
+  --shell-hover-text: #dcdcdc;
   --shell-text-muted: #a3a3a3;
   --shell-active-bg: #252525;
-  --shell-hover-bg: #1a1a1a;
-  --shell-search-bg: #2a2a2a;
-  --shell-border: #3c3c3c;
+  --shell-hover-bg: #515151;
+  --shell-search-bg: #393939;
+  --shell-nav-hover-bg: #181818;
+  --shell-border: #515151;
 
   --nav-bg: #0a0a0a;
   --nav-fg: #e5e5e5;
@@ -939,8 +954,8 @@
   /* Layout & Radii: strictly control 8, pill 9999, card 12, frame 12, popover 12, modal 16. Hairline 1px border. */
   --radius: 0.75rem;
   --radius-control: 8px;
-  --radius-card: 12px;
-  --radius-frame: 12px;
+  --radius-card: 16px;
+  --radius-frame: 16px;
   --radius-popover: 12px;
   --radius-modal: 16px;
   --radius-pill: 9999px;

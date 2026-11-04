@@ -18,8 +18,13 @@ import type {
 import {
   actionCardBlock,
   chartBlock,
+  draftCardBlock,
   figuresBlock,
   formatDdMmYyyy,
+  kpiBlock,
+  planBlock,
+  reportBlock,
+  resolveEntity,
   sourceFor,
   tableBlock,
   TOOL_TEMPLATES,
@@ -1521,6 +1526,489 @@ async function runCompanyTool(
           sources: [sourceFor("Balance sheet view", from, to)],
         };
       }
+    }
+    case "query_metrics": {
+      const metric = text(input.metric) || "sales";
+      const dimension = text(input.dimension) || "none";
+      const limit = number(input.limit, 10);
+
+      if (metric === "sales") {
+        const profit = await reports.getProfitAndLoss(window);
+        const entries = await reports.listRecentEntries(window, 500);
+        const sales = entries.filter((row) => /sale|invoice/i.test(row.voucherType) && row.status === "posted");
+        const salesTotal = salesOf(profit);
+
+        const partyTotals = new Map<string, Decimal>();
+        for (const s of sales) {
+          const name = s.partyName ?? "Direct Counter Sales";
+          partyTotals.set(name, (partyTotals.get(name) ?? new Decimal(0)).plus(s.amount || 0));
+        }
+
+        const sortedParties = [...partyTotals.entries()]
+          .sort((a, b) => b[1].comparedTo(a[1]))
+          .slice(0, limit);
+
+        const topParty = sortedParties[0] ?? ["Direct Counter Sales", new Decimal(0)];
+
+        const points = sortedParties.map(([name, amt]) => ({
+          label: name,
+          value: amt.toFixed(2),
+        }));
+
+        const facts: Fact[] = [
+          textFact("f_metric_label", "Metric", "Sales"),
+          moneyFact("f_total", "Total Sales", salesTotal),
+          countFact("f_count", "Posted Invoices", sales.length),
+          textFact("f_top_label", "Top Contributor", topParty[0]),
+          moneyFact("f_top_amount", "Top Amount", topParty[1].toFixed(2)),
+        ];
+
+        return {
+          facts,
+          blocks: [
+            figuresBlock("Sales Metrics", facts),
+            ...(points.length > 0 ? [chartBlock("bar", "Sales Breakdown by Party (INR)", "money", points)] : []),
+            tableBlock(
+              "Sales by Party",
+              ["Party", "Total Amount"],
+              sortedParties.map(([name, amt]) => [
+                textFact("party", "Party", name),
+                moneyFact("amount", "Total", amt.toFixed(2)),
+              ]),
+              { reportHref: "/reports/profit-and-loss" },
+            ),
+          ],
+          sources: [sourceFor("Sales metrics", from, to)],
+        };
+      } else if (metric === "receivables") {
+        return outstandingResult(
+          await reports.getReceivables(window, to),
+          "receivable",
+          limit,
+          sourceFor("Receivables metrics", from, to),
+        );
+      } else if (metric === "payables") {
+        return outstandingResult(
+          await reports.getPayables(window, to),
+          "payable",
+          limit,
+          sourceFor("Payables metrics", from, to),
+        );
+      } else if (metric === "expenses") {
+        const profit = await reports.getProfitAndLoss(window);
+        const expenses = profit.expenses ?? [];
+        const topExpense = expenses[0];
+        const facts: Fact[] = [
+          textFact("f_metric_label", "Metric", "Expenses"),
+          moneyFact("f_total", "Total Expenses", profit.totalExpenses),
+          countFact("f_count", "Expense Heads", expenses.length),
+          textFact("f_top_label", "Largest Head", topExpense?.accountName ?? "None"),
+          moneyFact("f_top_amount", "Largest Head Amount", topExpense?.amount ?? "0.00"),
+        ];
+        return {
+          facts,
+          blocks: [
+            figuresBlock("Expense Metrics", facts),
+            chartBlock(
+              "donut",
+              "Expenses by Account Head (INR)",
+              "money",
+              expenses.slice(0, 8).map((e) => ({ label: e.accountName, value: e.amount })),
+            ),
+            tableBlock(
+              "Expense Heads",
+              ["Account", "Amount"],
+              expenses.map((e) => [
+                textFact("acc", "Account", e.accountName),
+                moneyFact("amt", "Amount", e.amount),
+              ]),
+              { reportHref: "/reports/profit-and-loss" },
+            ),
+          ],
+          sources: [sourceFor("Expense metrics", from, to)],
+        };
+      } else if (metric === "gross_margin") {
+        const profit = await reports.getProfitAndLoss(window);
+        const sales = salesOf(profit);
+        const margin = new Decimal(sales).minus(profit.totalExpenses).toFixed(2);
+        const facts: Fact[] = [
+          textFact("f_metric_label", "Metric", "Gross Margin"),
+          moneyFact("f_total", "Net Operating Profit", margin),
+          countFact("f_count", "Revenue Accounts", (profit.income ?? []).length),
+          textFact("f_top_label", "Total Sales", sales),
+          moneyFact("f_top_amount", "Total Expenses", profit.totalExpenses),
+        ];
+        return {
+          facts,
+          blocks: [
+            kpiBlock("Gross Margin", margin, { period: `${from} to ${to}` }),
+            figuresBlock("Margin Breakdown", facts),
+            tableBlock(
+              "Operating Summary",
+              ["Item", "Amount"],
+              [
+                [textFact("lbl", "Item", "Total Inflow / Sales"), moneyFact("amt", "Amount", sales)],
+                [textFact("lbl", "Item", "Total Outflow / Expenses"), moneyFact("amt", "Amount", profit.totalExpenses)],
+                [textFact("lbl", "Item", "Net Margin"), moneyFact("amt", "Amount", margin)],
+              ],
+              { reportHref: "/reports/profit-and-loss" },
+            ),
+          ],
+          sources: [sourceFor("Profit and loss", from, to)],
+        };
+      } else if (metric === "gst_collected" || metric === "gst_payable") {
+        return gstSummaryResult(scope, from, to);
+      } else {
+        // Default to summary
+        const [profit, receivable, payable] = await Promise.all([
+          reports.getProfitAndLoss(window),
+          reports.getReceivables(window, to),
+          reports.getPayables(window, to),
+        ]);
+        const salesVal = salesOf(profit);
+        const facts: Fact[] = [
+          textFact("f_metric_label", "Metric", "Summary"),
+          moneyFact("f_total", "Sales", salesVal),
+          countFact("f_count", "Receivables", receivable.rows.length),
+          textFact("f_top_label", "Payables", payable.total),
+          moneyFact("f_top_amount", "Profit", profit.netProfit),
+        ];
+        return {
+          facts,
+          blocks: [figuresBlock("Business Metrics", facts)],
+          sources: [sourceFor("Financial metrics", from, to)],
+        };
+      }
+    }
+    case "find_entities": {
+      const q = text(input.query);
+      const entityType = text(input.entityType) || "all";
+      const limit = number(input.limit, 10);
+
+      const candidates: Array<{ id: string; name: string; kind: "party" | "item" | "account" }> = [];
+
+      if (entityType === "all" || entityType === "party") {
+        const partyRows = await parties.listParties(scope, { search: q });
+        for (const p of partyRows) {
+          candidates.push({ id: p.accountId, name: p.name, kind: "party" });
+        }
+      }
+
+      if (entityType === "all" || entityType === "item") {
+        const itemRows = await masters.listItems(scope, q);
+        for (const it of itemRows) {
+          candidates.push({ id: it.id, name: it.name, kind: "item" });
+        }
+      }
+
+      if (entityType === "all" || entityType === "account") {
+        const accRows = await transactions.listAccounts(scope);
+        for (const a of accRows) {
+          if (q && !a.name.toLowerCase().includes(q.toLowerCase())) continue;
+          candidates.push({ id: a.id, name: a.name, kind: "account" });
+        }
+      }
+
+      const resolution = resolveEntity(q, candidates);
+      const matchedList = resolution.candidates.slice(0, limit);
+
+      const facts: Fact[] = [
+        countFact("f_count", "Matches", matchedList.length),
+        textFact("f_kind", "Type", entityType),
+        textFact("f_names", "Found", matchedList.map((m) => m.name).join(", ") || "None"),
+      ];
+
+      const hrefs = matchedList.map((m) =>
+        m.kind === "party" ? `/parties/${m.id}` : m.kind === "item" ? "/stock" : `/accounts/${m.id}`,
+      );
+
+      return {
+        facts,
+        blocks: [
+          tableBlock(
+            `Entities matching "${q}"`,
+            ["Name", "Type", "Similarity"],
+            matchedList.map((m) => [
+              textFact("name", "Name", m.name),
+              textFact("type", "Type", m.kind.toUpperCase()),
+              textFact("score", "Score", `${Math.round(m.score * 100)}%`),
+            ]),
+            { hrefs },
+          ),
+        ],
+        sources: [sourceFor("Entity Directory", from, to)],
+        entity: matchedList[0] ? { kind: matchedList[0].kind, id: matchedList[0].id, name: matchedList[0].name } : undefined,
+      };
+    }
+    case "get_record": {
+      const recordType = text(input.recordType) || "voucher";
+      const id = text(input.id);
+      const identifier = text(input.numberOrName) || id;
+
+      if (recordType === "voucher") {
+        const entries = await reports.listRecentEntries(window, 500);
+        const voucher = entries.find(
+          (e) => e.voucherId === id || e.voucherNumber.toLowerCase() === identifier.toLowerCase(),
+        );
+        if (!voucher) {
+          return emptyResult(`Could not find voucher ${identifier}.`);
+        }
+        const facts: Fact[] = [
+          textFact("f_identifier", "Voucher #", voucher.voucherNumber),
+          textFact("f_kind", "Type", voucher.voucherType.toUpperCase()),
+          textFact("f_summary", "Summary", `${voucher.partyName || "Counter"} · ${voucher.amount} · ${voucher.status}`),
+        ];
+        return {
+          facts,
+          blocks: [
+            figuresBlock(`Voucher Details: ${voucher.voucherNumber}`, [
+              textFact("number", "Voucher #", voucher.voucherNumber),
+              textFact("type", "Type", voucher.voucherType),
+              textFact("party", "Party", voucher.partyName || "—"),
+              textFact("date", "Date", formatDdMmYyyy(voucher.date)),
+              moneyFact("amount", "Total Amount", voucher.amount),
+              textFact("status", "Status", voucher.status),
+            ]),
+            actionCardBlock(
+              `View Voucher ${voucher.voucherNumber}`,
+              `Open voucher details, line items, and print tax invoice.`,
+              "Open Voucher",
+              `/vouchers/${voucher.voucherId}`,
+            ),
+          ],
+          sources: [sourceFor("Voucher register", voucher.date, voucher.date)],
+        };
+      } else if (recordType === "party") {
+        const partyRows = await parties.listParties(scope, { search: identifier });
+        const party = partyRows.find((p) => p.accountId === id || p.name.toLowerCase() === identifier.toLowerCase()) ?? partyRows[0];
+        if (!party) return emptyResult(`Party ${identifier} not found.`);
+
+        const facts: Fact[] = [
+          textFact("f_identifier", "Party", party.name),
+          textFact("f_kind", "Type", party.side === "debtor" ? "Customer" : "Supplier"),
+          textFact("f_summary", "Summary", `Outstanding: ${party.outstanding} · GSTIN: ${party.gstin || "Unregistered"}`),
+        ];
+
+        return {
+          facts,
+          blocks: [
+            figuresBlock(`Party: ${party.name}`, [
+              textFact("name", "Party Name", party.name),
+              textFact("type", "Side", party.side === "debtor" ? "Customer" : "Supplier"),
+              moneyFact("due", "Outstanding", party.outstanding),
+              textFact("gstin", "GSTIN", party.gstin || "None"),
+              textFact("state", "State", party.stateCode || "—"),
+            ]),
+            actionCardBlock(
+              `View Ledger for ${party.name}`,
+              `View statement of account, open bills, and payment history.`,
+              "View Party",
+              `/parties/${party.accountId}`,
+            ),
+          ],
+          sources: [sourceFor("Party master", from, to)],
+          entity: { kind: "party", id: party.accountId, name: party.name },
+        };
+      } else {
+        const items = await masters.listItems(scope, identifier);
+        const item = items[0];
+        if (!item) return emptyResult(`Item ${identifier} not found.`);
+        const facts: Fact[] = [
+          textFact("f_identifier", "Item", item.name),
+          textFact("f_kind", "Type", "STOCK ITEM"),
+          textFact("f_summary", "Summary", `HSN: ${item.hsnSac || "—"} · Rate: ${item.sellingPrice || "0.00"}`),
+        ];
+        return {
+          facts,
+          blocks: [
+            figuresBlock(`Item: ${item.name}`, [
+              textFact("name", "Item", item.name),
+              textFact("hsn", "HSN/SAC", item.hsnSac || "—"),
+              moneyFact("rate", "Selling Price", item.sellingPrice || "0.00"),
+              countFact("stock", "Current Stock", Number(item.openingQuantity || 0)),
+            ]),
+            actionCardBlock(
+              `Manage Item ${item.name}`,
+              `Inspect stock movements, valuation batches, and reorder levels.`,
+              "Open Stock Item",
+              `/stock`,
+            ),
+          ],
+          sources: [sourceFor("Stock catalogue", from, to)],
+          entity: { kind: "item", id: item.id, name: item.name },
+        };
+      }
+    }
+    case "list_records": {
+      const recordType = text(input.recordType) || "vouchers";
+      const limit = number(input.limit, 20);
+
+      if (recordType === "vouchers") {
+        const entries = await reports.listRecentEntries(window, limit);
+        const facts: Fact[] = [
+          countFact("f_count", "Entries", entries.length),
+          textFact("f_kind", "Record", "Vouchers"),
+          moneyFact("f_total", "Total Sum", sum(entries.map((e) => e.amount))),
+        ];
+        return {
+          facts,
+          blocks: [
+            tableBlock(
+              "Recent Vouchers",
+              ["Date", "Voucher #", "Type", "Party", "Amount"],
+              entries.map((e) => [
+                { key: "dt", label: "Date", value: formatDdMmYyyy(e.date), kind: "date" as const },
+                textFact("num", "Voucher #", e.voucherNumber),
+                textFact("typ", "Type", e.voucherType),
+                textFact("pty", "Party", e.partyName || "—"),
+                moneyFact("amt", "Amount", e.amount),
+              ]),
+              {
+                hrefs: entries.map((e) => `/vouchers/${e.voucherId}`),
+              },
+            ),
+          ],
+          sources: [sourceFor("Voucher journal", from, to)],
+        };
+      } else if (recordType === "parties") {
+        const allParties = await parties.listParties(scope);
+        const partyRows = allParties.slice(0, limit);
+        const facts: Fact[] = [
+          countFact("f_count", "Parties", partyRows.length),
+          textFact("f_kind", "Record", "Parties"),
+          moneyFact("f_total", "Total Balance", sum(partyRows.map((p) => p.outstanding))),
+        ];
+        return {
+          facts,
+          blocks: [
+            tableBlock(
+              "Party Directory",
+              ["Party Name", "Side", "GSTIN", "Balance"],
+              partyRows.map((p) => [
+                textFact("name", "Party", p.name),
+                textFact("side", "Side", p.side === "debtor" ? "Customer" : "Supplier"),
+                textFact("gst", "GSTIN", p.gstin || "—"),
+                moneyFact("bal", "Balance", p.outstanding),
+              ]),
+              {
+                hrefs: partyRows.map((p) => `/parties/${p.accountId}`),
+              },
+            ),
+          ],
+          sources: [sourceFor("Party register", from, to)],
+        };
+      } else {
+        const items = await masters.listItems(scope);
+        const facts: Fact[] = [
+          countFact("f_count", "Items", items.length),
+          textFact("f_kind", "Record", "Stock Items"),
+          moneyFact("f_total", "Total Items", String(items.length)),
+        ];
+        return {
+          facts,
+          blocks: [
+            tableBlock(
+              "Items Catalogue",
+              ["Item Name", "HSN", "Rate", "Stock"],
+              items.slice(0, limit).map((it) => [
+                textFact("name", "Item", it.name),
+                textFact("hsn", "HSN", it.hsnSac || "—"),
+                moneyFact("rate", "Rate", it.sellingPrice || "0.00"),
+                countFact("qty", "Stock", Number(it.openingQuantity || 0)),
+              ]),
+              { reportHref: "/stock" },
+            ),
+          ],
+          sources: [sourceFor("Stock catalogue", from, to)],
+        };
+      }
+    }
+    case "draft_voucher": {
+      const draftResult = await draftEntry(scope, plan, to);
+      const draftId = draftResult.draft?.voucherId ?? "";
+      const kind = text(input.kind) || "sale";
+      const party = text(input.party) || "Customer";
+      const amtFact = draftResult.facts.find((f) => f.key === "f_amount")?.value ?? "0.00";
+
+      draftResult.blocks.unshift(
+        draftCardBlock(
+          "voucher",
+          {
+            kind,
+            party,
+            amount: amtFact,
+            voucherId: draftId,
+            items: input.items,
+          },
+          `/vouchers/${draftId}`,
+          ["approve", "edit", "discard"],
+        ),
+      );
+
+      return draftResult;
+    }
+    case "draft_item": {
+      const name = text(input.name);
+      const sku = text(input.sku) || "AUTO";
+      const hsn = text(input.hsnSac) || "9983";
+      const rate = text(input.igstRate) || "18";
+      const selling = text(input.standardSellingPrice) || "0.00";
+
+      const facts: Fact[] = [
+        textFact("f_name", "Item Name", name),
+        textFact("f_hsn", "HSN/SAC", hsn),
+        textFact("f_rate", "GST Rate", `${rate}%`),
+      ];
+
+      return {
+        facts,
+        blocks: [
+          draftCardBlock(
+            "item",
+            { name, sku, hsnSac: hsn, igstRate: rate, standardSellingPrice: selling },
+            `/stock?draft=item&name=${encodeURIComponent(name)}`,
+            ["approve", "edit", "discard"],
+          ),
+          figuresBlock("Draft Item Master", [
+            textFact("name", "Name", name),
+            textFact("sku", "SKU", sku),
+            textFact("hsn", "HSN", hsn),
+            textFact("gst", "GST Rate", `${rate}%`),
+            moneyFact("selling", "Selling Price", selling),
+          ]),
+        ],
+        sources: [sourceFor("Draft item master", to, to)],
+      };
+    }
+    case "draft_party": {
+      const name = text(input.name);
+      const side = text(input.side) || "debtor";
+      const gstin = text(input.gstin) || "";
+      const stateCode = text(input.stateCode) || "27";
+
+      const facts: Fact[] = [
+        textFact("f_name", "Party Name", name),
+        textFact("f_side", "Side", side === "debtor" ? "Customer" : "Supplier"),
+      ];
+
+      return {
+        facts,
+        blocks: [
+          draftCardBlock(
+            "party",
+            { name, side, gstin, stateCode },
+            `/parties?draft=party&name=${encodeURIComponent(name)}`,
+            ["approve", "edit", "discard"],
+          ),
+          figuresBlock("Draft Party Master", [
+            textFact("name", "Name", name),
+            textFact("side", "Type", side === "debtor" ? "Customer" : "Supplier"),
+            textFact("gstin", "GSTIN", gstin || "Unregistered"),
+            textFact("state", "State Code", stateCode),
+          ]),
+        ],
+        sources: [sourceFor("Draft party master", to, to)],
+      };
     }
     default:
       return emptyResult("I do not have a tool for that.");

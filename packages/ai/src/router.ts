@@ -179,6 +179,46 @@ export class AiProviderRouter {
     return Array.from(this.health.values());
   }
 
+  getAdapter(providerId?: AiProviderId | "local"): AiProviderAdapter {
+    if (providerId) {
+      const found = this.adapters.get(providerId);
+      if (found) return found;
+    }
+    for (const id of this.providerOrder) {
+      const health = this.health.get(id);
+      if (health?.status === "healthy" || id === "local") {
+        const adapter = this.adapters.get(id);
+        if (adapter) return adapter;
+      }
+    }
+    return this.adapters.get("local")!;
+  }
+
+  /**
+   * Returns all available adapters in priority order for robust failover.
+   * If the first adapter fails (e.g. rate limit, network failure, 5xx), the
+   * caller can immediately try the next adapter until falling back to local.
+   */
+  getAdaptersInOrder(requestedId?: AiProviderId | "local"): AiProviderAdapter[] {
+    const list: AiProviderAdapter[] = [];
+    if (requestedId) {
+      const requested = this.adapters.get(requestedId);
+      if (requested) list.push(requested);
+    }
+    for (const id of this.providerOrder) {
+      if (requestedId && id === requestedId) continue;
+      const adapter = this.adapters.get(id);
+      if (adapter && !list.includes(adapter)) {
+        list.push(adapter);
+      }
+    }
+    const local = this.adapters.get("local");
+    if (local && !list.includes(local)) {
+      list.push(local);
+    }
+    return list;
+  }
+
   getEnabledProviderCount(): number {
     return Array.from(this.health.values()).filter((h) => h.enabled && h.status === "healthy")
       .length;

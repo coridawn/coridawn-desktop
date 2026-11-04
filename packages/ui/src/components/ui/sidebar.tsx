@@ -27,11 +27,11 @@ import {
 
 const SIDEBAR_COOKIE_NAME: string = "sidebar_state";
 const SIDEBAR_COOKIE_MAX_AGE: number = 60 * 60 * 24 * 7;
-const SIDEBAR_WIDTH: string = "13.5rem";
+const SIDEBAR_WIDTH: string = "13.75rem";
 const SIDEBAR_WIDTH_MOBILE: string = "18rem";
 const SIDEBAR_WIDTH_ICON: string = "75px";
 const SIDEBAR_KEYBOARD_SHORTCUT: string = "b";
-const SIDEBAR_WIDTH_DEFAULT: number = 275;
+const SIDEBAR_WIDTH_DEFAULT: number = 220;
 const SIDEBAR_WIDTH_MIN: number = 200;
 const SIDEBAR_WIDTH_MAX: number = 480;
 const SIDEBAR_WIDTH_STORAGE_PREFIX: string = "indisoftpro:sidebar-width-v3:";
@@ -422,7 +422,14 @@ export function Sidebar({
       data-state={state}
       data-variant={variant}
       ref={rootRef}
-      style={{ "--sidebar-width": `${widths[side]}px` } as React.CSSProperties}
+      style={
+        {
+          "--sidebar-width":
+            widths[side] === SIDEBAR_WIDTH_DEFAULT
+              ? SIDEBAR_WIDTH
+              : `${widths[side]}px`,
+        } as React.CSSProperties
+      }
     >
       {/* This is what handles the sidebar gap on desktop */}
       <div

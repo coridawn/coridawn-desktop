@@ -108,7 +108,7 @@ Gate for step 2: gallery renders every pattern in light mode at two widths; `pnp
 STEP 3: APP SHELL AND NAVIGATION (45 min)
 - Sidebar order and labels (hide any item whose route does not exist or whose feature is off):
   Daily: Home, Dashboard.
-  Money: Sales, Purchases, Money in and out (banking), Customers and suppliers (Parties), Items and stock.
+  Money: Sales, Purchases, Money in and out (banking), Customers & Suppliers (Parties), Items and stock.
   Insights: Reports, Activity.
   Books (collapsed by default in Simple mode): All entries, GST, Automations.
   Footer: Collapse sidebar, Notifications (with unread count), Settings, Help.

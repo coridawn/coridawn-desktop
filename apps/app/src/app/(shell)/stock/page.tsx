@@ -19,7 +19,9 @@ export default async function StockPage({
   const header = (
     <SceneHeader
       description="What you hold in each godown, what it is worth, and whether stock accounts agree."
-      icon={<WarehouseIcon aria-hidden="true" className="size-5 text-chart-1" />}
+      icon={
+        <WarehouseIcon aria-hidden="true" className="size-5 text-chart-1" />
+      }
       title="Stock"
     />
   );
@@ -27,7 +29,7 @@ export default async function StockPage({
   const resolution = await resolveTenant();
   if (!resolution.ok) {
     return (
-      <main className="flex flex-col gap-6 p-6">
+      <main className="flex flex-col gap-6 px-6 py-4">
         {header}
         <TenantBlocked block={resolution.block} />
       </main>
@@ -37,7 +39,7 @@ export default async function StockPage({
   const result = await getStockViewAction(splitByGodown);
   if (!result.ok) {
     return (
-      <main className="flex flex-col gap-6 p-6">
+      <main className="flex flex-col gap-6 px-6 py-4">
         {header}
         <EmptyScene
           description={result.error}
@@ -49,7 +51,7 @@ export default async function StockPage({
   }
 
   return (
-    <main className="flex flex-col gap-6 p-6">
+    <main className="flex flex-col gap-6 px-6 py-4">
       {header}
       <StockScreen
         canWrite={resolution.tenant.role !== "viewer"}

@@ -20,7 +20,9 @@ export default async function TaxRatesPage() {
         </Button>
       }
       description="The rates you use on entries. Each one points at the source it came from."
-      icon={<CalculatorIcon aria-hidden="true" className="size-5 text-chart-1" />}
+      icon={
+        <CalculatorIcon aria-hidden="true" className="size-5 text-chart-1" />
+      }
       title="Tax rates"
     />
   );
@@ -28,7 +30,7 @@ export default async function TaxRatesPage() {
   const resolution = await resolveTenant();
   if (!resolution.ok) {
     return (
-      <main className="flex flex-col gap-6 p-6">
+      <main className="flex flex-col gap-6 px-6 py-4">
         {header}
         <TenantBlocked block={resolution.block} />
       </main>
@@ -38,7 +40,7 @@ export default async function TaxRatesPage() {
   const result = await getTaxRatesAction();
   if (!result.ok) {
     return (
-      <main className="flex flex-col gap-6 p-6">
+      <main className="flex flex-col gap-6 px-6 py-4">
         {header}
         <EmptyScene
           description={result.error}
@@ -50,7 +52,7 @@ export default async function TaxRatesPage() {
   }
 
   return (
-    <main className="flex flex-col gap-6 p-6">
+    <main className="flex flex-col gap-6 px-6 py-4">
       {header}
       <RatesScreen
         canWrite={resolution.tenant.role !== "viewer"}

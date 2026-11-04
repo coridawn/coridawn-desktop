@@ -43,13 +43,13 @@ test.describe("UI Fidelity & Contrast Spec (C1, C2, C3, C4)", () => {
     const axe = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
     expect(axe.violations, "axe-core color-contrast violations on /dashboard").toEqual([]);
 
-    // C2.1: Sidebar expanded width 275 +/- 4px
+    // C2.1: Sidebar expanded width 216 +/- 4px
     const sidebarContainer = page.locator('[data-slot="sidebar-container"]');
     await expect(sidebarContainer).toBeVisible();
     const sbBox = await sidebarContainer.boundingBox();
     expect(sbBox).not.toBeNull();
-    expect(sbBox!.width).toBeGreaterThanOrEqual(271);
-    expect(sbBox!.width).toBeLessThanOrEqual(279);
+    expect(sbBox!.width).toBeGreaterThanOrEqual(212);
+    expect(sbBox!.width).toBeLessThanOrEqual(220);
 
     // C2.2: Main frame inset 5 +/- 1px on top, right, bottom & radius 12 +/- 2px
     const mainFrame = page.locator('[data-layer="L1"]').first();

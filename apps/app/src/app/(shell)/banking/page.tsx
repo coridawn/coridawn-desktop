@@ -36,7 +36,7 @@ export default async function BankPage() {
   const resolution = await resolveTenant();
   if (!resolution.ok) {
     return (
-      <main className="flex flex-col gap-6 p-6">
+      <main className="flex flex-col gap-6 px-6 py-4">
         {header}
         <TenantBlocked block={resolution.block} />
       </main>
@@ -50,7 +50,7 @@ export default async function BankPage() {
 
   if (!overview.ok) {
     return (
-      <main className="flex flex-col gap-6 p-6">
+      <main className="flex flex-col gap-6 px-6 py-4">
         {header}
         <EmptyScene
           description={overview.error}
@@ -62,7 +62,7 @@ export default async function BankPage() {
   }
 
   return (
-    <main className="flex flex-col gap-6 p-6">
+    <main className="flex flex-col gap-6 px-6 py-4">
       {header}
       <BankScreen
         accounts={accounts.ok ? accounts.data : []}

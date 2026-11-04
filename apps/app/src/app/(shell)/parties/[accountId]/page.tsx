@@ -27,7 +27,7 @@ export default async function PartyPage({
   const resolution = await resolveTenant();
   if (!resolution.ok) {
     return (
-      <main className="flex flex-col gap-6 p-6">
+      <main className="flex flex-col gap-6 px-6 py-4">
         {header}
         <TenantBlocked block={resolution.block} />
       </main>
@@ -37,7 +37,7 @@ export default async function PartyPage({
   const result = await getPartyViewAction(accountId);
   if (!result.ok) {
     return (
-      <main className="flex flex-col gap-6 p-6">
+      <main className="flex flex-col gap-6 px-6 py-4">
         {header}
         <EmptyScene
           description={result.error}
@@ -57,7 +57,7 @@ export default async function PartyPage({
     : [];
 
   return (
-    <main className="flex flex-col gap-6 p-6">
+    <main className="flex flex-col gap-6 px-6 py-4">
       <PartyProfileView
         canWrite={resolution.tenant.role !== "viewer"}
         drafts={result.data.drafts}

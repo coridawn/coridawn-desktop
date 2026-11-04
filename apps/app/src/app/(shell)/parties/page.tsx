@@ -24,7 +24,7 @@ export default async function PartiesPage({
 
   const header = (
     <SceneHeader
-      description="Customers and suppliers, what they owe or you owe, and how long it has been outstanding."
+      description="Customers & Suppliers, what they owe or you owe, and how long it has been outstanding."
       icon={<UsersIcon aria-hidden="true" className="size-5 text-chart-1" />}
       title="Parties"
     />
@@ -33,17 +33,20 @@ export default async function PartiesPage({
   const resolution = await resolveTenant();
   if (!resolution.ok) {
     return (
-      <main className="flex flex-col gap-6 p-6">
+      <main className="flex flex-col gap-6 px-6 py-4">
         {header}
         <TenantBlocked block={resolution.block} />
       </main>
     );
   }
 
-  const result = await getPartiesAction(chosen === "all" ? undefined : chosen, q);
+  const result = await getPartiesAction(
+    chosen === "all" ? undefined : chosen,
+    q,
+  );
   if (!result.ok) {
     return (
-      <main className="flex flex-col gap-6 p-6">
+      <main className="flex flex-col gap-6 px-6 py-4">
         {header}
         <EmptyScene
           description={result.error}
@@ -55,7 +58,7 @@ export default async function PartiesPage({
   }
 
   return (
-    <main className="flex flex-col gap-6 p-6">
+    <main className="flex flex-col gap-6 px-6 py-4">
       {header}
       <PartiesScreen
         asOf={result.data.asOf}

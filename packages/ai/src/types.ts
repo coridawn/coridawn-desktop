@@ -56,7 +56,14 @@ export type ToolName =
   | "prepare_reminder_draft"
   | "explain_figure"
   | "run_query"
-  | "get_gst_summary";
+  | "get_gst_summary"
+  | "query_metrics"
+  | "find_entities"
+  | "get_record"
+  | "list_records"
+  | "draft_voucher"
+  | "draft_item"
+  | "draft_party";
 
 export const TOOL_NAMES: ToolName[] = [
   "get_summary",
@@ -90,6 +97,13 @@ export const TOOL_NAMES: ToolName[] = [
   "explain_figure",
   "run_query",
   "get_gst_summary",
+  "query_metrics",
+  "find_entities",
+  "get_record",
+  "list_records",
+  "draft_voucher",
+  "draft_item",
+  "draft_party",
 ];
 
 /** A tool call the model (or the rule engine) asked for, arguments included. */
@@ -111,7 +125,18 @@ export type ChartSeriesPoint = {
   secondaryValue?: string;
 };
 
-/** A table, figure, or chart returned by a tool, rendered as an inline insight card. */
+export type PlanStep = {
+  id: string;
+  label: string;
+  status: "pending" | "in_progress" | "done";
+  subSteps?: Array<{
+    id: string;
+    label: string;
+    status: "pending" | "in_progress" | "done";
+  }>;
+};
+
+/** A table, figure, chart, KPI, plan, or draft returned by a tool or agent. */
 export type InsightBlock =
   | {
       kind: "table";
@@ -123,10 +148,39 @@ export type InsightBlock =
   | { kind: "figures"; caption: string; facts: Fact[] }
   | {
       kind: "chart";
-      chartType: "bar" | "line" | "donut";
+      chartType: "bar" | "line" | "area" | "donut";
       caption: string;
       unit: "money" | "quantity" | "count";
       points: ChartSeriesPoint[];
+    }
+  | {
+      kind: "kpi";
+      label: string;
+      value: string;
+      change?: string;
+      period?: string;
+      sparkline?: number[];
+    }
+  | {
+      kind: "plan";
+      title: string;
+      currentStep: number;
+      totalSteps: number;
+      steps: PlanStep[];
+    }
+  | {
+      kind: "draft_card";
+      entity: "voucher" | "item" | "party";
+      data: Record<string, unknown>;
+      reviewUrl: string;
+      actions: Array<"approve" | "edit" | "discard">;
+    }
+  | {
+      kind: "report";
+      title: string;
+      summary: string;
+      totals: Fact[];
+      link: string;
     }
   | {
       kind: "action";

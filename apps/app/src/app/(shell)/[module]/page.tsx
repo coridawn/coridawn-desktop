@@ -16,7 +16,7 @@ export default async function ModulePage({
   const item = moduleNav.find((n) => n.href === `/${module}`);
   if (!item) notFound();
   return (
-    <main className="flex flex-col gap-6 p-6">
+    <main className="flex flex-col gap-6 px-6 py-4">
       <SceneHeader
         description={item.description}
         icon={<item.icon aria-hidden="true" className="size-5 text-chart-1" />}

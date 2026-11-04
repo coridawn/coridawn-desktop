@@ -23,12 +23,16 @@ function monthWindow() {
   const last = new Date(
     Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0),
   );
-  return { from: `${today.slice(0, 7)}-01`, to: last.toISOString().slice(0, 10) };
+  return {
+    from: `${today.slice(0, 7)}-01`,
+    to: last.toISOString().slice(0, 10),
+  };
 }
 
 function windowOf(params: { from?: string; to?: string }) {
   const fallback = monthWindow();
-  const from = params.from && DATE.test(params.from) ? params.from : fallback.from;
+  const from =
+    params.from && DATE.test(params.from) ? params.from : fallback.from;
   const to = params.to && DATE.test(params.to) ? params.to : fallback.to;
   return from <= to ? { from, to } : fallback;
 }
@@ -55,7 +59,7 @@ export default async function EInvoicesPage({ searchParams }: PageProps) {
   const resolution = await resolveTenant();
   if (!resolution.ok) {
     return (
-      <main className="flex flex-col gap-6 p-6">
+      <main className="flex flex-col gap-6 px-6 py-4">
         {header}
         <TenantBlocked block={resolution.block} />
       </main>
@@ -68,7 +72,7 @@ export default async function EInvoicesPage({ searchParams }: PageProps) {
   ]);
   if (!listResult.ok) {
     return (
-      <main className="flex flex-col gap-6 p-6">
+      <main className="flex flex-col gap-6 px-6 py-4">
         {header}
         <EmptyScene
           description={listResult.error}
@@ -80,7 +84,7 @@ export default async function EInvoicesPage({ searchParams }: PageProps) {
   }
 
   return (
-    <main className="flex flex-col gap-6 p-6">
+    <main className="flex flex-col gap-6 px-6 py-4">
       {header}
 
       <form className="flex flex-wrap items-end gap-3" method="get">
@@ -101,7 +105,9 @@ export default async function EInvoicesPage({ searchParams }: PageProps) {
       </form>
 
       <InvoiceQueue
-        applicable={settingsResult.ok ? settingsResult.data.einvoiceApplicable : false}
+        applicable={
+          settingsResult.ok ? settingsResult.data.einvoiceApplicable : false
+        }
         canWrite={resolution.tenant.role !== "viewer"}
         from={from}
         invoices={listResult.data}

@@ -22,7 +22,7 @@ export default async function DashboardPage({
 
   if (!resolution.ok) {
     return (
-      <main className="flex flex-col gap-6 p-6">
+      <main className="flex flex-col gap-6 px-6 py-4">
         <SceneHeader
           description="Your figures for the selected period."
           icon={

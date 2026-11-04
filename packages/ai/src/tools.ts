@@ -145,6 +145,72 @@ export const TOOL_INPUTS: Record<ToolName, z.ZodType<object>> = {
     parameters: z.record(z.string(), z.unknown()).optional(),
   }),
   get_gst_summary: z.object(period),
+  query_metrics: z.object({
+    metric: z.enum([
+      "sales",
+      "purchases",
+      "receivables",
+      "payables",
+      "gross_margin",
+      "gst_collected",
+      "gst_payable",
+      "stock_value",
+      "expenses",
+      "cash_bank_balance",
+    ]),
+    dimension: z.enum(["item", "party", "city", "state", "month", "godown", "none"]).optional(),
+    from: date.optional(),
+    to: date.optional(),
+    limit: z.number().int().min(1).max(50).optional(),
+  }),
+  find_entities: z.object({
+    query: z.string().min(1).max(120),
+    entityType: z.enum(["all", "party", "item", "account"]).optional(),
+    limit: z.number().int().min(1).max(20).optional(),
+  }),
+  get_record: z.object({
+    recordType: z.enum(["voucher", "party", "item", "account"]),
+    id: z.string().max(80).optional(),
+    numberOrName: z.string().max(120).optional(),
+  }),
+  list_records: z.object({
+    recordType: z.enum(["vouchers", "parties", "items", "accounts"]),
+    filter: z.record(z.string(), z.unknown()).optional(),
+    sortBy: z.string().max(60).optional(),
+    sortOrder: z.enum(["asc", "desc"]).optional(),
+    limit: z.number().int().min(1).max(50).optional(),
+  }),
+  draft_voucher: z.object({
+    kind: z.enum(["sale", "purchase", "receipt", "payment"]),
+    party: z.string().min(1).max(120),
+    date,
+    items: z.array(
+      z.object({
+        description: z.string().min(1).max(200),
+        quantity: z.string().regex(/^\d+(\.\d+)?$/),
+        rate: z.string().regex(/^\d+(\.\d+)?$/),
+        hsn: z.string().optional(),
+        gstRate: z.string().optional(),
+      }),
+    ).min(1),
+    narration: z.string().max(500).optional(),
+  }),
+  draft_item: z.object({
+    name: z.string().min(1).max(120),
+    sku: z.string().max(60).optional(),
+    hsnSac: z.string().max(20).optional(),
+    igstRate: z.string().max(10).optional(),
+    standardSellingPrice: z.string().optional(),
+    standardCostPrice: z.string().optional(),
+  }),
+  draft_party: z.object({
+    name: z.string().min(1).max(120),
+    side: z.enum(["debtor", "creditor"]),
+    gstin: z.string().max(20).optional(),
+    stateCode: z.string().max(10).optional(),
+    phone: z.string().max(30).optional(),
+    email: z.string().max(120).optional(),
+  }),
 };
 
 const toolName = z.enum(TOOL_NAMES as [ToolName, ...ToolName[]]);
@@ -230,6 +296,13 @@ export const TOOL_HINTS: Record<ToolName, string> = {
   explain_figure: "show the exact posted entries that make up a report total",
   run_query: "safe parameterized ledger and balance query against accounting views",
   get_gst_summary: "GST liability, outward tax, input tax credit (ITC), and return deadlines",
+  query_metrics: "aggregate sales, purchases, dues, margin, GST or cash by item, party, month or location",
+  find_entities: "fuzzy search across parties, stock items and ledger accounts",
+  get_record: "fetch complete detail of a specific voucher, party, item or account",
+  list_records: "list vouchers, parties, items or accounts with filters and sorting",
+  draft_voucher: "prepare a draft invoice, bill, receipt or payment for review (never posted automatically)",
+  draft_item: "prepare a new stock or service item master draft for review",
+  draft_party: "prepare a new customer or supplier contact master draft for review",
 };
 
 /** Tool list for a model prompt: names plus what they answer. */

@@ -161,18 +161,20 @@ export function CommandPalette() {
         onClick={() => setOpen(true)}
         variant="ghost"
         className={cn(
-          "flex h-9 w-full items-center gap-2 rounded-full border border-shell-border bg-shell-search-bg px-3 text-xs text-shell-text transition-colors hover:bg-shell-active-bg hover:text-white",
-          collapsed && "size-9 rounded-lg justify-center p-0 mx-auto",
+          "flex h-7 w-full items-center gap-2 rounded-lg border border-b-0 border-shell-border bg-shell-search-bg px-2 text-label text-shell-text hover:bg-shell-hover-bg hover:text-shell-text-hover",
+          "shadow-[inset_0_3px_10px_0_var(--shell-hover-bg)]",
+          collapsed && "size-7 rounded-lg justify-center p-0 mx-auto",
         )}
       >
         <SearchIcon
           aria-hidden="true"
+          strokeWidth={2}
           className="size-4 shrink-0 text-sidebar-foreground/60"
         />
         {!collapsed && (
           <>
             <span className="flex-1 text-left font-normal">Search</span>
-            <Kbd className="inline-flex items-center gap-0.5 rounded border border-shell-border bg-shell-active-bg px-1.5 py-0.5 text-xs font-medium text-shell-text">
+            <Kbd className="inline-flex items-center gap-0.5 bg-transparent text-xs font-medium text-shell-text">
               Ctrl K
             </Kbd>
           </>

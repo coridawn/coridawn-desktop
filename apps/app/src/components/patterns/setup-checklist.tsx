@@ -66,7 +66,7 @@ export function SetupChecklist() {
 
   return (
     <Popover onOpenChange={setOpen} open={open}>
-      <PopoverTrigger render={<Button size="sm" variant="chunky" />}>
+      <PopoverTrigger render={<Button variant="chunky" />}>
         <RocketIcon aria-hidden="true" />
         Quick start
       </PopoverTrigger>

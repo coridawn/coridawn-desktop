@@ -19,7 +19,7 @@ export default async function SavedReportPage({
   const resolution = await resolveTenant();
   if (!resolution.ok) {
     return (
-      <main className="flex flex-col gap-6 p-6">
+      <main className="flex flex-col gap-6 px-6 py-4">
         <TenantBlocked block={resolution.block} />
       </main>
     );
@@ -33,8 +33,11 @@ export default async function SavedReportPage({
   if (!report) notFound();
 
   return (
-    <main className="flex flex-col gap-6 p-6">
-      <Link className="text-primary text-sm hover:underline print:hidden" href="/reports/ai">
+    <main className="flex flex-col gap-6 px-6 py-4">
+      <Link
+        className="text-primary text-sm hover:underline print:hidden"
+        href="/reports/ai"
+      >
         Back to saved reports
       </Link>
       <ReportActions

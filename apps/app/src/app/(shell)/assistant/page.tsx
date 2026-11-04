@@ -13,7 +13,7 @@ export default async function AssistantPage() {
   const resolution = await resolveTenant();
   if (!resolution.ok) {
     return (
-      <main className="flex flex-col gap-6 p-6">
+      <main className="flex flex-col gap-6 px-6 py-4">
         <SceneHeader
           description="Real-time accounting insights and automated drafts with full source audit trail."
           icon={<SparklesIcon aria-hidden="true" className="size-5" />}

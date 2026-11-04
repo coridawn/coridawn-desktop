@@ -20,7 +20,7 @@ export default async function AiReportsPage() {
   const resolution = await resolveTenant();
   if (!resolution.ok) {
     return (
-      <main className="flex flex-col gap-6 p-6">
+      <main className="flex flex-col gap-6 px-6 py-4">
         {header}
         <TenantBlocked block={resolution.block} />
       </main>
@@ -32,7 +32,7 @@ export default async function AiReportsPage() {
     reportScope(resolution.tenant, fy),
   );
   return (
-    <main className="flex flex-col gap-6 p-6">
+    <main className="flex flex-col gap-6 px-6 py-4">
       {header}
       <ReportList
         canWrite={resolution.tenant.role !== "viewer"}

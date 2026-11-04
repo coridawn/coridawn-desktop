@@ -5,7 +5,7 @@ Enforced by `U6` and `M1.distinct-icons` in `pnpm ui:lint`.
 - **Rule 2**: `SparklesIcon` (`Phosphor.SparkleIcon`) is used ONLY for `Ask AI` (assistant entry points). No sparkle on tiles, headers, or quick-start buttons.
 - **Rule 3**: Sidebar group accent colours (`U6`):
   - **Money (`text-chart-5`, emerald)**: Sales, Purchases, Money in, Money out, Banking, Sale return, Purchase return, Cash and bank transfer
-  - **Business (`text-chart-1`, blue)**: Home, Customers and suppliers, Customer, Supplier, Items, Stock, Godowns, Units
+  - **Business (`text-chart-1`, blue)**: Home, Customers & Suppliers, Customer, Supplier, Items, Stock, Godowns, Units
   - **Insights (`text-chart-2`, purple)**: Business overview, Reports, Did I make money?, Balance sheet, Cash flow, Ageing
   - **Automate (`text-chart-4`, amber)**: Automations, Repeat an entry, Reminders, Schedule
   - **Books (`text-muted-foreground`, neutral)**: All entries, Adjustment, Chart of accounts, GST, E-invoices, Imports, Activity, Company
@@ -22,7 +22,7 @@ Enforced by `U6` and `M1.distinct-icons` in `pnpm ui:lint`.
 | Money in | `MoneyInIcon` | `MoneyReceive01Icon` | Money (`text-chart-5`) |
 | Money out | `MoneyOutIcon` | `MoneySend01Icon` | Money (`text-chart-5`) |
 | Banking | `LandmarkIcon` | `BankIcon` | Money (`text-chart-5`) |
-| Customers and suppliers | `UsersIcon` | `UserMultiple02Icon` | Business (`text-chart-1`) |
+| Customers & Suppliers | `UsersIcon` | `UserMultiple02Icon` | Business (`text-chart-1`) |
 | Single party | `UserIcon` | `User02Icon` | Business (`text-chart-1`) |
 | Items | `PackageIcon` | `Package01Icon` | Business (`text-chart-1`) |
 | Stock | `WarehouseIcon` | `WarehouseIcon` | Business (`text-chart-1`) |

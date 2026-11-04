@@ -81,6 +81,8 @@ export async function askForTenant(
     scopeMode?: "company" | "all";
     today?: string;
     onStep?: (step: AiStreamStepEvent) => void;
+    onTextDelta?: (delta: string) => void;
+    onBlock?: (block: any) => void;
   },
 ): Promise<AskResult> {
   await ensureBootModelCheck();
@@ -116,6 +118,8 @@ export async function askForTenant(
     today: input.today,
     provider,
     onStep: input.onStep,
+    onTextDelta: input.onTextDelta,
+    onBlock: input.onBlock,
   });
   if (!capped) return result;
 

@@ -30,7 +30,7 @@ export default async function ReportPage({
   const resolution = await resolveTenant();
   if (!resolution.ok) {
     return (
-      <main className="flex flex-col gap-6 p-6">
+      <main className="flex flex-col gap-6 px-6 py-4">
         <SceneHeader
           description={definition.description}
           icon={
@@ -58,7 +58,7 @@ export default async function ReportPage({
 
   if (!load.ok) {
     return (
-      <main className="flex flex-col gap-6 p-6">
+      <main className="flex flex-col gap-6 px-6 py-4">
         <SceneHeader
           description={definition.description}
           icon={
