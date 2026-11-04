@@ -153,11 +153,18 @@ export class GeminiAdapter implements AiProviderAdapter {
     const url = `${this.baseUrl}/models/${model}:streamGenerateContent?alt=sse&key=${encodeURIComponent(this.apiKey)}`;
     const payload = this.buildPayload(messages, tools, options);
 
+    const timeoutSignal = AbortSignal.timeout(options?.timeoutMs ?? 3500);
+    const signal = options?.signal
+      ? typeof (AbortSignal as any).any === "function"
+        ? (AbortSignal as any).any([options.signal, timeoutSignal])
+        : options.signal
+      : timeoutSignal;
+
     const res = await this.fetchImpl(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
-      signal: options?.signal,
+      signal,
     });
 
     if (!res.ok || !res.body) {
@@ -265,11 +272,18 @@ export class GeminiAdapter implements AiProviderAdapter {
     const url = `${this.baseUrl}/models/${model}:generateContent?key=${encodeURIComponent(this.apiKey)}`;
     const payload = this.buildPayload(messages, tools ?? [], options);
 
+    const timeoutSignal = AbortSignal.timeout(options?.timeoutMs ?? 3500);
+    const signal = options?.signal
+      ? typeof (AbortSignal as any).any === "function"
+        ? (AbortSignal as any).any([options.signal, timeoutSignal])
+        : options.signal
+      : timeoutSignal;
+
     const res = await this.fetchImpl(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
-      signal: options?.signal,
+      signal,
     });
 
     if (!res.ok) {

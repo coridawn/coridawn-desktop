@@ -154,11 +154,18 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
     options?: AiChatOptions,
   ): AsyncIterable<AiStreamEvent> {
     const payload = this.buildPayload(messages, tools, options, true);
+    const timeoutSignal = AbortSignal.timeout(options?.timeoutMs ?? 3500);
+    const signal = options?.signal
+      ? typeof (AbortSignal as any).any === "function"
+        ? (AbortSignal as any).any([options.signal, timeoutSignal])
+        : options.signal
+      : timeoutSignal;
+
     const res = await this.fetchImpl(this.chatCompletionsUrl, {
       method: "POST",
       headers: this.getHeaders(),
       body: JSON.stringify(payload),
-      signal: options?.signal,
+      signal,
     });
 
     if (!res.ok || !res.body) {
@@ -319,11 +326,18 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
     options?: AiChatOptions,
   ): Promise<AiCompletionResult> {
     const payload = this.buildPayload(messages, tools ?? [], options, false);
+    const timeoutSignal = AbortSignal.timeout(options?.timeoutMs ?? 3500);
+    const signal = options?.signal
+      ? typeof (AbortSignal as any).any === "function"
+        ? (AbortSignal as any).any([options.signal, timeoutSignal])
+        : options.signal
+      : timeoutSignal;
+
     const res = await this.fetchImpl(this.chatCompletionsUrl, {
       method: "POST",
       headers: this.getHeaders(),
       body: JSON.stringify(payload),
-      signal: options?.signal,
+      signal,
     });
 
     if (!res.ok) {

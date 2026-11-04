@@ -161,6 +161,17 @@ export class LocalFallbackAdapter implements AiProviderAdapter {
     const q = raw.toLowerCase();
     const clean = q.replace(/[^a-z0-9\s]/g, " ").trim();
 
+    // Model & Identity Inquiry (Sidekick tone)
+    if (
+      /model\s*(are\s*you|powers|run\s*on|version)|which\s*model|what\s*model|what\s*ai\s*are\s*you|who\s*made\s*you|who\s*created\s*you/i.test(q)
+    ) {
+      return {
+        thought: "Munshi identity confirmed.",
+        prose:
+          "I’m Munshi. I don’t have access to the exact model name or version powering this chat, so I can’t reliably tell you which one it is. How can I help with your books today?",
+      };
+    }
+
     // Small Talk & Greetings (AC-01)
     if (
       /^(hi|hello|hey|good\s*(morning|afternoon|evening)|namaste)(\s+.*)?$/i.test(clean) ||
@@ -168,13 +179,12 @@ export class LocalFallbackAdapter implements AiProviderAdapter {
       clean.startsWith("hi ") ||
       clean.startsWith("hello ")
     ) {
+      const hasPrior = messages.filter((m) => m.role === "user").length > 1;
       return {
         thought: "Loaded company accounting context (FY 2026-27). Ready to query accounting ledgers and generate reports.",
-        prose:
-          "Hello! I am your Indisoftpro assistant. I am connected directly to your company's live books. " +
-          "I can help you inspect sales trends and top customers, track who owes you money, " +
-          "audit stock levels, review statutory GST deadlines, or prepare draft vouchers for your approval.\n\n" +
-          "What would you like to inspect today?",
+        prose: hasPrior
+          ? "Hi again! What can I help you with today?"
+          : "Hello! I'm Munshi, your accounting assistant. What can I help you with today?",
       };
     }
 

@@ -6,6 +6,7 @@ import {
   LightbulbIcon,
   CheckIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { Button } from "@indisoftpro/ui/components/ui/button";
 
 export interface ReasoningStep {
   id?: string;
@@ -44,9 +45,7 @@ const ACCOUNTING_STEP_LABELS: Record<string, string> = {
 export function cleanHumanStepLabel(raw: string): string {
   if (ACCOUNTING_STEP_LABELS[raw]) return ACCOUNTING_STEP_LABELS[raw]!;
   // Clean tool names like get_sales_kpi -> "Checked sales KPI"
-  const clean = raw
-    .replace(/^get_|^query_|^check_/, "")
-    .replace(/_/g, " ");
+  const clean = raw.replace(/^get_|^query_|^check_/, "").replace(/_/g, " ");
   return clean.charAt(0).toUpperCase() + clean.slice(1);
 }
 
@@ -61,11 +60,11 @@ export function Reasoning({
 
   return (
     <div className={`text-xs text-muted-foreground ${className}`}>
-      <button
-        type="button"
+      <Button
+        size="sm"
+        variant="ghost"
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
-        className="inline-flex items-center gap-1.5 py-1 px-1.5 -ml-1.5 rounded-md hover:bg-surface-secondary/70 hover:text-foreground transition-colors group select-none"
       >
         <LightbulbIcon className="size-3.5 text-amber-500 shrink-0" />
         <span className="font-medium text-text-secondary group-hover:text-foreground">
@@ -76,7 +75,7 @@ export function Reasoning({
             isOpen ? "rotate-90" : ""
           }`}
         />
-      </button>
+      </Button>
 
       {isOpen && (
         <div className="mt-2 ml-2 pl-3 border-l border-border/80 space-y-1.5 py-1 text-xs text-text-secondary animate-in fade-in-50 duration-200">
@@ -97,7 +96,9 @@ export function Reasoning({
           ) : (
             <div className="flex items-center gap-2">
               <CheckIcon className="size-3 text-success shrink-0" />
-              <span>Checked company accounting records and statutory rules</span>
+              <span>
+                Checked company accounting records and statutory rules
+              </span>
             </div>
           )}
         </div>

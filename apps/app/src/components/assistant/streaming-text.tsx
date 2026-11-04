@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useState, useMemo, useRef, useSyncExternalStore } from "react";
+import { useState, useMemo, useSyncExternalStore } from "react";
 import Link from "next/link";
 import type { Fact } from "@indisoftpro/ai";
 import { Button } from "@indisoftpro/ui/components/ui/button";
@@ -36,7 +36,13 @@ function getReducedMotionSnapshot() {
 }
 
 interface MarkdownBlock {
-  type: "heading" | "blockquote" | "bullet_list" | "ordered_list" | "code_block" | "paragraph";
+  type:
+    | "heading"
+    | "blockquote"
+    | "bullet_list"
+    | "ordered_list"
+    | "code_block"
+    | "paragraph";
   level?: number;
   language?: string;
   items?: string[];
@@ -50,17 +56,19 @@ interface MarkdownBlock {
  */
 function normalizeMarkdown(raw: string): string {
   if (!raw) return "";
-  return raw
-    .replace(/\r\n/g, "\n")
-    // Expand any inline dash list item " - " preceded by non-newline into a new line bullet
-    .replace(/([^\n])\s+-\s+/g, "$1\n- ")
-    // Expand any inline star list item " * " preceded by non-newline into a new line bullet
-    .replace(/([^\n])\s+\*\s+/g, "$1\n* ")
-    // Break out common closing conversational sentences into their own paragraph
-    .replace(
-      /([^\n])\s+(Just let me know|Let me know|How can I help|Feel free to ask)/gi,
-      "$1\n\n$2",
-    );
+  return (
+    raw
+      .replace(/\r\n/g, "\n")
+      // Expand any inline dash list item " - " preceded by non-newline into a new line bullet
+      .replace(/([^\n])\s+-\s+/g, "$1\n- ")
+      // Expand any inline star list item " * " preceded by non-newline into a new line bullet
+      .replace(/([^\n])\s+\*\s+/g, "$1\n* ")
+      // Break out common closing conversational sentences into their own paragraph
+      .replace(
+        /([^\n])\s+(Just let me know|Let me know|How can I help|Feel free to ask)/gi,
+        "$1\n\n$2",
+      )
+  );
 }
 
 /**
@@ -70,7 +78,10 @@ function parseMarkdownBlocks(text: string): MarkdownBlock[] {
   const normalized = normalizeMarkdown(text);
   const lines = normalized.split("\n");
   const blocks: MarkdownBlock[] = [];
-  let currentList: { type: "bullet_list" | "ordered_list"; items: string[] } | null = null;
+  let currentList: {
+    type: "bullet_list" | "ordered_list";
+    items: string[];
+  } | null = null;
   let inCodeBlock = false;
   let codeBuffer: string[] = [];
   let codeLang = "";
@@ -82,7 +93,11 @@ function parseMarkdownBlocks(text: string): MarkdownBlock[] {
     // Code fence
     if (trimmed.startsWith("```")) {
       if (inCodeBlock) {
-        blocks.push({ type: "code_block", language: codeLang, code: codeBuffer.join("\n") });
+        blocks.push({
+          type: "code_block",
+          language: codeLang,
+          code: codeBuffer.join("\n"),
+        });
         codeBuffer = [];
         codeLang = "";
         inCodeBlock = false;
@@ -178,7 +193,11 @@ function parseMarkdownBlocks(text: string): MarkdownBlock[] {
   }
 
   if (inCodeBlock && codeBuffer.length > 0) {
-    blocks.push({ type: "code_block", language: codeLang, code: codeBuffer.join("\n") });
+    blocks.push({
+      type: "code_block",
+      language: codeLang,
+      code: codeBuffer.join("\n"),
+    });
   }
   if (currentList) {
     blocks.push(currentList);
@@ -198,7 +217,7 @@ function renderInlineContent({
   prefersReducedMotion,
   completedIndices,
   onAnimationEnd,
-  wordCounterRef,
+  wordCounter,
 }: {
   text: string;
   entityLinks: Map<string, string>;
@@ -206,22 +225,31 @@ function renderInlineContent({
   prefersReducedMotion: boolean;
   completedIndices: Set<number>;
   onAnimationEnd: (index: number) => void;
-  wordCounterRef: { current: number };
+  wordCounter: { current: number };
 }): React.ReactNode[] {
   // Matches bold (** or __), inline code (`), markdown links ([...](...)), italics (* or _)
-  const tokenRegex = /(\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\[[^\]]+\]\([^)]+\)|\*[^*]+\*|_[^_]+_)/g;
+  const tokenRegex =
+    /(\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\[[^\]]+\]\([^)]+\)|\*[^*]+\*|_[^_]+_)/g;
   const parts = text.split(tokenRegex);
 
-  const renderAnimatedWords = (str: string, keyPrefix: string): React.ReactNode[] => {
+  const renderAnimatedWords = (
+    str: string,
+    keyPrefix: string,
+  ): React.ReactNode[] => {
     const wordPieces = str.split(/(\s+)/);
     return wordPieces.map((piece, pIdx) => {
       if (!piece) return null;
       if (/^\s+$/.test(piece)) {
-        return <React.Fragment key={`${keyPrefix}-sp-${pIdx}`}>{piece}</React.Fragment>;
+        return (
+          <React.Fragment key={`${keyPrefix}-sp-${pIdx}`}>
+            {piece}
+          </React.Fragment>
+        );
       }
 
-      const wordIdx = wordCounterRef.current++;
-      const isCompleted = completedIndices.has(wordIdx) || prefersReducedMotion || !isStreaming;
+      const wordIdx = wordCounter.current++;
+      const isCompleted =
+        completedIndices.has(wordIdx) || prefersReducedMotion || !isStreaming;
 
       return (
         <span
@@ -376,24 +404,26 @@ export function StreamingText({
     });
   };
 
-  const wordCounterRef = useRef({ current: 0 });
-  wordCounterRef.current.current = 0;
+  const wordCounter = { current: 0 };
 
   return (
     <div className={`space-y-3 ${className}`}>
       {/* "Thought for N sec" Collapsible Row (Shopify Sidekick Law) */}
       {thought && (
-        <div className="rounded-lg border border-border/40 bg-surface-secondary/40 text-xs">
+        <div>
           <Button
-            type="button"
+            size="sm"
+            variant="ghost"
+            className="p-2 -mx-1 rounded-xl"
             onClick={() => setExpandedThought((prev) => !prev)}
-            className="flex w-full items-center gap-2 px-3 py-1.5 text-muted-foreground transition-colors hover:text-foreground"
           >
-            <LightbulbIcon className="size-3.5 text-warning" />
+            <LightbulbIcon className="size-3.5 text-muted-foreground" />
+
             <span className="font-medium">
               Thought for {thoughtElapsedSeconds} sec
             </span>
             <ChevronRightIcon
+              strokeWidth={2}
               className={`size-3.5 ml-auto transition-transform duration-200 ${
                 expandedThought ? "rotate-90" : ""
               }`}
@@ -435,7 +465,7 @@ export function StreamingText({
                   prefersReducedMotion,
                   completedIndices,
                   onAnimationEnd: handleAnimationEnd,
-                  wordCounterRef: wordCounterRef.current,
+                  wordCounter,
                 })}
               </HeadingTag>
             );
@@ -454,7 +484,7 @@ export function StreamingText({
                   prefersReducedMotion,
                   completedIndices,
                   onAnimationEnd: handleAnimationEnd,
-                  wordCounterRef: wordCounterRef.current,
+                  wordCounter,
                 })}
               </blockquote>
             );
@@ -480,7 +510,7 @@ export function StreamingText({
                         prefersReducedMotion,
                         completedIndices,
                         onAnimationEnd: handleAnimationEnd,
-                        wordCounterRef: wordCounterRef.current,
+                        wordCounter,
                       })}
                     </span>
                   </li>
@@ -508,7 +538,7 @@ export function StreamingText({
                         prefersReducedMotion,
                         completedIndices,
                         onAnimationEnd: handleAnimationEnd,
-                        wordCounterRef: wordCounterRef.current,
+                        wordCounter,
                       })}
                     </span>
                   </li>
@@ -530,7 +560,10 @@ export function StreamingText({
 
           // Paragraph
           return (
-            <p key={`p-${bIdx}`} className="text-sm leading-relaxed text-foreground">
+            <p
+              key={`p-${bIdx}`}
+              className="text-sm leading-relaxed text-foreground"
+            >
               {renderInlineContent({
                 text: block.text ?? "",
                 entityLinks,
@@ -538,7 +571,7 @@ export function StreamingText({
                 prefersReducedMotion,
                 completedIndices,
                 onAnimationEnd: handleAnimationEnd,
-                wordCounterRef: wordCounterRef.current,
+                wordCounter,
               })}
             </p>
           );

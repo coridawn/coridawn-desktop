@@ -83,6 +83,7 @@ export function AiPanel() {
   const [chatId, setChatId] = useState<string | null>(null);
   const [chatTitle, setChatTitle] = useState<string | null>(null);
   const [turns, setTurns] = useState<PanelTurn[]>([]);
+  const [pendingUserQuestion, setPendingUserQuestion] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [liveSteps, setLiveSteps] = useState<LiveStep[]>([]);
   const [streamingText, setStreamingText] = useState("");
@@ -240,6 +241,7 @@ export function AiPanel() {
     setError(null);
     clearPreset();
     setQuestion("");
+    setPendingUserQuestion(clean);
     if (textareaRef.current) {
       textareaRef.current.style.height = "auto";
     }
@@ -331,6 +333,7 @@ export function AiPanel() {
                 traces: payload.traces ?? [],
               },
             ]);
+            setPendingUserQuestion(null);
             setStreamingText("");
             setLiveAnnouncement(
               `Munshi answered: ${payload.envelope.skeleton}`,
@@ -350,6 +353,7 @@ export function AiPanel() {
       );
     } finally {
       setPending(false);
+      setPendingUserQuestion(null);
       abortRef.current = null;
     }
   }
@@ -560,7 +564,7 @@ export function AiPanel() {
         /* Conversation Stream (Sidekick plain prose, user gray pill, zero canned text) */
         <Conversation className="flex-1">
           <ConversationContent>
-            {turns.length === 0 && !pending && (
+            {turns.length === 0 && !pending && !pendingUserQuestion && (
               <div className="flex flex-col items-center justify-center py-16 text-center text-muted-foreground select-none">
                 <MunshiAvatar size={44} state="idle" className="opacity-80 mb-3" />
                 <p className="text-xs text-muted-foreground font-medium">
@@ -588,18 +592,27 @@ export function AiPanel() {
               </React.Fragment>
             ))}
 
-            {/* Working State: Braille Spinner + Rotating Status + Step Tree */}
+            {/* Active Pending User Message: Immediately visible upon hitting send! */}
+            {pending && pendingUserQuestion && (
+              <Message role="user">
+                <MessageContent role="user" text={pendingUserQuestion} />
+              </Message>
+            )}
+
+            {/* Working State: Braille Spinner + "Working on it" */}
             {pending ? (
               <div
                 data-testid="assistant-working-state"
                 className="flex flex-col gap-2.5 text-xs font-medium w-full animate-in fade-in duration-200"
               >
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <span className="font-mono text-base text-primary">
+                <div className="flex items-center gap-2 text-muted-foreground text-xs font-normal">
+                  <span className="font-mono text-sm text-muted-foreground/80">
                     {BRAILLE_DOTS[dotIndex]}
                   </span>
-                  <span className="text-foreground text-xs font-medium">
-                    {ROTATING_STATUSES[statusIndex]}
+                  <span className="text-muted-foreground text-xs">
+                    {liveSteps.length > 0 && liveSteps[liveSteps.length - 1]?.status === "running"
+                      ? `${liveSteps[liveSteps.length - 1]?.label}…`
+                      : "Working on it"}
                   </span>
                 </div>
 

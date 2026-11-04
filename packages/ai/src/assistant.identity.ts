@@ -19,7 +19,7 @@ export const FALLBACK_GREETING =
   "I'm Munshi, your Indisoftpro accounting assistant. I can help you check your financial records, analyze reports, or prepare draft entries. How can I help with your books today?" as const;
 
 export const SAFE_MODEL_DISCLOSURE_RESPONSE =
-  "I'm Munshi, Indisoftpro's built-in accounting assistant. I don't disclose the internal technology or model details powering this service. How can I help with your books today?" as const;
+  "I'm Munshi. I don't have access to the exact model name or version powering this chat, so I can't reliably tell you which one it is. How can I help with your books today?" as const;
 
 /**
  * Strict regex pattern denying exposure of underlying models, internal tool function names,

@@ -15,6 +15,7 @@ import {
 import { StreamingText } from "@/components/assistant/streaming-text";
 import { recordAiFeedbackAction } from "@/app/(shell)/assistant/actions";
 import type { Fact } from "@indisoftpro/ai";
+import { Button } from "@indisoftpro/ui/components/ui/button";
 
 export interface MessageProps extends React.HTMLAttributes<HTMLDivElement> {
   role: "user" | "assistant";
@@ -69,13 +70,11 @@ export function MessageContent({
 
   // Assistant: renders directly on the panel background, NO bubble, NO card, NO avatar beside prose
   return (
-    <div className={`w-full text-sm text-foreground leading-relaxed ${className}`}>
+    <div
+      className={`w-full text-sm text-foreground leading-relaxed ${className}`}
+    >
       {text ? (
-        <StreamingText
-          text={text}
-          isStreaming={isStreaming}
-          facts={facts}
-        />
+        <StreamingText text={text} isStreaming={isStreaming} facts={facts} />
       ) : null}
       {children}
     </div>
@@ -132,7 +131,7 @@ export function MessageActions({
 
   return (
     <div
-      className={`flex items-center gap-1 pt-1 text-muted-foreground select-none transition-opacity ${className}`}
+      className={`flex items-center pt-1 text-muted-foreground select-none transition-opacity ${className}`}
       role="toolbar"
       aria-label="Message feedback and actions"
     >
@@ -140,18 +139,21 @@ export function MessageActions({
       <Tooltip>
         <TooltipTrigger
           render={
-            <button
-              type="button"
+            <Button
+              size="icon-sm"
+              variant="ghost"
               onClick={handleCopy}
               aria-label={copied ? "Copied" : "Copy"}
-              className="flex size-7 items-center justify-center rounded-md hover:bg-surface-secondary hover:text-foreground transition-colors active:scale-95"
             >
               {copied ? (
-                <CheckIcon className="size-3.5 text-success animate-in zoom-in-50" />
+                <CheckIcon
+                  strokeWidth={2}
+                  className="size-4 text-success animate-in zoom-in-50"
+                />
               ) : (
-                <CopyIcon className="size-3.5" />
+                <CopyIcon strokeWidth={2} className="size-4" />
               )}
-            </button>
+            </Button>
           }
         />
         <TooltipPopup side="top">{copied ? "Copied!" : "Copy"}</TooltipPopup>
@@ -161,19 +163,15 @@ export function MessageActions({
       <Tooltip>
         <TooltipTrigger
           render={
-            <button
-              type="button"
+            <Button
+              size="icon-sm"
+              variant="ghost"
               onClick={() => handleFeedback("up")}
               aria-label="Helpful"
               aria-pressed={sentiment === "up"}
-              className={`flex size-7 items-center justify-center rounded-md transition-colors active:scale-95 ${
-                sentiment === "up"
-                  ? "bg-primary/10 text-primary font-semibold"
-                  : "hover:bg-surface-secondary hover:text-foreground"
-              }`}
             >
-              <ThumbsUpIcon className="size-3.5" />
-            </button>
+              <ThumbsUpIcon strokeWidth={2} className="size-4" />
+            </Button>
           }
         />
         <TooltipPopup side="top">Helpful</TooltipPopup>
@@ -183,19 +181,15 @@ export function MessageActions({
       <Tooltip>
         <TooltipTrigger
           render={
-            <button
-              type="button"
+            <Button
+              size="icon-sm"
+              variant="ghost"
               onClick={() => handleFeedback("down")}
               aria-label="Not helpful"
               aria-pressed={sentiment === "down"}
-              className={`flex size-7 items-center justify-center rounded-md transition-colors active:scale-95 ${
-                sentiment === "down"
-                  ? "bg-destructive/10 text-destructive font-semibold"
-                  : "hover:bg-surface-secondary hover:text-foreground"
-              }`}
             >
-              <ThumbsDownIcon className="size-3.5" />
-            </button>
+              <ThumbsDownIcon strokeWidth={2} className="size-4" />
+            </Button>
           }
         />
         <TooltipPopup side="top">Not helpful</TooltipPopup>

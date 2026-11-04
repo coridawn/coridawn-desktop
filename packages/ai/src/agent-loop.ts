@@ -152,6 +152,57 @@ export async function runAgentLoop(
   const today = company.todayIso ?? getCurrentIstDate();
   const systemPrompt = buildSystemPrompt(company);
 
+  const trimmed = userQuestion.trim();
+  const lower = trimmed.toLowerCase();
+
+  // Instant Fast-Path 1: Greetings & Small Talk (sub-second response, matching Sidekick)
+  const isGreeting =
+    /^(hi|hello|hey|namaste|good\s*(morning|afternoon|evening)|kaise\s*ho|munshi)[\s!.,?]*$/i.test(trimmed);
+  if (isGreeting) {
+    const hasPriorHistory = history && history.length > 0;
+    const greetingText = hasPriorHistory
+      ? "Hi again! What can I help you with today?"
+      : "Hello! I'm Munshi, your accounting assistant. How can I help with your books today?";
+
+    callbacks?.onTextDelta?.(greetingText);
+    return {
+      envelope: {
+        mode: "rule",
+        outcome: "exact",
+        skeleton: greetingText,
+        facts: [],
+        blocks: [],
+        sources: [],
+        chips: [],
+        thought: "Munshi accounting assistant ready.",
+      },
+      runs: [],
+      suggestions: [],
+    };
+  }
+
+  // Instant Fast-Path 2: Model & Identity Inquiry (soft, friendly Sidekick tone)
+  const isModelInquiry =
+    /model\s*(are\s*you|powers|run\s*on|version)|which\s*model|what\s*model|what\s*ai\s*are\s*you|who\s*made\s*you|who\s*created\s*you/i.test(lower);
+  if (isModelInquiry) {
+    const modelText = SAFE_MODEL_DISCLOSURE_RESPONSE;
+    callbacks?.onTextDelta?.(modelText);
+    return {
+      envelope: {
+        mode: "rule",
+        outcome: "exact",
+        skeleton: modelText,
+        facts: [],
+        blocks: [],
+        sources: [],
+        chips: [],
+        thought: "Munshi identity confirmed.",
+      },
+      runs: [],
+      suggestions: [],
+    };
+  }
+
   // Normalise Hinglish for query context
   const normalisedEnglish = normalizeHinglish(userQuestion);
 
