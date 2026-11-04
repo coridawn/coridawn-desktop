@@ -23,6 +23,7 @@ import {
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
 import { AnswerCard, type ToolTrace } from "./answer-card";
+import { StreamingText } from "@/components/assistant/streaming-text";
 import {
   attachBillDraftAction,
   deleteChatAction,
@@ -80,7 +81,11 @@ const SLASH_COMMANDS = [
   { cmd: "/report", label: "Run report", fill: "Show trial balance report" },
   { cmd: "/party", label: "Party statement", fill: "Who owes me the most?" },
   { cmd: "/item", label: "Top items", fill: "Top 5 items by sales" },
-  { cmd: "/stock", label: "Stock position", fill: "Which items are low in stock?" },
+  {
+    cmd: "/stock",
+    label: "Stock position",
+    fill: "Which items are low in stock?",
+  },
 ];
 
 export function AssistantScreen({
@@ -98,9 +103,13 @@ export function AssistantScreen({
   const searchParams = useSearchParams();
   const [messages, setMessages] = useState<AssistantMessage[]>(initialMessages);
   const [history, setHistory] = useState<AssistantHistory[]>(initialHistory);
-  const [activeChatId, setActiveChatId] = useState<string | null>(chat?.id ?? null);
+  const [activeChatId, setActiveChatId] = useState<string | null>(
+    chat?.id ?? null,
+  );
   const [question, setQuestion] = useState(searchParams?.get("q") ?? "");
-  const [scope, setScope] = useState<"company" | "all">(chat?.scope ?? "company");
+  const [scope, setScope] = useState<"company" | "all">(
+    chat?.scope ?? "company",
+  );
   const [pending, setPending] = useState(false);
   const [statusLabel, setStatusLabel] = useState<string | null>(null);
   const [liveSteps, setLiveSteps] = useState<LiveStep[]>([]);
@@ -228,7 +237,9 @@ export function AssistantScreen({
             if (payload.chatId) setActiveChatId(payload.chatId);
           } else if (eventType === "step") {
             setLiveSteps((prev) => {
-              const existingIdx = prev.findIndex((s) => s.tool === payload.tool);
+              const existingIdx = prev.findIndex(
+                (s) => s.tool === payload.tool,
+              );
               if (existingIdx >= 0) {
                 const copy = [...prev];
                 copy[existingIdx] = payload;
@@ -259,7 +270,9 @@ export function AssistantScreen({
             ]);
             setStreamingText("");
             setStatusLabel(null);
-            setLiveAnnouncement(`Assistant answered: ${payload.envelope.skeleton}`);
+            setLiveAnnouncement(
+              `Assistant answered: ${payload.envelope.skeleton}`,
+            );
           } else if (eventType === "error") {
             setError(payload.error ?? "Assistant error.");
           }
@@ -267,7 +280,9 @@ export function AssistantScreen({
       }
     } catch (err) {
       if ((err as Error)?.name !== "AbortError") {
-        setError(err instanceof Error ? err.message : "Could not reach Assistant.");
+        setError(
+          err instanceof Error ? err.message : "Could not reach Assistant.",
+        );
       }
     } finally {
       setPending(false);
@@ -357,7 +372,8 @@ export function AssistantScreen({
     }
   };
 
-  const lastUserMessage = [...messages].reverse().find((m) => m.role === "user")?.content ?? null;
+  const lastUserMessage =
+    [...messages].reverse().find((m) => m.role === "user")?.content ?? null;
 
   const editLastMessage = () => {
     if (!lastUserMessage || pending) return;
@@ -385,7 +401,9 @@ export function AssistantScreen({
     }
     await renameChatAction({ chatId: id, title: renameText.trim() });
     setHistory((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, title: renameText.trim() } : item)),
+      prev.map((item) =>
+        item.id === id ? { ...item, title: renameText.trim() } : item,
+      ),
     );
     setRenamingId(null);
   };
@@ -583,7 +601,8 @@ export function AssistantScreen({
                 How can I help with your books today?
               </h2>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Ask questions about your sales, track overdue customer invoices, check stock valuation, or generate draft accounting entries.
+                Ask questions about your sales, track overdue customer invoices,
+                check stock valuation, or generate draft accounting entries.
               </p>
             </div>
 
@@ -635,28 +654,15 @@ export function AssistantScreen({
           <div
             data-slot="card"
             data-testid="assistant-streaming-card"
-            className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5"
+            className="flex flex-col gap-3"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-primary">
-                <span className="font-mono text-base font-bold">
-                  {BRAILLE_DOTS[dotIndex]}
-                </span>
-                <span data-testid="assistant-thinking-status">
-                  {ROTATING_STATUSES[statusIndex]}
-                </span>
-              </div>
-              <Button
-                type="button"
-                size="xs"
-                variant="secondary"
-                onClick={stopGeneration}
-                data-testid="assistant-stop-btn"
-                className="h-6 gap-1 px-2 text-[11px]"
-              >
-                <span className="size-2 rounded-xs bg-destructive" />
-                <span>Stop</span>
-              </Button>
+            <div className="flex items-center gap-2 text-xs font-medium text-primary">
+              <span className="font-mono text-base">
+                {BRAILLE_DOTS[dotIndex]}
+              </span>
+              <span data-testid="assistant-thinking-status">
+                {ROTATING_STATUSES[statusIndex]}
+              </span>
             </div>
 
             {liveSteps.length > 0 && (
@@ -688,12 +694,12 @@ export function AssistantScreen({
             )}
 
             {streamingText && (
-              <p
+              <div
                 data-testid="assistant-streaming-bubble"
                 className="text-sm leading-relaxed text-foreground transition-opacity duration-150"
               >
-                {streamingText}
-              </p>
+                <StreamingText text={streamingText} isStreaming={true} />
+              </div>
             )}
           </div>
         )}

@@ -104,118 +104,6 @@ function factValue(fact: Fact) {
   return <span className="font-medium text-foreground">{fact.value}</span>;
 }
 
-/**
- * Sanitising Markdown Renderer (D6):
- * Renders headings, lists, bold, inline code, blockquotes, and links without raw HTML.
- * Formats numbers and resolves known entity names from `facts` to clickable record links.
- */
-function SanitizedMarkdown({
-  text,
-  facts,
-}: {
-  text: string;
-  facts: Fact[];
-}) {
-  const entityLinks = React.useMemo(() => {
-    const map = new Map<string, string>();
-    for (const f of facts) {
-      if (f.href && f.value && f.value.length >= 3) {
-        map.set(f.value, f.href);
-      }
-    }
-    return map;
-  }, [facts]);
-
-  const renderInline = (line: string): React.ReactNode[] => {
-    const tokens = line.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g);
-    return tokens.map((part, idx) => {
-      if (part.startsWith("**") && part.endsWith("**")) {
-        const inner = part.slice(2, -2);
-        const href = entityLinks.get(inner);
-        if (href) {
-          return (
-            <Link
-              key={idx}
-              href={href}
-              className="font-semibold text-foreground underline decoration-border-strong underline-offset-2"
-            >
-              {inner}
-            </Link>
-          );
-        }
-        return (
-          <strong key={idx} className="font-semibold text-foreground">
-            {inner}
-          </strong>
-        );
-      }
-      if (part.startsWith("`") && part.endsWith("`")) {
-        return (
-          <code
-            key={idx}
-            className="rounded-lg bg-surface-secondary px-1.5 py-0.5 tabular-nums text-xs text-foreground"
-          >
-            {part.slice(1, -1)}
-          </code>
-        );
-      }
-      const linkMatch = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part);
-      if (linkMatch?.[1] && linkMatch[2]) {
-        const href = linkMatch[2];
-        const safeHref =
-          href.startsWith("/") || href.startsWith("https://") ? href : "#";
-        return (
-          <Link
-            key={idx}
-            href={safeHref}
-            className="font-medium text-foreground underline decoration-border-strong underline-offset-2"
-          >
-            {linkMatch[1]}
-          </Link>
-        );
-      }
-      return <React.Fragment key={idx}>{part}</React.Fragment>;
-    });
-  };
-
-  const lines = text.split("\n");
-  return (
-    <div className="space-y-2 text-sm leading-relaxed text-foreground">
-      {lines.map((rawLine, idx) => {
-        const line = rawLine.trim();
-        if (!line) return null;
-        if (line.startsWith("### ") || line.startsWith("## ") || line.startsWith("# ")) {
-          const clean = line.replace(/^#{1,3}\s+/, "");
-          return (
-            <h3 key={idx} className="text-base font-semibold text-foreground">
-              {renderInline(clean)}
-            </h3>
-          );
-        }
-        if (line.startsWith("> ")) {
-          return (
-            <blockquote
-              key={idx}
-              className="border-l-2 border-border-strong pl-3 text-sm text-muted-foreground"
-            >
-              {renderInline(line.slice(2))}
-            </blockquote>
-          );
-        }
-        if (line.startsWith("- ") || line.startsWith("* ")) {
-          return (
-            <div key={idx} className="flex items-start gap-2 pl-1">
-              <span className="mt-2 size-1.5 shrink-0 rounded-full bg-text-secondary" />
-              <span className="flex-1">{renderInline(line.slice(2))}</span>
-            </div>
-          );
-        }
-        return <p key={idx}>{renderInline(line)}</p>;
-      })}
-    </div>
-  );
-}
-
 function ChipRow({ chips }: { chips: Chip[] }) {
   if (chips.length === 0) return null;
   return (
@@ -712,8 +600,10 @@ export function AnswerCard({
 
         <StreamingText
           text={envelope.skeleton}
+          facts={envelope.facts}
           thought={envelope.thought}
           thoughtElapsedSeconds={1}
+          isStreaming={false}
         />
 
         {envelope.digitGuardNote && (

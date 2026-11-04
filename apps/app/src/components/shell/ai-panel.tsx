@@ -30,6 +30,7 @@ import {
   XIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { AnswerCard, type ToolTrace } from "@/modules/ai/answer-card";
+import { StreamingText } from "@/components/assistant/streaming-text";
 import {
   listChatsAction,
   getChatAction,
@@ -219,7 +220,10 @@ export function AiPanel() {
   // Global Ctrl+/ or Cmd+/ and Ctrl+J shortcut listener
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && (e.key === "/" || e.key === "j" || e.key === "J")) {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        (e.key === "/" || e.key === "j" || e.key === "J")
+      ) {
         e.preventDefault();
         setOpen(!open);
       }
@@ -469,6 +473,7 @@ export function AiPanel() {
     <aside
       aria-label="AI assistant"
       data-ai-panel=""
+      data-testid="ai-panel"
       data-state="open"
       onDragOver={(e) => {
         e.preventDefault();
@@ -547,7 +552,9 @@ export function AiPanel() {
             data-testid="ai-panel-title"
             className="font-semibold text-sm text-foreground truncate"
           >
-            {panelView === "history" ? "Conversations" : chatTitle || "Assistant"}
+            {panelView === "history"
+              ? "Conversations"
+              : chatTitle || "Assistant"}
           </span>
         </div>
 
@@ -643,14 +650,18 @@ export function AiPanel() {
                   type="button"
                   onClick={() => loadConversation(item.id)}
                   className={`flex flex-col items-start gap-1 rounded-xl p-2.5 text-left transition-colors hover:bg-surface-secondary ${
-                    item.id === chatId ? "bg-surface-secondary border border-border" : ""
+                    item.id === chatId
+                      ? "bg-surface-secondary border border-border"
+                      : ""
                   }`}
                 >
                   <span className="text-xs font-semibold text-foreground line-clamp-1">
                     {item.title}
                   </span>
                   <span className="text-[11px] text-muted-foreground">
-                    {item.updatedAt ? new Date(item.updatedAt).toLocaleDateString("en-IN") : "Recent"}
+                    {item.updatedAt
+                      ? new Date(item.updatedAt).toLocaleDateString("en-IN")
+                      : "Recent"}
                   </span>
                 </button>
               ))}
@@ -730,29 +741,15 @@ export function AiPanel() {
           {pending ? (
             <div
               data-testid="assistant-working-state"
-              className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 text-xs font-medium"
+              className="flex flex-col gap-3 text-xs font-medium"
             >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-base text-primary font-bold">
-                    {BRAILLE_DOTS[dotIndex]}
-                  </span>
-                  <span className="text-foreground font-semibold text-xs">
-                    {ROTATING_STATUSES[statusIndex]}
-                  </span>
-                </div>
-
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="secondary"
-                  onClick={handleStopGenerating}
-                  aria-label="Stop generating"
-                  className="h-6 gap-1 px-2 text-[11px]"
-                >
-                  <span className="size-2 rounded-xs bg-destructive" />
-                  <span>Stop</span>
-                </Button>
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-base text-primary">
+                  {BRAILLE_DOTS[dotIndex]}
+                </span>
+                <span className="text-foreground text-xs">
+                  {ROTATING_STATUSES[statusIndex]}
+                </span>
               </div>
 
               {/* Step Tree with continuous 1px left rule */}
@@ -779,12 +776,11 @@ export function AiPanel() {
                 </div>
               )}
 
-              {/* Streaming prose chunk */}
+              {/* Streaming prose chunk with live markdown and blur-to-sharp animation */}
               {streamingText && (
-                <p className="text-sm text-foreground leading-relaxed pt-1 border-t border-border/40">
-                  {streamingText}
-                  <span className="inline-block size-1.5 rounded-full bg-foreground animate-pulse ml-1" />
-                </p>
+                <div className="pt-2 border-t border-border/40">
+                  <StreamingText text={streamingText} isStreaming={true} />
+                </div>
               )}
             </div>
           ) : null}
@@ -799,7 +795,7 @@ export function AiPanel() {
 
       {/* Bottom Composer (Shopify Sidekick / PostHog focused pill with dvh) */}
       <form
-        className="p-3 bg-frame-bg border-t border-border/40 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        className="p-3 bg-frame-bg pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         onSubmit={(event) => {
           event.preventDefault();
           submit(preset ?? question);
@@ -811,14 +807,13 @@ export function AiPanel() {
             <div className="flex items-center gap-1 pb-1">
               <span className="inline-flex items-center gap-1 rounded-md bg-surface-secondary px-1.5 py-0.5 text-[11px] font-medium text-foreground">
                 <span>Context: {guide.name}</span>
-                <button
-                  type="button"
+                <Button
                   onClick={() => setShowContextPill(false)}
                   aria-label="Remove context pill"
                   className="text-muted-foreground hover:text-foreground"
                 >
                   <XIcon className="size-3" />
-                </button>
+                </Button>
               </span>
             </div>
           )}
@@ -843,7 +838,7 @@ export function AiPanel() {
             }}
             placeholder="Ask Assistant…"
             value={preset ?? question}
-            className="w-full resize-none border-0 bg-transparent px-0 text-sm text-foreground shadow-none ring-0 focus-visible:ring-0 focus-visible:outline-none placeholder:text-muted-foreground min-h-[32px] max-h-[120px] leading-5"
+            className="w-full resize-none border-0 bg-transparent px-0 text-sm text-foreground shadow-none ring-0 focus-visible:ring-0 focus-visible:outline-none placeholder:text-muted-foreground min-h-8 max-h-30 leading-5"
           />
 
           <div className="mt-1 flex items-center justify-between">
@@ -856,7 +851,7 @@ export function AiPanel() {
                   setScope((prev) => (prev === "company" ? "all" : "company"))
                 }
                 aria-label="Toggle business scope"
-                className="h-6 text-[11px] px-2 rounded-full"
+                className="h-6 text-2xs px-2 rounded-full"
               >
                 {scope === "all" ? "All businesses" : "This business"}
               </Button>
