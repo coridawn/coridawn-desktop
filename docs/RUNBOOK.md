@@ -8,12 +8,14 @@ repository. Do not use this document as authorization to change production.
 
 - Install from the lockfile with `pnpm install --frozen-lockfile`.
 - Start local apps with `pnpm dev` (app on port 3000, accounts on port 3001).
+- Apply local schema and reference data with `pnpm db:migrate`; this includes the HSN/SAC
+  master used by title-based item tax recommendations.
 - Provision the checkout-owned QA database with `pnpm qa:up`, then check it with
   `pnpm qa:doctor`. The QA port and credentials are owned by `.qa/qa.env`; do not copy them into
   the root `.env`.
 - `pnpm qa:reset` drops and recreates only this checkout's `hisab_qa` database. It requires the
-  explicit reset authorization guard. It is not part of routine startup or this runbook's normal
-  gate.
+  explicit reset authorization guard, then reapplies schema and global GST/HSN reference data. It
+  is not part of routine startup or this runbook's normal gate.
 - CI currently runs typecheck, lint, unit tests, build, and the Playwright suite in
   `.github/workflows/ci.yml`.
 

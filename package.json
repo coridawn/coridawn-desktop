@@ -14,7 +14,7 @@
     "test:e2e": "pnpm --filter @indisoftpro/app test:e2e",
     "db:up": "docker compose up -d --wait postgres",
     "db:down": "docker compose down",
-    "db:migrate": "pnpm --filter @indisoftpro/db db:migrate && pnpm db:migrate:lanes",
+    "db:migrate": "pnpm --filter @indisoftpro/db db:migrate && pnpm db:migrate:lanes && pnpm exec tsx scripts/seed-hsn.ts",
     "db:migrate:lanes": "node packages/db/scripts/migrate-lanes.mjs",
     "qa:up": "node scripts/qa.mjs up",
     "qa:reset": "node scripts/qa.mjs reset",

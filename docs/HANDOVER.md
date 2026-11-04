@@ -14,15 +14,16 @@ Prerequisites: Node 24, pnpm, Docker Desktop, Chromium for Playwright.
 ```bash
 pnpm install
 pnpm db:up                       # Postgres 17 on localhost:54330 (docker compose)
-pnpm --filter @indisoftpro/db db:migrate   # drizzle journal
-node packages/db/scripts/migrate-lanes.mjs # lane SQL after the journal
+pnpm db:migrate                   # Drizzle + lane SQL + HSN/SAC reference data
 pnpm seed:demo                   # synthetic demo company + masters (idempotent)
 pnpm dev                         # app :3000, accounts :3001
 ```
 
-`pnpm db:migrate` wraps the two commands above; on some Windows/corepack setups the
-nested pnpm call fails ("pnpm is not installed for this Node.js version"), in which
-case run the two lines directly as shown.
+`pnpm db:migrate` applies the Drizzle journal, lane SQL, and the HSN/SAC master rows
+needed for title-based tax recommendations. On some Windows/corepack setups the
+nested pnpm call fails ("pnpm is not installed for this Node.js version"); in that
+case run the Drizzle and lane migration commands directly, then run
+`pnpm exec tsx scripts/seed-hsn.ts`.
 
 Environment (names only, never commit values): `DATABASE_URL`, `APP_URL`,
 `ACCOUNTS_URL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_ACCOUNTS_URL`,
