@@ -31,29 +31,8 @@ export function HeaderDirtyPill({
   onDiscard,
 }: HeaderDirtyPillProps) {
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-background/95 backdrop-blur-md transition-all">
+    <header className="sticky top-0 z-40 w-full">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
-        {/* Left: Round back button + breadcrumb */}
-        <div className="flex items-center gap-3 min-w-0">
-          <Link
-            href="/items"
-            aria-label="Back to items list"
-            className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border/80 bg-card text-foreground shadow-2xs hover:bg-surface-secondary transition-colors"
-          >
-            <ChevronLeftIcon className="size-4" />
-          </Link>
-
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-text-secondary truncate">
-            <Link href="/items" className="hover:text-foreground transition-colors font-medium">
-              Items
-            </Link>
-            <span className="text-muted-foreground/60 select-none">/</span>
-            <span className="text-foreground font-semibold truncate">
-              {title.trim() ? title : isNew ? "Add item" : "Edit item"}
-            </span>
-          </nav>
-        </div>
-
         {/* Center: Floating dirty bar (Shopify-authentic sticky dark pill) */}
         <div
           className={cn(

@@ -4,30 +4,29 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
-import {
-  TriangleAlertIcon,
-  PlusIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+import { TriangleAlertIcon } from "@indisoftpro/ui/components/ui/icons";
 import type { MastersBundle } from "./actions";
-import type { StockItemRow, HsnSuggestion, HsnCandidate } from "@indisoftpro/services/stock";
+import type {
+  StockItemRow,
+  HsnSuggestion,
+  HsnCandidate,
+} from "@indisoftpro/services/stock";
 import {
   saveItemAction,
   suggestHsnAction,
   saveDraftAction,
   clearDraftAction,
   saveViewPreferenceAction,
-  duplicateItemAction,
 } from "./actions";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
 // Custom modular components
-import { HeaderDirtyPill } from "./components/header-dirty-pill";
 import { MediaUploader } from "./components/media-uploader";
 import { RichDescriptionEditor } from "./components/rich-description-editor";
 import { HsnSuggestionBanner } from "./components/hsn-suggestion-banner";
-import { RightRail } from "./components/right-rail";
+import { RightRail, type RailStep } from "./components/right-rail";
 import { CategoryPickerPopover } from "./components/category-picker-popover";
-import { ViewPickerPopover, OPTIONAL_VIEWS } from "./components/view-picker-popover";
+import { OPTIONAL_VIEWS } from "./components/view-picker-popover";
 
 // Tab Components
 import { BasicTab } from "./components/tabs/basic-tab";
@@ -39,13 +38,41 @@ import { SalesTab } from "./components/tabs/sales-tab";
 import { PurchasingTab } from "./components/tabs/purchasing-tab";
 import { AccountingTab } from "./components/tabs/accounting-tab";
 import { StockControlTab } from "./components/tabs/stock-control-tab";
-import { VariantsTab, type ItemVariantRow } from "./components/tabs/variants-tab";
-import { ManufacturingTab, type BomComponentRow } from "./components/tabs/manufacturing-tab";
+import {
+  VariantsTab,
+  type ItemVariantRow,
+} from "./components/tabs/variants-tab";
+import {
+  ManufacturingTab,
+  type BomComponentRow,
+} from "./components/tabs/manufacturing-tab";
 import { ComplianceTab } from "./components/tabs/compliance-tab";
 import { IdentifiersTab } from "./components/tabs/identifiers-tab";
-import { AttachmentsTab, type ItemAttachment } from "./components/tabs/attachments-tab";
-import { CustomFieldsTab, type CustomFieldRow } from "./components/tabs/custom-fields-tab";
+import {
+  AttachmentsTab,
+  type ItemAttachment,
+} from "./components/tabs/attachments-tab";
+import {
+  CustomFieldsTab,
+  type CustomFieldRow,
+} from "./components/tabs/custom-fields-tab";
 import { NotesTab } from "./components/tabs/notes-tab";
+import { Label } from "@indisoftpro/ui/components/ui/label";
+
+// Height of everything above the form (app shell + page header). Tune this one
+// number so the form exactly fills the viewport on desktop with no page scroll.
+const FORM_VIEWPORT_HEIGHT = "xl:h-[calc(100dvh-6rem)]";
+
+const STANDARD_STEP_IDS = [
+  "details",
+  "basic",
+  "units",
+  "tax",
+  "hsn",
+  "inventory",
+];
+
+
 
 interface ItemFormClientProps {
   bundle: MastersBundle;
@@ -64,17 +91,18 @@ export function ItemFormClient({
   const [isPending, startTransition] = React.useTransition();
   const [error, setError] = React.useState<string | null>(null);
   const [isDirty, setIsDirty] = React.useState(false);
-  const [validationErrors, setValidationErrors] = React.useState<Record<string, string>>({});
+  const [validationErrors, setValidationErrors] = React.useState<
+    Record<string, string>
+  >({});
 
   // Mode: Standard vs Advanced
-  const [mode, setMode] = React.useState<"standard" | "advanced">(
+  const [mode] = React.useState<"standard" | "advanced">(
     (bundle.viewPreference?.mode as "standard" | "advanced") ?? "standard",
   );
   const [activeViews, setActiveViews] = React.useState<string[]>(
     bundle.viewPreference?.activeViews ?? ["sales", "purchasing"],
   );
-  const [activeTab, setActiveTab] = React.useState<string>("basic");
-  const [isViewPickerOpen, setIsViewPickerOpen] = React.useState(false);
+  const [activeTab, setActiveTab] = React.useState<string>("details");
   const [isCategoryPickerOpen, setIsCategoryPickerOpen] = React.useState(false);
 
   // Form Fields
@@ -87,9 +115,9 @@ export function ItemFormClient({
   const [status, setStatus] = React.useState<"active" | "draft" | "unlisted">(
     (item?.status as "active" | "draft" | "unlisted") ?? "active",
   );
-  const [itemType, setItemType] = React.useState<"stock" | "service" | "non-stock">(
-    (item?.itemType as "stock" | "service" | "non-stock") ?? initialType,
-  );
+  const [itemType, setItemType] = React.useState<
+    "stock" | "service" | "non-stock"
+  >((item?.itemType as "stock" | "service" | "non-stock") ?? initialType);
   const [stockGroupId, setStockGroupId] = React.useState(
     item?.stockGroupId ?? bundle.groups[0]?.id ?? "",
   );
@@ -97,28 +125,40 @@ export function ItemFormClient({
   const [invoiceTemplate, setInvoiceTemplate] = React.useState(
     item?.invoiceTemplate ?? "Standard Tax Invoice",
   );
-  const [tags, setTags] = React.useState<string[]>(item?.tags ?? ["GST Ready", "Standard"]);
+  const [tags, setTags] = React.useState<string[]>(
+    item?.tags ?? ["GST Ready", "Standard"],
+  );
   const [collections, setCollections] = React.useState<string[]>([
-    bundle.groups.find((g) => g.id === item?.stockGroupId)?.name ?? "Primary Item Group",
+    bundle.groups.find((g) => g.id === item?.stockGroupId)?.name ??
+      "Primary Item Group",
   ]);
 
   // Pricing
-  const [sellingPrice, setSellingPrice] = React.useState(item?.sellingPrice ?? "");
+  const [sellingPrice, setSellingPrice] = React.useState(
+    item?.sellingPrice ?? "",
+  );
   const [buyingPrice, setBuyingPrice] = React.useState(item?.buyingPrice ?? "");
   const [mrp, setMrp] = React.useState(item?.mrp ?? "");
   const [chargeTax, setChargeTax] = React.useState(true);
-  const [taxInclusive, setTaxInclusive] = React.useState(item?.taxInclusive ?? false);
+  const [taxInclusive, setTaxInclusive] = React.useState(
+    item?.taxInclusive ?? false,
+  );
 
   // Tax & HSN
   const [gstRate, setGstRate] = React.useState(item?.gstRate ?? "18");
   const [cessRate, setCessRate] = React.useState(item?.cessRate ?? "0");
   const [hsnSac, setHsnSac] = React.useState(item?.hsnSac ?? "");
-  const [matchedCandidate, setMatchedCandidate] = React.useState<HsnCandidate | null>(null);
+  const [matchedCandidate, setMatchedCandidate] =
+    React.useState<HsnCandidate | null>(null);
   const [isNonGst, setIsNonGst] = React.useState(item?.isNonGst ?? false);
   const [isNilRated, setIsNilRated] = React.useState(item?.isNilRated ?? false);
   const [isExempt, setIsExempt] = React.useState(item?.isExempt ?? false);
-  const [reverseCharge, setReverseCharge] = React.useState(item?.reverseCharge ?? false);
-  const [itcEligibility, setItcEligibility] = React.useState(item?.itcEligibility ?? "eligible");
+  const [reverseCharge, setReverseCharge] = React.useState(
+    item?.reverseCharge ?? false,
+  );
+  const [itcEligibility, setItcEligibility] = React.useState(
+    item?.itcEligibility ?? "eligible",
+  );
 
   // Units
   const [unitId, setUnitId] = React.useState(
@@ -126,32 +166,57 @@ export function ItemFormClient({
   );
   const [hasAltUnit, setHasAltUnit] = React.useState(Boolean(item?.altUnit));
   const [altUnit, setAltUnit] = React.useState(item?.altUnit ?? "Piece");
-  const [altConversion, setAltConversion] = React.useState(item?.altConversion ?? "12");
-  const [defaultSalesUnit, setDefaultSalesUnit] = React.useState(item?.defaultSalesUnit ?? "");
-  const [defaultPurchaseUnit, setDefaultPurchaseUnit] = React.useState(item?.defaultPurchaseUnit ?? "");
+  const [altConversion, setAltConversion] = React.useState(
+    item?.altConversion ?? "12",
+  );
+  const [defaultSalesUnit, setDefaultSalesUnit] = React.useState(
+    item?.defaultSalesUnit ?? "",
+  );
+  const [defaultPurchaseUnit, setDefaultPurchaseUnit] = React.useState(
+    item?.defaultPurchaseUnit ?? "",
+  );
 
   // Inventory
   const [trackInventory, setTrackInventory] = React.useState(
     itemType !== "service",
   );
   const [godownId, setGodownId] = React.useState(bundle.godowns[0]?.id ?? "");
-  const [openingQuantity, setOpeningQuantity] = React.useState(item?.openingQuantity ?? "0");
-  const [openingRate, setOpeningRate] = React.useState(item?.openingRate ?? "0.00");
+  const [openingQuantity, setOpeningQuantity] = React.useState(
+    item?.openingQuantity ?? "0",
+  );
+  const [openingRate, setOpeningRate] = React.useState(
+    item?.openingRate ?? "0.00",
+  );
   const [openingDate, setOpeningDate] = React.useState("2026-04-01");
-  const [reorderLevel, setReorderLevel] = React.useState(item?.reorderLevel ?? "");
-  const [sellOutOfStock, setSellOutOfStock] = React.useState(item?.sellOutOfStock ?? false);
+  const [reorderLevel, setReorderLevel] = React.useState(
+    item?.reorderLevel ?? "",
+  );
+  const [sellOutOfStock, setSellOutOfStock] = React.useState(
+    item?.sellOutOfStock ?? false,
+  );
 
   // Advanced Views State
-  const [salesDescription, setSalesDescription] = React.useState(item?.salesDescription ?? "");
-  const [purchaseDescription, setPurchaseDescription] = React.useState(item?.purchaseDescription ?? "");
+  const [salesDescription, setSalesDescription] = React.useState(
+    item?.salesDescription ?? "",
+  );
+  const [purchaseDescription, setPurchaseDescription] = React.useState(
+    item?.purchaseDescription ?? "",
+  );
   const [minSalesQty, setMinSalesQty] = React.useState(item?.minSalesQty ?? "");
   const [maxSalesQty, setMaxSalesQty] = React.useState(item?.maxSalesQty ?? "");
-  const [leadTimeDays, setLeadTimeDays] = React.useState(item?.leadTimeDays ? String(item.leadTimeDays) : "");
-  const [preferredVendor, setPreferredVendor] = React.useState(item?.vendor ?? "");
+  const [leadTimeDays, setLeadTimeDays] = React.useState(
+    item?.leadTimeDays ? String(item.leadTimeDays) : "",
+  );
+  const [preferredVendor, setPreferredVendor] = React.useState(
+    item?.vendor ?? "",
+  );
   const [supplierPartNumber, setSupplierPartNumber] = React.useState("");
-  const [valuationMethod, setValuationMethod] = React.useState(item?.valuationMethod ?? "fifo");
+  const [valuationMethod, setValuationMethod] = React.useState(
+    item?.valuationMethod ?? "fifo",
+  );
   const [incomeLedger, setIncomeLedger] = React.useState("Sales Accounts");
-  const [expenseLedger, setExpenseLedger] = React.useState("Cost of Goods Sold");
+  const [expenseLedger, setExpenseLedger] =
+    React.useState("Cost of Goods Sold");
   const [inventoryLedger, setInventoryLedger] = React.useState("Stock-in-Hand");
   const [standardCost, setStandardCost] = React.useState("");
 
@@ -166,11 +231,16 @@ export function ItemFormClient({
   const [isBomActive, setIsBomActive] = React.useState(false);
   const [productionUnit, setProductionUnit] = React.useState("1 Unit");
   const [byProducts, setByProducts] = React.useState("");
-  const [bomComponents, setBomComponents] = React.useState<BomComponentRow[]>([]);
+  const [bomComponents, setBomComponents] = React.useState<BomComponentRow[]>(
+    [],
+  );
 
   const [eInvoiceApplicable, setEInvoiceApplicable] = React.useState(true);
-  const [eWayBillThresholdOverride, setEWayBillThresholdOverride] = React.useState("");
-  const [countryOfOrigin, setCountryOfOrigin] = React.useState(item?.countryOfOrigin ?? "IN");
+  const [eWayBillThresholdOverride, setEWayBillThresholdOverride] =
+    React.useState("");
+  const [countryOfOrigin, setCountryOfOrigin] = React.useState(
+    item?.countryOfOrigin ?? "IN",
+  );
   const [customsTariffDuty, setCustomsTariffDuty] = React.useState("");
   const [mrpBasedTax, setMrpBasedTax] = React.useState(false);
   const [abatementRate, setAbatementRate] = React.useState("0");
@@ -198,7 +268,9 @@ export function ItemFormClient({
   const [hasAppliedSuggestion, setHasAppliedSuggestion] = React.useState(false);
 
   // Draft restored notice (lazy initialization to avoid effect setState)
-  const [draftRestoredNotice, setDraftRestoredNotice] = React.useState<string | null>(() => {
+  const [draftRestoredNotice, setDraftRestoredNotice] = React.useState<
+    string | null
+  >(() => {
     if (bundle.draft) {
       try {
         const parsed = JSON.parse(bundle.draft);
@@ -247,7 +319,21 @@ export function ItemFormClient({
       await saveDraftAction(draftKey, payload);
     }, 3000);
     return () => clearTimeout(timer);
-  }, [isDirty, name, alias, description, sellingPrice, buyingPrice, hsnSac, gstRate, unitId, stockGroupId, status, itemType, draftKey]);
+  }, [
+    isDirty,
+    name,
+    alias,
+    description,
+    sellingPrice,
+    buyingPrice,
+    hsnSac,
+    gstRate,
+    unitId,
+    stockGroupId,
+    status,
+    itemType,
+    draftKey,
+  ]);
 
   // Smart suggestions triggered by title / description pause
   React.useEffect(() => {
@@ -325,7 +411,7 @@ export function ItemFormClient({
       ...prev,
       hsnSac: "suggested",
       gstRate: "suggested",
-      unitId: s.unit ? "suggested" : prev.unitId ?? "default",
+      unitId: s.unit ? "suggested" : (prev.unitId ?? "default"),
     }));
 
     setHasAppliedSuggestion(true);
@@ -337,9 +423,20 @@ export function ItemFormClient({
     if (!previousValuesBeforeSuggestion) return;
     setHsnSac((previousValuesBeforeSuggestion.hsnSac as string) ?? "");
     setGstRate((previousValuesBeforeSuggestion.gstRate as string) ?? "18");
-    setUnitId((previousValuesBeforeSuggestion.unitId as string) ?? (bundle.units[0]?.id ?? ""));
-    setStockGroupId((previousValuesBeforeSuggestion.stockGroupId as string) ?? (bundle.groups[0]?.id ?? ""));
-    setItemType((previousValuesBeforeSuggestion.itemType as "stock" | "service" | "non-stock") ?? "stock");
+    setUnitId(
+      (previousValuesBeforeSuggestion.unitId as string) ??
+        bundle.units[0]?.id ??
+        "",
+    );
+    setStockGroupId(
+      (previousValuesBeforeSuggestion.stockGroupId as string) ??
+        bundle.groups[0]?.id ??
+        "",
+    );
+    setItemType(
+      (previousValuesBeforeSuggestion.itemType as
+        "stock" | "service" | "non-stock") ?? "stock",
+    );
     setHasAppliedSuggestion(false);
     setPreviousValuesBeforeSuggestion(null);
     setFieldProvenance((prev) => ({
@@ -350,21 +447,13 @@ export function ItemFormClient({
     }));
   };
 
-  // Handle Mode Change
-  const handleModeChange = (newMode: "standard" | "advanced") => {
-    setMode(newMode);
-    startTransition(async () => {
-      await saveViewPreferenceAction(newMode, activeViews);
-    });
-  };
-
   // Handle Toggle View in Advanced Mode
   const handleToggleView = (viewId: string) => {
     const isCurrentlyActive = activeViews.includes(viewId);
     if (isCurrentlyActive) {
       const updated = activeViews.filter((v) => v !== viewId);
       setActiveViews(updated);
-      if (activeTab === viewId) setActiveTab("basic");
+      if (activeTab === viewId) setActiveTab("details");
       startTransition(async () => {
         await saveViewPreferenceAction(mode, updated);
       });
@@ -383,7 +472,7 @@ export function ItemFormClient({
     if (!name.trim()) {
       setError("Please enter an item title / name.");
       setValidationErrors({ name: "Title is required" });
-      setActiveTab("basic");
+      setActiveTab("details");
       return;
     }
     setError(null);
@@ -433,7 +522,8 @@ export function ItemFormClient({
           leadTimeDays: leadTimeDays ? Number(leadTimeDays) : null,
           defaultSalesUnit: defaultSalesUnit || null,
           defaultPurchaseUnit: defaultPurchaseUnit || null,
-          customFields: customFields.length > 0 ? JSON.stringify(customFields) : null,
+          customFields:
+            customFields.length > 0 ? JSON.stringify(customFields) : null,
           notes: notes.trim() || null,
           sellingPrice: sellingPrice.trim() || null,
           buyingPrice: buyingPrice.trim() || null,
@@ -441,7 +531,10 @@ export function ItemFormClient({
           reorderLevel: reorderLevel.trim() || null,
           openingQuantity: isStock ? openingQuantity.trim() : "0",
           openingRate: isStock ? openingRate.trim() : "0.00",
-          openingDate: isStock && openingDate ? (openingDate as unknown as undefined) : undefined,
+          openingDate:
+            isStock && openingDate
+              ? (openingDate as unknown as undefined)
+              : undefined,
           godownId: isStock && godownId ? godownId : null,
         },
         item?.id,
@@ -486,7 +579,6 @@ export function ItemFormClient({
         e.preventDefault();
         setIsCategoryPickerOpen(true);
       } else if (e.key === "Escape") {
-        setIsViewPickerOpen(false);
         setIsCategoryPickerOpen(false);
       }
     };
@@ -494,70 +586,138 @@ export function ItemFormClient({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  // Tab definitions
+  // ── Step model ────────────────────────────────────────────────────────────
+  // "Done" = the step's data is valid. Steps that ship with sensible defaults
+  // (units, tax, inventory) must also have been opened once, so a fresh form
+  // doesn't start half-checked.
+  const [visitedSteps, setVisitedSteps] = React.useState<Set<string>>(
+    () => new Set(isNew ? ["details"] : STANDARD_STEP_IDS),
+  );
+
+  const goToStep = (id: string) => {
+    setActiveTab(id);
+    setVisitedSteps((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
+  };
+
+  const visited = (id: string) => visitedSteps.has(id);
+
+  const stepDone: Record<string, boolean> = {
+    // Core steps
+    details: name.trim().length > 0,
+    basic: sellingPrice.trim().length > 0,
+    units: visited("units") && Boolean(unitId),
+    tax: visited("tax") && gstRate !== "",
+    hsn: hsnSac.trim().length > 0,
+    inventory: visited("inventory") && (!trackInventory || Boolean(godownId)),
+    // Advanced steps
+    sales: Boolean(salesDescription || minSalesQty || maxSalesQty),
+    purchasing: Boolean(
+      purchaseDescription || supplierPartNumber || leadTimeDays,
+    ),
+    accounting: standardCost.trim().length > 0,
+    "stock-control": Boolean(
+      hasBatchTracking ||
+      hasSerialTracking ||
+      trackExpiry ||
+      safetyStock ||
+      reorderQuantity,
+    ),
+    variants: variants.length > 0,
+    manufacturing: isBomActive && bomComponents.length > 0,
+    compliance: Boolean(
+      eWayBillThresholdOverride ||
+      customsTariffDuty ||
+      mrpBasedTax ||
+      abatementRate !== "0",
+    ),
+    identifiers: Boolean(barcode || eanUpc || mpn || brand || asin),
+    attachments: attachments.length > 0,
+    "custom-fields": customFields.length > 0,
+    notes: notes.trim().length > 0,
+  };
+
   const standardTabs = [
-    { id: "basic", label: "Basic", hasAi: false, hasError: Boolean(validationErrors.name) },
-    { id: "units", label: "Units", hasAi: fieldProvenance.unitId === "suggested", hasError: false },
-    { id: "tax", label: "Tax", hasAi: fieldProvenance.gstRate === "suggested", hasError: false },
-    { id: "hsn", label: itemType === "service" ? "SAC" : "HSN / SAC", hasAi: fieldProvenance.hsnSac === "suggested", hasError: false },
+    {
+      id: "details",
+      label: "Basic details",
+      hasAi: false,
+      hasError: Boolean(validationErrors.name),
+    },
+    {
+      id: "basic",
+      label: "Pricing & identifiers",
+      hasAi: false,
+      hasError: false,
+    },
+    {
+      id: "units",
+      label: "Unit of measure",
+      hasAi: fieldProvenance.unitId === "suggested",
+      hasError: false,
+    },
+    {
+      id: "tax",
+      label: "GST & tax",
+      hasAi: fieldProvenance.gstRate === "suggested",
+      hasError: false,
+    },
+    {
+      id: "hsn",
+      label: itemType === "service" ? "SAC" : "HSN / SAC",
+      hasAi: fieldProvenance.hsnSac === "suggested",
+      hasError: false,
+    },
     ...(itemType !== "service"
       ? [{ id: "inventory", label: "Inventory", hasAi: false, hasError: false }]
       : []),
-  ];
+  ].map((t) => ({ ...t, advanced: false }));
 
-  const advancedExtraTabs = activeViews.map((viewId) => {
-    const def = OPTIONAL_VIEWS.find((v) => v.id === viewId);
-    return {
-      id: viewId,
-      label: def?.label ?? viewId,
-      hasAi: false,
-      hasError: false,
-    };
-  });
+  const advancedExtraTabs = activeViews.map((viewId) => ({
+    id: viewId,
+    label: OPTIONAL_VIEWS.find((v) => v.id === viewId)?.label ?? viewId,
+    hasAi: false,
+    hasError: false,
+    advanced: true,
+  }));
 
-  const visibleTabs = mode === "advanced" ? [...standardTabs, ...advancedExtraTabs] : standardTabs;
+  const visibleTabs = [...standardTabs, ...advancedExtraTabs];
+
+  const activeIndex = Math.max(
+    0,
+    visibleTabs.findIndex((t) => t.id === activeTab),
+  );
+  const activeStep = visibleTabs[activeIndex]!;
+
+  const railSteps: RailStep[] = visibleTabs.map((t) => ({
+    ...t,
+    done: Boolean(stepDone[t.id]),
+  }));
+
+  const advancedViewOptions = OPTIONAL_VIEWS.map((v) => ({
+    id: v.id,
+    label: v.label,
+    enabled: activeViews.includes(v.id),
+  }));
 
   return (
-    <div className="flex flex-col min-h-screen bg-background">
-      {/* Sticky Header with Unsaved Pill & Mode Toggle */}
-      <HeaderDirtyPill
-        title={name.trim() || (isNew ? "Add item" : "Edit item")}
-        isNew={isNew}
-        isDirty={isDirty}
-        isPending={isPending}
-        mode={mode}
-        onModeChange={handleModeChange}
-        onSave={() => handleSave(false)}
-        onSaveAndAddAnother={() => handleSave(true)}
-        onDuplicate={
-          item?.id
-            ? () => {
-                startTransition(async () => {
-                  const dup = await duplicateItemAction(item.id);
-                  if (dup.ok) router.push(`/items/${dup.data.id}`);
-                });
-              }
-            : undefined
-        }
-        onDiscard={() => {
-          router.push("/items");
-        }}
-      />
-
-      {/* Error alert */}
-      {error && (
-        <div className="max-w-6xl mx-auto w-full px-4 sm:px-6 pt-4">
-          <div className="rounded-xl bg-destructive/10 border border-destructive/20 p-3.5 text-xs text-destructive flex items-center gap-2.5">
+    <div
+      className={cn(
+        "mx-auto grid w-full max-w-full grid-cols-1 gap-4 px-8 pb-4 pt-2",
+        "xl:grid-cols-[minmax(0,1fr)_23.5rem]",
+        FORM_VIEWPORT_HEIGHT,
+      )}
+    >
+      {/* Main column */}
+      <section className="flex min-h-0 flex-col gap-3">
+        {error && (
+          <div className="flex shrink-0 items-center gap-2.5 rounded-xl border border-destructive/20 bg-destructive/10 px-3.5 py-2.5 text-xs text-destructive">
             <TriangleAlertIcon className="size-4 shrink-0" />
             <span className="font-medium">{error}</span>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Draft Restored Banner */}
-      {draftRestoredNotice && (
-        <div className="max-w-6xl mx-auto w-full px-4 sm:px-6 pt-3">
-          <div className="rounded-xl bg-primary/5 border border-primary/20 px-3.5 py-2 text-xs flex items-center justify-between text-foreground">
+        {draftRestoredNotice && (
+          <div className="flex shrink-0 items-center justify-between rounded-xl border border-primary/20 bg-primary/5 py-1.5 pl-3.5 pr-2 text-xs text-foreground">
             <span>{draftRestoredNotice}</span>
             <Button
               variant="ghost"
@@ -571,689 +731,695 @@ export function ItemFormClient({
               Discard draft
             </Button>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Main 2-Column Shopify-like Layout (≥1100px: 2 columns, <1100px: single column stack) */}
-      <div className="max-w-6xl mx-auto w-full px-4 sm:px-6 pt-6 pb-20 grid grid-cols-1 xl:grid-cols-3 gap-8 items-start">
-        {/* Left Column (Main Form - 2/3 width) */}
-        <div className="xl:col-span-2 space-y-6">
-          {/* Borderless Shopify Title Input directly on page background */}
-          <div className="space-y-1">
-            <Input
-              type="text"
-              value={name}
-              onChange={(e) => {
-                setName(e.target.value);
-                markDirty();
-                if (validationErrors.name) setValidationErrors({});
-              }}
-              placeholder="Add item title"
-              aria-label="Item title"
-              className={cn(
-                "w-full bg-transparent border-0 px-0 h-auto text-2xl sm:text-3xl font-bold tracking-tight text-foreground placeholder:text-muted-foreground/40 focus-visible:ring-0 shadow-none",
-                validationErrors.name && "placeholder:text-destructive/50",
-              )}
-            />
-            {validationErrors.name && (
-              <p className="text-xs text-destructive font-medium">{validationErrors.name}</p>
+        <div className="flex min-h-0 flex-1 flex-col gap-y-4">
+          {/* Step body: each step is sized to fit; scrolls only on very short screens */}
+          <div className="min-h-0 flex-1 scrollbar-none">
+            {activeTab === "details" && (
+              <div
+                role="tabpanel"
+                id="panel-details"
+                aria-labelledby="tab-details"
+                className="grid grid-cols-[minmax(0,1fr)_11rem] gap-6"
+              >
+                <div className="min-w-0 space-y-4">
+                  <div className="space-y-1">
+                    <Label className="text-muted-foreground">Item title</Label>
+                    <Input
+                      type="text"
+                      size="xl"
+                      value={name}
+                      onChange={(e) => {
+                        setName(e.target.value);
+                        markDirty();
+                        if (validationErrors.name) setValidationErrors({});
+                      }}
+                      placeholder="Add item title"
+                      aria-label="Item title"
+                      className={cn(
+                        // borderless at rest (transparent keeps the 1px so nothing shifts on focus)
+                        "-mx-3 h-auto w-full rounded-xl border-transparent bg-transparent px-0 py-1.5 font-medium before:shadow-none!",
+                        // hover / focus surfaces
+                        "hover:bg-gray-200/50 has-focus-visible:bg-card has-focus-visible:hover:bg-card",
+                        validationErrors.name &&
+                          "placeholder:text-destructive/50",
+                      )}
+                    />
+                    {validationErrors.name && (
+                      <p className="text-xs font-medium text-destructive">
+                        {validationErrors.name}
+                      </p>
+                    )}
+                  </div>
+
+                  <HsnSuggestionBanner
+                    suggestions={suggestions}
+                    isLoading={isSuggesting}
+                    onApply={handleApplySuggestion}
+                    onDismiss={() => setSuggestions([])}
+                    hasApplied={hasAppliedSuggestion}
+                    onUndo={handleUndoSuggestion}
+                  />
+
+                  <RichDescriptionEditor
+                    value={description}
+                    onChange={(d) => {
+                      setDescription(d);
+                      markDirty();
+                    }}
+                  />
+                </div>
+
+                <MediaUploader
+                  media={media}
+                  onChange={(m) => {
+                    setMedia(m);
+                    markDirty();
+                  }}
+                  className="w-full"
+                />
+              </div>
+            )}
+
+            {activeTab === "basic" && (
+              <div role="tabpanel" id="panel-basic" aria-labelledby="tab-basic">
+                <BasicTab
+                  sellingPrice={sellingPrice}
+                  onSellingPriceChange={(val) => {
+                    setSellingPrice(val);
+                    markDirty();
+                  }}
+                  buyingPrice={buyingPrice}
+                  onBuyingPriceChange={(val) => {
+                    setBuyingPrice(val);
+                    markDirty();
+                  }}
+                  mrp={mrp}
+                  onMrpChange={(val) => {
+                    setMrp(val);
+                    markDirty();
+                  }}
+                  chargeTax={chargeTax}
+                  onChargeTaxChange={(val) => {
+                    setChargeTax(val);
+                    markDirty();
+                  }}
+                  openingQuantity={openingQuantity}
+                  onOpeningQuantityChange={(val) => {
+                    setOpeningQuantity(val);
+                    markDirty();
+                  }}
+                  openingRate={openingRate}
+                  onOpeningRateChange={(val) => {
+                    setOpeningRate(val);
+                    markDirty();
+                  }}
+                  sku={alias}
+                  onSkuChange={(val) => {
+                    setAlias(val);
+                    markDirty();
+                  }}
+                  barcode={barcode}
+                  onBarcodeChange={(val) => {
+                    setBarcode(val);
+                    markDirty();
+                  }}
+                  trackInventory={trackInventory}
+                  onTrackInventoryChange={(val) => {
+                    setTrackInventory(val);
+                    markDirty();
+                  }}
+                  sellWhenOutOfStock={sellOutOfStock}
+                  onSellWhenOutOfStockChange={(val) => {
+                    setSellOutOfStock(val);
+                    markDirty();
+                  }}
+                  hasAltUnit={hasAltUnit}
+                  onToggleAltUnit={() => {
+                    setHasAltUnit(!hasAltUnit);
+                    markDirty();
+                  }}
+                  altUnit={altUnit}
+                  altConversion={altConversion}
+                  baseUnitSymbol={baseUnitSymbol}
+                  locationName={locationName}
+                  fieldProvenance={fieldProvenance}
+                />
+              </div>
+            )}
+
+            {activeTab === "units" && (
+              <div role="tabpanel" id="panel-units" aria-labelledby="tab-units">
+                <UnitsTab
+                  unitId={unitId}
+                  onUnitIdChange={(val: string) => {
+                    setUnitId(val);
+                    markDirty();
+                  }}
+                  units={bundle.units}
+                  hasAltUnit={hasAltUnit}
+                  onHasAltUnitChange={(val) => {
+                    setHasAltUnit(val);
+                    markDirty();
+                  }}
+                  altUnit={altUnit}
+                  onAltUnitChange={(val) => {
+                    setAltUnit(val);
+                    markDirty();
+                  }}
+                  altConversion={altConversion}
+                  onAltConversionChange={(val) => {
+                    setAltConversion(val);
+                    markDirty();
+                  }}
+                  defaultSalesUnit={defaultSalesUnit}
+                  onDefaultSalesUnitChange={(val) => {
+                    setDefaultSalesUnit(val);
+                    markDirty();
+                  }}
+                  defaultPurchaseUnit={defaultPurchaseUnit}
+                  onDefaultPurchaseUnitChange={(val) => {
+                    setDefaultPurchaseUnit(val);
+                    markDirty();
+                  }}
+                  sellingPrice={sellingPrice}
+                  fieldProvenance={fieldProvenance}
+                />
+              </div>
+            )}
+
+            {activeTab === "tax" && (
+              <div role="tabpanel" id="panel-tax" aria-labelledby="tab-tax">
+                <TaxTab
+                  gstRate={gstRate}
+                  onGstRateChange={(val) => {
+                    setGstRate(val);
+                    markDirty();
+                  }}
+                  cessRate={cessRate}
+                  onCessRateChange={(val) => {
+                    setCessRate(val);
+                    markDirty();
+                  }}
+                  taxInclusive={taxInclusive}
+                  onTaxInclusiveChange={(val) => {
+                    setTaxInclusive(val);
+                    markDirty();
+                  }}
+                  isNonGst={isNonGst}
+                  onIsNonGstChange={(val) => {
+                    setIsNonGst(val);
+                    markDirty();
+                  }}
+                  isNilRated={isNilRated}
+                  onIsNilRatedChange={(val) => {
+                    setIsNilRated(val);
+                    markDirty();
+                  }}
+                  isExempt={isExempt}
+                  onIsExemptChange={(val) => {
+                    setIsExempt(val);
+                    markDirty();
+                  }}
+                  reverseCharge={reverseCharge}
+                  onReverseChargeChange={(val) => {
+                    setReverseCharge(val);
+                    markDirty();
+                  }}
+                  itcEligibility={itcEligibility}
+                  onItcEligibilityChange={(val) => {
+                    setItcEligibility(val);
+                    markDirty();
+                  }}
+                  sellingPrice={sellingPrice}
+                  fieldProvenance={fieldProvenance}
+                />
+              </div>
+            )}
+
+            {activeTab === "hsn" && (
+              <div role="tabpanel" id="panel-hsn" aria-labelledby="tab-hsn">
+                <HsnTab
+                  hsnSac={hsnSac}
+                  onHsnSacChange={(val) => {
+                    setHsnSac(val);
+                    markDirty();
+                  }}
+                  matchedCandidate={matchedCandidate}
+                  onSelectCandidate={(c) => {
+                    setHsnSac(c.code);
+                    setGstRate(String(c.igstRate));
+                    setMatchedCandidate(c);
+                    markDirty();
+                  }}
+                  itemType={itemType}
+                  fieldProvenance={fieldProvenance}
+                />
+              </div>
+            )}
+
+            {activeTab === "inventory" && itemType !== "service" && (
+              <div
+                role="tabpanel"
+                id="panel-inventory"
+                aria-labelledby="tab-inventory"
+              >
+                <InventoryTab
+                  trackInventory={trackInventory}
+                  onTrackInventoryChange={(val) => {
+                    setTrackInventory(val);
+                    markDirty();
+                  }}
+                  godownId={godownId}
+                  onGodownChange={(val) => {
+                    setGodownId(val);
+                    markDirty();
+                  }}
+                  godowns={bundle.godowns}
+                  openingQuantity={openingQuantity}
+                  onOpeningQuantityChange={(val) => {
+                    setOpeningQuantity(val);
+                    markDirty();
+                  }}
+                  openingRate={openingRate}
+                  onOpeningRateChange={(val) => {
+                    setOpeningRate(val);
+                    markDirty();
+                  }}
+                  openingDate={openingDate}
+                  onOpeningDateChange={(val) => {
+                    setOpeningDate(val);
+                    markDirty();
+                  }}
+                  reorderLevel={reorderLevel}
+                  onReorderLevelChange={(val) => {
+                    setReorderLevel(val);
+                    markDirty();
+                  }}
+                  sellWhenOutOfStock={sellOutOfStock}
+                  onSellWhenOutOfStockChange={(val) => {
+                    setSellOutOfStock(val);
+                    markDirty();
+                  }}
+                  barcode={barcode}
+                  onBarcodeChange={(val) => {
+                    setBarcode(val);
+                    markDirty();
+                  }}
+                  baseUnitSymbol={baseUnitSymbol}
+                />
+              </div>
+            )}
+
+            {/* Optional Advanced Views */}
+            {activeTab === "sales" && (
+              <div role="tabpanel" id="panel-sales" aria-labelledby="tab-sales">
+                <SalesTab
+                  salesDescription={salesDescription}
+                  onSalesDescriptionChange={(val) => {
+                    setSalesDescription(val);
+                    markDirty();
+                  }}
+                  minSaleQty={minSalesQty}
+                  onMinSaleQtyChange={(val) => {
+                    setMinSalesQty(val);
+                    markDirty();
+                  }}
+                  maxSaleQty={maxSalesQty}
+                  onMaxSaleQtyChange={(val) => {
+                    setMaxSalesQty(val);
+                    markDirty();
+                  }}
+                  baseUnitSymbol={baseUnitSymbol}
+                  sellingPrice={sellingPrice}
+                />
+              </div>
+            )}
+
+            {activeTab === "purchasing" && (
+              <div
+                role="tabpanel"
+                id="panel-purchasing"
+                aria-labelledby="tab-purchasing"
+              >
+                <PurchasingTab
+                  buyingPrice={buyingPrice}
+                  onBuyingPriceChange={(val) => {
+                    setBuyingPrice(val);
+                    markDirty();
+                  }}
+                  preferredVendor={preferredVendor}
+                  onPreferredVendorChange={(val) => {
+                    setPreferredVendor(val);
+                    markDirty();
+                  }}
+                  vendorLeadTimeDays={leadTimeDays}
+                  onVendorLeadTimeDaysChange={(val) => {
+                    setLeadTimeDays(val);
+                    markDirty();
+                  }}
+                  minOrderQty="1"
+                  onMinOrderQtyChange={() => {}}
+                  purchaseDescription={purchaseDescription}
+                  onPurchaseDescriptionChange={(val) => {
+                    setPurchaseDescription(val);
+                    markDirty();
+                  }}
+                  supplierPartNumber={supplierPartNumber}
+                  onSupplierPartNumberChange={(val) => {
+                    setSupplierPartNumber(val);
+                    markDirty();
+                  }}
+                  baseUnitSymbol={baseUnitSymbol}
+                />
+              </div>
+            )}
+
+            {activeTab === "accounting" && (
+              <div
+                role="tabpanel"
+                id="panel-accounting"
+                aria-labelledby="tab-accounting"
+              >
+                <AccountingTab
+                  valuationMethod={valuationMethod}
+                  onValuationMethodChange={(val) => {
+                    setValuationMethod(val);
+                    markDirty();
+                  }}
+                  incomeLedger={incomeLedger}
+                  onIncomeLedgerChange={(val) => {
+                    setIncomeLedger(val);
+                    markDirty();
+                  }}
+                  expenseLedger={expenseLedger}
+                  onExpenseLedgerChange={(val) => {
+                    setExpenseLedger(val);
+                    markDirty();
+                  }}
+                  inventoryLedger={inventoryLedger}
+                  onInventoryLedgerChange={(val) => {
+                    setInventoryLedger(val);
+                    markDirty();
+                  }}
+                  standardCost={standardCost}
+                  onStandardCostChange={(val) => {
+                    setStandardCost(val);
+                    markDirty();
+                  }}
+                />
+              </div>
+            )}
+
+            {activeTab === "stock-control" && (
+              <div
+                role="tabpanel"
+                id="panel-stock-control"
+                aria-labelledby="tab-stock-control"
+              >
+                <StockControlTab
+                  hasBatchTracking={hasBatchTracking}
+                  onHasBatchTrackingChange={(val) => {
+                    setHasBatchTracking(val);
+                    markDirty();
+                  }}
+                  hasSerialTracking={hasSerialTracking}
+                  onHasSerialTrackingChange={(val) => {
+                    setHasSerialTracking(val);
+                    markDirty();
+                  }}
+                  trackExpiry={trackExpiry}
+                  onTrackExpiryChange={(val) => {
+                    setTrackExpiry(val);
+                    markDirty();
+                  }}
+                  shelfLifeDays={shelfLifeDays}
+                  onShelfLifeDaysChange={(val) => {
+                    setShelfLifeDays(val);
+                    markDirty();
+                  }}
+                  safetyStock={safetyStock}
+                  onSafetyStockChange={(val) => {
+                    setSafetyStock(val);
+                    markDirty();
+                  }}
+                  reorderQuantity={reorderQuantity}
+                  onReorderQuantityChange={(val) => {
+                    setReorderQuantity(val);
+                    markDirty();
+                  }}
+                  baseUnitSymbol={baseUnitSymbol}
+                />
+              </div>
+            )}
+
+            {activeTab === "variants" && (
+              <div
+                role="tabpanel"
+                id="panel-variants"
+                aria-labelledby="tab-variants"
+              >
+                <VariantsTab
+                  basePrice={sellingPrice}
+                  baseSku={alias}
+                  baseUnitSymbol={baseUnitSymbol}
+                  variants={variants}
+                  onVariantsChange={(v) => {
+                    setVariants(v);
+                    markDirty();
+                  }}
+                />
+              </div>
+            )}
+
+            {activeTab === "manufacturing" && (
+              <div
+                role="tabpanel"
+                id="panel-manufacturing"
+                aria-labelledby="tab-manufacturing"
+              >
+                <ManufacturingTab
+                  isBomActive={isBomActive}
+                  onIsBomActiveChange={(val) => {
+                    setIsBomActive(val);
+                    markDirty();
+                  }}
+                  productionUnit={productionUnit}
+                  onProductionUnitChange={(val) => {
+                    setProductionUnit(val);
+                    markDirty();
+                  }}
+                  byProducts={byProducts}
+                  onByProductsChange={(val) => {
+                    setByProducts(val);
+                    markDirty();
+                  }}
+                  bomComponents={bomComponents}
+                  onBomComponentsChange={(c) => {
+                    setBomComponents(c);
+                    markDirty();
+                  }}
+                />
+              </div>
+            )}
+
+            {activeTab === "compliance" && (
+              <div
+                role="tabpanel"
+                id="panel-compliance"
+                aria-labelledby="tab-compliance"
+              >
+                <ComplianceTab
+                  eInvoiceApplicable={eInvoiceApplicable}
+                  onEInvoiceApplicableChange={(val) => {
+                    setEInvoiceApplicable(val);
+                    markDirty();
+                  }}
+                  eWayBillThresholdOverride={eWayBillThresholdOverride}
+                  onEWayBillThresholdOverrideChange={(val) => {
+                    setEWayBillThresholdOverride(val);
+                    markDirty();
+                  }}
+                  countryOfOrigin={countryOfOrigin}
+                  onCountryOfOriginChange={(val) => {
+                    setCountryOfOrigin(val);
+                    markDirty();
+                  }}
+                  customsTariffDuty={customsTariffDuty}
+                  onCustomsTariffDutyChange={(val) => {
+                    setCustomsTariffDuty(val);
+                    markDirty();
+                  }}
+                  mrpBasedTax={mrpBasedTax}
+                  onMrpBasedTaxChange={(val) => {
+                    setMrpBasedTax(val);
+                    markDirty();
+                  }}
+                  abatementRate={abatementRate}
+                  onAbatementRateChange={(val) => {
+                    setAbatementRate(val);
+                    markDirty();
+                  }}
+                />
+              </div>
+            )}
+
+            {activeTab === "identifiers" && (
+              <div
+                role="tabpanel"
+                id="panel-identifiers"
+                aria-labelledby="tab-identifiers"
+              >
+                <IdentifiersTab
+                  barcode={barcode}
+                  onBarcodeChange={(val) => {
+                    setBarcode(val);
+                    markDirty();
+                  }}
+                  eanUpc={eanUpc}
+                  onEanUpcChange={(val) => {
+                    setEanUpc(val);
+                    markDirty();
+                  }}
+                  mpn={mpn}
+                  onMpnChange={(val) => {
+                    setMpn(val);
+                    markDirty();
+                  }}
+                  brand={brand}
+                  onBrandChange={(val) => {
+                    setBrand(val);
+                    markDirty();
+                  }}
+                  asin={asin}
+                  onAsinChange={(val) => {
+                    setAsin(val);
+                    markDirty();
+                  }}
+                />
+              </div>
+            )}
+
+            {activeTab === "attachments" && (
+              <div
+                role="tabpanel"
+                id="panel-attachments"
+                aria-labelledby="tab-attachments"
+              >
+                <AttachmentsTab
+                  attachments={attachments}
+                  onAttachmentsChange={(a) => {
+                    setAttachments(a);
+                    markDirty();
+                  }}
+                />
+              </div>
+            )}
+
+            {activeTab === "custom-fields" && (
+              <div
+                role="tabpanel"
+                id="panel-custom-fields"
+                aria-labelledby="tab-custom-fields"
+              >
+                <CustomFieldsTab
+                  customFields={customFields}
+                  onCustomFieldsChange={(cf) => {
+                    setCustomFields(cf);
+                    markDirty();
+                  }}
+                />
+              </div>
+            )}
+
+            {activeTab === "notes" && (
+              <div role="tabpanel" id="panel-notes" aria-labelledby="tab-notes">
+                <NotesTab
+                  notes={notes}
+                  onNotesChange={(val) => {
+                    setNotes(val);
+                    markDirty();
+                  }}
+                  createdAt={item ? "Active in Books" : undefined}
+                  updatedAt={item ? "Recently synced" : undefined}
+                />
+              </div>
             )}
           </div>
-
-          {/* Smart HSN/SAC Suggestion Banner */}
-          <HsnSuggestionBanner
-            suggestions={suggestions}
-            isLoading={isSuggesting}
-            onApply={handleApplySuggestion}
-            onDismiss={() => setSuggestions([])}
-            hasApplied={hasAppliedSuggestion}
-            onUndo={handleUndoSuggestion}
-          />
-
-          {/* Media Card */}
-          <MediaUploader
-            media={media}
-            onChange={(m) => {
-              setMedia(m);
-              markDirty();
-            }}
-          />
-
-          {/* Description Card with Rich Toolbar */}
-          <RichDescriptionEditor
-            value={description}
-            onChange={(d) => {
-              setDescription(d);
-              markDirty();
-            }}
-          />
-
-          {/* Horizontal Tabs Navigation Strip */}
-          <div className="space-y-4">
-            <div
-              role="tablist"
-              aria-label="Item form sections"
-              className="flex items-center gap-1 border-b border-border overflow-x-auto scrollbar-none pb-px"
-            >
-              {visibleTabs.map((tab) => {
-                const isActive = activeTab === tab.id;
-                return (
-                  <Button
-                    key={tab.id}
-                    variant="ghost"
-                    size="sm"
-                    role="tab"
-                    id={`tab-${tab.id}`}
-                    aria-selected={isActive}
-                    aria-controls={`panel-${tab.id}`}
-                    onClick={() => setActiveTab(tab.id)}
-                    className={cn(
-                      "relative flex items-center gap-1.5 px-3.5 py-2.5 h-9 text-xs font-semibold whitespace-nowrap transition-colors rounded-none border-b-2 -mb-px hover:bg-transparent",
-                      isActive
-                        ? "border-primary text-foreground"
-                        : "border-transparent text-muted-foreground hover:text-foreground hover:border-muted-foreground/30",
-                    )}
-                  >
-                    <span>{tab.label}</span>
-                    {/* Sparkle indicator for AI-suggested fields */}
-                    {tab.hasAi && (
-                      <span className="flex size-1.5 rounded-full bg-primary" title="Contains AI autofilled values" />
-                    )}
-                    {/* Error badge */}
-                    {tab.hasError && (
-                      <span className="flex size-1.5 rounded-full bg-destructive" title="Contains required fields" />
-                    )}
-                  </Button>
-                );
-              })}
-
-              {/* Advanced Mode: "+ Add view" button at the end */}
-              {mode === "advanced" && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setIsViewPickerOpen(true)}
-                  className="flex items-center gap-1 px-3 h-8 text-xs font-medium text-primary hover:text-primary/80 transition-colors ml-1 hover:bg-transparent"
-                >
-                  <PlusIcon className="size-3.5" />
-                  <span>Add view</span>
-                </Button>
-              )}
-            </div>
-
-            {/* Tab Panels */}
-            <div className="pt-2">
-              {activeTab === "basic" && (
-                <div role="tabpanel" id="panel-basic" aria-labelledby="tab-basic">
-                  <BasicTab
-                    sellingPrice={sellingPrice}
-                    onSellingPriceChange={(val) => {
-                      setSellingPrice(val);
-                      markDirty();
-                    }}
-                    buyingPrice={buyingPrice}
-                    onBuyingPriceChange={(val) => {
-                      setBuyingPrice(val);
-                      markDirty();
-                    }}
-                    mrp={mrp}
-                    onMrpChange={(val) => {
-                      setMrp(val);
-                      markDirty();
-                    }}
-                    chargeTax={chargeTax}
-                    onChargeTaxChange={(val) => {
-                      setChargeTax(val);
-                      markDirty();
-                    }}
-                    openingQuantity={openingQuantity}
-                    onOpeningQuantityChange={(val) => {
-                      setOpeningQuantity(val);
-                      markDirty();
-                    }}
-                    openingRate={openingRate}
-                    onOpeningRateChange={(val) => {
-                      setOpeningRate(val);
-                      markDirty();
-                    }}
-                    sku={alias}
-                    onSkuChange={(val) => {
-                      setAlias(val);
-                      markDirty();
-                    }}
-                    barcode={barcode}
-                    onBarcodeChange={(val) => {
-                      setBarcode(val);
-                      markDirty();
-                    }}
-                    trackInventory={trackInventory}
-                    onTrackInventoryChange={(val) => {
-                      setTrackInventory(val);
-                      markDirty();
-                    }}
-                    sellWhenOutOfStock={sellOutOfStock}
-                    onSellWhenOutOfStockChange={(val) => {
-                      setSellOutOfStock(val);
-                      markDirty();
-                    }}
-                    hasAltUnit={hasAltUnit}
-                    onToggleAltUnit={() => {
-                      setHasAltUnit(!hasAltUnit);
-                      markDirty();
-                    }}
-                    altUnit={altUnit}
-                    altConversion={altConversion}
-                    baseUnitSymbol={baseUnitSymbol}
-                    locationName={locationName}
-                    fieldProvenance={fieldProvenance}
-                  />
-                </div>
-              )}
-
-              {activeTab === "units" && (
-                <div role="tabpanel" id="panel-units" aria-labelledby="tab-units">
-                  <UnitsTab
-                    unitId={unitId}
-                    onUnitIdChange={(val: string) => {
-                      setUnitId(val);
-                      markDirty();
-                    }}
-                    units={bundle.units}
-                    hasAltUnit={hasAltUnit}
-                    onHasAltUnitChange={(val) => {
-                      setHasAltUnit(val);
-                      markDirty();
-                    }}
-                    altUnit={altUnit}
-                    onAltUnitChange={(val) => {
-                      setAltUnit(val);
-                      markDirty();
-                    }}
-                    altConversion={altConversion}
-                    onAltConversionChange={(val) => {
-                      setAltConversion(val);
-                      markDirty();
-                    }}
-                    defaultSalesUnit={defaultSalesUnit}
-                    onDefaultSalesUnitChange={(val) => {
-                      setDefaultSalesUnit(val);
-                      markDirty();
-                    }}
-                    defaultPurchaseUnit={defaultPurchaseUnit}
-                    onDefaultPurchaseUnitChange={(val) => {
-                      setDefaultPurchaseUnit(val);
-                      markDirty();
-                    }}
-                    sellingPrice={sellingPrice}
-                    fieldProvenance={fieldProvenance}
-                  />
-                </div>
-              )}
-
-              {activeTab === "tax" && (
-                <div role="tabpanel" id="panel-tax" aria-labelledby="tab-tax">
-                  <TaxTab
-                    gstRate={gstRate}
-                    onGstRateChange={(val) => {
-                      setGstRate(val);
-                      markDirty();
-                    }}
-                    cessRate={cessRate}
-                    onCessRateChange={(val) => {
-                      setCessRate(val);
-                      markDirty();
-                    }}
-                    taxInclusive={taxInclusive}
-                    onTaxInclusiveChange={(val) => {
-                      setTaxInclusive(val);
-                      markDirty();
-                    }}
-                    isNonGst={isNonGst}
-                    onIsNonGstChange={(val) => {
-                      setIsNonGst(val);
-                      markDirty();
-                    }}
-                    isNilRated={isNilRated}
-                    onIsNilRatedChange={(val) => {
-                      setIsNilRated(val);
-                      markDirty();
-                    }}
-                    isExempt={isExempt}
-                    onIsExemptChange={(val) => {
-                      setIsExempt(val);
-                      markDirty();
-                    }}
-                    reverseCharge={reverseCharge}
-                    onReverseChargeChange={(val) => {
-                      setReverseCharge(val);
-                      markDirty();
-                    }}
-                    itcEligibility={itcEligibility}
-                    onItcEligibilityChange={(val) => {
-                      setItcEligibility(val);
-                      markDirty();
-                    }}
-                    sellingPrice={sellingPrice}
-                    fieldProvenance={fieldProvenance}
-                  />
-                </div>
-              )}
-
-              {activeTab === "hsn" && (
-                <div role="tabpanel" id="panel-hsn" aria-labelledby="tab-hsn">
-                  <HsnTab
-                    hsnSac={hsnSac}
-                    onHsnSacChange={(val) => {
-                      setHsnSac(val);
-                      markDirty();
-                    }}
-                    matchedCandidate={matchedCandidate}
-                    onSelectCandidate={(c) => {
-                      setHsnSac(c.code);
-                      setGstRate(String(c.igstRate));
-                      setMatchedCandidate(c);
-                      markDirty();
-                    }}
-                    itemType={itemType}
-                    fieldProvenance={fieldProvenance}
-                  />
-                </div>
-              )}
-
-              {activeTab === "inventory" && itemType !== "service" && (
-                <div role="tabpanel" id="panel-inventory" aria-labelledby="tab-inventory">
-                  <InventoryTab
-                    trackInventory={trackInventory}
-                    onTrackInventoryChange={(val) => {
-                      setTrackInventory(val);
-                      markDirty();
-                    }}
-                    godownId={godownId}
-                    onGodownChange={(val) => {
-                      setGodownId(val);
-                      markDirty();
-                    }}
-                    godowns={bundle.godowns}
-                    openingQuantity={openingQuantity}
-                    onOpeningQuantityChange={(val) => {
-                      setOpeningQuantity(val);
-                      markDirty();
-                    }}
-                    openingRate={openingRate}
-                    onOpeningRateChange={(val) => {
-                      setOpeningRate(val);
-                      markDirty();
-                    }}
-                    openingDate={openingDate}
-                    onOpeningDateChange={(val) => {
-                      setOpeningDate(val);
-                      markDirty();
-                    }}
-                    reorderLevel={reorderLevel}
-                    onReorderLevelChange={(val) => {
-                      setReorderLevel(val);
-                      markDirty();
-                    }}
-                    sellWhenOutOfStock={sellOutOfStock}
-                    onSellWhenOutOfStockChange={(val) => {
-                      setSellOutOfStock(val);
-                      markDirty();
-                    }}
-                    barcode={barcode}
-                    onBarcodeChange={(val) => {
-                      setBarcode(val);
-                      markDirty();
-                    }}
-                    baseUnitSymbol={baseUnitSymbol}
-                  />
-                </div>
-              )}
-
-              {/* Optional Advanced Views */}
-              {activeTab === "sales" && (
-                <div role="tabpanel" id="panel-sales" aria-labelledby="tab-sales">
-                  <SalesTab
-                    salesDescription={salesDescription}
-                    onSalesDescriptionChange={(val) => {
-                      setSalesDescription(val);
-                      markDirty();
-                    }}
-                    minSaleQty={minSalesQty}
-                    onMinSaleQtyChange={(val) => {
-                      setMinSalesQty(val);
-                      markDirty();
-                    }}
-                    maxSaleQty={maxSalesQty}
-                    onMaxSaleQtyChange={(val) => {
-                      setMaxSalesQty(val);
-                      markDirty();
-                    }}
-                    baseUnitSymbol={baseUnitSymbol}
-                    sellingPrice={sellingPrice}
-                  />
-                </div>
-              )}
-
-              {activeTab === "purchasing" && (
-                <div role="tabpanel" id="panel-purchasing" aria-labelledby="tab-purchasing">
-                  <PurchasingTab
-                    buyingPrice={buyingPrice}
-                    onBuyingPriceChange={(val) => {
-                      setBuyingPrice(val);
-                      markDirty();
-                    }}
-                    preferredVendor={preferredVendor}
-                    onPreferredVendorChange={(val) => {
-                      setPreferredVendor(val);
-                      markDirty();
-                    }}
-                    vendorLeadTimeDays={leadTimeDays}
-                    onVendorLeadTimeDaysChange={(val) => {
-                      setLeadTimeDays(val);
-                      markDirty();
-                    }}
-                    minOrderQty="1"
-                    onMinOrderQtyChange={() => {}}
-                    purchaseDescription={purchaseDescription}
-                    onPurchaseDescriptionChange={(val) => {
-                      setPurchaseDescription(val);
-                      markDirty();
-                    }}
-                    supplierPartNumber={supplierPartNumber}
-                    onSupplierPartNumberChange={(val) => {
-                      setSupplierPartNumber(val);
-                      markDirty();
-                    }}
-                    baseUnitSymbol={baseUnitSymbol}
-                  />
-                </div>
-              )}
-
-              {activeTab === "accounting" && (
-                <div role="tabpanel" id="panel-accounting" aria-labelledby="tab-accounting">
-                  <AccountingTab
-                    valuationMethod={valuationMethod}
-                    onValuationMethodChange={(val) => {
-                      setValuationMethod(val);
-                      markDirty();
-                    }}
-                    incomeLedger={incomeLedger}
-                    onIncomeLedgerChange={(val) => {
-                      setIncomeLedger(val);
-                      markDirty();
-                    }}
-                    expenseLedger={expenseLedger}
-                    onExpenseLedgerChange={(val) => {
-                      setExpenseLedger(val);
-                      markDirty();
-                    }}
-                    inventoryLedger={inventoryLedger}
-                    onInventoryLedgerChange={(val) => {
-                      setInventoryLedger(val);
-                      markDirty();
-                    }}
-                    standardCost={standardCost}
-                    onStandardCostChange={(val) => {
-                      setStandardCost(val);
-                      markDirty();
-                    }}
-                  />
-                </div>
-              )}
-
-              {activeTab === "stock-control" && (
-                <div role="tabpanel" id="panel-stock-control" aria-labelledby="tab-stock-control">
-                  <StockControlTab
-                    hasBatchTracking={hasBatchTracking}
-                    onHasBatchTrackingChange={(val) => {
-                      setHasBatchTracking(val);
-                      markDirty();
-                    }}
-                    hasSerialTracking={hasSerialTracking}
-                    onHasSerialTrackingChange={(val) => {
-                      setHasSerialTracking(val);
-                      markDirty();
-                    }}
-                    trackExpiry={trackExpiry}
-                    onTrackExpiryChange={(val) => {
-                      setTrackExpiry(val);
-                      markDirty();
-                    }}
-                    shelfLifeDays={shelfLifeDays}
-                    onShelfLifeDaysChange={(val) => {
-                      setShelfLifeDays(val);
-                      markDirty();
-                    }}
-                    safetyStock={safetyStock}
-                    onSafetyStockChange={(val) => {
-                      setSafetyStock(val);
-                      markDirty();
-                    }}
-                    reorderQuantity={reorderQuantity}
-                    onReorderQuantityChange={(val) => {
-                      setReorderQuantity(val);
-                      markDirty();
-                    }}
-                    baseUnitSymbol={baseUnitSymbol}
-                  />
-                </div>
-              )}
-
-              {activeTab === "variants" && (
-                <div role="tabpanel" id="panel-variants" aria-labelledby="tab-variants">
-                  <VariantsTab
-                    basePrice={sellingPrice}
-                    baseSku={alias}
-                    baseUnitSymbol={baseUnitSymbol}
-                    variants={variants}
-                    onVariantsChange={(v) => {
-                      setVariants(v);
-                      markDirty();
-                    }}
-                  />
-                </div>
-              )}
-
-              {activeTab === "manufacturing" && (
-                <div role="tabpanel" id="panel-manufacturing" aria-labelledby="tab-manufacturing">
-                  <ManufacturingTab
-                    isBomActive={isBomActive}
-                    onIsBomActiveChange={(val) => {
-                      setIsBomActive(val);
-                      markDirty();
-                    }}
-                    productionUnit={productionUnit}
-                    onProductionUnitChange={(val) => {
-                      setProductionUnit(val);
-                      markDirty();
-                    }}
-                    byProducts={byProducts}
-                    onByProductsChange={(val) => {
-                      setByProducts(val);
-                      markDirty();
-                    }}
-                    bomComponents={bomComponents}
-                    onBomComponentsChange={(c) => {
-                      setBomComponents(c);
-                      markDirty();
-                    }}
-                  />
-                </div>
-              )}
-
-              {activeTab === "compliance" && (
-                <div role="tabpanel" id="panel-compliance" aria-labelledby="tab-compliance">
-                  <ComplianceTab
-                    eInvoiceApplicable={eInvoiceApplicable}
-                    onEInvoiceApplicableChange={(val) => {
-                      setEInvoiceApplicable(val);
-                      markDirty();
-                    }}
-                    eWayBillThresholdOverride={eWayBillThresholdOverride}
-                    onEWayBillThresholdOverrideChange={(val) => {
-                      setEWayBillThresholdOverride(val);
-                      markDirty();
-                    }}
-                    countryOfOrigin={countryOfOrigin}
-                    onCountryOfOriginChange={(val) => {
-                      setCountryOfOrigin(val);
-                      markDirty();
-                    }}
-                    customsTariffDuty={customsTariffDuty}
-                    onCustomsTariffDutyChange={(val) => {
-                      setCustomsTariffDuty(val);
-                      markDirty();
-                    }}
-                    mrpBasedTax={mrpBasedTax}
-                    onMrpBasedTaxChange={(val) => {
-                      setMrpBasedTax(val);
-                      markDirty();
-                    }}
-                    abatementRate={abatementRate}
-                    onAbatementRateChange={(val) => {
-                      setAbatementRate(val);
-                      markDirty();
-                    }}
-                  />
-                </div>
-              )}
-
-              {activeTab === "identifiers" && (
-                <div role="tabpanel" id="panel-identifiers" aria-labelledby="tab-identifiers">
-                  <IdentifiersTab
-                    barcode={barcode}
-                    onBarcodeChange={(val) => {
-                      setBarcode(val);
-                      markDirty();
-                    }}
-                    eanUpc={eanUpc}
-                    onEanUpcChange={(val) => {
-                      setEanUpc(val);
-                      markDirty();
-                    }}
-                    mpn={mpn}
-                    onMpnChange={(val) => {
-                      setMpn(val);
-                      markDirty();
-                    }}
-                    brand={brand}
-                    onBrandChange={(val) => {
-                      setBrand(val);
-                      markDirty();
-                    }}
-                    asin={asin}
-                    onAsinChange={(val) => {
-                      setAsin(val);
-                      markDirty();
-                    }}
-                  />
-                </div>
-              )}
-
-              {activeTab === "attachments" && (
-                <div role="tabpanel" id="panel-attachments" aria-labelledby="tab-attachments">
-                  <AttachmentsTab
-                    attachments={attachments}
-                    onAttachmentsChange={(a) => {
-                      setAttachments(a);
-                      markDirty();
-                    }}
-                  />
-                </div>
-              )}
-
-              {activeTab === "custom-fields" && (
-                <div role="tabpanel" id="panel-custom-fields" aria-labelledby="tab-custom-fields">
-                  <CustomFieldsTab
-                    customFields={customFields}
-                    onCustomFieldsChange={(cf) => {
-                      setCustomFields(cf);
-                      markDirty();
-                    }}
-                  />
-                </div>
-              )}
-
-              {activeTab === "notes" && (
-                <div role="tabpanel" id="panel-notes" aria-labelledby="tab-notes">
-                  <NotesTab
-                    notes={notes}
-                    onNotesChange={(val) => {
-                      setNotes(val);
-                      markDirty();
-                    }}
-                    createdAt={item ? "Active in Books" : undefined}
-                    updatedAt={item ? "Recently synced" : undefined}
-                  />
-                </div>
-              )}
-            </div>
-          </div>
         </div>
+      </section>
 
-        {/* Right Rail Column (Organization & Meta - 1/3 width) */}
-        <div className="xl:col-span-1">
-          <RightRail
-            status={status}
-            onStatusChange={(s) => {
-              setStatus(s);
+      {/* Right rail */}
+      <aside className="min-h-0 xl:h-full">
+        <RightRail
+          steps={railSteps}
+          activeStepId={activeStep.id}
+          onSelectStep={goToStep}
+          advancedViews={advancedViewOptions}
+          onToggleAdvancedView={handleToggleView}
+          onSave={() => handleSave(false)}
+          onSaveAndAddAnother={() => handleSave(true)}
+          isPending={isPending}
+          isDirty={isDirty}
+          status={status}
+          onStatusChange={(s) => {
+            setStatus(s);
+            markDirty();
+          }}
+          category={categoryName}
+          onOpenCategoryPicker={() => setIsCategoryPickerOpen(true)}
+          itemType={itemType}
+          onItemTypeChange={(t) => {
+            setItemType(t);
+            if (t === "service") {
+              setTrackInventory(false);
+              if (activeTab === "inventory") setActiveTab("details");
+            }
+            markDirty();
+          }}
+          vendor={vendor}
+          onVendorChange={(v) => {
+            setVendor(v);
+            markDirty();
+          }}
+          invoiceTemplate={invoiceTemplate}
+          onInvoiceTemplateChange={(tmpl) => {
+            setInvoiceTemplate(tmpl);
+            markDirty();
+          }}
+          collections={collections}
+          onAddCollection={(col) => {
+            if (!collections.includes(col)) {
+              setCollections([...collections, col]);
               markDirty();
-            }}
-            category={categoryName}
-            onOpenCategoryPicker={() => setIsCategoryPickerOpen(true)}
-            itemType={itemType}
-            onItemTypeChange={(t) => {
-              setItemType(t);
-              if (t === "service") {
-                setTrackInventory(false);
-                if (activeTab === "inventory") setActiveTab("basic");
-              }
+            }
+          }}
+          onRemoveCollection={(col) => {
+            setCollections(collections.filter((c) => c !== col));
+            markDirty();
+          }}
+          tags={tags}
+          onAddTag={(tag) => {
+            if (!tags.includes(tag)) {
+              setTags([...tags, tag]);
               markDirty();
-            }}
-            vendor={vendor}
-            onVendorChange={(v) => {
-              setVendor(v);
-              markDirty();
-            }}
-            invoiceTemplate={invoiceTemplate}
-            onInvoiceTemplateChange={(tmpl) => {
-              setInvoiceTemplate(tmpl);
-              markDirty();
-            }}
-            collections={collections}
-            onAddCollection={(col) => {
-              if (!collections.includes(col)) {
-                setCollections([...collections, col]);
-                markDirty();
-              }
-            }}
-            onRemoveCollection={(col) => {
-              setCollections(collections.filter((c) => c !== col));
-              markDirty();
-            }}
-            tags={tags}
-            onAddTag={(tag) => {
-              if (!tags.includes(tag)) {
-                setTags([...tags, tag]);
-                markDirty();
-              }
-            }}
-            onRemoveTag={(tag) => {
-              setTags(tags.filter((t) => t !== tag));
-              markDirty();
-            }}
-            vendorOptions={["None", "Havells India", "Polycab", "Schneider", "Finolex", "Siemens"]}
-          />
-        </div>
-      </div>
-
-      {/* Popovers */}
-      <ViewPickerPopover
-        activeViews={activeViews}
-        onToggleView={handleToggleView}
-        isOpen={isViewPickerOpen}
-        onClose={() => setIsViewPickerOpen(false)}
-      />
+            }
+          }}
+          onRemoveTag={(tag) => {
+            setTags(tags.filter((t) => t !== tag));
+            markDirty();
+          }}
+          vendorOptions={[
+            "None",
+            "Havells India",
+            "Polycab",
+            "Schneider",
+            "Finolex",
+            "Siemens",
+          ]}
+        />
+      </aside>
 
       <CategoryPickerPopover
         isOpen={isCategoryPickerOpen}

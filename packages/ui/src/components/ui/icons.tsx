@@ -38,6 +38,7 @@ import {
   ChevronRight,
   ChevronUp,
   Circle,
+  CircleDashed,
   CircleGaugeIcon as CircleGaugeData,
   ClipboardIcon as ClipboardData,
   Clock,
@@ -424,6 +425,9 @@ export const ChevronsUpDownIcon = (props: React.SVGAttributes<SVGElement>) => (
 export const CircleIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Circle} {...props} />
 );
+export const CircleDashedIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={CircleDashed} {...props} />
+);
 export const Copy01Icon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Copy01IconData} {...props} />
 );
@@ -525,6 +529,7 @@ export const ThumbsDownIcon = (props: React.SVGAttributes<SVGElement>) => (
 );
 
 // Phosphor icons for filled/duotone styles (SparklesIcon used ONLY for Ask AI per U6)
+export const CheckCircleIcon = Phosphor.CheckCircleIcon;
 export const CheckCircle2Icon = Phosphor.SealCheckIcon;
 export const SparklesIcon = Phosphor.SparkleIcon;
 export const Loader2Icon = Phosphor.SpinnerIcon;

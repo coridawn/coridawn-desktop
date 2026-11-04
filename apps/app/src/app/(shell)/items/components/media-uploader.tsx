@@ -16,9 +16,15 @@ interface MediaUploaderProps {
   media: string[];
   onChange: (media: string[]) => void;
   className?: string;
+  compact?: boolean;
 }
 
-export function MediaUploader({ media, onChange, className }: MediaUploaderProps) {
+export function MediaUploader({
+  media,
+  onChange,
+  className,
+  compact = false,
+}: MediaUploaderProps) {
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
   const [isDragOver, setIsDragOver] = React.useState(false);
 
@@ -78,9 +84,10 @@ export function MediaUploader({ media, onChange, className }: MediaUploaderProps
         onDrop={handleDrop}
         onClick={() => fileInputRef.current?.click()}
         className={cn(
-          "group relative rounded-xl border border-dashed p-8 transition-all cursor-pointer flex flex-col items-center justify-center text-center",
+          "group relative rounded-xl border-2 border-dashed transition-all cursor-pointer flex flex-col items-center justify-center text-center",
+          compact ? "p-3 min-h-[90px] h-full" : "p-6",
           isDragOver
-            ? "border-primary bg-primary/5"
+            ? "border-brand/75 bg-brand/5"
             : "border-border bg-surface-secondary/70 hover:bg-surface-secondary hover:border-border/80",
         )}
       >
@@ -88,68 +95,25 @@ export function MediaUploader({ media, onChange, className }: MediaUploaderProps
           ref={fileInputRef}
           type="file"
           multiple
-          accept="image/*,.pdf,.glb,.gltf"
+          accept="image/*,application/pdf"
           className="hidden"
           onChange={(e) => handleFiles(e.target.files)}
         />
 
-        {/* Decorative 3D-style Product Illustration in Center (Tasteful SVG Shapes) */}
-        <div className="relative mb-3 flex items-center justify-center pointer-events-none">
-          <svg
-            width="120"
-            height="80"
-            viewBox="0 0 120 80"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            className="transition-transform group-hover:scale-105 duration-300"
-          >
-            {/* Soft shadow base */}
-            <ellipse cx="60" cy="68" rx="42" ry="7" fill="currentColor" className="text-muted/40" />
-
-            {/* Left geometric pillar/prism */}
-            <path
-              d="M32 30 L48 22 L48 54 L32 62 Z"
-              fill="currentColor"
-              className="text-muted/60"
-            />
-            <path
-              d="M48 22 L64 30 L64 62 L48 54 Z"
-              fill="currentColor"
-              className="text-muted/80"
-            />
-            <path
-              d="M32 30 L48 22 L64 30 L48 38 Z"
-              fill="currentColor"
-              className="text-muted/40"
-            />
-
-            {/* Center soft cylinder / 3D pedestal */}
-            <ellipse cx="60" cy="40" rx="20" ry="8" fill="currentColor" className="text-primary/30" />
-            <path
-              d="M40 40 V56 C40 60 80 60 80 56 V40 Z"
-              fill="currentColor"
-              className="text-primary/20"
-            />
-            <ellipse cx="60" cy="40" rx="16" ry="6" fill="currentColor" className="text-primary/40" />
-
-            {/* Floating stylish sphere */}
-            <circle cx="78" cy="24" r="10" fill="currentColor" className="text-chart-2/40" />
-            <circle cx="76" cy="22" r="3" fill="currentColor" className="text-white/60" />
-          </svg>
-
-          {/* Centered '+' Icon Pill button */}
-          <div className="absolute inset-0 flex items-center justify-center">
-            <span className="flex size-8 items-center justify-center rounded-full bg-card border border-border shadow-xs text-foreground group-hover:scale-110 transition-transform">
-              <PlusIcon className="size-4" />
-            </span>
-          </div>
+        <div className={cn("relative flex items-center justify-center pointer-events-none", compact ? "mb-1.5" : "mb-3")}>
+          <span className={cn(
+            "flex inset-0 aspect-square items-center justify-center rounded-full bg-card border border-border shadow-xs text-foreground group-hover:scale-110 transition-transform",
+            compact ? "size-7" : "size-10",
+          )}>
+            <PlusIcon strokeWidth={2} className={compact ? "size-3.5" : "size-5"} />
+          </span>
         </div>
 
-        <p className="text-xs font-semibold text-foreground">
-          Upload images, spec sheets or 3D models
+        <p className={cn("font-semibold text-foreground", compact ? "text-xs leading-none" : "text-sm")}>
+          Upload item images
         </p>
-        <p className="text-[11px] text-text-secondary mt-0.5">
-          Drag and drop media files or click to browse (PNG, JPG, WebP, PDF)
+        <p className={cn("text-muted-foreground", compact ? "text-3xs mt-1 leading-tight line-clamp-1" : "text-xs mt-0.5")}>
+          {compact ? "PNG, JPG, WebP, PDF" : "Drag and drop media files or click to browse (PNG, JPG, WebP, PDF)"}
         </p>
       </div>
 
@@ -158,7 +122,9 @@ export function MediaUploader({ media, onChange, className }: MediaUploaderProps
         <div className="space-y-2 pt-1">
           <div className="flex items-center justify-between text-xs font-medium text-text-secondary">
             <span>Uploaded Media ({media.length})</span>
-            <span className="text-2xs text-muted-foreground">First image is primary</span>
+            <span className="text-2xs text-muted-foreground">
+              First image is primary
+            </span>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
@@ -169,7 +135,9 @@ export function MediaUploader({ media, onChange, className }: MediaUploaderProps
                   key={`${url}-${idx}`}
                   className={cn(
                     "group relative aspect-square rounded-lg border overflow-hidden bg-card transition-all",
-                    isPrimary ? "border-primary ring-2 ring-primary/20" : "border-border hover:border-border/80",
+                    isPrimary
+                      ? "border-primary ring-2 ring-primary/20"
+                      : "border-border hover:border-border/80",
                   )}
                 >
                   {/* Image Preview */}

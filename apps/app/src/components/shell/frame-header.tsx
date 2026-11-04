@@ -181,7 +181,7 @@ export function FrameHeader() {
   const { parent, title, icon, isChild } = resolveBreadcrumbs(pathname);
 
   return (
-    <header className="sticky top-0 z-20 flex h-12 w-full shrink-0 items-center justify-between bg-page-bg px-4 md:px-6 text-frame-text">
+    <header className="sticky top-0 z-20 flex h-12 w-full shrink-0 items-center justify-between bg-page-bg px-4 text-frame-text">
       <div className="flex items-center gap-2 min-w-0">
         <Button
           aria-label="Toggle navigation menu"
@@ -202,9 +202,9 @@ export function FrameHeader() {
                   size="icon-sm"
                   variant="ghost"
                   onClick={() => router.back()}
-                  className="size-9 rounded-full text-muted-foreground hover:text-foreground hover:bg-surface-secondary"
+                  className="size-7 rounded-full text-muted-foreground hover:text-foreground border border-border bg-white hover:bg-page-bg"
                 >
-                  <ChevronLeftIcon className="size-4" />
+                  <ChevronLeftIcon strokeWidth={2} className="size-4.5" />
                 </Button>
               }
             />
@@ -218,18 +218,21 @@ export function FrameHeader() {
         >
           {parent ? (
             <>
+              {icon && <div className="size-4 shrink-0">{icon}</div>}
+
               <Link
                 href={parent.href}
-                className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors truncate"
+                className="text-label font-medium text-muted-foreground hover:text-foreground transition-colors truncate"
               >
                 {parent.label}
               </Link>
-              <ChevronRightIcon className="size-4 text-muted-foreground shrink-0" />
+
+              <span className="text-xs text-gray-300"> / </span>
             </>
           ) : (
             icon && <div className="size-4 shrink-0">{icon}</div>
           )}
-          <span className="font-medium leading-none text-sm text-foreground truncate">
+          <span className="font-medium leading-none text-label text-foreground truncate">
             {title}
           </span>
         </nav>
@@ -246,7 +249,7 @@ export function FrameHeader() {
                 variant="ghost"
                 onClick={() => setOpen(!open)}
                 className={cn(
-                  "size-9 rounded-full text-muted-foreground hover:text-foreground hover:bg-surface-secondary transition-colors",
+                  "size-7 rounded-full text-muted-foreground hover:text-foreground hover:bg-surface-secondary transition-colors",
                   open && "bg-ai/10 text-ai hover:bg-ai/15",
                 )}
               >
@@ -258,40 +261,6 @@ export function FrameHeader() {
             }
           />
           <TooltipPopup>AI assistant (Ctrl+J)</TooltipPopup>
-        </Tooltip>
-
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                aria-label="Notifications"
-                size="icon-sm"
-                variant="ghost"
-                render={<Link href="/notifications" />}
-                className="size-9 rounded-full text-muted-foreground hover:text-foreground hover:bg-surface-secondary transition-colors"
-              >
-                <BellIcon className="size-4" />
-              </Button>
-            }
-          />
-          <TooltipPopup>Notifications</TooltipPopup>
-        </Tooltip>
-
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                aria-label="Help & documentation"
-                size="icon-sm"
-                variant="ghost"
-                render={<Link href="/settings/help" />}
-                className="size-9 rounded-full text-muted-foreground hover:text-foreground hover:bg-surface-secondary transition-colors"
-              >
-                <HelpCircleIcon className="size-4" />
-              </Button>
-            }
-          />
-          <TooltipPopup>Help</TooltipPopup>
         </Tooltip>
       </div>
     </header>

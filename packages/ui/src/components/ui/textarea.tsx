@@ -22,8 +22,24 @@ export function Textarea({
     <span
       className={
         cn(
-          !unstyled &&
-            "relative inline-grid w-full rounded-md border border-input bg-card not-dark:bg-clip-padding text-sm shadow-xs/5 ring-ring/24 transition-shadow before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-md)-1px)] has-focus-visible:has-aria-invalid:border-destructive/64 has-focus-visible:has-aria-invalid:ring-destructive/16 has-aria-invalid:border-destructive/36 has-focus-visible:border-ring has-disabled:opacity-64 has-[:disabled,:focus-visible,[aria-invalid]]:shadow-none has-focus-visible:ring-[3px] not-has-disabled:has-not-focus-visible:not-has-aria-invalid:before:shadow-[0_1px_--theme(--color-black/4%)]",
+          !unstyled && [
+            // layout + surface
+            "relative inline-flex w-full items-center rounded-md border border-input bg-card text-sm not-dark:bg-clip-padding",
+
+            // resting depth
+            "transition-[box-shadow,border-color,background-color]",
+            "before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-md)-1px)]",
+            "not-has-disabled:not-has-focus-visible:not-has-aria-invalid:before:shadow-[0_1px_--theme(--color-black/4%)]",
+            // focus (Shopify): 2px blue border (1px border + 1px inset ring) + flat 3px light-blue ring
+            "has-focus-visible:border-blue-600 has-focus-visible:inset-ring-[0.25px] has-focus-visible:inset-ring-blue-600",
+            "has-focus-visible:ring-[2px] has-focus-visible:ring-blue-500/20",
+            // invalid
+            "has-aria-invalid:border-destructive/36",
+            "has-focus-visible:has-aria-invalid:border-destructive/64 has-focus-visible:has-aria-invalid:inset-ring-destructive/64 has-focus-visible:has-aria-invalid:ring-destructive/16",
+            // misc states
+            "has-autofill:bg-foreground/4 has-disabled:opacity-64",
+            "has-[:disabled,:focus-visible,[aria-invalid]]:shadow-none",
+          ],
           className,
         ) || undefined
       }

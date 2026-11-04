@@ -34,6 +34,8 @@ export const buttonVariants = cva(
           "border-border bg-card text-foreground shadow-2xs hover:bg-surface-secondary data-pressed:bg-surface-secondary *:data-[slot=button-loading-indicator]:text-foreground",
         primary:
           "rounded-full border-transparent bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_1px_2px_rgba(0,0,0,0.2)] hover:opacity-92 data-pressed:opacity-100 *:data-[slot=button-loading-indicator]:text-primary-foreground",
+        "ai-solid":
+          "rounded-full border-transparent bg-ai text-ai-surface shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_1px_2px_rgba(0,0,0,0.2)] hover:opacity-92 data-pressed:opacity-100 *:data-[slot=button-loading-indicator]:text-ai-foreground",
         solid:
           "rounded-full border-transparent bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_1px_2px_rgba(0,0,0,0.2)] hover:opacity-92 data-pressed:opacity-100 *:data-[slot=button-loading-indicator]:text-primary-foreground",
         chunky:

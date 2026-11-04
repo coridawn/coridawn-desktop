@@ -1,0 +1,62 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Review working tree diff",
+			"type": "shell",
+			"command": "git status --short; git diff --stat; git diff -- 'apps/app/src/app/(shell)/items/components/rich-description-editor.tsx'",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Verify lockfile after manifest change",
+			"type": "shell",
+			"command": "pnpm",
+			"args": [
+				"install",
+				"--lockfile-only",
+				"--offline"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Build app workspace",
+			"type": "shell",
+			"command": "pnpm",
+			"args": [
+				"--filter",
+				"@indisoftpro/app",
+				"build"
+			],
+			"isBackground": false,
+			"problemMatcher": [
+				"$tsc"
+			]
+		},
+		{
+			"label": "Build accounts workspace",
+			"type": "shell",
+			"command": "pnpm",
+			"args": [
+				"--filter",
+				"@indisoftpro/accounts",
+				"build"
+			],
+			"isBackground": false,
+			"problemMatcher": [
+				"$tsc"
+			]
+		},
+		{
+			"label": "Final editor validation",
+			"type": "shell",
+			"command": "pnpm --dir apps/app exec eslint 'src/app/(shell)/items/components/rich-description-editor.tsx' && pnpm --filter @indisoftpro/app typecheck",
+			"isBackground": false,
+			"problemMatcher": [
+				"$eslint - stylish",
+				"$tsc"
+			]
+		}
+	]
+}

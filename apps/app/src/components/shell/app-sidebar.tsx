@@ -240,19 +240,15 @@ export function AppSidebar() {
             </div>
             <div className="flex flex-col gap-2 w-full px-3 pt-1">
               <div className="flex items-center justify-between text-xs text-neutral-300 font-medium">
-                <span className="flex items-center gap-1.5 text-emerald-400">
-                  <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="flex items-center gap-1.5 text-green-500">
+                  <span className="size-1.5 rounded-full bg-green-500" />
                   14-day free trial
                 </span>
-                <span className="text-3xs text-neutral-400">Pro tier</span>
+                <span className="text-3xs text-white/80">Pro tier</span>
               </div>
               <Link href="/billing/plans" className="w-full">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full h-8 text-xs font-semibold rounded-lg bg-white/5 border-white/15 text-white hover:bg-white/10 hover:text-white justify-center"
-                >
-                  Select a plan
+                <Button variant="default" size="sm" className="w-full h-8">
+                  Subscribe for ₹20
                 </Button>
               </Link>
             </div>

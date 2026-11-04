@@ -100,7 +100,7 @@ export function FloatingAiPill() {
           ask(`Upload and scan bill: ${file.name}`);
         }
       }}
-      className="fixed bottom-5 right-4 sm:right-6 z-30 flex items-center shadow-2xl transition-all duration-200 animate-in fade-in slide-in-from-bottom-2 max-w-[calc(100vw-2rem)]"
+      className="fixed bottom-5 left-1/2 -translate-x-1/2 z-30 flex items-center shadow-2xl transition-all duration-200 animate-in fade-in slide-in-from-bottom-2 max-w-[calc(100vw-2rem)]"
     >
       <input
         ref={fileInputRef}

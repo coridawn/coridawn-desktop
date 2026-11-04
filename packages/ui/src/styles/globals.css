@@ -589,7 +589,7 @@
     "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular,
     Menlo, Consolas, monospace;
   /* Strictly no text under 12px anywhere. Scale: caption 12/16, label 13/18, body 14/20, body-lg 15/22, table 14/20, heading-sm 16/24, heading 20/28, title 24/32, display 36/44 */
-  --text-3xs: 0.75rem;
+  --text-3xs: 0.7rem;
   --text-3xs--line-height: 1rem;
   --text-2xs: 0.75rem;
   --text-2xs--line-height: 1rem;
@@ -718,6 +718,7 @@
   --duration-normal: 200ms;
   --duration-slow: 300ms;
   --animate-skeleton: skeleton 1.8s ease-in-out infinite;
+  --animate-text-shimmer: text-shimmer 2s ease-in-out infinite;
   --animate-caret-blink: caret-blink 1s ease-out infinite;
   --animate-fade-in: fade-in 160ms var(--ease-standard) both;
   --animate-fade-out: fade-out 120ms ease-in both;
@@ -738,6 +739,14 @@
   }
   100% {
     background-position: -200% 0;
+  }
+}
+@keyframes text-shimmer {
+  0% {
+    background-position: 100% center;
+  }
+  100% {
+    background-position: -100% center;
   }
 }
 @keyframes caret-blink {
@@ -841,6 +850,18 @@
     translate: 3px 0;
   }
 }
+@keyframes text-shimmer {
+  0% {
+    background-position: 100% center;
+  }
+
+  100% {
+    background-position: -100% center;
+  }
+}
+@theme {
+  --animate-text-shimmer: text-shimmer 2s ease-in-out infinite;
+}
 
 /* Unconditional sRGB & Wide-Gamut Design Tokens (FS-1 Contract: dark shell L0 + white frame L1) */
 :root,
@@ -874,7 +895,7 @@
   /* Layer 1 (Inset White Page Frame — ALWAYS LIGHT) */
   --frame-bg: #ffffff;
   --frame-text: #1a1a1a;
-  --page-bg: #f6f6f7;
+  --page-bg: #ffffff;
   --surface: #ffffff;
   --surface-secondary: #f6f6f7;
   --surface-subdued: #f6f6f7;
@@ -945,8 +966,8 @@
   --code: #f6f6f7;
   --code-foreground: #1a1a1a;
   --code-highlight: rgba(0, 0, 0, 0.05);
-  --ai: #6d28d9;
-  --ai-surface: #f5f3ff;
+  --ai: #4308a7;
+  --ai-surface: #ede6fe;
   --panel-ai-w: 23.5%;
   --highlight: #fffbed;
   --avatar: #1a1a1a;
@@ -1183,6 +1204,8 @@
     @apply bg-destructive/10 text-destructive;
   }
 }
+
+
 
 @media (prefers-reduced-motion: reduce) {
   *,
