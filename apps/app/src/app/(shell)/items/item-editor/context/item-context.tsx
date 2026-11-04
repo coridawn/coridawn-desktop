@@ -1,0 +1,490 @@
+"use client";
+
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
+import { useRouter } from "next/navigation";
+import {
+  createDefaultItemFormData,
+  formatZodItemErrors,
+  itemFormSchema,
+  ITEM_FIELD_REGISTRY,
+  type FieldProvenance,
+  type ItemFormData,
+  type ItemTabId,
+} from "@indisoftpro/contracts";
+import type { StockItemRow } from "@indisoftpro/services/stock";
+import {
+  clearDraftAction,
+  saveDraftAction,
+  saveItemAction,
+  suggestHsnAction,
+} from "../../actions";
+import { itemEditorReducer } from "../state/item-reducer";
+import type { ItemEditorAction, ItemEditorBundle, ItemEditorState } from "../state/types";
+
+interface ItemContextValue {
+  state: ItemEditorState;
+  dispatch: React.Dispatch<ItemEditorAction>;
+  bundle: ItemEditorBundle;
+  item: StockItemRow | null;
+  isNew: boolean;
+  saveForm: (options?: { stayOnPage?: boolean; addAnother?: boolean }) => Promise<boolean>;
+  discardDraft: () => Promise<void>;
+  restoreDraft: () => void;
+  autosaveStatus: "idle" | "saving" | "saved";
+  lastSavedAt: string | null;
+}
+
+const ItemContext = createContext<ItemContextValue | null>(null);
+
+function itemToFormData(item: StockItemRow, _bundle: ItemEditorBundle): ItemFormData {
+  let customFieldsList: Array<{
+    key: string;
+    value: string;
+    type: "text" | "number" | "boolean" | "date";
+  }> = [];
+  if (item.customFields) {
+    try {
+      const parsed = JSON.parse(item.customFields);
+      if (Array.isArray(parsed)) {
+        customFieldsList = parsed;
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  return {
+    id: item.id,
+    name: item.name || "",
+    alias: item.alias || null,
+    partNumber: item.mpn || null,
+    description: item.description || null,
+    stockGroupId: item.stockGroupId || null,
+    stockCategoryId: item.stockCategoryId || null,
+    unitId: item.unitId || null,
+    hasAltUnit: Boolean(item.altUnit),
+    altUnitId: null,
+    altUnitName: item.altUnit || null,
+    altUnit: item.altUnit || null,
+    altConversion: item.altConversion || null,
+    hsnSac: item.hsnSac || null,
+    sellingPrice: item.sellingPrice || null,
+    buyingPrice: item.buyingPrice || null,
+    mrp: item.mrp || null,
+    reorderLevel: item.reorderLevel || null,
+    reorderQuantity: null,
+    safetyStock: null,
+    minOrderQty: item.minimumOrderQty || null,
+    minimumOrderQty: item.minimumOrderQty || null,
+    openingQuantity: item.openingQuantity || "0",
+    openingRate: item.openingRate || "0.00",
+    openingValue: item.openingValue || "0.00",
+    openingDate: "2026-04-01",
+    godownId: null,
+    gstRate: item.gstRate || null,
+    gstSupplyType: (item.gstSupplyType as "goods" | "services") || "goods",
+    taxInclusive: item.taxInclusive ?? false,
+    taxability: item.taxability || "taxable",
+    reverseCharge: item.reverseCharge ?? false,
+    itcEligibility: (item.itcEligibility as "eligible" | "ineligible" | "blocked") || "eligible",
+    isManualTaxAcknowledged: false,
+    cessRate: item.cessRate || "0.00",
+    status: (item.status as "active" | "draft" | "archived") || "active",
+    itemType: (item.itemType as "stock" | "service" | "non-stock") || "stock",
+    preferredSupplierId: item.preferredSupplierId || null,
+    supplierPartNumber: item.supplierPartNumber || null,
+    salespersonId: item.salespersonId || null,
+    salesGroupId: item.salesGroupId || null,
+    purchasingGroupId: item.purchasingGroupId || null,
+    version: item.version ?? 1,
+    attachments: item.attachments || [],
+    invoiceTemplate: item.invoiceTemplate || "standard",
+    tags: item.tags || [],
+    media: item.media || [],
+    barcode: item.barcode || null,
+    eanUpc: null,
+    mpn: item.mpn || null,
+    brand: item.brand || null,
+    asin: null,
+    countryOfOrigin: item.countryOfOrigin || "IN",
+    customsTariffDuty: null,
+    eInvoiceApplicable: true,
+    eWayBillThresholdOverride: null,
+    mrpBasedTax: false,
+    abatementRate: "0.00",
+    valuationMethod:
+      item.valuationMethod === "fifo"
+        ? "fifo"
+        : item.valuationMethod === "standard"
+          ? "standard"
+          : "weighted_average",
+    standardCost: item.buyingPrice || null,
+    incomeAccountId: item.incomeAccountId || null,
+    expenseAccountId: item.expenseAccountId || null,
+    assetAccountId: item.assetAccountId || null,
+    trackInventory: item.itemType !== "service",
+    allowNegativeStock: item.allowNegativeStock ?? false,
+    sellOutOfStock: item.sellOutOfStock ?? false,
+    isBatchWise: item.isBatchWise ?? false,
+    isSerialWise: item.isSerialWise ?? false,
+    hasBatchTracking: item.isBatchWise ?? false,
+    hasSerialTracking: item.isSerialWise ?? false,
+    trackExpiry: false,
+    shelfLifeDays: null,
+    minSalesQty: item.minSalesQty || null,
+    maxSalesQty: item.maxSalesQty || null,
+    salesDescription: item.salesDescription || null,
+    purchaseDescription: item.purchaseDescription || null,
+    leadTimeDays: item.leadTimeDays ?? null,
+    defaultSalesUnit: item.defaultSalesUnit || null,
+    defaultPurchaseUnit: item.defaultPurchaseUnit || null,
+    customFields: customFieldsList,
+    notes: item.notes || null,
+    variants: item.variants || [],
+    isBomActive: Boolean(item.bomComponents && item.bomComponents.length > 0),
+    productionUnit: "1 Unit",
+    byProducts: null,
+    bomComponents: item.bomComponents || [],
+    suppliers: item.suppliers || [],
+  };
+}
+
+export function ItemContextProvider({
+  children,
+  bundle,
+  item = null,
+  isNew,
+  initialType = "stock",
+}: {
+  children: React.ReactNode;
+  bundle: ItemEditorBundle;
+  item?: StockItemRow | null;
+  isNew: boolean;
+  initialType?: string;
+}) {
+  const router = useRouter();
+  const draftKey = `item-form-draft-${item?.id || "new"}`;
+
+  const initialData: ItemFormData = item
+    ? itemToFormData(item, bundle)
+    : createDefaultItemFormData({
+        initialType: (initialType as "stock" | "service" | "non-stock") || "stock",
+      });
+
+  const initialProvenance: Record<string, FieldProvenance> = {};
+  for (const key of Object.keys(initialData)) {
+    initialProvenance[key] = { source: item ? "user" : "default" };
+  }
+
+  const [state, dispatch] = useReducer(itemEditorReducer, {
+    data: initialData,
+    provenance: initialProvenance,
+    activeTab: "overview",
+    dirty: false,
+    isSaving: false,
+    saveError: null,
+    errors: {},
+    suggestions: [],
+    isLoadingSuggestions: false,
+    dismissedSuggestions: new Set<string>(),
+    assistantOpen: true,
+    draftAvailable: null,
+  });
+
+  const [autosaveStatus, setAutosaveStatus] = useState<"idle" | "saving" | "saved">("idle");
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+
+  // Check for saved draft on mount
+  useEffect(() => {
+    try {
+      let draftPayload = bundle.draft;
+      if (!draftPayload && typeof window !== "undefined") {
+        draftPayload = localStorage.getItem(draftKey);
+      }
+      if (draftPayload) {
+        const parsed = JSON.parse(draftPayload) as {
+          data: ItemFormData;
+          provenance?: Record<string, FieldProvenance>;
+          timestamp: number;
+        };
+        if (parsed.data && parsed.data.name) {
+          dispatch({
+            type: "SET_DRAFT_AVAILABLE",
+            draft: { data: parsed.data, timestamp: parsed.timestamp || Date.now() },
+          });
+        }
+      }
+    } catch {
+      // Ignore invalid draft
+    }
+  }, [bundle.draft, draftKey]);
+
+  // Autosave when dirty (debounced 1.5s)
+  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  useEffect(() => {
+    if (!state.dirty) return;
+
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
+    }
+
+    setAutosaveStatus("saving");
+    saveTimeoutRef.current = setTimeout(async () => {
+      try {
+        const payload = JSON.stringify({
+          data: state.data,
+          provenance: state.provenance,
+          timestamp: Date.now(),
+        });
+        await saveDraftAction(draftKey, payload);
+        if (typeof window !== "undefined") {
+          localStorage.setItem(draftKey, payload);
+        }
+        setAutosaveStatus("saved");
+        const now = new Date();
+        setLastSavedAt(
+          now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        );
+      } catch {
+        setAutosaveStatus("idle");
+      }
+    }, 1500);
+
+    return () => {
+      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    };
+  }, [state.dirty, state.data, state.provenance, draftKey]);
+
+  // HSN suggestions debounced query
+  const hsnTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  useEffect(() => {
+    const title = state.data.name?.trim();
+    if (!title || title.length < 3) return;
+
+    if (hsnTimeoutRef.current) clearTimeout(hsnTimeoutRef.current);
+
+    hsnTimeoutRef.current = setTimeout(async () => {
+      dispatch({ type: "SET_LOADING_SUGGESTIONS", isLoading: true });
+      try {
+        const res = await suggestHsnAction(title, state.data.description || undefined);
+        if (res.ok && res.data.suggestions) {
+          dispatch({
+            type: "SET_SUGGESTIONS",
+            suggestions: res.data.suggestions,
+          });
+        }
+      } catch {
+        dispatch({ type: "SET_LOADING_SUGGESTIONS", isLoading: false });
+      }
+    }, 400);
+
+    return () => {
+      if (hsnTimeoutRef.current) clearTimeout(hsnTimeoutRef.current);
+    };
+  }, [state.data.name, state.data.description]);
+
+  // Discard draft
+  const discardDraft = useCallback(async () => {
+    try {
+      await clearDraftAction(draftKey);
+      if (typeof window !== "undefined") {
+        localStorage.removeItem(draftKey);
+      }
+      dispatch({ type: "DISCARD_DRAFT" });
+    } catch {
+      // Ignore
+    }
+  }, [draftKey]);
+
+  // Restore draft
+  const restoreDraft = useCallback(() => {
+    if (state.draftAvailable) {
+      dispatch({
+        type: "RESTORE_DRAFT",
+        data: state.draftAvailable.data,
+      });
+    }
+  }, [state.draftAvailable]);
+
+  // Primary Save Action
+  const saveForm = useCallback(
+    async (options?: { stayOnPage?: boolean; addAnother?: boolean }): Promise<boolean> => {
+      dispatch({ type: "SET_SAVING", isSaving: true });
+      dispatch({ type: "SET_SAVE_ERROR", error: null });
+
+      // 1. Zod Validation
+      const result = itemFormSchema.safeParse(state.data);
+      if (!result.success) {
+        const formatted = formatZodItemErrors(result.error);
+        dispatch({ type: "SET_ERRORS", errors: formatted.fieldErrors });
+        const firstErrorMessage = formatted.firstInvalidField
+          ? formatted.fieldErrors[formatted.firstInvalidField]
+          : null;
+        dispatch({
+          type: "SET_SAVE_ERROR",
+          error: firstErrorMessage || "Please resolve the highlighted fields.",
+        });
+
+        // Switch tab to first invalid tab
+        if (formatted.firstInvalidTab) {
+          dispatch({
+            type: "SET_ACTIVE_TAB",
+            tab: formatted.firstInvalidTab as ItemTabId,
+          });
+        }
+
+        // Focus invalid field
+        if (typeof document !== "undefined" && formatted.firstInvalidField) {
+          setTimeout(() => {
+            const el = document.querySelector(
+              `[name="${formatted.firstInvalidField}"]`,
+            ) as HTMLElement;
+            if (el) {
+              el.focus();
+              el.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+          }, 100);
+        }
+
+        return false;
+      }
+
+      // 2. Prepare Payload
+      const validData = result.data;
+      const payload = {
+        name: validData.name,
+        alias: validData.alias || null,
+        description: validData.description || null,
+        stockGroupId: validData.stockGroupId || null,
+        stockCategoryId: validData.stockCategoryId || null,
+        unitId: validData.unitId || null,
+        altUnit: validData.altUnit || null,
+        altConversion: validData.altConversion || null,
+        hsnSac: validData.hsnSac || null,
+        sellingPrice: validData.sellingPrice || null,
+        buyingPrice: validData.buyingPrice || null,
+        mrp: validData.mrp || null,
+        reorderLevel: validData.reorderLevel || null,
+        minimumOrderQty: validData.minimumOrderQty || validData.minOrderQty || null,
+        openingQuantity: validData.openingQuantity || "0.0000",
+        openingRate: validData.openingRate || "0.00",
+        godownId: validData.godownId || null,
+        gstRate: validData.gstRate || null,
+        gstSupplyType: validData.gstSupplyType,
+        taxInclusive: validData.taxInclusive,
+        taxability: validData.taxability,
+        isNonGst: validData.taxability === "non_gst",
+        isNilRated: validData.taxability === "nil_rated",
+        isExempt: validData.taxability === "exempt",
+        reverseCharge: validData.reverseCharge,
+        itcEligibility: validData.itcEligibility,
+        cessRate: validData.cessRate || "0.00",
+        status: validData.status,
+        itemType: validData.itemType,
+        preferredSupplierId: validData.preferredSupplierId || null,
+        supplierPartNumber: validData.supplierPartNumber || null,
+        salespersonId: validData.salespersonId || null,
+        salesGroupId: validData.salesGroupId || null,
+        purchasingGroupId: validData.purchasingGroupId || null,
+        version: state.data.version,
+        attachments: validData.attachments || [],
+        invoiceTemplate: validData.invoiceTemplate,
+        tags: validData.tags || [],
+        media: validData.media || [],
+        barcode: validData.barcode || null,
+        mpn: validData.mpn || null,
+        brand: validData.brand || null,
+        countryOfOrigin: validData.countryOfOrigin || null,
+        valuationMethod: validData.valuationMethod,
+        incomeAccountId: validData.incomeAccountId || null,
+        expenseAccountId: validData.expenseAccountId || null,
+        assetAccountId: validData.assetAccountId || null,
+        allowNegativeStock: validData.allowNegativeStock,
+        sellOutOfStock: validData.sellOutOfStock,
+        isBatchWise: validData.isBatchWise,
+        isSerialWise: validData.isSerialWise,
+        minSalesQty: validData.minSalesQty || null,
+        maxSalesQty: validData.maxSalesQty || null,
+        salesDescription: validData.salesDescription || null,
+        purchaseDescription: validData.purchaseDescription || null,
+        leadTimeDays: validData.leadTimeDays,
+        defaultSalesUnit: validData.defaultSalesUnit || null,
+        defaultPurchaseUnit: validData.defaultPurchaseUnit || null,
+        customFields:
+          validData.customFields && validData.customFields.length > 0
+            ? JSON.stringify(validData.customFields)
+            : null,
+        notes: validData.notes || null,
+        variants: validData.variants || [],
+        bomComponents: validData.bomComponents || [],
+        suppliers: validData.suppliers || [],
+      };
+
+      try {
+        const res = await saveItemAction(payload, item?.id);
+        if (!res.ok) {
+          dispatch({ type: "SET_SAVE_ERROR", error: res.error });
+          return false;
+        }
+
+        // Clean up draft
+        await clearDraftAction(draftKey);
+        if (typeof window !== "undefined") {
+          localStorage.removeItem(draftKey);
+        }
+
+        dispatch({ type: "MARK_CLEAN" });
+
+        if (options?.addAnother) {
+          router.push("/items/new");
+          router.refresh();
+        } else if (!options?.stayOnPage) {
+          router.push(`/items/${res.data.id}`);
+          router.refresh();
+        }
+
+        return true;
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : "Failed to save item";
+        dispatch({ type: "SET_SAVE_ERROR", error: msg });
+        return false;
+      }
+    },
+    [state.data, item?.id, draftKey, router],
+  );
+
+  return (
+    <ItemContext.Provider
+      value={{
+        state,
+        dispatch,
+        bundle,
+        item,
+        isNew,
+        saveForm,
+        discardDraft,
+        restoreDraft,
+        autosaveStatus,
+        lastSavedAt,
+      }}
+    >
+      {children}
+    </ItemContext.Provider>
+  );
+}
+
+export function useItemEditor() {
+  const ctx = useContext(ItemContext);
+  if (!ctx) {
+    throw new Error("useItemEditor must be used within an ItemContextProvider");
+  }
+  return ctx;
+}

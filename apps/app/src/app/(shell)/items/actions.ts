@@ -7,6 +7,7 @@ import {
   validateHsnCode,
   type GodownRow,
   type ItemInput,
+  type StockCategoryRow,
   type StockGroupRow,
   type StockItemRow,
   type UnitRow,
@@ -25,6 +26,14 @@ export type MastersBundle = {
   units: UnitRow[];
   godowns: GodownRow[];
   groups: StockGroupRow[];
+  categories: StockCategoryRow[];
+  suppliers: Array<{ id: string; name: string }>;
+  ledgers: {
+    income: Array<{ id: string; name: string; code: string | null }>;
+    expense: Array<{ id: string; name: string; code: string | null }>;
+    asset: Array<{ id: string; name: string; code: string | null }>;
+  };
+  salespersons: Array<{ id: string; name: string }>;
   viewPreference?: { mode: string; activeViews: string[] } | null;
   draft?: string | null;
 };
@@ -42,14 +51,52 @@ export async function getMastersAction(
   draftKey?: string,
 ): Promise<GateResult<MastersBundle>> {
   const gate = await readGate();
-  return attempt(gate, "load your items", async (scope) => ({
-    items: await masters.listItems(scope, search),
-    units: await masters.listUnits(scope),
-    godowns: await masters.listGodowns(scope),
-    groups: await masters.listStockGroups(scope),
-    viewPreference: await masters.getViewPreference(scope),
-    draft: draftKey ? await masters.getDraft(scope, draftKey) : null,
-  }));
+  return attempt(gate, "load your items", async (scope) => {
+    const [
+      items,
+      units,
+      godowns,
+      groups,
+      categories,
+      suppliers,
+      incomeLedgers,
+      expenseLedgers,
+      assetLedgers,
+      salespersons,
+      viewPreference,
+      draft,
+    ] = await Promise.all([
+      masters.listItems(scope, search),
+      masters.listUnits(scope),
+      masters.listGodowns(scope),
+      masters.listStockGroups(scope),
+      masters.listStockCategories(scope),
+      masters.listSuppliers(scope),
+      masters.listAccountsByNature(scope, "income"),
+      masters.listAccountsByNature(scope, "expense"),
+      masters.listAccountsByNature(scope, "asset"),
+      masters.listSalespersons(scope),
+      masters.getViewPreference(scope),
+      draftKey ? masters.getDraft(scope, draftKey) : Promise.resolve(null),
+    ]);
+
+    return {
+      items,
+      units,
+      godowns,
+      groups,
+      categories,
+      suppliers,
+      ledgers: {
+        income: incomeLedgers,
+        expense: expenseLedgers,
+        asset: assetLedgers,
+      },
+      salespersons,
+      viewPreference,
+      draft,
+    };
+  });
 }
 
 export async function saveItemAction(
@@ -153,6 +200,24 @@ export async function deleteStockGroupAction(
   );
 }
 
+export async function saveStockCategoryAction(input: {
+  name: string;
+}): Promise<GateResult<StockCategoryRow>> {
+  const gate = await writeGate();
+  return attempt(gate, "save that category", (scope) =>
+    masters.createStockCategory(scope, input),
+  );
+}
+
+export async function deleteStockCategoryAction(
+  categoryId: string,
+): Promise<GateResult<DeleteOutcome>> {
+  const gate = await writeGate();
+  return attempt(gate, "delete that category", async (scope) =>
+    asOutcome(await masters.deleteStockCategory(scope, categoryId)),
+  );
+}
+
 /** One item: its master, its level in every godown, and its movement history. */
 export async function getItemViewAction(
   itemId: string,
@@ -246,37 +311,52 @@ export async function duplicateItemAction(
       alias: original.alias ? `${original.alias}-copy` : null,
       description: original.description,
       stockGroupId: original.stockGroupId,
+      stockCategoryId: original.stockCategoryId,
       unitId: original.unitId,
       altUnit: original.altUnit,
       altConversion: original.altConversion,
       hsnSac: original.hsnSac,
       gstRate: original.gstRate,
+      gstSupplyType: original.gstSupplyType,
       sellingPrice: original.sellingPrice,
       buyingPrice: original.buyingPrice,
       mrp: original.mrp,
       reorderLevel: original.reorderLevel,
+      minimumOrderQty: original.minimumOrderQty,
       openingQuantity: "0.0000",
       openingRate: original.buyingPrice || "0.00",
       taxInclusive: original.taxInclusive,
       isNonGst: original.isNonGst,
       isNilRated: original.isNilRated,
       isExempt: original.isExempt,
+      taxability: original.taxability,
       reverseCharge: original.reverseCharge,
       itcEligibility: original.itcEligibility,
       cessRate: original.cessRate,
       status: "draft",
       itemType: original.itemType,
       vendor: original.vendor,
+      preferredSupplierId: original.preferredSupplierId,
+      supplierPartNumber: original.supplierPartNumber,
+      salespersonId: original.salespersonId,
+      salesGroupId: original.salesGroupId,
+      purchasingGroupId: original.purchasingGroupId,
       invoiceTemplate: original.invoiceTemplate,
       tags: original.tags,
       media: original.media,
+      attachments: original.attachments,
       barcode: null,
       mpn: original.mpn,
       brand: original.brand,
       countryOfOrigin: original.countryOfOrigin,
       valuationMethod: original.valuationMethod,
+      incomeAccountId: original.incomeAccountId,
+      expenseAccountId: original.expenseAccountId,
+      assetAccountId: original.assetAccountId,
       allowNegativeStock: original.allowNegativeStock,
       sellOutOfStock: original.sellOutOfStock,
+      isBatchWise: original.isBatchWise,
+      isSerialWise: original.isSerialWise,
       minSalesQty: original.minSalesQty,
       maxSalesQty: original.maxSalesQty,
       salesDescription: original.salesDescription,
@@ -286,6 +366,9 @@ export async function duplicateItemAction(
       defaultPurchaseUnit: original.defaultPurchaseUnit,
       customFields: original.customFields,
       notes: original.notes,
+      variants: original.variants?.map((v) => ({ ...v, id: undefined })),
+      bomComponents: original.bomComponents?.map((b) => ({ ...b, id: undefined })),
+      suppliers: original.suppliers?.map((s) => ({ ...s, id: undefined })),
     };
     return masters.createItem(scope, duplicateInput);
   });
