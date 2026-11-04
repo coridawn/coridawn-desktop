@@ -2,7 +2,10 @@
 
 import React from "react";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { SparklesIcon, TriangleAlertIcon } from "@indisoftpro/ui/components/ui/icons";
+import {
+  SparklesIcon,
+  TriangleAlertIcon,
+} from "@indisoftpro/ui/components/ui/icons";
 import { AssistantPanel } from "./components/assistant-panel";
 import { EditorHeader } from "./components/editor-header";
 import { OverviewTab } from "./components/overview-tab";
