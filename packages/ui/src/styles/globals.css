@@ -1014,22 +1014,21 @@
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
-  :where(
-    button,
-    a,
-    input,
-    select,
-    textarea,
-    summary,
-    [role="button"],
-    [data-interactive="true"]
-  ) {
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-standard);
+  :where(button, a, summary, [role="button"], [data-interactive="true"]):not(
+      input
+    ):not(select):not(textarea) {
+    scale: 1;
+    transition: scale var(--duration-normal) var(--ease-standard);
   }
 
   :where(button, input, select, textarea) {
     font: inherit;
+  }
+
+  :where(button, a, summary, [role="button"], [data-interactive="true"]):not(
+      input
+    ):not(select):not(textarea):active {
+    scale: 0.975;
   }
 
   :focus-visible {
