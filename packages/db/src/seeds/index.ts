@@ -672,15 +672,67 @@ export async function seedCompanyMasters({
   }
 
   for (const u of DEFAULT_UNITS_SEED) {
-    await tx.insert(schema.unit).values({
+    const existingUnit = await tx
+      .select({ id: schema.unit.id })
+      .from(schema.unit)
+      .where(
+        and(
+          eq(schema.unit.companyId, companyId),
+          eq(schema.unit.name, u.name),
+        ),
+      )
+      .limit(1);
+    if (!existingUnit.length) {
+      await tx.insert(schema.unit).values({
+        companyId,
+        name: u.name,
+        symbol: u.symbol,
+        isSimple: u.baseUnit === null,
+        decimalPlaces: u.decimalPlaces,
+        baseUnit: u.baseUnit,
+        conversion: u.conversion,
+        seedSource: "product_default",
+      });
+    }
+  }
+
+  // Seed default stock group if missing
+  const existingGroup = await tx
+    .select({ id: schema.stockGroup.id })
+    .from(schema.stockGroup)
+    .where(eq(schema.stockGroup.companyId, companyId))
+    .limit(1);
+  if (!existingGroup.length) {
+    await tx.insert(schema.stockGroup).values({
       companyId,
-      name: u.name,
-      symbol: u.symbol,
-      isSimple: u.baseUnit === null,
-      decimalPlaces: u.decimalPlaces,
-      baseUnit: u.baseUnit,
-      conversion: u.conversion,
-      seedSource: "product_default",
+      name: "Primary",
+      isPrimary: true,
+    });
+  }
+
+  // Seed default stock category if missing
+  const existingCat = await tx
+    .select({ id: schema.stockCategory.id })
+    .from(schema.stockCategory)
+    .where(eq(schema.stockCategory.companyId, companyId))
+    .limit(1);
+  if (!existingCat.length) {
+    await tx.insert(schema.stockCategory).values({
+      companyId,
+      name: "General",
+    });
+  }
+
+  // Seed default godown if missing
+  const existingGodown = await tx
+    .select({ id: schema.godown.id })
+    .from(schema.godown)
+    .where(eq(schema.godown.companyId, companyId))
+    .limit(1);
+  if (!existingGodown.length) {
+    await tx.insert(schema.godown).values({
+      companyId,
+      name: "Main Location",
     });
   }
 

@@ -151,6 +151,18 @@ export const stockItem = pgTable("stock_item", {
   defaultPurchaseUnit: text("default_purchase_unit"),
   customFields: text("custom_fields"),
   notes: text("notes"),
+  preferredSupplierId: uuid("preferred_supplier_id"),
+  supplierPartNumber: text("supplier_part_number"),
+  taxability: text("taxability", {
+    enum: ["taxable", "exempt", "nil_rated", "non_gst"],
+  })
+    .notNull()
+    .default("taxable"),
+  salespersonId: uuid("salesperson_id"),
+  salesGroupId: uuid("sales_group_id"),
+  purchasingGroupId: uuid("purchasing_group_id"),
+  version: integer("version").notNull().default(1),
+  attachments: text("attachments").array().default(sql`'{}'`),
   tallyGuid: text("tally_guid"),
   importJobId: uuid("import_job_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -494,6 +506,33 @@ export const itemBomLine = pgTable(
     index("item_bom_line_company_parent_idx").on(
       table.companyId,
       table.parentItemId,
+    ),
+  ],
+);
+
+/** Item Supplier join table for multi-supplier tracking */
+export const itemSupplier = pgTable(
+  "item_supplier",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    stockItemId: uuid("stock_item_id")
+      .notNull()
+      .references(() => stockItem.id, { onDelete: "cascade" }),
+    supplierPartyId: uuid("supplier_party_id"),
+    supplierPartNumber: text("supplier_part_number"),
+    leadTimeDays: integer("lead_time_days"),
+    purchaseCost: numeric("purchase_cost", { precision: 18, scale: 2 }),
+    isPreferred: boolean("is_preferred").notNull().default(false),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("item_supplier_company_stock_idx").on(
+      table.companyId,
+      table.stockItemId,
     ),
   ],
 );
