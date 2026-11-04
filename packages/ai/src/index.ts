@@ -22,4 +22,6 @@ export * from "./date-parser";
 export * from "./entity-resolver";
 export * from "./grounding";
 export * from "./agent-loop";
+export * from "./assistant.identity";
+export * from "./title-generator";
 

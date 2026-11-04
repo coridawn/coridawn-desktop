@@ -42,6 +42,7 @@ import {
   recordAiFeedbackAction,
 } from "@/app/(shell)/assistant/actions";
 import { StreamingText } from "@/components/assistant/streaming-text";
+import { MessageActions } from "@/components/ai-elements/message";
 import { GradientPlanCard } from "@/components/assistant/cards/gradient-plan-card";
 import { KpiCard } from "@/components/assistant/cards/kpi-card";
 import { DraftConfirmationCard } from "@/components/assistant/cards/draft-confirmation-card";
@@ -529,31 +530,8 @@ export function AnswerCard({
   messageId?: string;
   onRetry?: (question: string) => void;
 }) {
-  const [sentiment, setSentiment] = useState<"up" | "down" | null>(null);
-  const [copied, setCopied] = useState(false);
   const [draftDiscarded, setDraftDiscarded] = useState(false);
   const [noteStatus, setNoteStatus] = useState<"idle" | "saved" | "dismissed">("idle");
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(envelope.skeleton);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
-  };
-
-  const handleFeedback = async (value: "up" | "down") => {
-    setSentiment(value);
-    if (!question) return;
-    await recordAiFeedbackAction({
-      messageId: messageId ?? null,
-      question,
-      sentiment: value,
-      toolTrace: traces,
-    });
-  };
 
   const handleConfirmNote = async () => {
     if (!envelope.proposedNote) return;
@@ -776,59 +754,10 @@ export function AnswerCard({
           </Collapsible>
         )}
 
-        {envelope.chips && envelope.chips.length > 0 && onRetry && (
-          <div className="flex flex-wrap items-center gap-1.5 pt-1 pb-1">
-            <span className="text-[11px] font-medium text-muted-foreground">Try asking:</span>
-            {envelope.chips.map((chip, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => onRetry(chip.label || chip.value)}
-                className="rounded-full border border-border bg-surface-secondary/60 hover:bg-surface-secondary px-2.5 py-1 text-xs text-foreground font-medium transition-colors"
-              >
-                {chip.label}
-              </button>
-            ))}
-          </div>
-        )}
-
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-border pt-3">
-          <Button
-            aria-label="Copy this answer"
-            onClick={copy}
-            size="icon-xs"
-            variant="ghost"
-            className="size-7"
-          >
-            {copied ? <CheckIcon aria-hidden="true" className="size-3.5" /> : <CopyIcon aria-hidden="true" className="size-3.5" />}
-          </Button>
-          <Button
-            aria-label="This answer helped"
-            aria-pressed={sentiment === "up"}
-            onClick={() => handleFeedback("up")}
-            size="icon-xs"
-            variant="ghost"
-            className={`size-7 ${sentiment === "up" ? "text-primary" : "text-muted-foreground"}`}
-          >
-            <CheckCircle2Icon aria-hidden="true" className="size-3.5" />
-          </Button>
-          <Button
-            aria-label="This answer did not help"
-            aria-pressed={sentiment === "down"}
-            onClick={() => handleFeedback("down")}
-            size="icon-xs"
-            variant="ghost"
-            className={`size-7 ${sentiment === "down" ? "text-destructive" : "text-muted-foreground"}`}
-          >
-            <XIcon aria-hidden="true" className="size-3.5" />
-          </Button>
-          {onRetry && question && (
-            <Button onClick={() => onRetry(question)} size="xs" variant="ghost" className="h-7 text-xs">
-              <RefreshCwIcon aria-hidden="true" className="size-3.5 mr-1" />
-              Try again
-            </Button>
-          )}
-        </div>
+        <MessageActions
+          textToCopy={envelope.skeleton}
+          question={question ?? undefined}
+        />
     </div>
   );
 }

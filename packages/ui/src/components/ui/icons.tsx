@@ -106,6 +106,8 @@ import {
   Table,
   TaxesIcon as TaxesData,
   TerminalIcon as TerminalData,
+  ThumbsUp,
+  ThumbsDown,
   Tick02Icon as Tick02IconData,
   TrendingUp,
   TriangleAlertIcon as TriangleAlertData,
@@ -514,6 +516,12 @@ export const UndoIcon = (props: React.SVGAttributes<SVGElement>) => (
 );
 export const PaperclipIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={PaperclipData} {...props} />
+);
+export const ThumbsUpIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={ThumbsUp} {...props} />
+);
+export const ThumbsDownIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={ThumbsDown} {...props} />
 );
 
 // Phosphor icons for filled/duotone styles (SparklesIcon used ONLY for Ask AI per U6)

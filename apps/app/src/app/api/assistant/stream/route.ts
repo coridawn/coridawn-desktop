@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createAiChatStore } from "@indisoftpro/services/ai";
 import { askForTenant, scopeFor } from "@/lib/ai-context";
 import { resolveTenant } from "@/lib/tenant-context";
-import type { InsightBlock } from "@indisoftpro/ai";
+import { generateConversationTitle, type InsightBlock } from "@indisoftpro/ai";
 
 export const dynamic = "force-dynamic";
 
@@ -56,7 +56,7 @@ export async function POST(request: Request) {
   if (!chatId) {
     const created = await chats.create(scope, {
       scope: scopeMode,
-      title: question.slice(0, 80),
+      title: generateConversationTitle(question),
     });
     chatId = created.id;
   }

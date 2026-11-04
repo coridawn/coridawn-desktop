@@ -66,7 +66,7 @@ export function refusedEnvelope(
   return {
     mode: "rule",
     outcome: "refused",
-    skeleton: "I can only answer from your books.",
+    skeleton: "I can only answer questions related to your company's accounting records, tax schedules, and business data.",
     facts: [],
     blocks: [],
     sources: [],

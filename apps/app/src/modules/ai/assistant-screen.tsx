@@ -23,7 +23,10 @@ import {
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
 import { AnswerCard, type ToolTrace } from "./answer-card";
+import { MunshiAvatar } from "@/components/assistant/munshi-avatar";
 import { StreamingText } from "@/components/assistant/streaming-text";
+import { generateConversationTitle } from "@indisoftpro/ai";
+import { Message, MessageContent } from "@/components/ai-elements/message";
 import {
   attachBillDraftAction,
   deleteChatAction,
@@ -423,7 +426,11 @@ export function AssistantScreen({
   );
 
   const showSlashMenu = question.startsWith("/");
-  const headerTitle = chat?.title ?? "Top performing items by sales revenue";
+  const headerTitle =
+    chat?.title ??
+    (messages[0]?.content
+      ? generateConversationTitle(messages[0].content)
+      : "Munshi");
 
   return (
     <div className="flex min-h-[calc(100svh-64px)] w-full flex-col justify-between bg-frame-bg text-frame-text">
@@ -592,9 +599,7 @@ export function AssistantScreen({
       >
         {messages.length === 0 && !pending ? (
           <div className="flex flex-col items-center justify-center text-center py-12 px-4 gap-4 my-auto">
-            <div className="flex size-12 items-center justify-center rounded-2xl bg-surface-secondary border border-border shadow-sm text-foreground">
-              <SparklesIcon className="size-6" />
-            </div>
+            <MunshiAvatar size={48} state="idle" className="mb-1" />
 
             <div className="space-y-1.5 max-w-md">
               <h2 className="text-xl font-semibold tracking-tight text-foreground">
@@ -781,16 +786,18 @@ export function AssistantScreen({
                 submit(question);
               }
             }}
-            placeholder="Work with Assistant (type / for commands)"
+            placeholder="Ask Munshi… (type / for commands)"
             value={question}
             className="h-9 border-0! bg-transparent px-0 text-sm text-foreground shadow-none! ring-0! focus-visible:ring-0! focus-visible:border-transparent! placeholder:text-muted-foreground"
           />
 
           <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <div className="flex size-7 items-center justify-center rounded-full bg-ai/15 text-ai">
-                <SparklesIcon className="size-4" />
-              </div>
+              <MunshiAvatar
+                size={24}
+                state={pending ? "thinking" : "idle"}
+                className="shrink-0"
+              />
 
               {/* Scope Switch Pill (D2: "This business" vs "All my businesses") */}
               <Button

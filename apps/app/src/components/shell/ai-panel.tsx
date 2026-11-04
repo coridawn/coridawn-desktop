@@ -5,7 +5,7 @@ import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { AnswerEnvelope } from "@indisoftpro/ai";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import { generateConversationTitle } from "@indisoftpro/ai";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import {
@@ -14,23 +14,27 @@ import {
   TooltipTrigger,
 } from "@indisoftpro/ui/components/ui/tooltip";
 import {
-  ArrowDownIcon,
   ArrowRightIcon,
   CheckIcon,
   ChevronLeftIcon,
   ClockIcon,
-  CopyIcon,
   EditIcon,
   ExternalLinkIcon,
-  FileTextIcon,
   MicIcon,
   PlusIcon,
-  SparklesIcon,
   UploadIcon,
   XIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { AnswerCard, type ToolTrace } from "@/modules/ai/answer-card";
 import { StreamingText } from "@/components/assistant/streaming-text";
+import { MunshiAvatar } from "@/components/assistant/munshi-avatar";
+import {
+  Conversation,
+  ConversationContent,
+  ConversationScrollButton,
+} from "@/components/ai-elements/conversation";
+import { Message, MessageContent } from "@/components/ai-elements/message";
+import { Reasoning } from "@/components/ai-elements/reasoning";
 import {
   listChatsAction,
   getChatAction,
@@ -71,82 +75,6 @@ const ROTATING_STATUSES = [
   "Balancing the books…",
 ];
 
-function resolveContextGuide(pathname: string) {
-  if (pathname.startsWith("/items")) {
-    return {
-      name: "Items",
-      title: "Item Catalogue",
-      intro:
-        "Your item catalogue powers GST invoices, stock valuation, and reorder alerts. Here are three ways to get started:",
-      bullets: [
-        {
-          head: "Add item:",
-          body: "Create an item manually with HSN/SAC code, GST rate, primary unit, and opening stock, or describe the item here and I will prepare a draft.",
-        },
-        {
-          head: "Import:",
-          body: "Bring in an existing item list from an Excel/CSV sheet or XML backup.",
-        },
-        {
-          head: "Units & batches:",
-          body: "Set alternate unit conversions (e.g. 1 Box = 10 PCS) and godown locations.",
-        },
-      ],
-      outro:
-        "If you already have an item to sell, tell me its name, rate, and GST slab and I will fill the draft for you.",
-      suggestions: ["Which items are low in stock?", "Top 5 items by sales"],
-    };
-  }
-  if (pathname.startsWith("/vouchers")) {
-    return {
-      name: "Entries",
-      title: "Record & Review Entries",
-      intro:
-        "Every sales invoice, purchase bill, receipt, and payment updates your books and GST returns:",
-      bullets: [
-        {
-          head: "Draft an invoice:",
-          body: "Tell me the customer name, items, quantities, and prices in English or Hinglish to prepare a draft entry.",
-        },
-        {
-          head: "Check tax split:",
-          body: "Ask me to verify whether CGST + SGST or IGST applies for a party's state.",
-        },
-        {
-          head: "Payment status:",
-          body: "Ask which customer invoices are unpaid or overdue this month.",
-        },
-      ],
-      outro:
-        "Any entry I prepare is saved strictly as a draft until you review and post it.",
-      suggestions: ["What were my sales this month?", "Who owes me the most?"],
-    };
-  }
-  return {
-    name: "General",
-    title: "Assistant",
-    intro:
-      "I read your actual accounting records, stock items, and GST schedules to answer questions and prepare drafts:",
-    bullets: [
-      {
-        head: "Ask about your books:",
-        body: "Check this month's sales, overdue receivables, cash & bank balances, or top customers.",
-      },
-      {
-        head: "Prepare draft entries:",
-        body: "Describe a sale, purchase, receipt, or payment in plain words and review the draft before posting.",
-      },
-      {
-        head: "Verify GST & stock:",
-        body: "Check low-stock items, HSN tax rates, and GSTR-1 / GSTR-3B summaries.",
-      },
-    ],
-    outro:
-      "What would you like to check or draft first? Ask below or attach a bill.",
-    suggestions: ["Who owes me the most?", "Show my sales for this FY"],
-  };
-}
-
 export function AiPanel() {
   const pathname = usePathname();
   const { open, preset, setOpen, clearPreset } = useAiPanel();
@@ -167,55 +95,15 @@ export function AiPanel() {
   const [historySearch, setHistorySearch] = useState("");
   const [loadingHistory, setLoadingHistory] = useState(false);
 
-  // Active context pill (dismissible)
-  const [showContextPill, setShowContextPill] = useState(true);
-
   // Animated Braille dot spinner index
   const [dotIndex, setDotIndex] = useState(0);
   const [statusIndex, setStatusIndex] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
 
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const isAtBottomRef = useRef(true);
-  const [showScrollBottom, setShowScrollBottom] = useState(false);
-  const [hasUnseenContent, setHasUnseenContent] = useState(false);
-
   const abortRef = useRef<AbortController | null>(null);
   const turnIdRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const guide = resolveContextGuide(pathname);
-
-  const handleScroll = () => {
-    const el = scrollContainerRef.current;
-    if (!el) return;
-    const distanceToBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
-    const atBottom = distanceToBottom < 48;
-    isAtBottomRef.current = atBottom;
-    setShowScrollBottom(!atBottom);
-    if (atBottom) {
-      setHasUnseenContent(false);
-    }
-  };
-
-  const scrollToBottom = (smooth = true) => {
-    const el = scrollContainerRef.current;
-    if (!el) return;
-    el.scrollTo({
-      top: el.scrollHeight,
-      behavior: smooth ? "smooth" : "auto",
-    });
-    setShowScrollBottom(false);
-    setHasUnseenContent(false);
-  };
-
-  // Auto-scroll when new content arrives
-  useEffect(() => {
-    if (isAtBottomRef.current) {
-      scrollToBottom(false);
-    } else {
-      setHasUnseenContent(true);
-    }
-  }, [turns, streamingText, liveSteps]);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   // Global Ctrl+/ or Cmd+/ and Ctrl+J shortcut listener
   useEffect(() => {
@@ -352,15 +240,19 @@ export function AiPanel() {
     setError(null);
     clearPreset();
     setQuestion("");
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "auto";
+    }
     setPending(true);
     setLiveSteps([]);
     setStreamingText("");
     setStatusIndex(0);
     setPanelView("chat");
-    setLiveAnnouncement("Assistant is working on your question.");
+    setLiveAnnouncement("Munshi is checking your records.");
 
+    // Generate concise title from first message if not already titled
     if (!chatTitle) {
-      setChatTitle(clean.length > 36 ? `${clean.slice(0, 36)}…` : clean);
+      setChatTitle(generateConversationTitle(clean));
     }
 
     const turnId = ++turnIdRef.current;
@@ -441,7 +333,7 @@ export function AiPanel() {
             ]);
             setStreamingText("");
             setLiveAnnouncement(
-              `Assistant answered: ${payload.envelope.skeleton}`,
+              `Munshi answered: ${payload.envelope.skeleton}`,
             );
           } else if (eventType === "error") {
             setError(payload.error ?? "Assistant failed.");
@@ -471,7 +363,7 @@ export function AiPanel() {
 
   return (
     <aside
-      aria-label="AI assistant"
+      aria-label="Munshi AI assistant"
       data-ai-panel=""
       data-testid="ai-panel"
       data-state="open"
@@ -521,7 +413,7 @@ export function AiPanel() {
         {liveAnnouncement}
       </div>
 
-      {/* Header (Shopify Sidekick / Twin 03 Law) */}
+      {/* Header (Shopify Sidekick layout) */}
       <div className="flex h-13 items-center justify-between px-4 py-2 border-b border-border/40 bg-frame-bg shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           {panelView === "history" ? (
@@ -554,7 +446,7 @@ export function AiPanel() {
           >
             {panelView === "history"
               ? "Conversations"
-              : chatTitle || "Assistant"}
+              : chatTitle || "Munshi"}
           </span>
         </div>
 
@@ -623,7 +515,7 @@ export function AiPanel() {
         </div>
       </div>
 
-      {/* Main Body: either History List or Chat Stream */}
+      {/* Main Body: either History List or AI Elements Conversation Stream */}
       {panelView === "history" ? (
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3 gap-2">
           <Input
@@ -649,13 +541,9 @@ export function AiPanel() {
                   key={item.id}
                   type="button"
                   onClick={() => loadConversation(item.id)}
-                  className={`flex flex-col items-start gap-1 rounded-xl p-2.5 text-left transition-colors hover:bg-surface-secondary ${
-                    item.id === chatId
-                      ? "bg-surface-secondary border border-border"
-                      : ""
-                  }`}
+                  className="flex flex-col gap-0.5 rounded-lg px-2.5 py-2 text-left text-xs hover:bg-surface-secondary transition-colors"
                 >
-                  <span className="text-xs font-semibold text-foreground line-clamp-1">
+                  <span className="font-medium text-foreground truncate">
                     {item.title}
                   </span>
                   <span className="text-[11px] text-muted-foreground">
@@ -669,131 +557,84 @@ export function AiPanel() {
           )}
         </div>
       ) : (
-        /* Message stream (Shopify Sidekick plain prose + PostHog tools) */
-        <div
-          ref={scrollContainerRef}
-          onScroll={handleScroll}
-          className="relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-3"
-        >
-          {showScrollBottom && (
-            <button
-              type="button"
-              onClick={() => scrollToBottom(true)}
-              className="sticky bottom-2 z-30 self-center flex items-center gap-1.5 rounded-full bg-card border border-border/80 shadow-md px-3 py-1 text-xs font-medium text-foreground hover:bg-surface-secondary transition-all animate-in fade-in"
-            >
-              <ArrowDownIcon className="size-3 text-muted-foreground" />
-              <span>Scroll to latest</span>
-              {hasUnseenContent && (
-                <span className="size-2 rounded-full bg-primary animate-pulse" />
-              )}
-            </button>
-          )}
-
-          {turns.length === 0 ? (
-            <div className="space-y-3 text-sm text-foreground leading-relaxed pt-2">
-              <p>{guide.intro}</p>
-              <ul className="list-disc pl-4 space-y-2">
-                {guide.bullets.map((b) => (
-                  <li key={b.head}>
-                    <strong className="font-semibold text-foreground">
-                      {b.head}
-                    </strong>{" "}
-                    <span className="text-foreground">{b.body}</span>
-                  </li>
-                ))}
-              </ul>
-              <p className="text-xs text-muted-foreground">{guide.outro}</p>
-              <div className="flex flex-wrap gap-1.5 pt-2">
-                {guide.suggestions.map((suggestion) => (
-                  <Button
-                    key={suggestion}
-                    type="button"
-                    size="xs"
-                    variant="secondary"
-                    disabled={pending}
-                    onClick={() => submit(suggestion)}
-                  >
-                    {suggestion}
-                  </Button>
-                ))}
+        /* Conversation Stream (Sidekick plain prose, user gray pill, zero canned text) */
+        <Conversation className="flex-1">
+          <ConversationContent>
+            {turns.length === 0 && !pending && (
+              <div className="flex flex-col items-center justify-center py-16 text-center text-muted-foreground select-none">
+                <MunshiAvatar size={44} state="idle" className="opacity-80 mb-3" />
+                <p className="text-xs text-muted-foreground font-medium">
+                  Ask Munshi anything about your books, sales, GST, or inventory.
+                </p>
               </div>
-            </div>
-          ) : (
-            turns.map((turn) => (
-              <div className="flex flex-col gap-3" key={turn.id}>
-                {/* User Message: right rounded grey pill */}
-                <div className="ms-auto max-w-[85%] rounded-2xl bg-surface-secondary px-3.5 py-2 text-foreground text-sm font-medium">
-                  {turn.question}
+            )}
+
+            {turns.map((turn) => (
+              <React.Fragment key={turn.id}>
+                {/* User Message: right-aligned pill */}
+                <Message role="user">
+                  <MessageContent role="user" text={turn.question} />
+                </Message>
+
+                {/* Assistant Output: Plain text directly on panel background */}
+                <Message role="assistant">
+                  <AnswerCard
+                    envelope={turn.envelope}
+                    onRetry={submit}
+                    question={turn.question}
+                    traces={turn.traces}
+                  />
+                </Message>
+              </React.Fragment>
+            ))}
+
+            {/* Working State: Braille Spinner + Rotating Status + Step Tree */}
+            {pending ? (
+              <div
+                data-testid="assistant-working-state"
+                className="flex flex-col gap-2.5 text-xs font-medium w-full animate-in fade-in duration-200"
+              >
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <span className="font-mono text-base text-primary">
+                    {BRAILLE_DOTS[dotIndex]}
+                  </span>
+                  <span className="text-foreground text-xs font-medium">
+                    {ROTATING_STATUSES[statusIndex]}
+                  </span>
                 </div>
 
-                {/* Assistant Output */}
-                <AnswerCard
-                  envelope={turn.envelope}
-                  onRetry={submit}
-                  question={turn.question}
-                  traces={turn.traces}
-                />
+                {liveSteps.length > 0 && (
+                  <Reasoning
+                    durationSeconds={Math.max(1, liveSteps.length * 0.4)}
+                    steps={liveSteps.map((s) => ({
+                      label: s.label,
+                      elapsedMs: s.elapsedMs,
+                      status: s.status,
+                    }))}
+                  />
+                )}
+
+                {/* Streaming prose chunk with live markdown and blur-to-sharp animation */}
+                {streamingText && (
+                  <div className="pt-2 text-foreground">
+                    <StreamingText text={streamingText} isStreaming={true} />
+                  </div>
+                )}
               </div>
-            ))
-          )}
+            ) : null}
 
-          {/* Working State: Braille Spinner + Rotating Status + Thin-Rule Step Tree */}
-          {pending ? (
-            <div
-              data-testid="assistant-working-state"
-              className="flex flex-col gap-3 text-xs font-medium"
-            >
-              <div className="flex items-center gap-2">
-                <span className="font-mono text-base text-primary">
-                  {BRAILLE_DOTS[dotIndex]}
-                </span>
-                <span className="text-foreground text-xs">
-                  {ROTATING_STATUSES[statusIndex]}
-                </span>
-              </div>
+            {error ? (
+              <p className="text-destructive text-xs py-1" role="alert">
+                {error}
+              </p>
+            ) : null}
+          </ConversationContent>
 
-              {/* Step Tree with continuous 1px left rule */}
-              {liveSteps.length > 0 && (
-                <div className="relative pl-3 border-l border-border space-y-2 ml-1 text-xs">
-                  {liveSteps.map((step) => (
-                    <div
-                      key={step.tool}
-                      className="flex items-center gap-2 text-foreground"
-                    >
-                      {step.status === "done" ? (
-                        <CheckIcon className="size-3 text-success shrink-0" />
-                      ) : (
-                        <span className="size-2 rounded-full bg-primary animate-ping shrink-0" />
-                      )}
-                      <span className="font-medium">{step.label}</span>
-                      {typeof step.elapsedMs === "number" && (
-                        <span className="text-muted-foreground text-[11px] tabular-nums">
-                          ({step.elapsedMs}ms)
-                        </span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {/* Streaming prose chunk with live markdown and blur-to-sharp animation */}
-              {streamingText && (
-                <div className="pt-2 border-t border-border/40">
-                  <StreamingText text={streamingText} isStreaming={true} />
-                </div>
-              )}
-            </div>
-          ) : null}
-
-          {error ? (
-            <p className="text-destructive text-xs py-1" role="alert">
-              {error}
-            </p>
-          ) : null}
-        </div>
+          <ConversationScrollButton />
+        </Conversation>
       )}
 
-      {/* Bottom Composer (Shopify Sidekick / PostHog focused pill with dvh) */}
+      {/* Bottom Composer (Shopify Sidekick rounded card with bottom-left mascot) */}
       <form
         className="p-3 bg-frame-bg pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         onSubmit={(event) => {
@@ -801,24 +642,9 @@ export function AiPanel() {
           submit(preset ?? question);
         }}
       >
-        <div className="rounded-2xl border border-border bg-card px-3.5 pt-2 pb-2 focus-within:ring-2 focus-within:ring-primary/40 focus-within:border-primary transition-all shadow-sm">
-          {/* Removable route context pill */}
-          {showContextPill && guide.name !== "General" && (
-            <div className="flex items-center gap-1 pb-1">
-              <span className="inline-flex items-center gap-1 rounded-md bg-surface-secondary px-1.5 py-0.5 text-[11px] font-medium text-foreground">
-                <span>Context: {guide.name}</span>
-                <Button
-                  onClick={() => setShowContextPill(false)}
-                  aria-label="Remove context pill"
-                  className="text-muted-foreground hover:text-foreground"
-                >
-                  <XIcon className="size-3" />
-                </Button>
-              </span>
-            </div>
-          )}
-
+        <div className="rounded-2xl sm:rounded-3xl border border-border/80 bg-card p-3 shadow-xs focus-within:ring-1 focus-within:ring-ring/25 focus-within:border-ring/40 transition-shadow">
           <textarea
+            ref={textareaRef}
             aria-label="Ask Assistant"
             disabled={pending}
             maxLength={500}
@@ -826,9 +652,9 @@ export function AiPanel() {
             onChange={(event) => {
               setQuestion(event.target.value);
               if (preset !== null) clearPreset();
-              // Auto-grow up to 120px
+              // Auto-grow up to 140px
               event.target.style.height = "auto";
-              event.target.style.height = `${Math.min(event.target.scrollHeight, 120)}px`;
+              event.target.style.height = `${Math.min(event.target.scrollHeight, 140)}px`;
             }}
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.shiftKey) {
@@ -836,13 +662,19 @@ export function AiPanel() {
                 submit(preset ?? question);
               }
             }}
-            placeholder="Ask Assistant…"
+            placeholder="Ask Munshi…"
             value={preset ?? question}
-            className="w-full resize-none border-0 bg-transparent px-0 text-sm text-foreground shadow-none ring-0 focus-visible:ring-0 focus-visible:outline-none placeholder:text-muted-foreground min-h-8 max-h-30 leading-5"
+            className="w-full resize-none border-0 bg-transparent px-1 pt-0.5 text-sm text-foreground shadow-none ring-0 focus-visible:ring-0 focus-visible:outline-none placeholder:text-muted-foreground/60 min-h-8 max-h-36 leading-relaxed"
           />
 
-          <div className="mt-1 flex items-center justify-between">
-            <div className="flex items-center gap-1.5">
+          <div className="mt-2 pt-2 border-t border-border/30 flex items-center justify-between">
+            {/* Bottom-left: Munshi Mascot Avatar + Quiet Scope Pill */}
+            <div className="flex items-center gap-2">
+              <MunshiAvatar
+                size={24}
+                state={pending ? "thinking" : "idle"}
+                className="shrink-0"
+              />
               <Button
                 type="button"
                 size="xs"
@@ -851,12 +683,13 @@ export function AiPanel() {
                   setScope((prev) => (prev === "company" ? "all" : "company"))
                 }
                 aria-label="Toggle business scope"
-                className="h-6 text-2xs px-2 rounded-full"
+                className="h-6 text-2xs px-2 rounded-full font-medium"
               >
                 {scope === "all" ? "All businesses" : "This business"}
               </Button>
             </div>
 
+            {/* Bottom-right: Attachment, Mic, Submit/Stop */}
             <div className="flex items-center gap-1">
               <Tooltip>
                 <TooltipTrigger
@@ -901,9 +734,9 @@ export function AiPanel() {
                   variant="secondary"
                   onClick={handleStopGenerating}
                   aria-label="Stop generation"
-                  className="size-7 rounded-full bg-destructive/10 text-destructive hover:bg-destructive/20 border-transparent"
+                  className="size-7 rounded-full bg-foreground text-background hover:opacity-90 border-transparent active:scale-95 transition-all"
                 >
-                  <span className="size-2 rounded-xs bg-destructive" />
+                  <span className="size-2 rounded-2xs bg-background" />
                 </Button>
               ) : (preset ?? question).trim() !== "" ? (
                 <Button
@@ -911,7 +744,7 @@ export function AiPanel() {
                   type="submit"
                   variant="solid"
                   aria-label="Send question"
-                  className="size-7 rounded-full"
+                  className="size-7 rounded-full bg-foreground text-background hover:opacity-90 active:scale-95 transition-all"
                 >
                   <ArrowRightIcon aria-hidden="true" className="size-3.5" />
                 </Button>

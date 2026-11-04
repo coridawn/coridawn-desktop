@@ -122,4 +122,31 @@ test.describe("Workstream D: Assistant Streaming, Interactive Table, Chart & Lea
       "Our wholesale customers always get 30 days credit",
     );
   });
+
+  test("Phase 4: Zero canned static messages or bullet lists on /items/new or /vouchers", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${app}/items/new`, { waitUntil: "networkidle" });
+
+    // Open AI assistant panel if not already open
+    const openBtn = page.getByLabel("AI assistant").or(page.getByLabel("Open AI assistant"));
+    if ((await openBtn.count()) > 0 && !(await page.getByTestId("ai-panel").isVisible())) {
+      await openBtn.first().click();
+    }
+
+    const panel = page.getByTestId("ai-panel");
+    await expect(panel).toBeVisible();
+
+    // Verify ZERO canned text from the old guide
+    await expect(panel.getByText("Your item catalogue powers GST invoices")).toHaveCount(0);
+    await expect(panel.getByText("Add item:")).toHaveCount(0);
+    await expect(panel.getByText("Units & batches:")).toHaveCount(0);
+    await expect(panel.getByText("Try asking:")).toHaveCount(0);
+
+    // Verify empty state is clean and composer is ready for input
+    const composer = panel.getByPlaceholder("Ask Munshi…");
+    await expect(composer).toBeVisible();
+    await expect(panel.getByLabel("Munshi assistant (idle)")).toBeVisible();
+  });
 });
