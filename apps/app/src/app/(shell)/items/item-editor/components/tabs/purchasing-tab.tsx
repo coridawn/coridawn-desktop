@@ -98,7 +98,7 @@ export function PurchasingTab() {
                       value: e.target.value || null,
                     })
                   }
-                  className="h-8 text-xs font-mono"
+                  className="h-8 text-xs"
                 />
               </div>
 
@@ -214,11 +214,11 @@ export function PurchasingTab() {
                           bundle.suppliers.find((b) => b.id === s.supplierPartyId)?.name ||
                           "Vendor"}
                       </TableCell>
-                      <TableCell className="font-mono text-xs">
+                      <TableCell className="text-xs">
                         {s.supplierPartNumber || "—"}
                       </TableCell>
                       <TableCell>{s.leadTimeDays ? `${s.leadTimeDays}d` : "—"}</TableCell>
-                      <TableCell className="font-mono">
+                      <TableCell className="tabular-nums">
                         {s.purchaseCost ? `₹${s.purchaseCost}` : "—"}
                       </TableCell>
                       <TableCell>

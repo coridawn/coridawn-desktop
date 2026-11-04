@@ -197,3 +197,35 @@ export function MessageActions({
     </div>
   );
 }
+
+export interface MessageAvatarProps extends React.HTMLAttributes<HTMLDivElement> {
+  role: "user" | "assistant";
+  src?: string;
+  name?: string;
+}
+
+export function MessageAvatar({
+  role,
+  src,
+  name,
+  className = "",
+  ...props
+}: MessageAvatarProps) {
+  return (
+    <div
+      className={`flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold select-none ${
+        role === "user"
+          ? "bg-primary text-primary-foreground"
+          : "bg-muted text-foreground border border-border"
+      } ${className}`}
+      {...props}
+    >
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt={name || role} className="size-full rounded-full object-cover" />
+      ) : (
+        <span>{name ? name[0]?.toUpperCase() : role === "user" ? "U" : "M"}</span>
+      )}
+    </div>
+  );
+}

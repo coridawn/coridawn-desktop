@@ -5,14 +5,74 @@ import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/compon
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
+import { Switch } from "@indisoftpro/ui/components/ui/switch";
+import { MultiSelect, type MultiSelectOption } from "@indisoftpro/ui/components/ui/multi-select";
+import { NumericInput } from "../numeric-input";
 import { useItemEditor } from "../../context/item-context";
+
+const TEMPLATE_OPTIONS: MultiSelectOption[] = [
+  {
+    value: "standard",
+    label: "Standard Tax Invoice",
+    meta: "Default B2B/B2C GST layout with buyer details",
+  },
+  {
+    value: "detailed_gst",
+    label: "Detailed GST Breakdown",
+    meta: "Itemized HSN summary, CGST/SGST/IGST columns",
+  },
+  {
+    value: "pos_thermal",
+    label: "POS Thermal Receipt",
+    meta: "Compact 2-inch or 3-inch roll receipt for POS counters",
+  },
+  {
+    value: "export",
+    label: "Export Invoice / LUT",
+    meta: "Includes Foreign Currency, Port, Shipping Bill, LUT Ref",
+  },
+  {
+    value: "delivery_challan",
+    label: "Delivery Challan",
+    meta: "Movement without tax liability, job work or sample",
+  },
+  {
+    value: "bill_of_supply",
+    label: "Bill of Supply",
+    meta: "Exempt goods or composition scheme",
+  },
+];
 
 export function SalesTab() {
   const { state, dispatch, bundle } = useItemEditor();
   const { data } = state;
 
+  // Multi-template parsing from comma-separated string
+  const selectedTemplates = React.useMemo(() => {
+    if (!data.invoiceTemplate) return ["standard"];
+    return data.invoiceTemplate
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }, [data.invoiceTemplate]);
+
+  const handleTemplatesChange = (values: string[]) => {
+    dispatch({
+      type: "SET_FIELD",
+      field: "invoiceTemplate",
+      value: values.length > 0 ? values.join(",") : "standard",
+    });
+  };
+
+  const isPosActive = selectedTemplates.includes("pos_thermal");
+  const isExportActive = selectedTemplates.includes("export");
+  const isChallanActive = selectedTemplates.includes("delivery_challan");
+
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      {/* ------------------------------------------------------------------ */}
+      {/* Sales & Order Limits                                               */}
+      {/* ------------------------------------------------------------------ */}
       <Card className="border-border/80 shadow-xs">
         <CardHeader className="p-3.5 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -22,50 +82,46 @@ export function SalesTab() {
         <CardContent className="flex flex-col gap-3 p-3.5 pt-0">
           <div className="grid grid-cols-2 gap-2.5">
             <div className="flex flex-col gap-1">
-              <Label htmlFor="item-min-sales-qty" className="text-xs font-medium">
+              <Label htmlFor="item-min-sales-qty" className="text-xs font-medium text-foreground">
                 Min sales quantity
               </Label>
-              <Input
+              <NumericInput
                 id="item-min-sales-qty"
-                type="number"
-                step="any"
                 placeholder="1.0000"
-                value={data.minSalesQty || ""}
-                onChange={(e) =>
+                value={data.minSalesQty}
+                onChange={(val) =>
                   dispatch({
                     type: "SET_FIELD",
                     field: "minSalesQty",
-                    value: e.target.value || null,
+                    value: val,
                   })
                 }
-                className="h-8 text-xs font-mono"
+                className="h-8 text-xs"
               />
             </div>
 
             <div className="flex flex-col gap-1">
-              <Label htmlFor="item-max-sales-qty" className="text-xs font-medium">
+              <Label htmlFor="item-max-sales-qty" className="text-xs font-medium text-foreground">
                 Max sales quantity
               </Label>
-              <Input
+              <NumericInput
                 id="item-max-sales-qty"
-                type="number"
-                step="any"
                 placeholder="Unlimited"
-                value={data.maxSalesQty || ""}
-                onChange={(e) =>
+                value={data.maxSalesQty}
+                onChange={(val) =>
                   dispatch({
                     type: "SET_FIELD",
                     field: "maxSalesQty",
-                    value: e.target.value || null,
+                    value: val,
                   })
                 }
-                className="h-8 text-xs font-mono"
+                className="h-8 text-xs"
               />
             </div>
           </div>
 
           <div className="flex flex-col gap-1">
-            <Label htmlFor="item-default-sales-unit" className="text-xs font-medium">
+            <Label htmlFor="item-default-sales-unit" className="text-xs font-medium text-foreground">
               Default sales unit
             </Label>
             <Input
@@ -84,7 +140,7 @@ export function SalesTab() {
           </div>
 
           <div className="flex flex-col gap-1">
-            <Label htmlFor="item-salesperson" className="text-xs font-medium">
+            <Label htmlFor="item-salesperson" className="text-xs font-medium text-foreground">
               Assigned salesperson
             </Label>
             <select
@@ -97,7 +153,7 @@ export function SalesTab() {
                   value: e.target.value || null,
                 })
               }
-              className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
+              className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
             >
               <option value="">(None assigned)</option>
               {bundle.salespersons.map((s) => (
@@ -110,37 +166,141 @@ export function SalesTab() {
         </CardContent>
       </Card>
 
+      {/* ------------------------------------------------------------------ */}
+      {/* Invoice Presentation & Template Layouts                            */}
+      {/* ------------------------------------------------------------------ */}
       <Card className="border-border/80 shadow-xs">
         <CardHeader className="p-3.5 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Invoice Presentation
+            Invoice Presentation & Template Layouts
           </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3 p-3.5 pt-0">
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="item-invoice-template" className="text-xs font-medium">
-              Invoice template layout
-            </Label>
-            <select
-              id="item-invoice-template"
-              value={data.invoiceTemplate || "standard"}
-              onChange={(e) =>
-                dispatch({
-                  type: "SET_FIELD",
-                  field: "invoiceTemplate",
-                  value: e.target.value,
-                })
-              }
-              className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
-            >
-              <option value="standard">Standard Tax Invoice</option>
-              <option value="detailed_gst">Detailed GST with HSN Summary</option>
-              <option value="compact">Compact POS Thermal Receipt</option>
-            </select>
+          {/* Multi-Select Invoice Template Layout */}
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between">
+              <Label className="text-xs font-medium text-foreground">
+                Invoice template layout(s)
+              </Label>
+              <span className="text-[10px] text-muted-foreground">
+                Multi-select enabled
+              </span>
+            </div>
+            <MultiSelect
+              options={TEMPLATE_OPTIONS}
+              value={selectedTemplates}
+              onChange={handleTemplatesChange}
+              placeholder="Select template layouts..."
+              searchable={false}
+              className="w-full"
+            />
           </div>
 
+          {/* Conditional layout fields: POS Thermal Receipt */}
+          {isPosActive && (
+            <div className="rounded-lg border border-border/70 bg-muted/20 p-2.5 flex flex-col gap-2">
+              <span className="text-[11px] font-semibold text-foreground">
+                POS Thermal Settings
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="flex flex-col gap-1">
+                  <Label htmlFor="pos-header" className="text-[10px] text-muted-foreground">
+                    Receipt short name
+                  </Label>
+                  <Input
+                    id="pos-header"
+                    placeholder="e.g. BRG-6204"
+                    value={data.alias || ""}
+                    onChange={(e) =>
+                      dispatch({
+                        type: "SET_FIELD",
+                        field: "alias",
+                        value: e.target.value || null,
+                      })
+                    }
+                    className="h-7 text-xs"
+                  />
+                </div>
+                <div className="flex items-center justify-between pt-3">
+                  <Label htmlFor="pos-barcode" className="text-[11px] text-foreground">
+                    Print barcode on roll
+                  </Label>
+                  <Switch
+                    id="pos-barcode"
+                    checked={Boolean(data.barcode)}
+                    onCheckedChange={(checked) => {
+                      if (!checked) {
+                        dispatch({ type: "SET_FIELD", field: "barcode", value: null });
+                      }
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Conditional layout fields: Export Invoice / LUT */}
+          {isExportActive && (
+            <div className="rounded-lg border border-border/70 bg-muted/20 p-2.5 flex flex-col gap-2">
+              <span className="text-[11px] font-semibold text-foreground">
+                Export / LUT Details
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="flex flex-col gap-1">
+                  <Label htmlFor="export-country" className="text-[10px] text-muted-foreground">
+                    Country of origin
+                  </Label>
+                  <Input
+                    id="export-country"
+                    placeholder="IN (India)"
+                    value={data.countryOfOrigin || "IN"}
+                    onChange={(e) =>
+                      dispatch({
+                        type: "SET_FIELD",
+                        field: "countryOfOrigin",
+                        value: e.target.value || "IN",
+                      })
+                    }
+                    className="h-7 text-xs"
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <Label htmlFor="export-duty" className="text-[10px] text-muted-foreground">
+                    Customs tariff duty (%)
+                  </Label>
+                  <NumericInput
+                    id="export-duty"
+                    placeholder="0.00"
+                    value={data.customsTariffDuty}
+                    onChange={(val) =>
+                      dispatch({
+                        type: "SET_FIELD",
+                        field: "customsTariffDuty",
+                        value: val,
+                      })
+                    }
+                    className="h-7 text-xs"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Conditional layout fields: Delivery Challan */}
+          {isChallanActive && (
+            <div className="rounded-lg border border-border/70 bg-muted/20 p-2.5 flex flex-col gap-1.5">
+              <span className="text-[11px] font-semibold text-foreground">
+                Delivery Challan Notes
+              </span>
+              <p className="text-[11px] text-muted-foreground">
+                Item will be available for Goods Movement under Rule 55 of CGST Rules (Job work, Supply on Approval, Exhibition).
+              </p>
+            </div>
+          )}
+
+          {/* Sales Description */}
           <div className="flex flex-col gap-1">
-            <Label htmlFor="item-sales-desc" className="text-xs font-medium">
+            <Label htmlFor="item-sales-desc" className="text-xs font-medium text-foreground">
               Sales description
             </Label>
             <Textarea

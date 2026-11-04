@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/compon
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
+import { NumericInput } from "../numeric-input";
 import { useItemEditor } from "../../context/item-context";
 
 export function TaxTab() {
@@ -69,20 +70,19 @@ export function TaxTab() {
             <Label htmlFor="item-cess-rate" className="text-xs font-medium">
               Compensation Cess rate (%)
             </Label>
-            <Input
+            <NumericInput
               id="item-cess-rate"
-              type="number"
-              step="0.01"
               placeholder="0.00"
-              value={data.cessRate || ""}
-              onChange={(e) =>
+              value={data.cessRate}
+              suffix="%"
+              onChange={(val) =>
                 dispatch({
                   type: "SET_FIELD",
                   field: "cessRate",
-                  value: e.target.value || "0.00",
+                  value: val || "0.00",
                 })
               }
-              className="h-8 text-xs font-mono"
+              className="h-8 text-xs"
             />
             <span className="text-[10px] text-muted-foreground">
               Applied on aerated beverages, tobacco, automobiles, coal

@@ -122,6 +122,7 @@ import {
   Wallet,
   WarehouseIcon as WarehouseData,
   WhatsappIcon as WhatsappData,
+  ImageAdd02Icon as ImageAddData,
   X,
   Xls01Icon as XlsData,
 } from "@hugeicons/core-free-icons";
@@ -526,6 +527,9 @@ export const ThumbsUpIcon = (props: React.SVGAttributes<SVGElement>) => (
 );
 export const ThumbsDownIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={ThumbsDown} {...props} />
+);
+export const ImageAdd02Icon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={ImageAddData} {...props} />
 );
 
 // Phosphor icons for filled/duotone styles (SparklesIcon used ONLY for Ask AI per U6)

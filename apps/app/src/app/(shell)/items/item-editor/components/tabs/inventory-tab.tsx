@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/compon
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
+import { NumericInput } from "../numeric-input";
 import { useItemEditor } from "../../context/item-context";
 
 export function InventoryTab() {
@@ -27,20 +28,18 @@ export function InventoryTab() {
               <Label htmlFor="item-reorder-level" className="text-xs font-medium">
                 Reorder level
               </Label>
-              <Input
+              <NumericInput
                 id="item-reorder-level"
-                type="number"
-                step="any"
                 placeholder="e.g. 50.0000"
-                value={data.reorderLevel || ""}
-                onChange={(e) =>
+                value={data.reorderLevel}
+                onChange={(val) =>
                   dispatch({
                     type: "SET_FIELD",
                     field: "reorderLevel",
-                    value: e.target.value || null,
+                    value: val,
                   })
                 }
-                className="h-8 text-xs font-mono"
+                className="h-8 text-xs"
               />
               <span className="text-[10px] text-muted-foreground">
                 Triggers purchase reorder warning
@@ -51,20 +50,18 @@ export function InventoryTab() {
               <Label htmlFor="item-moq" className="text-xs font-medium">
                 Minimum order qty
               </Label>
-              <Input
+              <NumericInput
                 id="item-moq"
-                type="number"
-                step="any"
                 placeholder="e.g. 10.0000"
-                value={data.minimumOrderQty || ""}
-                onChange={(e) =>
+                value={data.minimumOrderQty}
+                onChange={(val) =>
                   dispatch({
                     type: "SET_FIELD",
                     field: "minimumOrderQty",
-                    value: e.target.value || null,
+                    value: val,
                   })
                 }
-                className="h-8 text-xs font-mono"
+                className="h-8 text-xs"
               />
               <span className="text-[10px] text-muted-foreground">
                 Minimum purchase batch

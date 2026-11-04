@@ -62,7 +62,7 @@ export function AssistantPanel() {
         <CardHeader className="p-3 pb-2">
           <CardTitle className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             <span>Item Completeness</span>
-            <span className="font-mono font-semibold text-foreground">
+            <span className="tabular-nums font-semibold text-foreground">
               {completion}%
             </span>
           </CardTitle>
@@ -171,7 +171,7 @@ export function AssistantPanel() {
                 <div className="flex items-start justify-between gap-1">
                   <div>
                     <div className="flex items-center gap-1.5">
-                      <span className="font-mono font-semibold text-xs text-foreground">
+                      <span className="tabular-nums font-semibold text-xs text-foreground">
                         {s.code}
                       </span>
                       <Badge variant="outline" className="text-[10px] py-0 px-1 font-semibold">

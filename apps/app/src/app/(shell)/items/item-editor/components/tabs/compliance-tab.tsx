@@ -35,7 +35,7 @@ export function ComplianceTab() {
                   value: e.target.value || null,
                 })
               }
-              className="h-8 font-mono text-xs"
+              className="h-8 text-xs tabular-nums"
             />
             <span className="text-[10px] text-muted-foreground">
               Scannable with POS optical laser and camera barcode readers
@@ -57,7 +57,7 @@ export function ComplianceTab() {
                   value: e.target.value || null,
                 })
               }
-              className="h-8 font-mono text-xs"
+              className="h-8 text-xs"
             />
           </div>
         </CardContent>

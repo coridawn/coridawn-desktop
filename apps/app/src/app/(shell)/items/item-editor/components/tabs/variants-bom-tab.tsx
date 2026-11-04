@@ -205,7 +205,7 @@ export function VariantsBomTab() {
                               variant: { sku: e.target.value || null },
                             })
                           }
-                          className="h-7 font-mono text-xs"
+                          className="h-7 text-xs"
                         />
                       </TableCell>
                       <TableCell>
@@ -250,7 +250,7 @@ export function VariantsBomTab() {
                               variant: { openingQuantity: e.target.value || "0.0000" },
                             })
                           }
-                          className="h-7 font-mono text-xs"
+                          className="h-7 text-xs tabular-nums"
                         />
                       </TableCell>
                       <TableCell>
@@ -327,8 +327,8 @@ export function VariantsBomTab() {
                           bundle.items.find((i) => i.id === b.componentItemId)?.name ||
                           "Component"}
                       </TableCell>
-                      <TableCell className="font-mono">{b.quantity}</TableCell>
-                      <TableCell className="font-mono">{b.scrapPercent}%</TableCell>
+                      <TableCell className="tabular-nums">{b.quantity}</TableCell>
+                      <TableCell className="tabular-nums">{b.scrapPercent}%</TableCell>
                       <TableCell>{b.unitName || "Nos"}</TableCell>
                       <TableCell className="text-muted-foreground">{b.notes || "—"}</TableCell>
                       <TableCell>
@@ -376,7 +376,7 @@ export function VariantsBomTab() {
                 placeholder="1.0000"
                 value={bomQuantity}
                 onChange={(e) => setBomQuantity(e.target.value)}
-                className="h-7 text-xs font-mono"
+                className="h-7 text-xs tabular-nums"
               />
             </div>
             <div className="flex flex-col gap-1">
@@ -387,7 +387,7 @@ export function VariantsBomTab() {
                 placeholder="0.00"
                 value={bomScrap}
                 onChange={(e) => setBomScrap(e.target.value)}
-                className="h-7 text-xs font-mono"
+                className="h-7 text-xs tabular-nums"
               />
             </div>
             <div>

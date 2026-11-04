@@ -32,9 +32,17 @@ import {
   Conversation,
   ConversationContent,
   ConversationScrollButton,
-} from "@/components/ai-elements/conversation";
-import { Message, MessageContent } from "@/components/ai-elements/message";
-import { Reasoning } from "@/components/ai-elements/reasoning";
+  Message,
+  MessageContent,
+  Reasoning,
+  PromptInput,
+  PromptInputTextarea,
+  PromptInputToolbar,
+  PromptInputAction,
+  PromptInputSubmit,
+  Suggestions,
+  Suggestion,
+} from "@/components/ai-elements";
 import {
   listChatsAction,
   getChatAction,
@@ -647,7 +655,7 @@ export function AiPanel() {
         </Conversation>
       )}
 
-      {/* Bottom Composer (Shopify Sidekick rounded card with bottom-left mascot) */}
+      {/* Bottom Composer built with shadcn AI Elements */}
       <form
         className="p-3 bg-frame-bg pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         onSubmit={(event) => {
@@ -655,32 +663,22 @@ export function AiPanel() {
           submit(preset ?? question);
         }}
       >
-        <div className="rounded-2xl sm:rounded-3xl border border-border/80 bg-card p-3 shadow-xs focus-within:ring-1 focus-within:ring-ring/25 focus-within:border-ring/40 transition-shadow">
-          <textarea
+        <PromptInput>
+          <PromptInputTextarea
             ref={textareaRef}
-            aria-label="Ask Assistant"
+            value={preset ?? question}
+            onValueChange={(val) => {
+              setQuestion(val);
+              if (preset !== null) clearPreset();
+            }}
+            onSubmit={() => submit(preset ?? question)}
+            placeholder="Ask Munshi…"
             disabled={pending}
             maxLength={500}
-            rows={1}
-            onChange={(event) => {
-              setQuestion(event.target.value);
-              if (preset !== null) clearPreset();
-              // Auto-grow up to 140px
-              event.target.style.height = "auto";
-              event.target.style.height = `${Math.min(event.target.scrollHeight, 140)}px`;
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey) {
-                event.preventDefault();
-                submit(preset ?? question);
-              }
-            }}
-            placeholder="Ask Munshi…"
-            value={preset ?? question}
-            className="w-full resize-none border-0 bg-transparent px-1 pt-0.5 text-sm text-foreground shadow-none ring-0 focus-visible:ring-0 focus-visible:outline-none placeholder:text-muted-foreground/60 min-h-8 max-h-36 leading-relaxed"
+            aria-label="Ask Assistant"
           />
 
-          <div className="mt-2 pt-2 border-t border-border/30 flex items-center justify-between">
+          <PromptInputToolbar>
             {/* Bottom-left: Munshi Mascot Avatar + Quiet Scope Pill */}
             <div className="flex items-center gap-2">
               <MunshiAvatar
@@ -740,31 +738,14 @@ export function AiPanel() {
                 <TooltipPopup>Voice input</TooltipPopup>
               </Tooltip>
 
-              {pending ? (
-                <Button
-                  type="button"
-                  size="icon-xs"
-                  variant="secondary"
-                  onClick={handleStopGenerating}
-                  aria-label="Stop generation"
-                  className="size-7 rounded-full bg-foreground text-background hover:opacity-90 border-transparent active:scale-95 transition-all"
-                >
-                  <span className="size-2 rounded-2xs bg-background" />
-                </Button>
-              ) : (preset ?? question).trim() !== "" ? (
-                <Button
-                  size="icon-xs"
-                  type="submit"
-                  variant="solid"
-                  aria-label="Send question"
-                  className="size-7 rounded-full bg-foreground text-background hover:opacity-90 active:scale-95 transition-all"
-                >
-                  <ArrowRightIcon aria-hidden="true" className="size-3.5" />
-                </Button>
-              ) : null}
+              <PromptInputSubmit
+                isStreaming={pending}
+                onStop={handleStopGenerating}
+                disabled={!pending && (preset ?? question).trim() === ""}
+              />
             </div>
-          </div>
-        </div>
+          </PromptInputToolbar>
+        </PromptInput>
       </form>
     </aside>
   );

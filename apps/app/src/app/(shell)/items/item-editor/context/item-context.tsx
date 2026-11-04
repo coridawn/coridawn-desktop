@@ -280,6 +280,23 @@ export function ItemContextProvider({
             type: "SET_SUGGESTIONS",
             suggestions: res.data.suggestions,
           });
+
+          // Auto-fill top AI suggestion into target fields if user hasn't typed an override
+          if (res.data.suggestions.length > 0) {
+            const top = res.data.suggestions[0];
+            const isUserTyped = state.provenance.hsnSac?.source === "user";
+            if (!isUserTyped && top && top.confidence >= 0.5) {
+              dispatch({
+                type: "APPLY_SUGGESTION",
+                suggestion: top,
+                appliedFields: {
+                  hsnSac: top.code,
+                  gstRate: top.gstRate,
+                  gstSupplyType: top.isService ? "services" : "goods",
+                },
+              });
+            }
+          }
         }
       } catch {
         dispatch({ type: "SET_LOADING_SUGGESTIONS", isLoading: false });

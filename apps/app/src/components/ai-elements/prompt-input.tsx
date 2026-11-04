@@ -36,19 +36,27 @@ export interface PromptInputTextareaProps
   maxRows?: number;
 }
 
-export function PromptInputTextarea({
-  value,
-  onValueChange,
-  onSubmit,
-  placeholder = "Ask Munshi…",
-  className = "",
-  ...props
-}: PromptInputTextareaProps) {
-  const textareaRef = React.useRef<HTMLTextAreaElement | null>(null);
+export const PromptInputTextarea = React.forwardRef<
+  HTMLTextAreaElement,
+  PromptInputTextareaProps
+>(function PromptInputTextarea(
+  {
+    value,
+    onValueChange,
+    onSubmit,
+    placeholder = "Ask Munshi…",
+    className = "",
+    ...props
+  },
+  forwardedRef,
+) {
+  const internalRef = React.useRef<HTMLTextAreaElement | null>(null);
+
+  React.useImperativeHandle(forwardedRef, () => internalRef.current!);
 
   // Auto-resize textarea up to max 160px
   React.useEffect(() => {
-    const el = textareaRef.current;
+    const el = internalRef.current;
     if (!el) return;
     el.style.height = "auto";
     const nextHeight = Math.min(el.scrollHeight, 160);
@@ -66,7 +74,7 @@ export function PromptInputTextarea({
 
   return (
     <textarea
-      ref={textareaRef}
+      ref={internalRef}
       value={value}
       onChange={(e) => onValueChange?.(e.target.value)}
       onKeyDown={handleKeyDown}
@@ -76,7 +84,7 @@ export function PromptInputTextarea({
       {...props}
     />
   );
-}
+});
 
 export interface PromptInputToolbarProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
