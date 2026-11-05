@@ -48,18 +48,23 @@ export function NumericInput({
     <InputGroup
       className={cn(
         "w-full transition-all duration-150",
-        size === "sm" ? "h-7" : "h-9",
+        "h-9",
         isAi && [
-          "border-[var(--ai)]/60 bg-[var(--ai-surface)]/40 dark:bg-[var(--ai-surface)]/20",
-          "focus-within:border-[var(--ai)] focus-within:ring-[3px] focus-within:ring-[var(--ai)]/20",
+          "border-ai/60 bg-ai-surface/40 dark:bg-ai-surface/20",
+          "focus-within:border-ai focus-within:ring-[3px] focus-within:ring-ai/20",
         ],
         className,
       )}
       data-size={size}
     >
       {prefix && (
-        <InputGroupAddon align="inline-start" className="ps-2.5 text-muted-foreground select-none">
-          <InputGroupText className="font-sans text-xs">{prefix}</InputGroupText>
+        <InputGroupAddon
+          align="inline-start"
+          className="ps-2.5 text-muted-foreground select-none"
+        >
+          <InputGroupText className="font-sans text-xs">
+            {prefix}
+          </InputGroupText>
         </InputGroupAddon>
       )}
 
@@ -74,19 +79,24 @@ export function NumericInput({
         disabled={disabled}
         size={size}
         className={cn(
-          "w-full bg-transparent px-2.5 font-sans tabular-nums text-foreground outline-none",
-          size === "sm" ? "text-xs" : "text-sm",
+          "w-full bg-transparent font-sans tabular-nums text-foreground outline-none",
+          "text-sm",
         )}
       />
 
       {(suffix || isAi) && (
-        <InputGroupAddon align="inline-end" className="pe-2.5 select-none gap-1.5">
+        <InputGroupAddon
+          align="inline-end"
+          className="pe-2.5 select-none gap-1.5"
+        >
           {suffix && (
-            <span className="font-sans text-xs text-muted-foreground">{suffix}</span>
+            <span className="font-sans text-xs text-muted-foreground">
+              {suffix}
+            </span>
           )}
           {isAi && (
             <span
-              className="flex items-center gap-1 rounded-full bg-[var(--ai)]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ai)]"
+              className="flex items-center gap-1 rounded-full bg-ai/15 px-1.5 py-0.5 text-[10px] font-semibold text-ai"
               title="Auto-filled by AI"
             >
               <SparklesIcon className="size-2.5" />

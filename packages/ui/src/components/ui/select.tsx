@@ -10,22 +10,117 @@ import {
   ChevronsUpDownIcon,
   ChevronUpIcon,
 } from "@indisoftpro/ui/components/ui/icons";
-import type * as React from "react";
+import * as React from "react";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
 export const Select: typeof SelectPrimitive.Root = SelectPrimitive.Root;
 
+/* -------------------------------------------------------------------------- */
+/*  Status dot                                                                 */
+/* -------------------------------------------------------------------------- */
+
+export type SelectDotTone =
+  "neutral" | "success" | "warning" | "danger" | "info";
+
+const dotToneClassName: Record<SelectDotTone, string> = {
+  neutral: "bg-muted-foreground/50",
+  success: "bg-success",
+  warning: "bg-warning",
+  danger: "bg-destructive",
+  info: "bg-blue-600",
+};
+
+/**
+ * Anything that can describe a dot:
+ *  - a tone name        → `dot="success"`
+ *  - any CSS colour     → `dot="#7c3aed"` / `dot="oklch(0.7 0.2 150)"`
+ *  - a ready-made node  → `dot={<MyBadge />}`
+ */
+export type SelectDotProp = SelectDotTone | (string & {}) | React.ReactElement;
+
+export function SelectDot({
+  tone = "neutral",
+  color,
+  className,
+  style,
+  ...props
+}: React.ComponentProps<"span"> & {
+  tone?: SelectDotTone;
+  /** Any CSS colour. Wins over `tone`. */
+  color?: string;
+}): React.ReactElement {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "inline-block size-2 shrink-0 rounded-full",
+        !color && dotToneClassName[tone],
+        className,
+      )}
+      data-slot="select-dot"
+      style={color ? { backgroundColor: color, ...style } : style}
+      {...props}
+    />
+  );
+}
+
+/** Turns a `dot` prop value into something renderable (or null). */
+export function renderSelectDot(
+  dot: SelectDotProp | null | undefined,
+): React.ReactNode {
+  if (dot == null) return null;
+  if (typeof dot === "string") {
+    return dot in dotToneClassName ? (
+      <SelectDot tone={dot as SelectDotTone} />
+    ) : (
+      <SelectDot color={dot} />
+    );
+  }
+  return dot;
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Trigger variants                                                           */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * size    → height, padding, radius, type size
+ * variant → surface
+ *   outline : bordered field (default, what the app has always used)
+ *   soft    : filled pill, no border — e.g. the "Active" status pill
+ *   ghost   : no surface until hover/open — e.g. inline "● Active"
+ *
+ * `outline` is full-width; `soft` and `ghost` hug their content.
+ * Width/radius are only declared in one place each so nothing fights
+ * for specificity — always pass the result through `cn()`.
+ */
 export const selectTriggerVariants = cva(
-  "relative inline-flex h-9 w-full min-w-0 select-none items-center justify-between gap-2 rounded-md border border-border bg-card px-3 text-left text-sm text-foreground outline-none transition-all hover:border-border-strong focus-visible:border-border-strong focus-visible:ring-2 focus-visible:ring-interactive/40 focus-visible:ring-offset-1 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  "group/select relative inline-flex min-w-0 select-none items-center justify-between gap-2 border text-left text-foreground outline-none transition-all focus-visible:ring-2 focus-visible:ring-interactive/40 focus-visible:ring-offset-1 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
+    compoundVariants: [
+      {
+        className: "rounded-xl",
+        size: ["sm", "default", "lg"],
+        variant: ["soft", "ghost"],
+      },
+    ],
     defaultVariants: {
       size: "default",
+      variant: "outline",
     },
     variants: {
       size: {
-        default: "h-9",
-        lg: "h-9",
-        sm: "h-7 px-2.5 text-xs",
+        xs: "h-7 gap-1.5 rounded-md px-2 text-xs",
+        sm: "h-8 gap-1.5 rounded-lg px-2.5 text-sm",
+        default: "h-9 rounded-lg px-3 text-sm",
+        lg: "h-11 rounded-xl px-4 text-base",
+      },
+      variant: {
+        outline:
+          "w-full border-border bg-card hover:border-border-strong focus-visible:border-border-strong data-popup-open:border-border-strong",
+        soft: "w-auto border-transparent bg-muted hover:bg-muted/70 data-popup-open:bg-muted/70",
+        ghost:
+          "w-auto border-transparent bg-transparent hover:bg-muted data-popup-open:bg-muted",
       },
     },
   },
@@ -33,30 +128,69 @@ export const selectTriggerVariants = cva(
 
 export const selectTriggerIconClassName = "-me-1 size-4 opacity-70";
 
-export interface SelectButtonProps extends useRender.ComponentProps<"button"> {
-  size?: VariantProps<typeof selectTriggerVariants>["size"];
+/** always: chevrons always visible · hover: appear on hover/open · never: hidden */
+export type SelectIconMode = "always" | "hover" | "never";
+
+export function selectIconVisibilityClassName(mode: SelectIconMode): string {
+  if (mode === "hover") {
+    return "opacity-0 transition-opacity group-hover/select:opacity-70 group-data-popup-open/select:opacity-70 group-focus-visible/select:opacity-70";
+  }
+  return "";
 }
+
+type SelectTriggerStyleProps = VariantProps<typeof selectTriggerVariants> & {
+  /** Dot shown before the value. Tone name, CSS colour, or a node. */
+  dot?: SelectDotProp;
+  /** Chevron visibility. Defaults to "hover" for the ghost variant, else "always". */
+  icon?: SelectIconMode;
+};
+
+function resolveIconMode(
+  icon: SelectIconMode | undefined,
+  variant: SelectTriggerStyleProps["variant"],
+): SelectIconMode {
+  return icon ?? (variant === "ghost" ? "hover" : "always");
+}
+
+export interface SelectButtonProps
+  extends useRender.ComponentProps<"button">, SelectTriggerStyleProps {}
 
 export function SelectButton({
   className,
   size,
+  variant,
+  dot,
+  icon,
   render,
   children,
   ...props
 }: SelectButtonProps): React.ReactElement {
   const typeValue: React.ButtonHTMLAttributes<HTMLButtonElement>["type"] =
     render ? undefined : "button";
+  const iconMode = resolveIconMode(icon, variant);
 
   const defaultProps = {
     children: (
       <>
+        {renderSelectDot(dot)}
         <span className="flex-1 truncate in-data-placeholder:text-muted-foreground">
           {children}
         </span>
-        <ChevronsUpDownIcon className={selectTriggerIconClassName} />
+        {iconMode !== "never" && (
+          <ChevronsUpDownIcon
+            className={cn(
+              selectTriggerIconClassName,
+              selectIconVisibilityClassName(iconMode),
+            )}
+          />
+        )}
       </>
     ),
-    className: cn(selectTriggerVariants({ size }), "min-w-0", className),
+    className: cn(
+      selectTriggerVariants({ size, variant }),
+      "min-w-0",
+      className,
+    ),
     "data-slot": "select-button",
     type: typeValue,
   };
@@ -71,20 +205,33 @@ export function SelectButton({
 export function SelectTrigger({
   className,
   size = "default",
+  variant = "outline",
+  dot,
+  icon,
   children,
   ...props
 }: SelectPrimitive.Trigger.Props &
-  VariantProps<typeof selectTriggerVariants>): React.ReactElement {
+  SelectTriggerStyleProps): React.ReactElement {
+  const iconMode = resolveIconMode(icon, variant);
+
   return (
     <SelectPrimitive.Trigger
-      className={cn(selectTriggerVariants({ size }), className)}
+      className={cn(selectTriggerVariants({ size, variant }), className)}
       data-slot="select-trigger"
       {...props}
     >
+      {renderSelectDot(dot)}
       {children}
-      <SelectPrimitive.Icon data-slot="select-icon">
-        <ChevronsUpDownIcon className={selectTriggerIconClassName} />
-      </SelectPrimitive.Icon>
+      {iconMode !== "never" && (
+        <SelectPrimitive.Icon data-slot="select-icon">
+          <ChevronsUpDownIcon
+            className={cn(
+              selectTriggerIconClassName,
+              selectIconVisibilityClassName(iconMode),
+            )}
+          />
+        </SelectPrimitive.Icon>
+      )}
     </SelectPrimitive.Trigger>
   );
 }
@@ -172,25 +319,65 @@ export function SelectPopup({
 export function SelectItem({
   className,
   children,
+  description,
+  dot,
+  indicatorPosition = "end",
   ...props
-}: SelectPrimitive.Item.Props): React.ReactElement {
+}: SelectPrimitive.Item.Props & {
+  /** Secondary line under the label. Never shown inside the trigger. */
+  description?: React.ReactNode;
+  /** Dot shown before the label inside the popup. */
+  dot?: SelectDotProp;
+  /** Where the selected check sits. "start" reserves a slot so labels align. */
+  indicatorPosition?: "start" | "end";
+}): React.ReactElement {
+  const indicator = (
+    <SelectPrimitive.ItemIndicator className="inline-flex shrink-0 items-center justify-center">
+      <CheckIcon className="size-4 text-foreground" />
+    </SelectPrimitive.ItemIndicator>
+  );
+
   return (
     <SelectPrimitive.Item
       className={cn(
         "relative flex h-9 min-h-[36px] w-full cursor-pointer select-none items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-sm text-foreground outline-none transition-colors",
         "data-highlighted:bg-surface-secondary data-highlighted:text-foreground",
         "data-disabled:pointer-events-none data-disabled:opacity-40",
+        description && "h-auto items-start py-2",
         className,
       )}
       data-slot="select-item"
       {...props}
     >
-      <SelectPrimitive.ItemText className="truncate text-left font-normal">
-        {children}
-      </SelectPrimitive.ItemText>
-      <SelectPrimitive.ItemIndicator className="ml-auto inline-flex shrink-0 items-center justify-center">
-        <CheckIcon className="size-4 text-foreground" />
-      </SelectPrimitive.ItemIndicator>
+      {indicatorPosition === "start" && (
+        <span
+          className={cn(
+            "inline-flex size-4 shrink-0 items-center justify-center",
+            description && "mt-0.5",
+          )}
+        >
+          {indicator}
+        </span>
+      )}
+      {dot != null && (
+        <span className={cn("inline-flex shrink-0", description && "mt-1.5")}>
+          {renderSelectDot(dot)}
+        </span>
+      )}
+      <span className="flex min-w-0 flex-1 flex-col text-left">
+        {/* ItemText is what the trigger displays, so keep description outside it */}
+        <SelectPrimitive.ItemText className="truncate font-normal">
+          {children}
+        </SelectPrimitive.ItemText>
+        {description && (
+          <span className="whitespace-normal text-xs font-normal text-muted-foreground">
+            {description}
+          </span>
+        )}
+      </span>
+      {indicatorPosition === "end" && (
+        <span className="ml-auto inline-flex shrink-0">{indicator}</span>
+      )}
     </SelectPrimitive.Item>
   );
 }

@@ -71,7 +71,7 @@ export function ItemEditorMain() {
       )}
 
       {/* Main body: 12-column responsive layout with Form on Left and Guide Panel on Right */}
-      <div className="flex-1 p-4 lg:p-6">
+      <div className="flex-1 px-13 py-4">
         <div className="mx-auto flex max-w-7xl flex-col gap-6 lg:flex-row">
           {/* Main content area */}
           <main className="min-w-0 flex-1">

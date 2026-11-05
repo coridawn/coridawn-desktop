@@ -14,12 +14,36 @@ import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
+  Combobox,
+  ComboboxActionRow,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxPopup,
+} from "@indisoftpro/ui/components/ui/combobox";
+import {
+  DimensionInput,
+  type DimensionValue,
+} from "@indisoftpro/ui/components/ui/dimension-input";
+import {
+  HierarchicalCombobox,
+  type HierarchicalOption,
+} from "@indisoftpro/ui/components/ui/hierarchical-combobox";
+import {
   CheckIcon,
-  PlusIcon,
   SparklesIcon,
   TriangleAlertIcon,
   UndoIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import {
+  Select,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
+} from "@indisoftpro/ui/components/ui/select";
+import type { StockGroupRow } from "@indisoftpro/services/stock";
 import { useItemEditor } from "../context/item-context";
 import { CurrencyInput } from "./currency-input";
 import { NumericInput } from "./numeric-input";
@@ -32,10 +56,120 @@ import {
 } from "../../actions";
 
 const STANDARD_GST_RATES = ["0", "5", "12", "18", "28"];
+const ITEM_STATUSES = [
+  { value: "active", label: "Active", tone: "success" as const },
+  { value: "draft", label: "Draft", tone: "warning" as const },
+  { value: "archived", label: "Archived", tone: "neutral" as const },
+];
+const OVERVIEW_GUIDE_STEP_IDS = new Set([
+  "basic-details",
+  "unit-of-measure",
+  "pricing",
+  "gst-tax",
+]);
+
+function buildStockGroupOptions(
+  groups: StockGroupRow[],
+): HierarchicalOption<StockGroupRow>[] {
+  const groupsById = new Map(groups.map((group) => [group.id, group]));
+  const childrenByParentId = new Map<string, StockGroupRow[]>();
+
+  for (const group of groups) {
+    if (!group.parentId || !groupsById.has(group.parentId)) continue;
+    const siblings = childrenByParentId.get(group.parentId) ?? [];
+    siblings.push(group);
+    childrenByParentId.set(group.parentId, siblings);
+  }
+
+  const visited = new Set<string>();
+  const buildOption = (
+    group: StockGroupRow,
+    ancestors: Set<string>,
+  ): HierarchicalOption<StockGroupRow> => {
+    visited.add(group.id);
+    const nextAncestors = new Set(ancestors).add(group.id);
+    const children = (childrenByParentId.get(group.id) ?? [])
+      .filter((child) => !nextAncestors.has(child.id))
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((child) => buildOption(child, nextAncestors));
+
+    return {
+      id: group.id,
+      label: group.name,
+      data: group,
+      ...(children.length ? { children } : {}),
+    };
+  };
+
+  const roots = groups.filter(
+    (group) =>
+      !group.parentId ||
+      group.parentId === group.id ||
+      !groupsById.has(group.parentId),
+  );
+  const options = roots.map((group) => buildOption(group, new Set()));
+
+  for (const group of groups) {
+    if (!visited.has(group.id)) options.push(buildOption(group, new Set()));
+  }
+
+  return options;
+}
 
 export function OverviewTab() {
   const { state, dispatch, bundle } = useItemEditor();
-  const { data, errors, provenance } = state;
+  const { data, errors, provenance, activeGuideStepId } = state;
+  const [createdGroups, setCreatedGroups] = React.useState<
+    typeof bundle.groups
+  >([]);
+  const [createdCategories, setCreatedCategories] = React.useState<
+    typeof bundle.categories
+  >([]);
+  const [groupCreateError, setGroupCreateError] = React.useState<string | null>(
+    null,
+  );
+  const [categoryCreateError, setCategoryCreateError] = React.useState<
+    string | null
+  >(null);
+  const [categoryQuery, setCategoryQuery] = React.useState("");
+  const groups = React.useMemo(
+    () => [...bundle.groups, ...createdGroups],
+    [bundle.groups, createdGroups],
+  );
+  const categories = React.useMemo(
+    () => [...bundle.categories, ...createdCategories],
+    [bundle.categories, createdCategories],
+  );
+  const stockGroupOptions = React.useMemo(
+    () => buildStockGroupOptions(groups),
+    [groups],
+  );
+  const categoryOptions = React.useMemo(
+    () => [
+      { id: "__none__", name: "(None / General)" },
+      ...categories.map(({ id, name }) => ({ id, name })),
+    ],
+    [categories],
+  );
+  const selectedCategory =
+    categoryOptions.find((option) =>
+      data.stockCategoryId
+        ? option.id === data.stockCategoryId
+        : option.id === "__none__",
+    ) ?? null;
+  const packedDimensions: DimensionValue = data.packedDimensions ?? {
+    length: "",
+    width: "",
+    height: "",
+    unit: "cm",
+  };
+  const guideStepForCard =
+    activeGuideStepId === "opening-balance" ? "pricing" : activeGuideStepId;
+  const activeOverviewGuideStepId = OVERVIEW_GUIDE_STEP_IDS.has(
+    guideStepForCard,
+  )
+    ? guideStepForCard
+    : "basic-details";
 
   const isService = data.itemType === "service";
 
@@ -73,7 +207,7 @@ export function OverviewTab() {
   const handleCreateGroup = async (name: string) => {
     const res = await saveStockGroupAction({ name });
     if (res.ok && res.data) {
-      bundle.groups.push(res.data);
+      setCreatedGroups((current) => [...current, res.data]);
       dispatch({
         type: "SET_FIELD",
         field: "stockGroupId",
@@ -87,7 +221,7 @@ export function OverviewTab() {
   const handleCreateCategory = async (name: string) => {
     const res = await saveStockCategoryAction({ name });
     if (res.ok && res.data) {
-      bundle.categories.push(res.data);
+      setCreatedCategories((current) => [...current, res.data]);
       dispatch({
         type: "SET_FIELD",
         field: "stockCategoryId",
@@ -96,6 +230,20 @@ export function OverviewTab() {
       return res.data.id;
     }
     throw new Error(res.ok ? "Failed to save category" : res.error);
+  };
+
+  const createCategoryFromQuery = async () => {
+    const name = categoryQuery.trim();
+    if (!name) return;
+    setCategoryCreateError(null);
+    try {
+      await handleCreateCategory(name);
+      setCategoryQuery("");
+    } catch (error) {
+      setCategoryCreateError(
+        error instanceof Error ? error.message : "Failed to save category",
+      );
+    }
   };
 
   const handleCreateUnit = async (
@@ -131,7 +279,7 @@ export function OverviewTab() {
   };
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-y-8 gap-x-6 lg:grid-cols-2">
       {/* ------------------------------------------------------------------ */}
       {/* Card 1: Item Identity                                              */}
       {/* ------------------------------------------------------------------ */}
@@ -141,13 +289,17 @@ export function OverviewTab() {
             Item Identity
           </CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-col gap-3 rounded-2xl border border-border/80 bg-card p-4 shadow-xs">
+        <CardContent
+          className={cn(
+            "flex flex-col gap-3 rounded-2xl border border-b-0 bg-card p-4 shadow",
+            activeOverviewGuideStepId === "basic-details"
+              ? "ring-2 ring-brand"
+              : "border-border/64",
+          )}
+        >
           {/* Title */}
           <div className="flex flex-col gap-1.5">
-            <Label
-              htmlFor="item-name"
-              className="text-xs font-medium text-foreground"
-            >
+            <Label htmlFor="item-name" className="text-foreground">
               Item title <span className="text-destructive">*</span>
             </Label>
             <Input
@@ -162,11 +314,7 @@ export function OverviewTab() {
                   value: e.target.value,
                 })
               }
-              className={cn(
-                "h-9 text-xs sm:text-sm",
-                errors.name &&
-                  "border-destructive focus-visible:ring-destructive",
-              )}
+              aria-invalid={!!errors.name}
               autoFocus
             />
             {errors.name && (
@@ -176,66 +324,115 @@ export function OverviewTab() {
             )}
           </div>
 
-          {/* Alias / SKU */}
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between">
-              <Label
-                htmlFor="item-alias"
-                className="text-xs font-medium text-foreground"
-              >
-                SKU / Alias
-              </Label>
-              <span className="text-[10px] text-muted-foreground">
-                Unique identifier
-              </span>
+          {/* SKU and lifecycle status */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="item-alias" className="text-foreground">
+                  SKU / Alias
+                </Label>
+                <span className="text-[10px] text-muted-foreground">
+                  Unique identifier
+                </span>
+              </div>
+              <Input
+                id="item-alias"
+                name="alias"
+                placeholder="e.g. BRG-6204"
+                value={data.alias || ""}
+                onChange={(e) =>
+                  dispatch({
+                    type: "SET_FIELD",
+                    field: "alias",
+                    value: e.target.value,
+                  })
+                }
+              />
             </div>
-            <Input
-              id="item-alias"
-              name="alias"
-              placeholder="e.g. BRG-6204"
-              value={data.alias || ""}
-              onChange={(e) =>
-                dispatch({
-                  type: "SET_FIELD",
-                  field: "alias",
-                  value: e.target.value,
-                })
-              }
-              className="h-9 text-xs sm:text-sm"
-            />
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="item-status" className="text-foreground">
+                Status
+              </Label>
+              <Select
+                items={ITEM_STATUSES.map(({ value, label }) => ({
+                  value,
+                  label,
+                }))}
+                onValueChange={(value) => {
+                  if (value) {
+                    dispatch({
+                      type: "SET_FIELD",
+                      field: "status",
+                      value,
+                    });
+                  }
+                }}
+                value={data.status}
+              >
+                <SelectTrigger
+                  aria-label="Status"
+                  dot={ITEM_STATUSES.find(
+                    (status) => status.value === data.status,
+                  )?.tone}
+                  id="item-status"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  {ITEM_STATUSES.map((status) => (
+                    <SelectItem key={status.value} value={status.value}>
+                      {status.label}
+                    </SelectItem>
+                  ))}
+                </SelectPopup>
+              </Select>
+            </div>
           </div>
 
           {/* Stock Group & Stock Category Grid */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {/* Stock Group with Combobox + Dialog */}
+            {/* Hierarchical stock group picker */}
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between">
-                <Label
-                  htmlFor="item-group"
-                  className="text-xs font-medium text-foreground"
-                >
+                <Label htmlFor="item-group" className="text-foreground">
                   Stock group <span className="text-destructive">*</span>
                 </Label>
               </div>
-              <MasterPickerCombobox
+              <HierarchicalCombobox
+                aria-label="Stock group"
+                aria-required="true"
                 id="item-group"
-                label="Stock group"
-                value={data.stockGroupId}
-                options={bundle.groups}
-                placeholder="Select group..."
-                searchPlaceholder="Search groups..."
-                onSelect={(id) =>
+                invalid={!!errors.stockGroupId}
+                onCreate={(name) => {
+                  setGroupCreateError(null);
+                  void handleCreateGroup(name).catch((error: unknown) => {
+                    setGroupCreateError(
+                      error instanceof Error
+                        ? error.message
+                        : "Failed to save stock group",
+                    );
+                  });
+                }}
+                onValueChange={(id) => {
+                  setGroupCreateError(null);
                   dispatch({
                     type: "SET_FIELD",
                     field: "stockGroupId",
                     value: id,
-                  })
-                }
-                createTitle="Add Stock Group"
-                onCreate={handleCreateGroup}
-                required
-                error={errors.stockGroupId}
+                  });
+                }}
+                options={stockGroupOptions}
+                placeholder="Select group..."
+                searchPlaceholder="Search groups..."
+                showPathInTrigger
+                size="sm"
+                value={data.stockGroupId}
               />
+              {groupCreateError && (
+                <span className="text-[11px] font-medium text-destructive">
+                  {groupCreateError}
+                </span>
+              )}
               {errors.stockGroupId && (
                 <span className="text-[11px] font-medium text-destructive">
                   {errors.stockGroupId}
@@ -243,59 +440,62 @@ export function OverviewTab() {
               )}
             </div>
 
-            {/* Stock Category with Combobox + Dialog */}
+            {/* Searchable category picker */}
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between">
-                <Label
-                  htmlFor="item-category"
-                  className="text-xs font-medium text-foreground"
-                >
+                <Label htmlFor="item-category" className="text-foreground">
                   Category
                 </Label>
               </div>
-              <MasterPickerCombobox
-                id="item-category"
-                label="Category"
-                value={data.stockCategoryId}
-                options={bundle.categories}
-                placeholder="(None / General)"
-                searchPlaceholder="Search categories..."
-                onSelect={(id) =>
+              <Combobox
+                inputValue={categoryQuery}
+                items={categoryOptions}
+                itemToStringLabel={(option) => option.name}
+                onInputValueChange={setCategoryQuery}
+                onValueChange={(option) => {
+                  setCategoryCreateError(null);
                   dispatch({
                     type: "SET_FIELD",
                     field: "stockCategoryId",
-                    value: id,
-                  })
-                }
-                createTitle="Add Stock Category"
-                onCreate={handleCreateCategory}
-              />
+                    value:
+                      option && option.id !== "__none__" ? option.id : null,
+                  });
+                }}
+                value={selectedCategory}
+              >
+                <ComboboxInput
+                  aria-label="Category"
+                  id="item-category"
+                  placeholder="(None / General)"
+                  showClear
+                />
+                <ComboboxPopup>
+                  <ComboboxEmpty className="p-0 text-left">
+                    {categoryQuery.trim() ? (
+                      <ComboboxActionRow
+                        onClick={() => void createCategoryFromQuery()}
+                      >
+                        Add category: {categoryQuery.trim()}
+                      </ComboboxActionRow>
+                    ) : (
+                      "No categories found"
+                    )}
+                  </ComboboxEmpty>
+                  <ComboboxList>
+                    {(option) => (
+                      <ComboboxItem key={option.id} value={option}>
+                        {option.name}
+                      </ComboboxItem>
+                    )}
+                  </ComboboxList>
+                </ComboboxPopup>
+              </Combobox>
+              {categoryCreateError && (
+                <span className="text-[11px] font-medium text-destructive">
+                  {categoryCreateError}
+                </span>
+              )}
             </div>
-          </div>
-
-          {/* Description */}
-          <div className="flex flex-col gap-1.5">
-            <Label
-              htmlFor="item-description"
-              className="text-xs font-medium text-foreground"
-            >
-              Description
-            </Label>
-            <Textarea
-              id="item-description"
-              name="description"
-              placeholder="Technical specifications, dimensions, finish..."
-              value={data.description || ""}
-              onChange={(e) =>
-                dispatch({
-                  type: "SET_FIELD",
-                  field: "description",
-                  value: e.target.value,
-                })
-              }
-              rows={2}
-              className="resize-none text-xs sm:text-sm"
-            />
           </div>
         </CardContent>
       </Card>
@@ -309,13 +509,17 @@ export function OverviewTab() {
             Units of Measure
           </CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-col gap-3 rounded-2xl border border-border/80 bg-card p-4 shadow-xs">
+        <CardContent
+          className={cn(
+            "flex flex-col gap-3 rounded-2xl border border-b-0 bg-card p-4 shadow",
+            activeOverviewGuideStepId === "unit-of-measure"
+              ? "ring-2 ring-brand"
+              : "border-border/64",
+          )}
+        >
           {/* Base Unit with Combobox + Dialog */}
           <div className="flex flex-col gap-1.5">
-            <Label
-              htmlFor="item-unit"
-              className="text-xs font-medium text-foreground"
-            >
+            <Label htmlFor="item-unit" className="text-foreground">
               Base unit <span className="text-destructive">*</span>
             </Label>
             <MasterPickerCombobox
@@ -366,10 +570,7 @@ export function OverviewTab() {
           {/* Alternate Unit & Conversion */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label
-                htmlFor="item-alt-unit"
-                className="text-xs font-medium text-foreground"
-              >
+              <Label htmlFor="item-alt-unit" className="text-foreground">
                 Alternate unit
               </Label>
               <Input
@@ -389,10 +590,7 @@ export function OverviewTab() {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label
-                htmlFor="item-conversion"
-                className="text-xs font-medium text-foreground"
-              >
+              <Label htmlFor="item-conversion" className="text-foreground">
                 Conversion factor
               </Label>
               <NumericInput
@@ -425,6 +623,27 @@ export function OverviewTab() {
               </span>
             </div>
           )}
+
+          {!isService && (
+            <div className="flex flex-col gap-1.5 border-t border-border/50 pt-3">
+              <Label className="text-foreground">Packed dimensions</Label>
+              <p className="text-xs text-muted-foreground">
+                Enter length, width, and height for shipping or storage.
+              </p>
+              <DimensionInput
+                aria-label="Packed dimensions"
+                id="packed-dimensions"
+                onValueChange={(value) =>
+                  dispatch({
+                    type: "SET_FIELD",
+                    field: "packedDimensions",
+                    value,
+                  })
+                }
+                value={packedDimensions}
+              />
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -437,14 +656,18 @@ export function OverviewTab() {
             Pricing & Valuation
           </CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-col gap-3 rounded-2xl border border-border/80 bg-card p-4 shadow-xs">
+        <CardContent
+          className={cn(
+            "flex flex-col gap-3 rounded-2xl border border-b-0 bg-card p-4 shadow",
+            activeOverviewGuideStepId === "pricing"
+              ? "ring-2 ring-brand"
+              : "border-border/64",
+          )}
+        >
           <div className="grid grid-cols-2 gap-3">
             {/* Selling Price with CurrencyInput matching image 5 */}
             <div className="flex flex-col gap-1.5">
-              <Label
-                htmlFor="item-selling-price"
-                className="text-xs font-medium text-foreground"
-              >
+              <Label htmlFor="item-selling-price" className="text-foreground">
                 Selling price (₹)
               </Label>
               <CurrencyInput
@@ -459,16 +682,12 @@ export function OverviewTab() {
                     value: val,
                   })
                 }
-                className="h-9"
               />
             </div>
 
             {/* Buying Price with CurrencyInput */}
             <div className="flex flex-col gap-1.5">
-              <Label
-                htmlFor="item-buying-price"
-                className="text-xs font-medium text-foreground"
-              >
+              <Label htmlFor="item-buying-price" className="text-foreground">
                 Buying price (₹)
               </Label>
               <CurrencyInput
@@ -483,7 +702,6 @@ export function OverviewTab() {
                     value: val,
                   })
                 }
-                className="h-9"
               />
             </div>
           </div>
@@ -492,10 +710,7 @@ export function OverviewTab() {
           {!isService && (
             <div className="flex flex-col gap-2 pt-1">
               <div className="flex items-center justify-between">
-                <Label
-                  htmlFor="item-opening-qty"
-                  className="text-xs font-medium text-foreground"
-                >
+                <Label htmlFor="item-opening-qty" className="text-foreground">
                   Opening stock quantity
                 </Label>
                 <span className="text-[10px] text-muted-foreground">
@@ -515,7 +730,6 @@ export function OverviewTab() {
                   })
                 }
                 suffix={baseUnit?.symbol || baseUnit?.name || undefined}
-                className="h-9 text-xs sm:text-sm"
               />
 
               {/* Reveal Godown, Rate, Value only if Qty > 0 */}
@@ -544,7 +758,6 @@ export function OverviewTab() {
                       }
                       createTitle="Add Godown Location"
                       onCreate={handleCreateGodown}
-                      className="h-8 text-xs"
                     />
                   </div>
 
@@ -567,8 +780,6 @@ export function OverviewTab() {
                           value: val || "0.00",
                         })
                       }
-                      size="sm"
-                      className="h-8"
                     />
                   </div>
 
@@ -576,7 +787,7 @@ export function OverviewTab() {
                     <Label className="text-[11px] font-medium text-muted-foreground">
                       Total value (₹)
                     </Label>
-                    <div className="flex h-8 items-center rounded-md bg-muted px-2.5 text-xs font-semibold tabular-nums text-foreground">
+                    <div className="flex h-9 items-center rounded-md bg-muted px-2.5 text-sm font-semibold tabular-nums text-foreground">
                       ₹{openingStockValue}
                     </div>
                   </div>
@@ -595,24 +806,31 @@ export function OverviewTab() {
           <CardTitle className="flex items-center justify-between text-sm font-semibold text-foreground">
             <span>Indian GST Intelligence</span>
             {(isHsnAi || isGstAi) && (
-              <span className="flex items-center gap-1 rounded-full bg-[var(--ai)]/15 px-2 py-0.5 text-2xs font-semibold text-[var(--ai)]">
+              <span className="flex items-center gap-1 rounded-full bg-ai/15 px-2 py-0.5 text-2xs font-semibold text-ai">
                 <SparklesIcon className="size-2.5" />
                 <span>AI Auto-filled</span>
               </span>
             )}
           </CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-col gap-3 rounded-2xl border border-border/80 bg-card p-4 shadow-xs">
+        <CardContent
+          className={cn(
+            "flex flex-col gap-3 rounded-2xl border border-b-0 bg-card p-4 shadow",
+            activeOverviewGuideStepId === "gst-tax"
+              ? "ring-2 ring-brand"
+              : "border-border/64",
+          )}
+        >
           {/* HSN/SAC Code with AI Surface & Border State */}
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between">
               <Label
                 htmlFor="item-hsn"
-                className="text-xs font-medium text-foreground flex items-center gap-1.5"
+                className="text-foreground flex items-center gap-1.5"
               >
                 <span>HSN / SAC code</span>
                 {isHsnAi && (
-                  <span className="text-[10px] text-[var(--ai)] font-semibold flex items-center gap-0.5">
+                  <span className="text-[10px] text-ai font-semibold flex items-center gap-0.5">
                     <SparklesIcon className="size-2.5" /> AI
                   </span>
                 )}
@@ -635,16 +853,15 @@ export function OverviewTab() {
                   })
                 }
                 className={cn(
-                  "h-9 text-xs sm:text-sm font-sans tabular-nums transition-all",
+                  "font-sans tabular-nums transition-all",
                   isHsnAi && [
-                    "border-[var(--ai)]/60 bg-[var(--ai-surface)]/50 dark:bg-[var(--ai-surface)]/20",
-                    "focus-visible:border-[var(--ai)] focus-visible:ring-[var(--ai)]/20",
+                    "border-ai/60 bg-ai-surface/50 dark:bg-ai-surface/20",
+                    "focus-visible:border-ai focus-visible:ring-ai/20",
                   ],
                 )}
               />
               {isHsnAi && (
-                <button
-                  type="button"
+                <Button
                   onClick={() =>
                     dispatch({
                       type: "SET_FIELD",
@@ -656,7 +873,7 @@ export function OverviewTab() {
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
                 >
                   <UndoIcon className="size-3.5" />
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -664,10 +881,10 @@ export function OverviewTab() {
           {/* GST Rate Quick Pills with AI State */}
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between">
-              <Label className="text-xs font-medium text-foreground flex items-center gap-1.5">
+              <Label className="text-foreground flex items-center gap-1.5">
                 <span>GST Rate (%)</span>
                 {isGstAi && (
-                  <span className="text-[10px] text-[var(--ai)] font-semibold flex items-center gap-0.5">
+                  <span className="text-[10px] text-ai font-semibold flex items-center gap-0.5">
                     <SparklesIcon className="size-2.5" /> AI
                   </span>
                 )}
@@ -695,7 +912,7 @@ export function OverviewTab() {
                       "rounded-lg h-8 px-3 font-medium text-xs",
                       isSelected &&
                         isGstAi &&
-                        "bg-[var(--ai)] text-white hover:bg-[var(--ai)]/90",
+                        "bg-ai text-white hover:bg-ai/90",
                     )}
                   >
                     {rate}%
@@ -722,10 +939,10 @@ export function OverviewTab() {
                   }
                 }}
                 className={cn(
-                  "h-8 w-24 text-xs font-sans tabular-nums",
+                  "w-24 font-sans tabular-nums",
                   isGstAi &&
                     !STANDARD_GST_RATES.includes(data.gstRate || "") && [
-                      "border-[var(--ai)]/60 bg-[var(--ai-surface)]/50",
+                      "border-ai/60 bg-ai-surface/50",
                     ],
                 )}
               />
@@ -734,10 +951,10 @@ export function OverviewTab() {
 
           {/* AI Banner or Review Needed Banner */}
           {isHsnAi || isGstAi ? (
-            <div className="flex items-start gap-2 rounded-lg border border-[var(--ai)]/30 bg-[var(--ai-surface)]/40 p-2.5 text-xs text-foreground dark:bg-[var(--ai-surface)]/20">
-              <SparklesIcon className="mt-0.5 size-4 shrink-0 text-[var(--ai)]" />
+            <div className="flex items-start gap-2 rounded-lg bg-ai-surface/40 p-2.5 text-xs text-foreground">
+              <SparklesIcon className="mt-0.5 size-4 shrink-0 text-ai" />
               <div>
-                <span className="font-semibold text-[var(--ai)]">
+                <span className="font-semibold text-ai">
                   AI Tariff Suggestion:
                 </span>{" "}
                 HSN <strong>{data.hsnSac}</strong> and{" "}
@@ -747,8 +964,8 @@ export function OverviewTab() {
               </div>
             </div>
           ) : !data.gstRate || !data.hsnSac ? (
-            <div className="flex items-start gap-2 rounded-lg bg-amber-500/10 p-2.5 text-xs text-amber-800 dark:text-amber-300 border border-amber-500/20">
-              <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+            <div className="flex items-start gap-2 rounded-lg bg-amber-500/20 p-2.5 text-xs text-warning">
+              <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-warning" />
               <div>
                 <span className="font-semibold">Review needed:</span> GST rate
                 or HSN code is not yet specified. Indisoftpro never defaults to

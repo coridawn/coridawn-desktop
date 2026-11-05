@@ -86,6 +86,9 @@ export const customFieldRowSchema = z.object({
 });
 export type CustomFieldRow = z.infer<typeof customFieldRowSchema>;
 
+export const PACKED_DIMENSIONS_CUSTOM_FIELD_KEY =
+  "__indisoftpro_packed_dimensions";
+
 /* -------------------------------------------------------------------------- */
 /*  Master Shared Item Schema                                                  */
 /* -------------------------------------------------------------------------- */
@@ -100,6 +103,15 @@ const decimalString = (allowEmpty = true) =>
       return false;
     }
   }, "Must be a valid positive number");
+
+export const packedDimensionsSchema = z
+  .object({
+    length: decimalString(true).default(""),
+    width: decimalString(true).default(""),
+    height: decimalString(true).default(""),
+    unit: z.string().min(1).default("cm"),
+  })
+  .default({ length: "", width: "", height: "", unit: "cm" });
 
 export const itemFormSchema = z
   .object({
@@ -127,6 +139,7 @@ export const itemFormSchema = z
     altConversion: decimalString(true).nullable().optional(),
     defaultSalesUnit: z.string().nullable().optional(),
     defaultPurchaseUnit: z.string().nullable().optional(),
+    packedDimensions: packedDimensionsSchema,
 
     // Pricing
     sellingPrice: decimalString(true).nullable().optional(),
@@ -354,6 +367,7 @@ export const ITEM_FIELD_REGISTRY: readonly RegistryField[] = [
   // Overview Tab
   { id: "name", tab: "overview", tier: "essential", label: "Item Name", helperText: "Official statutory name appearing on tax invoices and Day Book.", inDraft: true, inProvenance: true },
   { id: "itemType", tab: "overview", tier: "essential", label: "Item Classification", helperText: "Choose Stock item, Service, or Non-stock consumable.", inDraft: true, inProvenance: true },
+  { id: "status", tab: "overview", tier: "essential", label: "Item Status", helperText: "Active, draft, or archived lifecycle state.", inDraft: true, inProvenance: false },
   { id: "stockGroupId", tab: "overview", tier: "essential", label: "Stock Group", helperText: "Tally-style accounting group hierarchy.", inDraft: true, inProvenance: true },
   { id: "stockCategoryId", tab: "overview", tier: "essential", label: "Stock Category", helperText: "Product line or catalog category.", inDraft: true, inProvenance: true },
   { id: "partNumber", tab: "overview", tier: "advanced", label: "Part Number", helperText: "Manufacturer or catalog part number.", inDraft: true, inProvenance: false },
@@ -362,6 +376,7 @@ export const ITEM_FIELD_REGISTRY: readonly RegistryField[] = [
   { id: "hasAltUnit", tab: "overview", tier: "advanced", label: "Enable Alternate Unit", inDraft: true, inProvenance: false },
   { id: "altUnitId", tab: "overview", tier: "advanced", label: "Alternate Unit", helperText: "Secondary packaging or dispensing unit.", inDraft: true, inProvenance: false },
   { id: "altConversion", tab: "overview", tier: "advanced", label: "Conversion Factor", helperText: "Multiplier: 1 Alternate Unit = N Standard Units.", inDraft: true, inProvenance: false },
+  { id: "packedDimensions", tab: "overview", tier: "advanced", label: "Packed Dimensions", helperText: "Packed length, width, and height for shipping or storage.", inDraft: true, inProvenance: false },
   { id: "openingQuantity", tab: "overview", tier: "essential", label: "Opening Stock Quantity", helperText: "Initial physical count brought forward.", inDraft: true, inProvenance: false },
   { id: "openingRate", tab: "overview", tier: "essential", label: "Opening Unit Rate (₹)", helperText: "Weighted purchase cost per standard unit.", inDraft: true, inProvenance: false },
   { id: "godownId", tab: "overview", tier: "essential", label: "Storage Godown / Location", helperText: "Warehouse where opening stock resides.", inDraft: true, inProvenance: false },
@@ -507,6 +522,7 @@ export function createDefaultItemFormData(options?: {
     altConversion: null,
     defaultSalesUnit: null,
     defaultPurchaseUnit: null,
+    packedDimensions: { length: "", width: "", height: "", unit: "cm" },
 
     sellingPrice: null,
     buyingPrice: null,

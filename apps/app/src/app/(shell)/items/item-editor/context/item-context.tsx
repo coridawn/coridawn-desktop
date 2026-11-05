@@ -15,6 +15,9 @@ import {
   formatZodItemErrors,
   itemFormSchema,
   ITEM_FIELD_REGISTRY,
+  PACKED_DIMENSIONS_CUSTOM_FIELD_KEY,
+  customFieldRowSchema,
+  packedDimensionsSchema,
   type FieldProvenance,
   type ItemFormData,
   type ItemTabId,
@@ -45,16 +48,38 @@ interface ItemContextValue {
 const ItemContext = createContext<ItemContextValue | null>(null);
 
 function itemToFormData(item: StockItemRow, _bundle: ItemEditorBundle): ItemFormData {
-  let customFieldsList: Array<{
+  const customFieldsList: Array<{
     key: string;
     value: string;
     type: "text" | "number" | "boolean" | "date";
   }> = [];
+  let packedDimensions: ItemFormData["packedDimensions"] = {
+    length: "",
+    width: "",
+    height: "",
+    unit: "cm",
+  };
   if (item.customFields) {
     try {
-      const parsed = JSON.parse(item.customFields);
+      const parsed: unknown = JSON.parse(item.customFields);
       if (Array.isArray(parsed)) {
-        customFieldsList = parsed;
+        for (const field of parsed) {
+          const result = customFieldRowSchema.safeParse(field);
+          if (!result.success) continue;
+
+          if (result.data.key === PACKED_DIMENSIONS_CUSTOM_FIELD_KEY) {
+            try {
+              const dimensions = packedDimensionsSchema.safeParse(
+                JSON.parse(result.data.value),
+              );
+              if (dimensions.success) packedDimensions = dimensions.data;
+            } catch {
+              // Ignore malformed legacy custom-field metadata.
+            }
+          } else {
+            customFieldsList.push(result.data);
+          }
+        }
       }
     } catch {
       // ignore
@@ -75,6 +100,7 @@ function itemToFormData(item: StockItemRow, _bundle: ItemEditorBundle): ItemForm
     altUnitName: item.altUnit || null,
     altUnit: item.altUnit || null,
     altConversion: item.altConversion || null,
+    packedDimensions,
     hsnSac: item.hsnSac || null,
     sellingPrice: item.sellingPrice || null,
     buyingPrice: item.buyingPrice || null,
@@ -188,6 +214,7 @@ export function ItemContextProvider({
     data: initialData,
     provenance: initialProvenance,
     activeTab: "overview",
+    activeGuideStepId: "basic-details",
     dirty: false,
     isSaving: false,
     saveError: null,
@@ -376,6 +403,25 @@ export function ItemContextProvider({
 
       // 2. Prepare Payload
       const validData = result.data;
+      const hasPackedDimensions = Boolean(
+        validData.packedDimensions.length ||
+          validData.packedDimensions.width ||
+          validData.packedDimensions.height,
+      );
+      const persistedCustomFields = [
+        ...validData.customFields.filter(
+          (field) => field.key !== PACKED_DIMENSIONS_CUSTOM_FIELD_KEY,
+        ),
+        ...(hasPackedDimensions
+          ? [
+              {
+                key: PACKED_DIMENSIONS_CUSTOM_FIELD_KEY,
+                value: JSON.stringify(validData.packedDimensions),
+                type: "text" as const,
+              },
+            ]
+          : []),
+      ];
       const payload = {
         name: validData.name,
         alias: validData.alias || null,
@@ -436,8 +482,8 @@ export function ItemContextProvider({
         defaultSalesUnit: validData.defaultSalesUnit || null,
         defaultPurchaseUnit: validData.defaultPurchaseUnit || null,
         customFields:
-          validData.customFields && validData.customFields.length > 0
-            ? JSON.stringify(validData.customFields)
+          persistedCustomFields.length > 0
+            ? JSON.stringify(persistedCustomFields)
             : null,
         notes: validData.notes || null,
         variants: validData.variants || [],

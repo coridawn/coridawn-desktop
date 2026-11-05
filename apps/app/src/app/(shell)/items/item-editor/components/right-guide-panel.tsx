@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import Decimal from "decimal.js";
-import { useRouter } from "next/navigation";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { Button } from "@indisoftpro/ui/components/ui/button";
@@ -10,15 +9,13 @@ import {
   Menu,
   MenuPopup,
   MenuItem,
-  MenuSeparator,
   MenuTrigger,
 } from "@indisoftpro/ui/components/ui/menu";
 import {
-  BookOpenIcon,
   CheckCircleIcon,
-  CheckIcon,
   ChevronDownIcon,
-  CircleDashedIcon,
+  CircleDashed2Icon,
+  CornerDownRightIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import type { ItemTabId } from "@indisoftpro/contracts";
 import { useItemEditor } from "../context/item-context";
@@ -28,51 +25,62 @@ interface StepItem {
   label: string;
   tabId: ItemTabId;
   cardAnchorId?: string;
+  parentId?: string;
   isCompleted: boolean;
   isAdvancedOnly?: boolean;
 }
 
 export function RightGuidePanel() {
-  const router = useRouter();
   const { state, dispatch, saveForm } = useItemEditor();
-  const { data, activeTab, isSaving } = state;
+  const { data, activeTab, activeGuideStepId, isSaving } = state;
 
   const [advancedMode, setAdvancedMode] = React.useState(false);
-  const [activeStepId, setActiveStepId] =
-    React.useState<string>("basic-details");
 
   const isService = data.itemType === "service";
 
   // Calculate completion per step
   const steps: StepItem[] = React.useMemo(() => {
+    const unitOfMeasureCompleted = Boolean(data.unitId);
+    const pricingCompleted = Boolean(data.sellingPrice || data.buyingPrice);
+    const gstTaxCompleted = Boolean(data.hsnSac && data.gstRate);
+
     const list: StepItem[] = [
       {
         id: "basic-details",
         label: "Basic Details",
         tabId: "overview",
         cardAnchorId: "card-identity",
-        isCompleted: Boolean(data.name?.trim() && data.stockGroupId),
+        isCompleted: Boolean(
+          data.name?.trim() &&
+          data.stockGroupId &&
+          unitOfMeasureCompleted &&
+          pricingCompleted &&
+          gstTaxCompleted,
+        ),
       },
       {
         id: "unit-of-measure",
         label: "Unit of Measure",
         tabId: "overview",
         cardAnchorId: "card-units",
-        isCompleted: Boolean(data.unitId),
+        parentId: "basic-details",
+        isCompleted: unitOfMeasureCompleted,
       },
       {
         id: "pricing",
         label: "Pricing",
         tabId: "overview",
         cardAnchorId: "card-pricing",
-        isCompleted: Boolean(data.sellingPrice || data.buyingPrice),
+        parentId: "basic-details",
+        isCompleted: pricingCompleted,
       },
       {
         id: "gst-tax",
         label: "GST & Tax",
         tabId: "overview",
         cardAnchorId: "card-gst",
-        isCompleted: Boolean(data.hsnSac && data.gstRate),
+        parentId: "basic-details",
+        isCompleted: gstTaxCompleted,
       },
       {
         id: "inventory-settings",
@@ -173,19 +181,15 @@ export function RightGuidePanel() {
     return list;
   }, [data, isService, advancedMode]);
 
-  React.useEffect(() => {
-    // If active step doesn't match current activeTab, find a matching step
-    const currentStep = steps.find((s) => s.id === activeStepId);
-    if (!currentStep || currentStep.tabId !== activeTab) {
-      const match = steps.find((s) => s.tabId === activeTab);
-      if (match) {
-        setActiveStepId(match.id);
-      }
-    }
-  }, [activeTab, steps, activeStepId]);
+  const activeStep = steps.find((step) => step.id === activeGuideStepId);
+  const selectedStepId =
+    activeStep?.tabId === activeTab
+      ? activeGuideStepId
+      : (steps.find((step) => step.tabId === activeTab)?.id ??
+        activeGuideStepId);
 
   const handleStepClick = (step: StepItem) => {
-    setActiveStepId(step.id);
+    dispatch({ type: "SET_ACTIVE_GUIDE_STEP", stepId: step.id });
     if (activeTab !== step.tabId) {
       dispatch({ type: "SET_ACTIVE_TAB", tab: step.tabId });
     }
@@ -201,63 +205,83 @@ export function RightGuidePanel() {
   };
 
   return (
-    <aside className="w-full shrink-0 lg:w-80 flex flex-col gap-3">
-      {/* Top Bar: Advanced Mode Switch matching image 1 */}
-      <div className="flex items-center justify-end gap-2 text-xs font-medium text-foreground select-none pr-1">
-        <span>Advanced mode</span>
-        <Switch
-          checked={advancedMode}
-          onCheckedChange={setAdvancedMode}
-          aria-label="Toggle advanced mode"
-        />
+    <aside className="w-full shrink-0 lg:w-80 x-mt-7.5 flex flex-col gap-3">
+      <div className="space-y-1 flex flex-col gap-1">
+        <div className="flex items-center justify-between gap-2 w-full">
+          <span className="text-label text-muted-foreground">Status</span>
+
+          <span className="rounded-full bg-muted px-2 py-1 text-xs font-medium capitalize text-foreground">
+            {data.status}
+          </span>
+        </div>
       </div>
 
       {/* Guide Card matching image 1 */}
-      <div className="relative overflow-hidden rounded-2xl border border-border/80 bg-card p-4 shadow-sm">
+      <div className="relative overflow-hidden rounded-2xl border border-border/64 border-b-0 bg-card p-2 shadow">
         {/* Header */}
-        <div className="relative mb-3 flex items-center justify-between pb-2 border-b border-border/50">
-          <div className="flex items-center gap-2">
-            <span className="font-semibold text-sm text-foreground">
-              {advancedMode ? "Advanced Guide" : "Basic Guide"}
-            </span>
-          </div>
+        <div className="relative mb-1 flex items-center justify-between py-1.5 px-2">
+          <span className="font-semibold text-sm text-foreground">
+            {advancedMode ? "Advanced Guide" : "Standard Guide"}
+          </span>
 
-          <div className="flex size-7 items-center justify-center rounded-lg bg-sky-100 text-sky-600 dark:bg-sky-950/70 dark:text-sky-400">
-            <BookOpenIcon className="size-4" />
+          {/* Top Bar: Advanced Mode Switch matching image 1 */}
+          <div className="flex items-center justify-end gap-2 text-xs font-medium text-foreground select-none pr-1">
+            <span>Advanced mode</span>
+            <Switch
+              checked={advancedMode}
+              onCheckedChange={setAdvancedMode}
+              aria-label="Toggle advanced mode"
+            />
           </div>
         </div>
 
         {/* Steps List */}
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-0.5 overflow-y-auto max-h-[calc(100vh-300px)] pr-1">
           {steps.map((step) => {
-            const isSelected = activeStepId === step.id;
+            const isSelected = selectedStepId === step.id;
 
             return (
-              <button
+              <Button
                 key={step.id}
-                type="button"
                 onClick={() => handleStepClick(step)}
+                variant="ghost"
                 className={cn(
-                  "flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors outline-none",
-                  isSelected
-                    ? "bg-muted font-semibold text-foreground shadow-2xs"
-                    : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",
+                  "flex w-full items-center justify-between rounded-lg px-2 text-left text-label font-medium transition-colors outline-none",
+                  step.parentId && "pl-4",
+                  isSelected && "bg-muted",
                 )}
               >
-                <span className="truncate pr-2">{step.label}</span>
+                <span className="flex min-w-0 items-center gap-2">
+                  {step.parentId && (
+                    <CornerDownRightIcon
+                      aria-hidden="true"
+                      className="size-3.5 shrink-0 text-muted-foreground"
+                    />
+                  )}
+                  {step.isCompleted ? (
+                    <del className="truncate text-muted-foreground pr-2">
+                      {step.label}
+                    </del>
+                  ) : (
+                    <span className="truncate pr-2">{step.label}</span>
+                  )}
+                </span>
 
                 {step.isCompleted ? (
-                  <CheckCircleIcon className="size-4.5 shrink-0" />
+                  <CheckCircleIcon
+                    weight="fill"
+                    className="text-success size-5 shrink-0"
+                  />
                 ) : (
-                  <CircleDashedIcon className="size-4.5 shrink-0" />
+                  <CircleDashed2Icon className="size-5 text-muted-foreground shrink-0" />
                 )}
-              </button>
+              </Button>
             );
           })}
         </div>
 
         {/* Split Action Save Button matching image 1 */}
-        <div className="mt-4 pt-3 border-t border-border/60">
+        <div className="mt-3">
           <div className="flex w-full items-center rounded-lg bg-foreground text-background shadow-sm overflow-hidden">
             <Button
               type="button"
@@ -268,14 +292,12 @@ export function RightGuidePanel() {
               {isSaving ? "Saving..." : "Save & Publish"}
             </Button>
 
-            <div className="h-5 w-px bg-background/20" />
-
             <Menu>
               <MenuTrigger
-                className="flex h-9 w-9 items-center justify-center border-0 bg-transparent text-background hover:bg-foreground/90 outline-none cursor-pointer"
+                className="flex size-9 items-center justify-center border-0 bg-transparent text-background hover:bg-foreground/90 outline-none cursor-pointer"
                 aria-label="More save options"
               >
-                <ChevronDownIcon className="size-4" />
+                <ChevronDownIcon strokeWidth={2} className="inset-0 size-4" />
               </MenuTrigger>
               <MenuPopup
                 align="end"
@@ -283,27 +305,11 @@ export function RightGuidePanel() {
                 sideOffset={6}
                 className="w-48 z-50"
               >
-                <MenuItem onClick={() => saveForm()}>Save & Publish</MenuItem>
                 <MenuItem onClick={() => saveForm({ stayOnPage: true })}>
                   Save as Draft
                 </MenuItem>
                 <MenuItem onClick={() => saveForm({ addAnother: true })}>
                   Save & Add Another
-                </MenuItem>
-                <MenuSeparator />
-                <MenuItem
-                  variant="destructive"
-                  onClick={() => {
-                    if (
-                      window.confirm(
-                        "Discard changes and return to items list?",
-                      )
-                    ) {
-                      router.push("/items");
-                    }
-                  }}
-                >
-                  Discard Changes
                 </MenuItem>
               </MenuPopup>
             </Menu>

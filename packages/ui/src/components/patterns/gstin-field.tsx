@@ -58,7 +58,7 @@ export interface GstinFieldProps {
 /**
  * GstinField per U15 & Indisoftpro Admin Polaris redesign:
  * Standard 15-character uppercase GSTIN input showing auto-detected state name badge.
- * 32px height on desktop (sm:h-8), 36px on touch (h-9).
+ * Uses the shared 36px field height and standard field radius.
  */
 export function GstinField({
   value = "",
@@ -94,7 +94,7 @@ export function GstinField({
           disabled={disabled}
           placeholder={placeholder}
           maxLength={15}
-          className="uppercase tracking-wider font-medium h-9"
+          className="uppercase tracking-wider font-medium"
         />
         {gstin.length === 15 && (
           <div className="absolute right-2 flex items-center">

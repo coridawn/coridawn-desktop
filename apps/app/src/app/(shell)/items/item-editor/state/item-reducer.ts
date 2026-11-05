@@ -86,6 +86,13 @@ export function itemEditorReducer(
       };
     }
 
+    case "SET_ACTIVE_GUIDE_STEP": {
+      return {
+        ...state,
+        activeGuideStepId: action.stepId,
+      };
+    }
+
     case "SET_ITEM_TYPE": {
       return {
         ...state,

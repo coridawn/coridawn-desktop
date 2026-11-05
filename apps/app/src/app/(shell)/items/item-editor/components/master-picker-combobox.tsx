@@ -5,9 +5,10 @@ import { cn } from "@indisoftpro/ui/lib/utils";
 import {
   ChevronsUpDownIcon,
   CheckIcon,
-  PlusIcon,
-  SearchIcon,
+  SearchAIIcon,
   XIcon,
+  PlusCircleIcon,
+  CancelCircleIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import {
   Popover,
@@ -43,7 +44,10 @@ export interface MasterPickerComboboxProps {
   onSelect: (id: string | null) => void;
   // Creation dialog props
   createTitle?: string;
-  onCreate?: (name: string, extra?: Record<string, any>) => Promise<string | null | void>;
+  onCreate?: (
+    name: string,
+    extra?: Record<string, any>,
+  ) => Promise<string | null | void>;
   createExtraFields?: Array<{
     key: string;
     label: string;
@@ -93,10 +97,11 @@ export function MasterPickerCombobox({
   const filteredOptions = React.useMemo(() => {
     if (!search.trim()) return options;
     const query = search.toLowerCase();
-    return options.filter((opt) =>
-      opt.name.toLowerCase().includes(query) ||
-      (opt.symbol && opt.symbol.toLowerCase().includes(query)) ||
-      (opt.meta && opt.meta.toLowerCase().includes(query)),
+    return options.filter(
+      (opt) =>
+        opt.name.toLowerCase().includes(query) ||
+        (opt.symbol && opt.symbol.toLowerCase().includes(query)) ||
+        (opt.meta && opt.meta.toLowerCase().includes(query)),
     );
   }, [options, search]);
 
@@ -131,7 +136,9 @@ export function MasterPickerCombobox({
       setDialogOpen(false);
       setSearch("");
     } catch (err: unknown) {
-      setDialogError(err instanceof Error ? err.message : "Failed to create master record");
+      setDialogError(
+        err instanceof Error ? err.message : "Failed to create master record",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -143,43 +150,62 @@ export function MasterPickerCombobox({
         <PopoverTrigger
           render={
             variant === "pill" ? (
-              <button
-                type="button"
+              <Button
                 id={id}
                 disabled={disabled}
                 className={cn(
                   "inline-flex h-8 items-center gap-1.5 rounded-full border border-border/80 bg-surface-secondary px-3 py-1 text-xs font-medium text-foreground outline-none transition-colors",
-                  open && "ring-2 ring-primary/20 border-primary",
-                  error && "border-destructive ring-1 ring-destructive",
+                  // focus (Shopify): 2px blue border (1px border + 1px inset ring) + flat 3px light-blue ring
+                  "has-focus-visible:border-blue-600 has-focus-visible:inset-ring-[0.25px] has-focus-visible:inset-ring-blue-600",
+                  "has-focus-visible:ring-2 has-focus-visible:ring-blue-500/20",
+                  // invalid
+                  "has-aria-invalid:border-destructive/36",
+                  "has-focus-visible:has-aria-invalid:border-destructive/64 has-focus-visible:has-aria-invalid:inset-ring-destructive/64 has-focus-visible:has-aria-invalid:ring-destructive/16",
+                  "disabled:pointer-events-none disabled:opacity-50",
                   className,
                 )}
               >
-                <span className="truncate max-w-[180px]">
+                <span className="truncate max-w-45">
                   {selectedOption ? selectedOption.name : placeholder}
                 </span>
-                <ChevronsUpDownIcon className="size-3 text-muted-foreground shrink-0" />
-              </button>
+                <ChevronsUpDownIcon
+                  strokeWidth={2}
+                  className="size-4 text-muted-foreground shrink-0"
+                />
+              </Button>
             ) : (
-              <button
-                type="button"
+              <Button
                 id={id}
                 disabled={disabled}
                 className={cn(
-                  "relative inline-flex h-9 w-full min-w-0 select-none items-center justify-between gap-2 rounded-md border border-input bg-card px-3 text-left text-xs sm:text-sm text-foreground outline-none transition-all",
-                  "hover:border-border-strong",
-                  "focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20",
+                  "relative inline-flex h-9 w-full min-w-0 select-none items-center justify-between gap-2 rounded-lg border border-input bg-card px-3 text-left text-sm text-foreground outline-none transition-all",
+                  // focus (Shopify): 2px blue border (1px border + 1px inset ring) + flat 3px light-blue ring
+                  "has-focus-visible:border-blue-600 has-focus-visible:inset-ring-[0.25px] has-focus-visible:inset-ring-blue-600",
+                  "has-focus-visible:ring-2 has-focus-visible:ring-blue-500/20",
+                  // invalid
+                  "has-aria-invalid:border-destructive/36",
+                  "has-focus-visible:has-aria-invalid:border-destructive/64 has-focus-visible:has-aria-invalid:inset-ring-destructive/64 has-focus-visible:has-aria-invalid:ring-destructive/16",
                   "disabled:pointer-events-none disabled:opacity-50",
-                  error && "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20",
+                  error &&
+                    "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20",
                   className,
                 )}
               >
-                <span className={cn("truncate flex-1 font-normal", !selectedOption && "text-muted-foreground/70")}>
+                <span
+                  className={cn(
+                    "truncate flex-1 font-normal",
+                    !selectedOption && "text-muted-foreground/70",
+                  )}
+                >
                   {selectedOption
                     ? `${selectedOption.name}${selectedOption.symbol ? ` (${selectedOption.symbol})` : ""}`
                     : placeholder}
                 </span>
-                <ChevronsUpDownIcon className="size-4 opacity-70 shrink-0 text-muted-foreground" />
-              </button>
+                <ChevronsUpDownIcon
+                  strokeWidth={2}
+                  className="size-4 text-muted-foreground shrink-0"
+                />
+              </Button>
             )
           }
         />
@@ -187,27 +213,33 @@ export function MasterPickerCombobox({
         <PopoverContent
           align="start"
           sideOffset={4}
-          className="w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-popover p-0 shadow-lg overflow-hidden z-50"
+          className="w-56 max-w-[calc(100vw-2rem)] rounded-xl border border-foreground/15 bg-popover p-0 shadow-md overflow-hidden z-50"
         >
           {/* Search Bar matching image 3 */}
-          <div className="flex items-center gap-2 border-b border-border px-3 py-2 bg-muted/20">
-            <SearchIcon className="size-3.5 text-muted-foreground shrink-0 pointer-events-none" />
+          <div className="flex items-center gap-2 border-b border-border px-3">
+            <SearchAIIcon
+              strokeWidth={2}
+              className="size-4 text-muted-foreground shrink-0"
+            />
+            {/* eslint-disable-next-line indisoftpro/no-raw-design-tokens */}
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={searchPlaceholder}
-              className="flex-1 bg-transparent text-xs font-medium text-foreground placeholder:text-muted-foreground outline-none"
+              className={cn(
+                "flex-1 h-9 px-0 w-full",
+                "focus:outline-none focus:shadow-none",
+              )}
               autoFocus
             />
             {search && (
-              <button
-                type="button"
-                onClick={() => setSearch("")}
-                aria-label="Clear search"
-                className="flex size-4 items-center justify-center rounded-full bg-muted text-muted-foreground hover:bg-muted-foreground/20 hover:text-foreground"
-              >
-                <XIcon className="size-2.5" />
+              // eslint-disable-next-line indisoftpro/no-raw-design-tokens
+              <button onClick={() => setSearch("")} aria-label="Clear search">
+                <CancelCircleIcon
+                  strokeWidth={2}
+                  className="size-4 text-muted-foreground shrink-0"
+                />
               </button>
             )}
           </div>
@@ -216,42 +248,41 @@ export function MasterPickerCombobox({
           <div className="max-h-60 overflow-y-auto p-1 space-y-0.5">
             {/* Optional None selection */}
             {!required && (
-              <button
-                type="button"
+              <Button
                 onClick={() => {
                   onSelect(null);
                   setOpen(false);
                   setSearch("");
                 }}
                 className={cn(
-                  "flex h-8 w-full cursor-pointer select-none items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-muted-foreground outline-none transition-colors",
-                  "hover:bg-muted hover:text-foreground",
+                  "flex h-8 w-full cursor-pointer select-none items-center justify-between text-left",
                   !value && "bg-muted font-medium text-foreground",
                 )}
               >
                 <span>(None / Unassigned)</span>
-                {!value && <CheckIcon className="size-3.5 shrink-0 text-foreground" />}
-              </button>
+                {!value && (
+                  <CheckIcon className="size-3.5 shrink-0 text-foreground" />
+                )}
+              </Button>
             )}
 
             {filteredOptions.length === 0 ? (
-              <div className="px-3 py-4 text-center text-xs text-muted-foreground">
+              <div className="px-3 text-center text-xs text-muted-foreground">
                 No results
               </div>
             ) : (
               filteredOptions.map((opt) => {
                 const isSelected = opt.id === value;
                 return (
-                  <button
+                  <Button
                     key={opt.id}
-                    type="button"
                     onClick={() => {
                       onSelect(opt.id);
                       setOpen(false);
                       setSearch("");
                     }}
                     className={cn(
-                      "flex h-8 w-full cursor-pointer select-none items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-foreground outline-none transition-colors",
+                      "flex h-8 w-full cursor-pointer select-none items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-foreground outline-none transition-colors",
                       "hover:bg-muted hover:text-foreground",
                       isSelected && "bg-muted font-medium",
                     )}
@@ -272,7 +303,7 @@ export function MasterPickerCombobox({
                     {isSelected && (
                       <CheckIcon className="size-3.5 shrink-0 text-foreground ml-auto" />
                     )}
-                  </button>
+                  </Button>
                 );
               })
             )}
@@ -281,16 +312,21 @@ export function MasterPickerCombobox({
           {/* Add "{query}" Row matching Image 3 */}
           {onCreate && (
             <div className="border-t border-border p-1 bg-muted/10">
-              <button
-                type="button"
+              <Button
+                variant="ghost"
                 onClick={() => openCreateDialog(search.trim())}
-                className="flex h-8 w-full cursor-pointer select-none items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-semibold text-foreground outline-none transition-colors hover:bg-muted"
+                className="h-8 rounded-md w-full gap-2 px-2 text-label justify-start"
               >
-                <PlusIcon className="size-3.5 text-muted-foreground shrink-0" />
+                <PlusCircleIcon
+                  strokeWidth={2}
+                  className="size-4 text-muted-foreground shrink-0"
+                />
                 <span className="truncate">
-                  {search.trim() ? `Add "${search.trim()}"` : `Add new ${label?.toLowerCase() || "item"}`}
+                  {search.trim()
+                    ? `Add "${search.trim()}"`
+                    : `Add new ${label?.toLowerCase() || "item"}`}
                 </span>
-              </button>
+              </Button>
             </div>
           )}
         </PopoverContent>
@@ -301,18 +337,26 @@ export function MasterPickerCombobox({
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogPopup className="max-w-md">
             <DialogHeader>
-              <DialogTitle>{createTitle || `Add ${label || "Item"}`}</DialogTitle>
+              <DialogTitle>
+                {createTitle || `Add ${label || "Item"}`}
+              </DialogTitle>
             </DialogHeader>
 
-            <form onSubmit={handleCreateSubmit} className="flex flex-col gap-4 p-6 pt-2">
+            <form
+              onSubmit={handleCreateSubmit}
+              className="flex flex-col gap-4 p-6 pt-2"
+            >
               {dialogError && (
-                <div className="rounded-md bg-destructive/10 p-2 text-xs text-destructive">
+                <div className="rounded-lg bg-destructive/10 p-2 text-xs text-destructive">
                   {dialogError}
                 </div>
               )}
 
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="master-create-name" className="text-xs font-medium">
+                <Label
+                  htmlFor="master-create-name"
+                  className="text-xs font-medium"
+                >
                   Name <span className="text-destructive">*</span>
                 </Label>
                 <Input
@@ -328,7 +372,10 @@ export function MasterPickerCombobox({
 
               {createExtraFields.map((field) => (
                 <div key={field.key} className="flex flex-col gap-1.5">
-                  <Label htmlFor={`extra-${field.key}`} className="text-xs font-medium">
+                  <Label
+                    htmlFor={`extra-${field.key}`}
+                    className="text-xs font-medium"
+                  >
                     {field.label}
                   </Label>
                   {field.type === "select" ? (
@@ -336,9 +383,12 @@ export function MasterPickerCombobox({
                       id={`extra-${field.key}`}
                       value={extraValues[field.key] ?? ""}
                       onChange={(e) =>
-                        setExtraValues({ ...extraValues, [field.key]: e.target.value })
+                        setExtraValues({
+                          ...extraValues,
+                          [field.key]: e.target.value,
+                        })
                       }
-                      className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
+                      className="h-8 w-full rounded-lg border border-input bg-background px-2 text-xs"
                     >
                       <option value="">(None)</option>
                       {field.options?.map((opt) => (
@@ -353,7 +403,10 @@ export function MasterPickerCombobox({
                       type={field.type}
                       value={extraValues[field.key] ?? ""}
                       onChange={(e) =>
-                        setExtraValues({ ...extraValues, [field.key]: e.target.value })
+                        setExtraValues({
+                          ...extraValues,
+                          [field.key]: e.target.value,
+                        })
                       }
                       placeholder={field.placeholder}
                       className="h-8 text-xs"
@@ -363,7 +416,7 @@ export function MasterPickerCombobox({
               ))}
 
               <DialogFooter className="px-0 pb-0 pt-3">
-                <DialogClose render={<Button type="button" variant="outline" size="sm" />}>
+                <DialogClose render={<Button variant="outline" size="sm" />}>
                   Cancel
                 </DialogClose>
                 <Button

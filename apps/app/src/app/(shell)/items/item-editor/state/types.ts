@@ -38,6 +38,7 @@ export interface ItemEditorState {
   data: ItemFormData;
   provenance: Record<string, FieldProvenance>;
   activeTab: ItemTabId;
+  activeGuideStepId: string;
   dirty: boolean;
   isSaving: boolean;
   saveError: string | null;
@@ -63,6 +64,7 @@ export type ItemEditorAction =
   | { type: "DISMISS_SUGGESTION"; code: string }
   | { type: "REVERT_FIELD"; field: keyof ItemFormData; previousValue: unknown }
   | { type: "SET_ACTIVE_TAB"; tab: ItemTabId }
+  | { type: "SET_ACTIVE_GUIDE_STEP"; stepId: string }
   | { type: "SET_ITEM_TYPE"; itemType: ItemType }
   | { type: "SET_ERRORS"; errors: Record<string, string> }
   | { type: "CLEAR_ERROR"; field: string }

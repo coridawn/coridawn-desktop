@@ -189,6 +189,12 @@ This document describes the canonical UI patterns used across Indisoftpro. Every
 - `Checkbox`, `Switch`, `RadioGroup`, `CheckboxGroup`
 - `Textarea`, `OtpField`
 
+All single-line inputs, selects, combobox triggers, and input groups use the
+shared 36px (`h-9`) height, `rounded-md` radius, and standard text sizing.
+Do not add per-field height, radius, or text-size classes; use the shared
+component defaults. Reserve `className` overrides for exceptional state or
+layout needs, not routine field sizing.
+
 ### 4.3 Drawer (Create/Edit)
 **Component:** `Drawer` (packages/ui/components/ui/drawer.tsx)
 ```tsx

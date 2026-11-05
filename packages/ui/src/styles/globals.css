@@ -1039,7 +1039,7 @@
       input
     ):not(select):not(textarea) {
     scale: 1;
-    transition: scale var(--duration-normal) var(--ease-standard);
+    transition: scale var(--duration-fast) var(--ease-standard);
   }
 
   :where(button, input, select, textarea) {

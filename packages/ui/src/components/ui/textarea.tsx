@@ -24,7 +24,9 @@ export function Textarea({
         cn(
           !unstyled && [
             // layout + surface
-            "relative inline-flex w-full items-center rounded-md border border-input bg-card text-sm not-dark:bg-clip-padding",
+            "relative inline-flex w-full items-center rounded-lg border border-input bg-card overflow-hidden text-sm",
+
+            "hover:bg-neutral-50/75",
 
             // resting depth
             "transition-[box-shadow,border-color,background-color]",
@@ -32,7 +34,7 @@ export function Textarea({
             "not-has-disabled:not-has-focus-visible:not-has-aria-invalid:before:shadow-[0_1px_--theme(--color-black/4%)]",
             // focus (Shopify): 2px blue border (1px border + 1px inset ring) + flat 3px light-blue ring
             "has-focus-visible:border-blue-600 has-focus-visible:inset-ring-[0.25px] has-focus-visible:inset-ring-blue-600",
-            "has-focus-visible:ring-[2px] has-focus-visible:ring-blue-500/20",
+            "has-focus-visible:ring-2 has-focus-visible:ring-blue-500/20",
             // invalid
             "has-aria-invalid:border-destructive/36",
             "has-focus-visible:has-aria-invalid:border-destructive/64 has-focus-visible:has-aria-invalid:inset-ring-destructive/64 has-focus-visible:has-aria-invalid:ring-destructive/16",

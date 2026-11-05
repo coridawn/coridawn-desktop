@@ -1,15 +1,12 @@
-2026-11-03T05:02:01.261Z
+2026-11-05T08:54:01.546Z
 PASS Node.js â€” 25.9.0
 PASS pnpm â€” 12.15.0
 PASS Docker engine â€” 29.9.2
 PASS Owned QA container
 PASS Port 3200 â€” free
 PASS Port 3231 â€” free
-PASS Port 3300 â€” free; ready for the QA production app
-PASS Port 3301 â€” free; ready for the QA production app
-PASS Port 54341 â€” QA listener present
+PASS Port 3300 â€” production app endpoint responds
+PASS Port 3301 â€” production app endpoint responds
+FAIL Port 54341 â€” expected QA database listener
 PASS Chromium â€” Playwright launched and closed headless Chromium
-PASS QA database connection â€” hisab_qa
-FAIL Drizzle migrations â€” 20/18 applied
-FAIL Lane migrations â€” 12/11 applied
-PASS Company-table RLS â€” 55 company tables; 0 without ENABLE + FORCE RLS
+FAIL QA database checks â€” connect ECONNREFUSED 127.0.0.1:54341

@@ -39,6 +39,7 @@ import {
   ChevronUp,
   Circle,
   CircleDashed,
+  CornerDownRightIcon as CornerDownRightData,
   CircleGaugeIcon as CircleGaugeData,
   ClipboardIcon as ClipboardData,
   Clock,
@@ -85,6 +86,7 @@ import {
   Pin,
   PinOffIcon as PinOffData,
   Plus,
+  AddCircleIcon,
   PrinterIcon as PrinterData,
   QrCode01Icon as QrCodeData,
   RedoIcon as RedoData,
@@ -93,6 +95,7 @@ import {
   RupeeIcon as RupeeData,
   Scale,
   Search,
+  AiSearch01Icon,
   SentIcon as SendData,
   Settings,
   Share01Icon as ShareData,
@@ -119,6 +122,7 @@ import {
   UserMultiple02Icon as UsersData,
   View,
   ViewOffSlashIcon as ViewOffSlashData,
+  CancelCircleIcon as CancelCircleData,
   Wallet,
   WarehouseIcon as WarehouseData,
   WhatsappIcon as WhatsappData,
@@ -342,6 +346,9 @@ export const PhoneIcon = (props: React.SVGAttributes<SVGElement>) => (
 export const SearchIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Search} data-icon-name="Search" {...props} />
 );
+export const SearchAIIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={AiSearch01Icon} data-icon-name="Search" {...props} />
+);
 export const FilterIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Filter} data-icon-name="Filter" {...props} />
 );
@@ -414,6 +421,9 @@ export const ChevronRightIcon = (props: React.SVGAttributes<SVGElement>) => (
 export const ChevronUpIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={ChevronUp} {...props} />
 );
+export const CornerDownRightIcon = (
+  props: React.SVGAttributes<SVGElement>,
+) => <HugeIcon icon={CornerDownRightData} {...props} />;
 export const ArrowUpIcon = ChevronUpIcon;
 export const ArrowDownIcon = ChevronDownIcon;
 export const ChevronsUpDownIcon = (props: React.SVGAttributes<SVGElement>) => (
@@ -474,6 +484,9 @@ export const PanelLeftIcon = (props: React.SVGAttributes<SVGElement>) => (
 export const PlusIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Plus} {...props} />
 );
+export const PlusCircleIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={AddCircleIcon} {...props} />
+);
 export const RefreshCwIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={RefreshCwData} {...props} />
 );
@@ -497,6 +510,9 @@ export const ViewIcon = (props: React.SVGAttributes<SVGElement>) => (
 );
 export const ViewOffSlashIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={ViewOffSlashData} {...props} />
+);
+export const CancelCircleIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={CancelCircleData} {...props} />
 );
 export const XIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={X} {...props} />
@@ -535,6 +551,7 @@ export const ImageAdd02Icon = (props: React.SVGAttributes<SVGElement>) => (
 // Phosphor icons for filled/duotone styles (SparklesIcon used ONLY for Ask AI per U6)
 export const CheckCircleIcon = Phosphor.CheckCircleIcon;
 export const CheckCircle2Icon = Phosphor.SealCheckIcon;
+export const CircleDashed2Icon = Phosphor.CircleDashedIcon;
 export const SparklesIcon = Phosphor.SparkleIcon;
 export const Loader2Icon = Phosphor.SpinnerIcon;
 export const AlertTriangleIcon = Phosphor.WarningIcon;
