@@ -874,14 +874,14 @@
 
   /* Layer 0 (Near-black Shell Canvas & Dark Navigation Sidebar) */
   --shell-bg: #0a0a0a;
-  --shell-text: #a6a6a6;
-  --shell-hover-text: #dcdcdc;
-  --shell-text-muted: #a3a3a3;
-  --shell-active-bg: #252525;
-  --shell-hover-bg: #515151;
-  --shell-search-bg: #393939;
-  --shell-nav-hover-bg: #181818;
-  --shell-border: #515151;
+  --shell-text: oklch(1 0 0 / 0.64); /* #a6a6a6 */
+  --shell-hover-text: oklch(1 0 0 / 0.86); /* #dcdcdc */
+  --shell-text-muted: oklch(1 0 0 / 0.62); /* #a3a3a3 */
+  --shell-active-bg: oklch(1 0 0 / 0.11); /* #252525 */
+  --shell-hover-bg: oklch(1 0 0 / 0.29); /* #515151 */
+  --shell-search-bg: oklch(1 0 0 / 0.19); /* #393939 */
+  --shell-nav-hover-bg: oklch(1 0 0 / 0.06); /* #181818 */
+  --shell-border: oklch(1 0 0 / 0.29); /* #515151 */
 
   --nav-bg: #0a0a0a;
   --nav-fg: #e5e5e5;
@@ -992,11 +992,11 @@
   --control-h-compact: 1.75rem; /* 28px */
   --control-h-default: 2.25rem; /* 36px */
   --control-h-primary: 2.75rem; /* 44px */
-  --control-h-xs: 1.75rem;      /* 28px */
-  --control-h-sm: 1.75rem;      /* 28px */
-  --control-h: 2.25rem;         /* 36px */
-  --control-h-md: 2.25rem;      /* 36px */
-  --control-h-lg: 2.75rem;      /* 44px */
+  --control-h-xs: 1.75rem; /* 28px */
+  --control-h-sm: 1.75rem; /* 28px */
+  --control-h: 2.25rem; /* 36px */
+  --control-h-md: 2.25rem; /* 36px */
+  --control-h-lg: 2.75rem; /* 44px */
 
   /* 4px Spacing Grid Semantic Tokens */
   --space-field-gap: 16px;
@@ -1010,8 +1010,7 @@
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04);
   --shadow-popover:
     0 4px 16px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.08);
-  --shadow-modal:
-    0 16px 40px rgba(0, 0, 0, 0.2), 0 2px 6px rgba(0, 0, 0, 0.08);
+  --shadow-modal: 0 16px 40px rgba(0, 0, 0, 0.2), 0 2px 6px rgba(0, 0, 0, 0.08);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1204,8 +1203,6 @@
     @apply bg-destructive/10 text-destructive;
   }
 }
-
-
 
 @media (prefers-reduced-motion: reduce) {
   *,

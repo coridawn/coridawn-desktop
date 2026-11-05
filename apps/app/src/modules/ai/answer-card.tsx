@@ -14,11 +14,6 @@ import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import {
-  Collapsible,
-  CollapsiblePanel,
-  CollapsibleTrigger,
-} from "@indisoftpro/ui/components/ui/collapsible";
-import {
   DataTable,
   type DataTableColumn,
 } from "@indisoftpro/ui/components/patterns/data-table";
@@ -47,6 +42,15 @@ import { GradientPlanCard } from "@/components/assistant/cards/gradient-plan-car
 import { KpiCard } from "@/components/assistant/cards/kpi-card";
 import { DraftConfirmationCard } from "@/components/assistant/cards/draft-confirmation-card";
 import { ReportCard } from "@/components/assistant/cards/report-card";
+import {
+  Trace,
+  TraceCollapsible,
+  TraceCollapsibleContent,
+  TraceCollapsibleTrigger,
+  TraceIcon,
+  TraceLine,
+  TraceTitle,
+} from "@/components/ai-elements/trace";
 
 export type ToolTrace = {
   id: string;
@@ -715,43 +719,71 @@ export function AnswerCard({
         )}
 
         {traces.length > 0 && (
-          <Collapsible>
-            <CollapsibleTrigger
+          <TraceCollapsible>
+            <TraceCollapsibleTrigger
               render={
-                <Button size="xs" variant="ghost" className="h-7 text-xs text-muted-foreground hover:text-foreground">
-                  <ChevronDownIcon aria-hidden="true" className="size-3.5" />
-                  How I worked this out ({traces.length} {traces.length === 1 ? "step" : "steps"})
-                </Button>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="ghost"
+                  className="h-7 text-xs text-muted-foreground hover:text-foreground"
+                />
               }
-            />
-            <CollapsiblePanel>
-              <div className="mt-2 rounded-lg border border-border bg-surface-subdued p-3">
-                <ul className="flex flex-col gap-1.5 text-xs text-muted-foreground">
-                  {traces.map((trace) => (
-                    <li key={trace.id} className="flex flex-wrap items-center gap-2">
-                      <CheckIcon className="size-3.5 text-success shrink-0" aria-hidden="true" />
-                      <span className="font-medium text-foreground">
-                        {TOOL_LABELS[trace.tool] ?? trace.tool}
+            >
+              <TraceLine>
+                <TraceIcon>
+                  <ChevronDownIcon aria-hidden="true" className="size-3.5" />
+                </TraceIcon>
+                <TraceTitle>
+                  How I worked this out ({traces.length}{" "}
+                  {traces.length === 1 ? "step" : "steps"})
+                </TraceTitle>
+              </TraceLine>
+            </TraceCollapsibleTrigger>
+            <TraceCollapsibleContent>
+              <Trace className="gap-1.5 py-2">
+                {traces.map((trace) => (
+                  <TraceLine
+                    key={trace.id}
+                    status={trace.status === "ok" ? "done" : "failed"}
+                    className="flex-wrap"
+                  >
+                    <TraceIcon>
+                      {trace.status === "ok" ? (
+                        <CheckIcon
+                          className="size-3.5 text-success"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <XIcon
+                          className="size-3.5 text-destructive"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </TraceIcon>
+                    <TraceTitle>
+                      {TOOL_LABELS[trace.tool] ?? trace.tool}
+                    </TraceTitle>
+                    {typeof trace.elapsedMs === "number" && (
+                      <span className="shrink-0 tabular-nums text-muted-foreground">
+                        ({trace.elapsedMs} ms)
                       </span>
-                      {typeof trace.elapsedMs === "number" && (
-                        <span className="tabular-nums text-muted-foreground">
-                          ({trace.elapsedMs} ms)
-                        </span>
-                      )}
-                      {trace.input && Object.keys(trace.input).length > 0 && (
-                        <code className="rounded-lg bg-card px-1.5 py-0.5 tabular-nums text-xs text-muted-foreground">
-                          {JSON.stringify(trace.input)}
-                        </code>
-                      )}
-                      {trace.status !== "ok" && trace.error && (
-                        <span className="text-destructive font-medium">({trace.error})</span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </CollapsiblePanel>
-          </Collapsible>
+                    )}
+                    {trace.input && Object.keys(trace.input).length > 0 && (
+                      <code className="rounded-lg bg-card px-1.5 py-0.5 text-xs tabular-nums text-muted-foreground">
+                        {JSON.stringify(trace.input)}
+                      </code>
+                    )}
+                    {trace.status !== "ok" && trace.error && (
+                      <span className="font-medium text-destructive">
+                        ({trace.error})
+                      </span>
+                    )}
+                  </TraceLine>
+                ))}
+              </Trace>
+            </TraceCollapsibleContent>
+          </TraceCollapsible>
         )}
 
         <MessageActions

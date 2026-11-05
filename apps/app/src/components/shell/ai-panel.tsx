@@ -3,11 +3,15 @@
 import * as React from "react";
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import type { AnswerEnvelope } from "@indisoftpro/ai";
 import { generateConversationTitle } from "@indisoftpro/ai";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupTextarea,
+} from "@indisoftpro/ui/components/ui/input-group";
 import {
   Tooltip,
   TooltipPopup,
@@ -15,7 +19,6 @@ import {
 } from "@indisoftpro/ui/components/ui/tooltip";
 import {
   ArrowRightIcon,
-  CheckIcon,
   ChevronLeftIcon,
   ClockIcon,
   EditIcon,
@@ -27,22 +30,22 @@ import {
 } from "@indisoftpro/ui/components/ui/icons";
 import { AnswerCard, type ToolTrace } from "@/modules/ai/answer-card";
 import { StreamingText } from "@/components/assistant/streaming-text";
-import { MunshiAvatar } from "@/components/assistant/munshi-avatar";
+import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
 import {
-  Conversation,
-  ConversationContent,
-  ConversationScrollButton,
+  Bubble,
+  BubbleContent,
   Message,
   MessageContent,
-  Reasoning,
-  PromptInput,
-  PromptInputTextarea,
-  PromptInputToolbar,
-  PromptInputAction,
-  PromptInputSubmit,
-  Suggestions,
-  Suggestion,
-} from "@/components/ai-elements";
+} from "@/components/ai-elements/message";
+import {
+  MessageScroller,
+  MessageScrollerButton,
+  MessageScrollerContent,
+  MessageScrollerItem,
+  MessageScrollerProvider,
+  MessageScrollerViewport,
+} from "@/components/ai-elements/message-scroller";
+import { Reasoning } from "@/components/ai-elements/reasoning";
 import {
   listChatsAction,
   getChatAction,
@@ -71,8 +74,6 @@ type ChatHistoryItem = {
   scope: "company" | "all";
 };
 
-const BRAILLE_DOTS = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
-
 const ROTATING_STATUSES = [
   "Thinking…",
   "Tallying accounts…",
@@ -84,7 +85,6 @@ const ROTATING_STATUSES = [
 ];
 
 export function AiPanel() {
-  const pathname = usePathname();
   const { open, preset, setOpen, clearPreset } = useAiPanel();
   const [question, setQuestion] = useState("");
   const [scope, setScope] = useState<"company" | "all">("company");
@@ -104,8 +104,6 @@ export function AiPanel() {
   const [historySearch, setHistorySearch] = useState("");
   const [loadingHistory, setLoadingHistory] = useState(false);
 
-  // Animated Braille dot spinner index
-  const [dotIndex, setDotIndex] = useState(0);
   const [statusIndex, setStatusIndex] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -173,15 +171,6 @@ export function AiPanel() {
       setPending(false);
     }
   }
-
-  // Cycle braille dots every 80ms while pending
-  useEffect(() => {
-    if (!pending) return;
-    const interval = setInterval(() => {
-      setDotIndex((prev) => (prev + 1) % BRAILLE_DOTS.length);
-    }, 80);
-    return () => clearInterval(interval);
-  }, [pending]);
 
   // Rotate status message every 1800ms while pending
   useEffect(() => {
@@ -392,7 +381,7 @@ export function AiPanel() {
       }}
       className="fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col overflow-hidden rounded-none bg-frame-bg text-frame-text transition-all shadow-2xl sm:max-w-md md:relative md:inset-auto md:z-10 md:w-[23.5%] md:min-w-90 md:max-w-120 md:rounded-frame md:shadow-none"
     >
-      <input
+      <Input
         ref={fileInputRef}
         type="file"
         accept="image/*,application/pdf"
@@ -549,13 +538,15 @@ export function AiPanel() {
           ) : (
             <div className="flex flex-col gap-1 pt-1">
               {filteredHistory.map((item) => (
-                <button
+                <Button
                   key={item.id}
                   type="button"
+                  variant="ghost"
+                  size="sm"
                   onClick={() => loadConversation(item.id)}
-                  className="flex flex-col gap-0.5 rounded-lg px-2.5 py-2 text-left text-xs hover:bg-surface-secondary transition-colors"
+                  className="flex h-auto w-full flex-col items-start gap-0.5 rounded-lg px-2.5 py-2 text-left text-xs transition-colors hover:bg-surface-secondary"
                 >
-                  <span className="font-medium text-foreground truncate">
+                  <span className="truncate font-medium text-foreground">
                     {item.title}
                   </span>
                   <span className="text-[11px] text-muted-foreground">
@@ -563,129 +554,162 @@ export function AiPanel() {
                       ? new Date(item.updatedAt).toLocaleDateString("en-IN")
                       : "Recent"}
                   </span>
-                </button>
+                </Button>
               ))}
             </div>
           )}
         </div>
       ) : (
         /* Conversation Stream (Sidekick plain prose, user gray pill, zero canned text) */
-        <Conversation className="flex-1">
-          <ConversationContent>
-            {turns.length === 0 && !pending && !pendingUserQuestion && (
-              <div className="flex flex-col items-center justify-center py-16 text-center text-muted-foreground select-none">
-                <MunshiAvatar size={44} state="idle" className="opacity-80 mb-3" />
-                <p className="text-xs text-muted-foreground font-medium">
-                  Ask Munshi anything about your books, sales, GST, or inventory.
-                </p>
-              </div>
-            )}
-
-            {turns.map((turn) => (
-              <React.Fragment key={turn.id}>
-                {/* User Message: right-aligned pill */}
-                <Message role="user">
-                  <MessageContent role="user" text={turn.question} />
-                </Message>
-
-                {/* Assistant Output: Plain text directly on panel background */}
-                <Message role="assistant">
-                  <AnswerCard
-                    envelope={turn.envelope}
-                    onRetry={submit}
-                    question={turn.question}
-                    traces={turn.traces}
-                  />
-                </Message>
-              </React.Fragment>
-            ))}
-
-            {/* Active Pending User Message: Immediately visible upon hitting send! */}
-            {pending && pendingUserQuestion && (
-              <Message role="user">
-                <MessageContent role="user" text={pendingUserQuestion} />
-              </Message>
-            )}
-
-            {/* Working State: Braille Spinner + "Working on it" */}
-            {pending ? (
-              <div
-                data-testid="assistant-working-state"
-                className="flex flex-col gap-2.5 text-xs font-medium w-full animate-in fade-in duration-200"
-              >
-                <div className="flex items-center gap-2 text-muted-foreground text-xs font-normal">
-                  <span className="font-mono text-sm text-muted-foreground/80">
-                    {BRAILLE_DOTS[dotIndex]}
-                  </span>
-                  <span className="text-muted-foreground text-xs">
-                    {liveSteps.length > 0 && liveSteps[liveSteps.length - 1]?.status === "running"
-                      ? `${liveSteps[liveSteps.length - 1]?.label}…`
-                      : "Working on it"}
-                  </span>
-                </div>
-
-                {liveSteps.length > 0 && (
-                  <Reasoning
-                    durationSeconds={Math.max(1, liveSteps.length * 0.4)}
-                    steps={liveSteps.map((s) => ({
-                      label: s.label,
-                      elapsedMs: s.elapsedMs,
-                      status: s.status,
-                    }))}
-                  />
-                )}
-
-                {/* Streaming prose chunk with live markdown and blur-to-sharp animation */}
-                {streamingText && (
-                  <div className="pt-2 text-foreground">
-                    <StreamingText text={streamingText} isStreaming={true} />
+        <MessageScrollerProvider>
+          <MessageScroller className="flex-1">
+            <MessageScrollerViewport className="px-3 py-4">
+              <MessageScrollerContent>
+                {turns.length === 0 && !pending && !pendingUserQuestion && (
+                  <div className="my-auto flex flex-col items-center justify-center py-16 text-center text-muted-foreground">
+                    <p className="text-xs font-medium text-muted-foreground">
+                      Ask Munshi anything about your books, sales, GST, or inventory.
+                    </p>
                   </div>
                 )}
-              </div>
-            ) : null}
 
-            {error ? (
-              <p className="text-destructive text-xs py-1" role="alert">
-                {error}
-              </p>
-            ) : null}
-          </ConversationContent>
+                {turns.map((turn) => (
+                  <MessageScrollerItem
+                    key={turn.id}
+                    messageId={turn.id}
+                    scrollAnchor
+                  >
+                    <div className="flex flex-col gap-5">
+                      <Message align="end">
+                        <MessageContent>
+                          <Bubble align="end" variant="muted">
+                            <BubbleContent className="whitespace-pre-wrap">
+                              {turn.question}
+                            </BubbleContent>
+                          </Bubble>
+                        </MessageContent>
+                      </Message>
+                      <Message>
+                        <MessageContent>
+                          <AnswerCard
+                            envelope={turn.envelope}
+                            onRetry={submit}
+                            question={turn.question}
+                            traces={turn.traces}
+                          />
+                        </MessageContent>
+                      </Message>
+                    </div>
+                  </MessageScrollerItem>
+                ))}
 
-          <ConversationScrollButton />
-        </Conversation>
+                {pending && pendingUserQuestion && (
+                  <MessageScrollerItem
+                    messageId="pending-user-message"
+                    scrollAnchor
+                  >
+                    <Message align="end">
+                      <MessageContent>
+                        <Bubble align="end" variant="muted">
+                          <BubbleContent className="whitespace-pre-wrap">
+                            {pendingUserQuestion}
+                          </BubbleContent>
+                        </Bubble>
+                      </MessageContent>
+                    </Message>
+                  </MessageScrollerItem>
+                )}
+
+                {pending && (
+                  <MessageScrollerItem
+                    messageId="pending-assistant-message"
+                    scrollAnchor
+                  >
+                    <Message>
+                      <MessageContent>
+                        <div
+                          data-testid="assistant-working-state"
+                          className="flex w-full flex-col gap-2.5 text-xs font-medium"
+                        >
+                          <div className="flex items-center gap-2 text-xs font-normal text-muted-foreground">
+                            <Spinner className="size-4" aria-hidden="true" />
+                            <span>
+                              {liveSteps.length > 0 &&
+                              liveSteps[liveSteps.length - 1]?.status === "running"
+                                ? `${liveSteps[liveSteps.length - 1]?.label}…`
+                                : ROTATING_STATUSES[statusIndex]}
+                            </span>
+                          </div>
+                          {liveSteps.length > 0 && (
+                            <Reasoning
+                              steps={liveSteps.map((step) => ({
+                                id: step.tool,
+                                label: step.label,
+                                elapsedMs: step.elapsedMs,
+                                status:
+                                  step.status === "failed" ? "failed" : step.status,
+                              }))}
+                            />
+                          )}
+                          {streamingText && (
+                            <div className="pt-2 text-foreground">
+                              <StreamingText
+                                text={streamingText}
+                                isStreaming
+                              />
+                            </div>
+                          )}
+                        </div>
+                      </MessageContent>
+                    </Message>
+                  </MessageScrollerItem>
+                )}
+
+                {error && (
+                  <p className="py-1 text-xs text-destructive" role="alert">
+                    {error}
+                  </p>
+                )}
+              </MessageScrollerContent>
+            </MessageScrollerViewport>
+            <MessageScrollerButton />
+          </MessageScroller>
+        </MessageScrollerProvider>
       )}
 
       {/* Bottom Composer built with shadcn AI Elements */}
       <form
-        className="p-3 bg-frame-bg pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        className="bg-frame-bg p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         onSubmit={(event) => {
           event.preventDefault();
           submit(preset ?? question);
         }}
       >
-        <PromptInput>
-          <PromptInputTextarea
+        <InputGroup>
+          <InputGroupTextarea
             ref={textareaRef}
             value={preset ?? question}
-            onValueChange={(val) => {
-              setQuestion(val);
+            onChange={(event) => {
+              setQuestion(event.target.value);
               if (preset !== null) clearPreset();
             }}
-            onSubmit={() => submit(preset ?? question)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey) {
+                event.preventDefault();
+                submit(preset ?? question);
+              }
+            }}
             placeholder="Ask Munshi…"
             disabled={pending}
             maxLength={500}
             aria-label="Ask Assistant"
+            className="min-h-9 max-h-40 px-1 pt-0.5"
           />
-
-          <PromptInputToolbar>
-            {/* Bottom-left: Munshi Mascot Avatar + Quiet Scope Pill */}
+          <InputGroupAddon
+            align="block-end"
+            className="flex w-full items-center justify-between gap-2 border-t border-border/60 px-3 py-2"
+          >
             <div className="flex items-center gap-2">
-              <MunshiAvatar
-                size={24}
-                state={pending ? "thinking" : "idle"}
-                className="shrink-0"
-              />
               <Button
                 type="button"
                 size="xs"
@@ -694,58 +718,56 @@ export function AiPanel() {
                   setScope((prev) => (prev === "company" ? "all" : "company"))
                 }
                 aria-label="Toggle business scope"
-                className="h-6 text-2xs px-2 rounded-full font-medium"
+                className="h-6 rounded-full px-2 text-xs font-medium"
               >
                 {scope === "all" ? "All businesses" : "This business"}
               </Button>
             </div>
-
-            {/* Bottom-right: Attachment, Mic, Submit/Stop */}
             <div className="flex items-center gap-1">
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-xs"
-                      aria-label="Attach bill or file"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="size-7 rounded-full text-muted-foreground hover:text-foreground hover:bg-surface-secondary border-transparent"
-                    >
-                      <PlusIcon className="size-3.5" />
-                    </Button>
-                  }
-                />
-                <TooltipPopup>Attach document</TooltipPopup>
-              </Tooltip>
-
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-xs"
-                      aria-label="Voice input"
-                      onClick={() => submit("Show this month's sales")}
-                      className="size-7 rounded-full text-muted-foreground hover:text-foreground hover:bg-surface-secondary border-transparent"
-                    >
-                      <MicIcon className="size-3.5" />
-                    </Button>
-                  }
-                />
-                <TooltipPopup>Voice input</TooltipPopup>
-              </Tooltip>
-
-              <PromptInputSubmit
-                isStreaming={pending}
-                onStop={handleStopGenerating}
-                disabled={!pending && (preset ?? question).trim() === ""}
-              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                aria-label="Attach bill or file"
+                onClick={() => fileInputRef.current?.click()}
+                className="size-7 rounded-full text-muted-foreground hover:bg-surface-secondary hover:text-foreground"
+              >
+                <PlusIcon className="size-3.5" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                aria-label="Voice input"
+                onClick={() => submit("Show this month's sales")}
+                className="size-7 rounded-full text-muted-foreground hover:bg-surface-secondary hover:text-foreground"
+              >
+                <MicIcon className="size-3.5" />
+              </Button>
+              {pending ? (
+                <Button
+                  type="button"
+                  onClick={handleStopGenerating}
+                  aria-label="Stop generating"
+                  size="icon-sm"
+                  variant="secondary"
+                >
+                  <span className="size-2.5 rounded-2xs bg-foreground" />
+                </Button>
+              ) : (
+                <Button
+                  type="submit"
+                  disabled={(preset ?? question).trim() === ""}
+                  aria-label="Send message"
+                  size="icon-sm"
+                  variant="primary"
+                >
+                  <ArrowRightIcon className="size-4" />
+                </Button>
+              )}
             </div>
-          </PromptInputToolbar>
-        </PromptInput>
+          </InputGroupAddon>
+        </InputGroup>
       </form>
     </aside>
   );

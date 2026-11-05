@@ -162,7 +162,6 @@ export function CommandPalette() {
         variant="ghost"
         className={cn(
           "flex h-7 w-full items-center gap-2 rounded-lg border border-b-0 border-shell-border bg-shell-search-bg px-2 text-label text-shell-text hover:bg-shell-hover-bg hover:text-shell-text-hover",
-          "shadow-[inset_0_3px_10px_0_var(--shell-hover-bg)]",
           collapsed && "size-7 rounded-lg justify-center p-0 mx-auto",
         )}
       >

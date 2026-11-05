@@ -7,33 +7,34 @@ import {
   ThumbsDownIcon,
   ThumbsUpIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { cn } from "@indisoftpro/ui/lib/utils";
 import {
   Tooltip,
   TooltipPopup,
   TooltipTrigger,
 } from "@indisoftpro/ui/components/ui/tooltip";
-import { StreamingText } from "@/components/assistant/streaming-text";
 import { recordAiFeedbackAction } from "@/app/(shell)/assistant/actions";
-import type { Fact } from "@indisoftpro/ai";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 
 export interface MessageProps extends React.HTMLAttributes<HTMLDivElement> {
-  role: "user" | "assistant";
-  children: React.ReactNode;
+  align?: "start" | "end";
 }
 
 export function Message({
-  role,
+  align = "start",
   children,
   className = "",
   ...props
 }: MessageProps) {
   return (
     <div
-      data-role={role}
-      className={`group relative flex flex-col gap-2 ${
-        role === "user" ? "items-end" : "items-start w-full"
-      } ${className}`}
+      data-slot="message"
+      data-role={align === "end" ? "user" : "assistant"}
+      data-align={align}
+      className={cn(
+        "group/message flex w-full min-w-0 text-sm",
+        className,
+      )}
       {...props}
     >
       {children}
@@ -41,43 +42,78 @@ export function Message({
   );
 }
 
-export interface MessageContentProps {
-  role: "user" | "assistant";
-  text?: string;
-  isStreaming?: boolean;
-  facts?: Fact[];
-  children?: React.ReactNode;
-  className?: string;
+export function Bubble({
+  align = "start",
+  variant = "default",
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement> & {
+  align?: "start" | "end";
+  variant?: "default" | "muted";
+}) {
+  return (
+    <div
+      data-slot="bubble"
+      data-align={align}
+      data-variant={variant}
+      className={cn(
+        "group/bubble relative flex w-fit max-w-[80%] min-w-0 flex-col gap-1 rounded-xl",
+        align === "end" && "ms-auto",
+        variant === "default"
+          ? "[&>[data-slot=bubble-content]]:bg-primary [&>[data-slot=bubble-content]]:text-primary-foreground"
+          : "[&>[data-slot=bubble-content]]:bg-surface-secondary [&>[data-slot=bubble-content]]:text-foreground",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export function BubbleContent({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      data-slot="bubble-content"
+      className={cn(
+        "w-fit max-w-full min-w-0 overflow-hidden rounded-xl border border-transparent px-3 py-2 text-sm leading-relaxed break-words",
+        className,
+      )}
+      {...props}
+    />
+  );
 }
 
 export function MessageContent({
-  role,
-  text = "",
-  isStreaming = false,
-  facts = [],
   children,
-  className = "",
-}: MessageContentProps) {
-  if (role === "user") {
-    return (
-      <div
-        className={`bg-[#f1f1f1] dark:bg-[#262626] text-foreground rounded-2xl px-4 py-2.5 max-w-[85%] text-sm leading-relaxed whitespace-pre-wrap break-words shadow-2xs ${className}`}
-      >
-        {text || children}
-      </div>
-    );
-  }
-
-  // Assistant: renders directly on the panel background, NO bubble, NO card, NO avatar beside prose
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
   return (
     <div
-      className={`w-full text-sm text-foreground leading-relaxed ${className}`}
+      data-slot="message-content"
+      className={cn(
+        "flex w-full min-w-0 flex-col gap-2.5 text-sm leading-relaxed text-foreground",
+        className,
+      )}
+      {...props}
     >
-      {text ? (
-        <StreamingText text={text} isStreaming={isStreaming} facts={facts} />
-      ) : null}
       {children}
     </div>
+  );
+}
+
+export function MessageFooter({
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="message-footer"
+      className={cn("flex items-center gap-1", className)}
+      {...props}
+    />
   );
 }
 

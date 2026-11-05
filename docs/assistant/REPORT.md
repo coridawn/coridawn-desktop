@@ -7,6 +7,10 @@
 **Icon Standard**: HugeIcons (`@hugeicons/core-free-icons`) via `@indisoftpro/ui/components/ui/icons`  
 **Date**: 04 November 2026  
 
+## Current UI update (05 November 2026)
+
+The chat presentation now follows the current [shadcn AI Elements patterns](https://ui.shadcn.com/docs/ai-elements): Message Scroller for both assistant surfaces, Message/Bubble for turns, Trace for tool progress, and the shared Input Group for composers. The previous app-local Conversation and Prompt Input wrappers and custom Munshi avatar have been removed. The streaming endpoint, accounting answer cards, history actions, and feedback persistence remain unchanged. See [COMPONENT_MAP.md](./COMPONENT_MAP.md) for the current inventory.
+
 ---
 
 ## 1. Executive Summary

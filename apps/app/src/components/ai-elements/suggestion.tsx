@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cn } from "@indisoftpro/ui/lib/utils";
-import { SparklesIcon } from "@indisoftpro/ui/components/ui/icons";
+import { Button } from "@indisoftpro/ui/components/ui/button";
 
 export interface SuggestionsProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
@@ -24,26 +24,25 @@ export function Suggestions({ children, className, ...props }: SuggestionsProps)
 export interface SuggestionProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   children: React.ReactNode;
-  icon?: React.ReactNode;
 }
 
 export function Suggestion({
   children,
-  icon,
   className,
   ...props
 }: SuggestionProps) {
   return (
-    <button
+    <Button
       type="button"
+      size="xs"
+      variant="secondary"
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-background px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring cursor-pointer select-none",
+        "h-7 rounded-full px-3 text-xs font-medium",
         className,
       )}
       {...props}
     >
-      {icon || <SparklesIcon className="size-3 text-muted-foreground" />}
-      <span>{children}</span>
-    </button>
+      {children}
+    </Button>
   );
 }

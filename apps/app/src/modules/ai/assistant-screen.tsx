@@ -5,28 +5,46 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { AnswerEnvelope } from "@indisoftpro/ai";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
-  ArrowRightIcon,
-  CheckIcon,
-  CopyIcon,
+  ArrowUpIcon,
   EditIcon,
   ExternalLinkIcon,
   MicIcon,
   PlusIcon,
   RefreshCwIcon,
-  SparklesIcon,
   TrashIcon,
   XIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { Input } from "@indisoftpro/ui/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupTextarea,
+} from "@indisoftpro/ui/components/ui/input-group";
 import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
 import { AnswerCard, type ToolTrace } from "./answer-card";
-import { MunshiAvatar } from "@/components/assistant/munshi-avatar";
 import { StreamingText } from "@/components/assistant/streaming-text";
 import { generateConversationTitle } from "@indisoftpro/ai";
-import { Message, MessageContent } from "@/components/ai-elements/message";
+import {
+  Bubble,
+  BubbleContent,
+  Message,
+  MessageContent,
+} from "@/components/ai-elements/message";
+import {
+  MessageScroller,
+  MessageScrollerButton,
+  MessageScrollerContent,
+  MessageScrollerItem,
+  MessageScrollerProvider,
+  MessageScrollerViewport,
+} from "@/components/ai-elements/message-scroller";
+import { Reasoning } from "@/components/ai-elements/reasoning";
+import {
+  Suggestion,
+  Suggestions,
+} from "@/components/ai-elements/suggestion";
 import {
   attachBillDraftAction,
   deleteChatAction,
@@ -59,8 +77,6 @@ type LiveStep = {
   status: "running" | "done" | "failed";
   elapsedMs?: number;
 };
-
-const BRAILLE_DOTS = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 
 const ROTATING_STATUSES = [
   "Thinking…",
@@ -126,19 +142,10 @@ export function AssistantScreen({
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameText, setRenameText] = useState("");
   const [shareCopied, setShareCopied] = useState(false);
-  const [dotIndex, setDotIndex] = useState(0);
   const [statusIndex, setStatusIndex] = useState(0);
 
   const abortRef = useRef<AbortController | null>(null);
-  const streamContainerRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (!pending) return;
-    const interval = setInterval(() => {
-      setDotIndex((prev) => (prev + 1) % BRAILLE_DOTS.length);
-    }, 80);
-    return () => clearInterval(interval);
-  }, [pending]);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
     if (!pending) return;
@@ -593,156 +600,153 @@ export function AssistantScreen({
       )}
 
       {/* Centered Stream Column (Twin 02: 680px centered column) */}
-      <div
-        ref={streamContainerRef}
-        className="mx-auto flex w-full max-w-[680px] flex-1 flex-col gap-5 px-4 py-4"
-      >
-        {messages.length === 0 && !pending ? (
-          <div className="flex flex-col items-center justify-center text-center py-12 px-4 gap-4 my-auto">
-            <MunshiAvatar size={48} state="idle" className="mb-1" />
-
-            <div className="space-y-1.5 max-w-md">
-              <h2 className="text-xl font-semibold tracking-tight text-foreground">
-                How can I help with your books today?
-              </h2>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Ask questions about your sales, track overdue customer invoices,
-                check stock valuation, or generate draft accounting entries.
-              </p>
-            </div>
-
-            {/* Quick prompt pills to trigger live queries */}
-            <div className="flex flex-wrap items-center justify-center gap-2 pt-2 max-w-lg">
-              {QUICK_PROMPTS.map((promptText) => (
-                <Button
-                  key={promptText}
-                  type="button"
-                  variant="secondary"
-                  size="xs"
-                  disabled={pending}
-                  onClick={() => submit(promptText)}
-                  className="h-7 rounded-full px-3 text-xs font-medium"
-                >
-                  {promptText}
-                </Button>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-4">
-            {messages.map((message) =>
-              message.role === "user" ? (
-                <div
-                  className="ms-auto flex items-center gap-2 max-w-[80%]"
-                  key={message.id}
-                >
-                  <div className="rounded-2xl bg-surface-secondary px-4 py-2 text-foreground text-sm font-medium">
-                    {message.content}
+      <MessageScrollerProvider>
+        <MessageScroller className="mx-auto w-full max-w-[680px] flex-1">
+          <MessageScrollerViewport className="px-4 py-4">
+            <MessageScrollerContent className="gap-5">
+              {messages.length === 0 && !pending ? (
+                <div className="my-auto flex flex-col items-center justify-center gap-4 px-4 py-12 text-center">
+                  <div className="max-w-md space-y-1.5">
+                    <h2 className="text-xl font-semibold tracking-tight text-foreground">
+                      How can I help with your books today?
+                    </h2>
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      Ask questions about your sales, track overdue customer invoices,
+                      check stock valuation, or generate draft accounting entries.
+                    </p>
                   </div>
+                  <Suggestions className="max-w-lg justify-center pt-2">
+                    {QUICK_PROMPTS.map((promptText) => (
+                      <Suggestion
+                        key={promptText}
+                        disabled={pending}
+                        onClick={() => submit(promptText)}
+                      >
+                        {promptText}
+                      </Suggestion>
+                    ))}
+                  </Suggestions>
                 </div>
-              ) : message.envelope ? (
-                <AnswerCard
-                  envelope={message.envelope}
-                  key={message.id}
-                  messageId={message.id}
-                  onRetry={submit}
-                  question={previousQuestion(messages, message.id)}
-                  traces={message.traces}
-                />
-              ) : null,
-            )}
-          </div>
-        )}
+              ) : (
+                <div className="flex flex-col gap-4">
+                  {messages.map((message) => {
+                    if (message.role === "user") {
+                      return (
+                        <MessageScrollerItem
+                          key={message.id}
+                          messageId={message.id}
+                          scrollAnchor
+                        >
+                          <Message align="end">
+                            <MessageContent>
+                              <Bubble align="end" variant="muted">
+                                <BubbleContent className="whitespace-pre-wrap">
+                                  {message.content}
+                                </BubbleContent>
+                              </Bubble>
+                            </MessageContent>
+                          </Message>
+                        </MessageScrollerItem>
+                      );
+                    }
+                    if (!message.envelope) return null;
+                    return (
+                      <MessageScrollerItem
+                        key={message.id}
+                        messageId={message.id}
+                      >
+                        <Message>
+                          <MessageContent>
+                            <AnswerCard
+                              envelope={message.envelope}
+                              messageId={message.id}
+                              onRetry={submit}
+                              question={previousQuestion(messages, message.id)}
+                              traces={message.traces}
+                            />
+                          </MessageContent>
+                        </Message>
+                      </MessageScrollerItem>
+                    );
+                  })}
+                </div>
+              )}
 
-        {/* Live Streaming Status + Step Chips + Incremental Prose Reveal (D6) */}
-        {pending && (
-          <div
-            data-slot="card"
-            data-testid="assistant-streaming-card"
-            className="flex flex-col gap-3"
-          >
-            <div className="flex items-center gap-2 text-xs font-medium text-primary">
-              <span className="font-mono text-base">
-                {BRAILLE_DOTS[dotIndex]}
-              </span>
-              <span data-testid="assistant-thinking-status">
-                {ROTATING_STATUSES[statusIndex]}
-              </span>
-            </div>
-
-            {liveSteps.length > 0 && (
-              <div
-                data-testid="assistant-live-steps"
-                className="flex flex-wrap items-center gap-1.5"
-              >
-                {liveSteps.map((step) => (
-                  <Badge
-                    key={step.tool}
-                    size="sm"
-                    variant="outline"
-                    className="gap-1.5"
+              {pending && (
+                <MessageScrollerItem messageId="assistant-pending" scrollAnchor>
+                  <div
+                    data-slot="trace"
+                    data-testid="assistant-streaming-card"
+                    className="flex flex-col gap-3"
                   >
-                    {step.status === "done" ? (
-                      <CheckIcon className="size-3 text-success" />
-                    ) : (
-                      <Spinner className="size-3 text-ai" />
-                    )}
-                    <span>{step.label}</span>
-                    {typeof step.elapsedMs === "number" && (
-                      <span className="tabular-nums text-muted-foreground">
-                        {step.elapsedMs}ms
+                    <div className="flex items-center gap-2 text-xs font-medium text-primary">
+                      <Spinner className="size-4" aria-hidden="true" />
+                      <span data-testid="assistant-thinking-status">
+                        {ROTATING_STATUSES[statusIndex]}
                       </span>
+                    </div>
+
+                    {liveSteps.length > 0 && (
+                      <Reasoning
+                        steps={liveSteps.map((step) => ({
+                          id: step.tool,
+                          label: step.label,
+                          elapsedMs: step.elapsedMs,
+                          status: step.status,
+                        }))}
+                      />
                     )}
-                  </Badge>
-                ))}
-              </div>
-            )}
 
-            {streamingText && (
-              <div
-                data-testid="assistant-streaming-bubble"
-                className="text-sm leading-relaxed text-foreground transition-opacity duration-150"
-              >
-                <StreamingText text={streamingText} isStreaming={true} />
-              </div>
-            )}
-          </div>
-        )}
+                    {streamingText && (
+                      <div
+                        data-testid="assistant-streaming-bubble"
+                        className="text-sm leading-relaxed text-foreground transition-opacity duration-150"
+                      >
+                        <StreamingText text={streamingText} isStreaming />
+                      </div>
+                    )}
+                  </div>
+                </MessageScrollerItem>
+              )}
 
-        {lastUserMessage && !pending && (
-          <div className="flex items-center justify-end gap-2">
-            <Button
-              type="button"
-              size="xs"
-              variant="ghost"
-              onClick={editLastMessage}
-              data-testid="assistant-edit-last-btn"
-            >
-              <EditIcon className="size-3.5" />
-              <span>Edit last question</span>
-            </Button>
-            <Button
-              type="button"
-              size="xs"
-              variant="ghost"
-              onClick={() => submit(lastUserMessage)}
-              data-testid="assistant-regenerate-btn"
-            >
-              <RefreshCwIcon className="size-3.5" />
-              <span>Regenerate</span>
-            </Button>
-          </div>
-        )}
+              {lastUserMessage && !pending && (
+                <div className="flex items-center justify-end gap-2">
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="ghost"
+                    onClick={editLastMessage}
+                    data-testid="assistant-edit-last-btn"
+                  >
+                    <EditIcon className="size-3.5" />
+                    <span>Edit last question</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="ghost"
+                    onClick={() => submit(lastUserMessage)}
+                    data-testid="assistant-regenerate-btn"
+                  >
+                    <RefreshCwIcon className="size-3.5" />
+                    <span>Regenerate</span>
+                  </Button>
+                </div>
+              )}
 
-        {error && (
-          <p
-            role="alert"
-            className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive"
-          >
-            {error}
-          </p>
-        )}
-      </div>
+              {error && (
+                <p
+                  role="alert"
+                  className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive"
+                >
+                  {error}
+                </p>
+              )}
+            </MessageScrollerContent>
+          </MessageScrollerViewport>
+          <MessageScrollerButton />
+        </MessageScroller>
+      </MessageScrollerProvider>
 
       {/* Pinned Bottom Composer Card (Twin 02: 680px centered rounded-2xl composer) */}
       <div className="mx-auto w-full max-w-[680px] px-4 pb-5 pt-2">
@@ -774,94 +778,100 @@ export function AssistantScreen({
             event.preventDefault();
             submit(question);
           }}
-          className="rounded-2xl border border-border bg-card px-4 pt-3 pb-2.5 focus-within:border-border-strong"
         >
-          <Input
-            aria-label="Ask about your books"
-            disabled={pending}
-            onChange={(event) => setQuestion(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey) {
-                event.preventDefault();
-                submit(question);
-              }
-            }}
-            placeholder="Ask Munshi… (type / for commands)"
-            value={question}
-            className="h-9 border-0! bg-transparent px-0 text-sm text-foreground shadow-none! ring-0! focus-visible:ring-0! focus-visible:border-transparent! placeholder:text-muted-foreground"
-          />
-
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <MunshiAvatar
-                size={24}
-                state={pending ? "thinking" : "idle"}
-                className="shrink-0"
-              />
-
-              {/* Scope Switch Pill (D2: "This business" vs "All my businesses") */}
-              <Button
-                type="button"
-                size="xs"
-                variant="secondary"
-                data-testid="assistant-scope-toggle"
-                onClick={() =>
-                  setScope((prev) => (prev === "company" ? "all" : "company"))
+          <InputGroup className="rounded-2xl">
+            <InputGroupTextarea
+              ref={textareaRef}
+              aria-label="Ask about your books"
+              className="min-h-9 max-h-40 resize-none px-1 pt-0.5"
+              disabled={pending}
+              maxLength={500}
+              onChange={(event) => setQuestion(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey) {
+                  event.preventDefault();
+                  submit(question);
                 }
-                aria-label="Toggle business scope"
-                className="h-7 rounded-full px-3 text-xs font-medium"
-              >
-                {scope === "all" ? "All my businesses" : "This business"}
-              </Button>
-
-              {!canWrite && (
-                <span className="text-muted-foreground text-xs">
-                  Read-only access (drafts disabled)
-                </span>
-              )}
-            </div>
-
-            <div className="flex items-center gap-1">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                aria-label="Attach bill image or PDF"
-                disabled={!canWrite || pending}
-                onClick={openFilePicker}
-                className="size-7 rounded-full text-foreground hover:bg-surface-secondary border-transparent"
-              >
-                <PlusIcon className="size-4" />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                onClick={toggleVoice}
-                disabled={pending}
-                className={`size-7 rounded-full border-transparent ${
-                  isListening
-                    ? "bg-primary text-primary-foreground animate-pulse"
-                    : "text-foreground hover:bg-surface-secondary"
-                }`}
-                aria-label="Voice input"
-              >
-                <MicIcon className="size-4" aria-hidden="true" />
-              </Button>
-              {question.trim() !== "" && (
+              }}
+              placeholder="Ask Munshi… (type / for commands)"
+              value={question}
+            />
+            <InputGroupAddon
+              align="block-end"
+              className="flex w-full items-center justify-between gap-2 border-t border-border/60 px-3 py-2"
+            >
+              <div className="flex min-w-0 items-center gap-2">
                 <Button
-                  size="icon-xs"
-                  disabled={pending}
-                  type="submit"
-                  variant="solid"
-                  aria-label="Send message"
-                  className="size-7 rounded-full"
+                  type="button"
+                  size="xs"
+                  variant="secondary"
+                  data-testid="assistant-scope-toggle"
+                  onClick={() =>
+                    setScope((prev) =>
+                      prev === "company" ? "all" : "company",
+                    )
+                  }
+                  aria-label="Toggle business scope"
+                  className="h-7 rounded-full px-3 text-xs font-medium"
                 >
-                  <ArrowRightIcon aria-hidden="true" className="size-3.5" />
+                  {scope === "all" ? "All my businesses" : "This business"}
                 </Button>
-              )}
-            </div>
-          </div>
+                {!canWrite && (
+                  <span className="truncate text-xs text-muted-foreground">
+                    Read-only access
+                  </span>
+                )}
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label="Attach bill image or PDF"
+                  disabled={!canWrite || pending}
+                  onClick={openFilePicker}
+                >
+                  <PlusIcon className="size-4" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={toggleVoice}
+                  disabled={pending}
+                  className={
+                    isListening
+                      ? "animate-pulse bg-primary text-primary-foreground"
+                      : "text-foreground"
+                  }
+                  aria-label="Voice input"
+                >
+                  <MicIcon className="size-4" aria-hidden="true" />
+                </Button>
+                {pending ? (
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="secondary"
+                    onClick={stopGeneration}
+                    aria-label="Stop generating"
+                  >
+                    <span className="size-2.5 rounded-2xs bg-foreground" />
+                  </Button>
+                ) : (
+                  <Button
+                    type="submit"
+                    size="icon-sm"
+                    variant="primary"
+                    disabled={!question.trim()}
+                    aria-label="Send message"
+                  >
+                    <ArrowUpIcon className="size-4" />
+                  </Button>
+                )}
+              </div>
+            </InputGroupAddon>
+          </InputGroup>
         </form>
       </div>
     </div>

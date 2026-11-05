@@ -1,18 +1,21 @@
 # UI & Static Copy Audit (`docs/assistant/UI_AUDIT.md`)
 
-This document audits all hand-crafted chat UI files, components, and static text in the Indisoftpro repository prior to adopting shadcn-based chat components and Sidekick styling.
+This document tracks the assistant UI migration to the current shadcn AI Elements patterns. The component inventory below reflects the implementation; the static-copy section remains a separate audit checklist.
 
 ---
 
-## 1. Custom Chat UI Components Inventory
+## 1. Current Chat UI Components
 
-| File Path | Current Hand-Built Implementation | Replacement Library Component | Disposal Action |
+| File Path | Current Implementation | shadcn AI Elements Pattern | Status |
 |:---|:---|:---|:---|
-| `apps/app/src/components/shell/ai-panel.tsx` | Hand-rolled docked panel container, manual scroll height math, custom braille spinner, custom step tree, raw textarea with auto-grow logic, manual history tab view. | `ai-elements` (`Conversation`, `ConversationContent`, `ConversationScrollButton`, `PromptInput`, `PromptInputTextarea`, `PromptInputActions`) + shadcn `Popover`/`Command` for title history. | Refactor panel shell to host AI Elements and shadcn components. Delete manual scroll and history sub-views. |
-| `apps/app/src/modules/ai/answer-card.tsx` | Custom response container, manual feedback buttons (Copy, Up, Down, Try Again, Trace Collapsible), hardcoded "Try asking:" chip row. | `ai-elements` (`MessageContent`, `MessageActions`) styled to Sidekick spec: exactly 3 actions (Copy, Helpful, Not helpful). | Delete extra reaction buttons ("Try again", "View trace", verify icons) and static chips. |
-| `apps/app/src/components/assistant/streaming-text.tsx` | Custom regex block/inline parser, custom word splitter, manual word-by-word animation wrapper. | AI Elements / Streamdown markdown pipeline with integrated blur-to-sharp CSS keyframe animation plugin. | Consolidate into streaming markdown pipeline. |
-| `apps/app/src/modules/ai/assistant-screen.tsx` | Duplicate full-page chat implementation with redundant history sidebar and custom message loop. | Shares the unified `ai-elements` chat thread and composer components. | Remove duplicated chat logic. |
-| `apps/app/src/components/assistant/cards/gradient-plan-card.tsx` | Custom gradient to-do card. | Reusable Task / Plan card adhering to Sidekick to-do specification. | Retain and adapt into library Task/Plan interface. |
+| `apps/app/src/components/shell/ai-panel.tsx` | Docked assistant panel, history, streaming state, and composer. | Message Scroller, Message/Bubble, Trace/Reasoning, and Input Group. | Migrated; history and accounting actions remain app-specific. |
+| `apps/app/src/modules/ai/assistant-screen.tsx` | Full-page assistant thread, history controls, and composer. | Same Message Scroller, Message/Bubble, Suggestion, Trace/Reasoning, and Input Group patterns. | Migrated; streaming endpoint and conversation behavior preserved. |
+| `apps/app/src/modules/ai/answer-card.tsx` | Accounting-specific answer blocks, actions, and tool trace display. | Message Actions and Trace. | Migrated trace presentation; accounting-specific renderers retained. |
+| `apps/app/src/components/ai-elements/message-scroller.tsx` | Thread scroll-follow and unread handling. | Message Scroller pattern. | Added and shared by both chat surfaces. |
+| `apps/app/src/components/ai-elements/trace.tsx` | Trace layout and collapsible steps. | Trace pattern. | Added and used by reasoning and answer traces. |
+| `apps/app/src/components/ai-elements/reasoning.tsx` | Friendly accounting progress labels. | Reasoning pattern composed from Trace. | Migrated; internal tool labels remain hidden. |
+| `apps/app/src/components/ai-elements/suggestion.tsx` | Suggested prompt buttons. | Suggestion pattern. | Uses the shared UI button primitive. |
+| `apps/app/src/components/assistant/streaming-text.tsx` | Incremental rendering for streamed accounting prose. | Not a generic AI Elements primitive. | Retained for the existing response format. |
 
 ---
 
