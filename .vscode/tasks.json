@@ -57,22 +57,6 @@
 				"$eslint - stylish",
 				"$tsc"
 			]
-		},
-		{
-			"label": "Check commit whitespace",
-			"type": "shell",
-			"command": "git diff --check",
-			"args": [],
-			"isBackground": false,
-			"problemMatcher": []
-		},
-		{
-			"label": "Commit all worktree changes",
-			"type": "shell",
-			"command": "git add -A && git commit -m \"feat(items): improve overview editor controls\" -m \"Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>\"",
-			"args": [],
-			"isBackground": false,
-			"problemMatcher": []
 		}
 	]
 }
