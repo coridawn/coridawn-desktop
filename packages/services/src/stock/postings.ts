@@ -1,7 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
-import { createDb, createSql, withTenantTx } from "@indisoftpro/db";
+import {
+  ACCOUNT_GROUPS_SEED,
+  createDb,
+  createSql,
+  withTenantTx,
+} from "@indisoftpro/db";
 import { createAndPostVoucher } from "@indisoftpro/kernel";
 import type {
   IsoDate,
@@ -55,6 +60,97 @@ type Row = {
   negative_stock: "block" | "warn" | "allow";
 }
 
+async function ensureAccountGroup(
+  tx: Tx,
+  companyId: string,
+  reservedKey: string,
+  ancestors = new Set<string>(),
+): Promise<string> {
+  const existing = await tx.execute<{ id: string }>(sql`
+    SELECT id FROM account_group
+    WHERE company_id = ${companyId}::uuid AND reserved_key = ${reservedKey}
+    LIMIT 1
+  `);
+  if (existing[0]) return existing[0].id;
+
+  const seed = ACCOUNT_GROUPS_SEED.find(
+    (group) => group.reservedKey === reservedKey,
+  );
+  if (!seed) {
+    throw new Error(`The ${reservedKey} account group has no system definition.`);
+  }
+  if (ancestors.has(reservedKey)) {
+    throw new Error(`The ${reservedKey} account group has a circular parent.`);
+  }
+
+  const nextAncestors = new Set(ancestors).add(reservedKey);
+  const parentId = seed.parentReservedKey
+    ? await ensureAccountGroup(
+        tx,
+        companyId,
+        seed.parentReservedKey,
+        nextAncestors,
+      )
+    : null;
+
+  const matching = await tx.execute<{ id: string }>(sql`
+    SELECT id FROM account_group
+    WHERE company_id = ${companyId}::uuid
+      AND name = ${seed.name}
+      AND is_predefined = true
+      AND reserved_key IS NULL
+    ORDER BY created_at
+    LIMIT 1
+  `);
+  if (matching[0]) {
+    const claimed = await tx.execute<{ id: string }>(sql`
+      UPDATE account_group
+      SET reserved_key = ${seed.reservedKey}
+      WHERE company_id = ${companyId}::uuid
+        AND id = ${matching[0].id}::uuid
+        AND reserved_key IS NULL
+      RETURNING id
+    `);
+    if (claimed[0]) return claimed[0].id;
+
+    const winner = await tx.execute<{ id: string }>(sql`
+      SELECT id FROM account_group
+      WHERE company_id = ${companyId}::uuid
+        AND reserved_key = ${seed.reservedKey}
+      LIMIT 1
+    `);
+    if (winner[0]) return winner[0].id;
+  }
+
+  const created = await tx.execute<{ id: string }>(sql`
+    INSERT INTO account_group (
+      company_id, name, nature, normal_balance, parent_id,
+      is_predefined, is_primary, reserved_key, sort_order
+    )
+    VALUES (
+      ${companyId}::uuid, ${seed.name}, ${seed.nature}, ${seed.normalBalance},
+      ${parentId ? sql`${parentId}::uuid` : sql`NULL`},
+      true, ${seed.isPrimary}, ${seed.reservedKey}, ${seed.sortOrder}
+    )
+    ON CONFLICT (company_id, reserved_key)
+      WHERE reserved_key IS NOT NULL
+      DO NOTHING
+    RETURNING id
+  `);
+  if (created[0]) return created[0].id;
+
+  const winner = await tx.execute<{ id: string }>(sql`
+    SELECT id FROM account_group
+    WHERE company_id = ${companyId}::uuid
+      AND reserved_key = ${seed.reservedKey}
+    LIMIT 1
+  `);
+  if (!winner[0]) {
+    throw new Error(`The ${seed.reservedKey} account group could not be created.`);
+  }
+  return winner[0].id;
+}
+
 async function provision(tx: Tx, scope: ReportScope): Promise<Provisioned> {
   const existing = await tx.execute<Row>(sql`
     SELECT company_id, stock_account_id, cogs_account_id, opening_account_id,
@@ -81,17 +177,11 @@ async function provision(tx: Tx, scope: ReportScope): Promise<Provisioned> {
 
   const ids: Partial<Record<(typeof STOCK_LEDGERS)[number]["key"], string>> = {};
   for (const ledger of STOCK_LEDGERS) {
-    const group = await tx.execute<{ id: string }>(sql`
-      SELECT id FROM account_group
-      WHERE company_id = ${scope.companyId}::uuid AND reserved_key = ${ledger.group}
-      LIMIT 1
-    `);
-    const groupId = group[0]?.id;
-    if (!groupId) {
-      throw new Error(
-        `The ${ledger.group} account group is missing, so stock cannot be posted.`,
-      );
-    }
+    const groupId = await ensureAccountGroup(
+      tx,
+      scope.companyId,
+      ledger.group,
+    );
     const named = await tx.execute<{ id: string }>(sql`
       SELECT id FROM account
       WHERE company_id = ${scope.companyId}::uuid AND name = ${ledger.name}

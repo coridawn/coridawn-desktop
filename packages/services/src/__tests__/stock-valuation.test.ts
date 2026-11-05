@@ -12,7 +12,11 @@ import {
   createTransactionService,
   type FlowSubmission,
 } from "../transactions/index";
-import { postStockCount, transferStock } from "../stock/postings";
+import {
+  postStockCount,
+  postOpeningStock,
+  transferStock,
+} from "../stock/postings";
 import { createStockMasters } from "../stock/masters";
 import { createStockValuation } from "../stock/valuation";
 
@@ -135,16 +139,48 @@ afterAll(async () => {
 });
 
 describe("weighted-average valuation", () => {
-  it("values opening stock at quantity times rate", async () => {
+  it("repairs a missing stock ledger group before posting opening stock", async () => {
+    await withTenantTx(client, scope.companyId, scope.userId, (tx) =>
+      tx.execute(sql`
+        DELETE FROM account_group
+        WHERE company_id = ${scope.companyId}::uuid
+          AND reserved_key = 'stock_in_hand'
+      `),
+    );
+
     const item = await masters.createItem(scope, {
       name: "Steel Bolt",
       unitId,
       godownId: mainId,
-      openingQuantity: "100",
-      openingRate: "45.50",
-      openingDate: "2026-04-01",
     });
     boltId = item.id;
+
+    await postOpeningStock(scope, {
+      stockItemId: boltId,
+      godownId: mainId,
+      quantity: "100" as StockLevel["quantity"],
+      rate: "45.50",
+      date: "2026-04-01",
+      itemLabel: "Steel Bolt",
+    });
+
+    const groups = await withTenantTx(
+      client,
+      scope.companyId,
+      scope.userId,
+      (tx) =>
+        tx.execute<{ reserved_key: string; parent_reserved_key: string }>(sql`
+          SELECT group_row.reserved_key, parent.reserved_key AS parent_reserved_key
+          FROM account_group AS group_row
+          LEFT JOIN account_group AS parent ON parent.id = group_row.parent_id
+          WHERE group_row.company_id = ${scope.companyId}::uuid
+            AND group_row.reserved_key = 'stock_in_hand'
+        `),
+    );
+    expect(groups[0]).toEqual({
+      reserved_key: "stock_in_hand",
+      parent_reserved_key: "current_assets",
+    });
 
     expect(shape(await level())).toEqual(["100.0000", "4550.00", "45.50"]);
   });
