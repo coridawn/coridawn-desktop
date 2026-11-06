@@ -192,7 +192,7 @@ export function DataToolbar({
         <div className="flex flex-1 flex-wrap items-center gap-2 min-w-[240px]">
           {onSearchChange && (
             <div className="relative flex-1 min-w-[220px] max-w-md">
-              <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground z-10" />
               <Input
                 ref={searchInputRef}
                 value={search ?? ""}
@@ -200,7 +200,7 @@ export function DataToolbar({
                 onFocus={() => setSearchFocused(true)}
                 onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
                 placeholder={searchPlaceholder}
-                className="pl-8 pr-8"
+                className="ps-8 pe-8 text-xs [&_input]:ps-8 [&_input]:pe-8"
                 type="search"
                 aria-label={searchAriaLabel ?? "Search records"}
               />

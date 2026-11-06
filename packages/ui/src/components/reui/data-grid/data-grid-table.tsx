@@ -897,7 +897,7 @@ function DataGridTableFillHeadCell({
           ? 0
           : "var(--data-grid-fill-size, 0px)",
       }}
-      className={cn("p-0", props.tableLayout?.headerBackground && "bg-muted")}
+      className={cn("p-0", props.tableLayout?.headerBackground && "bg-grid-header-bg")}
     />
   )
 }
@@ -1449,7 +1449,7 @@ function DataGridTableHeadRowCell<TData extends object>({
         "text-foreground relative h-10 text-left align-middle font-medium rtl:text-right [&:has([role=checkbox])]:pe-0",
         headerCellSpacing,
         isBanded && "align-bottom",
-        props.tableLayout?.headerBackground && "bg-muted",
+        props.tableLayout?.headerBackground && "bg-grid-header-bg",
         props.tableLayout?.cellBorder && "border-e",
         // Multi-level rows end on different columns, so each cell checks
         // its own last leaf instead of the row's last-child rule.
@@ -1490,7 +1490,7 @@ function DataGridTableHeadRowCell<TData extends object>({
             /* No rule here may reach the resize handle: it sits outside the
                handle's own cn(), so the onChange resize line could not undo
                it. The handle decides its own line. */
-            "[&[data-pinned=end][data-last-col=end]]:shadow-[inset_calc(1px*var(--data-grid-dir,1))_0_0_0_var(--border)] [&[data-pinned=start][data-last-col=start]]:shadow-[inset_calc(-1px*var(--data-grid-dir,1))_0_0_0_var(--border)]"
+            "[&[data-pinned=end][data-last-col=end]]:shadow-[inset_calc(1px*var(--data-grid-dir,1))_0_0_0_var(--grid-border),_-4px_0_8px_-2px_rgba(0,0,0,0.06)] [&[data-pinned=start][data-last-col=start]]:shadow-[inset_calc(-1px*var(--data-grid-dir,1))_0_0_0_var(--grid-border),_4px_0_8px_-2px_rgba(0,0,0,0.06)]"
           ),
         header.column.columnDef.meta?.headerClassName,
         edges.isFirst || edges.isLast ? props.tableClassNames?.edgeCell : ""
@@ -1915,7 +1915,7 @@ function DataGridTableFootRow({ children }: { children: ReactNode }) {
       data-slot="data-grid-table-foot-row"
       className={cn(
         props.tableLayout?.footerBackground &&
-          "bg-muted/40 dark:bg-[color:var(--data-grid-surface,var(--data-grid-card-surface,var(--background)))]",
+          "bg-grid-header-bg dark:bg-[color:var(--data-grid-surface,var(--data-grid-card-surface,var(--background)))]",
         props.tableLayout?.rowBorder && footRowBottomBorderClasses,
         props.tableLayout?.cellBorder && "*:last:border-e-0",
         // The fill foot cell is the :last child, so the rule above only
@@ -1971,7 +1971,7 @@ function DataGridTableBodyRowSkeleton({ children }: { children: ReactNode }) {
   return (
     <tr
       className={cn(
-        "hover:bg-muted/40 data-[state=selected]:bg-muted/50",
+        "hover:bg-grid-row-hover data-[state=selected]:bg-grid-row-selected focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2",
         props.onRowClick && "cursor-pointer",
         !props.tableLayout?.stripped &&
           props.tableLayout?.rowBorder &&
@@ -2037,7 +2037,7 @@ function DataGridTableBodyRowSkeletonCell<TData extends object>({
         column.columnDef.meta?.cellClassName,
         props.tableLayout?.columnsPinnable &&
           column.getCanPin() &&
-          "data-pinned:isolate data-pinned:bg-[color:var(--data-grid-surface,var(--data-grid-card-surface,var(--background)))] [&[data-pinned=end][data-last-col=end]]:shadow-[inset_calc(1px*var(--data-grid-dir,1))_0_0_0_var(--border)] [&[data-pinned=start][data-last-col=start]]:shadow-[inset_calc(-1px*var(--data-grid-dir,1))_0_0_0_var(--border)]",
+          "data-pinned:isolate data-pinned:bg-[color:var(--data-grid-surface,var(--data-grid-card-surface,var(--background)))] [&[data-pinned=end][data-last-col=end]]:shadow-[inset_calc(1px*var(--data-grid-dir,1))_0_0_0_var(--grid-border),_-4px_0_8px_-2px_rgba(0,0,0,0.06)] [&[data-pinned=start][data-last-col=start]]:shadow-[inset_calc(-1px*var(--data-grid-dir,1))_0_0_0_var(--grid-border),_4px_0_8px_-2px_rgba(0,0,0,0.06)]",
         edges.isFirst || edges.isLast ? props.tableClassNames?.edgeCell : ""
       )}
     >
@@ -2100,6 +2100,19 @@ function DataGridTableBodyRow<TData extends object>({
       aria-rowindex={
         props.tableLayout?.cellSelection ? row.index + 2 : undefined
       }
+      tabIndex={context.props.onRowClick ? 0 : undefined}
+      onKeyDown={(event) => {
+        if (isDataGridPortalEvent(event)) return
+        if (event.key === "Enter") {
+          context.props.onRowClick?.(row.original)
+        } else if (event.key === " " && table.options.enableRowSelection) {
+          const target = event.target as HTMLElement
+          if (target.tagName !== "BUTTON" && target.tagName !== "INPUT" && target.tagName !== "A") {
+            event.preventDefault()
+            row.toggleSelected()
+          }
+        }
+      }}
       onClick={(event) => {
         if (isDataGridPortalEvent(event)) return
         // Through the getter, as in DataGridTableAddRow.
@@ -2359,8 +2372,8 @@ function DataGridTableBodyRowCell<TData extends object>({
           column.getCanPin() &&
           cn(
             "data-pinned:isolate data-pinned:bg-[color:var(--data-grid-surface,var(--data-grid-card-surface,var(--background)))]",
-            "[&[data-pinned=start][data-last-col=start]]:shadow-[inset_calc(-1px*var(--data-grid-dir,1))_0_0_0_var(--border)]",
-            "[&[data-pinned=end][data-last-col=end]]:shadow-[inset_calc(1px*var(--data-grid-dir,1))_0_0_0_var(--border)]"
+            "[&[data-pinned=start][data-last-col=start]]:shadow-[inset_calc(-1px*var(--data-grid-dir,1))_0_0_0_var(--grid-border),_4px_0_8px_-2px_rgba(0,0,0,0.06)]",
+            "[&[data-pinned=end][data-last-col=end]]:shadow-[inset_calc(1px*var(--data-grid-dir,1))_0_0_0_var(--grid-border),_-4px_0_8px_-2px_rgba(0,0,0,0.06)]"
           ),
         edges.isFirst || edges.isLast ? props.tableClassNames?.edgeCell : "",
         selection && dataGridCellSelectionCellClasses

@@ -1,9 +1,15 @@
 "use client";
+"use no memo";
 
-import Link from "next/link";
 import { useState, useTransition, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
+import {
+  useTable,
+  type ColumnDef,
+  type RowSelectionState,
+  type SortingState,
+} from "@tanstack/react-table";
 import type { IsoDate } from "@indisoftpro/contracts";
 import type {
   GodownRow,
@@ -12,7 +18,6 @@ import type {
   StockItemRow,
   UnitRow,
 } from "@indisoftpro/services/stock";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   Dialog,
@@ -26,16 +31,8 @@ import {
   PlusIcon,
   SettingsIcon,
   TrashIcon,
-  MoreHorizontalIcon,
+  PackageIcon,
 } from "@indisoftpro/ui/components/ui/icons";
-import {
-  Menu,
-  MenuTrigger,
-  MenuPortal,
-  MenuPopup,
-  MenuItem,
-} from "@indisoftpro/ui/components/ui/menu";
-import { cn } from "@indisoftpro/ui/lib/utils";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Money } from "@indisoftpro/ui/components/ui/money";
@@ -47,12 +44,20 @@ import {
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
 import { SceneHeader } from "@/components/shell/scene-header";
-import { PackageIcon } from "@indisoftpro/ui/components/ui/icons";
 import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
 import {
-  DataTable,
-  type DataTableColumn,
-} from "@indisoftpro/ui/components/patterns/data-table";
+  DataGrid,
+  DataGridContainer,
+  dataGridFeatures,
+  type DataGridFeatures,
+} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+import {
+  DataGridTable,
+  DataGridTableFootRow,
+  DataGridTableFootRowCell,
+} from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
+import { DataGridPagination } from "@indisoftpro/ui/components/reui/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
 import { DataToolbar } from "@indisoftpro/ui/components/patterns/data-toolbar";
 import {
   SavedViewTabs,
@@ -67,7 +72,6 @@ import {
   type FilterFieldDef,
   type SortSpec,
 } from "@indisoftpro/ui/lib/table-query";
-import { StatusChip } from "@indisoftpro/ui/components/patterns/status-chip";
 import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
 import { ItemChooserDialog } from "./item-chooser-dialog";
 import type { GateResult } from "@/lib/tenant-gate";
@@ -84,6 +88,17 @@ import {
   type DeleteOutcome,
   type MastersBundle,
 } from "@/app/(shell)/items/actions";
+import {
+  isServiceItem,
+  isLowStock,
+  isOutOfStock,
+} from "./item-predicates";
+import {
+  buildItemColumns,
+  SORTABLE_COLUMNS,
+  DEFAULT_COLUMN_ORDER,
+  COLUMN_LABELS,
+} from "./item-columns";
 
 /** Blank master. Amounts and dates stay strings so nothing becomes a float. */
 const EMPTY_ITEM: ItemForm = {
@@ -238,20 +253,14 @@ export function ItemsScreen({
   const [activeFilters, setActiveFilters] = useState<ActiveFilter[]>([]);
   const [sorts, setSorts] = useState<SortSpec[]>([]);
   const [hiddenColumnIds, setHiddenColumnIds] = useState<string[]>([]);
-  const [columnOrder, setColumnOrder] = useState<string[]>([
-    "name",
-    "type",
-    "stock",
-    "selling",
-    "opening",
-    "hsn",
-    "status",
-    "actions",
-  ]);
-  const [density, setDensity] = useState<"comfortable" | "compact">(
-    "comfortable",
-  );
+  const [columnOrder, setColumnOrder] = useState<string[]>(DEFAULT_COLUMN_ORDER);
+  const [density, setDensity] = useState<"comfortable" | "compact">("compact");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 });
+  const [columnPinning, setColumnPinning] = useState({
+    start: ["__select", "name"],
+    end: ["actions"],
+  });
 
   const filterFields = useMemo<FilterFieldDef[]>(() => {
     const uniqueGroups = Array.from(
@@ -310,32 +319,17 @@ export function ItemsScreen({
   );
 
   const lowStockCount = useMemo(
-    () =>
-      bundle.items.filter(
-        (i) =>
-          i.reorderLevel &&
-          i.openingQuantity &&
-          Number(i.openingQuantity) <= Number(i.reorderLevel) &&
-          Number(i.openingQuantity) > 0,
-      ).length,
+    () => bundle.items.filter(isLowStock).length,
     [bundle.items],
   );
 
   const outOfStockCount = useMemo(
-    () =>
-      bundle.items.filter(
-        (i) =>
-          Number(i.openingQuantity) <= 0 &&
-          !i.hsnSac?.startsWith("99") &&
-          Boolean(i.unitId),
-      ).length,
+    () => bundle.items.filter(isOutOfStock).length,
     [bundle.items],
   );
 
   const servicesCount = useMemo(
-    () =>
-      bundle.items.filter((i) => i.hsnSac?.startsWith("99") || !i.unitId)
-        .length,
+    () => bundle.items.filter(isServiceItem).length,
     [bundle.items],
   );
 
@@ -359,22 +353,11 @@ export function ItemsScreen({
   const filteredItems = useMemo(() => {
     let result = bundle.items;
     if (activeTab === "low_stock") {
-      result = result.filter(
-        (i) =>
-          i.reorderLevel &&
-          i.openingQuantity &&
-          Number(i.openingQuantity) <= Number(i.reorderLevel) &&
-          Number(i.openingQuantity) > 0,
-      );
+      result = result.filter(isLowStock);
     } else if (activeTab === "out_of_stock") {
-      result = result.filter(
-        (i) =>
-          Number(i.openingQuantity) <= 0 &&
-          !i.hsnSac?.startsWith("99") &&
-          Boolean(i.unitId),
-      );
+      result = result.filter(isOutOfStock);
     } else if (activeTab === "services") {
-      result = result.filter((i) => i.hsnSac?.startsWith("99") || !i.unitId);
+      result = result.filter(isServiceItem);
     } else if (activeTab === "inactive") {
       result = result.filter((i) => !i.isActive);
     }
@@ -388,7 +371,7 @@ export function ItemsScreen({
     if (allFilters.length > 0) {
       result = result.filter((item) =>
         allFilters.every((f) => {
-          const isService = item.hsnSac?.startsWith("99") || !item.unitId;
+          const isService = isServiceItem(item);
           const val =
             f.fieldId === "type"
               ? isService
@@ -459,198 +442,169 @@ export function ItemsScreen({
     URL.revokeObjectURL(url);
   };
 
-  const columns = useMemo<DataTableColumn<StockItemRow>[]>(
-    () => [
-      {
-        id: "name",
-        header: "Item",
-        pinned: "left",
-        sortType: "text",
-        sortAccessor: (item) => item.name,
-        cell: (item: StockItemRow) => (
-          <div className="flex flex-col">
-            <Link
-              className="font-semibold text-foreground hover:underline text-sm"
-              href={`/items/${item.id}`}
-              onClick={(e) => e.stopPropagation()}
-            >
-              {item.name}
-            </Link>
-            {item.alias && (
-              <span className="text-xs text-text-secondary">{item.alias}</span>
-            )}
-          </div>
-        ),
-      },
-      {
-        id: "type",
-        header: "Type",
-        width: "100px",
-        sortType: "enum",
-        sortAccessor: (item) =>
-          item.hsnSac?.startsWith("99") || !item.unitId ? "Service" : "Goods",
-        cell: (item: StockItemRow) => {
-          const isService = item.hsnSac?.startsWith("99") || !item.unitId;
-          return (
-            <span
-              className={cn(
-                "inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border",
-                isService
-                  ? "bg-chart-2/10 text-chart-2 border-chart-2/20"
-                  : "bg-surface-secondary text-text-secondary border-border",
-              )}
-            >
-              {isService ? "Service" : "Goods"}
-            </span>
-          );
-        },
-      },
-      {
-        id: "stock",
-        header: "In stock",
-        sortType: "number",
-        sortAccessor: (item) => item.openingQuantity ?? "0",
-        cell: (item: StockItemRow) => {
-          const isService = item.hsnSac?.startsWith("99") || !item.unitId;
-          if (isService) {
-            return <span className="text-text-secondary text-xs">—</span>;
-          }
-          const qty = Number(item.openingQuantity || 0);
-          const reorder = Number(item.reorderLevel || 0);
-          const isLow = reorder > 0 && qty <= reorder && qty > 0;
-          const isOut = qty <= 0;
+  const columns = useMemo<ColumnDef<DataGridFeatures, StockItemRow, unknown>[]>(
+    () =>
+      buildItemColumns({
+        canWrite,
+        openEdit,
+        toggleActive,
+        setConfirm,
+      }),
+    [canWrite, openEdit, toggleActive],
+  );
 
-          return (
-            <div className="flex items-center gap-2">
-              <span className="tabular-nums text-sm font-medium text-foreground">
-                {item.openingQuantity} {item.unitSymbol ?? item.unitName ?? ""}
-              </span>
-              {isOut ? (
-                <span className="rounded-full bg-critical/15 text-critical px-2 py-0.5 text-xs font-semibold">
-                  Out of stock
-                </span>
-              ) : isLow ? (
-                <span className="rounded-full bg-warning/15 text-warning px-2 py-0.5 text-xs font-semibold">
-                  Low stock
-                </span>
-              ) : (
-                <span className="rounded-full bg-success/15 text-success px-2 py-0.5 text-xs font-semibold">
-                  In stock
-                </span>
-              )}
-            </div>
-          );
-        },
-      },
-      {
-        id: "selling",
-        header: "Sale price",
-        align: "right",
-        sortType: "money",
-        sortAccessor: (item) => item.sellingPrice ?? null,
-        cell: (item: StockItemRow) =>
-          item.sellingPrice ? (
-            <Money tabular value={item.sellingPrice} />
-          ) : (
-            <span className="text-text-secondary">—</span>
-          ),
-      },
-      {
-        id: "opening",
-        header: "Stock value",
-        align: "right",
-        sortType: "money",
-        sortAccessor: (item) => item.openingValue ?? "0",
-        totalAccessor: (item) => {
-          const val = new Decimal(item.openingValue || "0");
-          return val.isNegative() ? "0" : val.toFixed(2);
-        },
-        cell: (item: StockItemRow) => {
-          const val = new Decimal(item.openingValue || "0");
-          if (val.isNegative()) {
+  const sorting: SortingState = sorts.map(({ columnId, direction }) => ({
+    id: columnId,
+    desc: direction === "desc",
+  }));
+  const rowSelection: RowSelectionState = Object.fromEntries(
+    selectedIds.map((id) => [id, true]),
+  );
+  const columnVisibility = Object.fromEntries(
+    hiddenColumnIds.map((id) => [id, false]),
+  );
+  const effectivePagination = {
+    ...pagination,
+    pageIndex: Math.min(
+      pagination.pageIndex,
+      Math.max(Math.ceil(filteredItems.length / pagination.pageSize) - 1, 0),
+    ),
+  };
+  const table = useTable({
+    features: dataGridFeatures,
+    data: filteredItems,
+    columns,
+    getRowId: (item) => item.id,
+    autoResetPageIndex: false,
+    enableMultiSort: true,
+    maxMultiSortColCount: 3,
+    enableRowSelection: true,
+    state: {
+      sorting,
+      rowSelection,
+      columnVisibility,
+      columnOrder: ["__select", ...columnOrder],
+      columnPinning,
+      pagination: effectivePagination,
+    },
+    onPaginationChange: (updater) =>
+      setPagination(() =>
+        typeof updater === "function" ? updater(effectivePagination) : updater,
+      ),
+    onSortingChange: (updater) => {
+      const next = typeof updater === "function" ? updater(sorting) : updater;
+      setSorts(
+        next.map(({ id, desc }) => ({
+          columnId: id,
+          direction: desc ? "desc" : "asc",
+        })),
+      );
+    },
+    onRowSelectionChange: (updater) => {
+      const next =
+        typeof updater === "function" ? updater(rowSelection) : updater;
+      const visibleIds = new Set(filteredItems.map((item) => item.id));
+      const retainedIds = selectedIds.filter((id) => !visibleIds.has(id));
+      const newlySelectedIds = Object.keys(next).filter((id) => next[id]);
+      setSelectedIds([...retainedIds, ...newlySelectedIds]);
+    },
+    onColumnVisibilityChange: (updater) => {
+      const next =
+        typeof updater === "function" ? updater(columnVisibility) : updater;
+      setHiddenColumnIds(
+        Object.entries(next)
+          .filter(([, visible]) => !visible)
+          .map(([id]) => id),
+      );
+    },
+    onColumnOrderChange: (updater) => {
+      setColumnOrder((previous) => {
+        const previousOrder = ["__select", ...previous];
+        const next =
+          typeof updater === "function" ? updater(previousOrder) : updater;
+        return next.filter((id) => id !== "__select");
+      });
+    },
+    onColumnPinningChange: (updater) =>
+      setColumnPinning((previous) =>
+        typeof updater === "function" ? updater(previous) : updater,
+      ),
+  });
+
+  const displayedRows = filteredItems;
+  const footerContent =
+    displayedRows.length > 0 ? (
+      <DataGridTableFootRow>
+        {table.getVisibleLeafColumns().map((column) => {
+          if (column.id === "__select") {
             return (
-              <Badge
-                variant="destructive"
-                size="sm"
-                data-testid="negative-opening-stock-chip"
-                className="text-xs font-semibold"
+              <DataGridTableFootRowCell
+                key={column.id}
+                colSpan={2}
+                className="whitespace-nowrap font-medium text-foreground text-xs"
               >
-                Negative ({item.openingValue})
-              </Badge>
+                Total · {displayedRows.length}{" "}
+                {displayedRows.length === 1 ? "item" : "items"}
+              </DataGridTableFootRowCell>
             );
           }
-          return <Money tabular value={val.toFixed(2)} zeroAsDash />;
-        },
-      },
-      {
-        id: "hsn",
-        header: "Tax / HSN",
-        sortType: "text",
-        sortAccessor: (item) => item.hsnSac ?? "",
-        cell: (item: StockItemRow) => (
-          <span className="text-xs text-text-secondary tabular-nums">
-            {item.hsnSac ? `HSN ${item.hsnSac}` : "18% GST"}
-          </span>
-        ),
-      },
-      {
-        id: "status",
-        header: "Status",
-        width: "90px",
-        sortType: "status",
-        sortAccessor: (item) => (item.isActive ? "Active" : "Inactive"),
-        cell: (item: StockItemRow) => (
-          <StatusChip
-            status={item.isActive ? "Active" : "Inactive"}
-            size="sm"
-          />
-        ),
-      },
-      {
-        id: "actions",
-        header: "",
-        align: "right",
-        width: "60px",
-        sortable: false,
-        pinned: "right",
-        cell: (item: StockItemRow) =>
-          canWrite ? (
-            <div onClick={(e) => e.stopPropagation()}>
-              <Menu>
-                <MenuTrigger
-                  render={
-                    <Button
-                      aria-label={`Actions for ${item.name}`}
-                      size="icon-xs"
-                      variant="ghost"
-                      className="size-7 text-text-secondary hover:text-foreground"
-                    />
-                  }
-                >
-                  <MoreHorizontalIcon className="size-3.5" />
-                </MenuTrigger>
-                <MenuPortal>
-                  <MenuPopup align="end" className="min-w-36">
-                    <MenuItem onClick={() => openEdit(item)}>
-                      Edit details
-                    </MenuItem>
-                    <MenuItem onClick={() => toggleActive(item)}>
-                      {item.isActive ? "Deactivate" : "Activate"}
-                    </MenuItem>
-                    <MenuItem
-                      onClick={() => setConfirm(item)}
-                      className="text-critical"
-                    >
-                      Delete
-                    </MenuItem>
-                  </MenuPopup>
-                </MenuPortal>
-              </Menu>
-            </div>
-          ) : null,
-      },
-    ],
-    [canWrite, toggleActive, openEdit],
+          if (column.id === "name") {
+            return null;
+          }
+          if (column.id === "opening") {
+            const total = displayedRows.reduce((sum, item) => {
+              const value = new Decimal(item.openingValue || "0");
+              return sum.plus(value.isNegative() ? "0" : value);
+            }, new Decimal(0));
+            return (
+              <DataGridTableFootRowCell
+                key={column.id}
+                className="text-right tabular-nums font-semibold text-foreground text-xs"
+              >
+                <Money tabular value={total.toFixed(2)} />
+              </DataGridTableFootRowCell>
+            );
+          }
+          return <DataGridTableFootRowCell key={column.id} />;
+        })}
+      </DataGridTableFootRow>
+    ) : undefined;
+
+  const hasActiveFilters =
+    Boolean(search.trim()) || activeFilters.length > 0 || activeTab !== "all";
+  const emptyMessage = hasActiveFilters ? (
+    <div className="flex flex-col items-center justify-center gap-2">
+      <p className="text-sm font-medium text-foreground">
+        No records match your active filters or search.
+      </p>
+      <Button
+        type="button"
+        size="xs"
+        variant="outline"
+        onClick={() => {
+          setSearch("");
+          setActiveFilters([]);
+          setActiveTab("all");
+        }}
+        className="rounded-full px-3"
+      >
+        Clear filters
+      </Button>
+    </div>
+  ) : (
+    <EmptyState
+      icon={PackageIcon}
+      title="No items found"
+      description="Add the goods and services you buy and sell, and their opening stock."
+      primaryAction={
+        canWrite ? (
+          <Button size="default" variant="secondary" onClick={openNew}>
+            <PlusIcon aria-hidden="true" />
+            New item
+          </Button>
+        ) : undefined
+      }
+    />
   );
 
   return (
@@ -703,35 +657,14 @@ export function ItemsScreen({
           filterFields={filterFields}
           activeFilters={activeFilters}
           onFiltersChange={setActiveFilters}
-          sortableColumns={[
-            { id: "name", label: "Item" },
-            { id: "type", label: "Type" },
-            { id: "stock", label: "In stock" },
-            { id: "selling", label: "Sale price" },
-            { id: "opening", label: "Stock value" },
-            { id: "hsn", label: "Tax / HSN" },
-            { id: "status", label: "Status" },
-          ]}
+          sortableColumns={SORTABLE_COLUMNS}
           sorts={sorts}
           onSortsChange={setSorts}
           columnOptions={columnOrder
             .filter((id) => id !== "actions")
             .map((id) => ({
               id,
-              label:
-                id === "name"
-                  ? "Item"
-                  : id === "type"
-                    ? "Type"
-                    : id === "stock"
-                      ? "In stock"
-                      : id === "selling"
-                        ? "Sale price"
-                        : id === "opening"
-                          ? "Stock value"
-                          : id === "hsn"
-                            ? "Tax / HSN"
-                            : "Status",
+              label: COLUMN_LABELS[id] ?? id,
               visible: !hiddenColumnIds.includes(id),
               pinned: id === "name",
             }))}
@@ -754,16 +687,7 @@ export function ItemsScreen({
           }}
           onResetColumns={() => {
             setHiddenColumnIds([]);
-            setColumnOrder([
-              "name",
-              "type",
-              "stock",
-              "selling",
-              "opening",
-              "hsn",
-              "status",
-              "actions",
-            ]);
+            setColumnOrder(DEFAULT_COLUMN_ORDER);
           }}
           density={density}
           onDensityChange={setDensity}
@@ -771,31 +695,23 @@ export function ItemsScreen({
           onExportExcel={exportCsv}
         />
 
-        <DataTable
-          data={filteredItems}
-          columns={columns}
-          keyExtractor={(item) => item.id}
-          density={density}
-          sorts={sorts}
-          onSortsChange={setSorts}
-          hiddenColumnIds={hiddenColumnIds}
-          columnOrder={columnOrder}
-          selectedIds={selectedIds}
-          onSelectedIdsChange={setSelectedIds}
-          onRowClick={(item) => router.push(`/items/${item.id}`)}
-          hasActiveFilters={
-            Boolean(search.trim()) ||
-            activeFilters.length > 0 ||
-            activeTab !== "all"
-          }
-          onClearFilters={() => {
-            setSearch("");
-            setActiveFilters([]);
-            setActiveTab("all");
-          }}
-          bulkActions={
-            selectedIds.length > 0 ? (
-              <div className="flex items-center gap-2">
+        <div
+          role="region"
+          aria-label="Items table"
+          className="space-y-0 overflow-hidden rounded-xl border border-border bg-card"
+        >
+          {selectedIds.length > 0 && (
+            <div
+              data-slot="bulk-action-bar"
+              className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/40 px-4 py-2"
+            >
+              <span className="text-xs font-medium text-foreground">
+                <span className="font-semibold tabular-nums">
+                  {selectedIds.length}
+                </span>{" "}
+                selected
+              </span>
+              <div className="flex items-center gap-1.5">
                 <Button
                   type="button"
                   size="xs"
@@ -811,10 +727,6 @@ export function ItemsScreen({
                 >
                   Export selected ({selectedIds.length})
                 </Button>
-                <span className="text-xs text-muted-foreground font-medium">
-                  {selectedIds.length}{" "}
-                  {selectedIds.length === 1 ? "item" : "items"} selected
-                </span>
                 <Button
                   size="sm"
                   variant="ghost"
@@ -823,24 +735,38 @@ export function ItemsScreen({
                   Clear
                 </Button>
               </div>
-            ) : undefined
-          }
-          emptyState={
-            <EmptyState
-              icon={PackageIcon}
-              title="No items found"
-              description="Add the goods and services you buy and sell, and their opening stock."
-              primaryAction={
-                canWrite ? (
-                  <Button size="default" variant="secondary" onClick={openNew}>
-                    <PlusIcon aria-hidden="true" />
-                    New item
-                  </Button>
-                ) : undefined
-              }
-            />
-          }
-        />
+            </div>
+          )}
+          <DataGrid
+            table={table}
+            recordCount={filteredItems.length}
+            emptyMessage={emptyMessage}
+            onRowClick={(item) => router.push(`/items/${item.id}`)}
+            tableLayout={{
+              dense: density === "compact",
+              cellBorder: false,
+              rowBorder: true,
+              headerBackground: true,
+              headerBorder: true,
+              headerSticky: true,
+              width: "fixed",
+              columnsResizable: true,
+              columnsMovable: false,
+              columnsPinnable: false,
+              columnsVisibility: false,
+              cellSelection: false,
+            }}
+          >
+            <DataGridContainer className="border-y">
+              <DataGridScrollArea>
+                <DataGridTable footerContent={footerContent} />
+              </DataGridScrollArea>
+            </DataGridContainer>
+            <div className="border-t border-border px-3.5">
+              <DataGridPagination />
+            </div>
+          </DataGrid>
+        </div>
       </div>
 
       <ItemChooserDialog
