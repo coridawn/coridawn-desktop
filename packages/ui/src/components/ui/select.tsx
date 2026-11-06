@@ -95,7 +95,22 @@ export function renderSelectDot(
  * for specificity — always pass the result through `cn()`.
  */
 export const selectTriggerVariants = cva(
-  "group/select relative inline-flex min-w-0 select-none items-center justify-between gap-2 border text-left text-foreground outline-none transition-all focus-visible:ring-2 focus-visible:ring-interactive/40 focus-visible:ring-offset-1 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  [
+    // Base & Layout
+    "group/select relative inline-flex min-w-0 select-none items-center justify-between gap-2 border text-left text-foreground outline-none",
+    // Transition & Depth
+    "transition-[box-shadow,border-color,background-color]",
+    "before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-md)-1px)]",
+    "not-data-disabled:not-focus-visible:not-data-popup-open:not-aria-invalid:before:shadow-[0_1px_--theme(--color-black/4%)]",
+    // Focus & Popup Open (Shopify style)
+    "focus-visible:border-blue-600 focus-visible:inset-ring-[0.25px] focus-visible:inset-ring-blue-600 focus-visible:ring-2 focus-visible:ring-blue-500/20",
+    "data-popup-open:border-blue-600 data-popup-open:inset-ring-[0.25px] data-popup-open:inset-ring-blue-600 data-popup-open:ring-2 data-popup-open:ring-blue-500/20",
+    // Misc States
+    "data-disabled:pointer-events-none data-disabled:opacity-50",
+    "focus-visible:shadow-none data-popup-open:shadow-none",
+    // Icons
+    "[&_svg]:pointer-events-none [&_svg]:shrink-0",
+  ],
   {
     compoundVariants: [
       {
@@ -116,11 +131,10 @@ export const selectTriggerVariants = cva(
         lg: "h-11 rounded-xl px-4 text-base",
       },
       variant: {
-        outline:
-          "w-full border-border bg-card hover:border-border-strong focus-visible:border-border-strong data-popup-open:border-border-strong",
-        soft: "w-auto border-transparent bg-muted hover:bg-muted/70 data-popup-open:bg-muted/70",
+        outline: "w-full border-input bg-card hover:bg-neutral-50/75",
+        soft: "w-auto border-transparent bg-muted before:shadow-none! hover:bg-muted/70 focus-visible:bg-card data-popup-open:bg-card",
         ghost:
-          "w-auto border-transparent bg-transparent hover:bg-muted data-popup-open:bg-muted",
+          "w-auto border-transparent bg-transparent before:shadow-none! hover:bg-muted focus-visible:bg-card data-popup-open:bg-card",
       },
     },
   },
@@ -279,14 +293,14 @@ export function SelectPopup({
         alignItemWithTrigger={alignItemWithTrigger}
         alignOffset={alignOffset}
         anchor={anchor}
-        className="z-50 select-none"
+        className="isolate z-50 select-none"
         data-slot="select-positioner"
         side={side}
         sideOffset={sideOffset}
       >
         <SelectPrimitive.Popup
           className={cn(
-            "relative z-50 min-w-[max(var(--anchor-width,220px),220px)] max-h-[320px] overflow-hidden rounded-xl border border-border bg-popover p-1 text-foreground shadow-(--p-shadow-popover) outline-none",
+            "relative z-50 min-w-[max(var(--anchor-width,220px),220px)] max-h-[320px] origin-(--transform-origin) overflow-hidden rounded-xl border border-border bg-popover p-0.5 text-foreground shadow-(--p-shadow-popover) outline-none duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
             className,
           )}
           data-slot="select-popup"
@@ -340,7 +354,7 @@ export function SelectItem({
   return (
     <SelectPrimitive.Item
       className={cn(
-        "relative flex h-9 min-h-[36px] w-full cursor-pointer select-none items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-sm text-foreground outline-none transition-colors",
+        "relative flex h-8 min-h-7 w-full cursor-pointer select-none items-center justify-between gap-2 rounded-md px-2 py-1 text-sm text-foreground outline-none transition-colors",
         "data-highlighted:bg-surface-secondary data-highlighted:text-foreground",
         "data-disabled:pointer-events-none data-disabled:opacity-40",
         description && "h-auto items-start py-2",
