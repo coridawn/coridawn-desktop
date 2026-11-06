@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { createDb, createSql, withTenantTx } from "@indisoftpro/db";
+import { reverseVoucher } from "@indisoftpro/kernel";
 import type {
   IsoDate,
   ItemBomLineRow,
@@ -236,6 +237,40 @@ async function writeAudit(
   `);
 }
 
+async function reserveItemAlias(
+  tx: Tx,
+  companyId: string,
+  alias: string | null | undefined,
+  exceptItemId?: string,
+): Promise<string | null> {
+  const normalizedAlias = alias?.trim() || null;
+  if (!normalizedAlias) return null;
+
+  await tx.execute(sql`
+    SELECT pg_advisory_xact_lock(
+      hashtext(${companyId} || ':stock-item-alias:' || lower(${normalizedAlias}))
+    )
+  `);
+
+  const existing = await tx.execute<{ id: string }>(sql`
+    SELECT id
+    FROM stock_item
+    WHERE company_id = ${companyId}::uuid
+      AND lower(btrim(alias)) = lower(${normalizedAlias})
+      ${
+        exceptItemId
+          ? sql`AND id <> ${exceptItemId}::uuid`
+          : sql``
+      }
+    LIMIT 1
+  `);
+  if (existing.length > 0) {
+    throw new Error(`SKU / alias "${normalizedAlias}" is already used by another item.`);
+  }
+
+  return normalizedAlias;
+}
+
 type ItemSqlRow = {
   id: string;
   name: string;
@@ -343,7 +378,8 @@ const ITEM_SELECT = sql`
            WHERE vsl.company_id = i.company_id AND vsl.stock_item_id = i.id)::int
          +
          (SELECT COUNT(*) FROM stock_movement m
-           WHERE m.company_id = i.company_id AND m.stock_item_id = i.id)::int
+           WHERE m.company_id = i.company_id AND m.stock_item_id = i.id
+             AND m.kind != 'opening')::int
          AS usage_count
   FROM stock_item i
     LEFT JOIN unit u ON u.id = i.unit_id
@@ -709,6 +745,7 @@ export function createStockMasters(): StockMasters {
         scope.companyId,
         scope.userId,
         async (tx) => {
+          const alias = await reserveItemAlias(tx, scope.companyId, input.alias);
           const rows = await tx.execute<{ id: string }>(sql`
             INSERT INTO stock_item (
               company_id, name, alias, description,
@@ -734,7 +771,7 @@ export function createStockMasters(): StockMasters {
               custom_fields, notes
             )
             VALUES (
-              ${scope.companyId}::uuid, ${name}, ${input.alias ?? null}, ${input.description ?? null},
+              ${scope.companyId}::uuid, ${name}, ${alias}, ${input.description ?? null},
               ${input.stockGroupId ? sql`${input.stockGroupId}::uuid` : sql`NULL`},
               ${group[0]?.name ?? null},
               ${input.stockCategoryId ? sql`${input.stockCategoryId}::uuid` : sql`NULL`},
@@ -921,6 +958,12 @@ export function createStockMasters(): StockMasters {
         : [];
 
       await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+        const alias = await reserveItemAlias(
+          tx,
+          scope.companyId,
+          input.alias,
+          stockItemId,
+        );
         const versionCondition =
           input.version !== undefined
             ? sql`AND version = ${input.version}`
@@ -929,7 +972,7 @@ export function createStockMasters(): StockMasters {
         const updateRes = await tx.execute<{ id: string; version: number }>(sql`
           UPDATE stock_item SET
             name = ${name},
-            alias = ${input.alias ?? null},
+            alias = ${alias},
             description = ${input.description ?? null},
             stock_group_id = ${
               input.stockGroupId ? sql`${input.stockGroupId}::uuid` : sql`NULL`
@@ -1146,22 +1189,47 @@ export function createStockMasters(): StockMasters {
         };
       }
       await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+        // If an opening journal voucher was posted for this item, reverse it cleanly through kernel
+        if (item.openingValue && new Decimal(item.openingValue).gt(0)) {
+          const vouchers = await tx.execute<{ id: string }>(sql`
+            SELECT id FROM voucher
+            WHERE company_id = ${scope.companyId}::uuid
+              AND voucher_type = 'journal'
+              AND narration = ${`Opening stock - ${item.name}`}
+            LIMIT 1
+          `);
+          if (vouchers[0]?.id) {
+            await reverseVoucher(
+              tx,
+              scope.companyId,
+              scope.userId,
+              vouchers[0].id,
+              `Reversal on deleting item ${item.name}`,
+            );
+          }
+        }
+
+        // Delete opening stock movement(s) before deleting the item
+        await tx.execute(sql`
+          DELETE FROM stock_movement WHERE company_id = ${scope.companyId}::uuid
+            AND stock_item_id = ${stockItemId}::uuid
+            AND kind = 'opening'
+        `);
         await tx.execute(sql`
           DELETE FROM stock_opening WHERE company_id = ${scope.companyId}::uuid
             AND stock_item_id = ${stockItemId}::uuid
         `);
-          await tx.execute(sql`
+        await tx.execute(sql`
           DELETE FROM stock_item WHERE company_id = ${scope.companyId}::uuid
             AND id = ${stockItemId}::uuid
         `);
-          await writeAudit(tx, scope, {
-            action: "delete",
-            entityType: "stock_item",
-            entityId: stockItemId,
-            changes: { before: { name: item.name } },
-          });
-        },
-      );
+        await writeAudit(tx, scope, {
+          action: "delete",
+          entityType: "stock_item",
+          entityId: stockItemId,
+          changes: { before: { name: item.name } },
+        });
+      });
       return { blocked: false };
     },
 
