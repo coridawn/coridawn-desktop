@@ -3,7 +3,8 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { sql } from "drizzle-orm";
 import { expect, test } from "@playwright/test";
-import { createSql, withTenantTx } from "@indisoftpro/db";
+import { createSql, withTenantTx, withUserTx } from "@indisoftpro/db";
+import { runImport, stageTallyXml } from "@indisoftpro/kernel";
 import { createTransactionService } from "@indisoftpro/services/transactions";
 import {
   createStockMasters,
@@ -36,10 +37,14 @@ test("item master screen creates units, godowns, and groups", async ({
     const groupName = `QA group ${randomUUID()}`;
 
     await page.goto(`${appBaseUrl()}/items`);
-    await page.getByRole("button", { name: "Units, godowns and groups" }).click();
+    await page
+      .getByRole("button", { name: "Units, godowns and groups" })
+      .click();
     const masters = page.getByRole("dialog", { name: "Item masters" });
 
-    const unitInput = masters.getByRole("textbox", { name: "New unit, e.g. Kg" });
+    const unitInput = masters.getByRole("textbox", {
+      name: "New unit, e.g. Kg",
+    });
     await unitInput.fill(unitName);
     await masters.getByRole("button", { name: "Add" }).nth(0).click();
     await expect(unitInput).toHaveValue("");
@@ -58,7 +63,9 @@ test("item master screen creates units, godowns, and groups", async ({
     await godownInput.fill(secondGodown);
     await masters.getByRole("button", { name: "Add" }).nth(1).click();
     await expect(godownInput).toHaveValue("");
-    await expect(masters.getByText(secondGodown, { exact: true })).toBeVisible();
+    await expect(
+      masters.getByText(secondGodown, { exact: true }),
+    ).toBeVisible();
 
     const groupInput = masters.getByRole("textbox", {
       name: "New group, e.g. Fast-moving",
@@ -111,7 +118,7 @@ test("item master screen creates units, godowns, and groups", async ({
       fullPage: true,
     });
     await masters.getByText("Close", { exact: true }).click();
-    await page.getByRole("button", { name: "New item" }).click();
+    await page.getByRole("button", { name: "New item" }).first().click();
     await expect(
       page
         .getByRole("dialog", { name: "New item" })
@@ -361,7 +368,7 @@ test("item opening stock, count, transfer, and godown valuation", async ({
     await masters.createGodown(scope, { name: secondGodown });
 
     await page.goto(`${appBaseUrl()}/items`);
-    await page.getByRole("button", { name: "New item" }).click();
+    await page.getByRole("button", { name: "New item" }).first().click();
     const itemDialog = page.getByRole("dialog", { name: "New item" });
     await itemDialog.getByLabel("Item name").fill(itemName);
     await itemDialog.getByLabel("Group").click();
@@ -377,7 +384,9 @@ test("item opening stock, count, transfer, and godown valuation", async ({
     await page.getByRole("option", { name: firstGodown }).click();
     await itemDialog.getByRole("button", { name: "Add item" }).click();
 
-    await expect(page.getByRole("link", { name: itemName, exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: itemName, exact: true }),
+    ).toBeVisible();
     const itemRows = await withTenantTx(
       createSql(),
       company.companyId,
@@ -418,7 +427,7 @@ test("item opening stock, count, transfer, and godown valuation", async ({
 
     await page.goto(`${appBaseUrl()}/stock?split=1`);
     await expect(
-      page.getByText("Stock value and your books match", { exact: true }),
+      page.getByText(/Stock (value and your books match|matches books)/),
     ).toBeVisible();
     await expect(page.getByRole("cell", { name: firstGodown })).toBeVisible();
 
@@ -496,7 +505,7 @@ test("item opening stock, count, transfer, and godown valuation", async ({
     );
 
     await expect(
-      page.getByText("Stock value and your books match", { exact: true }),
+      page.getByText(/Stock (value and your books match|matches books)/),
     ).toBeVisible();
 
     const configRows = await withTenantTx(
@@ -574,11 +583,14 @@ test("item opening stock, count, transfer, and godown valuation", async ({
     });
 
     await page.goto(`${appBaseUrl()}/items`);
-    await page.getByRole("button", { name: `Delete ${itemName}` }).click();
+    await page.getByRole("button", { name: `Actions for ${itemName}` }).click();
+    await page.getByRole("menuitem", { name: "Delete" }).click();
     const deleteDialog = page.getByRole("dialog", {
       name: `Delete ${itemName}`,
     });
-    await deleteDialog.getByRole("button", { name: "Delete", exact: true }).click();
+    await deleteDialog
+      .getByRole("button", { name: "Delete", exact: true })
+      .click();
     await expect(
       page.getByText(
         "This item is on entries already. Make it inactive instead.",
@@ -593,6 +605,147 @@ test("item opening stock, count, transfer, and godown valuation", async ({
       path: resolve(
         ensurePhaseThreeFiveEvidenceDirectory(),
         "stock-by-godown-count-transfer.png",
+      ),
+      fullPage: true,
+    });
+  } finally {
+    await resetCompany(company.companyId);
+  }
+});
+
+test("DATA-01 regression: stock item opening value handles debit-negative sign convention and displays positive values in UI", async ({
+  page,
+}) => {
+  assertQaDatabase();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const session = await signInAs(page.context(), { role: "owner" });
+  const company = await createCompany(page.context().request, {
+    legalName: `QA Debit Negative Stock ${randomUUID()}`,
+  });
+
+  const client = createSql();
+
+  try {
+    const jobRow = await withUserTx(client, session.userId, async (tx) => {
+      const rows = await tx.execute<{ id: string }>(sql`
+        INSERT INTO import_job (
+          user_id, company_id, source_type, stage, source_company, tally_meta, expires_at
+        )
+        VALUES (
+          ${session.userId}, ${company.companyId}::uuid, 'tally_bridge', 'receiving',
+          'Debit Negative Traders', '{}'::jsonb, NOW() + interval '1 day'
+        )
+        RETURNING id::text
+      `);
+      return rows[0]?.id;
+    });
+    if (!jobRow) throw new Error("Could not create import job fixture");
+
+    const unitXml = `<ENVELOPE><HEADER><VERSION>1</VERSION><TALLYREQUEST>Export Data</TALLYREQUEST><TYPE>Data</TYPE><ID>List of Units</ID></HEADER><BODY><DATA><TALLYMESSAGE><UNIT NAME="nos" RESERVEDNAME=""><NAME>nos</NAME><ORIGINALNAME>nos</ORIGINALNAME></UNIT></TALLYMESSAGE></DATA></BODY></ENVELOPE>`;
+    await withTenantTx(client, company.companyId, session.userId, (tx) =>
+      stageTallyXml(tx, {
+        jobId: jobRow,
+        userId: session.userId,
+        companyId: company.companyId,
+        entityHint: "unit",
+        xml: unitXml,
+      }),
+    );
+
+    const itemName = `Transformer ${randomUUID().slice(0, 6)}`;
+    const itemsXml = `<ENVELOPE>
+  <HEADER><VERSION>1</VERSION><TALLYREQUEST>Export Data</TALLYREQUEST><TYPE>Data</TYPE><ID>List of Stock Items</ID></HEADER>
+  <BODY>
+    <DATA>
+      <TALLYMESSAGE>
+        <STOCKITEM NAME="${itemName}" RESERVEDNAME="">
+          <BASEUNITS>nos</BASEUNITS>
+          <OPENINGBALANCE>100.0000 nos</OPENINGBALANCE>
+          <OPENINGRATE>378.84/nos</OPENINGRATE>
+          <OPENINGVALUE>-37883.93</OPENINGVALUE>
+        </STOCKITEM>
+        <STOCKITEM NAME="Defective Negative Item" RESERVEDNAME="">
+          <BASEUNITS>nos</BASEUNITS>
+          <OPENINGBALANCE>-5.0000 nos</OPENINGBALANCE>
+          <OPENINGRATE>100.00/nos</OPENINGRATE>
+          <OPENINGVALUE>-500.00</OPENINGVALUE>
+        </STOCKITEM>
+      </TALLYMESSAGE>
+    </DATA>
+  </BODY>
+</ENVELOPE>`;
+
+    await withTenantTx(client, company.companyId, session.userId, (tx) =>
+      stageTallyXml(tx, {
+        jobId: jobRow,
+        userId: session.userId,
+        companyId: company.companyId,
+        entityHint: "stock_item",
+        xml: itemsXml,
+      }),
+    );
+
+    await withTenantTx(client, company.companyId, session.userId, (tx) =>
+      runImport(tx, {
+        jobId: jobRow,
+        userId: session.userId,
+        companyId: company.companyId,
+      }),
+    );
+
+    // 1. Verify in DB that opening_value is positive absolute value
+    const itemRecords = await withTenantTx(
+      client,
+      company.companyId,
+      session.userId,
+      async (tx) => {
+        return tx.execute<{
+          id: string;
+          name: string;
+          opening_quantity: string;
+          opening_value: string;
+        }>(sql`
+          SELECT id, name, opening_quantity::text, opening_value::text
+          FROM stock_item
+          WHERE company_id = ${company.companyId}::uuid
+        `);
+      },
+    );
+    expect(itemRecords).toHaveLength(1);
+    expect(itemRecords[0]?.name).toBe(itemName);
+    expect(itemRecords[0]?.opening_value).toBe("37883.93");
+
+    // 2. Open item screen in browser
+    await page.goto(`${appBaseUrl()}/items/${itemRecords[0]?.id}`);
+    await expect(page.getByRole("heading", { name: itemName })).toBeVisible();
+
+    // Verify In hand and Stock value
+    const inHandLocator = page
+      .locator("div")
+      .filter({ hasText: /^In hand/ })
+      .first();
+    await expect(inHandLocator).toContainText("100");
+
+    const stockValueLocator = page
+      .locator("div")
+      .filter({ hasText: /^Stock value/ })
+      .first();
+    await expect(stockValueLocator).toContainText("37,883.93");
+    await expect(stockValueLocator).not.toContainText("-");
+
+    // 3. Open stock summary report in browser
+    await page.goto(`${appBaseUrl()}/reports/stock-summary`);
+    const itemRow = page.getByRole("row", { name: new RegExp(itemName) });
+    await expect(itemRow).toBeVisible();
+    await expect(itemRow).toContainText("100.0000");
+    await expect(itemRow).toContainText("37,883.93");
+    await expect(itemRow).not.toContainText("-37,883.93");
+
+    // 4. Save evidence screenshot
+    await page.screenshot({
+      path: resolve(
+        process.cwd(),
+        "../../docs/QA/evidence/closeout/data-01-stock-opening-debit-negative.png",
       ),
       fullPage: true,
     });

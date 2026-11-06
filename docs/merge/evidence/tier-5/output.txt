@@ -1,0 +1,17 @@
+=== UNIVERSAL TEST RUN: TIER-5 ===
+Started: 2026-11-02T20:51:28.861Z
+
+--- Tax Engine & GST Presets ---
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90mD:/indisoftpro/packages/tax[39m
+
+ [32m✓[39m src/__tests__/gstin.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m src/__tests__/engine.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m18 passed[39m[22m[90m (18)[39m
+[2m   Start at [22m 02:21:29
+[2m   Duration [22m 641ms[2m (import 73%, transform 15%, tests 7%, worker 5%)[22m
+
+
+RESULT: PASS (1.6s)

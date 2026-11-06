@@ -9,7 +9,10 @@ export default function ImportCentreLoading() {
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, index) => (
-          <div className="flex flex-col gap-2 rounded-lg border bg-card p-4" key={index}>
+          <div
+            className="flex flex-col gap-2 rounded-lg border bg-card p-4"
+            key={index}
+          >
             <Skeleton className="h-3 w-24" />
             <Skeleton className="h-7 w-16" />
           </div>

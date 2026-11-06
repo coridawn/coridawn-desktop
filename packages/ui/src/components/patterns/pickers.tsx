@@ -54,7 +54,10 @@ export function PartyPicker({
   const selectedParty = parties.find((p) => p.id === value);
 
   return (
-    <div data-slot="party-picker" className={cn("flex flex-col gap-1.5 w-full", className)}>
+    <div
+      data-slot="party-picker"
+      className={cn("flex flex-col gap-1.5 w-full", className)}
+    >
       <div className="flex items-center gap-2">
         <Combobox
           items={parties.map((p) => ({
@@ -123,11 +126,21 @@ export function PartyPicker({
       {selectedParty && (
         <div className="flex flex-wrap items-center gap-2 text-meta text-muted-foreground">
           {selectedParty.gstin && (
-            <span>GSTIN: <span className="text-foreground font-medium">{selectedParty.gstin}</span></span>
+            <span>
+              GSTIN:{" "}
+              <span className="text-foreground font-medium">
+                {selectedParty.gstin}
+              </span>
+            </span>
           )}
           {selectedParty.state && <span>• State: {selectedParty.state}</span>}
           {selectedParty.balance && (
-            <span>• Balance: <span className="tabular-nums font-medium text-foreground">₹{selectedParty.balance}</span></span>
+            <span>
+              • Balance:{" "}
+              <span className="tabular-nums font-medium text-foreground">
+                ₹{selectedParty.balance}
+              </span>
+            </span>
           )}
         </div>
       )}
@@ -169,7 +182,10 @@ export function ItemPicker({
   className,
 }: ItemPickerProps): React.ReactElement {
   return (
-    <div data-slot="item-picker" className={cn("flex items-center gap-2 w-full", className)}>
+    <div
+      data-slot="item-picker"
+      className={cn("flex items-center gap-2 w-full", className)}
+    >
       <Combobox
         items={items.map((i) => ({
           label: i.name,
@@ -202,7 +218,9 @@ export function ItemPicker({
                 <div className="flex flex-col min-w-0">
                   <span className="font-medium truncate">{item.name}</span>
                   {item.sku && (
-                    <span className="text-xs text-muted-foreground">{item.sku}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {item.sku}
+                    </span>
                   )}
                 </div>
                 <div className="flex items-center gap-3 shrink-0 text-xs">

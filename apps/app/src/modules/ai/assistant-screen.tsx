@@ -345,10 +345,25 @@ export function AssistantScreen({
 
   const toggleVoice = () => {
     if (typeof window === "undefined") return;
+    interface SpeechInstance {
+      lang: string;
+      continuous: boolean;
+      interimResults: boolean;
+      onstart: (() => void) | null;
+      onend: (() => void) | null;
+      onerror: (() => void) | null;
+      onresult:
+        | ((event: { results: Array<Array<{ transcript: string }>> }) => void)
+        | null;
+      start: () => void;
+    }
+    interface WinSpeech {
+      SpeechRecognition?: new () => SpeechInstance;
+      webkitSpeechRecognition?: new () => SpeechInstance;
+    }
+    const win = window as unknown as WinSpeech;
     const SpeechRecognition =
-      (window as unknown as { SpeechRecognition?: any }).SpeechRecognition ||
-      (window as unknown as { webkitSpeechRecognition?: any })
-        .webkitSpeechRecognition;
+      win.SpeechRecognition || win.webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
       setError("Speech recognition is not supported in this browser.");
@@ -369,7 +384,7 @@ export function AssistantScreen({
       recognition.onstart = () => setIsListening(true);
       recognition.onend = () => setIsListening(false);
       recognition.onerror = () => setIsListening(false);
-      recognition.onresult = (event: any) => {
+      recognition.onresult = (event) => {
         const transcript = event.results?.[0]?.[0]?.transcript;
         if (transcript) {
           setQuestion((prev) => (prev ? `${prev} ${transcript}` : transcript));
@@ -838,7 +853,7 @@ export function AssistantScreen({
                   variant="ghost"
                   size="icon-xs"
                   onClick={toggleVoice}
-                  disabled={pending}
+                  disabled={!canWrite || pending}
                   className={
                     isListening
                       ? "animate-pulse bg-primary text-primary-foreground"
@@ -863,7 +878,7 @@ export function AssistantScreen({
                     type="submit"
                     size="icon-sm"
                     variant="primary"
-                    disabled={!question.trim()}
+                    disabled={!canWrite || !question.trim()}
                     aria-label="Send message"
                   >
                     <ArrowUpIcon className="size-4" />

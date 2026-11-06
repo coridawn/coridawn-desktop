@@ -1,0 +1,70 @@
+"use client";
+
+import { useState } from "react";
+import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Code } from "@indisoftpro/ui/components/ui/code";
+import {
+  CheckIcon,
+  CopyIcon,
+  TriangleAlertIcon,
+} from "@indisoftpro/ui/components/ui/icons";
+
+export default function AppRootError({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
+  const [copied, setCopied] = useState(false);
+  const requestId = error.digest ?? "unknown";
+
+  const copyDetails = async () => {
+    const details = `Error: ${error.message}\nRequest ID: ${requestId}\nDigest: ${error.digest ?? "none"}\nStack: ${error.stack ?? "none"}`;
+    try {
+      await navigator.clipboard.writeText(details);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // ignore clipboard failures in non-secure contexts
+    }
+  };
+
+  return (
+    <main className="flex min-h-[50vh] flex-col items-center justify-center gap-4 p-6 text-center">
+      <TriangleAlertIcon
+        aria-hidden="true"
+        className="size-10 text-destructive"
+      />
+      <h1 className="text-xl font-semibold">Something went wrong</h1>
+      <p className="max-w-md text-sm text-muted-foreground">
+        An unexpected error occurred. Nothing in your books was modified. You
+        can reload the page or copy the details to share with support.
+      </p>
+      {requestId && (
+        <div className="flex items-center gap-2 rounded bg-muted px-3 py-1.5 text-muted-foreground text-xs">
+          <span>Request ID:</span>
+          <Code>{requestId}</Code>
+        </div>
+      )}
+      <div className="mt-2 flex items-center gap-3">
+        <Button onClick={reset} size="sm">
+          Try again
+        </Button>
+        <Button onClick={copyDetails} size="sm" variant="outline">
+          {copied ? (
+            <>
+              <CheckIcon aria-hidden="true" className="mr-1.5 size-4" />
+              Copied
+            </>
+          ) : (
+            <>
+              <CopyIcon aria-hidden="true" className="mr-1.5 size-4" />
+              Copy details
+            </>
+          )}
+        </Button>
+      </div>
+    </main>
+  );
+}

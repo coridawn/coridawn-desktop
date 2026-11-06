@@ -1,0 +1,106 @@
+=== UNIVERSAL TEST RUN: TIER-8 ===
+Started: 2026-11-02T20:56:56.528Z
+
+--- 1. App QA E2E Suite (20 spec files) ---
+
+Running 55 tests using 1 worker
+
+  ok  1 [chromium] › e2e\qa\ai-consent.spec.ts:18:1 › company owner can enable and revoke hosted AI consent (4.2s)
+  ok  2 [chromium] › e2e\qa\ai-consent.spec.ts:95:1 › non-owner cannot grant hosted AI consent (1.6s)
+  ok  3 [chromium] › e2e\qa\ai-panel.spec.ts:15:1 › shell AI panel answers a book question and opens the saved conversation (4.0s)
+  ok  4 [chromium] › e2e\qa\auth-session.spec.ts:94:3 › auth, accounts, and sessions › company switch updates the server-side active company (2.9s)
+  ok  5 [chromium] › e2e\qa\auth-session.spec.ts:163:3 › auth, accounts, and sessions › another context signing out revokes the shared session (3.0s)
+  ok  6 [chromium] › e2e\qa\auth-session.spec.ts:202:3 › auth, accounts, and sessions › deactivated membership immediately blocks company pages (1.5s)
+Foreign voucher route returned HTTP 404 with the generic not-found page.
+  ok  7 [chromium] › e2e\qa\auth-session.spec.ts:230:3 › auth, accounts, and sessions › cross-user company and entity access is denied (18.6s)
+  ok  8 [chromium] › e2e\qa\bank-category.spec.ts:26:1 › bank categories teach rules, suggest similar lines, and show reconciliation difference (4.8s)
+  ok  9 [chromium] › e2e\qa\bank-import.spec.ts:28:1 › imports and matches a statement line, then unmatches it when its voucher is reversed (8.0s)
+  ok 10 [chromium] › e2e\qa\billing-flag.spec.ts:5:3 › BILLING_ENABLED flag enforcement › when billing is disabled (default), routes return 404 (32ms)
+Signed-in baseline: {"routes":40,"checks":120,"pageErrors":3,"consoleErrors":33,"requestFailures":33,"cancelledRequests":976,"overflow":0,"emptyNames":36,"axeViolations":394}
+  ok 11 [chromium] › e2e\qa\crawl-signed-in.spec.ts:195:1 › signed-in filesystem route baseline at desktop, tablet, and mobile sizes (3.3m)
+  ok 12 [chromium] › e2e\qa\data-grid-ref.spec.ts:10:1 › DataGrid accepts imperative refs without React warnings (1.6s)
+  ok 13 [chromium] › e2e\qa\exports.spec.ts:12:3 › Phase 3.14 — Exports and Print Specification › downloads sanitized CSV and validates print view media (6.2s)
+  ok 14 [chromium] › e2e\qa\gst-einvoice.spec.ts:17:1 › mock e-invoice generation and cancellation stay visibly non-filed (6.0s)
+  ok 15 [chromium] › e2e\qa\gst-einvoice.spec.ts:197:1 › e-invoice generation explains a missing seller GSTIN without creating a record (3.3s)
+  ok 16 [chromium] › e2e\qa\gst-rates.spec.ts:15:1 › GST placeholders are disclosed and never applied by default (5.0s)
+  ok 17 [chromium] › e2e\qa\items.spec.ts:23:1 › item master screen creates units, godowns, and groups (6.8s)
+  ok 18 [chromium] › e2e\qa\items.spec.ts:132:1 › sale posts COGS only for stocked items (5.8s)
+  ok 19 [chromium] › e2e\qa\items.spec.ts:338:1 › item opening stock, count, transfer, and godown valuation (12.3s)
+  ok 20 [chromium] › e2e\qa\items.spec.ts:616:1 › DATA-01 regression: stock item opening value handles debit-negative sign convention and displays positive values in UI (2.8s)
+  ok 21 [chromium] › e2e\qa\jobs.spec.ts:27:1 › job runner rejects requests without its configured secret (39ms)
+  ok 22 [chromium] › e2e\qa\jobs.spec.ts:51:1 › authorized job runner creates one draft and safely replays (908ms)
+  ok 23 [chromium] › e2e\qa\jobs.spec.ts:182:1 › dead-letter run is visible and retry succeeds from automation history (2.4s)
+  ok 24 [chromium] › e2e\qa\masters.spec.ts:16:1 › account groups and account create, edit, delete rules (8.6s)
+  ok 25 [chromium] › e2e\qa\masters.spec.ts:234:1 › opening balance differences are visible and suspense is explicit (9.1s)
+  ok 26 [chromium] › e2e\qa\masters.spec.ts:430:1 › merging accounts preserves opening and posted balances (7.4s)
+  ok 27 [chromium] › e2e\qa\masters.spec.ts:670:1 › numbering continues legacy history and restarts in a new fiscal year (2.1s)
+  ok 28 [chromium] › e2e\qa\masters.spec.ts:836:1 › books settings create non-overlapping financial years (2.8s)
+  ok 29 [chromium] › e2e\qa\masters.spec.ts:942:1 › closing and reopening a financial year controls posting (5.3s)
+  ok 30 [chromium] › e2e\qa\masters.spec.ts:1104:1 › period locks block draft edits and posting (4.9s)
+  ok 31 [chromium] › e2e\qa\notices.spec.ts:25:1 › notification counts, activity filters, and setup checklist reflect QA state (4.6s)
+  ok 32 [chromium] › e2e\qa\ops-health.spec.ts:4:1 › app and accounts expose non-cacheable liveness health endpoints (41ms)
+  ok 33 [chromium] › e2e\qa\parties.spec.ts:20:1 › party search, GSTIN validation, credit terms, and reminder drafts (7.6s)
+  ok 34 [chromium] › e2e\qa\parties.spec.ts:201:1 › party CSV import creates valid parties and reports invalid rows (2.8s)
+  ok 35 [chromium] › e2e\qa\parties.spec.ts:321:1 › money-in flow can settle an imported opening bill (3.6s)
+  ok 36 [chromium] › e2e\qa\parties.spec.ts:429:1 › duplicate-party merge preserves opening balances, bills, and audit history (5.4s)
+  ok 37 [chromium] › e2e\qa\reports.spec.ts:18:1 › reports preserve posted values, exports, prints, and register cap (1.3m)
+  ok 38 [chromium] › e2e\qa\security-headers.spec.ts:30:1 › app and accounts responses set baseline security headers (564ms)
+  ok 39 [chromium] › e2e\qa\security-injection.spec.ts:15:1 › party names render as text and search treats SQL syntax literally (2.1s)
+  ok 40 [chromium] › e2e\qa\security-injection.spec.ts:71:1 › stock item names render as text and item search treats SQL syntax literally (6.1s)
+  ok 41 [chromium] › e2e\qa\security-injection.spec.ts:131:1 › voucher narration renders as text and does not execute script or markup (3.8s)
+  ok 42 [chromium] › e2e\qa\sign-in-harness.spec.ts:10:3 › test-only sign-in harness › owner creates a company and opens its dashboard (1.9s)
+  ok 43 [chromium] › e2e\qa\sign-in-harness.spec.ts:37:3 › test-only sign-in harness › viewer cannot save or post a voucher (1.9s)
+Stranger test passed in 10.2s with 8 clicks.
+  ok 44 [chromium] › e2e\qa\stranger-test.spec.ts:17:1 › Stranger Test journey: new company -> customer -> item -> sale -> payment -> report -> AI assistant (10.4s)
+  ok 45 [chromium] › e2e\qa\tally-import.spec.ts:68:1 › Tally Import Centre enforces owner access and resumes a partial import (7.8s)
+  ok 46 [chromium] › e2e\qa\transactions.spec.ts:16:1 › credit sale enforces invoice reference and allows partial bill settlements (9.9s)
+  ok 47 [chromium] › e2e\qa\transactions.spec.ts:218:1 › supplier purchase creates a payable bill that Money Out can partially settle (5.3s)
+  ok 48 [chromium] › e2e\qa\transactions.spec.ts:369:1 › adjustment blocks an unbalanced draft and posts a balanced journal (2.6s)
+  ok 49 [chromium] › e2e\qa\transactions.spec.ts:462:1 › cash transfer rejects the same source and destination account (2.8s)
+  ok 50 [chromium] › e2e\qa\transactions.spec.ts:511:1 › Money In advance and Money Out on-account payments keep explicit bill types (4.8s)
+  ok 51 [chromium] › e2e\qa\transactions.spec.ts:646:1 › saved credit-sale draft survives a lost post response and retry (4.1s)
+  ok 52 [chromium] › e2e\qa\transactions.spec.ts:841:1 › cancelling a posted sale reverses its lines and links the reversal (5.1s)
+  ok 53 [chromium] › e2e\qa\transactions.spec.ts:968:1 › amending a posted sale links the new posting and reverses the original (5.1s)
+  ok 54 [chromium] › e2e\qa\transactions.spec.ts:1121:1 › sale and purchase returns post balanced party and value reversals (4.7s)
+  ok 55 [chromium] › e2e\qa\transactions.spec.ts:1318:1 › posted voucher print action invokes print and hides controls in print media (3.2s)
+
+  55 passed (9.1m)
+
+--- 2. Accounts E2E Suite ---
+
+Running 22 tests using 1 worker
+
+
+[1/22] [chromium] › src\__tests__\e2e\onboarding-bridge.spec.ts:109:3 › R3 Onboarding Tally bridge E2E › pairs a bridge and imports the selected company profile
+[2/22] [chromium] › src\__tests__\e2e\onboarding-bridge.spec.ts:544:3 › R3 Onboarding Tally bridge E2E › rate limits concurrent invalid pairing-code claims by client IP
+[3/22] [chromium] › src\__tests__\e2e\onboarding-bridge.spec.ts:577:3 › R3 Onboarding Tally bridge E2E › malformed pair-claim JSON returns a client error
+[4/22] [chromium] › src\__tests__\e2e\onboarding-bridge.spec.ts:598:3 › R3 Onboarding Tally bridge E2E › Better Auth sign-in rate limiting persists in PostgreSQL
+[5/22] [chromium] › src\__tests__\e2e\onboarding-files.spec.ts:49:3 › R3 Onboarding file import E2E › rejects foreign-origin uploads without creating an import job
+[6/22] [chromium] › src\__tests__\e2e\onboarding-files.spec.ts:88:3 › R3 Onboarding file import E2E › valid Tally XML upload prefills the review step and persists its import job
+[7/22] [chromium] › src\__tests__\e2e\onboarding-files.spec.ts:138:3 › R3 Onboarding file import E2E › valid CSV template upload prefills company details and persists its import job
+[8/22] [chromium] › src\__tests__\e2e\onboarding-files.spec.ts:195:3 › R3 Onboarding file import E2E › proprietary folders and ZIP or unsupported files are rejected with guidance
+[9/22] [chromium] › src\__tests__\e2e\onboarding-logo.spec.ts:42:3 › R3 Onboarding logo upload E2E › accepts a 1x1 PNG and rejects unsafe, invalid, and oversized uploads
+[10/22] [chromium] › src\__tests__\e2e\onboarding.spec.ts:17:3 › R3 Onboarding Wizard E2E › onboarding wizard layout and start choices
+[11/22] [chromium] › src\__tests__\e2e\onboarding.spec.ts:61:3 › R3 Onboarding Wizard E2E › onboarding drafts reject cross-origin updates and deletes
+[12/22] [chromium] › src\__tests__\e2e\onboarding.spec.ts:111:3 › R3 Onboarding Wizard E2E › start fresh creates a real empty company and redirects to its dashboard
+
+
+
+
+
+[13/22] [chromium] › src\__tests__\e2e\onboarding.spec.ts:301:3 › R3 Onboarding Wizard E2E › onboarding draft survives reload with its current step and company details
+[14/22] [chromium] › src\__tests__\e2e\onboarding.spec.ts:348:3 › R3 Onboarding Wizard E2E › company details validate GSTIN and accept every business structure and book date
+[15/22] [chromium] › src\__tests__\e2e\redirect-matrix.spec.ts:12:3 › Redirect matrix › signed out app visit redirects to sign-in and preserves ?next=
+[16/22] [chromium] › src\__tests__\e2e\redirect-matrix.spec.ts:22:3 › Redirect matrix › signed in with no companies is sent to onboarding
+[17/22] [chromium] › src\__tests__\e2e\redirect-matrix.spec.ts:33:3 › Redirect matrix › signed in with a company opens that company's dashboard
+[18/22] [chromium] › src\__tests__\e2e\redirect-matrix.spec.ts:53:3 › Redirect matrix › new company below the limit becomes the active company
+
+
+
+[19/22] [chromium] › src\__tests__\e2e\redirect-matrix.spec.ts:79:3 › Redirect matrix › company creation at the free-plan limit opens billing
+[20/22] [chromium] › src\__tests__\e2e\redirect-matrix.spec.ts:104:3 › Redirect matrix › sign-out removes app access
+[21/22] [chromium] › src\__tests__\e2e\redirect-matrix.spec.ts:120:3 › Redirect matrix › tampered next=https://evil.example is ignored
+[22/22] [chromium] › src\__tests__\e2e\redirect-matrix.spec.ts:129:3 › Redirect matrix › test-only session routes are absent from production builds
+  22 passed (50.0s)
+
+RESULT: PASS (599.5s)

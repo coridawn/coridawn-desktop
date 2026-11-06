@@ -404,7 +404,8 @@ function worksheetXml(
           if (typeof value === "boolean") {
             return `<c r="${reference}" t="b"><v>${value ? 1 : 0}</v></c>`;
           }
-          const text = value instanceof Date ? value.toISOString() : String(value);
+          const text =
+            value instanceof Date ? value.toISOString() : String(value);
           return `<c r="${reference}" t="inlineStr"><is><t xml:space="preserve">${xmlEscape(text)}</t></is></c>`;
         })
         .join("");
@@ -420,7 +421,9 @@ function validSheetName(value: string | undefined): string {
   return name || "Sheet1";
 }
 
-function zipStore(files: Array<{ name: string; content: Uint8Array }>): Uint8Array {
+function zipStore(
+  files: Array<{ name: string; content: Uint8Array }>,
+): Uint8Array {
   if (files.length > 0xffff) {
     throw new Error("The XLSX archive contains too many files.");
   }

@@ -48,39 +48,39 @@ export function AiSettings({
         </p>
       </div>
       <section className="rounded-lg border bg-card p-4 flex flex-col items-start gap-3">
-          <p className="text-sm">
-            {config.hostedEnabled && !initial.data.providerConfigured
-              ? "Owner consent is saved, but the hosted provider is not configured. The assistant continues with built-in rules."
-              : config.hostedEnabled
+        <p className="text-sm">
+          {config.hostedEnabled && !initial.data.providerConfigured
+            ? "Owner consent is saved, but the hosted provider is not configured. The assistant continues with built-in rules."
+            : config.hostedEnabled
               ? `Enabled by the owner. ${config.hostedDailyDate === initial.data.todayIndia ? config.hostedDailyCount : 0} of ${config.hostedDailyCap} hosted requests used today.`
               : "Disabled. The assistant uses built-in rules and does not call the hosted model."}
+        </p>
+        <p className="text-muted-foreground text-xs">
+          The hosted request limit resets at midnight India Standard Time.
+        </p>
+        {canManage ? (
+          <Button
+            disabled={pending}
+            onClick={() => updateConsent(!config.hostedEnabled)}
+            variant={config.hostedEnabled ? "outline" : "default"}
+          >
+            {pending
+              ? "Saving…"
+              : config.hostedEnabled
+                ? "Revoke hosted AI consent"
+                : "Enable hosted AI"}
+          </Button>
+        ) : (
+          <p className="text-muted-foreground text-sm">
+            Only the company owner can change hosted AI consent.
           </p>
-          <p className="text-muted-foreground text-xs">
-            The hosted request limit resets at midnight India Standard Time.
+        )}
+        {error ? (
+          <p className="text-sm text-destructive" role="alert">
+            {error}
           </p>
-          {canManage ? (
-            <Button
-              disabled={pending}
-              onClick={() => updateConsent(!config.hostedEnabled)}
-              variant={config.hostedEnabled ? "outline" : "default"}
-            >
-              {pending
-                ? "Saving…"
-                : config.hostedEnabled
-                  ? "Revoke hosted AI consent"
-                  : "Enable hosted AI"}
-            </Button>
-          ) : (
-            <p className="text-muted-foreground text-sm">
-              Only the company owner can change hosted AI consent.
-            </p>
-          )}
-          {error ? (
-            <p className="text-sm text-destructive" role="alert">
-              {error}
-            </p>
-          ) : null}
-        </section>
+        ) : null}
+      </section>
     </section>
   );
 }

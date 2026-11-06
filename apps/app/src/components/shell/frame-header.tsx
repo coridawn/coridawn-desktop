@@ -11,11 +11,8 @@ import {
 } from "@indisoftpro/ui/components/ui/tooltip";
 import {
   BarChart3Icon,
-  BellIcon,
   ChevronLeftIcon,
-  ChevronRightIcon,
   CreditCardIcon,
-  HelpCircleIcon,
   PackageIcon,
   PaletteIcon,
   PanelLeftIcon,
@@ -214,7 +211,7 @@ export function FrameHeader() {
 
         <nav
           aria-label="Breadcrumb"
-          className="flex items-center gap-2 min-w-0"
+          className="flex min-w-0 items-center gap-2"
         >
           {parent ? (
             <>

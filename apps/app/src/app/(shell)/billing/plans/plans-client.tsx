@@ -8,11 +8,8 @@ import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   CheckIcon,
   XIcon,
-  ChevronLeftIcon,
   ArrowRightIcon,
-  SparklesIcon,
   LockIcon,
-  CheckCircle2Icon,
 } from "@indisoftpro/ui/components/ui/icons";
 import {
   Table,
@@ -58,9 +55,11 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
         {/* Monthly vs Yearly Billing Switcher */}
         <div className="pt-2 flex justify-center">
           <div className="inline-flex items-center p-1 rounded-xl bg-surface-secondary border border-border">
-            <button
+            <Button
+              aria-pressed={billingInterval === "monthly"}
               type="button"
               onClick={() => setBillingInterval("monthly")}
+              variant={billingInterval === "monthly" ? "secondary" : "ghost"}
               className={`px-4 py-1.5 rounded-lg text-xs font-medium transition-all ${
                 billingInterval === "monthly"
                   ? "bg-card text-foreground shadow-xs font-semibold"
@@ -68,10 +67,12 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
               }`}
             >
               Monthly billing
-            </button>
-            <button
+            </Button>
+            <Button
+              aria-pressed={billingInterval === "yearly"}
               type="button"
               onClick={() => setBillingInterval("yearly")}
+              variant={billingInterval === "yearly" ? "secondary" : "ghost"}
               className={`px-4 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${
                 billingInterval === "yearly"
                   ? "bg-card text-foreground shadow-xs font-semibold"
@@ -82,7 +83,7 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
               <span className="text-3xs bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 px-1.5 py-0.5 rounded-full font-bold">
                 Save 20%
               </span>
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -117,7 +118,9 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
               <div className="space-y-4">
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-base font-semibold text-foreground">{plan.name}</h2>
+                    <h2 className="text-base font-semibold text-foreground">
+                      {plan.name}
+                    </h2>
                     {isCurrent && (
                       <Badge variant="outline" size="sm" className="bg-surface-subdued text-text-secondary">
                         Active
@@ -163,20 +166,33 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
                       <li
                         key={feature.name}
                         className={`flex items-start gap-2 ${
-                          feature.included ? "text-foreground" : "text-muted-foreground/60"
+                          feature.included
+                            ? "text-foreground"
+                            : "text-muted-foreground/60"
                         }`}
                       >
                         {feature.included ? (
                           <CheckIcon
                             className={`size-3.5 shrink-0 mt-0.5 ${
-                              feature.highlight ? "text-primary font-bold" : "text-emerald-600"
+                              feature.highlight
+                                ? "text-primary font-bold"
+                                : "text-emerald-600"
                             }`}
                             aria-hidden="true"
                           />
                         ) : (
-                          <XIcon className="size-3.5 shrink-0 mt-0.5 text-muted-foreground/40" aria-hidden="true" />
+                          <XIcon
+                            className="size-3.5 shrink-0 mt-0.5 text-muted-foreground/40"
+                            aria-hidden="true"
+                          />
                         )}
-                        <span className={feature.highlight ? "font-semibold text-foreground" : ""}>
+                        <span
+                          className={
+                            feature.highlight
+                              ? "font-semibold text-foreground"
+                              : ""
+                          }
+                        >
                           {feature.name}
                         </span>
                       </li>
@@ -221,7 +237,8 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
             Compare plan capabilities
           </h2>
           <p className="text-xs text-text-secondary">
-            Detailed breakdown of limits, tax modules, and automation tools across all tiers.
+            Detailed breakdown of limits, tax modules, and automation tools
+            across all tiers.
           </p>
         </div>
 
@@ -273,8 +290,12 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
                 <TableCell className="text-center font-semibold text-emerald-600">Unlimited</TableCell>
               </TableRow>
               <TableRow>
-                <TableCell className="font-medium">Bank statement reconciliation</TableCell>
-                <TableCell className="text-center text-muted-foreground">—</TableCell>
+                <TableCell className="font-medium">
+                  Bank statement reconciliation
+                </TableCell>
+                <TableCell className="text-center text-muted-foreground">
+                  —
+                </TableCell>
                 <TableCell className="text-center">CSV import</TableCell>
                 <TableCell className="text-center font-medium text-foreground">Auto-match feeds</TableCell>
                 <TableCell className="text-center font-medium text-foreground">Direct Bank API</TableCell>

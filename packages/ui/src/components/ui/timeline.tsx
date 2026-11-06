@@ -20,7 +20,10 @@ export function Timeline({ items, className }: TimelineProps) {
   return (
     <ol
       data-slot="timeline"
-      className={cn("relative flex flex-col gap-4 border-l border-border pl-4", className)}
+      className={cn(
+        "relative flex flex-col gap-4 border-l border-border pl-4",
+        className,
+      )}
     >
       {items.map((item) => (
         <li key={item.id} className="relative flex flex-col gap-0.5">

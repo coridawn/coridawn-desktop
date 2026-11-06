@@ -26,14 +26,14 @@
 
 ## 2. Environment Variables & Runtime Flags
 
-| Variable Name | Required Value in Production / Merge | Purpose |
-|---|---|---|
-| `BILLING_ENABLED` | `false` (default) | Server-side gate. When `false`, `/billing` and `/billing/plans` return 404, and nav/search palette omit billing entries. Set to `true` only when Cashfree payment webhooks are configured. |
-| `NEXT_PUBLIC_ACCOUNTS_URL` | Set per environment | Points app shell to accounts auth subdomain. |
-| `DATABASE_URL` | Provided by environment | App user database connection pooler. |
-| `DATABASE_OWNER_URL` | Provided by environment | Owner database connection for migrations only. |
+| Variable Name              | Required Value in Production / Merge | Purpose                                                                                                                                                                                    |
+| -------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `BILLING_ENABLED`          | `false` (default)                    | Server-side gate. When `false`, `/billing` and `/billing/plans` return 404, and nav/search palette omit billing entries. Set to `true` only when Cashfree payment webhooks are configured. |
+| `NEXT_PUBLIC_ACCOUNTS_URL` | Set per environment                  | Points app shell to accounts auth subdomain.                                                                                                                                               |
+| `DATABASE_URL`             | Provided by environment              | App user database connection pooler.                                                                                                                                                       |
+| `DATABASE_OWNER_URL`       | Provided by environment              | Owner database connection for migrations only.                                                                                                                                             |
 
-*Note: In accordance with repository security policies, only environment variable names are listed. No secrets or credentials are stored or printed.*
+_Note: In accordance with repository security policies, only environment variable names are listed. No secrets or credentials are stored or printed._
 
 ---
 
@@ -52,16 +52,16 @@
 
 The merge between `final-overhaul` and `qa-hardening` was tested on scratch branch `ui-on-qa-trial` (Commit `4930292`). The following 8 files contain merge conflicts, with recommended resolutions:
 
-| Conflicting File | Owner Side | Nature of Conflict | Recommended Resolution |
-|---|---|---|---|
-| `apps/app/src/app/(shell)/parties/actions.ts` | Shared | UI added `createPartyAction`; QA reformatted `checkGstinAction`. | **Keep Both**: Include both `createPartyAction` and QA's formatted `checkGstinAction`. |
-| `apps/app/src/modules/parties/parties-screen.tsx` | UI Overhaul | UI modernized to Shopify twin with `SavedViewTabs` and `DataToolbar`; QA added ageing columns to old table. | **Take UI Overhaul**: Adopt modern Polaris layout while retaining data fields. |
-| `apps/app/src/modules/settings/fiscal-year-settings.tsx` | UI Overhaul | UI added `className="text-th"`; QA formatted multiline table head. | **Take UI Overhaul**: Retain `<TableHead className="text-th text-end">Actions</TableHead>`. |
-| `apps/app/src/modules/stock/items-screen.tsx` | UI Overhaul | UI modernized to Shopify twin `DataTable` with `DATA-01` error chip; QA added action buttons. | **Take UI Overhaul**: Adopt overhauled layout and error chip presentation. |
-| `apps/app/src/modules/stock/stock-screen.tsx` | UI Overhaul | UI added 4-metric `StatStrip` and `SavedViewTabs`; QA kept old alert box. | **Take UI Overhaul**: Adopt overhauled design system tokens and component hierarchy. |
-| `docs/QA/evidence/phase-0/qa-doctor.txt` | QA Agent | Timestamps and test run metadata. | **Take QA Version**: QA owns `docs/QA/`. |
-| `docs/prompt-book/ui-feature-overhaul.md` | Shared | Identical file added on both branches with trivial whitespace. | **Take Either**. |
-| `docs/ui/main-72252a018601.css` | UI Overhaul | Extracted Polaris tokens stylesheet. | **Take UI Overhaul**. |
+| Conflicting File                                         | Owner Side  | Nature of Conflict                                                                                          | Recommended Resolution                                                                      |
+| -------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `apps/app/src/app/(shell)/parties/actions.ts`            | Shared      | UI added `createPartyAction`; QA reformatted `checkGstinAction`.                                            | **Keep Both**: Include both `createPartyAction` and QA's formatted `checkGstinAction`.      |
+| `apps/app/src/modules/parties/parties-screen.tsx`        | UI Overhaul | UI modernized to Shopify twin with `SavedViewTabs` and `DataToolbar`; QA added ageing columns to old table. | **Take UI Overhaul**: Adopt modern Polaris layout while retaining data fields.              |
+| `apps/app/src/modules/settings/fiscal-year-settings.tsx` | UI Overhaul | UI added `className="text-th"`; QA formatted multiline table head.                                          | **Take UI Overhaul**: Retain `<TableHead className="text-th text-end">Actions</TableHead>`. |
+| `apps/app/src/modules/stock/items-screen.tsx`            | UI Overhaul | UI modernized to Shopify twin `DataTable` with `DATA-01` error chip; QA added action buttons.               | **Take UI Overhaul**: Adopt overhauled layout and error chip presentation.                  |
+| `apps/app/src/modules/stock/stock-screen.tsx`            | UI Overhaul | UI added 4-metric `StatStrip` and `SavedViewTabs`; QA kept old alert box.                                   | **Take UI Overhaul**: Adopt overhauled design system tokens and component hierarchy.        |
+| `docs/QA/evidence/phase-0/qa-doctor.txt`                 | QA Agent    | Timestamps and test run metadata.                                                                           | **Take QA Version**: QA owns `docs/QA/`.                                                    |
+| `docs/prompt-book/ui-feature-overhaul.md`                | Shared      | Identical file added on both branches with trivial whitespace.                                              | **Take Either**.                                                                            |
+| `docs/ui/main-72252a018601.css`                          | UI Overhaul | Extracted Polaris tokens stylesheet.                                                                        | **Take UI Overhaul**.                                                                       |
 
 ---
 

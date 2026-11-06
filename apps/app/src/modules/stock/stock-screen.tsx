@@ -40,7 +40,10 @@ import {
   CheckCircle2Icon,
   AlertTriangleIcon,
 } from "@indisoftpro/ui/components/ui/icons";
-import { StatStrip, type StatItem } from "@indisoftpro/ui/components/patterns/stat-strip";
+import {
+  StatStrip,
+  type StatItem,
+} from "@indisoftpro/ui/components/patterns/stat-strip";
 import { SavedViewTabs } from "@indisoftpro/ui/components/patterns/saved-view-tabs";
 import { DataToolbar } from "@indisoftpro/ui/components/patterns/data-toolbar";
 import {
@@ -277,7 +280,9 @@ export function StockScreen({
   );
 
   const stockItems = view.items.filter((item) => item.isActive);
-  const inStockCount = view.levels.filter((l) => new Decimal(l.quantity).greaterThan(0)).length;
+  const inStockCount = view.levels.filter((l) =>
+    new Decimal(l.quantity).greaterThan(0),
+  ).length;
   const lowStockCount = view.lowStock.length;
   const outOfStockCount = Math.max(0, view.items.length - inStockCount);
 
@@ -351,7 +356,8 @@ export function StockScreen({
             </div>
           )}
           <span className="text-xs text-muted-foreground">
-            Stock valued at <Money value={totalValue.toFixed(2)} tabular /> across {view.levels.length}{" "}
+            Stock valued at <Money value={totalValue.toFixed(2)} tabular />{" "}
+            across {view.levels.length}{" "}
             {view.levels.length === 1 ? "line" : "lines"}. Books balance{" "}
             <Money value={view.reconcile.ledgerBalance} tabular />
             {view.reconcile.isBalanced
@@ -388,6 +394,45 @@ export function StockScreen({
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
+      )}
+
+      {view.lowStock.length > 0 && (
+        <section className="flex flex-col gap-2 rounded-lg border border-warning/30 bg-warning/5 p-3">
+          <h2 className="text-xs font-semibold text-warning-foreground">
+            Below reorder level ({view.lowStock.length})
+          </h2>
+          <div className="flex flex-wrap gap-2">
+            {view.lowStock.map((row) => (
+              <Badge
+                key={row.stockItemId}
+                className="font-normal"
+                variant="warning"
+              >
+                <Link
+                  className="hover:underline"
+                  href={`/items/${row.stockItemId}`}
+                >
+                  {row.stockItemName}
+                </Link>
+                <span className="ms-1.5 text-xs text-muted-foreground">
+                  (
+                  <Quantity
+                    decimals={4}
+                    unit={row.unitSymbol ?? undefined}
+                    value={row.quantity}
+                  />{" "}
+                  /{" "}
+                  <Quantity
+                    decimals={4}
+                    unit={row.unitSymbol ?? undefined}
+                    value={row.reorderLevel ?? "0"}
+                  />
+                  )
+                </span>
+              </Badge>
+            ))}
+          </div>
+        </section>
       )}
 
       {/* Tabs */}
@@ -428,36 +473,65 @@ export function StockScreen({
               <TableRow>
                 <TableHead className="text-th">Item</TableHead>
                 <TableHead className="text-th text-end">In stock</TableHead>
-                <TableHead className="text-th text-end">Reorder level</TableHead>
-                <TableHead className="text-th text-end">Suggested order</TableHead>
+                <TableHead className="text-th text-end">
+                  Reorder level
+                </TableHead>
+                <TableHead className="text-th text-end">
+                  Suggested order
+                </TableHead>
                 <TableHead className="text-th text-end">Action</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {view.lowStock.map((row) => {
                 const inStock = new Decimal(row.quantity);
-                const reorder = row.reorderLevel ? new Decimal(row.reorderLevel) : null;
-                const suggested = reorder ? Decimal.max(0, reorder.minus(inStock)) : new Decimal(0);
+                const reorder = row.reorderLevel
+                  ? new Decimal(row.reorderLevel)
+                  : null;
+                const suggested = reorder
+                  ? Decimal.max(0, reorder.minus(inStock))
+                  : new Decimal(0);
                 return (
-                  <TableRow key={row.stockItemId} className="h-10 hover:bg-muted/30">
+                  <TableRow
+                    key={row.stockItemId}
+                    className="h-10 hover:bg-muted/30"
+                  >
                     <TableCell className="text-table font-medium">
-                      <Link className="hover:underline" href={`/items/${row.stockItemId}`}>
+                      <Link
+                        className="hover:underline"
+                        href={`/items/${row.stockItemId}`}
+                      >
                         {row.stockItemName}
                       </Link>
                     </TableCell>
                     <TableCell className="text-end text-table tabular-nums">
-                      <Quantity decimals={4} showUnit unit={row.unitSymbol ?? undefined} value={row.quantity} />
+                      <Quantity
+                        decimals={4}
+                        showUnit
+                        unit={row.unitSymbol ?? undefined}
+                        value={row.quantity}
+                      />
                     </TableCell>
                     <TableCell className="text-end text-table tabular-nums">
                       {row.reorderLevel ? (
-                        <Quantity decimals={4} showUnit unit={row.unitSymbol ?? undefined} value={row.reorderLevel} />
+                        <Quantity
+                          decimals={4}
+                          showUnit
+                          unit={row.unitSymbol ?? undefined}
+                          value={row.reorderLevel}
+                        />
                       ) : (
                         "—"
                       )}
                     </TableCell>
                     <TableCell className="text-end text-table tabular-nums">
                       {suggested.greaterThan(0) ? (
-                        <Quantity decimals={4} showUnit unit={row.unitSymbol ?? undefined} value={suggested.toString()} />
+                        <Quantity
+                          decimals={4}
+                          showUnit
+                          unit={row.unitSymbol ?? undefined}
+                          value={suggested.toString()}
+                        />
                       ) : (
                         "—"
                       )}
@@ -467,6 +541,7 @@ export function StockScreen({
                         size="xs"
                         variant="outline"
                         render={<Link href={`/vouchers/new?type=purchases&item=${row.stockItemId}`} />}
+                        className="h-8 text-xs"
                       >
                         Record purchase
                       </Button>
@@ -476,8 +551,12 @@ export function StockScreen({
               })}
               {view.lowStock.length === 0 && (
                 <TableRow>
-                  <TableCell className="text-table text-muted-foreground py-8 text-center" colSpan={5}>
-                    No items below reorder level. All inventory levels are adequate.
+                  <TableCell
+                    className="text-table text-muted-foreground py-8 text-center"
+                    colSpan={5}
+                  >
+                    No items below reorder level. All inventory levels are
+                    adequate.
                   </TableCell>
                 </TableRow>
               )}
@@ -508,7 +587,12 @@ export function StockScreen({
       {/* Negative stock setting */}
       {canWrite && (
         <div className="flex items-center gap-3 text-xs text-muted-foreground pt-2">
-          <span>Negative stock policy:</span>
+          <Label
+            htmlFor="negative-stock"
+            className="text-xs text-muted-foreground"
+          >
+            Negative stock
+          </Label>
           <Select
             items={POLICIES}
             value={view.config.negativeStock}
@@ -521,7 +605,11 @@ export function StockScreen({
             </SelectTrigger>
             <SelectPopup>
               {POLICIES.map((policy) => (
-                <SelectItem key={policy.value} value={policy.value} className="text-xs">
+                <SelectItem
+                  key={policy.value}
+                  value={policy.value}
+                  className="text-xs"
+                >
                   {policy.label}
                 </SelectItem>
               ))}
@@ -589,7 +677,8 @@ function MovementDialog({
   const [quantity, setQuantity] = useState("");
   const [date, setDate] = useState("");
 
-  const ready = Boolean(itemId) && /^\d+(\.\d+)?$/.test(quantity) && Boolean(date);
+  const ready =
+    Boolean(itemId) && /^\d+(\.\d+)?$/.test(quantity) && Boolean(date);
 
   function submit() {
     if (!ready) {
@@ -636,7 +725,10 @@ function MovementDialog({
               Item
             </Label>
             <Select
-              items={items.map((item) => ({ value: item.id, label: item.name }))}
+              items={items.map((item) => ({
+                value: item.id,
+                label: item.name,
+              }))}
               value={itemId}
               onValueChange={(value) => setItemId(value ?? "")}
             >
@@ -732,6 +824,7 @@ function MovementDialog({
                 Date
               </Label>
               <DateField
+                id={`${askCount ? "count" : "transfer"}-date`}
                 value={date}
                 onChange={(val) => setDate(val)}
               />
@@ -739,7 +832,11 @@ function MovementDialog({
           </div>
         </div>
         <DialogFooter>
-          <Button size="sm" variant="outline" onClick={() => onOpenChange(false)}>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+          >
             Cancel
           </Button>
           <Button disabled={isPending} size="sm" onClick={submit}>

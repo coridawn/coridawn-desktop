@@ -121,7 +121,6 @@ export type StockGroupRow = {
   isPrimary: boolean;
   itemCount: number;
 };
-
 export type StockCategoryRow = {
   id: string;
   name: string;
@@ -429,7 +428,10 @@ function mapItem(row: ItemSqlRow): StockItemRow {
 
 export interface StockMasters {
   listItems(scope: ReportScope, search?: string): Promise<StockItemRow[]>;
-  getItem(scope: ReportScope, stockItemId: string): Promise<StockItemRow | null>;
+  getItem(
+    scope: ReportScope,
+    stockItemId: string,
+  ): Promise<StockItemRow | null>;
   createItem(scope: ReportScope, input: ItemInput): Promise<StockItemRow>;
   updateItem(
     scope: ReportScope,
@@ -1012,7 +1014,6 @@ export function createStockMasters(): StockMasters {
             ${versionCondition}
           RETURNING id, version
         `);
-
         if (updateRes.length === 0) {
           throw new Error("STALE_DATA: This item was modified by another user or session. Please reload.");
         }
@@ -1103,19 +1104,24 @@ export function createStockMasters(): StockMasters {
     },
 
     async setItemActive(scope, stockItemId, isActive) {
-      await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
-        await tx.execute(sql`
+      await withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          await tx.execute(sql`
           UPDATE stock_item SET is_active = ${isActive}, updated_at = NOW()
           WHERE company_id = ${scope.companyId}::uuid
             AND id = ${stockItemId}::uuid
         `);
-        await writeAudit(tx, scope, {
-          action: isActive ? "update" : "inactivate",
-          entityType: "stock_item",
-          entityId: stockItemId,
-          changes: { isActive },
-        });
-      });
+          await writeAudit(tx, scope, {
+            action: isActive ? "update" : "inactivate",
+            entityType: "stock_item",
+            entityId: stockItemId,
+            changes: { isActive },
+          });
+        },
+      );
     },
 
     async deleteItem(scope, stockItemId) {
@@ -1144,17 +1150,18 @@ export function createStockMasters(): StockMasters {
           DELETE FROM stock_opening WHERE company_id = ${scope.companyId}::uuid
             AND stock_item_id = ${stockItemId}::uuid
         `);
-        await tx.execute(sql`
+          await tx.execute(sql`
           DELETE FROM stock_item WHERE company_id = ${scope.companyId}::uuid
             AND id = ${stockItemId}::uuid
         `);
-        await writeAudit(tx, scope, {
-          action: "delete",
-          entityType: "stock_item",
-          entityId: stockItemId,
-          changes: { before: { name: item.name } },
-        });
-      });
+          await writeAudit(tx, scope, {
+            action: "delete",
+            entityType: "stock_item",
+            entityId: stockItemId,
+            changes: { before: { name: item.name } },
+          });
+        },
+      );
       return { blocked: false };
     },
 
@@ -1219,7 +1226,8 @@ export function createStockMasters(): StockMasters {
             VALUES (
               ${scope.companyId}::uuid, ${name}, ${symbol},
               ${input.isSimple}, ${dp},
-              ${input.baseUnit ?? null}, ${input.additionalUnit ?? null},
+              ${input.isSimple ? null : (input.baseUnit ?? null)},
+              ${input.isSimple ? null : (input.additionalUnit ?? null)},
               ${conversion ? sql`${conversion}::numeric` : sql`NULL`}
             )
             RETURNING id, name, symbol, is_simple AS "isSimple",
@@ -1256,21 +1264,26 @@ export function createStockMasters(): StockMasters {
           "Items already use this unit, so only its symbol can be changed.",
         );
       }
-      await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
-        await tx.execute(sql`
+      await withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          await tx.execute(sql`
           UPDATE unit
           SET symbol = COALESCE(${input.symbol ?? null}, symbol),
               name = COALESCE(${input.name ?? null}, name),
               updated_at = NOW()
           WHERE company_id = ${scope.companyId}::uuid AND id = ${unitId}::uuid
         `);
-        await writeAudit(tx, scope, {
-          action: "update",
-          entityType: "unit",
-          entityId: unitId,
-          changes: { after: input },
-        });
-      });
+          await writeAudit(tx, scope, {
+            action: "update",
+            entityType: "unit",
+            entityId: unitId,
+            changes: { after: input },
+          });
+        },
+      );
     },
 
     async deleteUnit(scope, unitId) {
@@ -1296,18 +1309,23 @@ export function createStockMasters(): StockMasters {
           reason: "Items or entries already use this unit.",
         };
       }
-      await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
-        await tx.execute(sql`
+      await withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          await tx.execute(sql`
           DELETE FROM unit WHERE company_id = ${scope.companyId}::uuid
             AND id = ${unitId}::uuid
         `);
-        await writeAudit(tx, scope, {
-          action: "delete",
-          entityType: "unit",
-          entityId: unitId,
-          changes: {},
-        });
-      });
+          await writeAudit(tx, scope, {
+            action: "delete",
+            entityType: "unit",
+            entityId: unitId,
+            changes: {},
+          });
+        },
+      );
       return { blocked: false };
     },
 
@@ -1369,18 +1387,23 @@ export function createStockMasters(): StockMasters {
       if ((usage[0]?.count ?? 0) > 0) {
         return { blocked: true, reason: "This godown already holds stock." };
       }
-      await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
-        await tx.execute(sql`
+      await withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          await tx.execute(sql`
           DELETE FROM godown WHERE company_id = ${scope.companyId}::uuid
             AND id = ${godownId}::uuid
         `);
-        await writeAudit(tx, scope, {
-          action: "delete",
-          entityType: "godown",
-          entityId: godownId,
-          changes: {},
-        });
-      });
+          await writeAudit(tx, scope, {
+            action: "delete",
+            entityType: "godown",
+            entityId: godownId,
+            changes: {},
+          });
+        },
+      );
       return { blocked: false };
     },
 
@@ -1462,18 +1485,23 @@ export function createStockMasters(): StockMasters {
           reason: "Items are still filed under this group.",
         };
       }
-      await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
-        await tx.execute(sql`
+      await withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          await tx.execute(sql`
           DELETE FROM stock_group WHERE company_id = ${scope.companyId}::uuid
             AND id = ${groupId}::uuid
         `);
-        await writeAudit(tx, scope, {
-          action: "delete",
-          entityType: "stock_group",
-          entityId: groupId,
-          changes: {},
-        });
-      });
+          await writeAudit(tx, scope, {
+            action: "delete",
+            entityType: "stock_group",
+            entityId: groupId,
+            changes: {},
+          });
+        },
+      );
       return { blocked: false };
     },
 

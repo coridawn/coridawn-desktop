@@ -1123,7 +1123,9 @@ export function createReportQueries(): ReportQueries {
 
         return (rows as BillRow[]).map((row): OverdueInvoiceRow => {
           if (!row.voucher_id || !row.voucher_number) {
-            throw new Error("An overdue invoice is missing its source voucher.");
+            throw new Error(
+              "An overdue invoice is missing its source voucher.",
+            );
           }
           const dueDate = row.due_date ?? row.voucher_date;
           return {

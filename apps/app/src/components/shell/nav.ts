@@ -46,18 +46,48 @@ export const primaryNav: NavItem[] = [
  * Business group: Overview
  */
 export const businessNav: NavItem[] = [
-  { href: "/dashboard", label: "Overview", icon: GaugeIcon, description: "Business performance and KPI summary." },
+  {
+    href: "/dashboard",
+    label: "Overview",
+    icon: GaugeIcon,
+    description: "Business performance and KPI summary.",
+  },
 ];
 
 /**
  * Advanced mode "Books" group (collapsed by default)
  */
 export const booksNav: NavItem[] = [
-  { href: "/vouchers", label: "All entries", icon: BookOpenIcon, description: "Day book and transaction journal." },
-  { href: "/accounts", label: "Chart of accounts", icon: ListTreeIcon, description: "Account heads and balances." },
-  { href: "/gst", label: "GST", icon: TaxesIcon, description: "Returns, e-invoices and tax summary." },
-  { href: "/imports", label: "Imports", icon: UploadIcon, description: "Spreadsheet files and accounting archives." },
-  { href: "/activity", label: "Activity", icon: ActivityIcon, description: "Audit trail of every change." },
+  {
+    href: "/vouchers",
+    label: "All entries",
+    icon: BookOpenIcon,
+    description: "Day book and transaction journal.",
+  },
+  {
+    href: "/accounts",
+    label: "Chart of accounts",
+    icon: ListTreeIcon,
+    description: "Account heads and balances.",
+  },
+  {
+    href: "/gst",
+    label: "GST",
+    icon: TaxesIcon,
+    description: "Returns, e-invoices and tax summary.",
+  },
+  {
+    href: "/imports",
+    label: "Imports",
+    icon: UploadIcon,
+    description: "Spreadsheet files and accounting archives.",
+  },
+  {
+    href: "/activity",
+    label: "Activity",
+    icon: ActivityIcon,
+    description: "Audit trail of every change.",
+  },
 ];
 
 export const moduleNav = [...primaryNav, ...businessNav, ...booksNav].filter(

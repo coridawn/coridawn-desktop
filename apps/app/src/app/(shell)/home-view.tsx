@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import Decimal from "decimal.js";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Money } from "@indisoftpro/ui/components/ui/money";
@@ -46,6 +47,23 @@ interface SetupCardItem {
   accentClass: string;
 }
 
+interface SpeechRecognitionInstance {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult:
+    ((event: { results: Array<Array<{ transcript: string }>> }) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+
+interface WindowWithSpeech {
+  SpeechRecognition?: new () => SpeechRecognitionInstance;
+  webkitSpeechRecognition?: new () => SpeechRecognitionInstance;
+}
+
 export function HomeView({
   companyName,
   dashboardData,
@@ -55,38 +73,19 @@ export function HomeView({
   const [prompt, setPrompt] = React.useState("");
   const [isFocused, setIsFocused] = React.useState(false);
   const [isListening, setIsListening] = React.useState(false);
-  const [recognition, setRecognition] = React.useState<{
-    start: () => void;
-    stop: () => void;
-  } | null>(null);
+  const [hasSpeechSupport] = React.useState(() => {
+    if (typeof window === "undefined") return false;
+    const win = window as unknown as WindowWithSpeech;
+    return Boolean(win.SpeechRecognition || win.webkitSpeechRecognition);
+  });
+  const recognitionRef = React.useRef<SpeechRecognitionInstance | null>(null);
 
   const completedChecklist = checklist.filter((c) => c.done).length;
   const totalChecklist = checklist.length || 5;
 
   React.useEffect(() => {
     if (typeof window !== "undefined") {
-      const win = window as unknown as {
-        SpeechRecognition?: new () => {
-          lang: string;
-          continuous: boolean;
-          interimResults: boolean;
-          onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-          onerror: (() => void) | null;
-          onend: (() => void) | null;
-          start: () => void;
-          stop: () => void;
-        };
-        webkitSpeechRecognition?: new () => {
-          lang: string;
-          continuous: boolean;
-          interimResults: boolean;
-          onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-          onerror: (() => void) | null;
-          onend: (() => void) | null;
-          start: () => void;
-          stop: () => void;
-        };
-      };
+      const win = window as unknown as WindowWithSpeech;
       const SpeechRecognition = win.SpeechRecognition || win.webkitSpeechRecognition;
       if (SpeechRecognition) {
         const recog = new SpeechRecognition();
@@ -105,22 +104,22 @@ export function HomeView({
         recog.onerror = () => setIsListening(false);
         recog.onend = () => setIsListening(false);
 
-        setRecognition(recog);
+        recognitionRef.current = recog;
       }
     }
   }, []);
 
   const toggleMic = () => {
-    if (!recognition) {
+    if (!hasSpeechSupport || !recognitionRef.current) {
       ask("Voice input requested");
       return;
     }
     if (isListening) {
-      recognition.stop();
+      recognitionRef.current.stop();
       setIsListening(false);
     } else {
       setIsListening(true);
-      recognition.start();
+      recognitionRef.current.start();
     }
   };
 
@@ -349,9 +348,12 @@ export function HomeView({
     (k) => k.key === "cash" || k.key === "bank",
   );
   const overdueTotal = dashboardData.overdue.reduce((acc, row) => {
-    const parsed = Number.parseFloat(row.amount);
-    return Number.isFinite(parsed) ? acc + parsed : acc;
-  }, 0);
+    try {
+      return acc.plus(new Decimal(row.amount || "0"));
+    } catch {
+      return acc;
+    }
+  }, new Decimal(0));
 
   return (
     <div className="flex flex-col items-center px-4 py-8 sm:px-8 sm:py-10 w-full max-w-[1040px] mx-auto">

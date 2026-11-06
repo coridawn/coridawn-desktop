@@ -1,12 +1,4 @@
-import {
-  and,
-  desc,
-  eq,
-  gte,
-  isNull,
-  lte,
-  sql,
-} from "drizzle-orm";
+import { and, desc, eq, gte, isNull, lte, sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { z } from "zod";
 import { schema } from "@indisoftpro/db";
@@ -521,14 +513,20 @@ async function assertNotPeriodLocked(tx: any, companyId: string, date: string) {
     )
     .limit(2);
   if (fiscalYears.length > 1) {
-    throw new Error(`Transaction date ${date} falls within overlapping financial years`);
+    throw new Error(
+      `Transaction date ${date} falls within overlapping financial years`,
+    );
   }
   if (fiscalYears[0]?.isClosed) {
     throw new Error(`Financial year ${fiscalYears[0].name} is closed`);
   }
 }
 
-async function lockVoucherAccounts(tx: any, companyId: string, voucherId: string) {
+async function lockVoucherAccounts(
+  tx: any,
+  companyId: string,
+  voucherId: string,
+) {
   for (;;) {
     const lines = await tx
       .select()

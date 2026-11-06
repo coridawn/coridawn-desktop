@@ -9,7 +9,7 @@ export async function POST(request: Request) {
   });
 
   if (!session?.session?.token) {
-    return NextResponse.json({ error: "Not authenticated" }, { status: 401 }    );
+    return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
 
   if (!isTrustedAppOrigin(request)) {

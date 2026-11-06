@@ -28,7 +28,10 @@ export function SceneHeader({
         {icon}
         <h1 className="font-semibold text-xl">{title}</h1>
         <Button aria-label="Star" size="icon-xs" variant="ghost">
-          <HeartIcon aria-hidden="true" className="size-3.5 text-muted-foreground" />
+          <HeartIcon
+            aria-hidden="true"
+            className="size-3.5 text-muted-foreground"
+          />
         </Button>
         <div className="ms-auto flex items-center gap-2">
           <SetupChecklist />

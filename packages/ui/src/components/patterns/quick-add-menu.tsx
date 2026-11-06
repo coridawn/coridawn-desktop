@@ -54,7 +54,10 @@ export function QuickAddMenu({
   className,
 }: QuickAddMenuProps): React.ReactElement {
   return (
-    <div data-slot="quick-add-menu" className={cn("inline-flex items-center", className)}>
+    <div
+      data-slot="quick-add-menu"
+      className={cn("inline-flex items-center", className)}
+    >
       <Menu>
         <MenuTrigger
           aria-label="Quick create"
@@ -73,36 +76,56 @@ export function QuickAddMenu({
           }
         />
         <MenuPopup align={align} sideOffset={6} className="w-56 p-1 z-50">
-          <MenuItem onClick={onAddSale} className="flex items-center justify-between">
+          <MenuItem
+            onClick={onAddSale}
+            className="flex items-center justify-between"
+          >
             <div className="flex items-center gap-2">
               <SalesIcon className="size-4 text-primary" />
               <span>Add sale</span>
             </div>
-            <kbd className="text-2xs text-muted-foreground uppercase">Alt+S</kbd>
+            <kbd className="text-2xs text-muted-foreground uppercase">
+              Alt+S
+            </kbd>
           </MenuItem>
-          <MenuItem onClick={onAddPurchase} className="flex items-center justify-between">
+          <MenuItem
+            onClick={onAddPurchase}
+            className="flex items-center justify-between"
+          >
             <div className="flex items-center gap-2">
               <PurchasesIcon className="size-4 text-primary" />
               <span>Add purchase</span>
             </div>
-            <kbd className="text-2xs text-muted-foreground uppercase">Alt+P</kbd>
+            <kbd className="text-2xs text-muted-foreground uppercase">
+              Alt+P
+            </kbd>
           </MenuItem>
 
           <MenuSeparator />
 
-          <MenuItem onClick={onMoneyIn} className="flex items-center justify-between">
+          <MenuItem
+            onClick={onMoneyIn}
+            className="flex items-center justify-between"
+          >
             <div className="flex items-center gap-2">
               <MoneyInIcon className="size-4 text-success" />
               <span>Money in</span>
             </div>
-            <kbd className="text-2xs text-muted-foreground uppercase">Alt+I</kbd>
+            <kbd className="text-2xs text-muted-foreground uppercase">
+              Alt+I
+            </kbd>
           </MenuItem>
-          <MenuItem onClick={onMoneyOut} className="flex items-center justify-between">
+          <MenuItem
+            onClick={onMoneyOut}
+            className="flex items-center justify-between"
+          >
             <div className="flex items-center gap-2">
               <MoneyOutIcon className="size-4 text-warning" />
               <span>Money out</span>
             </div>
-            <kbd className="text-2xs text-muted-foreground uppercase">Alt+O</kbd>
+            <kbd className="text-2xs text-muted-foreground uppercase">
+              Alt+O
+            </kbd>
           </MenuItem>
 
           <MenuSeparator />

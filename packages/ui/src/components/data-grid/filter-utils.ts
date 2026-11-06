@@ -5,32 +5,68 @@ import type { ColumnDataType, FilterClause, FilterOperator } from "./types";
 /**
  * Get the column data type from a column definition key.
  */
-export function getColumnType(columnDef: Record<string, unknown>): ColumnDataType {
+export function getColumnType(
+  columnDef: Record<string, unknown>,
+): ColumnDataType {
   const dataType = columnDef.dataType;
   if (typeof dataType === "string" && isValidColumnDataType(dataType)) {
     return dataType;
   }
   // Infer from accessorKey or id
-  const key = (columnDef.accessorKey ?? columnDef.id ?? "").toString().toLowerCase();
-  if (key.includes("amount") || key.includes("price") || key.includes("total") || key.includes("balance") || key.includes("debit") || key.includes("credit")) {
+  const key = (columnDef.accessorKey ?? columnDef.id ?? "")
+    .toString()
+    .toLowerCase();
+  if (
+    key.includes("amount") ||
+    key.includes("price") ||
+    key.includes("total") ||
+    key.includes("balance") ||
+    key.includes("debit") ||
+    key.includes("credit")
+  ) {
     return "currency";
   }
-  if (key.includes("date") || key.includes("time") || key.includes("created") || key.includes("posted")) {
+  if (
+    key.includes("date") ||
+    key.includes("time") ||
+    key.includes("created") ||
+    key.includes("posted")
+  ) {
     return "date";
   }
   if (key.includes("status") || key.includes("state")) {
     return "status";
   }
-  if (key.includes("active") || key.includes("enabled") || key.includes("deleted") || key.includes("cancelled")) {
+  if (
+    key.includes("active") ||
+    key.includes("enabled") ||
+    key.includes("deleted") ||
+    key.includes("cancelled")
+  ) {
     return "boolean";
   }
-  if (key.includes("number") || key.includes("count") || key.includes("qty") || key.includes("quantity")) {
+  if (
+    key.includes("number") ||
+    key.includes("count") ||
+    key.includes("qty") ||
+    key.includes("quantity")
+  ) {
     return "number";
   }
-  if (key.includes("party") || key.includes("customer") || key.includes("vendor") || key.includes("supplier")) {
+  if (
+    key.includes("party") ||
+    key.includes("customer") ||
+    key.includes("vendor") ||
+    key.includes("supplier")
+  ) {
     return "party";
   }
-  if (key.includes("doc") || key.includes("invoice") || key.includes("voucher") || key.includes("reference")) {
+  if (
+    key.includes("doc") ||
+    key.includes("invoice") ||
+    key.includes("voucher") ||
+    key.includes("reference")
+  ) {
     return "documentNumber";
   }
   return "text";
@@ -38,10 +74,28 @@ export function getColumnType(columnDef: Record<string, unknown>): ColumnDataTyp
 
 function isValidColumnDataType(value: string): value is ColumnDataType {
   const validTypes: ColumnDataType[] = [
-    "text", "number", "date", "currency", "status", "enum", "boolean",
-    "documentNumber", "party", "percent", "quantity", "dateTime",
-    "reference", "avatar", "attachment", "progress", "sparkline",
-    "rating", "drCrBalance", "ageingBucket", "stockLevel", "gstRate"
+    "text",
+    "number",
+    "date",
+    "currency",
+    "status",
+    "enum",
+    "boolean",
+    "documentNumber",
+    "party",
+    "percent",
+    "quantity",
+    "dateTime",
+    "reference",
+    "avatar",
+    "attachment",
+    "progress",
+    "sparkline",
+    "rating",
+    "drCrBalance",
+    "ageingBucket",
+    "stockLevel",
+    "gstRate",
   ];
   return validTypes.includes(value as ColumnDataType);
 }
@@ -51,27 +105,129 @@ function isValidColumnDataType(value: string): value is ColumnDataType {
  */
 export function getFilterOperators(dataType: ColumnDataType): FilterOperator[] {
   const operators: Record<ColumnDataType, FilterOperator[]> = {
-    text: ["contains", "notContains", "equals", "notEquals", "startsWith", "endsWith", "isEmpty", "isNotEmpty"],
-    number: ["equals", "notEquals", "greaterThan", "lessThan", "greaterThanOrEqual", "lessThanOrEqual", "between", "isEmpty", "isNotEmpty"],
+    text: [
+      "contains",
+      "notContains",
+      "equals",
+      "notEquals",
+      "startsWith",
+      "endsWith",
+      "isEmpty",
+      "isNotEmpty",
+    ],
+    number: [
+      "equals",
+      "notEquals",
+      "greaterThan",
+      "lessThan",
+      "greaterThanOrEqual",
+      "lessThanOrEqual",
+      "between",
+      "isEmpty",
+      "isNotEmpty",
+    ],
     date: ["isOn", "isBefore", "isAfter", "isBetween", "isEmpty", "isNotEmpty"],
-    currency: ["equals", "notEquals", "greaterThan", "lessThan", "greaterThanOrEqual", "lessThanOrEqual", "between", "isEmpty", "isNotEmpty"],
+    currency: [
+      "equals",
+      "notEquals",
+      "greaterThan",
+      "lessThan",
+      "greaterThanOrEqual",
+      "lessThanOrEqual",
+      "between",
+      "isEmpty",
+      "isNotEmpty",
+    ],
     status: ["equals", "notEquals"],
     enum: ["equals", "notEquals"],
     boolean: ["isTrue", "isFalse"],
-    documentNumber: ["contains", "equals", "startsWith", "isEmpty", "isNotEmpty"],
+    documentNumber: [
+      "contains",
+      "equals",
+      "startsWith",
+      "isEmpty",
+      "isNotEmpty",
+    ],
     party: ["contains", "equals", "startsWith", "isEmpty", "isNotEmpty"],
-    percent: ["equals", "notEquals", "greaterThan", "lessThan", "greaterThanOrEqual", "lessThanOrEqual", "between", "isEmpty", "isNotEmpty"],
-    quantity: ["equals", "notEquals", "greaterThan", "lessThan", "greaterThanOrEqual", "lessThanOrEqual", "between", "isEmpty", "isNotEmpty"],
-    dateTime: ["isOn", "isBefore", "isAfter", "isBetween", "isEmpty", "isNotEmpty"],
+    percent: [
+      "equals",
+      "notEquals",
+      "greaterThan",
+      "lessThan",
+      "greaterThanOrEqual",
+      "lessThanOrEqual",
+      "between",
+      "isEmpty",
+      "isNotEmpty",
+    ],
+    quantity: [
+      "equals",
+      "notEquals",
+      "greaterThan",
+      "lessThan",
+      "greaterThanOrEqual",
+      "lessThanOrEqual",
+      "between",
+      "isEmpty",
+      "isNotEmpty",
+    ],
+    dateTime: [
+      "isOn",
+      "isBefore",
+      "isAfter",
+      "isBetween",
+      "isEmpty",
+      "isNotEmpty",
+    ],
     reference: ["contains", "equals", "startsWith", "isEmpty", "isNotEmpty"],
     avatar: [],
     attachment: ["isEmpty", "isNotEmpty"],
-    progress: ["equals", "notEquals", "greaterThan", "lessThan", "greaterThanOrEqual", "lessThanOrEqual", "between", "isEmpty", "isNotEmpty"],
+    progress: [
+      "equals",
+      "notEquals",
+      "greaterThan",
+      "lessThan",
+      "greaterThanOrEqual",
+      "lessThanOrEqual",
+      "between",
+      "isEmpty",
+      "isNotEmpty",
+    ],
     sparkline: [],
-    rating: ["equals", "notEquals", "greaterThan", "lessThan", "greaterThanOrEqual", "lessThanOrEqual", "between", "isEmpty", "isNotEmpty"],
-    drCrBalance: ["equals", "notEquals", "greaterThan", "lessThan", "greaterThanOrEqual", "lessThanOrEqual", "between", "isEmpty", "isNotEmpty"],
+    rating: [
+      "equals",
+      "notEquals",
+      "greaterThan",
+      "lessThan",
+      "greaterThanOrEqual",
+      "lessThanOrEqual",
+      "between",
+      "isEmpty",
+      "isNotEmpty",
+    ],
+    drCrBalance: [
+      "equals",
+      "notEquals",
+      "greaterThan",
+      "lessThan",
+      "greaterThanOrEqual",
+      "lessThanOrEqual",
+      "between",
+      "isEmpty",
+      "isNotEmpty",
+    ],
     ageingBucket: ["equals", "notEquals"],
-    stockLevel: ["equals", "notEquals", "greaterThan", "lessThan", "greaterThanOrEqual", "lessThanOrEqual", "between", "isEmpty", "isNotEmpty"],
+    stockLevel: [
+      "equals",
+      "notEquals",
+      "greaterThan",
+      "lessThan",
+      "greaterThanOrEqual",
+      "lessThanOrEqual",
+      "between",
+      "isEmpty",
+      "isNotEmpty",
+    ],
     gstRate: ["equals", "notEquals"],
   };
   return operators[dataType];
@@ -80,7 +236,10 @@ export function getFilterOperators(dataType: ColumnDataType): FilterOperator[] {
 /**
  * Check if a filter operator is valid for a given column data type.
  */
-export function isValidOperator(dataType: ColumnDataType, operator: FilterOperator): boolean {
+export function isValidOperator(
+  dataType: ColumnDataType,
+  operator: FilterOperator,
+): boolean {
   return getFilterOperators(dataType).includes(operator);
 }
 
@@ -94,8 +253,18 @@ export function applyFilter(rowValue: unknown, clause: FilterClause): boolean {
   const isNull = rowValue === null || rowValue === undefined;
 
   // Empty checks
-  if (operator === "isEmpty") return isNull || rowValue === "" || (typeof rowValue === "string" && rowValue.trim() === "");
-  if (operator === "isNotEmpty") return !isNull && rowValue !== "" && (typeof rowValue !== "string" || rowValue.trim() !== "");
+  if (operator === "isEmpty")
+    return (
+      isNull ||
+      rowValue === "" ||
+      (typeof rowValue === "string" && rowValue.trim() === "")
+    );
+  if (operator === "isNotEmpty")
+    return (
+      !isNull &&
+      rowValue !== "" &&
+      (typeof rowValue !== "string" || rowValue.trim() !== "")
+    );
 
   // If value is null and operator is not empty check, row must also be null
   if (value === null || value === undefined) {
@@ -103,8 +272,10 @@ export function applyFilter(rowValue: unknown, clause: FilterClause): boolean {
   }
 
   // Boolean checks
-  if (operator === "isTrue") return rowValue === true || rowValue === "true" || rowValue === 1;
-  if (operator === "isFalse") return rowValue === false || rowValue === "false" || rowValue === 0;
+  if (operator === "isTrue")
+    return rowValue === true || rowValue === "true" || rowValue === 1;
+  if (operator === "isFalse")
+    return rowValue === false || rowValue === "false" || rowValue === 0;
 
   // String operations
   const stringValue = String(rowValue ?? "").toLowerCase();
@@ -118,7 +289,8 @@ export function applyFilter(rowValue: unknown, clause: FilterClause): boolean {
   if (operator === "endsWith") return stringValue.endsWith(searchValue);
 
   // Numeric operations
-  const numValue = typeof rowValue === "number" ? rowValue : parseFloat(String(rowValue));
+  const numValue =
+    typeof rowValue === "number" ? rowValue : parseFloat(String(rowValue));
   if (!isNaN(numValue) && typeof value === "number") {
     if (operator === "greaterThan") return numValue > value;
     if (operator === "lessThan") return numValue < value;
@@ -128,8 +300,10 @@ export function applyFilter(rowValue: unknown, clause: FilterClause): boolean {
 
   // Between operations (value is [min, max] array)
   if (operator === "between" && Array.isArray(value) && value.length === 2) {
-    const min = typeof value[0] === "number" ? value[0] : parseFloat(String(value[0]));
-    const max = typeof value[1] === "number" ? value[1] : parseFloat(String(value[1]));
+    const min =
+      typeof value[0] === "number" ? value[0] : parseFloat(String(value[0]));
+    const max =
+      typeof value[1] === "number" ? value[1] : parseFloat(String(value[1]));
     const n = isNaN(numValue) ? parseFloat(String(value)) : numValue;
     if (!isNaN(n) && !isNaN(min) && !isNaN(max)) {
       return n >= min && n <= max;
@@ -137,7 +311,8 @@ export function applyFilter(rowValue: unknown, clause: FilterClause): boolean {
   }
 
   // Date operations (value is ISO string or [start, end] array)
-  const dateValue = typeof rowValue === "string" ? new Date(rowValue).getTime() : NaN;
+  const dateValue =
+    typeof rowValue === "string" ? new Date(rowValue).getTime() : NaN;
   if (operator === "isOn" && !isNaN(dateValue)) {
     const target = new Date(String(value)).getTime();
     if (!isNaN(target)) {
@@ -153,7 +328,12 @@ export function applyFilter(rowValue: unknown, clause: FilterClause): boolean {
     const target = new Date(String(value)).getTime();
     if (!isNaN(target)) return dateValue >= startOfDay(target);
   }
-  if (operator === "isBetween" && Array.isArray(value) && value.length === 2 && !isNaN(dateValue)) {
+  if (
+    operator === "isBetween" &&
+    Array.isArray(value) &&
+    value.length === 2 &&
+    !isNaN(dateValue)
+  ) {
     const start = new Date(String(value[0])).getTime();
     const end = new Date(String(value[1])).getTime();
     if (!isNaN(start) && !isNaN(end)) {
@@ -167,7 +347,11 @@ export function applyFilter(rowValue: unknown, clause: FilterClause): boolean {
 function isSameDay(a: number, b: number): boolean {
   const da = new Date(a);
   const db = new Date(b);
-  return da.getFullYear() === db.getFullYear() && da.getMonth() === db.getMonth() && da.getDate() === db.getDate();
+  return (
+    da.getFullYear() === db.getFullYear() &&
+    da.getMonth() === db.getMonth() &&
+    da.getDate() === db.getDate()
+  );
 }
 
 function startOfDay(ts: number): number {
@@ -185,7 +369,10 @@ function endOfDay(ts: number): number {
 /**
  * Apply multiple filter clauses to a row. All clauses must match (AND logic).
  */
-export function applyFilters<T extends Record<string, unknown>>(row: T, clauses: FilterClause[]): boolean {
+export function applyFilters<T extends Record<string, unknown>>(
+  row: T,
+  clauses: FilterClause[],
+): boolean {
   if (clauses.length === 0) return true;
   return clauses.every((clause) => {
     const rowValue = row[clause.id];

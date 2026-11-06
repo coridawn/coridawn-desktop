@@ -371,7 +371,6 @@ export function PartyProfileView({
                     <Money value={totalDebit} tabular />
                   </span>
                 </div>
-
                 <div className="grid grid-cols-3 items-center">
                   <span className="text-text-secondary">Total credits</span>
                   <span className="text-center text-text-secondary">
@@ -557,6 +556,9 @@ export function PartyProfileView({
                 <BuildingIcon className="size-3.5 text-text-secondary shrink-0" />
                 <span>
                   {party.bankName}
+                  {party.bankAccountNumber
+                    ? ` · ${party.bankAccountNumber}`
+                    : ""}
                   {party.bankIfsc ? ` · ${party.bankIfsc}` : ""}
                 </span>
               </div>

@@ -19,7 +19,9 @@ if (!existsSync(beforeDir) || !existsSync(afterDir)) {
   process.exit(0);
 }
 
-const files = readdirSync(beforeDir).filter((f) => f.endsWith(".png")).sort();
+const files = readdirSync(beforeDir)
+  .filter((f) => f.endsWith(".png"))
+  .sort();
 for (const file of files) {
   const beforePath = resolve(beforeDir, file);
   const afterPath = resolve(afterDir, file);

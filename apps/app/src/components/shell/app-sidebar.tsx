@@ -18,9 +18,12 @@ import {
   useSidebar,
 } from "@indisoftpro/ui/components/ui/sidebar";
 import {
+  PanelLeftIcon,
   ChevronRightIcon,
+  SlidersIcon,
   SettingsIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { Kbd, KbdGroup } from "@indisoftpro/ui/components/ui/kbd";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -46,7 +49,7 @@ function NavListInner({
   return (
     <SidebarMenu className="gap-0">
       {items.map(({ href, label, icon: Icon, badge }) => {
-        let isActive = false;
+        let isActive: boolean;
 
         if (href === "/") {
           isActive = pathname === "/";
@@ -128,7 +131,7 @@ function NavList(props: {
  */
 export function AppSidebar() {
   const pathname = usePathname();
-  const { state } = useSidebar();
+  const { state, toggleSidebar } = useSidebar();
   const collapsed = state === "collapsed";
   const [advancedMode, setAdvancedMode] = useState(() => {
     if (typeof window === "undefined") return false;
@@ -138,6 +141,17 @@ export function AppSidebar() {
       return false;
     }
   });
+  const toggleAdvanced = () => {
+    setAdvancedMode((current) => {
+      const next = !current;
+      try {
+        localStorage.setItem("indisoftpro_advanced_mode", String(next));
+      } catch {
+        // Keep the mode toggle usable when storage is unavailable.
+      }
+      return next;
+    });
+  };
 
   return (
     <Sidebar
@@ -230,29 +244,71 @@ export function AppSidebar() {
               </span>
             </SidebarMenuButton>
           </SidebarMenuItem>
+          {/* Simple vs Advanced mode toggle */}
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              aria-label={
+                advancedMode
+                  ? "Switch to Simple mode"
+                  : "Switch to Advanced mode"
+              }
+              onClick={toggleAdvanced}
+              tooltip={advancedMode ? "Simple mode" : "Advanced mode"}
+              className="h-8 rounded-lg px-2.5 text-xs text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-white/5 cursor-pointer"
+            >
+              <SlidersIcon aria-hidden="true" className="size-3.5 shrink-0" />
+              <span className="group-data-[collapsible=icon]:hidden">
+                {advancedMode ? "Hide advanced" : "Show advanced"}
+              </span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+
+          {/* Sidebar Collapse Toggle */}
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              onClick={toggleSidebar}
+              tooltip={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              className="h-8 rounded-lg px-2.5 text-xs text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-white/5 cursor-pointer"
+            >
+              <PanelLeftIcon aria-hidden="true" className="size-3.5 shrink-0" />
+              <span className="group-data-[collapsible=icon]:hidden">
+                {collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              </span>
+              {!collapsed && (
+                <KbdGroup className="ms-auto opacity-50">
+                  <Kbd className="bg-white/10 text-[10px] border-white/10 text-sidebar-foreground">
+                    Ctrl
+                  </Kbd>
+                  <Kbd className="bg-white/10 text-[10px] border-white/10 text-sidebar-foreground">
+                    B
+                  </Kbd>
+                </KbdGroup>
+              )}
+            </SidebarMenuButton>
+          </SidebarMenuItem>
         </SidebarMenu>
 
-        {/* Plan Block: only shown when billing is enabled */}
         {isBillingEnabled() && (
-          <>
-            <div className="flex items-center justify-center w-full px-3">
-              <span className="w-full h-[0.5px] bg-white/20"></span>
-            </div>
-            <div className="flex flex-col gap-2 w-full px-3 pt-1">
-              <div className="flex items-center justify-between text-xs text-neutral-300 font-medium">
+          <div className="group-data-[collapsible=icon]:hidden px-3 pt-2">
+            <div className="flex flex-col gap-2 rounded-lg border border-white/10 bg-white/5 p-2 text-xs">
+              <div className="flex items-center justify-between text-neutral-300 font-medium">
                 <span className="flex items-center gap-1.5 text-green-500">
                   <span className="size-1.5 rounded-full bg-green-500" />
                   14-day free trial
                 </span>
                 <span className="text-3xs text-white/80">Pro tier</span>
               </div>
-              <Link href="/billing/plans" className="w-full">
+              <span className="text-[11px] text-sidebar-foreground/60">
+                Plan &amp; usage
+              </span>
+              <Link href="/billing/plans">
                 <Button variant="default" size="sm" className="w-full h-8">
-                  Subscribe for ₹20
+                  View plans
                 </Button>
               </Link>
             </div>
-          </>
+          </div>
         )}
       </SidebarFooter>
     </Sidebar>

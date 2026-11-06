@@ -78,9 +78,11 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
                 data-layer="L1"
                 className="z-10 flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-frame bg-frame-bg text-frame-text print:overflow-visible print:rounded-none"
               >
-                <FrameHeader />
-                <div className="min-w-0 flex-1 overflow-y-auto bg-page-bg print:overflow-visible">
-                  {children}
+                <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+                  <FrameHeader />
+                  <div className="min-w-0 flex-1 overflow-y-auto bg-page-bg print:overflow-visible">
+                    {children}
+                  </div>
                 </div>
               </div>
               <AiPanel />

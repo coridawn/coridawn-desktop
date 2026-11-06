@@ -70,6 +70,7 @@ export interface DataTableProps<TData> {
   /** B5: Total count across unpaginated/unfiltered dataset for footer summary */
   totalUnfilteredCount?: number;
   className?: string;
+  ariaLabel?: string;
 }
 
 /**
@@ -100,6 +101,7 @@ export function DataTable<TData>({
   hiddenColumnIds = [],
   columnOrder,
   className,
+  ariaLabel,
 }: DataTableProps<TData>): React.ReactElement {
   const [internalSorts, setInternalSorts] = React.useState<SortSpec[]>([]);
   const [focusedRowIdx, setFocusedRowIdx] = React.useState<number>(-1);
@@ -280,7 +282,10 @@ export function DataTable<TData>({
       )}
 
       <div className="overflow-x-auto">
-        <Table className="w-full text-table border-collapse">
+        <Table
+          aria-label={ariaLabel}
+          className="w-full text-table border-collapse"
+        >
           <TableHeader className="sticky top-0 z-10 bg-tint">
             <TableRow className="border-b border-border bg-tint hover:bg-tint">
               {isSelectable && (

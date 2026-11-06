@@ -1,0 +1,34 @@
+=== UNIVERSAL TEST RUN: TIER-0 ===
+Started: 2026-11-02T20:44:33.212Z
+
+--- 1. pnpm qa:doctor ---
+PASS Node.js — 25.9.0
+PASS pnpm — 12.15.0
+PASS Docker engine — 29.9.2
+PASS Owned QA container
+PASS Port 3000 — free
+PASS Port 3001 — free
+PASS Port 3200 — free
+PASS Port 3231 — free
+PASS Port 3300 — free; ready for the QA production app
+PASS Port 3301 — free; ready for the QA production app
+PASS Port 54340 — QA listener present
+PASS Chromium — Playwright launched and closed headless Chromium
+PASS QA database connection — hisab_qa
+PASS Drizzle migrations — 20/20 applied
+PASS Lane migrations — 12/12 applied
+PASS Company-table RLS — 55 company tables; 0 without ENABLE + FORCE RLS
+Doctor output saved to docs/QA/evidence/phase-0/qa-doctor.txt
+
+--- 2. pnpm qa:bundle-check ---
+PASS: no QA session route or secret marker in either production bundle.
+
+--- 3. Check .gate/known-red.json ---
+Content: {}
+PASS: .gate/known-red.json is {}
+
+--- 4. Skipped Tests Scan ---
+Skipped test count: 0
+PASS: Zero skipped/todo/only tests detected.
+
+RESULT: PASS (20.9s)

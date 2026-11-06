@@ -1,0 +1,50 @@
+=== UNIVERSAL TEST RUN: TIER-2 ===
+Started: 2026-11-02T20:47:28.315Z
+
+--- 1. Database Health (Doctor) ---
+PASS Node.js — 25.9.0
+PASS pnpm — 12.15.0
+PASS Docker engine — 29.9.2
+PASS Owned QA container
+PASS Port 3000 — free
+PASS Port 3001 — free
+PASS Port 3200 — free
+PASS Port 3231 — free
+PASS Port 3300 — free; ready for the QA production app
+PASS Port 3301 — free; ready for the QA production app
+PASS Port 54340 — QA listener present
+PASS Chromium — Playwright launched and closed headless Chromium
+PASS QA database connection — hisab_qa
+PASS Drizzle migrations — 20/20 applied
+PASS Lane migrations — 12/12 applied
+PASS Company-table RLS — 55 company tables; 0 without ENABLE + FORCE RLS
+Doctor output saved to docs/QA/evidence/phase-0/qa-doctor.txt
+
+--- 2. Drizzle & Lane Migration Invariants ---
+lane migrations up to date (12 known)
+
+--- 3. DB Smoke Suite ---
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90mD:/indisoftpro/packages/db[39m
+
+ [32m✓[39m src/__tests__/smoke.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 64[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m   Start at [22m 02:17:32
+[2m   Duration [22m 1.79s[2m (import 75%, transform 20%, tests 4%, worker 1%)[22m
+
+
+--- 4. RLS Meta-Test Suite ---
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90mD:/indisoftpro/packages/db[39m
+
+ [32m✓[39m src/__tests__/rls-meta.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 207[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m4 passed[39m[22m[90m (4)[39m
+[2m   Start at [22m 02:17:35
+[2m   Duration [22m 1.63s[2m (import 74%, tests 16%, transform 9%, worker 1%)[22m
+
+
+RESULT: PASS (8.6s)

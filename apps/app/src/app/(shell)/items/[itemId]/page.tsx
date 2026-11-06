@@ -29,6 +29,7 @@ import {
   TableRow,
 } from "@indisoftpro/ui/components/ui/table";
 import { Button } from "@indisoftpro/ui/components/ui/button";
+
 import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { SceneHeader } from "@/components/shell/scene-header";

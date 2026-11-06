@@ -18,19 +18,19 @@ All 11 major audit items (`R-01` through `R-11`) identified during the Phase 0 b
 
 ## 2. Audit Resolution Matrix (R-01 through R-11)
 
-| Audit ID | Feature Area | Legacy Issue | V3 Overhaul Implementation | Status |
-|---|---|---|---|---|
-| **R-01** | Shell & Nav | Inconsistent sidebar width, static starred block, harsh white borders | Dark navigation (`#0d1117`, 240px wide, collapsible 56px rail, Ctrl+K search pill, company switcher, 16px frame radius, 6px canvas gutter) | **CLOSED** |
-| **R-02** | Onboarding | Abrupt multi-step forms without visual feedback | Twin `O1` full-screen dark canvas wizard with 5 animated sequential steps, industry chips, GST state detection, and import source selector | **CLOSED** |
-| **R-03** | Setup Home | Cluttered dashboard cards and raw text buttons | Twin `H1`/`H2` setup home with centered greeting, styled underline, Sidekick composer with suggestions, 3-column setup grid with 6 brand-tint illustrations, and mode switcher pill to Live Briefing | **CLOSED** |
-| **R-04** | Items New/Edit | Single-column form with missing unit conversions | Twin `P1`/`P2` 3-card chooser dialog (Stock, Service, Non-stock) + full 2-column page at `/items/new` & `/items/[id]` with Alternate Units conversion table (`1 Box = 12 Pieces`), profit margin indicator, and right property rail | **CLOSED** |
-| **R-05** | Items List | Flat unfilterable table with clipped actions | 5 saved-view tabs (All, Low stock, Out of stock, Services, Inactive) with dynamic counts, in-stock quantity badges with color status indicators, row click navigation, and hover kebab menu | **CLOSED** |
-| **R-06** | Opening Stock | Negative opening stock convention displayed confusingly | Normalized via `Decimal.abs()`; stock quantities and inventory valuation display strictly non-negative values | **CLOSED** |
-| **R-07** | Add Sale / Vouchers | Legacy `variant="chunky"` buttons and grey panel header bands | Twin `S1` 2-column layout with left Customer Card + Items Table + Notes/Terms Card, and right Invoice Details + Summary Card + Black capsule "Post entry" CTA | **CLOSED** |
-| **R-08** | Sidekick Dock | Assistant obscured frame content when opened | Twin `P1` docked Sidekick panel (30% width) that smoothly resizes the main inset frame without obscuring page content | **CLOSED** |
-| **R-09** | Full-Page Chat | Basic raw message feed without audit trails | Twin `C1` two-column layout at `/assistant` with left conversation history rail (search + grouped threads), right-aligned surface-subdued user bubbles, Sparkles avatar, collapsible trace accordions, inline draft voucher review cards, and Web Speech API voice input (`en-IN`) | **CLOSED** |
-| **R-10** | Plans & Billing | No subscription tiers or payment mandate authorization | Twin `B2` 4-tier pricing cards (Starter, Growth, Pro, Enterprise) with monthly/annual switch (Save 20%), comparison matrix, and Twin `B1` Cashfree checkout modal with UPI Autopay and card e-mandate | **CLOSED** |
-| **R-11** | Design Tokens | 692 legacy PostHog tokens and hard-coded hexes | Extracted Polaris/Shopify tokens exclusively, 3-layer visual architecture (`L0` dark nav canvas, `L1` white frame, `L2` surface-subdued), zero `variant="chunky"`, zero raw HTML form elements | **CLOSED** |
+| Audit ID | Feature Area        | Legacy Issue                                                          | V3 Overhaul Implementation                                                                                                                                                                                                                                                         | Status     |
+| -------- | ------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| **R-01** | Shell & Nav         | Inconsistent sidebar width, static starred block, harsh white borders | Dark navigation (`#0d1117`, 240px wide, collapsible 56px rail, Ctrl+K search pill, company switcher, 16px frame radius, 6px canvas gutter)                                                                                                                                         | **CLOSED** |
+| **R-02** | Onboarding          | Abrupt multi-step forms without visual feedback                       | Twin `O1` full-screen dark canvas wizard with 5 animated sequential steps, industry chips, GST state detection, and import source selector                                                                                                                                         | **CLOSED** |
+| **R-03** | Setup Home          | Cluttered dashboard cards and raw text buttons                        | Twin `H1`/`H2` setup home with centered greeting, styled underline, Sidekick composer with suggestions, 3-column setup grid with 6 brand-tint illustrations, and mode switcher pill to Live Briefing                                                                               | **CLOSED** |
+| **R-04** | Items New/Edit      | Single-column form with missing unit conversions                      | Twin `P1`/`P2` 3-card chooser dialog (Stock, Service, Non-stock) + full 2-column page at `/items/new` & `/items/[id]` with Alternate Units conversion table (`1 Box = 12 Pieces`), profit margin indicator, and right property rail                                                | **CLOSED** |
+| **R-05** | Items List          | Flat unfilterable table with clipped actions                          | 5 saved-view tabs (All, Low stock, Out of stock, Services, Inactive) with dynamic counts, in-stock quantity badges with color status indicators, row click navigation, and hover kebab menu                                                                                        | **CLOSED** |
+| **R-06** | Opening Stock       | Negative opening stock convention displayed confusingly               | Normalized via `Decimal.abs()`; stock quantities and inventory valuation display strictly non-negative values                                                                                                                                                                      | **CLOSED** |
+| **R-07** | Add Sale / Vouchers | Legacy `variant="chunky"` buttons and grey panel header bands         | Twin `S1` 2-column layout with left Customer Card + Items Table + Notes/Terms Card, and right Invoice Details + Summary Card + Black capsule "Post entry" CTA                                                                                                                      | **CLOSED** |
+| **R-08** | Sidekick Dock       | Assistant obscured frame content when opened                          | Twin `P1` docked Sidekick panel (30% width) that smoothly resizes the main inset frame without obscuring page content                                                                                                                                                              | **CLOSED** |
+| **R-09** | Full-Page Chat      | Basic raw message feed without audit trails                           | Twin `C1` two-column layout at `/assistant` with left conversation history rail (search + grouped threads), right-aligned surface-subdued user bubbles, Sparkles avatar, collapsible trace accordions, inline draft voucher review cards, and Web Speech API voice input (`en-IN`) | **CLOSED** |
+| **R-10** | Plans & Billing     | No subscription tiers or payment mandate authorization                | Twin `B2` 4-tier pricing cards (Starter, Growth, Pro, Enterprise) with monthly/annual switch (Save 20%), comparison matrix, and Twin `B1` Cashfree checkout modal with UPI Autopay and card e-mandate                                                                              | **CLOSED** |
+| **R-11** | Design Tokens       | 692 legacy PostHog tokens and hard-coded hexes                        | Extracted Polaris/Shopify tokens exclusively, 3-layer visual architecture (`L0` dark nav canvas, `L1` white frame, `L2` surface-subdued), zero `variant="chunky"`, zero raw HTML form elements                                                                                     | **CLOSED** |
 
 ---
 
@@ -51,6 +51,7 @@ All 11 major audit items (`R-01` through `R-11`) identified during the Phase 0 b
 ## 4. Machine Gate Verification Results
 
 ### 1. Typecheck (`pnpm --filter @indisoftpro/app typecheck`)
+
 ```
 $ next typegen && tsc --noEmit
 Generating route types...
@@ -59,6 +60,7 @@ Exit code: 0
 ```
 
 ### 2. Static UI Lint (`pnpm ui:lint --static-only`)
+
 ```
 $ pnpm exec tsx scripts/ui-lint.ts --static-only
 # UI Lint Report — Total findings: 0
@@ -68,6 +70,7 @@ Exit code: 0
 ```
 
 ### 3. Rules Enforced:
+
 - `M1.no-raw-elements`: 0 raw `<button>`, `<input>`, `<select>`, `<textarea>`, `<table>`, `<dialog>` elements.
 - `M1.no-border-dashed`: 0 dashed borders across the application.
 - `M1.no-raw-hex`: 0 hardcoded hex color literals in UI components.

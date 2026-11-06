@@ -45,7 +45,15 @@ function tableOf(
   }
   if (section === "hsn") {
     return {
-      header: ["HSN/SAC", "Rate", "Taxable value", "CGST", "SGST", "IGST", "Cess"],
+      header: [
+        "HSN/SAC",
+        "Rate",
+        "Taxable value",
+        "CGST",
+        "SGST",
+        "IGST",
+        "Cess",
+      ],
       rows: summary.hsn.map((row) => [
         row.hsnSac,
         row.rate,
@@ -61,8 +69,18 @@ function tableOf(
     return {
       header: ["Section", "Documents", "Taxable value", "Tax"],
       rows: [
-        ["B2B", String(summary.b2b.count), summary.b2b.taxable, summary.b2b.tax],
-        ["B2C", String(summary.b2c.count), summary.b2c.taxable, summary.b2c.tax],
+        [
+          "B2B",
+          String(summary.b2b.count),
+          summary.b2b.taxable,
+          summary.b2b.tax,
+        ],
+        [
+          "B2C",
+          String(summary.b2c.count),
+          summary.b2c.taxable,
+          summary.b2c.tax,
+        ],
       ],
     };
   }
@@ -110,7 +128,9 @@ function toSpreadsheetXml(
     .map(
       (row) =>
         `<Row>${row
-          .map((cell) => xmlCell(cell, numeric.test(cell) ? "Number" : "String"))
+          .map((cell) =>
+            xmlCell(cell, numeric.test(cell) ? "Number" : "String"),
+          )
           .join("")}</Row>`,
     )
     .join("");

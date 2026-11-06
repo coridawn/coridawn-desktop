@@ -4,7 +4,7 @@ import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { auth, assertEntitlement, setActiveCompany } from "@indisoftpro/auth";
-import { createDb, schema } from "@indisoftpro/db";
+import { createDb, createSql, withUserTx, schema } from "@indisoftpro/db";
 import {
   ACCOUNTS_URL,
   appUrl,
@@ -178,8 +178,8 @@ export async function POST(req: Request) {
 
     let companyId = "";
 
-    // Execute transaction using postgres.js client
-    await db.transaction(async (tx) => {
+    // Execute transaction using withUserTx to set app.user_id for RLS compliance
+    await withUserTx(createSql(), session.user.id, async (tx) => {
       // 4a. Insert company
       const [newCompany] = await tx
         .insert(schema.company)
@@ -293,6 +293,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json(responsePayload);
   } catch (err: unknown) {
+    console.error("Company creation error details:", err);
     const errorMsg =
       err instanceof Error ? err.message : "Failed to create company";
     return NextResponse.json(

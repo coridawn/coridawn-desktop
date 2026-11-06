@@ -38,7 +38,8 @@ async function ensureBootModelCheck() {
 
 /** Indian financial year: 1 April to 31 March. */
 export function currentFy(today = new Date()): Period {
-  const year = today.getMonth() >= 3 ? today.getFullYear() : today.getFullYear() - 1;
+  const year =
+    today.getMonth() >= 3 ? today.getFullYear() : today.getFullYear() - 1;
   return {
     key: "this_fy",
     from: `${year}-04-01`,
@@ -46,7 +47,10 @@ export function currentFy(today = new Date()): Period {
   };
 }
 
-export function scopeFor(tenant: Tenant, period: Period = currentFy()): ReportScope {
+export function scopeFor(
+  tenant: Tenant,
+  period: Period = currentFy(),
+): ReportScope {
   return {
     companyId: tenant.companyId,
     userId: tenant.userId,

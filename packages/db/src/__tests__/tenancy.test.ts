@@ -88,7 +88,10 @@ describe("tenancy and RLS", () => {
     await appSql.begin(async (tx: Sql) => {
       await tx`SELECT set_config('app.company_id', ${myCompany}, true)`;
       await tx`SELECT set_config('app.user_id', ${userId}, true)`;
-      const rows = (await tx`SELECT * FROM company WHERE id = ${myCompany}`) as { legal_name: string }[];
+      const rows =
+        (await tx`SELECT * FROM company WHERE id = ${myCompany}`) as {
+          legal_name: string;
+        }[];
       expect(rows).toHaveLength(1);
       expect(rows[0]?.legal_name).toBe("Test Co Alpha");
     });

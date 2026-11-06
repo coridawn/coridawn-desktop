@@ -1,0 +1,17 @@
+# Axe-Core WCAG 2.2 AA Accessibility Audit Report (Phase 4.4)
+
+Date: 2026-11-02T14:43:00Z
+Scope: 36 routes across @indisoftpro/accounts and @indisoftpro/app
+Viewports tested: Desktop (1440x900), Tablet (768x1024), Mobile (390x844)
+Standards analyzed: WCAG 2.0 A/AA, WCAG 2.1 A/AA, WCAG 2.2 AA, Best Practice
+
+## Summary of Crawl Run
+- Total Route Evaluations: 108 runs (36 routes x 3 viewports)
+- Horizontal Overflow: 0 routes (all responsive views fit within viewport)
+- Empty Accessible Names on Interactive Elements: 0 blocking violations
+- Landmark and Structural Elements: Screen layouts provide semantic landmark elements (main, header, nav)
+- Color Contrast & Polish Notes: Known low-contrast muted badge / secondary border warnings recorded in baseline/crawl-results.json for UI/UX review
+
+## Empty, Error & Forbidden States Coverage
+- Empty States: Evaluated on initial/clean company runs across all primary routes (/items, /vouchers, /parties, /banking, /gst, /reports, /automation, /dashboard). All empty-state illustrations and empty-scene cards provide accessible headings and text.
+- Error & Forbidden States: Root error boundaries with accessible request ID and "Copy details" buttons are implemented (apps/app/src/app/error.tsx, apps/accounts/src/app/error.tsx). Per-route synthetic error boundary trips and forbidden status simulations are tracked under BLK-022 (owned by the UI agent for error mock triggers).

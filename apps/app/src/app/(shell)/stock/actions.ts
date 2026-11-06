@@ -13,7 +13,12 @@ import {
   type StockValueRow,
 } from "@indisoftpro/services/stock";
 import { createStockMasters } from "@indisoftpro/services/stock";
-import { attempt, readGate, writeGate, type GateResult } from "@/lib/tenant-gate";
+import {
+  attempt,
+  readGate,
+  writeGate,
+  type GateResult,
+} from "@/lib/tenant-gate";
 
 const valuation = createStockValuation();
 const masters = createStockMasters();
@@ -29,7 +34,9 @@ export type StockView = {
   asOf: IsoDate;
 };
 
-export async function getStockViewAction(splitByGodown: boolean): Promise<GateResult<StockView>> {
+export async function getStockViewAction(
+  splitByGodown: boolean,
+): Promise<GateResult<StockView>> {
   const gate = await readGate();
   return attempt(gate, "read your stock", async (scope) => {
     const asOf = scope.period.to;
@@ -68,7 +75,9 @@ export async function countStockAction(input: {
   godownId: string | null;
   countedQuantity: string;
   date: IsoDate;
-}): Promise<GateResult<{ booked: string; difference: string; postedValue: string }>> {
+}): Promise<
+  GateResult<{ booked: string; difference: string; postedValue: string }>
+> {
   const gate = await writeGate();
   return attempt(gate, "post that count", async (scope) => {
     const item = await masters.getItem(scope, input.stockItemId);

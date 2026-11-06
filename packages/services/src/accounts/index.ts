@@ -415,10 +415,7 @@ export async function balanceOpeningDifferenceToSuspense(
     }
 
     const prior = existing[0];
-    if (
-      prior &&
-      (prior.is_party || prior.is_system || prior.is_predefined)
-    ) {
+    if (prior && (prior.is_party || prior.is_system || prior.is_predefined)) {
       throw new Error(
         "The Opening Balance Suspense account is not eligible for adjustment.",
       );
@@ -455,7 +452,9 @@ export async function balanceOpeningDifferenceToSuspense(
       `);
       accountId = created[0]?.id;
       if (!accountId) {
-        throw new Error("The Opening Balance Suspense account could not be created.");
+        throw new Error(
+          "The Opening Balance Suspense account could not be created.",
+        );
       }
     }
 
@@ -584,7 +583,9 @@ export async function deleteLedger(
 ): Promise<void> {
   assertUuid(accountId, "account");
   await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
-    const accounts = await tx.execute<AccountSqlRow & { opening_balance: string }>(
+    const accounts = await tx.execute<
+      AccountSqlRow & { opening_balance: string }
+    >(
       sql`
         SELECT a.id, a.name, a.account_group_id,
                g.name AS account_group_name, a.is_system, a.is_predefined,
@@ -730,7 +731,9 @@ export async function mergeLedgers(
       new Decimal(account.opening_balance).mul(
         account.opening_balance_type === "Cr" ? -1 : 1,
       );
-    const mergedOpeningBalance = openingBalance(keep).plus(openingBalance(merge));
+    const mergedOpeningBalance = openingBalance(keep).plus(
+      openingBalance(merge),
+    );
     const mergedOpeningBalanceType = mergedOpeningBalance.isNegative()
       ? "Cr"
       : "Dr";
@@ -820,3 +823,5 @@ export async function mergeLedgers(
     return { movedVoucherLines: movedLines.length };
   });
 }
+
+export * from "./import";

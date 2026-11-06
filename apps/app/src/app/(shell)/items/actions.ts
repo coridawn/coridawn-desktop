@@ -15,7 +15,12 @@ import {
 } from "@indisoftpro/services/stock";
 import type { StockLevel } from "@indisoftpro/contracts";
 import type { ItemMovementRow } from "@indisoftpro/services/stock";
-import { attempt, readGate, writeGate, type GateResult } from "@/lib/tenant-gate";
+import {
+  attempt,
+  readGate,
+  writeGate,
+  type GateResult,
+} from "@/lib/tenant-gate";
 
 const masters = createStockMasters();
 const valuation = createStockValuation();
@@ -44,7 +49,9 @@ export type DeleteOutcome = { blocked: boolean; reason?: string };
 const asOutcome = (
   result: { blocked: true; reason: string } | { blocked: false },
 ): DeleteOutcome =>
-  result.blocked ? { blocked: true, reason: result.reason } : { blocked: false };
+  result.blocked
+    ? { blocked: true, reason: result.reason }
+    : { blocked: false };
 
 export async function getMastersAction(
   search?: string,
@@ -219,9 +226,7 @@ export async function deleteStockCategoryAction(
 }
 
 /** One item: its master, its level in every godown, and its movement history. */
-export async function getItemViewAction(
-  itemId: string,
-): Promise<
+export async function getItemViewAction(itemId: string): Promise<
   GateResult<{
     item: StockItemRow | null;
     levels: StockLevel[];

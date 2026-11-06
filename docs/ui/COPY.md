@@ -47,9 +47,7 @@ Used by `pnpm ui:lint` (`M1`–`M3`) to check visible UI text across all routes 
     "this_year",
     "custom_range"
   ],
-  "bannedPatterns": [
-    "\\b[a-z]+_[a-z]+\\b"
-  ],
+  "bannedPatterns": ["\\b[a-z]+_[a-z]+\\b"],
   "preferredReplacements": {
     "ledger": "account / account history",
     "voucher": "entry",

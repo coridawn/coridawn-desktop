@@ -103,7 +103,6 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [, startTransition] = useTransition();
-
   const initialTypeParam = searchParams?.get("type");
   const initialTab =
     initialTypeParam === "sales"
@@ -519,6 +518,7 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
         />
 
         <DataTable
+          ariaLabel="Accounting entries"
           data={filteredRows}
           columns={columns}
           keyExtractor={(row) => row.id}
@@ -538,21 +538,34 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
           }}
           bulkActions={
             selectedIds.length > 0 ? (
-              <Button
-                type="button"
-                size="xs"
-                variant="outline"
-                onClick={() =>
-                  downloadExport(
-                    filteredRows.filter((r) => selectedIds.includes(r.id)),
-                    "csv",
-                  )
-                }
-                className="rounded-full"
-              >
-                <DownloadIcon className="size-3.5" />
-                <span>Export selected ({selectedIds.length})</span>
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  onClick={() =>
+                    downloadExport(
+                      filteredRows.filter((r) => selectedIds.includes(r.id)),
+                      "csv",
+                    )
+                  }
+                  className="rounded-full"
+                >
+                  <DownloadIcon className="size-3.5" />
+                  <span>Export selected ({selectedIds.length})</span>
+                </Button>
+                <span className="text-xs text-muted-foreground font-medium">
+                  {selectedIds.length}{" "}
+                  {selectedIds.length === 1 ? "entry" : "entries"} selected
+                </span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setSelectedIds([])}
+                >
+                  Clear
+                </Button>
+              </div>
             ) : undefined
           }
           emptyState={

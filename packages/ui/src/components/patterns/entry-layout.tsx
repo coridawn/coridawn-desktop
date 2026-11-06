@@ -27,7 +27,10 @@ export function EntryLayout({
   return (
     <div
       data-slot="entry-layout"
-      className={cn("flex flex-col gap-8 pb-20 lg:flex-row lg:items-start lg:gap-8 lg:pb-8", className)}
+      className={cn(
+        "flex flex-col gap-8 pb-20 lg:flex-row lg:items-start lg:gap-8 lg:pb-8",
+        className,
+      )}
     >
       {/* Main transaction form column */}
       <div className="min-w-0 flex-1 max-w-[880px] space-y-6">{children}</div>

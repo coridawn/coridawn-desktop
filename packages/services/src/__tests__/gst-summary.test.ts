@@ -131,9 +131,13 @@ beforeAll(async () => {
     RETURNING id`) as { id: string }[];
   companyId = created[0]!.id;
   scope = { companyId, userId, period };
-  await withTenantTx(client, companyId, userId, (tx) =>
-    seedCompanyMasters({ tx, companyId }),
-  );
+  await withTenantTx(client, companyId, userId, async (tx) => {
+    await seedCompanyMasters({ tx, companyId });
+    await tx.execute(sql`
+      INSERT INTO fiscal_year (company_id, name, start_date, end_date)
+      VALUES (${companyId}::uuid, 'FY 2026-27', '2026-04-01', '2027-03-31')
+    `);
+  });
 
   await service.createParty(scope, {
     name: "Acme Retail",
@@ -164,7 +168,9 @@ beforeAll(async () => {
   // Asking for the list first seeds the two dev placeholders a new company gets.
   const seeded = await gst.listRates(scope);
   expect(seeded).toHaveLength(2);
-  expect(seeded.every((rate) => !rate.verified && rate.devPlaceholder)).toBe(true);
+  expect(seeded.every((rate) => !rate.verified && rate.devPlaceholder)).toBe(
+    true,
+  );
 
   const eighteen = await gst.addRate(scope, {
     label: "GST 18%",
@@ -316,11 +322,17 @@ describe("GST summary", () => {
         cess: "0.00",
       },
     ]);
-    expect(summary.hsn.map((row) => [row.hsnSac, row.rate, row.taxable])).toEqual([
+    expect(
+      summary.hsn.map((row) => [row.hsnSac, row.rate, row.taxable]),
+    ).toEqual([
       ["—", "12.00", "1000.00"],
       ["—", "18.00", "2323.73"],
     ]);
-    expect(summary.b2b).toEqual({ count: 3, taxable: "2900.00", tax: "472.00" });
+    expect(summary.b2b).toEqual({
+      count: 3,
+      taxable: "2900.00",
+      tax: "472.00",
+    });
     expect(summary.b2c).toEqual({ count: 1, taxable: "423.73", tax: "76.27" });
     expect(summary.net).toEqual({
       cgst: "90.04",
@@ -383,7 +395,10 @@ describe("e-invoice provider boundary", () => {
 describe("e-way bill provider boundary", () => {
   it("rejects an incomplete transporter form", async () => {
     await expect(
-      eway.generate(scope, interSaleId, { transporterName: " ", vehicleNumber: "" }),
+      eway.generate(scope, interSaleId, {
+        transporterName: " ",
+        vehicleNumber: "",
+      }),
     ).rejects.toThrow(/transporter/i);
   });
 

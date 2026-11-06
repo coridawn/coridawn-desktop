@@ -28,7 +28,11 @@ export async function recordGstDocument(
     ? ((await db.execute(sql`
         SELECT name, gstin, state_code FROM account
         WHERE company_id = ${scope.companyId}::uuid AND id = ${input.partyAccountId}::uuid
-        LIMIT 1`)) as { name: string; gstin: string | null; state_code: string | null }[])
+        LIMIT 1`)) as {
+        name: string;
+        gstin: string | null;
+        state_code: string | null;
+      }[])
     : [];
   const party = partyRows[0] ?? null;
 
@@ -88,7 +92,9 @@ export async function recordGstDocument(
 
   for (const [position, line] of input.tax.lines.entries()) {
     const item = input.items.find((entry) => entry.key === line.lineId);
-    const hsn = item?.stockItemId ? (hsnByItem.get(item.stockItemId) ?? null) : null;
+    const hsn = item?.stockItemId
+      ? (hsnByItem.get(item.stockItemId) ?? null)
+      : null;
     await db.execute(sql`
       INSERT INTO gst_document_line (
         company_id, document_id, position, hsn_sac, rate, quantity,

@@ -60,7 +60,8 @@ export function PillSelect({
   const [open, setOpen] = React.useState(false);
   const [search, setSearch] = React.useState("");
 
-  const currentValue = controlledValue !== undefined ? controlledValue : internalValue;
+  const currentValue =
+    controlledValue !== undefined ? controlledValue : internalValue;
   const selectedOption = options.find((opt) => opt.value === currentValue);
 
   const shouldShowSearch = searchable ?? (allowCreate || options.length > 4);
@@ -68,9 +69,10 @@ export function PillSelect({
   const filteredOptions = React.useMemo(() => {
     if (!search.trim()) return options;
     const query = search.toLowerCase();
-    return options.filter((opt) =>
-      opt.label.toLowerCase().includes(query) ||
-      (opt.meta && opt.meta.toLowerCase().includes(query)),
+    return options.filter(
+      (opt) =>
+        opt.label.toLowerCase().includes(query) ||
+        (opt.meta && opt.meta.toLowerCase().includes(query)),
     );
   }, [options, search]);
 
@@ -117,7 +119,9 @@ export function PillSelect({
           className,
         )}
         data-slot="pill-select-trigger"
-        aria-label={label ?? (selectedOption ? selectedOption.label : placeholder)}
+        aria-label={
+          label ?? (selectedOption ? selectedOption.label : placeholder)
+        }
       >
         <span className="truncate max-w-[160px]">
           {selectedOption ? selectedOption.label : currentValue || placeholder}

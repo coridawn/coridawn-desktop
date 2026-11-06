@@ -5,7 +5,8 @@ import type { ReportScope } from "@indisoftpro/contracts";
 
 const client = createSql();
 
-export type EwayStatus = "not_required" | "ready" | "generated" | "cancelled" | "failed";
+export type EwayStatus =
+  "not_required" | "ready" | "generated" | "cancelled" | "failed";
 
 export type EwayRecord = {
   status: EwayStatus;
@@ -31,7 +32,9 @@ export type EwayRequest = {
 
 export interface EwayProvider {
   readonly id: "mock" | "nic";
-  generate(request: EwayRequest): Promise<{ ewbNo: string; validUntil: string }>;
+  generate(
+    request: EwayRequest,
+  ): Promise<{ ewbNo: string; validUntil: string }>;
 }
 
 export const mockEwayProvider: EwayProvider = {
@@ -40,7 +43,9 @@ export const mockEwayProvider: EwayProvider = {
     const digest = createHash("sha256")
       .update(`${request.companyId}:${request.voucherId}:eway`)
       .digest("hex");
-    const ewbNo = String(BigInt(`0x${digest.slice(0, 12)}`) % BigInt(10 ** 12)).padStart(12, "0");
+    const ewbNo = String(
+      BigInt(`0x${digest.slice(0, 12)}`) % BigInt(10 ** 12),
+    ).padStart(12, "0");
     const valid = new Date(`${request.date}T00:00:00Z`);
     valid.setUTCDate(valid.getUTCDate() + 1);
     return { ewbNo, validUntil: valid.toISOString().slice(0, 10) };
@@ -56,7 +61,9 @@ export function nicEwayProvider(env: {
     id: "nic",
     async generate() {
       if (!ready) {
-        throw new Error("The e-way bill sandbox is not configured. Use the mock provider.");
+        throw new Error(
+          "The e-way bill sandbox is not configured. Use the mock provider.",
+        );
       }
       throw new Error(
         "The official NIC e-way bill API schema is UNRESOLVED in docs/ca-signoff.md, so no payload is sent.",
@@ -67,7 +74,10 @@ export function nicEwayProvider(env: {
 
 export function createEwayService(provider: EwayProvider = mockEwayProvider) {
   return {
-    async get(scope: ReportScope, voucherId: string): Promise<EwayRecord | null> {
+    async get(
+      scope: ReportScope,
+      voucherId: string,
+    ): Promise<EwayRecord | null> {
       return withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
         const rows = (await tx.execute<{
           status: EwayStatus;
@@ -114,14 +124,18 @@ export function createEwayService(provider: EwayProvider = mockEwayProvider) {
       if (!details.transporterName.trim() || !details.vehicleNumber.trim()) {
         throw new Error("Enter the transporter and vehicle number.");
       }
-      const rows = await withTenantTx(client, scope.companyId, scope.userId, async (tx) =>
-        (await tx.execute<{
-          document_date: string;
-          grand_total: string;
-          party_gstin: string | null;
-          seller_gstin: string | null;
-          voucher_number: string;
-        }>(sql`
+      const rows = await withTenantTx(
+        client,
+        scope.companyId,
+        scope.userId,
+        async (tx) =>
+          (await tx.execute<{
+            document_date: string;
+            grand_total: string;
+            party_gstin: string | null;
+            seller_gstin: string | null;
+            voucher_number: string;
+          }>(sql`
           SELECT d.document_date::text, d.grand_total::text, d.party_gstin,
                  c.gstin AS seller_gstin, v.voucher_number::text
           FROM gst_document d
@@ -130,12 +144,12 @@ export function createEwayService(provider: EwayProvider = mockEwayProvider) {
           WHERE d.company_id = ${scope.companyId}::uuid
             AND d.voucher_id = ${voucherId}::uuid
           LIMIT 1`)) as Array<{
-          document_date: string;
-          grand_total: string;
-          party_gstin: string | null;
-          seller_gstin: string | null;
-          voucher_number: string;
-        }>,
+            document_date: string;
+            grand_total: string;
+            party_gstin: string | null;
+            seller_gstin: string | null;
+            voucher_number: string;
+          }>,
       );
       const doc = rows[0];
       if (!doc) throw new Error("That invoice has no GST document yet.");
@@ -154,7 +168,10 @@ export function createEwayService(provider: EwayProvider = mockEwayProvider) {
           vehicleNumber: details.vehicleNumber.trim().toUpperCase(),
         });
       } catch (error) {
-        const message = error instanceof Error ? error.message : "The provider did not respond.";
+        const message =
+          error instanceof Error
+            ? error.message
+            : "The provider did not respond.";
         await withTenantTx(client, scope.companyId, scope.userId, (tx) =>
           tx.execute(sql`
             INSERT INTO e_way_bill (company_id, voucher_id, status, provider, error)

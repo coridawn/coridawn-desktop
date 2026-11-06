@@ -33,7 +33,7 @@ export default async function SavedReportPage({
   if (!report) notFound();
 
   return (
-    <main className="flex flex-col gap-6 px-6 py-4">
+    <main className="flex flex-col gap-6 p-6">
       <Link
         className="text-primary text-sm hover:underline print:hidden"
         href="/reports/ai"

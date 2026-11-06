@@ -49,10 +49,17 @@ export function TooltipHelp({
           </Button>
         }
       />
-      <PopoverPopup align="start" side="bottom" sideOffset={6} className="w-64 p-3 bg-popover z-50">
+      <PopoverPopup
+        align="start"
+        side="bottom"
+        sideOffset={6}
+        className="w-64 p-3 bg-popover z-50"
+      >
         <div className="space-y-1.5 text-xs">
           <div className="font-semibold text-foreground">{term}</div>
-          <div className="text-muted-foreground leading-relaxed">{children}</div>
+          <div className="text-muted-foreground leading-relaxed">
+            {children}
+          </div>
           {statutoryRef && (
             <div className="border-t border-border pt-1.5 text-2xs font-medium text-foreground">
               Reference: {statutoryRef}

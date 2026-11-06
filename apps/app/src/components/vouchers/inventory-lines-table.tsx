@@ -3,10 +3,7 @@
 import Decimal from "decimal.js";
 import { type VoucherStockLineInput } from "@indisoftpro/kernel";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import {
-  PlusIcon,
-  XIcon,
-} from "@indisoftpro/ui/components/ui/icons";
+import { PlusIcon, XIcon } from "@indisoftpro/ui/components/ui/icons";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Money } from "@indisoftpro/ui/components/ui/money";
 import {
@@ -170,7 +167,9 @@ export function InventoryLinesTable({
               <TableCell>
                 <Input
                   aria-label="Batch or serial"
-                  onChange={(event) => update(index, { batchName: event.target.value })}
+                  onChange={(event) =>
+                    update(index, { batchName: event.target.value })
+                  }
                   placeholder="Batch or serial"
                   value={line.batchName ?? line.serialNumber ?? ""}
                 />
@@ -180,7 +179,9 @@ export function InventoryLinesTable({
                   aria-label="Quantity"
                   className="text-end"
                   inputMode="decimal"
-                  onChange={(event) => update(index, { quantity: event.target.value })}
+                  onChange={(event) =>
+                    update(index, { quantity: event.target.value })
+                  }
                   value={line.quantity}
                 />
               </TableCell>
@@ -192,7 +193,9 @@ export function InventoryLinesTable({
                   aria-label="Rate"
                   className="text-end"
                   inputMode="decimal"
-                  onChange={(event) => update(index, { rate: event.target.value })}
+                  onChange={(event) =>
+                    update(index, { rate: event.target.value })
+                  }
                   value={line.rate}
                 />
               </TableCell>

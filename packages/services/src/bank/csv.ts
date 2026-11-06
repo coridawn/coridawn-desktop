@@ -1,9 +1,6 @@
 import Decimal from "decimal.js";
 import { statementRowHash } from "../automation/schedule";
-import {
-  normaliseHeader,
-  type ParsedTable,
-} from "../csv";
+import { normaliseHeader, type ParsedTable } from "../csv";
 
 export type { ParsedTable } from "../csv";
 export {

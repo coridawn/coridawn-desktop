@@ -79,7 +79,11 @@ export async function getGstSummaryAction(
   try {
     return { ok: true, data: await gst.getSummary(checked.scope, from, to) };
   } catch (error) {
-    return failure(error, "The tax summary could not be read.", "SUMMARY_FAILED");
+    return failure(
+      error,
+      "The tax summary could not be read.",
+      "SUMMARY_FAILED",
+    );
   }
 }
 
@@ -110,7 +114,11 @@ export async function addTaxRateAction(input: {
     revalidatePath("/gst/rates");
     return { ok: true, data: created };
   } catch (error) {
-    return failure(error, "The tax rate could not be saved.", "RATE_SAVE_FAILED");
+    return failure(
+      error,
+      "The tax rate could not be saved.",
+      "RATE_SAVE_FAILED",
+    );
   }
 }
 
@@ -125,7 +133,11 @@ export async function verifyTaxRateAction(
     revalidatePath("/gst/rates");
     return { ok: true, data: null };
   } catch (error) {
-    return failure(error, "The rate could not be updated.", "RATE_UPDATE_FAILED");
+    return failure(
+      error,
+      "The rate could not be updated.",
+      "RATE_UPDATE_FAILED",
+    );
   }
 }
 
@@ -152,7 +164,11 @@ export async function saveGstSettingsAction(
     revalidatePath("/gst");
     return { ok: true, data: null };
   } catch (error) {
-    return failure(error, "Tax settings could not be saved.", "SETTINGS_SAVE_FAILED");
+    return failure(
+      error,
+      "Tax settings could not be saved.",
+      "SETTINGS_SAVE_FAILED",
+    );
   }
 }
 
@@ -182,7 +198,11 @@ export async function generateEInvoiceAction(
     return { ok: true, data: record };
   } catch (error) {
     revalidatePath("/gst/e-invoices");
-    return failure(error, "The e-invoice could not be generated.", "EINVOICE_FAILED");
+    return failure(
+      error,
+      "The e-invoice could not be generated.",
+      "EINVOICE_FAILED",
+    );
   }
 }
 
@@ -199,7 +219,11 @@ export async function cancelEInvoiceAction(
     revalidatePath(`/vouchers/${voucherId}`);
     return { ok: true, data: null };
   } catch (error) {
-    return failure(error, "The e-invoice could not be cancelled.", "EINVOICE_CANCEL_FAILED");
+    return failure(
+      error,
+      "The e-invoice could not be cancelled.",
+      "EINVOICE_CANCEL_FAILED",
+    );
   }
 }
 
@@ -219,7 +243,8 @@ export async function bulkGenerateEInvoicesAction(
   try {
     const invoices = await gst.listInvoices(checked.scope, from, to);
     const pending = invoices.filter(
-      (invoice) => invoice.status !== "generated" && invoice.status !== "cancelled",
+      (invoice) =>
+        invoice.status !== "generated" && invoice.status !== "cancelled",
     );
     let generated = 0;
     const errors: string[] = [];
@@ -245,9 +270,7 @@ export async function bulkGenerateEInvoicesAction(
   }
 }
 
-export async function getEInvoicePanelAction(
-  voucherId: string,
-): Promise<
+export async function getEInvoicePanelAction(voucherId: string): Promise<
   ServerActionResult<{
     record: EInvoiceRecord | null;
     eway: EwayRecord | null;
@@ -274,7 +297,11 @@ export async function getEInvoicePanelAction(
       },
     };
   } catch (error) {
-    return failure(error, "The tax status could not be read.", "EINVOICE_READ_FAILED");
+    return failure(
+      error,
+      "The tax status could not be read.",
+      "EINVOICE_READ_FAILED",
+    );
   }
 }
 
@@ -295,7 +322,11 @@ export async function generateEwayAction(
     revalidatePath(`/vouchers/${voucherId}`);
     return { ok: true, data: record };
   } catch (error) {
-    return failure(error, "The e-way bill could not be generated.", "EWAY_FAILED");
+    return failure(
+      error,
+      "The e-way bill could not be generated.",
+      "EWAY_FAILED",
+    );
   }
 }
 
@@ -311,6 +342,10 @@ export async function cancelEwayAction(
     revalidatePath(`/vouchers/${voucherId}`);
     return { ok: true, data: null };
   } catch (error) {
-    return failure(error, "The e-way bill could not be cancelled.", "EWAY_CANCEL_FAILED");
+    return failure(
+      error,
+      "The e-way bill could not be cancelled.",
+      "EWAY_CANCEL_FAILED",
+    );
   }
 }

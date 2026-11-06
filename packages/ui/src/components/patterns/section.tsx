@@ -26,7 +26,9 @@ export function SectionHeading({
         </h2>
         {action && <div>{action}</div>}
       </div>
-      {description && <p className="text-meta text-muted-foreground">{description}</p>}
+      {description && (
+        <p className="text-meta text-muted-foreground">{description}</p>
+      )}
     </div>
   );
 }
@@ -67,7 +69,12 @@ export function Section({
       )}
     >
       {(title || description) && (
-        <SectionHeading id={id} title={title ?? ""} description={description} action={action} />
+        <SectionHeading
+          id={id}
+          title={title ?? ""}
+          description={description}
+          action={action}
+        />
       )}
       <div className="min-w-0 flex-1">{children}</div>
     </section>

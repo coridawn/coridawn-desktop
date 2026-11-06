@@ -37,7 +37,9 @@ export const consoleEmailSink: NotificationSink = {
 };
 
 /** Resend over plain fetch; no SDK, and the key is read by name only. */
-export function resendEmailSink(fetcher: typeof fetch = fetch): NotificationSink {
+export function resendEmailSink(
+  fetcher: typeof fetch = fetch,
+): NotificationSink {
   return {
     async sendEmail(message) {
       const key = process.env.RESEND_API_KEY;

@@ -56,6 +56,7 @@ export interface DataToolbarProps {
   search?: string;
   onSearchChange?: (val: string) => void;
   searchPlaceholder?: string;
+  searchAriaLabel?: string;
   /** Filter definitions & state */
   filterFields?: FilterFieldDef[];
   activeFilters?: ActiveFilter[];
@@ -99,6 +100,7 @@ export function DataToolbar({
   search,
   onSearchChange,
   searchPlaceholder = "Search or type party:, amount:>10000, date:this-month...",
+  searchAriaLabel,
   filterFields,
   activeFilters = [],
   onFiltersChange,
@@ -200,7 +202,7 @@ export function DataToolbar({
                 placeholder={searchPlaceholder}
                 className="pl-8 pr-8"
                 type="search"
-                aria-label="Search records"
+                aria-label={searchAriaLabel ?? "Search records"}
               />
               {search && search.length > 0 && (
                 <Button

@@ -27,13 +27,13 @@ not credentials; QA/test-only switches are intentionally excluded. The code vali
 variables. Treat this as an inventory, and do not deploy until the required values have been
 confirmed in the deployment platform's secret store.
 
-| Purpose | Variables |
-| --- | --- |
-| Database | `DATABASE_URL` |
+| Purpose              | Variables                                                                                                                                                       |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Database             | `DATABASE_URL`                                                                                                                                                  |
 | Auth and app origins | `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `COOKIE_DOMAIN`, `APP_URL`, `ACCOUNTS_URL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_ACCOUNTS_URL` |
-| Optional hosted AI | `GEMINI_API_KEY`, `GEMINI_MODEL` |
-| Optional email | `RESEND_API_KEY`, `REMINDER_FROM_EMAIL` |
-| Scheduled jobs | `QSTASH_TOKEN`, `QSTASH_CURRENT_SIGNING_KEY`, optional `QSTASH_URL`; local-only `JOB_RUNNER_SECRET` and `JOB_RUNNER_URL` |
+| Optional hosted AI   | `GEMINI_API_KEY`, `GEMINI_MODEL`                                                                                                                                |
+| Optional email       | `RESEND_API_KEY`, `REMINDER_FROM_EMAIL`                                                                                                                         |
+| Scheduled jobs       | `QSTASH_TOKEN`, `QSTASH_CURRENT_SIGNING_KEY`, optional `QSTASH_URL`; local-only `JOB_RUNNER_SECRET` and `JOB_RUNNER_URL`                                        |
 
 `QA_MODE`, `QA_PORT`, and QA credentials are generated and validated by the QA scripts. Do not
 set them for production.

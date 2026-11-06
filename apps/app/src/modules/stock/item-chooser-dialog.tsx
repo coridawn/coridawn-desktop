@@ -29,11 +29,13 @@ import {
   WarehouseIcon,
   ArrowRightIcon,
   ChevronLeftIcon,
-  CheckIcon,
 } from "@indisoftpro/ui/components/ui/icons";
-import type { GodownRow, StockGroupRow, UnitRow } from "@indisoftpro/services/stock";
+import type {
+  GodownRow,
+  StockGroupRow,
+  UnitRow,
+} from "@indisoftpro/services/stock";
 import { saveItemAction } from "@/app/(shell)/items/actions";
-import { cn } from "@indisoftpro/ui/lib/utils";
 
 export type ItemType = "stock" | "service" | "non-stock";
 
@@ -51,7 +53,7 @@ export function ItemChooserDialog({
   onOpenChange,
   units,
   godowns,
-  groups,
+  groups: _groups,
   onItemSaved,
 }: ItemChooserDialogProps) {
   const router = useRouter();
@@ -119,9 +121,11 @@ export function ItemChooserDialog({
         hsnSac: hsnSac.trim() || null,
         sellingPrice: sellingPrice.trim() || null,
         buyingPrice: buyingPrice.trim() || null,
-        openingQuantity: isStock && openingQuantity.trim() ? openingQuantity.trim() : "0",
-        openingRate: isStock && openingRate.trim() ? openingRate.trim() : "0.00",
-        openingDate: isStock && openingDate ? (openingDate as any) : undefined,
+        openingQuantity:
+          isStock && openingQuantity.trim() ? openingQuantity.trim() : "0",
+        openingRate:
+          isStock && openingRate.trim() ? openingRate.trim() : "0.00",
+        openingDate: isStock && openingDate ? String(openingDate) : undefined,
         godownId: isStock && godownId ? godownId : null,
       });
 
@@ -147,7 +151,8 @@ export function ItemChooserDialog({
                 What are you adding?
               </DialogTitle>
               <DialogDescription className="text-xs text-text-secondary">
-                Select the type of item to configure the correct inventory, unit and tax fields.
+                Select the type of item to configure the correct inventory, unit
+                and tax fields.
               </DialogDescription>
             </DialogHeader>
 
@@ -176,7 +181,8 @@ export function ItemChooserDialog({
                     <ArrowRightIcon className="size-4 text-text-secondary group-hover:text-foreground group-hover:translate-x-0.5 transition-all" />
                   </div>
                   <p className="text-xs text-text-secondary leading-normal">
-                    Physical products you buy, count and sell. Tracks stock quantities, opening inventory, reorder alerts and godowns.
+                    Physical products you buy, count and sell. Tracks stock
+                    quantities, opening inventory, reorder alerts and godowns.
                   </p>
                 </div>
               </div>
@@ -205,7 +211,9 @@ export function ItemChooserDialog({
                     <ArrowRightIcon className="size-4 text-text-secondary group-hover:text-foreground group-hover:translate-x-0.5 transition-all" />
                   </div>
                   <p className="text-xs text-text-secondary leading-normal">
-                    Intangible services like consulting, repairs, installation, delivery or labour. Uses SAC codes with zero inventory tracking.
+                    Intangible services like consulting, repairs, installation,
+                    delivery or labour. Uses SAC codes with zero inventory
+                    tracking.
                   </p>
                 </div>
               </div>
@@ -234,7 +242,8 @@ export function ItemChooserDialog({
                     <ArrowRightIcon className="size-4 text-text-secondary group-hover:text-foreground group-hover:translate-x-0.5 transition-all" />
                   </div>
                   <p className="text-xs text-text-secondary leading-normal">
-                    Goods you buy or sell where you do not need inventory balances (e.g. consumables, packing supplies, raw expenses).
+                    Goods you buy or sell where you do not need inventory
+                    balances (e.g. consumables, packing supplies, raw expenses).
                   </p>
                 </div>
               </div>
@@ -271,7 +280,11 @@ export function ItemChooserDialog({
                 <span>Back</span>
               </Button>
               <span className="text-xs font-semibold text-foreground capitalize">
-                {itemType === "stock" ? "Stock Item (Goods)" : itemType === "service" ? "Service" : "Non-stock Item"}
+                {itemType === "stock"
+                  ? "Stock Item (Goods)"
+                  : itemType === "service"
+                    ? "Service"
+                    : "Non-stock Item"}
               </span>
               <Button
                 variant="ghost"
@@ -296,7 +309,11 @@ export function ItemChooserDialog({
                   <Input
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder={itemType === "service" ? "e.g. AC Repair & Servicing" : "e.g. Basmati Rice 5kg"}
+                    placeholder={
+                      itemType === "service"
+                        ? "e.g. AC Repair & Servicing"
+                        : "e.g. Basmati Rice 5kg"
+                    }
                     autoFocus
                   />
                 </div>
@@ -312,7 +329,12 @@ export function ItemChooserDialog({
 
                 <div className="space-y-1.5">
                   <Label className="text-xs font-medium">Measuring unit</Label>
-                  <Select value={unitId} onValueChange={(val) => { if (val) setUnitId(val); }}>
+                  <Select
+                    value={unitId}
+                    onValueChange={(val) => {
+                      if (val) setUnitId(val);
+                    }}
+                  >
                     <SelectTrigger className="w-full">
                       <SelectValue placeholder="Select unit" />
                     </SelectTrigger>
@@ -327,7 +349,9 @@ export function ItemChooserDialog({
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium">Selling price (₹)</Label>
+                  <Label className="text-xs font-medium">
+                    Selling price (₹)
+                  </Label>
                   <MoneyInput
                     value={sellingPrice}
                     onChange={setSellingPrice}
@@ -336,7 +360,9 @@ export function ItemChooserDialog({
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium">Purchase price (₹)</Label>
+                  <Label className="text-xs font-medium">
+                    Purchase price (₹)
+                  </Label>
                   <MoneyInput
                     value={buyingPrice}
                     onChange={setBuyingPrice}
@@ -351,7 +377,9 @@ export function ItemChooserDialog({
                   <Input
                     value={hsnSac}
                     onChange={(e) => setHsnSac(e.target.value)}
-                    placeholder={itemType === "service" ? "e.g. 9987" : "e.g. 1006"}
+                    placeholder={
+                      itemType === "service" ? "e.g. 9987" : "e.g. 1006"
+                    }
                   />
                 </div>
               </div>
@@ -359,10 +387,14 @@ export function ItemChooserDialog({
               {/* Stock item specific fields */}
               {itemType === "stock" && (
                 <div className="rounded-xl border border-border bg-surface-secondary/30 p-3.5 space-y-3">
-                  <span className="text-xs font-semibold text-foreground">Opening stock</span>
+                  <span className="text-xs font-semibold text-foreground">
+                    Opening stock
+                  </span>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div className="space-y-1.5">
-                      <Label className="text-xs font-medium">Opening quantity</Label>
+                      <Label className="text-xs font-medium">
+                        Opening quantity
+                      </Label>
                       <QuantityInput
                         value={openingQuantity}
                         onChange={setOpeningQuantity}
@@ -370,7 +402,9 @@ export function ItemChooserDialog({
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label className="text-xs font-medium">Cost rate per unit (₹)</Label>
+                      <Label className="text-xs font-medium">
+                        Cost rate per unit (₹)
+                      </Label>
                       <MoneyInput
                         value={openingRate}
                         onChange={setOpeningRate}
@@ -378,8 +412,15 @@ export function ItemChooserDialog({
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label className="text-xs font-medium">Godown location</Label>
-                      <Select value={godownId} onValueChange={(val) => { if (val) setGodownId(val); }}>
+                      <Label className="text-xs font-medium">
+                        Godown location
+                      </Label>
+                      <Select
+                        value={godownId}
+                        onValueChange={(val) => {
+                          if (val) setGodownId(val);
+                        }}
+                      >
                         <SelectTrigger className="w-full">
                           <SelectValue placeholder="Select godown" />
                         </SelectTrigger>

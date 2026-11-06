@@ -40,7 +40,11 @@ function money(value: Decimal): string {
 
 function roundToStep(total: Decimal, step: string): Decimal {
   const unit = new Decimal(step);
-  return total.dividedBy(unit).toDecimalPlaces(0, MONEY).times(unit).toDecimalPlaces(2, MONEY);
+  return total
+    .dividedBy(unit)
+    .toDecimalPlaces(0, MONEY)
+    .times(unit)
+    .toDecimalPlaces(2, MONEY);
 }
 
 function emptyResult(unresolved: string[]): TaxResult {
@@ -69,7 +73,8 @@ export function createTaxEngine(loadRates: TaxRateLoader): TaxEngine {
             .filter((id): id is string => Boolean(id)),
         ),
       ];
-      const rates = ids.length > 0 ? await loadRates(doc.companyId, ids) : new Map();
+      const rates =
+        ids.length > 0 ? await loadRates(doc.companyId, ids) : new Map();
       const unresolved: string[] = [];
       let hasUnverifiedRates = false;
 
@@ -121,7 +126,9 @@ export function createTaxEngine(loadRates: TaxRateLoader): TaxEngine {
         const verified = rate.verified && !rate.devPlaceholder;
         if (!verified) hasUnverifiedRates = true;
         if (!rate.isActive) {
-          unresolved.push(`Tax rate "${rate.label}" is inactive and was not applied.`);
+          unresolved.push(
+            `Tax rate "${rate.label}" is inactive and was not applied.`,
+          );
           return {
             lineId: line.lineId,
             taxableValue: money(nominal),
@@ -190,7 +197,10 @@ export function createTaxEngine(loadRates: TaxRateLoader): TaxEngine {
       if (lines.length === 0) return emptyResult(unresolved);
 
       const sum = (pick: (line: TaxResultLine) => string) =>
-        lines.reduce((total, line) => total.plus(new Decimal(pick(line))), new Decimal(0));
+        lines.reduce(
+          (total, line) => total.plus(new Decimal(pick(line))),
+          new Decimal(0),
+        );
       const taxableValue = sum((line) => line.taxableValue);
       const cgst = sum((line) => line.cgst);
       const sgst = sum((line) => line.sgst);

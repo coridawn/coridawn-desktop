@@ -7,11 +7,7 @@ import type {
   Money,
   ReportScope,
 } from "@indisoftpro/contracts";
-import {
-  bucketFor,
-  daysLate,
-  loadOpenBills,
-} from "../report-queries";
+import { bucketFor, daysLate, loadOpenBills } from "../report-queries";
 
 const pgClient = createSql();
 

@@ -56,7 +56,10 @@ export const BILLING_PLANS: PlanDefinition[] = [
       { name: "Everything in Starter", included: true },
       { name: "Up to 3 team members with role permissions", included: true },
       { name: "Up to 1,000 entries per month", included: true },
-      { name: "E-invoicing (IRN) & E-way bills direct generation", included: true },
+      {
+        name: "E-invoicing (IRN) & E-way bills direct generation",
+        included: true,
+      },
       { name: "WhatsApp & SMS payment reminders", included: true },
       { name: "Assistant AI assistant (50 queries/mo)", included: true, highlight: true },
       { name: "Multi-unit inventory & price lists", included: true },

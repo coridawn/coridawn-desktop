@@ -23,7 +23,10 @@ import { Money, MoneyInput } from "@indisoftpro/ui/components/ui/money";
 import { Qty, QuantityInput } from "@indisoftpro/ui/components/ui/quantity";
 import { PillSelect } from "@indisoftpro/ui/components/ui/pill-select";
 import { MultiSelect } from "@indisoftpro/ui/components/ui/multi-select";
-import { Percent, PercentInput } from "@indisoftpro/ui/components/ui/percent-text";
+import {
+  Percent,
+  PercentInput,
+} from "@indisoftpro/ui/components/ui/percent-text";
 import { DateText } from "@indisoftpro/ui/components/ui/date-text";
 import {
   PageHeader,
@@ -165,19 +168,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@indisoftpro/ui/components/ui/sheet";
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarGroup,
-  SidebarGroupLabel,
-  SidebarHeader,
-  SidebarInset,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarProvider,
-} from "@indisoftpro/ui/components/ui/sidebar";
 import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import {
@@ -186,10 +176,7 @@ import {
   TabsPanel,
   TabsTab,
 } from "@indisoftpro/ui/components/ui/tabs";
-import {
-  ToastProvider,
-  toastManager,
-} from "@indisoftpro/ui/components/ui/toast";
+import { toastManager } from "@indisoftpro/ui/components/ui/toast";
 import {
   Table,
   TableBody,
@@ -207,32 +194,23 @@ import {
 import {
   Tooltip,
   TooltipPopup,
-  TooltipProvider,
   TooltipTrigger,
 } from "@indisoftpro/ui/components/ui/tooltip";
 import {
   BarChart3Icon,
-  BellIcon,
   BoldIcon,
   CalendarIcon,
   CheckIcon,
   ChevronDownIcon,
-  CreditCardIcon,
-  FileTextIcon,
   FilterIcon,
-  HomeIcon,
   InfoIcon,
   ItalicIcon,
-  LandmarkIcon,
   MoreHorizontalIcon,
   PlusIcon,
   ReceiptIcon,
   SearchIcon,
-  SettingsIcon,
-  ShoppingCartIcon,
   SparklesIcon,
   UnderlineIcon,
-  WalletIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { useState } from "react";
 
@@ -289,14 +267,6 @@ const vouchers = [
     status: "Needs review",
   },
 ];
-const nav = [
-  { icon: HomeIcon, label: "Home", active: true },
-  { icon: ReceiptIcon, label: "Sales" },
-  { icon: ShoppingCartIcon, label: "Purchases" },
-  { icon: LandmarkIcon, label: "Banking" },
-  { icon: BarChart3Icon, label: "Reports" },
-];
-
 function Section({
   id,
   title,
@@ -330,7 +300,9 @@ export function Gallery() {
   const [subscribeModalOpen, setSubscribeModalOpen] = useState(false);
   const [tableSearch, setTableSearch] = useState("");
   const [tableTab, setTableTab] = useState("all");
-  const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
+  const [density, setDensity] = useState<"comfortable" | "compact">(
+    "comfortable",
+  );
   const [selectedVouchers, setSelectedVouchers] = useState<string[]>([]);
   const [pickerParty, setPickerParty] = useState("sharma");
   const [pickerItem, setPickerItem] = useState("spacer");
@@ -342,9 +314,14 @@ export function Gallery() {
   const [qtyUnitValue, setQtyUnitValue] = useState("PCS");
   const [percentInputValue, setPercentInputValue] = useState("18.00");
   const [pillTypeValue, setPillTypeValue] = useState("Finished Goods");
-  const [selectedTags, setSelectedTags] = useState<string[]>(["taxable", "fast-moving"]);
+  const [selectedTags, setSelectedTags] = useState<string[]>([
+    "taxable",
+    "fast-moving",
+  ]);
   const [rightPanelOpen, setRightPanelOpen] = useState(false);
-  const [rightPanelTab, setRightPanelTab] = useState<"assistant" | "activity">("assistant");
+  const [rightPanelTab, setRightPanelTab] = useState<"assistant" | "activity">(
+    "assistant",
+  );
   return (
             <main className="flex flex-col gap-8 p-4 sm:p-6 overflow-x-hidden min-w-0">
               <PageHeader
@@ -1275,42 +1252,169 @@ export function Gallery() {
                 </div>
               </Section>
 
-              <Section id="patterns" title="Page & layout patterns (STEP 2)">
-                <PatternSection
-                  id="entry-layout-preview"
-                  title="Transaction entry layout"
-                  description="880px main column + 320px summary rail"
-                >
-                  <EntryLayout
-                    rail={
-                      <div className="rounded-md border border-border bg-card p-4 space-y-3">
-                        <div className="text-section">Summary</div>
-                        <div className="flex justify-between text-sm">
-                          <span className="text-muted-foreground">Subtotal:</span>
-                          <Money value="50000.00" />
-                        </div>
-                        <div className="flex justify-between text-sm">
-                          <span className="text-muted-foreground">GST (18%):</span>
-                          <Money value="9000.00" />
-                        </div>
-                        <div className="border-t border-border pt-2 flex justify-between font-semibold">
-                          <span>Total:</span>
-                          <Money value="59000.00" />
-                        </div>
-                        <Button className="w-full" variant="chunky">
-                          Save draft
+                <Section id="extended-controls" title="Additional input patterns">
+                  <div className="mt-4 rounded-md border border-border bg-card p-4">
+                    <div className="text-section mb-3">
+                      Attachment & invoice upload
+                    </div>
+                  </div>
+
+                  <div className="mt-4 rounded-md border border-border bg-card p-4 space-y-4">
+                    <div className="text-section">
+                      Shopify Polaris Controls (Phase 2)
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-1">
+                        <label className="text-xs font-medium text-foreground">
+                          Money Input (Shorthand: 5k, 2.5L, 1cr)
+                        </label>
+                        <MoneyInput
+                          value={moneyInputValue}
+                          onChange={setMoneyInputValue}
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="text-xs font-medium text-foreground">
+                          Quantity with Attached Unit Selector
+                        </label>
+                        <QuantityInput
+                          value={qtyInputValue}
+                          onChange={setQtyInputValue}
+                          unit={qtyUnitValue}
+                          onUnitChange={setQtyUnitValue}
+                          units={["PCS", "BOX", "KG", "MTR", "NOS"]}
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="text-xs font-medium text-foreground">
+                          GST Rate %
+                        </label>
+                        <PercentInput
+                          value={percentInputValue}
+                          onChange={setPercentInputValue}
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="text-xs font-medium text-foreground">
+                          Property Pill Select (Right Column)
+                        </label>
+                        <PillSelect
+                          label="Type"
+                          value={pillTypeValue}
+                          onChange={setPillTypeValue}
+                          options={[
+                            { value: "Raw Materials", label: "Raw Materials" },
+                            {
+                              value: "Finished Goods",
+                              label: "Finished Goods",
+                            },
+                            { value: "Services", label: "Services" },
+                          ]}
+                        />
+                      </div>
+
+                      <div className="space-y-1 md:col-span-2">
+                        <label className="text-xs font-medium text-foreground">
+                          Multi-select Tags
+                        </label>
+                        <MultiSelect
+                          value={selectedTags}
+                          onChange={setSelectedTags}
+                          options={[
+                            { value: "taxable", label: "Taxable" },
+                            { value: "fast-moving", label: "Fast moving" },
+                            { value: "featured", label: "Featured" },
+                            { value: "discounted", label: "Discounted" },
+                            { value: "seasonal", label: "Seasonal" },
+                          ]}
+                          placeholder="Select tags..."
+                        />
+                      </div>
+
+                      <div className="space-y-1 md:col-span-2 flex items-center gap-3 pt-2">
+                        <Button variant="default">
+                          Primary Action (Black Capsule)
                         </Button>
+                        <Button variant="secondary">Secondary Action</Button>
+                      </div>
+                    </div>
+                    <FileDrop />
+                  </div>
+                </Section>
+
+                <Section id="patterns" title="Page & layout patterns (STEP 2)">
+                  <PatternSection
+                    id="entry-layout-preview"
+                    title="Transaction entry layout"
+                    description="880px main column + 320px summary rail"
+                  >
+                    <EntryLayout
+                      rail={
+                        <div className="rounded-md border border-border bg-card p-4 space-y-3">
+                          <div className="text-section">Summary</div>
+                          <div className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">
+                              Subtotal:
+                            </span>
+                            <Money value="50000.00" />
+                          </div>
+                          <div className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">
+                              GST (18%):
+                            </span>
+                            <Money value="9000.00" />
+                          </div>
+                          <div className="border-t border-border pt-2 flex justify-between font-semibold">
+                            <span>Total:</span>
+                            <Money value="59000.00" />
+                          </div>
+                          <Button className="w-full" variant="chunky">
+                            Save draft
+                          </Button>
+                        </div>
+                      }
+                    >
+                      <div className="rounded-md border border-border bg-card p-6 space-y-4">
+                        <div className="text-section">Sales invoice fields</div>
+                        <p className="text-meta text-muted-foreground">
+                          Customer, date, payment terms, and line items table
+                          sit directly on the form without nested containers.
+                        </p>
+                      </div>
+                    </EntryLayout>
+                  </PatternSection>
+
+                  <DetailSheet
+                    open={sheetOpen}
+                    onOpenChange={setSheetOpen}
+                    title="Invoice SI-0001 details"
+                    description="Created 2 days ago for Sharma Traders"
+                    footer={
+                      <div className="flex justify-end gap-2 w-full">
+                        <Button
+                          variant="ghost"
+                          onClick={() => setSheetOpen(false)}
+                        >
+                          Close
+                        </Button>
+                        <Button variant="chunky">Print PDF</Button>
                       </div>
                     }
                   >
-                    <div className="rounded-md border border-border bg-card p-6 space-y-4">
-                      <div className="text-section">Sales invoice fields</div>
-                      <p className="text-meta text-muted-foreground">
-                        Customer, date, payment terms, and line items table sit directly on the form without nested containers.
-                      </p>
+                    <div className="space-y-4 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Status:</span>
+                        <Badge variant="success">Posted</Badge>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Amount:</span>
+                        <Money value="125000.00" />
+                      </div>
                     </div>
-                  </EntryLayout>
-                </PatternSection>
+                  </DetailSheet>
 
                 {/* Plans & Subscription Fixtures (Twins 07 & 09) */}
                 <PatternSection
@@ -1617,7 +1721,6 @@ export function Gallery() {
                       <Button variant="ghost" onClick={() => setSheetOpen(false)}>
                         Close
                       </Button>
-                      <Button variant="chunky">Print PDF</Button>
                     </div>
                   }
                 >

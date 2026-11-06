@@ -266,9 +266,7 @@ test("opening balance differences are visible and suspense is explicit", async (
         .getByRole("combobox", { name: "Opening balance type" })
         .click();
       await page.getByRole("option", { name: type, exact: true }).click();
-      await page
-        .getByRole("button", { name: "Save opening balance" })
-        .click();
+      await page.getByRole("button", { name: "Save opening balance" }).click();
     }
 
     const debitName = `QA opening debit ${randomUUID()}`;
@@ -326,7 +324,9 @@ test("opening balance differences are visible and suspense is explicit", async (
       ),
       fullPage: true,
     });
-    await page.getByRole("button", { name: "Review suspense adjustment" }).click();
+    await page
+      .getByRole("button", { name: "Review suspense adjustment" })
+      .click();
     await expect(
       page.getByText("Record opening difference to suspense?", {
         exact: true,
@@ -1063,7 +1063,8 @@ test("closing and reopening a financial year controls posting", async ({
       createSql(),
       company.companyId,
       session.userId,
-      (tx) => postVoucher(tx, company.companyId, session.userId, draft.voucher.id),
+      (tx) =>
+        postVoucher(tx, company.companyId, session.userId, draft.voucher.id),
     );
     expect(reopenedPost.status).toBe("posted");
     const postedState = await withTenantTx(

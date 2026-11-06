@@ -62,7 +62,13 @@ const document = (overrides: Record<string, unknown>) => ({
   supplierStateCode: "27",
   recipientStateCode: "27",
   isTaxInclusive: false,
-  lines: [{ lineId: "l1", taxableValue: "1000.00", taxRateId: "00000000-0000-4000-8000-000000000018" }],
+  lines: [
+    {
+      lineId: "l1",
+      taxableValue: "1000.00",
+      taxRateId: "00000000-0000-4000-8000-000000000018",
+    },
+  ],
   ...overrides,
 });
 
@@ -93,7 +99,13 @@ describe("GST engine golden cases", () => {
     const result = await engine.computeDocumentTax(
       document({
         isTaxInclusive: true,
-        lines: [{ lineId: "l1", taxableValue: "1180.00", taxRateId: "00000000-0000-4000-8000-000000000018" }],
+        lines: [
+          {
+            lineId: "l1",
+            taxableValue: "1180.00",
+            taxRateId: "00000000-0000-4000-8000-000000000018",
+          },
+        ],
       }),
     );
     expect(result.lines[0]).toMatchObject({
@@ -108,8 +120,17 @@ describe("GST engine golden cases", () => {
     const result = await engine.computeDocumentTax(
       document({
         lines: [
-          { lineId: "l1", taxableValue: "1000.00", taxRateId: "00000000-0000-4000-8000-000000000018" },
-          { lineId: "l2", taxableValue: "-100.00", taxRateId: "00000000-0000-4000-8000-000000000018", isDiscountLine: true },
+          {
+            lineId: "l1",
+            taxableValue: "1000.00",
+            taxRateId: "00000000-0000-4000-8000-000000000018",
+          },
+          {
+            lineId: "l2",
+            taxableValue: "-100.00",
+            taxRateId: "00000000-0000-4000-8000-000000000018",
+            isDiscountLine: true,
+          },
         ],
       }),
     );
@@ -121,7 +142,13 @@ describe("GST engine golden cases", () => {
   it("adds cess on the taxable value", async () => {
     const result = await engine.computeDocumentTax(
       document({
-        lines: [{ lineId: "l1", taxableValue: "1000.00", taxRateId: "00000000-0000-4000-8000-000000000012" }],
+        lines: [
+          {
+            lineId: "l1",
+            taxableValue: "1000.00",
+            taxRateId: "00000000-0000-4000-8000-000000000012",
+          },
+        ],
       }),
     );
     expect(result.cgst).toBe("60.00");
@@ -134,7 +161,13 @@ describe("GST engine golden cases", () => {
     const result = await engine.computeDocumentTax(
       document({
         roundOffTo: "0.05",
-        lines: [{ lineId: "l1", taxableValue: "100.13", taxRateId: "00000000-0000-4000-8000-000000000018" }],
+        lines: [
+          {
+            lineId: "l1",
+            taxableValue: "100.13",
+            taxRateId: "00000000-0000-4000-8000-000000000018",
+          },
+        ],
       }),
     );
     expect(result.grandTotal).toBe("118.15");
@@ -142,7 +175,13 @@ describe("GST engine golden cases", () => {
     const loose = await engine.computeDocumentTax(
       document({
         roundOffTo: "1",
-        lines: [{ lineId: "l1", taxableValue: "100.00", taxRateId: "00000000-0000-4000-8000-000000000018" }],
+        lines: [
+          {
+            lineId: "l1",
+            taxableValue: "100.00",
+            taxRateId: "00000000-0000-4000-8000-000000000018",
+          },
+        ],
       }),
     );
     expect(loose.grandTotal).toBe("118.00");
@@ -151,7 +190,15 @@ describe("GST engine golden cases", () => {
 
   it("never invents a rate: a missing row is unresolved and untaxed", async () => {
     const result = await engine.computeDocumentTax(
-      document({ lines: [{ lineId: "l1", taxableValue: "1000.00", taxRateId: "00000000-0000-4000-8000-0000000000ff" }] }),
+      document({
+        lines: [
+          {
+            lineId: "l1",
+            taxableValue: "1000.00",
+            taxRateId: "00000000-0000-4000-8000-0000000000ff",
+          },
+        ],
+      }),
     );
     expect(result.grandTotal).toBe("1000.00");
     expect(result.hasUnverifiedRates).toBe(true);
@@ -161,7 +208,13 @@ describe("GST engine golden cases", () => {
   it("flags a dev placeholder as unverified", async () => {
     const result = await engine.computeDocumentTax(
       document({
-        lines: [{ lineId: "l1", taxableValue: "1000.00", taxRateId: "00000000-0000-4000-8000-000000000099" }],
+        lines: [
+          {
+            lineId: "l1",
+            taxableValue: "1000.00",
+            taxRateId: "00000000-0000-4000-8000-000000000099",
+          },
+        ],
       }),
     );
     expect(result.hasUnverifiedRates).toBe(true);
@@ -178,7 +231,9 @@ describe("GST engine golden cases", () => {
 
   it("leaves a line with no rate untaxed and verified", async () => {
     const result = await engine.computeDocumentTax(
-      document({ lines: [{ lineId: "l1", taxableValue: "500.00", taxRateId: null }] }),
+      document({
+        lines: [{ lineId: "l1", taxableValue: "500.00", taxRateId: null }],
+      }),
     );
     expect(result.grandTotal).toBe("500.00");
     expect(result.hasUnverifiedRates).toBe(false);

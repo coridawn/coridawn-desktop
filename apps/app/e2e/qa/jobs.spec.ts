@@ -53,7 +53,10 @@ test("authorized job runner creates one draft and safely replays", async ({
 }) => {
   assertQaDatabase();
   const secret = process.env.E2E_JOB_RUNNER_SECRET;
-  expect(secret, "Playwright should configure a test-only runner secret").toBeTruthy();
+  expect(
+    secret,
+    "Playwright should configure a test-only runner secret",
+  ).toBeTruthy();
 
   const owner = await signInAs(page.context(), { role: "owner" });
   const company = await createCompany(page.context().request, {
@@ -238,16 +241,14 @@ test("dead-letter run is visible and retry succeeds from automation history", as
     );
 
     await page.goto(`${appBaseUrl()}/automation`);
-    const history = page
-      .locator("section")
-      .filter({ has: page.getByRole("heading", { name: "Run history" }) });
-    const runRow = history.getByRole("row").filter({ hasText: name });
+    await page.getByRole("tab", { name: "History" }).click();
+    const runRow = page.getByRole("row").filter({ hasText: name });
     await expect(runRow.getByText("dead")).toBeVisible();
     await expect(runRow.getByText("QA-only seeded failure")).toBeVisible();
 
     await runRow.getByRole("button", { name: "Retry" }).click();
     await expect(page.getByRole("status")).toHaveText("The run was retried.");
-    await expect(runRow.getByText("success")).toBeVisible();
+    await expect(runRow.getByText("success", { exact: true })).toBeVisible();
     await expect(runRow.getByRole("button", { name: "Retry" })).toHaveCount(0);
 
     const result = await withTenantTx(

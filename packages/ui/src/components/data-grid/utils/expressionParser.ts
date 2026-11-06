@@ -30,7 +30,10 @@ interface Token {
   associativity?: "left" | "right";
 }
 
-const OPERATORS: Record<string, { precedence: number; associativity: "left" | "right" }> = {
+const OPERATORS: Record<
+  string,
+  { precedence: number; associativity: "left" | "right" }
+> = {
   "+": { precedence: 1, associativity: "left" },
   "-": { precedence: 1, associativity: "left" },
   "*": { precedence: 2, associativity: "left" },
@@ -76,7 +79,9 @@ function tokenize(input: string): Token[] {
         i++;
       }
 
-      const multiplier = shorthand ? SHORTHAND_MULTIPLIERS[shorthand] : undefined;
+      const multiplier = shorthand
+        ? SHORTHAND_MULTIPLIERS[shorthand]
+        : undefined;
       if (multiplier !== undefined) {
         const num = parseFloat(numStr);
         if (!isNaN(num)) {
@@ -157,8 +162,10 @@ function toRPN(tokens: Token[]): Token[] {
       ) {
         const topOp = operatorStack[operatorStack.length - 1]!;
         if (
-          (token.associativity === "left" && token.precedence! <= topOp.precedence!) ||
-          (token.associativity === "right" && token.precedence! < topOp.precedence!)
+          (token.associativity === "left" &&
+            token.precedence! <= topOp.precedence!) ||
+          (token.associativity === "right" &&
+            token.precedence! < topOp.precedence!)
         ) {
           output.push(operatorStack.pop()!);
         } else {
@@ -169,7 +176,10 @@ function toRPN(tokens: Token[]): Token[] {
     } else if (token.value === "(") {
       operatorStack.push(token);
     } else if (token.value === ")") {
-      while (operatorStack.length > 0 && operatorStack[operatorStack.length - 1]!.value !== "(") {
+      while (
+        operatorStack.length > 0 &&
+        operatorStack[operatorStack.length - 1]!.value !== "("
+      ) {
         output.push(operatorStack.pop()!);
       }
       if (operatorStack.length === 0) {
@@ -258,7 +268,11 @@ export function parseExpression(expression: string): ParseResult {
 
     // Check for errors in tokenization
     if (tokens.some((t) => t.value === "ERROR")) {
-      return { success: false, value: 0, error: "Invalid characters in expression" };
+      return {
+        success: false,
+        value: 0,
+        error: "Invalid characters in expression",
+      };
     }
 
     if (tokens.length === 0) {
@@ -269,13 +283,21 @@ export function parseExpression(expression: string): ParseResult {
 
     // Check for errors in RPN conversion
     if (rpn.some((t) => t.value === "ERROR")) {
-      return { success: false, value: 0, error: "Mismatched parentheses or invalid expression" };
+      return {
+        success: false,
+        value: 0,
+        error: "Mismatched parentheses or invalid expression",
+      };
     }
 
     const value = evaluateRPN(rpn);
 
     if (!isFinite(value)) {
-      return { success: false, value: 0, error: "Result is not a finite number" };
+      return {
+        success: false,
+        value: 0,
+        error: "Result is not a finite number",
+      };
     }
 
     return { success: true, value };

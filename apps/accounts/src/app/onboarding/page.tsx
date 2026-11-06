@@ -7,7 +7,9 @@ import { WalletIcon } from "@indisoftpro/ui/components/ui/icons";
 import { SignInForm } from "../sign-in-form";
 import { OnboardingWizard } from "./onboarding-wizard";
 
-export const metadata: Metadata = { title: "Set up your company — Indisoftpro" };
+export const metadata: Metadata = {
+  title: "Set up your company — Indisoftpro",
+};
 
 export default async function OnboardingPage() {
   const session = await auth.api.getSession({

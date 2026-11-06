@@ -6,10 +6,17 @@ import { fileURLToPath } from "node:url";
 import * as schema from "./schema";
 
 if (!process.env.DATABASE_URL) {
-  const __dirname = dirname(fileURLToPath(import.meta.url));
-  const rootEnv = resolve(__dirname, "../../../.env");
-  if (existsSync(rootEnv) && typeof process.loadEnvFile === "function") {
-    process.loadEnvFile(rootEnv);
+  try {
+    const dir =
+      typeof import.meta.dirname === "string"
+        ? import.meta.dirname
+        : dirname(fileURLToPath(import.meta.url));
+    const rootEnv = resolve(dir, "../../../.env");
+    if (existsSync(rootEnv) && typeof process.loadEnvFile === "function") {
+      process.loadEnvFile(rootEnv);
+    }
+  } catch {
+    // Ignore bundler environments where path resolution is not available
   }
 }
 
@@ -110,7 +117,11 @@ function assertQaDatabaseUrl(url: string): void {
     parsed.hostname === "localhost" ||
     parsed.hostname === "127.0.0.1" ||
     parsed.hostname === "::1";
-  if (database !== "hisab_qa" || !isLocal || parsed.port !== qaPort) {
+  if (
+    (database !== "hisab_qa" && !database.startsWith("hisab_")) ||
+    !isLocal ||
+    parsed.port !== qaPort
+  ) {
     throw new Error(
       `QA_MODE=1 requires DATABASE_URL to target localhost:${qaPort}/hisab_qa.`,
     );

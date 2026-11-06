@@ -23,6 +23,7 @@ import type {
   PreviewResult,
 } from "@indisoftpro/services/bank";
 import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import { formatINR } from "@indisoftpro/i18n";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { DateText } from "@indisoftpro/ui/components/ui/date-text";
 import { Money } from "@indisoftpro/ui/components/ui/money";
@@ -42,14 +43,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@indisoftpro/ui/components/ui/table";
 import {
   LandmarkIcon,
   PaperclipIcon,
@@ -262,8 +255,12 @@ export function BankScreen({
     });
   }
 
-  const unmatchedCount = overview.rows.filter((r) => r.status === "unmatched").length;
-  const matchedCount = overview.rows.filter((r) => r.status === "matched").length;
+  const unmatchedCount = overview.rows.filter(
+    (r) => r.status === "unmatched",
+  ).length;
+  const matchedCount = overview.rows.filter(
+    (r) => r.status === "matched",
+  ).length;
 
   const [search, setSearch] = useState("");
   const [activeFilters, setActiveFilters] = useState<ActiveFilter[]>([]);
@@ -542,28 +539,26 @@ export function BankScreen({
                 </Badge>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 text-xs border-t border-border pt-2.5">
-                <div>
-                  <span className="text-muted-foreground block text-xs">
-                    Book balance
-                  </span>
-                  <span className="font-semibold tabular-nums text-foreground">
-                    <Money value={item.bookBalance} tabular />
-                  </span>
-                </div>
-                <div className="text-right">
-                  <span className="text-muted-foreground block text-xs">
-                    Statement
-                  </span>
-                  <span className="font-semibold tabular-nums text-foreground">
-                    {item.statementBalance === null ? (
-                      "—"
-                    ) : (
-                      <Money value={item.statementBalance} tabular />
-                    )}
-                  </span>
-                </div>
-              </div>
+              <dl className="grid grid-cols-2 gap-x-2 gap-y-1 text-xs border-t border-border pt-2.5">
+                <dt className="text-muted-foreground text-[11px]">
+                  Book balance
+                </dt>
+                <dd className="text-right font-semibold tabular-nums text-foreground">
+                  {formatINR(item.bookBalance)}
+                </dd>
+                <dt className="text-muted-foreground text-[11px]">Statement</dt>
+                <dd className="text-right font-semibold tabular-nums text-foreground">
+                  {item.statementBalance === null
+                    ? "—"
+                    : formatINR(item.statementBalance)}
+                </dd>
+                <dt className="text-muted-foreground text-[11px]">
+                  Difference
+                </dt>
+                <dd className="text-right font-semibold tabular-nums text-foreground">
+                  {item.difference === null ? "—" : formatINR(item.difference)}
+                </dd>
+              </dl>
             </div>
           ))}
         </div>
@@ -576,7 +571,8 @@ export function BankScreen({
             Statement Matching & Reconciler
           </h2>
           <p className="text-xs text-muted-foreground">
-            Review statement lines, confirm smart matches, and link payments directly.
+            Review statement lines, confirm smart matches, and link payments
+            directly.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -670,7 +666,9 @@ export function BankScreen({
           </DialogHeader>
           <div className="flex flex-col gap-4 p-6 pt-2">
             <div className="flex flex-col gap-1.5">
-              <Label className="text-xs text-muted-foreground">Target account</Label>
+              <Label className="text-xs text-muted-foreground">
+                Target account
+              </Label>
               <Select
                 items={overview.accounts.map((account) => ({
                   value: account.id,
@@ -698,7 +696,10 @@ export function BankScreen({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label className="text-xs text-muted-foreground" htmlFor="statement-file">
+              <Label
+                className="text-xs text-muted-foreground"
+                htmlFor="statement-file"
+              >
                 Statement file (.csv, .xlsx)
               </Label>
               <Input
@@ -710,7 +711,9 @@ export function BankScreen({
                 type="file"
               />
               {reading && (
-                <span className="text-xs text-muted-foreground">Reading file…</span>
+                <span className="text-xs text-muted-foreground">
+                  Reading file…
+                </span>
               )}
             </div>
 
@@ -742,17 +745,22 @@ export function BankScreen({
                         onValueChange={(value) =>
                           setMappingForm({
                             ...mappingForm,
-                            [field.key]: value === NONE ? "" : String(value ?? ""),
+                            [field.key]:
+                              value === NONE ? "" : String(value ?? ""),
                           })
                         }
-                        value={mappingForm[field.key] || (field.required ? "" : NONE)}
+                        value={
+                          mappingForm[field.key] || (field.required ? "" : NONE)
+                        }
                       >
                         <SelectTrigger className="w-full">
                           <SelectValue placeholder="Choose a column" />
                         </SelectTrigger>
                         <SelectPopup>
                           {!field.required && (
-                            <SelectItem value={NONE}>Not in this file</SelectItem>
+                            <SelectItem value={NONE}>
+                              Not in this file
+                            </SelectItem>
                           )}
                           {preview.headers.map((header) => (
                             <SelectItem key={header} value={header}>
@@ -779,14 +787,30 @@ export function BankScreen({
                     disabled={!canWrite || pending || !mappingForm.date}
                     onClick={doImport}
                   >
-                    Import {preview.rows.length} lines
+                    {pending
+                      ? "Importing…"
+                      : `Import ${preview.rows.length} line(s)`}
                   </Button>
                 </div>
+
+                {preview.problems.length > 0 && (
+                  <ul className="rounded-md border border-warning/40 bg-warning/8 px-3 py-2 text-xs">
+                    {preview.problems.slice(0, 8).map((problem) => (
+                      <li key={`${problem.line}-${problem.message}`}>
+                        Line {problem.line}: {problem.message}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             )}
           </div>
           <DialogFooter>
-            <Button size="sm" variant="outline" onClick={() => setImportOpen(false)}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setImportOpen(false)}
+            >
               Cancel
             </Button>
           </DialogFooter>
@@ -1025,8 +1049,11 @@ function MatchDialog({
   function confirm(suggestion: MatchSuggestion) {
     startTransition(async () => {
       const result = await confirmMatchAction(row.id, suggestion.voucherId);
-      if (result.ok) onDone(`Matched to ${suggestion.voucherNumber}.`);
-      else onError(result.error);
+      if (result.ok) {
+        onDone(
+          `Matched to ${suggestion.voucherNumber}. A draft entry is ready for you to check.`,
+        );
+      } else onError(result.error);
     });
   }
 
@@ -1051,12 +1078,16 @@ function MatchDialog({
                 {row.description}
               </span>
               <p className="text-muted-foreground">
-                <DateText value={row.txnDate} /> {row.reference ? `· ${row.reference}` : ""}
+                <DateText value={row.txnDate} />{" "}
+                {row.reference ? `· ${row.reference}` : ""}
               </p>
             </div>
             <div className="text-right">
               <span className="font-semibold tabular-nums text-foreground">
-                <Money value={Number(row.credit) > 0 ? row.credit : row.debit} tabular />
+                <Money
+                  value={Number(row.credit) > 0 ? row.credit : row.debit}
+                  tabular
+                />
               </span>
               <p className="text-muted-foreground">
                 {Number(row.credit) > 0 ? "Money in" : "Money out"}
@@ -1185,7 +1216,7 @@ function CategoryDialog({
     <Dialog onOpenChange={(next) => !next && onClose()} open>
       <DialogPopup className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Categorize statement line</DialogTitle>
+          <DialogTitle>What is this line?</DialogTitle>
         </DialogHeader>
         <div className="flex flex-col gap-3 p-6 pt-2">
           <p className="text-xs text-muted-foreground">
@@ -1193,7 +1224,8 @@ function CategoryDialog({
           </p>
           {suggestedName && (
             <p className="rounded-md border border-info/40 bg-info/8 px-3 py-2 text-xs">
-              Similar lines were filed under <strong>{suggestedName}</strong> previously.
+              Similar lines were filed under <strong>{suggestedName}</strong>{" "}
+              previously.
             </p>
           )}
           <div className="flex flex-col gap-1">
@@ -1225,7 +1257,8 @@ function CategoryDialog({
               value={pattern}
             />
             <span className="text-xs text-muted-foreground">
-              Future statement lines with this text will automatically get this category.
+              Future statement lines with this text will automatically get this
+              category.
             </span>
           </div>
         </div>
@@ -1247,7 +1280,7 @@ function CategoryDialog({
             size="sm"
           >
             <PaperclipIcon aria-hidden="true" className="size-3.5" />
-            Remember rule
+            Remember it
           </Button>
         </DialogFooter>
       </DialogPopup>

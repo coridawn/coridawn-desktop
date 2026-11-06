@@ -50,7 +50,9 @@ function guardMarkers(source, path) {
   if (/verifyRunnerSecret|verifyQstashSignature/.test(source)) {
     markers.push("internal credential verification");
   }
-  if (/consume_pair_claim_rate_limit|getRateLimitIdentity|createHmac/.test(source)) {
+  if (
+    /consume_pair_claim_rate_limit|getRateLimitIdentity|createHmac/.test(source)
+  ) {
     markers.push("rate limit and IP HMAC");
   }
   if (/Authorization|authorization/.test(source)) {
@@ -62,7 +64,11 @@ function guardMarkers(source, path) {
   if (/getContext|requireContext|assertCompanyAccess/.test(source)) {
     markers.push("context/access helper");
   }
-  if (/readGate|writeGate|resolveTenant|askForTenant|getTenantContext/.test(source)) {
+  if (
+    /readGate|writeGate|resolveTenant|askForTenant|getTenantContext/.test(
+      source,
+    )
+  ) {
     markers.push("tenant session/permission helper");
   }
   return markers.length > 0 ? markers.join(", ") : "manual review required";
@@ -133,7 +139,27 @@ if (outputIndex >= 0) {
   const absoluteOutputPath = resolve(root, outputPath);
   mkdirSync(dirname(absoluteOutputPath), { recursive: true });
   writeFileSync(absoluteOutputPath, markdown, "utf8");
-  console.log(`Wrote ${handlers.length} handlers to ${relative(root, absoluteOutputPath)}.`);
-} else {
+  console.log(
+    `Wrote ${handlers.length} handlers to ${relative(root, absoluteOutputPath)}.`,
+  );
+} else if (!process.argv.includes("--check")) {
   process.stdout.write(markdown);
+}
+
+if (process.argv.includes("--check")) {
+  const missing = handlers.filter(
+    (h) => h.markers === "manual review required",
+  );
+  if (missing.length > 0) {
+    console.error(
+      `FAIL: ${missing.length} handlers lack recognized authorization guards:`,
+    );
+    for (const h of missing) {
+      console.error(`  - ${h.path}:${h.line} ${h.handler}`);
+    }
+    process.exit(1);
+  }
+  console.log(
+    `PASS: All ${handlers.length} route and server-action handlers have authorization guards.`,
+  );
 }

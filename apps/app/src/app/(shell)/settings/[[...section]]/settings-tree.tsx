@@ -27,11 +27,11 @@ export const settingsSections: SettingsSectionDef[] = [
     aliases: ["general"],
   },
   {
-    id: "invoicing",
-    label: "Invoicing & GST",
+    id: "books",
+    label: "Books & periods",
     description: "Financial years, numbering series, and GST defaults",
     icon: SalesIcon,
-    aliases: ["books", "numbering", "tax"],
+    aliases: ["invoicing", "numbering", "tax"],
   },
   {
     id: "templates",
@@ -50,9 +50,17 @@ export const settingsSections: SettingsSectionDef[] = [
   {
     id: "billing",
     label: "Plans & billing",
-    description: "Subscription tier, usage quotas, payment methods, and receipts",
+    description:
+      "Subscription tier, usage quotas, payment methods, and receipts",
     icon: WalletIcon,
     aliases: ["subscription", "plans"],
+  },
+  {
+    id: "ai",
+    label: "AI assistant",
+    description: "Hosted model consent, daily request quotas, and capabilities",
+    icon: SparklesIcon,
+    aliases: ["assistant"],
   },
   {
     id: "backup",
@@ -85,7 +93,9 @@ export function getSettingsSections(): SettingsSectionDef[] {
   return settingsSections.filter((s) => s.id !== "billing" || billingOn);
 }
 
-export function resolveSectionId(rawId: string | undefined): SettingsSectionDef {
+export function resolveSectionId(
+  rawId: string | undefined,
+): SettingsSectionDef {
   const sections = getSettingsSections();
   const fallback = sections[0] as SettingsSectionDef;
   if (!rawId) return fallback;
@@ -121,7 +131,10 @@ export function SettingsTree({ active }: { active: string }) {
             href={`/settings/${item.id}`}
             key={item.id}
           >
-            <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+            <Icon
+              aria-hidden
+              className="size-4 shrink-0 text-muted-foreground"
+            />
             <span className="truncate">{item.label}</span>
           </Link>
         );

@@ -21,9 +21,14 @@ test("generateXlsx creates an Open XML workbook with typed safe cells", () => {
     const extraSize = view.getUint16(offset + 28, true);
     const nameStart = offset + 30;
     const contentStart = nameStart + nameSize + extraSize;
-    const name = decoder.decode(workbook.slice(nameStart, nameStart + nameSize));
+    const name = decoder.decode(
+      workbook.slice(nameStart, nameStart + nameSize),
+    );
     assert.equal(method, 0, `${name} uses the ZIP store method`);
-    entries.set(name, decoder.decode(workbook.slice(contentStart, contentStart + size)));
+    entries.set(
+      name,
+      decoder.decode(workbook.slice(contentStart, contentStart + size)),
+    );
     offset = contentStart + size;
   }
 
@@ -35,7 +40,9 @@ test("generateXlsx creates an Open XML workbook with typed safe cells", () => {
     const commentSize = view.getUint16(offset + 32, true);
     const localOffset = view.getUint32(offset + 42, true);
     const nameStart = offset + 46;
-    const name = decoder.decode(workbook.slice(nameStart, nameStart + nameSize));
+    const name = decoder.decode(
+      workbook.slice(nameStart, nameStart + nameSize),
+    );
     assert.equal(view.getUint32(localOffset, true), 0x0403_4b50);
     centralNames.push(name);
     offset = nameStart + nameSize + extraSize + commentSize;

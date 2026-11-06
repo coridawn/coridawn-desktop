@@ -33,7 +33,10 @@ export function ReportActions({
         ? `/share/report/${token}`
         : null;
 
-  const run = (work: () => Promise<{ ok: boolean; error?: string }>, after?: () => void) => {
+  const run = (
+    work: () => Promise<{ ok: boolean; error?: string }>,
+    after?: () => void,
+  ) => {
     setError(null);
     startTransition(async () => {
       const outcome = await work();
@@ -79,7 +82,11 @@ export function ReportActions({
           Print or save as PDF
         </Button>
         {canWrite && !confirmDelete && (
-          <Button onClick={() => setConfirmDelete(true)} size="sm" variant="ghost">
+          <Button
+            onClick={() => setConfirmDelete(true)}
+            size="sm"
+            variant="ghost"
+          >
             Delete
           </Button>
         )}
@@ -99,7 +106,11 @@ export function ReportActions({
             >
               Yes, delete
             </Button>
-            <Button onClick={() => setConfirmDelete(false)} size="sm" variant="ghost">
+            <Button
+              onClick={() => setConfirmDelete(false)}
+              size="sm"
+              variant="ghost"
+            >
               Keep it
             </Button>
           </span>
@@ -111,7 +122,11 @@ export function ReportActions({
             Anyone with this link can read the report. It shows only what was
             saved here.
           </p>
-          <Input onFocus={(event) => event.target.select()} readOnly value={link} />
+          <Input
+            onFocus={(event) => event.target.select()}
+            readOnly
+            value={link}
+          />
         </div>
       )}
       {error && <p className="text-destructive text-sm">{error}</p>}

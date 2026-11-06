@@ -6,131 +6,131 @@ This is a discovery aid, not proof of authorization. Markers are collected at so
 
 Handlers discovered: 126
 
-| Source | Handler | Source-file markers |
-| --- | --- | --- |
-| `apps/accounts/src/app/api/auth/[...all]/route.ts:3` | HTTP GET | Better Auth handler |
-| `apps/accounts/src/app/api/auth/[...all]/route.ts:7` | HTTP POST | Better Auth handler |
-| `apps/accounts/src/app/api/onboarding/bridge/[jobId]/companies/route.ts:41` | HTTP POST | session lookup, bearer credential, scoped transaction helper |
-| `apps/accounts/src/app/api/onboarding/bridge/[jobId]/companies/route.ts:98` | HTTP GET | session lookup, bearer credential, scoped transaction helper |
-| `apps/accounts/src/app/api/onboarding/bridge/[jobId]/complete/route.ts:41` | HTTP POST | bearer credential, scoped transaction helper |
-| `apps/accounts/src/app/api/onboarding/bridge/[jobId]/data/route.ts:38` | HTTP POST | bearer credential, scoped transaction helper |
-| `apps/accounts/src/app/api/onboarding/bridge/[jobId]/profile/route.ts:56` | HTTP POST | session lookup, bearer credential, scoped transaction helper |
-| `apps/accounts/src/app/api/onboarding/bridge/[jobId]/profile/route.ts:134` | HTTP GET | session lookup, bearer credential, scoped transaction helper |
-| `apps/accounts/src/app/api/onboarding/bridge/[jobId]/selected/route.ts:35` | HTTP GET | origin check, session lookup, bearer credential, scoped transaction helper |
-| `apps/accounts/src/app/api/onboarding/bridge/[jobId]/selected/route.ts:72` | HTTP POST | origin check, session lookup, bearer credential, scoped transaction helper |
-| `apps/accounts/src/app/api/onboarding/draft/route.ts:15` | HTTP GET | origin check, session lookup |
-| `apps/accounts/src/app/api/onboarding/draft/route.ts:46` | HTTP POST | origin check, session lookup |
-| `apps/accounts/src/app/api/onboarding/draft/route.ts:107` | HTTP DELETE | origin check, session lookup |
-| `apps/accounts/src/app/api/onboarding/finish/route.ts:45` | HTTP POST | origin check, session lookup, scoped transaction helper |
-| `apps/accounts/src/app/api/onboarding/import/[jobId]/route.ts:11` | HTTP GET | session lookup |
-| `apps/accounts/src/app/api/onboarding/import/file/route.ts:14` | HTTP POST | origin check, session lookup |
-| `apps/accounts/src/app/api/onboarding/logo/route.ts:12` | HTTP POST | origin check, session lookup |
-| `apps/accounts/src/app/api/onboarding/pair/claim/route.ts:39` | HTTP POST | rate limit and IP HMAC |
-| `apps/accounts/src/app/api/onboarding/pair/route.ts:13` | HTTP GET | origin check, session lookup |
-| `apps/accounts/src/app/api/onboarding/pair/route.ts:54` | HTTP POST | origin check, session lookup |
-| `apps/app/src/app/(shell)/accounts/actions.ts:17` | server action getAccountMastersAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/accounts/actions.ts:26` | server action getOpeningBalanceSummaryAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/accounts/actions.ts:35` | server action setLedgerOpeningBalanceAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/accounts/actions.ts:46` | server action balanceOpeningDifferenceToSuspenseAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/accounts/actions.ts:62` | server action createLedgerAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/accounts/actions.ts:72` | server action updateLedgerAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/accounts/actions.ts:83` | server action deleteLedgerAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/accounts/actions.ts:92` | server action mergeLedgersAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/assistant/actions.ts:19` | server action askAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/automation/actions.ts:83` | server action getAutomationOverviewAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/automation/actions.ts:117` | server action createJobAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/automation/actions.ts:131` | server action setJobStatusAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/automation/actions.ts:146` | server action runJobNowAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/automation/actions.ts:160` | server action retryRunAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/automation/actions.ts:174` | server action createReminderRuleAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/automation/actions.ts:192` | server action approveReminderRuleAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/automation/actions.ts:210` | server action setReminderRuleActiveAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/automation/actions.ts:225` | server action sweepRemindersAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/automation/actions.ts:239` | server action sendReminderAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/automation/actions.ts:253` | server action discardReminderAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/automation/actions.ts:271` | server action markNotificationReadAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/automation/actions.ts:290` | server action markAllNotificationsReadAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/automation/actions.ts:309` | server action getActivityAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/automation/actions.ts:325` | server action getSetupChecklistAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/banking/actions.ts:77` | server action getBankOverviewAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/banking/actions.ts:102` | server action createBankAccountAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/banking/actions.ts:128` | server action previewStatementAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/banking/actions.ts:151` | server action importStatementAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/banking/actions.ts:189` | server action suggestMatchesAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/banking/actions.ts:201` | server action confirmMatchAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/banking/actions.ts:216` | server action rejectMatchAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/banking/actions.ts:235` | server action ignoreBankRowAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/banking/actions.ts:249` | server action bankCategorySuggestionAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/banking/actions.ts:266` | server action teachBankRuleAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/banking/actions.ts:281` | server action setBankCategoryAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/dashboard/actions.ts:21` | server action deleteDemoCompany | session lookup, scoped transaction helper |
-| `apps/app/src/app/(shell)/gst/actions.ts:73` | server action getGstSummaryAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/gst/actions.ts:86` | server action getTaxRatesAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/gst/actions.ts:98` | server action addTaxRateAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/gst/actions.ts:117` | server action verifyTaxRateAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/gst/actions.ts:132` | server action getGstSettingsAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/gst/actions.ts:144` | server action saveGstSettingsAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/gst/actions.ts:159` | server action listInvoicesAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/gst/actions.ts:172` | server action generateEInvoiceAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/gst/actions.ts:189` | server action cancelEInvoiceAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/gst/actions.ts:211` | server action bulkGenerateEInvoicesAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/gst/actions.ts:248` | server action getEInvoicePanelAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/gst/actions.ts:281` | server action generateEwayAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/gst/actions.ts:302` | server action cancelEwayAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/gst/export/route.ts:127` | HTTP GET | tenant session/permission helper |
-| `apps/app/src/app/(shell)/items/actions.ts:35` | server action getMastersAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/items/actions.ts:47` | server action saveItemAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/items/actions.ts:59` | server action setItemActiveAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/items/actions.ts:70` | server action deleteItemAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/items/actions.ts:79` | server action saveUnitAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/items/actions.ts:101` | server action deleteUnitAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/items/actions.ts:110` | server action saveGodownAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/items/actions.ts:120` | server action deleteGodownAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/items/actions.ts:129` | server action saveStockGroupAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/items/actions.ts:139` | server action deleteStockGroupAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/items/actions.ts:149` | server action getItemViewAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/parties/actions.ts:70` | server action previewPartiesAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/parties/actions.ts:79` | server action importPartiesAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/parties/actions.ts:88` | server action getPartiesAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/parties/actions.ts:101` | server action getPartyViewAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/parties/actions.ts:113` | server action savePartyAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/parties/actions.ts:123` | server action checkGstinAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/parties/actions.ts:132` | server action saveReminderDraftAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/parties/actions.ts:144` | server action mergePartiesAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/reports/ai/actions.ts:42` | server action createAiReportAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/reports/ai/actions.ts:98` | server action refreshAiReportAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/reports/ai/actions.ts:114` | server action shareAiReportAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/reports/ai/actions.ts:130` | server action deleteAiReportAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/settings/[[...section]]/actions.ts:27` | server action getAiSettingsAction | scoped transaction helper, tenant session/permission helper |
-| `apps/app/src/app/(shell)/settings/[[...section]]/actions.ts:39` | server action setHostedAiConsentAction | scoped transaction helper, tenant session/permission helper |
-| `apps/app/src/app/(shell)/settings/[[...section]]/actions.ts:77` | server action getFiscalYearsAction | scoped transaction helper, tenant session/permission helper |
-| `apps/app/src/app/(shell)/settings/[[...section]]/actions.ts:106` | server action createFiscalYearAction | scoped transaction helper, tenant session/permission helper |
-| `apps/app/src/app/(shell)/settings/[[...section]]/actions.ts:189` | server action setFiscalYearClosedAction | scoped transaction helper, tenant session/permission helper |
-| `apps/app/src/app/(shell)/stock/actions.ts:32` | server action getStockViewAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/stock/actions.ts:49` | server action transferStockAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/stock/actions.ts:66` | server action countStockAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/stock/actions.ts:82` | server action setNegativeStockAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/vouchers/actions.ts:149` | server action getVouchersAction | session lookup, scoped transaction helper, tenant session/permission helper |
-| `apps/app/src/app/(shell)/vouchers/actions.ts:219` | server action getVoucherByIdAction | session lookup, scoped transaction helper, tenant session/permission helper |
-| `apps/app/src/app/(shell)/vouchers/actions.ts:286` | server action getAccountsForVoucherAction | session lookup, scoped transaction helper, tenant session/permission helper |
-| `apps/app/src/app/(shell)/vouchers/actions.ts:332` | server action getInventoryMastersAction | session lookup, scoped transaction helper, tenant session/permission helper |
-| `apps/app/src/app/(shell)/vouchers/actions.ts:376` | server action previewVoucherEffectsAction | session lookup, scoped transaction helper, tenant session/permission helper |
-| `apps/app/src/app/(shell)/vouchers/actions.ts:406` | server action createDraftVoucherAction | session lookup, scoped transaction helper, tenant session/permission helper |
-| `apps/app/src/app/(shell)/vouchers/actions.ts:436` | server action updateDraftVoucherAction | session lookup, scoped transaction helper, tenant session/permission helper |
-| `apps/app/src/app/(shell)/vouchers/actions.ts:467` | server action postVoucherAction | session lookup, scoped transaction helper, tenant session/permission helper |
-| `apps/app/src/app/(shell)/vouchers/actions.ts:493` | server action reverseVoucherAction | session lookup, scoped transaction helper, tenant session/permission helper |
-| `apps/app/src/app/(shell)/vouchers/actions.ts:528` | server action amendVoucherAction | session lookup, scoped transaction helper, tenant session/permission helper |
-| `apps/app/src/app/(shell)/vouchers/flow-actions.ts:94` | server action getFlowAccountsAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/vouchers/flow-actions.ts:111` | server action getOpenBillsAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/vouchers/flow-actions.ts:130` | server action createPartyAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/vouchers/flow-actions.ts:151` | server action previewFlowAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/vouchers/flow-actions.ts:178` | server action postFlowAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/vouchers/flow-actions.ts:203` | server action saveFlowDraftAction | tenant session/permission helper |
-| `apps/app/src/app/(shell)/vouchers/flow-actions.ts:233` | server action getTimelineAction | tenant session/permission helper |
-| `apps/app/src/app/api/auth/[...all]/route.ts:3` | HTTP GET | Better Auth handler |
-| `apps/app/src/app/api/auth/[...all]/route.ts:7` | HTTP POST | Better Auth handler |
-| `apps/app/src/app/api/import/[jobId]/retry/route.ts:27` | HTTP POST | origin check, session lookup, scoped transaction helper |
-| `apps/app/src/app/api/import/[jobId]/run/route.ts:26` | HTTP POST | origin check, session lookup, scoped transaction helper |
-| `apps/app/src/app/api/jobs/run/route.ts:11` | HTTP POST | internal credential verification, bearer credential |
-| `apps/app/src/app/api/memberships/route.ts:7` | HTTP GET | session lookup |
-| `apps/app/src/app/api/switch-company/route.ts:6` | HTTP POST | origin check, session lookup |
+| Source                                                                      | Handler                                                | Source-file markers                                                         |
+| --------------------------------------------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------- |
+| `apps/accounts/src/app/api/auth/[...all]/route.ts:3`                        | HTTP GET                                               | Better Auth handler                                                         |
+| `apps/accounts/src/app/api/auth/[...all]/route.ts:7`                        | HTTP POST                                              | Better Auth handler                                                         |
+| `apps/accounts/src/app/api/onboarding/bridge/[jobId]/companies/route.ts:41` | HTTP POST                                              | session lookup, bearer credential, scoped transaction helper                |
+| `apps/accounts/src/app/api/onboarding/bridge/[jobId]/companies/route.ts:98` | HTTP GET                                               | session lookup, bearer credential, scoped transaction helper                |
+| `apps/accounts/src/app/api/onboarding/bridge/[jobId]/complete/route.ts:41`  | HTTP POST                                              | bearer credential, scoped transaction helper                                |
+| `apps/accounts/src/app/api/onboarding/bridge/[jobId]/data/route.ts:38`      | HTTP POST                                              | bearer credential, scoped transaction helper                                |
+| `apps/accounts/src/app/api/onboarding/bridge/[jobId]/profile/route.ts:56`   | HTTP POST                                              | session lookup, bearer credential, scoped transaction helper                |
+| `apps/accounts/src/app/api/onboarding/bridge/[jobId]/profile/route.ts:134`  | HTTP GET                                               | session lookup, bearer credential, scoped transaction helper                |
+| `apps/accounts/src/app/api/onboarding/bridge/[jobId]/selected/route.ts:35`  | HTTP GET                                               | origin check, session lookup, bearer credential, scoped transaction helper  |
+| `apps/accounts/src/app/api/onboarding/bridge/[jobId]/selected/route.ts:72`  | HTTP POST                                              | origin check, session lookup, bearer credential, scoped transaction helper  |
+| `apps/accounts/src/app/api/onboarding/draft/route.ts:15`                    | HTTP GET                                               | origin check, session lookup                                                |
+| `apps/accounts/src/app/api/onboarding/draft/route.ts:46`                    | HTTP POST                                              | origin check, session lookup                                                |
+| `apps/accounts/src/app/api/onboarding/draft/route.ts:107`                   | HTTP DELETE                                            | origin check, session lookup                                                |
+| `apps/accounts/src/app/api/onboarding/finish/route.ts:45`                   | HTTP POST                                              | origin check, session lookup, scoped transaction helper                     |
+| `apps/accounts/src/app/api/onboarding/import/[jobId]/route.ts:11`           | HTTP GET                                               | session lookup                                                              |
+| `apps/accounts/src/app/api/onboarding/import/file/route.ts:14`              | HTTP POST                                              | origin check, session lookup                                                |
+| `apps/accounts/src/app/api/onboarding/logo/route.ts:12`                     | HTTP POST                                              | origin check, session lookup                                                |
+| `apps/accounts/src/app/api/onboarding/pair/claim/route.ts:39`               | HTTP POST                                              | rate limit and IP HMAC                                                      |
+| `apps/accounts/src/app/api/onboarding/pair/route.ts:13`                     | HTTP GET                                               | origin check, session lookup                                                |
+| `apps/accounts/src/app/api/onboarding/pair/route.ts:54`                     | HTTP POST                                              | origin check, session lookup                                                |
+| `apps/app/src/app/(shell)/accounts/actions.ts:17`                           | server action getAccountMastersAction                  | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/accounts/actions.ts:26`                           | server action getOpeningBalanceSummaryAction           | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/accounts/actions.ts:35`                           | server action setLedgerOpeningBalanceAction            | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/accounts/actions.ts:46`                           | server action balanceOpeningDifferenceToSuspenseAction | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/accounts/actions.ts:62`                           | server action createLedgerAction                       | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/accounts/actions.ts:72`                           | server action updateLedgerAction                       | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/accounts/actions.ts:83`                           | server action deleteLedgerAction                       | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/accounts/actions.ts:92`                           | server action mergeLedgersAction                       | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/assistant/actions.ts:19`                          | server action askAction                                | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/automation/actions.ts:83`                         | server action getAutomationOverviewAction              | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/automation/actions.ts:117`                        | server action createJobAction                          | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/automation/actions.ts:131`                        | server action setJobStatusAction                       | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/automation/actions.ts:146`                        | server action runJobNowAction                          | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/automation/actions.ts:160`                        | server action retryRunAction                           | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/automation/actions.ts:174`                        | server action createReminderRuleAction                 | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/automation/actions.ts:192`                        | server action approveReminderRuleAction                | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/automation/actions.ts:210`                        | server action setReminderRuleActiveAction              | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/automation/actions.ts:225`                        | server action sweepRemindersAction                     | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/automation/actions.ts:239`                        | server action sendReminderAction                       | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/automation/actions.ts:253`                        | server action discardReminderAction                    | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/automation/actions.ts:271`                        | server action markNotificationReadAction               | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/automation/actions.ts:290`                        | server action markAllNotificationsReadAction           | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/automation/actions.ts:309`                        | server action getActivityAction                        | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/automation/actions.ts:325`                        | server action getSetupChecklistAction                  | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/banking/actions.ts:77`                            | server action getBankOverviewAction                    | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/banking/actions.ts:102`                           | server action createBankAccountAction                  | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/banking/actions.ts:128`                           | server action previewStatementAction                   | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/banking/actions.ts:151`                           | server action importStatementAction                    | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/banking/actions.ts:189`                           | server action suggestMatchesAction                     | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/banking/actions.ts:201`                           | server action confirmMatchAction                       | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/banking/actions.ts:216`                           | server action rejectMatchAction                        | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/banking/actions.ts:235`                           | server action ignoreBankRowAction                      | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/banking/actions.ts:249`                           | server action bankCategorySuggestionAction             | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/banking/actions.ts:266`                           | server action teachBankRuleAction                      | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/banking/actions.ts:281`                           | server action setBankCategoryAction                    | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/dashboard/actions.ts:21`                          | server action deleteDemoCompany                        | session lookup, scoped transaction helper                                   |
+| `apps/app/src/app/(shell)/gst/actions.ts:73`                                | server action getGstSummaryAction                      | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/gst/actions.ts:86`                                | server action getTaxRatesAction                        | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/gst/actions.ts:98`                                | server action addTaxRateAction                         | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/gst/actions.ts:117`                               | server action verifyTaxRateAction                      | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/gst/actions.ts:132`                               | server action getGstSettingsAction                     | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/gst/actions.ts:144`                               | server action saveGstSettingsAction                    | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/gst/actions.ts:159`                               | server action listInvoicesAction                       | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/gst/actions.ts:172`                               | server action generateEInvoiceAction                   | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/gst/actions.ts:189`                               | server action cancelEInvoiceAction                     | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/gst/actions.ts:211`                               | server action bulkGenerateEInvoicesAction              | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/gst/actions.ts:248`                               | server action getEInvoicePanelAction                   | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/gst/actions.ts:281`                               | server action generateEwayAction                       | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/gst/actions.ts:302`                               | server action cancelEwayAction                         | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/gst/export/route.ts:127`                          | HTTP GET                                               | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/items/actions.ts:35`                              | server action getMastersAction                         | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/items/actions.ts:47`                              | server action saveItemAction                           | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/items/actions.ts:59`                              | server action setItemActiveAction                      | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/items/actions.ts:70`                              | server action deleteItemAction                         | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/items/actions.ts:79`                              | server action saveUnitAction                           | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/items/actions.ts:101`                             | server action deleteUnitAction                         | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/items/actions.ts:110`                             | server action saveGodownAction                         | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/items/actions.ts:120`                             | server action deleteGodownAction                       | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/items/actions.ts:129`                             | server action saveStockGroupAction                     | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/items/actions.ts:139`                             | server action deleteStockGroupAction                   | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/items/actions.ts:149`                             | server action getItemViewAction                        | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/parties/actions.ts:70`                            | server action previewPartiesAction                     | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/parties/actions.ts:79`                            | server action importPartiesAction                      | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/parties/actions.ts:88`                            | server action getPartiesAction                         | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/parties/actions.ts:101`                           | server action getPartyViewAction                       | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/parties/actions.ts:113`                           | server action savePartyAction                          | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/parties/actions.ts:123`                           | server action checkGstinAction                         | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/parties/actions.ts:132`                           | server action saveReminderDraftAction                  | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/parties/actions.ts:144`                           | server action mergePartiesAction                       | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/reports/ai/actions.ts:42`                         | server action createAiReportAction                     | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/reports/ai/actions.ts:98`                         | server action refreshAiReportAction                    | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/reports/ai/actions.ts:114`                        | server action shareAiReportAction                      | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/reports/ai/actions.ts:130`                        | server action deleteAiReportAction                     | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/settings/[[...section]]/actions.ts:27`            | server action getAiSettingsAction                      | scoped transaction helper, tenant session/permission helper                 |
+| `apps/app/src/app/(shell)/settings/[[...section]]/actions.ts:39`            | server action setHostedAiConsentAction                 | scoped transaction helper, tenant session/permission helper                 |
+| `apps/app/src/app/(shell)/settings/[[...section]]/actions.ts:77`            | server action getFiscalYearsAction                     | scoped transaction helper, tenant session/permission helper                 |
+| `apps/app/src/app/(shell)/settings/[[...section]]/actions.ts:106`           | server action createFiscalYearAction                   | scoped transaction helper, tenant session/permission helper                 |
+| `apps/app/src/app/(shell)/settings/[[...section]]/actions.ts:189`           | server action setFiscalYearClosedAction                | scoped transaction helper, tenant session/permission helper                 |
+| `apps/app/src/app/(shell)/stock/actions.ts:32`                              | server action getStockViewAction                       | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/stock/actions.ts:49`                              | server action transferStockAction                      | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/stock/actions.ts:66`                              | server action countStockAction                         | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/stock/actions.ts:82`                              | server action setNegativeStockAction                   | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/vouchers/actions.ts:149`                          | server action getVouchersAction                        | session lookup, scoped transaction helper, tenant session/permission helper |
+| `apps/app/src/app/(shell)/vouchers/actions.ts:219`                          | server action getVoucherByIdAction                     | session lookup, scoped transaction helper, tenant session/permission helper |
+| `apps/app/src/app/(shell)/vouchers/actions.ts:286`                          | server action getAccountsForVoucherAction              | session lookup, scoped transaction helper, tenant session/permission helper |
+| `apps/app/src/app/(shell)/vouchers/actions.ts:332`                          | server action getInventoryMastersAction                | session lookup, scoped transaction helper, tenant session/permission helper |
+| `apps/app/src/app/(shell)/vouchers/actions.ts:376`                          | server action previewVoucherEffectsAction              | session lookup, scoped transaction helper, tenant session/permission helper |
+| `apps/app/src/app/(shell)/vouchers/actions.ts:406`                          | server action createDraftVoucherAction                 | session lookup, scoped transaction helper, tenant session/permission helper |
+| `apps/app/src/app/(shell)/vouchers/actions.ts:436`                          | server action updateDraftVoucherAction                 | session lookup, scoped transaction helper, tenant session/permission helper |
+| `apps/app/src/app/(shell)/vouchers/actions.ts:467`                          | server action postVoucherAction                        | session lookup, scoped transaction helper, tenant session/permission helper |
+| `apps/app/src/app/(shell)/vouchers/actions.ts:493`                          | server action reverseVoucherAction                     | session lookup, scoped transaction helper, tenant session/permission helper |
+| `apps/app/src/app/(shell)/vouchers/actions.ts:528`                          | server action amendVoucherAction                       | session lookup, scoped transaction helper, tenant session/permission helper |
+| `apps/app/src/app/(shell)/vouchers/flow-actions.ts:94`                      | server action getFlowAccountsAction                    | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/vouchers/flow-actions.ts:111`                     | server action getOpenBillsAction                       | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/vouchers/flow-actions.ts:130`                     | server action createPartyAction                        | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/vouchers/flow-actions.ts:151`                     | server action previewFlowAction                        | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/vouchers/flow-actions.ts:178`                     | server action postFlowAction                           | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/vouchers/flow-actions.ts:203`                     | server action saveFlowDraftAction                      | tenant session/permission helper                                            |
+| `apps/app/src/app/(shell)/vouchers/flow-actions.ts:233`                     | server action getTimelineAction                        | tenant session/permission helper                                            |
+| `apps/app/src/app/api/auth/[...all]/route.ts:3`                             | HTTP GET                                               | Better Auth handler                                                         |
+| `apps/app/src/app/api/auth/[...all]/route.ts:7`                             | HTTP POST                                              | Better Auth handler                                                         |
+| `apps/app/src/app/api/import/[jobId]/retry/route.ts:27`                     | HTTP POST                                              | origin check, session lookup, scoped transaction helper                     |
+| `apps/app/src/app/api/import/[jobId]/run/route.ts:26`                       | HTTP POST                                              | origin check, session lookup, scoped transaction helper                     |
+| `apps/app/src/app/api/jobs/run/route.ts:11`                                 | HTTP POST                                              | internal credential verification, bearer credential                         |
+| `apps/app/src/app/api/memberships/route.ts:7`                               | HTTP GET                                               | session lookup                                                              |
+| `apps/app/src/app/api/switch-company/route.ts:6`                            | HTTP POST                                              | origin check, session lookup                                                |

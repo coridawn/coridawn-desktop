@@ -33,13 +33,15 @@ export function isAllowedOrigin(
 export function appUrl(path: string = ""): string {
   // Ensure path starts with /
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-  return new URL(normalizedPath, APP_URL).toString();
+  const base = process.env.APP_URL || APP_URL;
+  return new URL(normalizedPath, base).toString();
 }
 
 export function accountsUrl(path: string = ""): string {
   // Ensure path starts with /
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-  return new URL(normalizedPath, ACCOUNTS_URL).toString();
+  const base = process.env.ACCOUNTS_URL || ACCOUNTS_URL;
+  return new URL(normalizedPath, base).toString();
 }
 
 // Safe redirect: only allow relative paths or allow-listed origins

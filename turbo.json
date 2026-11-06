@@ -4,7 +4,18 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "env": ["NEXT_PUBLIC_ACCOUNTS_URL"],
+      "env": [
+        "DATABASE_URL",
+        "NEXT_PUBLIC_ACCOUNTS_URL",
+        "NEXT_PUBLIC_APP_URL",
+        "APP_URL",
+        "ACCOUNTS_URL",
+        "BETTER_AUTH_SECRET",
+        "QA_MODE",
+        "QA_PORT",
+        "QA_SESSION_SECRET",
+        "ENABLE_DEV_UI"
+      ],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "outputs": [".next/**", "!.next/cache/**", "dist/**"]
     },

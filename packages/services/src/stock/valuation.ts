@@ -124,7 +124,7 @@ type RawLevel = {
   reorder_level: string | null;
   qty: string;
   val: string;
-}
+};
 
 function levelsAt(
   scope: ReportScope,
@@ -180,7 +180,11 @@ function foldByItem(rows: RawLevel[]): RawLevel[] {
   for (const row of rows) {
     const seen = byItem.get(row.stock_item_id);
     if (!seen) {
-      byItem.set(row.stock_item_id, { ...row, godown_id: null, godown_name: null });
+      byItem.set(row.stock_item_id, {
+        ...row,
+        godown_id: null,
+        godown_name: null,
+      });
       continue;
     }
     seen.qty = new Decimal(seen.qty).plus(row.qty).toFixed(4);
@@ -190,7 +194,7 @@ function foldByItem(rows: RawLevel[]): RawLevel[] {
 }
 
 function rateOf(value: Decimal, qty: Decimal): Money {
-  if (qty.lte(0)) return ("0.00" as Money);
+  if (qty.lte(0)) return "0.00" as Money;
   return asMoney(value.div(qty));
 }
 
@@ -227,7 +231,7 @@ type RawMovement = {
   value: string;
   occurred_on: string;
   voucher_id: string | null;
-}
+};
 
 type ConfigSqlRow = {
   inventory_enabled: boolean;
@@ -236,7 +240,7 @@ type ConfigSqlRow = {
   cogs_account_id: string | null;
   opening_account_id: string | null;
   difference_account_id: string | null;
-}
+};
 
 export function createStockValuation(): StockValuation {
   return {
@@ -289,14 +293,17 @@ export function createStockValuation(): StockValuation {
       );
       const byItem = new Map(rows.map((row) => [row.stock_item_id, row]));
       for (const item of items) {
-        if (!byItem.has(item.stock_item_id)) byItem.set(item.stock_item_id, item);
+        if (!byItem.has(item.stock_item_id))
+          byItem.set(item.stock_item_id, item);
       }
       return [...byItem.values()].map(toValueRow);
     },
 
     async getLowStock(scope, options) {
       const values = await this.listStockValues(scope, options);
-      return values.filter((row) => row.reorderLevel !== null && row.isLowStock);
+      return values.filter(
+        (row) => row.reorderLevel !== null && row.isLowStock,
+      );
     },
 
     async getItemMovements(scope, stockItemId, options) {
@@ -304,12 +311,8 @@ export function createStockValuation(): StockValuation {
       const to = options?.to ?? scope.period.to;
       /** Movements before the window still move the running balance. */
       const opening = from
-        ? await withTenantTx(
-            pgClient,
-            scope.companyId,
-            scope.userId,
-            (tx) =>
-              tx.execute<{ qty: string; val: string }>(sql`
+        ? await withTenantTx(pgClient, scope.companyId, scope.userId, (tx) =>
+            tx.execute<{ qty: string; val: string }>(sql`
                 SELECT COALESCE(SUM(CASE WHEN direction = 'in' THEN quantity
                                          ELSE -quantity END), 0)::text AS qty,
                        COALESCE(SUM(CASE WHEN direction = 'in' THEN value
@@ -388,7 +391,7 @@ export function createStockValuation(): StockValuation {
         return {
           asOf,
           stockValue: asMoney(stockValue),
-          ledgerBalance: ("0.00" as Money),
+          ledgerBalance: "0.00" as Money,
           difference: asMoney(stockValue),
           isBalanced: stockValue.isZero(),
         };

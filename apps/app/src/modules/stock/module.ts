@@ -9,7 +9,8 @@ const stock: AppModule = {
       href: "/stock",
       label: "Stock",
       icon: BoxesIcon,
-      description: "Levels by godown, valuation and the count and transfer desk.",
+      description:
+        "Levels by godown, valuation and the count and transfer desk.",
     },
   ],
   commands: [

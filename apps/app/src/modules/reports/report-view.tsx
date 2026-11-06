@@ -582,8 +582,10 @@ export function ReportView({
                     size="sm"
                   >
                     <SelectValue>
-                      {ledgers.find((ledger) => ledger.id === selectedLedgerId)
-                        ?.name}
+                      {
+                        ledgers.find((ledger) => ledger.id === selectedLedgerId)
+                          ?.name
+                      }
                     </SelectValue>
                   </SelectTrigger>
                   <SelectPopup>
@@ -621,7 +623,10 @@ export function ReportView({
           {model.stats.length > 0 && (
             <div className="flex flex-wrap gap-2 print:hidden">
               {model.stats.map((stat) => (
-                <div key={stat.label} className="rounded-lg border border-border bg-card flex flex-col gap-1 px-4 py-3">
+                <div
+                  key={stat.label}
+                  className="rounded-lg border border-border bg-card flex flex-col gap-1 px-4 py-3"
+                >
                   <span className="text-muted-foreground text-xs">
                     {stat.label}
                   </span>

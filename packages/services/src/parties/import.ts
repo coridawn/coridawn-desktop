@@ -26,7 +26,23 @@ export type ParsedPartyImport = {
   problems: PartyImportProblem[];
 };
 
+export const PARTY_IMPORT_SAMPLE_CSV =
+  "Name,Party Type,GSTIN,State Code,Email,Phone,Credit Limit,Credit Days\r\n" +
+  "Apex Retailers,customer,27AAPFU0939F1ZV,27,apex@example.com,9876543210,50000.00,30\r\n" +
+  "Bharat Supplies,supplier,29AABCB1234F1Z4,29,bharat@example.com,9876543211,100000.00,45\r\n";
+
 const MAX_FILE_BYTES = 650_000;
+
+function findColumn(
+  columns: Map<string, number>,
+  candidates: string[],
+): number | undefined {
+  for (const c of candidates) {
+    const idx = columns.get(normaliseHeader(c));
+    if (idx !== undefined) return idx;
+  }
+  return undefined;
+}
 
 function cell(value: unknown): string {
   if (value === null || value === undefined) return "";
@@ -77,16 +93,28 @@ export async function parsePartyImport(
   const columns = new Map(
     table.headers.map((header, index) => [normaliseHeader(header), index]),
   );
-  const nameColumn = columns.get("name");
-  const sideColumn = columns.get("partytype");
+  const nameColumn = findColumn(columns, [
+    "name",
+    "partyname",
+    "party",
+    "customername",
+    "suppliername",
+    "partyledger",
+  ]);
+  const sideColumn = findColumn(columns, [
+    "partytype",
+    "type",
+    "group",
+    "accountgroup",
+    "partygroup",
+    "category",
+  ]);
   if (nameColumn === undefined || sideColumn === undefined) {
-    throw new Error(
-      'The file must include "Name" and "Party Type" columns.',
-    );
+    throw new Error('The file must include "Name" and "Party Type" columns.');
   }
 
-  const get = (row: string[], key: string): string => {
-    const index = columns.get(key);
+  const get = (row: string[], ...candidates: string[]): string => {
+    const index = findColumn(columns, candidates);
     return index === undefined ? "" : (row[index] ?? "").trim();
   };
   const rows: PartyImportRow[] = [];
@@ -100,13 +128,28 @@ export async function parsePartyImport(
 
     const name = values[nameColumn]?.trim() ?? "";
     const sideText = values[sideColumn]?.trim().toLowerCase() ?? "";
-    const gstin = get(values, "gstin").toUpperCase() || null;
-    const stateCode = get(values, "statecode") || null;
-    const email = get(values, "email") || null;
-    const phone = get(values, "phone") || null;
-    const creditLimitText = get(values, "creditlimit");
-    const creditDaysText =
-      get(values, "creditdays") || get(values, "creditperioddays");
+    const gstin =
+      get(values, "gstin", "gstno", "gstnumber", "taxnumber").toUpperCase() ||
+      null;
+    const stateCode = get(values, "statecode", "state", "pos") || null;
+    const email = get(values, "email", "emailaddress", "mail") || null;
+    const phone =
+      get(
+        values,
+        "phone",
+        "phonenumber",
+        "mobile",
+        "mobilenumber",
+        "contact",
+      ) || null;
+    const creditLimitText = get(values, "creditlimit", "limit");
+    const creditDaysText = get(
+      values,
+      "creditdays",
+      "creditperioddays",
+      "creditperiod",
+      "paymentterms",
+    );
     const messages: string[] = [];
 
     if (!name) messages.push("Enter a party name.");
@@ -115,8 +158,21 @@ export async function parsePartyImport(
     }
 
     let side: PartyImportRow["side"] | null = null;
-    if (sideText === "debtor" || sideText === "customer") side = "debtor";
-    else if (sideText === "creditor" || sideText === "supplier") {
+    if (
+      sideText === "debtor" ||
+      sideText === "customer" ||
+      sideText === "sundry debtors" ||
+      sideText === "sundry debtor" ||
+      sideText === "client"
+    ) {
+      side = "debtor";
+    } else if (
+      sideText === "creditor" ||
+      sideText === "supplier" ||
+      sideText === "sundry creditors" ||
+      sideText === "sundry creditor" ||
+      sideText === "vendor"
+    ) {
       side = "creditor";
     } else {
       messages.push('Party Type must be "customer" or "supplier".');

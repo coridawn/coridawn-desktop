@@ -49,13 +49,19 @@ export function ChartPanel({
             {title}
           </h3>
           {description && (
-            <p className="text-xs text-muted-foreground mt-0.5">{description}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {description}
+            </p>
           )}
           {kpi && (
             <div className="mt-2 flex items-baseline gap-2">
-              <div className="text-kpi font-semibold text-foreground">{kpi}</div>
+              <div className="text-kpi font-semibold text-foreground">
+                {kpi}
+              </div>
               {kpiLabel && (
-                <span className="text-xs text-muted-foreground">{kpiLabel}</span>
+                <span className="text-xs text-muted-foreground">
+                  {kpiLabel}
+                </span>
               )}
             </div>
           )}

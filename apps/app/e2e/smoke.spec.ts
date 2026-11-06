@@ -30,7 +30,7 @@ test("shell: home, sidebar, command palette, AI panel, quick start", async ({
   await page
     .getByPlaceholder("Search pages, reports and actions…")
     .fill("reports");
-  await page.getByRole("option", { name: "Reports Accounting" }).click();
+  await page.getByRole("option", { name: /Reports/ }).click();
   await expect(page).toHaveURL(/\/reports$/, { timeout: 15_000 });
   await expect(page.getByRole("heading", { name: "Reports" })).toBeVisible();
 

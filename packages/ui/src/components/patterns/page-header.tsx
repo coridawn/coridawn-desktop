@@ -3,7 +3,12 @@
 import * as React from "react";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { SparklesIcon, BellIcon, HelpCircleIcon, SearchIcon } from "@indisoftpro/ui/components/ui/icons";
+import {
+  SparklesIcon,
+  BellIcon,
+  HelpCircleIcon,
+  SearchIcon,
+} from "@indisoftpro/ui/components/ui/icons";
 
 export interface PageHeaderProps {
   /** Section icon component */
@@ -59,7 +64,9 @@ export function PageHeader({
         className,
       )}
     >
-      {breadcrumbs && <div className="text-meta text-muted-foreground">{breadcrumbs}</div>}
+      {breadcrumbs && (
+        <div className="text-meta text-muted-foreground">{breadcrumbs}</div>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
@@ -76,7 +83,11 @@ export function PageHeader({
           )}
           <div className="min-w-0">
             <h1 className="text-title text-foreground truncate">{title}</h1>
-            {description && <p className="text-meta text-muted-foreground truncate">{description}</p>}
+            {description && (
+              <p className="text-meta text-muted-foreground truncate">
+                {description}
+              </p>
+            )}
           </div>
         </div>
 
@@ -84,7 +95,12 @@ export function PageHeader({
           {/* Quick utility actions */}
           <div className="flex items-center gap-1 text-muted-foreground">
             {onSearchClick && (
-              <Button size="icon-sm" variant="ghost" onClick={onSearchClick} title="Search (Ctrl+K)">
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                onClick={onSearchClick}
+                title="Search (Ctrl+K)"
+              >
                 <SearchIcon className="size-4" />
               </Button>
             )}
@@ -101,12 +117,22 @@ export function PageHeader({
               </Button>
             )}
             {onNotificationsClick && (
-              <Button size="icon-sm" variant="ghost" onClick={onNotificationsClick} title="Notifications">
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                onClick={onNotificationsClick}
+                title="Notifications"
+              >
                 <BellIcon className="size-4" />
               </Button>
             )}
             {onHelpClick && (
-              <Button size="icon-sm" variant="ghost" onClick={onHelpClick} title="Help & guides">
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                onClick={onHelpClick}
+                title="Help & guides"
+              >
                 <HelpCircleIcon className="size-4" />
               </Button>
             )}

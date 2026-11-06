@@ -51,10 +51,8 @@ export function Stepper({
             <span
               className={cn(
                 "flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold tabular-nums",
-                isCompleted &&
-                  "border-success bg-success text-card",
-                isActive &&
-                  "border-primary bg-primary text-card",
+                isCompleted && "border-success bg-success text-card",
+                isActive && "border-primary bg-primary text-card",
                 !isCompleted &&
                   !isActive &&
                   "border-border bg-card text-muted-foreground",

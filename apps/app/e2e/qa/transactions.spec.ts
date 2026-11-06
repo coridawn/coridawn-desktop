@@ -111,9 +111,9 @@ test("credit sale enforces invoice reference and allows partial bill settlements
     await page.goto(`${appBaseUrl()}/vouchers/new?flow=money-in`);
     await page.getByLabel("Who paid you?").click();
     await page.getByRole("option", { name: partyName }).click();
-    await expect(
-      page.getByText("Loading this party's open bills…"),
-    ).toBeHidden({ timeout: 15_000 });
+    await expect(page.getByText("Loading this party's open bills…")).toBeHidden(
+      { timeout: 15_000 },
+    );
     const billRow = page.getByRole("row").filter({ hasText: invoiceNumber });
     await expect(billRow).toContainText("250");
     await page.screenshot({
@@ -183,10 +183,12 @@ test("credit sale enforces invoice reference and allows partial bill settlements
     await page.goto(`${appBaseUrl()}/vouchers/new?flow=money-in`);
     await page.getByLabel("Who paid you?").click();
     await page.getByRole("option", { name: partyName }).click();
-    await expect(
-      page.getByText("Loading this party's open bills…"),
-    ).toBeHidden({ timeout: 15_000 });
-    const remainingBill = page.getByRole("row").filter({ hasText: invoiceNumber });
+    await expect(page.getByText("Loading this party's open bills…")).toBeHidden(
+      { timeout: 15_000 },
+    );
+    const remainingBill = page
+      .getByRole("row")
+      .filter({ hasText: invoiceNumber });
     await expect(remainingBill).toContainText("150");
     await page.getByLabel("Amount").fill("150");
     await remainingBill.getByRole("textbox").fill("150");
@@ -196,9 +198,9 @@ test("credit sale enforces invoice reference and allows partial bill settlements
     await page.goto(`${appBaseUrl()}/vouchers/new?flow=money-in`);
     await page.getByLabel("Who paid you?").click();
     await page.getByRole("option", { name: partyName }).click();
-    await expect(
-      page.getByText("Loading this party's open bills…"),
-    ).toBeHidden({ timeout: 15_000 });
+    await expect(page.getByText("Loading this party's open bills…")).toBeHidden(
+      { timeout: 15_000 },
+    );
     await expect(
       page.getByText("This party has nothing open.", { exact: false }),
     ).toBeVisible();
@@ -263,7 +265,8 @@ test("supplier purchase creates a payable bill that Money Out can partially sett
     await page.getByRole("button", { name: "Post entry" }).click();
     await expect(page).toHaveURL(/\/vouchers\/[0-9a-f-]+$/);
     const purchaseVoucherId = page.url().split("/").at(-1);
-    if (!purchaseVoucherId) throw new Error("The posted purchase has no voucher id.");
+    if (!purchaseVoucherId)
+      throw new Error("The posted purchase has no voucher id.");
 
     const purchaseRows = await withTenantTx(
       createSql(),
@@ -313,9 +316,9 @@ test("supplier purchase creates a payable bill that Money Out can partially sett
     await page.goto(`${appBaseUrl()}/vouchers/new?flow=money-out`);
     await page.getByLabel("Who did you pay?").click();
     await page.getByRole("option", { name: supplierName }).click();
-    await expect(
-      page.getByText("Loading this party's open bills…"),
-    ).toBeHidden({ timeout: 15_000 });
+    await expect(page.getByText("Loading this party's open bills…")).toBeHidden(
+      { timeout: 15_000 },
+    );
     const billRow = page.getByRole("row").filter({ hasText: billNumber });
     await expect(billRow).toContainText("375");
     await page.screenshot({
@@ -534,9 +537,9 @@ test("Money In advance and Money Out on-account payments keep explicit bill type
     await page.goto(`${appBaseUrl()}/vouchers/new?flow=money-in`);
     await page.getByLabel("Who paid you?").click();
     await page.getByRole("option", { name: customer.name }).click();
-    await expect(
-      page.getByText("Loading this party's open bills…"),
-    ).toBeHidden({ timeout: 15_000 });
+    await expect(page.getByText("Loading this party's open bills…")).toBeHidden(
+      { timeout: 15_000 },
+    );
     await expect(
       page.getByText("This party has nothing open.", { exact: false }),
     ).toBeVisible();
@@ -586,9 +589,9 @@ test("Money In advance and Money Out on-account payments keep explicit bill type
     await page.goto(`${appBaseUrl()}/vouchers/new?flow=money-out`);
     await page.getByLabel("Who did you pay?").click();
     await page.getByRole("option", { name: supplier.name }).click();
-    await expect(
-      page.getByText("Loading this party's open bills…"),
-    ).toBeHidden({ timeout: 15_000 });
+    await expect(page.getByText("Loading this party's open bills…")).toBeHidden(
+      { timeout: 15_000 },
+    );
     await expect(
       page.getByText("This party has nothing open.", { exact: false }),
     ).toBeVisible();
@@ -604,7 +607,8 @@ test("Money In advance and Money Out on-account payments keep explicit bill type
     await page.getByRole("button", { name: "Post entry" }).click();
     await expect(page).toHaveURL(/\/vouchers\/[0-9a-f-]+$/);
     const paymentId = page.url().split("/").at(-1);
-    if (!paymentId) throw new Error("The on-account payment has no voucher id.");
+    if (!paymentId)
+      throw new Error("The on-account payment has no voucher id.");
 
     const onAccountRows = await withTenantTx(
       createSql(),
@@ -639,7 +643,7 @@ test("Money In advance and Money Out on-account payments keep explicit bill type
   }
 });
 
-test("saved credit-sale draft edits and posts in place without a second voucher", async ({
+test("saved credit-sale draft survives a lost post response and retry", async ({
   page,
 }) => {
   assertQaDatabase();
@@ -708,7 +712,94 @@ test("saved credit-sale draft edits and posts in place without a second voucher"
     const draftId = savedDrafts[0]!.id;
 
     await saleLine.getByRole("textbox").nth(2).fill("150");
+    await page.waitForTimeout(600);
+    let actionRequests = 0;
+    let postActionResponseStatus: number | undefined;
+    let replayRequest:
+      | { url: string; headers: Record<string, string>; body: Buffer }
+      | undefined;
+    await page.route("**/*", async (route) => {
+      const request = route.request();
+      if (request.method() !== "POST" || !request.headers()["next-action"]) {
+        await route.continue();
+        return;
+      }
+
+      actionRequests += 1;
+      if (actionRequests !== 2) {
+        await route.continue();
+        return;
+      }
+
+      const body = request.postDataBuffer();
+      if (!body) throw new Error("Post server action had no request body.");
+      replayRequest = {
+        url: request.url(),
+        headers: await request.allHeaders(),
+        body,
+      };
+      const response = await route.fetch();
+      postActionResponseStatus = response.status();
+      await route.abort("failed");
+    });
+
     await page.getByRole("button", { name: "Post entry" }).click();
+    await expect
+      .poll(() => postActionResponseStatus, { timeout: 15_000 })
+      .toBe(200);
+    await page.unroute("**/*");
+    expect(actionRequests).toBe(2);
+    if (!replayRequest) {
+      throw new Error("The posted server-action request was not captured.");
+    }
+
+    const replayHeaders = Object.fromEntries(
+      Object.entries(replayRequest.headers).filter(
+        ([name]) =>
+          !["host", "content-length", "connection", "accept-encoding"].includes(
+            name.toLowerCase(),
+          ),
+      ),
+    );
+    const replayResponse = await page.request.post(replayRequest.url, {
+      headers: replayHeaders,
+      data: replayRequest.body,
+    });
+    expect(replayResponse.status()).toBe(200);
+
+    const retryState = await withTenantTx(
+      createSql(),
+      company.companyId,
+      session.userId,
+      (tx) =>
+        tx.execute<{
+          id: string;
+          status: string;
+          voucher_number: string;
+          total_amount: string;
+          party_debit: string;
+        }>(sql`
+          SELECT v.id, v.status, v.voucher_number, v.total_amount::text,
+                 (SELECT COALESCE(SUM(vl.debit), 0)::text
+                  FROM voucher_line vl
+                  WHERE vl.company_id = v.company_id
+                    AND vl.voucher_id = v.id
+                    AND vl.account_id = ${party.id}::uuid) AS party_debit
+          FROM voucher v
+          WHERE v.company_id = ${company.companyId}::uuid
+            AND v.reference_no = ${invoiceNumber}
+        `),
+    );
+    expect(retryState).toHaveLength(1);
+    expect(retryState[0]).toMatchObject({
+      id: draftId,
+      status: "posted",
+      total_amount: "300.00",
+      party_debit: "300.00",
+    });
+    expect(retryState[0]?.voucher_number).toBeTruthy();
+
+    await page.goto(`${appBaseUrl()}/vouchers/${draftId}`);
     await expect(page).toHaveURL(new RegExp(`/vouchers/${draftId}$`));
 
     const posted = await withTenantTx(
@@ -1065,18 +1156,17 @@ test("sale and purchase returns post balanced party and value reversals", async 
       await page.getByLabel(prompt).click();
       await page.getByRole("option", { name: partyName }).click();
       await page.getByLabel("Date").fill("2026-04-10");
-      await page.getByLabel(
-        flow === "sale-return" ? "Invoice no." : "Supplier bill no.",
-      ).fill(reference);
+      await page
+        .getByLabel(
+          flow === "sale-return" ? "Invoice no." : "Supplier bill no.",
+        )
+        .fill(reference);
       const returnLine = page.getByRole("table").getByRole("row").nth(1);
       await returnLine.getByRole("textbox").nth(0).fill(description);
       await returnLine.getByRole("textbox").nth(1).fill("1");
       await returnLine.getByRole("textbox").nth(2).fill("80");
       await page.screenshot({
-        path: resolve(
-          ensurePhaseThreeSixEvidenceDirectory(),
-          screenshotName,
-        ),
+        path: resolve(ensurePhaseThreeSixEvidenceDirectory(), screenshotName),
         fullPage: true,
       });
       await page.getByRole("button", { name: "Post entry" }).click();
@@ -1251,7 +1341,9 @@ test("posted voucher print action invokes print and hides controls in print medi
     await page.getByLabel("Who did you sell to?").click();
     await page.getByRole("option", { name: partyName }).click();
     await page.getByLabel("Date").fill("2026-04-10");
-    await page.getByLabel("Invoice no.").fill(`PRINT-${randomUUID().slice(0, 8)}`);
+    await page
+      .getByLabel("Invoice no.")
+      .fill(`PRINT-${randomUUID().slice(0, 8)}`);
     const saleLine = page.getByRole("table").getByRole("row").nth(1);
     await saleLine.getByRole("textbox").nth(0).fill("Print fixture service");
     await saleLine.getByRole("textbox").nth(1).fill("1");

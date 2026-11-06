@@ -26,14 +26,14 @@ Likely causes (I cannot see your repo, so these are ranked guesses; Wave 0 check
 
 ### 3.1 Waves and time boxes
 
-| Wave | Who | Time box | Output |
-|---|---|---|---|
-| W0 | 1 agent, alone | 90 min | Ground truth, one integration branch, working `pnpm gate`, real dashboard on seeded data, contracts for the lanes |
-| W1 | Lanes A, B, C in parallel | 4 h | Transactions, Items/Stock/Parties, Reports |
-| I1 | Integrator (1 agent) | 30 min | Lanes merged, gate green |
-| W2 | Lanes D, E, F in parallel | 4 h | AI assistant, GST and e-invoice-ready, Automation and data-in |
-| I2 | Integrator | 30 min | Lanes merged, gate green |
-| W3 | Verifier agent (fresh session) | 90 min | Tries to break it, fixes top issues, writes HANDOVER.md |
+| Wave | Who                            | Time box | Output                                                                                                            |
+| ---- | ------------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------- |
+| W0   | 1 agent, alone                 | 90 min   | Ground truth, one integration branch, working `pnpm gate`, real dashboard on seeded data, contracts for the lanes |
+| W1   | Lanes A, B, C in parallel      | 4 h      | Transactions, Items/Stock/Parties, Reports                                                                        |
+| I1   | Integrator (1 agent)           | 30 min   | Lanes merged, gate green                                                                                          |
+| W2   | Lanes D, E, F in parallel      | 4 h      | AI assistant, GST and e-invoice-ready, Automation and data-in                                                     |
+| I2   | Integrator                     | 30 min   | Lanes merged, gate green                                                                                          |
+| W3   | Verifier agent (fresh session) | 90 min   | Tries to break it, fixes top issues, writes HANDOVER.md                                                           |
 
 Sum is about 12 hours including merges. If a wave runs late, **cut COULD items first, then SHOULD**, never the gate.
 
@@ -46,18 +46,19 @@ git worktree add ../wt-b lane-b-stock
 git worktree add ../wt-c lane-c-reports
 # W2 later: lane-d-ai, lane-e-gst, lane-f-automation
 ```
+
 Each lane agent works only inside its own worktree. Lanes rebase on `integration` every 60 to 90 minutes (`git rebase integration`), run `pnpm gate`, and keep working. Only the Integrator merges into `integration`.
 
 ### 3.3 Ownership matrix (prevents conflicts)
 
-| Area | Owner | Others may |
-|---|---|---|
-| `packages/db` schema core, `packages/kernel`, `packages/contracts`, `scripts/gate.*`, seed | W0 / Integrator | read only |
-| New tables | the lane that needs them | add files only in their own folder `packages/db/src/schema/<lane>/` and SQL migrations named `<UTC yyyymmddhhmm>_<lane>_<name>.sql` (no edits to shared journal files; W0 makes the runner apply by filename order) |
-| `apps/app/src/modules/<lane>/**` | that lane | nothing else |
-| `packages/services/src/<lane>/**` | that lane | read only |
-| `packages/ui` | W0 and Lane C (data grid wrappers only) | lanes import, never edit; request changes in `docs/ui-requests.md` |
-| Navigation, commands | each lane exports `apps/app/src/modules/<lane>/module.ts`; `pnpm gen:modules` (W0) writes the combined file | never edit the generated file |
+| Area                                                                                       | Owner                                                                                                       | Others may                                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/db` schema core, `packages/kernel`, `packages/contracts`, `scripts/gate.*`, seed | W0 / Integrator                                                                                             | read only                                                                                                                                                                                                           |
+| New tables                                                                                 | the lane that needs them                                                                                    | add files only in their own folder `packages/db/src/schema/<lane>/` and SQL migrations named `<UTC yyyymmddhhmm>_<lane>_<name>.sql` (no edits to shared journal files; W0 makes the runner apply by filename order) |
+| `apps/app/src/modules/<lane>/**`                                                           | that lane                                                                                                   | nothing else                                                                                                                                                                                                        |
+| `packages/services/src/<lane>/**`                                                          | that lane                                                                                                   | read only                                                                                                                                                                                                           |
+| `packages/ui`                                                                              | W0 and Lane C (data grid wrappers only)                                                                     | lanes import, never edit; request changes in `docs/ui-requests.md`                                                                                                                                                  |
+| Navigation, commands                                                                       | each lane exports `apps/app/src/modules/<lane>/module.ts`; `pnpm gen:modules` (W0) writes the combined file | never edit the generated file                                                                                                                                                                                       |
 
 ### 3.4 Contracts that let lanes work in parallel
 
@@ -85,6 +86,7 @@ while ((Get-Date) -lt $deadline) {
   Start-Sleep -Seconds 90                  # back off so 429s clear
 }
 ```
+
 Unattended runs need tool permissions pre-approved. Only do that inside these disposable worktrees, with no production secrets in the environment. Do a 10-minute dry run before you leave.
 
 Privacy note: with a hosted model, whatever the agent reads in the repo is sent to that provider. Keep real customer or Tally data out of the repo (the seed is synthetic by rule).
@@ -110,50 +112,50 @@ git -C $Main worktree add $wt -b $Branch integration
 
 Open one terminal per process and start them all now:
 
-| Terminal | What | Notes |
-|---|---|---|
-| 1 | Wave 0 agent in the main checkout, using `run-lane.ps1` | writes the markers |
-| 2 | `start-lane.ps1 -Name a ... -DelayMinutes 0` | starts when core is done |
-| 3 | `start-lane.ps1 -Name c ... -DelayMinutes 5` | stagger |
-| 4 | `start-lane.ps1 -Name b ... -WaitFor .w0-done` | waits for the whole of Wave 0 |
+| Terminal | What                                                    | Notes                         |
+| -------- | ------------------------------------------------------- | ----------------------------- |
+| 1        | Wave 0 agent in the main checkout, using `run-lane.ps1` | writes the markers            |
+| 2        | `start-lane.ps1 -Name a ... -DelayMinutes 0`            | starts when core is done      |
+| 3        | `start-lane.ps1 -Name c ... -DelayMinutes 5`            | stagger                       |
+| 4        | `start-lane.ps1 -Name b ... -WaitFor .w0-done`          | waits for the whole of Wave 0 |
 
 That keeps you at 3 agents most of the time (Wave 0 plus A and C), with Lane B starting when Wave 0 ends, which respects the rate-limit ceiling. If Wave 0 never writes its marker, the lanes simply never start, which is safe. Set `MaxWaitHours` to match your sleep window.
 
 ### 3.6 Default decisions (agents apply these, they do not ask)
 
-| # | Decision |
-|---|---|
-| D1 | UI language: **English only**. Remove the Hindi dictionary, `?lang=hi`, any Hinglish copy. Keep the typed `en` dictionary. |
-| D2 | Stock valuation: weighted average (company setting; FIFO is V2). |
-| D3 | Numbering: gapless per series per financial year, for example `INV/2026-27/0001`. |
-| D4 | GST rates are rows in a `tax_rate` table the user picks from, each with `source_url`, `effective_from`, `verified` flag. Dev placeholder rows are flagged `dev-placeholder` and the UI shows "Rates not verified" until a human marks them verified (see ca-signoff.md). Never hard-code a rate in code. |
-| D5 | Currency: INR only in V1. |
-| D6 | AI: starts in **no-model mode** (rules, instant, works everywhere); local model is an opt-in download; hosted fallback disabled by default. |
-| D7 | Dates dd/mm/yyyy; FY April to March; time zone Asia/Kolkata. |
-| D8 | Roles: owner, accountant, staff, viewer (read-only, for a CA). |
-| D9 | Free plan limits come from the `entitlement` table (owner edits later); code never hard-codes numbers. |
-| D10 | Inventory is on for trading, retail and manufacturing business types and off for services; a company setting can change it. |
+| #   | Decision                                                                                                                                                                                                                                                                                                 |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1  | UI language: **English only**. Remove the Hindi dictionary, `?lang=hi`, any Hinglish copy. Keep the typed `en` dictionary.                                                                                                                                                                               |
+| D2  | Stock valuation: weighted average (company setting; FIFO is V2).                                                                                                                                                                                                                                         |
+| D3  | Numbering: gapless per series per financial year, for example `INV/2026-27/0001`.                                                                                                                                                                                                                        |
+| D4  | GST rates are rows in a `tax_rate` table the user picks from, each with `source_url`, `effective_from`, `verified` flag. Dev placeholder rows are flagged `dev-placeholder` and the UI shows "Rates not verified" until a human marks them verified (see ca-signoff.md). Never hard-code a rate in code. |
+| D5  | Currency: INR only in V1.                                                                                                                                                                                                                                                                                |
+| D6  | AI: starts in **no-model mode** (rules, instant, works everywhere); local model is an opt-in download; hosted fallback disabled by default.                                                                                                                                                              |
+| D7  | Dates dd/mm/yyyy; FY April to March; time zone Asia/Kolkata.                                                                                                                                                                                                                                             |
+| D8  | Roles: owner, accountant, staff, viewer (read-only, for a CA).                                                                                                                                                                                                                                           |
+| D9  | Free plan limits come from the `entitlement` table (owner edits later); code never hard-codes numbers.                                                                                                                                                                                                   |
+| D10 | Inventory is on for trading, retail and manufacturing business types and off for services; a company setting can change it.                                                                                                                                                                              |
 
 ### 3.7 Plain-language labels (primary label first, accounting term shown in a tooltip and an "Accounting view" toggle)
 
-| Accounting term | Label shown |
-|---|---|
-| Sundry debtors / receivables | Customers owe you |
-| Sundry creditors / payables | You owe suppliers |
-| Voucher | Entry |
-| Sales invoice / Purchase bill | Sale / Purchase |
-| Receipt / Payment | Money in / Money out |
-| Journal | Adjustment |
-| Contra | Cash and bank transfer |
-| Ledger | Account history |
-| Trial balance | Account balances check |
-| Profit and loss | Did I make money? (Profit and loss) |
-| Balance sheet | What you own and owe (Balance sheet) |
-| Day book | Everything entered today |
-| Narration | Note |
-| Dr / Cr | You get / You give (toggle for Dr/Cr) |
-| Outstanding ageing | Who is late and by how long |
-| Reconciliation | Match with bank |
+| Accounting term               | Label shown                           |
+| ----------------------------- | ------------------------------------- |
+| Sundry debtors / receivables  | Customers owe you                     |
+| Sundry creditors / payables   | You owe suppliers                     |
+| Voucher                       | Entry                                 |
+| Sales invoice / Purchase bill | Sale / Purchase                       |
+| Receipt / Payment             | Money in / Money out                  |
+| Journal                       | Adjustment                            |
+| Contra                        | Cash and bank transfer                |
+| Ledger                        | Account history                       |
+| Trial balance                 | Account balances check                |
+| Profit and loss               | Did I make money? (Profit and loss)   |
+| Balance sheet                 | What you own and owe (Balance sheet)  |
+| Day book                      | Everything entered today              |
+| Narration                     | Note                                  |
+| Dr / Cr                       | You get / You give (toggle for Dr/Cr) |
+| Outstanding ageing            | Who is late and by how long           |
+| Reconciliation                | Match with bank                       |
 
 Every number on a dashboard or report has a small "Explain" action that opens the AI panel with a preset question. Every form has a short helper line in plain words.
 
@@ -483,6 +485,7 @@ ReUI is MIT-licensed and installed with the shadcn CLI. Add the registry in `com
 Source: ten owner screenshots of the PostHog AI home, chat, insight cards, report and notebook screens. We reproduce **layout, spacing, states and tokens** (the existing tokens in docs/posthog-ui-spec.md: canvas, card, border, text, orange, amber button edge, blue chart, purple). We do **not** reproduce the product name, logos, mascot, illustrations or video overlays (the zoom badges, highlight marks, the "x8" speed chip, the pointer hand).
 
 **AI home**
+
 - Centred column on the canvas colour. Brand mark above (ours: the Indisoftpro wallet mark, never the reference logo). Large bold heading (about 40 to 44 px, Inter, weight 700): "What do you want to know today?" for ours, with greeting variants by context. Italic muted tagline below ("Ask about your money, in plain words.").
 - Composer: white card, 1 px border, radius about 16 px, height about 140 px, textarea with generous padding. Focus ring: 2 px purple (the `--chart-2` purple family). Bottom-left inside the card: two small chunky pills, a mode select ("Auto" with a shuffle icon, and chevron) and "Add context" ("@" icon, chevron). Bottom-right: square chunky icon button with an arrow, amber bottom edge (the existing default button style).
 - Under the card: centred muted disclaimer, one line: "Indisoft AI can make mistakes. Please double-check responses."
@@ -490,6 +493,7 @@ Source: ten owner screenshots of the PostHog AI home, chat, insight cards, repor
 - Two layout variants appear: heading only with chips (home), and a compact variant with three category chips (Learn, Build, Signals in the reference; ours: Learn, Do, Review). Use the first on the AI home and the compact one inside the right-hand panel.
 
 **Chat page**
+
 - Left sidebar (same shell, canvas background): segmented control "Browse | Chat" (our nav is "Apps | Reports | Chat"; keep ours and add the history list under Chat). Under it: "Chat history" search field with a "+" button; group headings TODAY, LAST 30 DAYS, OLDER (uppercase, small, collapsible with chevron); rows show a truncated title and a right-aligned relative time (for example 12m, 1h); the active row has the soft selected fill; a running chat shows a small orange spinner dot.
 - Sidebar bottom group: Notifications, Settings, Exports, Health (small red dot when issues exist), Help (with chevron).
 - Main header: page title at left (for example "Viewing mcp usage trends in 2026" becomes our auto-title), buttons at right: "Copy link" (icon) and "Open in context panel" (icon).
@@ -502,10 +506,12 @@ Source: ten owner screenshots of the PostHog AI home, chat, insight cards, repor
 - Rich answer formatting: bold lead-ins on bullets, a bordered table with header row, highlighted key phrases are annotations from the video, not product UI.
 
 **Report (notebook) page**
+
 - Top bar: back arrow, "Last modified a few seconds ago by you" with avatar; right side: "Guide" (info icon), three icon buttons, and "Open in context panel".
 - Document: large title input (about 32 px), H2 headings (about 24 px) with a thin divider line under the summary, body 14 px, "Period" and "Updated" lines in bold labels. Insight blocks are bordered cards with a toolbar row: drag handle, title, link icon, edit (pencil), collapse, "..." menu; resizable bottom-right corner. Key takeaways are bullet lists; sections are separated by "---" rules.
 
 **Right-hand context panel**
+
 - Slides in at about 35 percent of the width. Icon tab strip at the top: info, AI (sparkle, highlighted when active), discussions, lock (access), notes, report; close "X" at the far right. The AI tab shows the compact AI home: heading ("How can I help you understand your business?"), composer with the active-page context pill and an "@" context picker, chips, then "Recent chats" with a "View all" link and two or three recent titles with relative times.
 - When opened from an "Explain" action, the panel starts a new chat pre-filled with the question and the page context attached, and answers using the same tools.
 

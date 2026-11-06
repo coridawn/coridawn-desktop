@@ -10,7 +10,14 @@ export function sanitizeCsvCell(value: unknown): string {
   const str = String(value);
   // Check for formula injection patterns
   const trimmed = str.trimStart();
-  if (trimmed.startsWith("=") || trimmed.startsWith("+") || trimmed.startsWith("-") || trimmed.startsWith("@") || trimmed.startsWith("\t") || trimmed.startsWith("\r")) {
+  if (
+    trimmed.startsWith("=") ||
+    trimmed.startsWith("+") ||
+    trimmed.startsWith("-") ||
+    trimmed.startsWith("@") ||
+    trimmed.startsWith("\t") ||
+    trimmed.startsWith("\r")
+  ) {
     return `'${str}`;
   }
   return str;
@@ -20,7 +27,11 @@ export function sanitizeCsvCell(value: unknown): string {
  * Escape a CSV field value by quoting if it contains special characters.
  */
 function escapeCsvField(value: string, separator: string): string {
-  const needsQuoting = value.includes(separator) || value.includes('"') || value.includes("\n") || value.includes("\r");
+  const needsQuoting =
+    value.includes(separator) ||
+    value.includes('"') ||
+    value.includes("\n") ||
+    value.includes("\r");
   if (needsQuoting) {
     // Double up any existing quotes
     const escaped = value.replace(/"/g, '""');
@@ -37,13 +48,19 @@ function escapeCsvField(value: string, separator: string): string {
  * @param separator - Column separator (default: comma)
  * @returns CSV string
  */
-export function toCsv(headers: string[], rows: Record<string, unknown>[], separator = ","): string {
+export function toCsv(
+  headers: string[],
+  rows: Record<string, unknown>[],
+  separator = ",",
+): string {
   const sanitizeAndEscape = (value: unknown): string => {
     const sanitized = sanitizeCsvCell(value);
     return escapeCsvField(sanitized, separator);
   };
 
-  const headerLine = headers.map((h) => escapeCsvField(h, separator)).join(separator);
+  const headerLine = headers
+    .map((h) => escapeCsvField(h, separator))
+    .join(separator);
   const dataLines = rows.map((row) =>
     headers.map((header) => sanitizeAndEscape(row[header])).join(separator),
   );
@@ -72,7 +89,10 @@ export function downloadCsv(content: string, fileName: string): void {
  * This is safe for pasting into Excel/Sheets without formula injection
  * because we sanitize cells before converting.
  */
-export function copyAsTsv(headers: string[], rows: Record<string, unknown>[]): Promise<void> {
+export function copyAsTsv(
+  headers: string[],
+  rows: Record<string, unknown>[],
+): Promise<void> {
   const tsv = toCsv(headers, rows, "\t");
   if (navigator.clipboard && navigator.clipboard.writeText) {
     return navigator.clipboard.writeText(tsv);

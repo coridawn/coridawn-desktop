@@ -88,8 +88,6 @@ describe("no-model intent matching", () => {
   });
 });
 
-
-
 describe("Hinglish golden intent matching (Roman script)", () => {
   it("rejects Devanagari script and asks for English letters", () => {
     expect(matchQuestion("किताबें दिखाओ", ctx)).toBeNull();
@@ -145,7 +143,10 @@ describe("Hinglish golden intent matching (Roman script)", () => {
     expect(m11?.plans[0]?.input.party).toBe("Verma");
 
     // 12. Sharma ko 10 box tile spacer 450 rate pe bech diya -> draft_entry sale
-    const m12 = matchQuestion("Sharma ko 10 box tile spacer 450 rate pe bech diya", ctx);
+    const m12 = matchQuestion(
+      "Sharma ko 10 box tile spacer 450 rate pe bech diya",
+      ctx,
+    );
     expect(m12?.plans[0]?.tool).toBe("draft_entry");
     expect(m12?.plans[0]?.input).toMatchObject({
       kind: "sale",

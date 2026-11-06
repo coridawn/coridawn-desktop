@@ -76,7 +76,8 @@ export function AccountsScreen({
   );
 
   const mergeTargets = merging
-    ? (groups.find((group) => group.id === groupForLedger.get(merging.id))
+    ? (groups
+        .find((group) => group.id === groupForLedger.get(merging.id))
         ?.ledgers.filter(
           (ledger) =>
             ledger.id !== merging.id &&
@@ -203,8 +204,8 @@ export function AccountsScreen({
           >
             <p className="text-sm">
               Difference: ₹{openingBalanceSummary.differenceAmount}{" "}
-              {openingBalanceSummary.differenceType}. No suspense adjustment
-              has been applied.
+              {openingBalanceSummary.differenceType}. No suspense adjustment has
+              been applied.
             </p>
             {canAdjustSuspense && (
               <Button
@@ -220,7 +221,10 @@ export function AccountsScreen({
       </section>
 
       <div className="flex flex-wrap items-center gap-3">
-        <p className="text-sm text-muted-foreground" data-testid="account-group-count">
+        <p
+          className="text-sm text-muted-foreground"
+          data-testid="account-group-count"
+        >
           {groups.length} account groups
         </p>
         {canWrite && (
@@ -258,15 +262,23 @@ export function AccountsScreen({
               >
                 {group.name}
               </h2>
-              {group.isPredefined && <Badge variant="outline">Predefined</Badge>}
+              {group.isPredefined && (
+                <Badge variant="outline">Predefined</Badge>
+              )}
               {!group.isPrimary && (
                 <span className="text-xs text-muted-foreground">
-                  Under {groups.find((candidate) => candidate.id === group.parentId)?.name}
+                  Under{" "}
+                  {
+                    groups.find((candidate) => candidate.id === group.parentId)
+                      ?.name
+                  }
                 </span>
               )}
             </div>
             {group.ledgers.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No accounts in this group.</p>
+              <p className="text-sm text-muted-foreground">
+                No accounts in this group.
+              </p>
             ) : (
               <Table variant="card">
                 <TableHeader>
@@ -274,13 +286,17 @@ export function AccountsScreen({
                     <TableHead>Account</TableHead>
                     <TableHead>Code</TableHead>
                     <TableHead>Opening balance</TableHead>
-                    {canWrite && <TableHead className="text-end">Actions</TableHead>}
+                    {canWrite && (
+                      <TableHead className="text-end">Actions</TableHead>
+                    )}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {group.ledgers.map((ledger) => (
                     <TableRow key={ledger.id}>
-                      <TableCell className="font-medium">{ledger.name}</TableCell>
+                      <TableCell className="font-medium">
+                        {ledger.name}
+                      </TableCell>
                       <TableCell className="text-muted-foreground">
                         {ledger.code ?? "—"}
                       </TableCell>
@@ -305,58 +321,60 @@ export function AccountsScreen({
                             )}
                             {!ledger.isSystem && !ledger.isPredefined && (
                               <>
-                              <Button
-                                aria-label={`Edit account ${ledger.name}`}
-                                size="icon-xs"
-                                variant="ghost"
-                                onClick={() => {
-                                  setError(null);
-                                  setEditing({
-                                    ...ledger,
-                                    groupId: groupForLedger.get(ledger.id) ?? group.id,
-                                  });
-                                }}
-                              >
-                                <EditIcon aria-hidden="true" />
-                              </Button>
-                              <Button
-                                aria-label={`Delete account ${ledger.name}`}
-                                size="icon-xs"
-                                variant="ghost"
-                                onClick={() => {
-                                  setError(null);
-                                  setDeleting(ledger);
-                                }}
-                              >
-                                <TrashIcon aria-hidden="true" />
-                              </Button>
-                              <Button
-                                aria-label={`Merge account ${ledger.name}`}
-                                disabled={
-                                  !group.ledgers.some(
-                                    (candidate) =>
-                                      candidate.id !== ledger.id &&
-                                      !candidate.isSystem &&
-                                      !candidate.isPredefined,
-                                  )
-                                }
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => {
-                                  const target = group.ledgers.find(
-                                    (candidate) =>
-                                      candidate.id !== ledger.id &&
-                                      !candidate.isSystem &&
-                                      !candidate.isPredefined,
-                                  );
-                                  if (!target) return;
-                                  setError(null);
-                                  setMerging(ledger);
-                                  setMergeTargetId(target.id);
-                                }}
-                              >
-                                Merge
-                              </Button>
+                                <Button
+                                  aria-label={`Edit account ${ledger.name}`}
+                                  size="icon-xs"
+                                  variant="ghost"
+                                  onClick={() => {
+                                    setError(null);
+                                    setEditing({
+                                      ...ledger,
+                                      groupId:
+                                        groupForLedger.get(ledger.id) ??
+                                        group.id,
+                                    });
+                                  }}
+                                >
+                                  <EditIcon aria-hidden="true" />
+                                </Button>
+                                <Button
+                                  aria-label={`Delete account ${ledger.name}`}
+                                  size="icon-xs"
+                                  variant="ghost"
+                                  onClick={() => {
+                                    setError(null);
+                                    setDeleting(ledger);
+                                  }}
+                                >
+                                  <TrashIcon aria-hidden="true" />
+                                </Button>
+                                <Button
+                                  aria-label={`Merge account ${ledger.name}`}
+                                  disabled={
+                                    !group.ledgers.some(
+                                      (candidate) =>
+                                        candidate.id !== ledger.id &&
+                                        !candidate.isSystem &&
+                                        !candidate.isPredefined,
+                                    )
+                                  }
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => {
+                                    const target = group.ledgers.find(
+                                      (candidate) =>
+                                        candidate.id !== ledger.id &&
+                                        !candidate.isSystem &&
+                                        !candidate.isPredefined,
+                                    );
+                                    if (!target) return;
+                                    setError(null);
+                                    setMerging(ledger);
+                                    setMergeTargetId(target.id);
+                                  }}
+                                >
+                                  Merge
+                                </Button>
                               </>
                             )}
                           </div>
@@ -408,14 +426,14 @@ export function AccountsScreen({
             <DialogTitle>Record opening difference to suspense?</DialogTitle>
             <DialogDescription>
               This explicit adjustment will create or update an{" "}
-              <strong>Opening Balance Suspense</strong> ledger in the
-              predefined Suspense A/c group with an opening balance of ₹
+              <strong>Opening Balance Suspense</strong> ledger in the predefined
+              Suspense A/c group with an opening balance of ₹
               {openingBalanceSummary.differenceAmount}{" "}
               {openingBalanceSummary.differenceType === "Dr" ? "Cr" : "Dr"} to
               offset the ₹{openingBalanceSummary.differenceAmount}{" "}
-              {openingBalanceSummary.differenceType} difference. It changes
-              the opening balance only; it does not create a voucher or
-              silently alter any other ledger.
+              {openingBalanceSummary.differenceType} difference. It changes the
+              opening balance only; it does not create a voucher or silently
+              alter any other ledger.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -461,7 +479,12 @@ export function AccountsScreen({
             >
               Cancel
             </Button>
-            <Button disabled={isPending} size="sm" variant="destructive" onClick={deleteAccount}>
+            <Button
+              disabled={isPending}
+              size="sm"
+              variant="destructive"
+              onClick={deleteAccount}
+            >
               Delete account
             </Button>
           </DialogFooter>
@@ -594,7 +617,10 @@ function OpeningBalanceDialog({
                 if (value === "Dr" || value === "Cr") setType(value);
               }}
             >
-              <SelectTrigger aria-label="Opening balance type" className="w-full">
+              <SelectTrigger
+                aria-label="Opening balance type"
+                className="w-full"
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectPopup>

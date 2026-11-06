@@ -9,22 +9,22 @@
 
 Indisoftpro strictly adheres to a three-layer visual model:
 
-| Layer | Token / Name | Purpose & Values | Allowed Elements |
-|---|---|---|---|
-| **L0 Canvas** | `--nav-bg`, `--background` (`#0d1117`) | The deep dark navigation shell and the 6px canvas gutter (`--frame-gutter: 6px`) that surrounds the application. | Sidebar, company switcher, search trigger pill, shell background. |
-| **L1 Main Frame** | `--surface`, `--card` (`#ffffff`) | The inset white content frame (`--radius-frame: 16px`). Everything the shopkeeper works on sits directly on L1. | Tables, data grids, form cards, charts, stat strips, popovers, dialogs. Containers have 1px `--border` hairline and `--shadow-card`. Never nested inside another bordered container. |
-| **L2 Subdued Tint** | `--surface-subdued`, `--muted` (`#f6f6f7`) | Neutral low-contrast background tint for control tracks and structure. | Table header rows (`<TableHeader className="bg-surface-subdued">`), hover/selected rows, segmented control tracks, input add-ons, code chips. **Never used as a panel header band or grey card fill.** |
+| Layer               | Token / Name                               | Purpose & Values                                                                                                 | Allowed Elements                                                                                                                                                                                       |
+| ------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **L0 Canvas**       | `--nav-bg`, `--background` (`#0d1117`)     | The deep dark navigation shell and the 6px canvas gutter (`--frame-gutter: 6px`) that surrounds the application. | Sidebar, company switcher, search trigger pill, shell background.                                                                                                                                      |
+| **L1 Main Frame**   | `--surface`, `--card` (`#ffffff`)          | The inset white content frame (`--radius-frame: 16px`). Everything the shopkeeper works on sits directly on L1.  | Tables, data grids, form cards, charts, stat strips, popovers, dialogs. Containers have 1px `--border` hairline and `--shadow-card`. Never nested inside another bordered container.                   |
+| **L2 Subdued Tint** | `--surface-subdued`, `--muted` (`#f6f6f7`) | Neutral low-contrast background tint for control tracks and structure.                                           | Table header rows (`<TableHeader className="bg-surface-subdued">`), hover/selected rows, segmented control tracks, input add-ons, code chips. **Never used as a panel header band or grey card fill.** |
 
 ---
 
 ## 2. Button Hierarchy & Capsule Policy
 
-| Style | Classes / Implementation | Rules |
-|---|---|---|
-| **Primary CTA** | `primaryCta` / `data-primary-cta=""` (`rounded-full bg-primary text-primary-foreground px-4 h-8 sm:h-9 hover:bg-primary/90 font-medium text-xs sm:text-sm`) | Black capsule button. Exactly **one** primary CTA per screen/view (enforced by `M2.primary-cta-count`). |
-| **Secondary / Outline** | `variant="outline"` (`rounded-lg border border-border bg-card text-foreground hover:bg-surface-hover h-8 px-3 text-xs`) | Hairline border, white background, subtle surface hover. |
-| **Ghost / Subtle** | `variant="ghost"` (`rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-hover h-8 px-2 text-xs`) | For icon buttons, secondary dismissals, row actions. |
-| **Destructive** | `variant="destructive"` (`rounded-lg border border-destructive/20 bg-destructive/10 text-destructive hover:bg-destructive/20 h-8 px-3 text-xs`) | Soft red tint with crisp text. Destructive actions require explicit confirmation dialogs. |
+| Style                   | Classes / Implementation                                                                                                                                    | Rules                                                                                                   |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| **Primary CTA**         | `primaryCta` / `data-primary-cta=""` (`rounded-full bg-primary text-primary-foreground px-4 h-8 sm:h-9 hover:bg-primary/90 font-medium text-xs sm:text-sm`) | Black capsule button. Exactly **one** primary CTA per screen/view (enforced by `M2.primary-cta-count`). |
+| **Secondary / Outline** | `variant="outline"` (`rounded-lg border border-border bg-card text-foreground hover:bg-surface-hover h-8 px-3 text-xs`)                                     | Hairline border, white background, subtle surface hover.                                                |
+| **Ghost / Subtle**      | `variant="ghost"` (`rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-hover h-8 px-2 text-xs`)                                        | For icon buttons, secondary dismissals, row actions.                                                    |
+| **Destructive**         | `variant="destructive"` (`rounded-lg border border-destructive/20 bg-destructive/10 text-destructive hover:bg-destructive/20 h-8 px-3 text-xs`)             | Soft red tint with crisp text. Destructive actions require explicit confirmation dialogs.               |
 
 > [!CAUTION]
 > **Chunky Buttons Forbidden**: Legacy 3D beveled buttons (`border-b-3`, `button-edge`, `button-border`, `variant="chunky"`) are strictly banned by `M1.no-chunky-button-border` and `M1.no-legacy-tokens`.
@@ -34,6 +34,7 @@ Indisoftpro strictly adheres to a three-layer visual model:
 ## 3. Shadow Policy
 
 Shadows provide functional elevation and are restricted to Polaris tokens:
+
 - `--shadow-card`: `0 1px 0 rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(0, 0, 0, 0.08)` — Hairline card elevation for all tables, form cards, and dashboard strips.
 - `--shadow-popover`: `0 4px 16px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.08)` — Dropdown menus, Selects, Combobox popups.
 - `--shadow-modal`: `0 16px 40px rgba(0, 0, 0, 0.2), 0 2px 6px rgba(0, 0, 0, 0.08)` — Dialogs and full sheets.
@@ -86,6 +87,7 @@ Shadows provide functional elevation and are restricted to Polaris tokens:
 The design contract is machine-verified through the following rules:
 
 ### Static Rules (M1)
+
 1. `M1.no-font-mono`: Forbids `font-mono` / `ui-monospace` outside `<Code>` components.
 2. `M1.no-raw-hex`: Forbids raw `#hex` color literals in TSX files (tokens only).
 3. `M1.no-legacy-tokens`: Forbids deprecated PostHog tokens (`--color-posthog`, `eb9d2a`, `f54e00`, `button-edge`, `button-border`).
@@ -100,6 +102,7 @@ The design contract is machine-verified through the following rules:
 12. `M1.distinct-icons`: Enforces 1:1 mapping between concepts and icons in `docs/ui/ICONS.md`.
 
 ### DOM Rules (M2) & Copy Rules (M3)
+
 1. `M2.no-mono-in-main`: Verifies 0 monospace computed styles inside `<main>`.
 2. `M2.tabular-nums`: Verifies `tabular-nums` on all `[data-money]` and `[data-qty]` elements.
 3. `M2.no-nested-containers`: Prevents nested `[data-slot=panel]` or `[data-container]`.

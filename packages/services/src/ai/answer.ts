@@ -3,11 +3,10 @@ import type { ReportScope } from "@indisoftpro/contracts";
 import {
   AiProviderRouter,
   getCurrentIstDate,
-  resolveIndianPeriod,
   runAgentLoop,
+  tableBlock,
   type CompanyContext,
   type AnswerEnvelope,
-  type Chip,
   type Fact,
   type InsightBlock,
   type Source,
@@ -70,6 +69,23 @@ const DRAFT_TOOLS = new Set([
   "draft_party",
 ]);
 
+async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error("The books took too long to answer.")),
+          ms,
+        );
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 function mergeFacts(results: AiToolResult[]): Fact[] {
   const merged = new Map<string, Fact>();
   for (const result of results) {
@@ -80,13 +96,18 @@ function mergeFacts(results: AiToolResult[]): Fact[] {
         continue;
       }
       if (entry.kind === "money" || entry.kind === "count") {
-        const total = new Decimal(existing.value || 0).plus(entry.value || 0).toFixed(2);
+        const total = new Decimal(existing.value || 0)
+          .plus(entry.value || 0)
+          .toFixed(2);
         merged.set(entry.key, {
           ...existing,
           value: entry.kind === "count" ? String(Number(total)) : total,
         });
       } else if (!existing.value.split(", ").includes(entry.value)) {
-        merged.set(entry.key, { ...existing, value: `${existing.value}, ${entry.value}` });
+        merged.set(entry.key, {
+          ...existing,
+          value: `${existing.value}, ${entry.value}`,
+        });
       }
     }
   }
@@ -101,6 +122,112 @@ function dedupeSources(sources: Source[]): Source[] {
   return [...seen.values()];
 }
 
+/**
+ * One plan across every company the user owns. Each company's tools run in
+ * their own tenant transaction; only the typed results meet here, in code.
+ */
+async function runAcrossCompanies(
+  userId: string,
+  scope: ReportScope,
+  plan: ToolPlan,
+  timeoutMs: number,
+): Promise<{ result: AiToolResult; companies: AiCompany[] }> {
+  if (plan.tool === "portfolio_summary" || DRAFT_TOOLS.has(plan.tool)) {
+    const result = await withTimeout(executor.run(scope, plan), timeoutMs);
+    return { result, companies: [] };
+  }
+  const companies = await listUserCompanies(userId);
+  if (companies.length === 0) {
+    return {
+      result: emptyResult("You are not a member of any company yet."),
+      companies,
+    };
+  }
+  const results: AiToolResult[] = [];
+  const perCompany: Array<{
+    companyId: string;
+    name: string;
+    facts: Fact[];
+  }> = [];
+  for (const company of companies) {
+    try {
+      const result = await withTimeout(
+        executor.run(
+          {
+            ...scope,
+            companyId: company.companyId,
+          },
+          plan,
+        ),
+        timeoutMs,
+      );
+      if (result.refusal) continue;
+      results.push(result);
+      perCompany.push({
+        companyId: company.companyId,
+        name: company.name,
+        facts: result.facts,
+      });
+    } catch {
+      // A company whose books cannot answer does not sink the others.
+    }
+  }
+  if (results.length === 0) {
+    return {
+      result: emptyResult(
+        "None of your companies could answer that from its books.",
+      ),
+      companies,
+    };
+  }
+  const facts = mergeFacts(results);
+  const headings = perCompany[0]?.facts.slice(0, 3) ?? [];
+  const blocks: InsightBlock[] = headings.length
+    ? [
+        tableBlock(
+          "Company by company",
+          ["Company", ...headings.map((entry) => entry.label)],
+          perCompany.map((company) => [
+            {
+              key: "company",
+              label: "Company",
+              value: company.name,
+              kind: "text" as const,
+            },
+            ...headings.map((heading) => {
+              const found = company.facts.find(
+                (entry) => entry.key === heading.key,
+              );
+              return (
+                found ?? {
+                  key: heading.key,
+                  label: heading.label,
+                  value: "—",
+                  kind: "text" as const,
+                }
+              );
+            }),
+          ]),
+        ),
+      ]
+    : [];
+  const sources = dedupeSources(
+    results.flatMap((result) => result.sources),
+  ).map((source) => ({
+    ...source,
+    companyIds: perCompany.map((company) => company.companyId),
+  }));
+  const entity = results.find((result) => result.entity)?.entity;
+  return {
+    result: {
+      facts,
+      blocks,
+      sources,
+      ...(entity ? { entity } : {}),
+    },
+    companies,
+  };
+}
 export async function ask(input: AskInput): Promise<AskResult> {
   const today = input.today ?? getCurrentIstDate();
   const scopeMode = input.scopeMode ?? "company";
@@ -109,21 +236,40 @@ export async function ask(input: AskInput): Promise<AskResult> {
   // Identify active model adapters in priority order for robust failover
   const adapters = router.getAdaptersInOrder();
 
-  const companyContext = {
+  const companyContext: CompanyContext = {
     companyId: input.scope.companyId,
-    name: "This Business",
+    name: scopeMode === "all" ? "All my companies" : "This Business",
     currency: "INR (₹)",
     todayIso: today,
   };
 
-  const agentResult = await runAgentLoop(input.question, [], {
+  let answeredCompanies: AiCompany[] | undefined;
+  const timeoutMs = input.timeoutMs ?? 30_000;
+  const agentResult = await withTimeout(runAgentLoop(input.question, [], {
     company: companyContext,
     adapters,
-    executeTool: async (toolName: ToolName, toolInput: Record<string, unknown>) => {
+    executeTool: async (
+      toolName: ToolName,
+      toolInput: Record<string, unknown>,
+    ) => {
       if (input.role === "viewer" && DRAFT_TOOLS.has(toolName)) {
         throw new Error("Viewers have read-only access and cannot create drafts.");
       }
-      return executor.run(input.scope, { tool: toolName, input: toolInput });
+      const plan: ToolPlan = { tool: toolName, input: toolInput };
+      if (scopeMode === "all") {
+        const run = await runAcrossCompanies(
+          input.userId,
+          input.scope,
+          plan,
+          timeoutMs,
+        );
+        answeredCompanies = run.companies;
+        return run.result;
+      }
+      return withTimeout(
+        executor.run(input.scope, { tool: toolName, input: toolInput }),
+        timeoutMs,
+      );
     },
     callbacks: {
       onThinkingStatus(status, elapsedMs) {
@@ -147,7 +293,7 @@ export async function ask(input: AskInput): Promise<AskResult> {
         input.onBlock?.(block);
       },
     },
-  });
+  }), timeoutMs);
 
   const envelope: AnswerEnvelope = {
     ...agentResult.envelope,
@@ -158,12 +304,14 @@ export async function ask(input: AskInput): Promise<AskResult> {
     envelope,
     runs: agentResult.runs,
     draft: agentResult.draft,
+    ...(answeredCompanies ? { companies: answeredCompanies } : {}),
   };
 }
 
 export function envelopeOf(stored: unknown): AnswerEnvelope | null {
   if (!stored || typeof stored !== "object") return null;
   const candidate = stored as AnswerEnvelope;
-  if (!Array.isArray(candidate.facts) || !Array.isArray(candidate.blocks)) return null;
+  if (!Array.isArray(candidate.facts) || !Array.isArray(candidate.blocks))
+    return null;
   return candidate;
 }

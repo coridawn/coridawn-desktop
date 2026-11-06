@@ -15,8 +15,8 @@ export default function VoucherDetailLoading() {
       </div>
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div className="rounded-lg border bg-card">
+        {Array.from({ length: 4 }).map((_, _i) => (
+          <div key={_i} className="rounded-lg border bg-card">
             <div className="rounded-lg border bg-card">
               <Skeleton className="h-4 w-20" />
               <Skeleton className="h-6 w-32" />

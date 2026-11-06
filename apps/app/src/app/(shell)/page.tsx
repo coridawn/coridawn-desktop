@@ -16,14 +16,23 @@ export default async function HomePage(): Promise<React.ReactElement> {
     getSetupChecklistAction(),
   ]);
 
-  const companyName = tenantRes.ok ? tenantRes.tenant.companyName : "Demo Traders Pvt Ltd";
+  const companyName = tenantRes.ok
+    ? tenantRes.tenant.companyName
+    : "Demo Traders Pvt Ltd";
   const userName = (user?.name ? user.name.split(" ")[0] : "there") || "there";
   const isDemo = tenantRes.ok ? Boolean(tenantRes.tenant.isDemo) : false;
 
   const dashboardData = tenantRes.ok
-    ? await loadDashboard(tenantRes.tenant, parsePeriodSelection({ period: "this_month" }))
+    ? await loadDashboard(
+        tenantRes.tenant,
+        parsePeriodSelection({ period: "this_month" }),
+      )
     : {
-        period: { key: "this_month" as const, from: "2026-11-01", to: "2026-11-30" },
+        period: {
+          key: "this_month" as const,
+          from: "2026-11-01",
+          to: "2026-11-30",
+        },
         kpis: [],
         observations: [],
         trend: [],
@@ -35,7 +44,7 @@ export default async function HomePage(): Promise<React.ReactElement> {
       };
 
   return (
-    <main className="flex flex-col min-h-full">
+    <main className="flex flex-col min-h-full" lang="en">
       <HomeView
         companyName={companyName}
         userName={userName}

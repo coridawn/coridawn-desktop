@@ -67,7 +67,8 @@ export async function findOverlaps(
     for (const row of rows) {
       const gstin = normaliseGstin(row.gstin);
       const pan = panOf(gstin);
-      const key = gstin ?? (pan ? `pan:${pan}` : `name:${row.name.toLowerCase().trim()}`);
+      const key =
+        gstin ?? (pan ? `pan:${pan}` : `name:${row.name.toLowerCase().trim()}`);
       const kind = gstin ? "gstin" : pan ? "pan" : "name";
       const entry = shared.get(key);
       if (entry) {
@@ -91,12 +92,21 @@ export async function findOverlaps(
         if (row.side === "debtor" && new Decimal(row.outstanding).gt(0)) {
           interCompany.push({
             owedTo: { companyId: company.companyId, name: company.name },
-            owedBy: { companyId: counterparty.companyId, name: counterparty.name },
+            owedBy: {
+              companyId: counterparty.companyId,
+              name: counterparty.name,
+            },
             amount: row.outstanding,
           });
-        } else if (row.side === "creditor" && new Decimal(row.outstanding).gt(0)) {
+        } else if (
+          row.side === "creditor" &&
+          new Decimal(row.outstanding).gt(0)
+        ) {
           interCompany.push({
-            owedTo: { companyId: counterparty.companyId, name: counterparty.name },
+            owedTo: {
+              companyId: counterparty.companyId,
+              name: counterparty.name,
+            },
             owedBy: { companyId: company.companyId, name: company.name },
             amount: row.outstanding,
           });
@@ -106,7 +116,9 @@ export async function findOverlaps(
   }
 
   return {
-    sharedParties: [...shared.values()].filter((entry) => entry.companyIds.length > 1),
+    sharedParties: [...shared.values()].filter(
+      (entry) => entry.companyIds.length > 1,
+    ),
     interCompany,
   };
 }

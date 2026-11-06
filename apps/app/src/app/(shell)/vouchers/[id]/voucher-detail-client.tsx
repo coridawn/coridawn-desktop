@@ -29,7 +29,6 @@ import {
   BuildingIcon,
   ChevronDownIcon,
   ChevronUpIcon,
-  EditIcon,
   FileTextIcon,
   MailIcon,
   MoreHorizontalIcon,
@@ -39,8 +38,8 @@ import {
   RefreshCwIcon,
   ShareIcon,
   StoreIcon,
-  UserIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { VoucherEntryForm } from "@/components/vouchers/voucher-entry-form";
 import { VoucherShareDialog } from "@/components/vouchers/voucher-share-dialog";
 import {
   TaxDocumentsPanel,
@@ -82,6 +81,8 @@ export function VoucherDetailClient({
   stockLines,
   billAllocations,
   accounts,
+  stockItems,
+  godowns,
   timeline,
   taxDocuments,
 }: VoucherDetailClientProps) {
@@ -175,9 +176,13 @@ export function VoucherDetailClient({
             Cancel Amendment
           </Button>
         </div>
-        <div className="p-8 text-center text-sm text-muted-foreground">
-          To amend this entry, please record a new adjustment entry.
-        </div>
+        <VoucherEntryForm
+          initialVoucher={{ voucher, lines, stockLines, billAllocations }}
+          amendingVoucherId={voucher.id}
+          accounts={accounts}
+          stockItems={stockItems}
+          godowns={godowns}
+        />
       </main>
     );
   }
@@ -800,6 +805,11 @@ export function VoucherDetailClient({
           </div>
         </div>
       </div>
+      {voucher.voucherType === "sales" &&
+        voucher.status === "posted" &&
+        taxDocuments && (
+          <TaxDocumentsPanel voucherId={voucher.id} initial={taxDocuments} />
+        )}
 
       <Dialog open={reverseModalOpen} onOpenChange={setReverseModalOpen}>
         <DialogPopup className="max-w-md">

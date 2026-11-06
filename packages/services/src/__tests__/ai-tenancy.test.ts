@@ -36,10 +36,15 @@ async function countUnder(
   query: (target: string) => ReturnType<typeof sql>,
   target: string,
 ): Promise<string> {
-  return withTenantTx(appRole, context.companyId, context.userId, async (tx) => {
-    const rows = await tx.execute<{ n: string }>(query(target));
-    return rows[0]!.n;
-  });
+  return withTenantTx(
+    appRole,
+    context.companyId,
+    context.userId,
+    async (tx) => {
+      const rows = await tx.execute<{ n: string }>(query(target));
+      return rows[0]!.n;
+    },
+  );
 }
 
 const COUNTS = {
@@ -60,8 +65,16 @@ const COUNTS = {
 };
 
 beforeAll(async () => {
-  mine = { companyId: await newCompany("AI Tenancy Home"), userId: tenant, period };
-  theirs = { companyId: await newCompany("AI Tenancy Other"), userId: tenant, period };
+  mine = {
+    companyId: await newCompany("AI Tenancy Home"),
+    userId: tenant,
+    period,
+  };
+  theirs = {
+    companyId: await newCompany("AI Tenancy Other"),
+    userId: tenant,
+    period,
+  };
 
   const chat = (await owner`
     INSERT INTO ai_chat (company_id, user_id, title)
@@ -99,7 +112,9 @@ describe("cross-company denial on the assistant tables", () => {
   it("hides and refuses another company's rows on every assistant table", async () => {
     for (const table of Object.keys(COUNTS)) {
       const read = COUNTS[table]!;
-      await expect(countUnder(theirs, read, theirs.companyId)).resolves.toBe("1");
+      await expect(countUnder(theirs, read, theirs.companyId)).resolves.toBe(
+        "1",
+      );
       await expect(countUnder(mine, read, theirs.companyId)).resolves.toBe("0");
     }
 

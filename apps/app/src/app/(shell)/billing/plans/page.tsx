@@ -5,7 +5,8 @@ import { PlansClient } from "./plans-client";
 
 export const metadata: Metadata = {
   title: "Subscription Plans — Indisoftpro",
-  description: "Simple, transparent pricing tiers for accounting, stock, and GST compliance.",
+  description:
+    "Simple, transparent pricing tiers for accounting, stock, and GST compliance.",
 };
 
 export default function PlansPage() {

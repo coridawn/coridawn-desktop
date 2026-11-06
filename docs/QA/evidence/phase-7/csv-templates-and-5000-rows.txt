@@ -1,0 +1,23 @@
+pnpm --filter @indisoftpro/services test src/__tests__/party-item-opening-import.test.ts
+
+ RUN  v5.0.5 D:/indisoftpro/packages/services
+
+ ✓ src/__tests__/party-item-opening-import.test.ts (11 tests) 154ms
+   ✓ Downloadable sample CSV templates (3 tests)
+     ✓ parses the Party import sample CSV with 0 problems
+     ✓ parses the Item import sample CSV with 0 problems
+     ✓ parses the Opening Balance import sample CSV with 0 problems
+   ✓ Vyapar and Busy header compatibility (3 tests)
+     ✓ parses Vyapar-style party export
+     ✓ parses Busy-style item export
+     ✓ parses Busy-style opening balance export with signed numbers
+   ✓ Row-level error reporting (2 tests)
+     ✓ reports missing required columns
+     ✓ reports row-level problems for invalid items and duplicates
+   ✓ 5,000-row batch import parsing (3 tests)
+     ✓ parses 5,000 party rows within 1 second (61ms)
+     ✓ parses 5,000 item rows within 1 second (55ms)
+     ✓ parses 5,000 opening balance rows within 1 second (12ms)
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)

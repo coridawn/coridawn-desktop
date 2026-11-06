@@ -1,0 +1,32 @@
+# Honest Gate Run (No Cache, Whole Repo Format, Full Rebuild)
+Command: node scripts/gate.mjs --no-cache
+Executed: 2026-11-02 19:38:30 IST
+
+## Stage List and Timings
+gate: 10 stage(s), database up
+> format: prettier --check (whole repo)
+  format         PASS 15.2s
+> modules: generated module file is up to date
+  modules        PASS 0.1s
+> typecheck: turbo run typecheck (--force)
+  typecheck      PASS 58.5s
+> lint: turbo run lint (--force)
+  lint           PASS 30.2s
+> test:unit: workspace tests (excluding dedicated DB suite) (--force)
+  test:unit      PASS 133.3s
+> test:db: database integration tests
+  test:db        PASS 2.5s
+> test:tenancy: tenancy / RLS tests
+  test:tenancy   PASS 7.0s
+> build: next build (both apps) (--force)
+  build          PASS 79.4s
+> e2e:smoke: smoke e2e
+  e2e:smoke      PASS 25.1s
+> e2e:crawl: route crawl e2e
+  e2e:crawl      PASS 181.4s
+  skipped        PASS 0 skipped, 0 todo, 0 placeholders
+
+gate: 11/11 stages green in 537.9s
+
+## "10 stage(s)" vs "11/11" Mismatch Explanation
+"gate: 10 stage(s)" counts the 10 static execution stages configured in STAGES, while "11/11" counts those 10 stages plus the synthetic 11th runtime stage "skipped" dynamically appended and evaluated by judgeSkippedTests().

@@ -102,7 +102,7 @@ export async function getFlowAccountsAction(): Promise<
     return {
       ok: false,
       error:
-        err instanceof Error ? err.message : "Could not load your ledgers.",
+        err instanceof Error ? err.message : "Could not load your accounts.",
       code: "ACCOUNTS_FAILED",
     };
   }

@@ -17,8 +17,12 @@ export const auth = betterAuth({
       session: schema.session,
       account: schema.authAccount,
       verification: schema.verification,
+      rateLimit: schema.rateLimit,
     },
   }),
+  rateLimit: {
+    storage: "database",
+  },
   databaseHooks: authHooks,
   emailAndPassword: {
     enabled: false, // We use Google + email OTP only

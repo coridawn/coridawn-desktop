@@ -1,0 +1,18 @@
+Phase 4.7 Better Auth secure-cookie configuration
+
+The auth package was initialized in separate Node processes after setting its
+environment, then the active session-token cookie attributes were read from the
+Better Auth context. No credentials or database values were printed.
+
+Production configuration (`NODE_ENV=production`, `QA_MODE=0`):
+  secure: true
+  SameSite: Lax
+  cookie name: __Secure-indisoftpro.session_token
+
+Isolated local QA (`NODE_ENV=development`, `QA_MODE=1`):
+  secure: false
+  SameSite: Lax
+  cookie name: indisoftpro.session_token
+
+This verifies the auth library's cookie configuration, not the browser's cookie
+handling on a deployed HTTPS origin. A deployed check remains NOT RUN.

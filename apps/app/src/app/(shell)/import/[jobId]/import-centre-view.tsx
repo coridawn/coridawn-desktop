@@ -89,12 +89,12 @@ function Stat({
 }) {
   return (
     <div className="flex flex-col gap-1 rounded-lg border bg-card p-4">
-        <span className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
-          {label}
-        </span>
-        <span className="font-semibold text-2xl tabular-nums">{value}</span>
-        {hint && <span className="text-muted-foreground text-xs">{hint}</span>}
-      </div>
+      <span className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
+        {label}
+      </span>
+      <span className="font-semibold text-2xl tabular-nums">{value}</span>
+      {hint && <span className="text-muted-foreground text-xs">{hint}</span>}
+    </div>
   );
 }
 
@@ -371,22 +371,22 @@ export function ImportCentreView({
       </div>
 
       <div className="flex flex-col gap-2 rounded-lg border bg-card p-4">
-          <div className="flex items-center justify-between gap-3">
-            <span className="font-medium text-sm">Overall progress</span>
-            <Badge variant={statusVariant(status)}>
-              {status.replace(/_/g, " ")}
-            </Badge>
-          </div>
-          <Progress aria-label="Import progress" value={totals.percent}>
-            <ProgressTrack>
-              <ProgressIndicator />
-            </ProgressTrack>
-          </Progress>
-          <span className="text-muted-foreground text-xs">
-            Stage: {stage.replace(/_/g, " ")}. Progress counts staged records,
-            not files.
-          </span>
+        <div className="flex items-center justify-between gap-3">
+          <span className="font-medium text-sm">Overall progress</span>
+          <Badge variant={statusVariant(status)}>
+            {status.replace(/_/g, " ")}
+          </Badge>
         </div>
+        <Progress aria-label="Import progress" value={totals.percent}>
+          <ProgressTrack>
+            <ProgressIndicator />
+          </ProgressTrack>
+        </Progress>
+        <span className="text-muted-foreground text-xs">
+          Stage: {stage.replace(/_/g, " ")}. Progress counts staged records, not
+          files.
+        </span>
+      </div>
 
       <section className="flex flex-col gap-2">
         <h2 className="flex items-center gap-2 font-semibold text-sm">
@@ -395,17 +395,17 @@ export function ImportCentreView({
         </h2>
         {summary.progress.length === 0 ? (
           <div className="flex flex-col items-center gap-1 rounded-lg border bg-card p-8 text-center">
-              <TableIcon
-                aria-hidden="true"
-                className="size-5 text-muted-foreground"
-              />
-              <span className="font-medium text-sm">No records staged yet</span>
-              <span className="text-muted-foreground text-xs">
-                Groups, ledgers, units, stock, cost centres, voucher types and
-                vouchers appear here per type as the bridge (or your XML export)
-                arrives.
-              </span>
-            </div>
+            <TableIcon
+              aria-hidden="true"
+              className="size-5 text-muted-foreground"
+            />
+            <span className="font-medium text-sm">No records staged yet</span>
+            <span className="text-muted-foreground text-xs">
+              Groups, ledgers, units, stock, cost centres, voucher types and
+              vouchers appear here per type as the bridge (or your XML export)
+              arrives.
+            </span>
+          </div>
         ) : (
           <div className="overflow-hidden rounded-xl border border-border bg-card">
             <Table>
@@ -457,17 +457,17 @@ export function ImportCentreView({
         </h2>
         {summary.controls.length === 0 ? (
           <div className="flex flex-col items-center gap-1 rounded-lg border bg-card p-8 text-center">
-              <ScaleIcon
-                aria-hidden="true"
-                className="size-5 text-muted-foreground"
-              />
-              <span className="font-medium text-sm">No tie-out yet</span>
-              <span className="text-muted-foreground text-xs">
-                After a run, voucher counts, debit and credit totals, inventory
-                lines and every ledger's closing balance are compared with the
-                values Tally exported.
-              </span>
-            </div>
+            <ScaleIcon
+              aria-hidden="true"
+              className="size-5 text-muted-foreground"
+            />
+            <span className="font-medium text-sm">No tie-out yet</span>
+            <span className="text-muted-foreground text-xs">
+              After a run, voucher counts, debit and credit totals, inventory
+              lines and every ledger's closing balance are compared with the
+              values Tally exported.
+            </span>
+          </div>
         ) : (
           <div className="overflow-hidden rounded-xl border border-border bg-card">
             <Table>
@@ -537,14 +537,14 @@ export function ImportCentreView({
         </div>
         {summary.quarantine.length === 0 ? (
           <div className="flex flex-col items-center gap-1 rounded-lg border bg-card p-8 text-center">
-              <CheckIcon aria-hidden="true" className="size-5 text-success" />
-              <span className="font-medium text-sm">Nothing quarantined</span>
-              <span className="text-muted-foreground text-xs">
-                {hasData
-                  ? "Every staged record either landed in the books or matched a duplicate."
-                  : "Records that cannot be mapped will show up here with a reason code."}
-              </span>
-            </div>
+            <CheckIcon aria-hidden="true" className="size-5 text-success" />
+            <span className="font-medium text-sm">Nothing quarantined</span>
+            <span className="text-muted-foreground text-xs">
+              {hasData
+                ? "Every staged record either landed in the books or matched a duplicate."
+                : "Records that cannot be mapped will show up here with a reason code."}
+            </span>
+          </div>
         ) : (
           <div className="overflow-hidden rounded-xl border border-border bg-card">
             <Table>

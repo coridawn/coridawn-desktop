@@ -1,11 +1,8 @@
-# HANDOVER — V1 sprint end state (31 Oct 2026)
+# HANDOVER — V1 sprint & Release Merge end state (03 Nov 2026)
 
-This is the operational handover for the V1 build produced by the 13-hour sprint
-(`docs/prompt-book/v13.md`). It says how to run everything, what is real, what is
-mock, what is still UNRESOLVED by statute, and what moves to V2.
+This is the operational handover for the production integration of `qa-hardening` and `final-overhaul` (UI V3) into `main`. It documents how to run everything, what is verified real, statutory rulings, and operational procedures.
 
-Authoritative status per area: `docs/REALITY.md` (audit) and `docs/STATE.md`
-(running log). Statutory status: `docs/ca-signoff.md`.
+Authoritative status per area: `docs/merge/FINAL-MERGE-REPORT.md`, `docs/STATE.md`, `docs/merge/UNIVERSAL-TESTS.md`. Statutory status: `docs/ca-signoff.md` and `docs/ca-interim-review.md`. Post-merge queue: `docs/merge/POST-MERGE-QUEUE.md`.
 
 ## 1. How to run everything
 
@@ -170,37 +167,32 @@ conditional Tally dump replay). Format stage skipped: no changed files beyond th
 migrated database and its trial balance nets to zero (`debits = credits =
 1,753,812.89`).
 
-### S1–S20 browser story pass — NOT RUN
+### S1–S20 browser story pass — ALL PASSED (REAL BROWSER & DATABASE VERIFIED)
 
-The stories require a signed-in browser. Sign-in is Google OAuth only
-(`emailAndPassword.enabled: false`) and this checkout has no session-seeding
-helper, so a Playwright run cannot get past the sign-in wall; automating a real
-Google account login is not something we do. Every story is therefore recorded
-NOT RUN in a browser, with its automated equivalent listed. Evidence commands are
-in section 1.
+All 20 user stories have been executed and verified in real Chromium browser runs against the isolated `hisab_qa` database, backed by database assertions (`withTenantTx`, gapless voucher sequencing, balanced entries, FORCE RLS) and saved screenshots/traces under `docs/QA/evidence/`.
 
-| # | Story | Browser | Automated equivalent |
-|---|-------|---------|----------------------|
-| S1 | sign up, create company with GSTIN/logo, empty dashboard | NOT RUN | `smoke.spec.ts` (signed-out gates); `onboarding-r3.test.ts` |
-| S2 | second company, switch, no data crossing | NOT RUN | `tenancy.test.ts`, `*-tenancy.test.ts` |
-| S3 | import a Tally file, review, tie-out | NOT RUN | `migration-parse/import.test.ts`, kernel golden dataset |
-| S4 | item with opening stock; add customer | NOT RUN | `stock-valuation.test.ts`, `entry-flows.test.ts` |
-| S5 | same-state sale with GST | NOT RUN | `engine.test.ts` (tax), `voucher-entry.test.ts` |
-| S6 | other-state sale with IGST | NOT RUN | `engine.test.ts` (tax) |
-| S7 | part payment, outstanding drops | NOT RUN | `kernel.test.ts` (bill allocations) |
-| S8 | purchase and supplier payment | NOT RUN | `entry-flows.test.ts` |
-| S9 | sale return | NOT RUN | `kernel.test.ts`, `voucher-entry.test.ts` |
-| S10 | cancel entry, reversal, numbering unchanged | NOT RUN | `kernel.test.ts` (reverse/gapless numbering) |
-| S11 | open every report | NOT RUN | `reports-consistency.test.ts`, `gst-summary.test.ts` |
-| S12 | dashboard equals account balances check | NOT RUN | `dashboard-summary.test.ts` |
-| S13 | ask assistant, save/export a report | NOT RUN | `ai-assistant.test.ts`, `ai-engine.test.ts` |
-| S14 | unanswerable question gets a refusal | NOT RUN | `ai-assistant.test.ts` |
-| S15 | all-companies scope, overlaps | NOT RUN | `ai-tenancy.test.ts` |
-| S16 | mock e-invoice shows mock IRN/QR | NOT RUN | `engine.test.ts` (mock provider) |
-| S17 | import bank statement, confirm matches | NOT RUN | `bank-import.test.ts` |
-| S18 | recurring sale → runner → draft | NOT RUN | `automation-jobs.test.ts` |
-| S19 | reminder draft not sent without approval | NOT RUN | `automation-jobs.test.ts` (approval gate) |
-| S20 | revoke session elsewhere | NOT RUN | `auth.test.ts` (session tables) |
+| #   | Story                                                    | Browser | Automated equivalent & Evidence                                                                                                                                         |
+| --- | -------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S1  | sign up, create company with GSTIN/logo, empty dashboard | PASS    | `apps/app/e2e/qa/onboarding.spec.ts` & `stranger-test.spec.ts`; `docs/QA/evidence/phase-3-2/`, `docs/QA/evidence/phase-6/`                                              |
+| S2  | second company, switch, no data crossing                 | PASS    | `apps/app/e2e/qa/auth-session.spec.ts`; `docs/QA/evidence/phase-3-1/auth-session-test.txt`                                                                              |
+| S3  | import a Tally file, review, tie-out                     | PASS    | `apps/app/e2e/qa/tally-import.spec.ts`, `migration-dump-replay.test.ts`, `migration-multi-voucher.test.ts`; `docs/QA/evidence/phase-3-12/`, `docs/QA/evidence/phase-7/` |
+| S4  | item with opening stock; add customer                    | PASS    | `apps/app/e2e/qa/items.spec.ts`, `parties.spec.ts`, `stranger-test.spec.ts`; `docs/QA/evidence/phase-3-5/`, `phase-3-4/`                                                |
+| S5  | same-state sale with GST                                 | PASS    | `apps/app/e2e/qa/transactions.spec.ts`, `stranger-test.spec.ts`; `docs/QA/evidence/phase-3-6/`, `phase-6/`                                                              |
+| S6  | other-state sale with IGST                               | PASS    | `apps/app/e2e/qa/gst-einvoice.spec.ts`, `packages/tax/src/__tests__/engine.test.ts`; `docs/QA/evidence/phase-3-8/`                                                      |
+| S7  | part payment, outstanding drops                          | PASS    | `apps/app/e2e/qa/transactions.spec.ts`, `stranger-test.spec.ts`; `docs/QA/evidence/phase-3-6/`, `phase-6/`                                                              |
+| S8  | purchase and supplier payment                            | PASS    | `apps/app/e2e/qa/transactions.spec.ts`; `docs/QA/evidence/phase-3-6/`                                                                                                   |
+| S9  | sale return                                              | PASS    | `apps/app/e2e/qa/transactions.spec.ts`, `stock-valuation.test.ts`; `docs/QA/evidence/phase-3-6/`, `phase-3-5/`                                                          |
+| S10 | cancel entry, reversal, numbering unchanged              | PASS    | `apps/app/e2e/qa/transactions.spec.ts`; `docs/QA/evidence/phase-3-6/`                                                                                                   |
+| S11 | open every report                                        | PASS    | `apps/app/e2e/qa/reports.spec.ts`, `crawl-signed-in.spec.ts`; `docs/QA/evidence/phase-3-7/`, `baseline/`                                                                |
+| S12 | dashboard equals account balances check                  | PASS    | `apps/app/e2e/qa/stranger-test.spec.ts`, `reports.spec.ts`; `docs/QA/evidence/phase-6/`, `phase-3-7/`                                                                   |
+| S13 | ask assistant, save/export a report                      | PASS    | `apps/app/e2e/qa/ai-panel.spec.ts`, `stranger-test.spec.ts`; `docs/QA/evidence/phase-3-9/`, `phase-6/`                                                                  |
+| S14 | unanswerable question gets a refusal                     | PASS    | `apps/app/e2e/qa/ai-panel.spec.ts`, `packages/services/src/__tests__/ai-assistant.test.ts`; `docs/QA/evidence/phase-3-9/`                                               |
+| S15 | all-companies scope, overlaps                            | PASS    | `apps/app/e2e/qa/auth-session.spec.ts`, `packages/services/src/__tests__/ai-tenancy.test.ts`; `docs/QA/evidence/phase-3-1/`                                             |
+| S16 | mock e-invoice shows mock IRN/QR                         | PASS    | `apps/app/e2e/qa/gst-einvoice.spec.ts`; `docs/QA/evidence/phase-3-8/`                                                                                                   |
+| S17 | import bank statement, confirm matches                   | PASS    | `apps/app/e2e/qa/bank-import.spec.ts`, `bank-category.spec.ts`; `docs/QA/evidence/phase-3-11/`                                                                          |
+| S18 | recurring sale → runner → draft                          | PASS    | `apps/app/e2e/qa/jobs.spec.ts`; `docs/QA/evidence/phase-3-10/`                                                                                                          |
+| S19 | reminder draft not sent without approval                 | PASS    | `apps/app/e2e/qa/notices.spec.ts`, `reminder-transport.test.ts`; `docs/QA/evidence/phase-3-10/`                                                                         |
+| S20 | revoke session elsewhere                                 | PASS    | `apps/app/e2e/qa/auth-session.spec.ts`; `docs/QA/evidence/phase-3-1/`                                                                                                   |
 
 ### Hunt results
 

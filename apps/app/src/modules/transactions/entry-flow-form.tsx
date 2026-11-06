@@ -188,17 +188,6 @@ export function EntryFlowForm({
     () => [...parties, ...createdParties],
     [createdParties, parties],
   );
-  const partyOptions: PartyOption[] = useMemo(
-    () =>
-      allParties.map((p) => ({
-        id: p.id,
-        name: p.name,
-        type: p.partyType === "creditor" ? "supplier" : "customer",
-        gstin: p.gstin ?? undefined,
-        state: p.stateCode ?? undefined,
-      })),
-    [allParties],
-  );
   const party = allParties.find((a) => a.id === partyAccountId) ?? null;
   const dueDate = dueDateFrom(date, party?.creditPeriodDays ?? null);
 
@@ -342,7 +331,10 @@ export function EntryFlowForm({
       new Decimal(0),
     );
     return {
-      taxable: flow.hasItems && preview ? preview.tax.taxableValue : taxable.toFixed(2),
+      taxable:
+        flow.hasItems && preview
+          ? preview.tax.taxableValue
+          : taxable.toFixed(2),
       tax: tax.toFixed(2),
       grand: (flow.hasItems
         ? preview
@@ -642,26 +634,33 @@ export function EntryFlowForm({
               <div className="space-y-2 border-b border-border pb-3 text-xs">
                 <div className="flex justify-between text-text-secondary">
                   <span>Taxable value</span>
-                  <span className="tabular-nums font-medium text-foreground">{formatINR(totals.taxable)}</span>
+                  <span className="tabular-nums font-medium text-foreground">
+                    {formatINR(totals.taxable)}
+                  </span>
                 </div>
                 {new Decimal(totals.tax).gt(0) && (
                   <div className="flex justify-between text-text-secondary">
                     <span>GST Total</span>
-                    <span className="tabular-nums font-medium text-foreground">{formatINR(totals.tax)}</span>
-                  </div>
-                )}
-                {preview?.tax.roundOff && !new Decimal(preview.tax.roundOff).isZero() && (
-                  <div className="flex justify-between text-text-secondary">
-                    <span>Round off</span>
                     <span className="tabular-nums font-medium text-foreground">
-                      {formatINR(preview.tax.roundOff)}
+                      {formatINR(totals.tax)}
                     </span>
                   </div>
                 )}
+                {preview?.tax.roundOff &&
+                  !new Decimal(preview.tax.roundOff).isZero() && (
+                    <div className="flex justify-between text-text-secondary">
+                      <span>Round off</span>
+                      <span className="tabular-nums font-medium text-foreground">
+                        {formatINR(preview.tax.roundOff)}
+                      </span>
+                    </div>
+                  )}
               </div>
 
               <div className="flex items-baseline justify-between pt-0.5">
-                <span className="text-xs font-semibold text-foreground">Total amount</span>
+                <span className="text-xs font-semibold text-foreground">
+                  Total amount
+                </span>
                 <span className="text-base font-semibold text-foreground tabular-nums">
                   {formatINR(totals.grand)}
                 </span>
@@ -706,17 +705,41 @@ export function EntryFlowForm({
             {flow.party !== "none" && (
               <section className="rounded-lg border border-border bg-card p-4 space-y-3">
                 <h2 className="text-sm font-semibold text-foreground">
-                  {flow.party === "supplier" ? "Supplier details" : "Customer details"}
+                  {flow.party === "supplier"
+                    ? "Supplier details"
+                    : "Customer details"}
                 </h2>
                 <div className="space-y-1.5">
                   <Label htmlFor="party">{flow.prompt}</Label>
-                  <PartyPicker
-                    parties={partyOptions}
-                    value={partyAccountId}
-                    onValueChange={(val) => setPartyAccountId(val)}
-                    onNewPartyClick={() => setNewPartyOpen(true)}
-                    placeholder={flow.party === "supplier" ? "Choose or search supplier..." : "Choose or search customer..."}
-                  />
+                  <div className="flex gap-2">
+                    <Select
+                      value={partyAccountId}
+                      onValueChange={(value) => setPartyAccountId(value ?? "")}
+                      items={allParties.map((p) => ({
+                        value: p.id,
+                        label: p.name,
+                      }))}
+                    >
+                      <SelectTrigger id="party" className="w-full">
+                        <SelectValue placeholder="Choose from your accounts" />
+                      </SelectTrigger>
+                      <SelectPopup>
+                        {allParties.map((p) => (
+                          <SelectItem key={p.id} value={p.id}>
+                            {p.name}
+                          </SelectItem>
+                        ))}
+                      </SelectPopup>
+                    </Select>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      aria-label="Create new party"
+                      onClick={() => setNewPartyOpen(true)}
+                    >
+                      <PlusIcon className="size-4" aria-hidden="true" />
+                    </Button>
+                  </div>
                 </div>
                 {showPoField && (
                   <div className="space-y-1 pt-1 max-w-xs">
@@ -763,11 +786,19 @@ export function EntryFlowForm({
               <div className="grid gap-1.5 sm:col-span-2">
                 <Label htmlFor="party">{flow.prompt}</Label>
                 <PartyPicker
-                  parties={partyOptions}
+                  parties={allParties.map((party): PartyOption => ({
+                    id: party.id,
+                    name: party.name,
+                    type:
+                      party.partyType === "creditor" ? "supplier" : "customer",
+                    balance: party.balance ?? undefined,
+                    gstin: party.gstin ?? undefined,
+                    state: party.stateCode ?? undefined,
+                  }))}
                   value={partyAccountId}
-                  onValueChange={(val) => setPartyAccountId(val)}
+                  onValueChange={setPartyAccountId}
                   onNewPartyClick={() => setNewPartyOpen(true)}
-                  placeholder={flow.party === "supplier" ? "Choose or search supplier..." : "Choose or search customer..."}
+                  placeholder="Choose from your accounts"
                 />
               </div>
             )}
@@ -775,6 +806,7 @@ export function EntryFlowForm({
             <div className="grid gap-1.5">
               <Label htmlFor="date">Date</Label>
               <DateField
+                id="date"
                 value={date}
                 onChange={(val) => setDate(val)}
                 className="w-full"
@@ -793,7 +825,10 @@ export function EntryFlowForm({
                 <Select
                   value={cashAccountId}
                   onValueChange={(value) => setCashAccountId(value ?? "")}
-                  items={cashAccounts.map((a) => ({ value: a.id, label: a.name }))}
+                  items={cashAccounts.map((a) => ({
+                    value: a.id,
+                    label: a.name,
+                  }))}
                 >
                   <SelectTrigger id="cash" className="w-full">
                     <SelectValue placeholder="Cash or bank" />
@@ -815,7 +850,10 @@ export function EntryFlowForm({
                 <Select
                   value={toAccountId}
                   onValueChange={(value) => setToAccountId(value ?? "")}
-                  items={cashAccounts.map((a) => ({ value: a.id, label: a.name }))}
+                  items={cashAccounts.map((a) => ({
+                    value: a.id,
+                    label: a.name,
+                  }))}
                 >
                   <SelectTrigger id="to" className="w-full">
                     <SelectValue placeholder="Where to" />
@@ -834,7 +872,9 @@ export function EntryFlowForm({
             {flow.createsBill && (
               <div className="grid gap-1.5">
                 <Label htmlFor="reference">
-                  {flow.party === "supplier" ? "Supplier bill no." : "Invoice no."}
+                  {flow.party === "supplier"
+                    ? "Supplier bill no."
+                    : "Invoice no."}
                 </Label>
                 <Input
                   id="reference"
@@ -867,32 +907,269 @@ export function EntryFlowForm({
           </section>
         )}
 
-      {flow.hasItems && (
-        <section className="rounded-lg border border-border bg-card overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-border">
-            <h2 className="text-xs font-semibold text-foreground">
-              {flow.party === "supplier" ? "What you bought" : "What you sold"}
-            </h2>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex h-7 items-center gap-2 rounded-full bg-surface-secondary px-3 text-xs font-medium text-foreground">
-                <span>Prices include GST</span>
-                <Switch
-                  checked={taxInclusive}
-                  onCheckedChange={setTaxInclusive}
-                  aria-label="Prices include GST"
-                />
+        {flow.hasItems && (
+          <section className="rounded-xl border border-border bg-card overflow-hidden shadow-card">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
+                {flow.party === "supplier"
+                  ? "What you bought"
+                  : "What you sold"}
+              </h2>
+              <div className="flex items-center gap-3">
+                <Label className="flex items-center gap-2 text-xs font-normal text-muted-foreground">
+                  Prices include GST
+                  <Switch
+                    checked={taxInclusive}
+                    onCheckedChange={setTaxInclusive}
+                  />
+                </Label>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    setItems((rows) => [
+                      ...rows,
+                      emptyLine(
+                        rows[rows.length - 1]?.accountId ?? defaultLedger,
+                        `line-${rows.length + 1}`,
+                      ),
+                    ])
+                  }
+                >
+                  <PlusIcon className="size-3.5" aria-hidden="true" />
+                  Add line
+                </Button>
               </div>
+            </div>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Description</TableHead>
+                  <TableHead className="w-40">Item</TableHead>
+                  <TableHead className="w-20 text-right">Qty</TableHead>
+                  <TableHead className="w-28 text-right">Rate</TableHead>
+                  <TableHead className="w-28 text-right">Discount</TableHead>
+                  <TableHead className="w-44">Tax</TableHead>
+                  <TableHead className="w-28 text-right">Amount</TableHead>
+                  <TableHead className="w-40">Account</TableHead>
+                  <TableHead className="w-10" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {items.map((line) => (
+                  <TableRow key={line.key}>
+                    <TableCell>
+                      <Input
+                        value={line.description}
+                        onChange={(e) =>
+                          updateLine(line.key, { description: e.target.value })
+                        }
+                        onKeyDown={handleLineInputKeyDown}
+                        placeholder="Description"
+                        className="h-8 text-xs"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Select
+                        value={line.stockItemId ?? ""}
+                        onValueChange={(id) => {
+                          const item =
+                            stockItems.find((s) => s.id === id) ?? null;
+                          updateLine(line.key, {
+                            stockItemId: id,
+                            description: line.description || item?.name || "",
+                          });
+                        }}
+                        items={stockItems.map((s) => ({
+                          value: s.id,
+                          label: s.name,
+                        }))}
+                      >
+                        <SelectTrigger className="h-8 text-xs w-full">
+                          <SelectValue placeholder="No item" />
+                        </SelectTrigger>
+                        <SelectPopup>
+                          {stockItems.map((s) => (
+                            <SelectItem key={s.id} value={s.id}>
+                              {s.name}
+                            </SelectItem>
+                          ))}
+                        </SelectPopup>
+                      </Select>
+                    </TableCell>
+                    <TableCell>
+                      <Input
+                        inputMode="decimal"
+                        value={line.quantity}
+                        onChange={(e) =>
+                          updateLine(line.key, { quantity: e.target.value })
+                        }
+                        onKeyDown={handleLineInputKeyDown}
+                        className="h-8 text-xs text-right tabular-nums"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Input
+                        inputMode="decimal"
+                        value={line.rate}
+                        onChange={(e) =>
+                          updateLine(line.key, { rate: e.target.value })
+                        }
+                        onKeyDown={handleLineInputKeyDown}
+                        className="h-8 text-xs text-right tabular-nums"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Input
+                        inputMode="decimal"
+                        value={line.discount}
+                        onChange={(e) =>
+                          updateLine(line.key, { discount: e.target.value })
+                        }
+                        onKeyDown={handleLineInputKeyDown}
+                        className="h-8 text-xs text-right tabular-nums"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Select
+                        value={line.taxRateId ?? "none"}
+                        onValueChange={(id) =>
+                          updateLine(line.key, {
+                            taxRateId: id === "none" ? null : id,
+                          })
+                        }
+                        items={[
+                          { value: "none", label: "No tax" },
+                          ...taxRates.map((rate) => ({
+                            value: rate.id,
+                            label: `${rate.label}${
+                              rate.verified && !rate.devPlaceholder
+                                ? ""
+                                : " (not verified)"
+                            }`,
+                          })),
+                        ]}
+                      >
+                        <SelectTrigger className="h-8 text-xs w-full">
+                          <SelectValue placeholder="No tax" />
+                        </SelectTrigger>
+                        <SelectPopup>
+                          <SelectItem value="none">No tax</SelectItem>
+                          {taxRates.map((rate) => (
+                            <SelectItem key={rate.id} value={rate.id}>
+                              {rate.label}
+                              {rate.verified && !rate.devPlaceholder
+                                ? ""
+                                : " (not verified)"}
+                            </SelectItem>
+                          ))}
+                        </SelectPopup>
+                      </Select>
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums text-xs tabular-nums">
+                      {formatINR(lineAmount(line).toFixed(2), {
+                        symbol: false,
+                      })}
+                    </TableCell>
+                    <TableCell>
+                      <Select
+                        value={line.accountId}
+                        onValueChange={(id) =>
+                          updateLine(line.key, { accountId: id ?? "" })
+                        }
+                        items={valueLedgers.map((a) => ({
+                          value: a.id,
+                          label: a.name,
+                        }))}
+                      >
+                        <SelectTrigger className="h-8 text-xs w-full">
+                          <SelectValue placeholder="Account" />
+                        </SelectTrigger>
+                        <SelectPopup>
+                          {valueLedgers.map((a) => (
+                            <SelectItem key={a.id} value={a.id}>
+                              {a.name}
+                            </SelectItem>
+                          ))}
+                        </SelectPopup>
+                      </Select>
+                    </TableCell>
+                    <TableCell>
+                      {items.length > 1 && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-7"
+                          aria-label="Remove line"
+                          onClick={() =>
+                            setItems((rows) =>
+                              rows.filter((row) => row.key !== line.key),
+                            )
+                          }
+                        >
+                          <XIcon className="size-3.5" aria-hidden="true" />
+                        </Button>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            <dl className="flex flex-wrap gap-x-8 gap-y-1 px-4 py-3 border-t text-xs">
+              <div className="flex gap-2">
+                <dt className="text-muted-foreground">Taxable value</dt>
+                <dd className="tabular-nums">{formatINR(totals.taxable)}</dd>
+              </div>
+              <div className="flex gap-2">
+                <dt className="text-muted-foreground">Tax</dt>
+                <dd className="tabular-nums">{formatINR(totals.tax)}</dd>
+              </div>
+              <div className="flex gap-2">
+                <dt className="font-medium">Total</dt>
+                <dd className="tabular-nums font-bold">
+                  {formatINR(totals.grand)}
+                </dd>
+              </div>
+            </dl>
+          </section>
+        )}
+
+        {flow.hasItems && (
+          <section className="rounded-xl border border-border bg-card p-4 space-y-1.5 shadow-card">
+            <Label
+              htmlFor="narration"
+              className="text-xs font-medium text-foreground"
+            >
+              Notes / Terms
+            </Label>
+            <Input
+              id="narration"
+              value={narration}
+              onChange={(e) => setNarration(e.target.value)}
+              placeholder="Add internal notes or terms for this invoice..."
+              className="text-xs"
+            />
+          </section>
+        )}
+
+        {flow.id === "adjustment" && (
+          <section className="rounded-xl border border-border bg-card overflow-hidden shadow-card">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
+                Debit and credit lines
+              </h2>
               <Button
                 variant="secondary"
                 size="xs"
                 className="h-7 rounded-full border-0 bg-surface-secondary px-3 text-xs font-medium text-foreground hover:bg-border"
                 onClick={() =>
-                  setItems((rows) => [
+                  setJournal((rows) => [
                     ...rows,
-                    emptyLine(
-                      rows[rows.length - 1]?.accountId ?? defaultLedger,
-                      `line-${rows.length + 1}`,
-                    ),
+                    {
+                      accountId: accounts[0]?.id ?? "",
+                      debit: "0.00",
+                      credit: "0.00",
+                    },
                   ])
                 }
               >
@@ -900,442 +1177,217 @@ export function EntryFlowForm({
                 Add line
               </Button>
             </div>
-          </div>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="min-w-28">Description</TableHead>
-                <TableHead className="w-28">Item</TableHead>
-                <TableHead className="w-16 text-right">Qty</TableHead>
-                <TableHead className="w-20 text-right">Rate</TableHead>
-                <TableHead className="w-20 text-right">Discount</TableHead>
-                <TableHead className="w-28">Tax</TableHead>
-                <TableHead className="w-20 text-right">Amount</TableHead>
-                <TableHead className="w-28">Account</TableHead>
-                <TableHead className="w-8" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((line) => (
-                <TableRow key={line.key}>
-                  <TableCell>
-                    <Input
-                      value={line.description}
-                      onChange={(e) =>
-                        updateLine(line.key, { description: e.target.value })
-                      }
-                      onKeyDown={handleLineInputKeyDown}
-                      placeholder="Description"
-                      className="h-9 text-sm"
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <Select
-                      value={line.stockItemId ?? ""}
-                      onValueChange={(id) => {
-                        const item =
-                          stockItems.find((s) => s.id === id) ?? null;
-                        updateLine(line.key, {
-                          stockItemId: id,
-                          description: line.description || item?.name || "",
-                        });
-                      }}
-                      items={stockItems.map((s) => ({
-                        value: s.id,
-                        label: s.name,
-                      }))}
-                    >
-                      <SelectTrigger className="h-9 text-sm w-full">
-                        <SelectValue placeholder="No item" />
-                      </SelectTrigger>
-                      <SelectPopup>
-                        {stockItems.map((s) => (
-                          <SelectItem key={s.id} value={s.id}>
-                            {s.name}
-                          </SelectItem>
-                        ))}
-                      </SelectPopup>
-                    </Select>
-                  </TableCell>
-                  <TableCell>
-                    <Input
-                      inputMode="decimal"
-                      value={line.quantity}
-                      onChange={(e) =>
-                        updateLine(line.key, { quantity: e.target.value })
-                      }
-                      onKeyDown={handleLineInputKeyDown}
-                      className="h-9 text-sm text-right tabular-nums"
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <Input
-                      inputMode="decimal"
-                      value={line.rate}
-                      onChange={(e) =>
-                        updateLine(line.key, { rate: e.target.value })
-                      }
-                      onKeyDown={handleLineInputKeyDown}
-                      className="h-9 text-sm text-right tabular-nums"
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <Input
-                      inputMode="decimal"
-                      value={line.discount}
-                      onChange={(e) =>
-                        updateLine(line.key, { discount: e.target.value })
-                      }
-                      onKeyDown={handleLineInputKeyDown}
-                      className="h-9 text-sm text-right tabular-nums"
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <Select
-                      value={line.taxRateId ?? "none"}
-                      onValueChange={(id) =>
-                        updateLine(line.key, {
-                          taxRateId: id === "none" ? null : id,
-                        })
-                      }
-                      items={[
-                        { value: "none", label: "No tax" },
-                        ...taxRates.map((rate) => ({
-                          value: rate.id,
-                          label: `${rate.label}${
-                            rate.verified && !rate.devPlaceholder
-                              ? ""
-                              : " (not verified)"
-                          }`,
-                        })),
-                      ]}
-                    >
-                      <SelectTrigger className="h-9 text-xs w-full">
-                        <SelectValue placeholder="No tax" />
-                      </SelectTrigger>
-                      <SelectPopup>
-                        <SelectItem value="none">No tax</SelectItem>
-                        {taxRates.map((rate) => (
-                          <SelectItem key={rate.id} value={rate.id}>
-                            {rate.label}
-                            {rate.verified && !rate.devPlaceholder
-                              ? ""
-                              : " (not verified)"}
-                          </SelectItem>
-                        ))}
-                      </SelectPopup>
-                    </Select>
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums text-xs tabular-nums">
-                    {formatINR(lineAmount(line).toFixed(2), { symbol: false })}
-                  </TableCell>
-                  <TableCell>
-                    <Select
-                      value={line.accountId}
-                      onValueChange={(id) =>
-                        updateLine(line.key, { accountId: id ?? "" })
-                      }
-                      items={valueLedgers.map((a) => ({
-                        value: a.id,
-                        label: a.name,
-                      }))}
-                    >
-                      <SelectTrigger className="h-9 text-xs w-full">
-                        <SelectValue placeholder="Account" />
-                      </SelectTrigger>
-                      <SelectPopup>
-                        {valueLedgers.map((a) => (
-                          <SelectItem key={a.id} value={a.id}>
-                            {a.name}
-                          </SelectItem>
-                        ))}
-                      </SelectPopup>
-                    </Select>
-                  </TableCell>
-                  <TableCell>
-                    {items.length > 1 && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="size-7"
-                        aria-label="Remove line"
-                        onClick={() =>
-                          setItems((rows) =>
-                            rows.filter((row) => row.key !== line.key),
-                          )
-                        }
-                      >
-                        <XIcon className="size-3.5" aria-hidden="true" />
-                      </Button>
-                    )}
-                  </TableCell>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Account</TableHead>
+                  <TableHead className="w-40 text-right">Debit</TableHead>
+                  <TableHead className="w-40 text-right">Credit</TableHead>
+                  <TableHead className="w-10" />
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          <dl className="flex flex-wrap gap-x-8 gap-y-1 px-4 py-3 border-t text-xs">
-            <div className="flex gap-2">
-              <dt className="text-muted-foreground">Taxable value</dt>
-              <dd className="tabular-nums">{formatINR(totals.taxable)}</dd>
-            </div>
-            <div className="flex gap-2">
-              <dt className="text-muted-foreground">Tax</dt>
-              <dd className="tabular-nums">{formatINR(totals.tax)}</dd>
-            </div>
-            <div className="flex gap-2">
-              <dt className="font-medium">Total</dt>
-              <dd className="tabular-nums font-bold">{formatINR(totals.grand)}</dd>
-            </div>
-          </dl>
-        </section>
-      )}
+              </TableHeader>
+              <TableBody>
+                {journal.map((row, index) => (
+                  <TableRow key={`journal-${index}`}>
+                    <TableCell>
+                      <Select
+                        value={row.accountId}
+                        onValueChange={(id) =>
 
-      {flow.hasItems && (
-        <section className="rounded-xl border border-border bg-card p-4 space-y-1.5 shadow-card">
-          <Label htmlFor="narration" className="text-xs font-medium text-foreground">
-            Notes / Terms
-          </Label>
-          <Input
-            id="narration"
-            value={narration}
-            onChange={(e) => setNarration(e.target.value)}
-            placeholder="Add internal notes or terms for this invoice..."
-            className="text-xs"
-          />
-        </section>
-      )}
-
-      {flow.id === "adjustment" && (
-        <section className="rounded-xl border border-border bg-card overflow-hidden shadow-card">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-              Debit and credit lines
-            </h2>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() =>
-                setJournal((rows) => [
-                  ...rows,
-                  {
-                    accountId: accounts[0]?.id ?? "",
-                    debit: "0.00",
-                    credit: "0.00",
-                  },
-                ])
-              }
-            >
-              <PlusIcon className="size-3.5" aria-hidden="true" />
-              Add line
-            </Button>
-          </div>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Account</TableHead>
-                <TableHead className="w-40 text-right">Debit</TableHead>
-                <TableHead className="w-40 text-right">Credit</TableHead>
-                <TableHead className="w-10" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {journal.map((row, index) => (
-                <TableRow key={`journal-${index}`}>
-                  <TableCell>
-                    <Select
-                      value={row.accountId}
-                      onValueChange={(id) =>
-                        setJournal((rows) =>
-                          rows.map((r, i) =>
-                            i === index ? { ...r, accountId: id ?? "" } : r,
-                          ),
-                        )
-                      }
-                      items={accounts.map((a) => ({
-                        value: a.id,
-                        label: a.name,
-                      }))}
-                    >
-                      <SelectTrigger className="h-9 text-xs w-full">
-                        <SelectValue placeholder="Account" />
-                      </SelectTrigger>
-                      <SelectPopup>
-                        {accounts.map((a) => (
-                          <SelectItem key={a.id} value={a.id}>
-                            {a.name}
-                          </SelectItem>
-                        ))}
-                      </SelectPopup>
-                    </Select>
-                  </TableCell>
-                  <TableCell>
-                    <Input
-                      inputMode="decimal"
-                      value={row.debit}
-                      onChange={(e) =>
-                        setJournal((rows) =>
-                          rows.map((r, i) =>
-                            i === index ? { ...r, debit: e.target.value } : r,
-                          ),
-                        )
-                      }
-                      className="h-9 text-xs text-right tabular-nums"
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <Input
-                      inputMode="decimal"
-                      value={row.credit}
-                      onChange={(e) =>
-                        setJournal((rows) =>
-                          rows.map((r, i) =>
-                            i === index ? { ...r, credit: e.target.value } : r,
-                          ),
-                        )
-                      }
-                      className="h-9 text-xs text-right tabular-nums"
-                    />
-                  </TableCell>
-                  <TableCell>
-                    {journal.length > 2 && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="size-7"
-                        aria-label="Remove line"
-                        onClick={() =>
                           setJournal((rows) =>
-                            rows.filter((_, i) => i !== index),
+                            rows.map((r, i) =>
+                              i === index ? { ...r, accountId: id ?? "" } : r,
+                            ),
                           )
                         }
+                        items={accounts.map((a) => ({
+                          value: a.id,
+                          label: a.name,
+                        }))}
                       >
-                        <XIcon className="size-3.5" aria-hidden="true" />
-                      </Button>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          <div className="flex items-center justify-between px-4 py-3 border-t text-xs">
-            <span className="tabular-nums text-muted-foreground">
-              Dr {formatINR(totals.journalDebit)} / Cr{" "}
-              {formatINR(totals.journalCredit)}
-            </span>
-            <Badge variant={totals.balanced ? "outline" : "destructive"}>
-              {totals.balanced ? "Balanced" : "Must balance before posting"}
-            </Badge>
-          </div>
-        </section>
-      )}
+                        <SelectTrigger className="h-8 text-xs w-full">
+                          <SelectValue placeholder="Account" />
+                        </SelectTrigger>
+                        <SelectPopup>
+                          {accounts.map((a) => (
+                            <SelectItem key={a.id} value={a.id}>
+                              {a.name}
+                            </SelectItem>
+                          ))}
+                        </SelectPopup>
+                      </Select>
+                    </TableCell>
+                    <TableCell>
+                      <Input
+                        inputMode="decimal"
+                        value={row.debit}
+                        onChange={(e) =>
+                          setJournal((rows) =>
+                            rows.map((r, i) =>
+                              i === index ? { ...r, debit: e.target.value } : r,
+                            ),
+                          )
+                        }
+                        className="h-8 text-xs text-right tabular-nums"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Input
+                        inputMode="decimal"
+                        value={row.credit}
+                        onChange={(e) =>
+                          setJournal((rows) =>
+                            rows.map((r, i) =>
+                              i === index
+                                ? { ...r, credit: e.target.value }
+                                : r,
+                            ),
+                          )
+                        }
+                        className="h-8 text-xs text-right tabular-nums"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      {journal.length > 2 && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-7"
+                          aria-label="Remove line"
+                          onClick={() =>
+                            setJournal((rows) =>
+                              rows.filter((_, i) => i !== index),
+                            )
+                          }
+                        >
+                          <XIcon className="size-3.5" aria-hidden="true" />
+                        </Button>
+                      )}
+                    </TableCell>
+                  </TableRow>
 
-      {(flow.cash !== "none" || flow.settlesBills) && !flow.hasItems && (
-        <section className="rounded-lg border bg-card p-4 grid gap-4">
-          <div className="grid gap-1.5 sm:max-w-xs">
-            <Label htmlFor="amount">
-              {flow.id === "transfer" ? "Amount to move" : "Amount"}
-            </Label>
-            <Input
-              id="amount"
-              inputMode="decimal"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              className="tabular-nums text-sm"
-            />
-          </div>
-
-          {flow.settlesBills && (
-            <div className="grid gap-3">
-              <div className="flex flex-wrap gap-2">
-                {(["invoices", "on_account", "advance"] as SettleMode[]).map(
-                  (mode) => (
-                    <Button
-                      key={mode}
-                      variant={settleMode === mode ? "default" : "outline"}
-                      size="sm"
-                      onClick={() => setSettleMode(mode)}
-                    >
-                      {mode === "invoices"
-                        ? "Against open bills"
-                        : mode === "on_account"
-                          ? "On account"
-                          : "Advance"}
-                    </Button>
-                  ),
-                )}
-              </div>
-
-              {settleMode === "invoices" &&
-                (!showSettlement ? (
-                  <p className="text-xs text-muted-foreground">
-                    Loading this party&apos;s open bills…
-                  </p>
-                ) : openBills.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">
-                    This party has nothing open. Take it on account or as an
-                    advance.
-                  </p>
-                ) : (
-                  <>
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Bill</TableHead>
-                          <TableHead className="w-32">Date</TableHead>
-                          <TableHead className="w-32 text-right">
-                            Outstanding
-                          </TableHead>
-                          <TableHead className="w-36 text-right">
-                            Settle now
-                          </TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {openBills.map((bill) => (
-                          <TableRow key={bill.billName}>
-                            <TableCell className="tabular-nums text-xs">
-                              {bill.billName}
-                            </TableCell>
-                            <TableCell className="tabular-nums text-xs text-muted-foreground">
-                              {bill.voucherDate}
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums text-xs">
-                              {formatINR(bill.outstanding)}
-                            </TableCell>
-                            <TableCell>
-                              <Input
-                                inputMode="decimal"
-                                value={allocated[bill.billName] ?? "0.00"}
-                                onChange={(e) =>
-                                  setAllocated((rows) => ({
-                                    ...rows,
-                                    [bill.billName]: e.target.value,
-                                  }))
-                                }
-                                className="h-9 text-xs text-right tabular-nums"
-                              />
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                    <p className="text-xs text-muted-foreground">
-                      Allocated {formatINR(totals.allocated)} of{" "}
-                      {formatINR(amount)}. Anything left over stays on this
-                      party&apos;s account.
-                    </p>
-                  </>
                 ))}
+              </TableBody>
+            </Table>
+            <div className="flex items-center justify-between px-4 py-3 border-t text-xs">
+              <span className="tabular-nums text-muted-foreground">
+                Dr {formatINR(totals.journalDebit)} / Cr{" "}
+                {formatINR(totals.journalCredit)}
+              </span>
+              <Badge variant={totals.balanced ? "outline" : "destructive"}>
+                {totals.balanced ? "Balanced" : "Must balance before posting"}
+              </Badge>
             </div>
-          )}
-        </section>
-      )}
+          </section>
+        )}
 
-      <BooksEffect
-        preview={preview}
-        showAccounting={showAccounting}
-        onToggle={setShowAccounting}
-      />
+        {(flow.cash !== "none" || flow.settlesBills) && !flow.hasItems && (
+          <section className="rounded-lg border bg-card p-4 grid gap-4">
+            <div className="grid gap-1.5 sm:max-w-xs">
+              <Label htmlFor="amount">
+                {flow.id === "transfer" ? "Amount to move" : "Amount"}
+              </Label>
+              <Input
+                id="amount"
+                inputMode="decimal"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                className="tabular-nums text-sm"
+              />
+            </div>
+
+            {flow.settlesBills && (
+              <div className="grid gap-3">
+                <div className="flex flex-wrap gap-2">
+                  {(["invoices", "on_account", "advance"] as SettleMode[]).map(
+                    (mode) => (
+                      <Button
+                        key={mode}
+                        variant={settleMode === mode ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => setSettleMode(mode)}
+                      >
+                        {mode === "invoices"
+                          ? "Against open bills"
+                          : mode === "on_account"
+                            ? "On account"
+                            : "Advance"}
+                      </Button>
+                    ),
+                  )}
+                </div>
+
+                {settleMode === "invoices" &&
+                  (!showSettlement ? (
+                    <p className="text-xs text-muted-foreground">
+                      Loading this party&apos;s open bills…
+                    </p>
+                  ) : openBills.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">
+                      This party has nothing open. Take it on account or as an
+                      advance.
+                    </p>
+                  ) : (
+                    <>
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Bill</TableHead>
+                            <TableHead className="w-32">Date</TableHead>
+                            <TableHead className="w-32 text-right">
+                              Outstanding
+                            </TableHead>
+                            <TableHead className="w-36 text-right">
+                              Settle now
+                            </TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {openBills.map((bill) => (
+                            <TableRow key={bill.billName}>
+                              <TableCell className="tabular-nums text-xs">
+                                {bill.billName}
+                              </TableCell>
+                              <TableCell className="tabular-nums text-xs text-muted-foreground">
+                                {bill.voucherDate}
+                              </TableCell>
+                              <TableCell className="text-right tabular-nums text-xs">
+                                {formatINR(bill.outstanding)}
+                              </TableCell>
+                              <TableCell>
+                                <Input
+                                  inputMode="decimal"
+                                  value={allocated[bill.billName] ?? "0.00"}
+                                  onChange={(e) =>
+                                    setAllocated((rows) => ({
+                                      ...rows,
+                                      [bill.billName]: e.target.value,
+                                    }))
+                                  }
+                                  className="h-8 text-xs text-right tabular-nums"
+                                />
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                      <p className="text-xs text-muted-foreground">
+                        Allocated {formatINR(totals.allocated)} of{" "}
+                        {formatINR(amount)}. Anything left over stays on this
+                        party&apos;s account.
+                      </p>
+                    </>
+                  ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        <BooksEffect
+          preview={preview}
+          showAccounting={showAccounting}
+          onToggle={setShowAccounting}
+        />
       </EntryLayout>
 
       <CreatePartyDialog

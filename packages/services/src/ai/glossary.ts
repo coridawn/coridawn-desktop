@@ -39,7 +39,12 @@ function toEntry(row: Row): GlossaryEntry {
 export interface AiGlossary {
   remember(
     scope: ReportScope,
-    entry: { kind: GlossaryKind; term: string; label: string; targetId: string },
+    entry: {
+      kind: GlossaryKind;
+      term: string;
+      label: string;
+      targetId: string;
+    },
   ): Promise<void>;
   resolve(
     scope: ReportScope,
@@ -64,8 +69,12 @@ export function createAiGlossary(): AiGlossary {
     },
 
     async resolve(scope, kind, term) {
-      const rows = await withTenantTx(client, scope.companyId, scope.userId, (tx) =>
-        tx.execute<Row>(sql`
+      const rows = await withTenantTx(
+        client,
+        scope.companyId,
+        scope.userId,
+        (tx) =>
+          tx.execute<Row>(sql`
           SELECT id, kind, term, label, target_id
           FROM ai_glossary
           WHERE company_id = ${scope.companyId}::uuid AND kind = ${kind}
@@ -77,8 +86,12 @@ export function createAiGlossary(): AiGlossary {
     },
 
     async list(scope, kind) {
-      const rows = await withTenantTx(client, scope.companyId, scope.userId, (tx) =>
-        tx.execute<Row>(sql`
+      const rows = await withTenantTx(
+        client,
+        scope.companyId,
+        scope.userId,
+        (tx) =>
+          tx.execute<Row>(sql`
           SELECT id, kind, term, label, target_id
           FROM ai_glossary
           WHERE company_id = ${scope.companyId}::uuid

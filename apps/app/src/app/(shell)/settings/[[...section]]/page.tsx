@@ -28,7 +28,8 @@ import {
 } from "@indisoftpro/services/ai";
 import { AssistantNotesSettings } from "@/modules/settings/assistant-notes-settings";
 import { FiscalYearSettings } from "@/modules/settings/fiscal-year-settings";
-import { getFiscalYearsAction } from "./actions";
+import { AiSettings } from "@/modules/settings/ai-settings";
+import { getAiSettingsAction, getFiscalYearsAction } from "./actions";
 import { SettingsTree, resolveSectionId } from "./settings-tree";
 
 function ReadonlySettingField({
@@ -69,7 +70,12 @@ export default async function SettingsPage({
   if ((section?.length ?? 0) > 1) notFound();
 
   const item = resolveSectionId(rawId);
-  if (rawId === "billing" || rawId === "subscription" || rawId === "plans" || item.id === "billing") {
+  if (
+    rawId === "billing" ||
+    rawId === "subscription" ||
+    rawId === "plans" ||
+    item.id === "billing"
+  ) {
     if (isBillingEnabled()) {
       redirect("/billing");
     } else {
@@ -77,7 +83,8 @@ export default async function SettingsPage({
     }
   }
   const resolution = await resolveTenant();
-  const fiscalYears = item.id === "invoicing" ? await getFiscalYearsAction() : null;
+  const fiscalYears = item.id === "books" ? await getFiscalYearsAction() : null;
+  const aiSettings = item.id === "ai" ? await getAiSettingsAction() : null;
 
   if (!resolution.ok) {
     return <TenantBlocked block={resolution.block} />;
@@ -91,8 +98,12 @@ export default async function SettingsPage({
 
       <div className="flex max-w-3xl flex-1 flex-col gap-6">
         <div>
-          <h1 className="text-title text-foreground">{item.label}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{item.description}</p>
+          <h1 className="text-title text-foreground">
+            Settings - {item.label}
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {item.description}
+          </p>
         </div>
 
         {item.id === "profile" && (
@@ -156,14 +167,17 @@ export default async function SettingsPage({
           </section>
         )}
 
-        {item.id === "invoicing" && (
+        {item.id === "books" && (
           <div className="flex flex-col gap-6">
             {fiscalYears && <FiscalYearSettings initial={fiscalYears} />}
 
             <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-card">
-              <h2 className="text-section text-foreground">Invoice numbering series</h2>
+              <h2 className="text-section text-foreground">
+                Invoice numbering series
+              </h2>
               <p className="text-xs text-muted-foreground">
-                Set prefix and sequence formats for your sales, purchases, and receipts.
+                Set prefix and sequence formats for your sales, purchases, and
+                receipts.
               </p>
               <div className="grid gap-4 sm:grid-cols-3">
                 <div className="flex flex-col gap-1.5">
@@ -190,7 +204,9 @@ export default async function SettingsPage({
 
         {item.id === "templates" && (
           <section className="flex flex-col gap-5 rounded-xl border border-border bg-card p-5 shadow-card">
-            <h2 className="text-section text-foreground">Print & PDF template</h2>
+            <h2 className="text-section text-foreground">
+              Print & PDF template
+            </h2>
             <div className="flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="doc-title">Document title</Label>
@@ -200,16 +216,20 @@ export default async function SettingsPage({
                 <div>
                   <div className="text-sm font-medium">Show bank details</div>
                   <div className="text-xs text-muted-foreground">
-                    Print bank account number and IFSC code at the bottom of bills.
+                    Print bank account number and IFSC code at the bottom of
+                    bills.
                   </div>
                 </div>
                 <Switch defaultChecked />
               </div>
               <div className="flex items-center justify-between rounded-md border p-3">
                 <div>
-                  <div className="text-sm font-medium">Show payment QR code</div>
+                  <div className="text-sm font-medium">
+                    Show payment QR code
+                  </div>
                   <div className="text-xs text-muted-foreground">
-                    Display dynamic UPI QR code on printed sales bills for quick scan.
+                    Display dynamic UPI QR code on printed sales bills for quick
+                    scan.
                   </div>
                 </div>
                 <Switch defaultChecked />
@@ -257,16 +277,28 @@ export default async function SettingsPage({
                 </TableHeader>
                 <TableBody>
                   <TableRow>
-                    <TableCell className="font-medium text-table">Demo Owner</TableCell>
-                    <TableCell className="text-muted-foreground text-table">owner@demotraders.in</TableCell>
+                    <TableCell className="font-medium text-table">
+                      Demo Owner
+                    </TableCell>
+                    <TableCell className="text-muted-foreground text-table">
+                      owner@demotraders.in
+                    </TableCell>
                     <TableCell className="text-table">Owner</TableCell>
-                    <TableCell className="text-right text-emerald-600 font-medium text-table">Active</TableCell>
+                    <TableCell className="text-right text-emerald-600 font-medium text-table">
+                      Active
+                    </TableCell>
                   </TableRow>
                   <TableRow>
-                    <TableCell className="font-medium text-table">Accountant CA</TableCell>
-                    <TableCell className="text-muted-foreground text-table">accounts@demotraders.in</TableCell>
+                    <TableCell className="font-medium text-table">
+                      Accountant CA
+                    </TableCell>
+                    <TableCell className="text-muted-foreground text-table">
+                      accounts@demotraders.in
+                    </TableCell>
                     <TableCell className="text-table">Accountant</TableCell>
-                    <TableCell className="text-right text-emerald-600 font-medium text-table">Active</TableCell>
+                    <TableCell className="text-right text-emerald-600 font-medium text-table">
+                      Active
+                    </TableCell>
                   </TableRow>
                 </TableBody>
               </Table>
@@ -274,21 +306,30 @@ export default async function SettingsPage({
           </section>
         )}
 
+        {item.id === "ai" && aiSettings && <AiSettings initial={aiSettings} />}
+
         {item.id === "backup" && (
           <section className="flex flex-col gap-5 rounded-xl border border-border bg-card p-5 shadow-card">
-            <h2 className="text-section text-foreground">Backup & data export</h2>
+            <h2 className="text-section text-foreground">
+              Backup & data export
+            </h2>
             <p className="text-xs text-muted-foreground">
-              Automated daily backups protect your accounts. You can download an offline archive at any time.
+              Automated daily backups protect your accounts. You can download an
+              offline archive at any time.
             </p>
             <div className="flex flex-col gap-3">
               <div className="flex items-center justify-between rounded-md border p-3">
                 <div>
-                  <div className="text-sm font-medium">Daily automated backup</div>
+                  <div className="text-sm font-medium">
+                    Daily automated backup
+                  </div>
                   <div className="text-xs text-muted-foreground">
                     Last snapshot created today at 04:00 AM IST.
                   </div>
                 </div>
-                <div className="text-xs font-medium text-emerald-600">Active</div>
+                <div className="text-xs font-medium text-emerald-600">
+                  Active
+                </div>
               </div>
             </div>
             <div className="flex justify-end pt-2">
@@ -311,7 +352,9 @@ export default async function SettingsPage({
         {item.id === "developer" && (
           <div className="flex flex-col gap-6">
             <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-card">
-              <h2 className="text-section text-foreground">API identifiers & keys</h2>
+              <h2 className="text-section text-foreground">
+                API identifiers & keys
+              </h2>
               <ReadonlySettingField
                 hint="Your internal company tenant identifier."
                 label="Company ID"
@@ -338,7 +381,8 @@ export default async function SettingsPage({
                 <h2 className="text-sm font-semibold">Danger zone</h2>
               </div>
               <p className="text-xs text-muted-foreground">
-                Permanently delete all entries, accounts, items, and company records. This action cannot be undone.
+                Permanently delete all entries, accounts, items, and company
+                records. This action cannot be undone.
               </p>
               <div>
                 <Button size="sm" variant="destructive">

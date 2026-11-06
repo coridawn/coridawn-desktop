@@ -75,13 +75,24 @@ function Block({ block }: { block: SavedReportBlock }) {
       );
     }
     case "insight": {
-      const blocks = block.output?.blocks ?? [];
-      if (blocks.length === 0) return null;
+      const output = block.output;
+      if (!output) return null;
+      const blocks = output.blocks ?? [];
+      if (blocks.length === 0 && output.facts.length === 0) return null;
       return (
         <div className="flex flex-col gap-4 my-2">
           {blocks.map((entry, index) => (
             <Insight block={entry} key={`${entry.kind}-${index}`} />
           ))}
+          {blocks.length === 0 && output.facts.length > 0 && (
+            <Insight
+              block={{
+                kind: "figures",
+                caption: block.tool ?? "Figures",
+                facts: output.facts,
+              }}
+            />
+          )}
         </div>
       );
     }

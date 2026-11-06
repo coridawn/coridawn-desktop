@@ -103,8 +103,8 @@ export function SettingsScreen({
               value={form.einvoiceThreshold}
             />
             <p className="text-xs text-muted-foreground">
-              Not filled in for you. The threshold and its date are UNRESOLVED in
-              docs/ca-signoff.md until a professional confirms them.
+              Not filled in for you. The threshold and its date are UNRESOLVED
+              in docs/ca-signoff.md until a professional confirms them.
             </p>
           </div>
         </div>

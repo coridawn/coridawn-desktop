@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
 import type { Period, ReportScope } from "@indisoftpro/contracts";
 import {
@@ -132,6 +132,17 @@ beforeAll(async () => {
   await owner`INSERT INTO bank_match (company_id, row_id, voucher_id, reason, state, created_by)
     VALUES (${company}::uuid, ${row[0]!.id}::uuid, ${voucher[0]!.id}::uuid,
             'test', 'confirmed', ${tenant})`;
+});
+
+afterAll(async () => {
+  if (mine?.companyId) {
+    await owner`DELETE FROM company WHERE id = ${mine.companyId}::uuid`;
+  }
+  if (theirs?.companyId) {
+    await owner`DELETE FROM company WHERE id = ${theirs.companyId}::uuid`;
+  }
+  await owner.end();
+  await appRole.end();
 });
 
 describe("cross-company denial on the Lane F tables", () => {

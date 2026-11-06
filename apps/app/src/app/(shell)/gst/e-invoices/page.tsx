@@ -4,7 +4,6 @@ import { systemClock } from "@indisoftpro/contracts";
 import { formatDate } from "@indisoftpro/i18n";
 import { ReceiptIcon } from "@indisoftpro/ui/components/ui/icons";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
 import { DateField } from "@indisoftpro/ui/components/ui/date-field";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { EmptyScene } from "@/components/patterns/empty-scene";

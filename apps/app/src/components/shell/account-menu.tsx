@@ -97,7 +97,12 @@ function CompanyAvatar({
   className?: string;
 }) {
   return (
-    <Avatar className={cn("size-6 shrink-0 rounded-md border border-white/10", className)}>
+    <Avatar
+      className={cn(
+        "size-6 shrink-0 rounded-md border border-white/10",
+        className,
+      )}
+    >
       {company ? <AvatarImage alt="" src={companyIconSrc(company)} /> : null}
       <AvatarFallback className="rounded-md bg-brand text-white font-semibold text-xs">
         {company?.initial ?? <BuildingIcon className="size-3.5" />}
@@ -223,7 +228,7 @@ export function AccountMenu({ collapsed = false }: { collapsed?: boolean }) {
   return (
     <Menu>
       <MenuTrigger
-        aria-label="Account menu"
+        aria-label={triggerLabel}
         className={cn(
           "flex min-w-0 items-center gap-2.5 rounded-lg px-2 py-1.5 font-medium text-sm text-white outline-none hover:bg-shell-hover-bg data-popup-open:bg-shell-active-bg focus-visible:ring-2 focus-visible:ring-sidebar-ring w-full cursor-pointer transition-colors",
           collapsed && "size-9 justify-center p-0",
@@ -232,7 +237,9 @@ export function AccountMenu({ collapsed = false }: { collapsed?: boolean }) {
         <CompanyAvatar company={current} />
         {!collapsed && (
           <>
-            <span className="truncate text-white font-medium text-sm">{triggerLabel}</span>
+            <span className="truncate text-white font-medium text-sm">
+              {triggerLabel}
+            </span>
             <ChevronsUpDownIcon
               aria-hidden="true"
               className="size-3.5 shrink-0 text-shell-text-muted ml-auto"
@@ -283,11 +290,12 @@ export function AccountMenu({ collapsed = false }: { collapsed?: boolean }) {
                 aria-label={`Switch to ${company.name}`}
               >
                 <CompanyAvatar company={company} />
-                <span className="min-w-0 flex-1 truncate">
-                  {company.name}
-                </span>
+                <span className="min-w-0 flex-1 truncate">{company.name}</span>
                 {company.id === current?.id && (
-                  <CheckIcon aria-hidden="true" className="size-3.5 text-primary ml-auto" />
+                  <CheckIcon
+                    aria-hidden="true"
+                    className="size-3.5 text-primary ml-auto"
+                  />
                 )}
                 <span className="rounded-sm bg-muted px-1 py-0.5 text-muted-foreground text-xs capitalize ml-1">
                   {company.role}

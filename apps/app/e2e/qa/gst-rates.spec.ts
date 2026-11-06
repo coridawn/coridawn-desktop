@@ -28,7 +28,11 @@ test("GST placeholders are disclosed and never applied by default", async ({
       page.getByRole("heading", { name: "Tax rates", level: 1 }),
     ).toBeVisible();
     await expect(page.getByText(/Rates not verified\./)).toBeVisible();
-    await expect(page.getByText("A rate is only used when a line picks it. Nothing is assumed.")).toBeVisible();
+    await expect(
+      page.getByText(
+        "A rate is only used when a line picks it. Nothing is assumed.",
+      ),
+    ).toBeVisible();
     const unverifiedBadges = page
       .getByRole("table")
       .getByText("Not verified", { exact: true });

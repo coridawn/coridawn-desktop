@@ -42,14 +42,17 @@ export function DateField({
   maxDate,
   className,
 }: DateFieldProps): React.ReactElement {
-  const [internalValue, setInternalValue] = React.useState<string | Date | undefined>(defaultValue);
+  const [internalValue, setInternalValue] = React.useState<
+    string | Date | undefined
+  >(defaultValue);
   const value = controlledValue !== undefined ? controlledValue : internalValue;
   const [open, setOpen] = React.useState(false);
 
   // Compute display string derived from value
   const displayValue = React.useMemo(() => {
     if (!value) return "";
-    if (value instanceof Date) return isValid(value) ? format(value, "dd/MM/yyyy") : "";
+    if (value instanceof Date)
+      return isValid(value) ? format(value, "dd/MM/yyyy") : "";
     if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
       const d = parse(value, "yyyy-MM-dd", new Date());
       return isValid(d) ? format(d, "dd/MM/yyyy") : "";
@@ -64,10 +67,20 @@ export function DateField({
     const raw = e.target.value;
     setLocalText(raw);
 
-    if (/^\d{2}\/\d{2}\/\d{4}$/.test(raw)) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+      const d = parse(raw, "yyyy-MM-dd", new Date());
+      if (isValid(d)) {
+        const iso = format(d, "yyyy-MM-dd");
+        setInternalValue(iso);
+        onChange?.(iso);
+        setLocalText(null);
+      }
+    } else if (/^\d{2}\/\d{2}\/\d{4}$/.test(raw)) {
       const d = parse(raw, "dd/MM/yyyy", new Date());
       if (isValid(d)) {
-        onChange?.(format(d, "yyyy-MM-dd"));
+        const iso = format(d, "yyyy-MM-dd");
+        setInternalValue(iso);
+        onChange?.(iso);
         setLocalText(null);
       }
     }
@@ -75,7 +88,9 @@ export function DateField({
 
   const handleSelectDate = (date: Date | undefined) => {
     if (date && isValid(date)) {
-      onChange?.(format(date, "yyyy-MM-dd"));
+      const iso = format(date, "yyyy-MM-dd");
+      setInternalValue(iso);
+      onChange?.(iso);
       setLocalText(null);
       setOpen(false);
     }
@@ -93,7 +108,8 @@ export function DateField({
 
   const isoValue = React.useMemo(() => {
     if (!value) return "";
-    if (value instanceof Date) return isValid(value) ? format(value, "yyyy-MM-dd") : "";
+    if (value instanceof Date)
+      return isValid(value) ? format(value, "yyyy-MM-dd") : "";
     if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
     if (/^\d{2}\/\d{2}\/\d{4}$/.test(value)) {
       const d = parse(value, "dd/MM/yyyy", new Date());
@@ -132,7 +148,12 @@ export function DateField({
               </Button>
             }
           />
-          <PopoverPopup align="end" side="bottom" sideOffset={6} className="p-2 bg-popover z-50">
+          <PopoverPopup
+            align="end"
+            side="bottom"
+            sideOffset={6}
+            className="p-2 bg-popover z-50"
+          >
             <Calendar
               mode="single"
               selected={parsedDate}

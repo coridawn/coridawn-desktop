@@ -119,7 +119,9 @@ test("Tally Import Centre enforces owner access and resumes a partial import", a
     viewerContext = null;
 
     await page.goto(`${appBaseUrl()}/import/${ownerJob}`);
-    await expect(page.getByText("Data received — ready to commit")).toBeVisible();
+    await expect(
+      page.getByText("Data received — ready to commit"),
+    ).toBeVisible();
     await expect(
       page.getByText("No vouchers in this Tally company", { exact: true }),
     ).toHaveCount(0);
@@ -135,9 +137,7 @@ test("Tally Import Centre enforces owner access and resumes a partial import", a
       VOUCHER_COLLECTIONS,
     );
     await page.reload();
-    await expect(
-      page.getByRole("row", { name: /Vouchers.*7/ }),
-    ).toBeVisible();
+    await expect(page.getByRole("row", { name: /Vouchers.*7/ })).toBeVisible();
     const runAgain = page.getByRole("button", { name: "Run import again" });
     const runResponse = page.waitForResponse(
       (response) =>
@@ -147,9 +147,15 @@ test("Tally Import Centre enforces owner access and resumes a partial import", a
     await runAgain.click();
     expect((await runResponse).ok()).toBe(true);
 
-    await expect(page.getByRole("heading", { name: "Needs review (2)" })).toBeVisible();
-    await expect(page.getByText("UNBALANCED_VOUCHER", { exact: true })).toBeVisible();
-    await expect(page.getByText("UNKNOWN_LEDGER", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Needs review (2)" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("UNBALANCED_VOUCHER", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("UNKNOWN_LEDGER", { exact: true }),
+    ).toBeVisible();
     const tieOut = page.locator("section").filter({
       has: page.getByRole("heading", { name: "Tie-out against Tally" }),
     });
@@ -168,7 +174,9 @@ test("Tally Import Centre enforces owner access and resumes a partial import", a
     );
     await runIdempotently.click();
     expect((await replayResponse).ok()).toBe(true);
-    await expect(page.getByRole("heading", { name: "Needs review (2)" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Needs review (2)" }),
+    ).toBeVisible();
 
     const persisted = await withTenantTx(
       client,
@@ -186,13 +194,12 @@ test("Tally Import Centre enforces owner access and resumes a partial import", a
       vouchers: EXPECTED.committedVouchers,
     });
 
-    const csrfRun = await page.context().request.post(
-      `${appBaseUrl()}/api/import/${ownerJob}/run`,
-      {
+    const csrfRun = await page
+      .context()
+      .request.post(`${appBaseUrl()}/api/import/${ownerJob}/run`, {
         headers: { origin: "https://evil.example" },
         data: { idempotencyKey: randomUUID() },
-      },
-    );
+      });
     expect(csrfRun.status()).toBe(403);
     await expect(csrfRun.json()).resolves.toMatchObject({
       code: "INVALID_ORIGIN",
@@ -211,13 +218,12 @@ test("Tally Import Centre enforces owner access and resumes a partial import", a
     );
     expect(Number(quarantinedBefore[0]?.count)).toBeGreaterThan(0);
 
-    const csrfRetry = await page.context().request.post(
-      `${appBaseUrl()}/api/import/${ownerJob}/retry`,
-      {
+    const csrfRetry = await page
+      .context()
+      .request.post(`${appBaseUrl()}/api/import/${ownerJob}/retry`, {
         headers: { origin: "https://evil.example" },
         data: {},
-      },
-    );
+      });
     expect(csrfRetry.status()).toBe(403);
     await expect(csrfRetry.json()).resolves.toMatchObject({
       code: "INVALID_ORIGIN",

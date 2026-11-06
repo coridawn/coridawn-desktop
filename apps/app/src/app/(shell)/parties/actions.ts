@@ -12,7 +12,12 @@ import {
   type PartySide,
   type ReminderDraft,
 } from "@indisoftpro/services/parties";
-import { attempt, readGate, writeGate, type GateResult } from "@/lib/tenant-gate";
+import {
+  attempt,
+  readGate,
+  writeGate,
+  type GateResult,
+} from "@/lib/tenant-gate";
 
 const service = createPartyService();
 
@@ -24,9 +29,10 @@ type PartyUpload = {
   base64?: string;
 };
 
-function decodePartyUpload(
-  upload: PartyUpload,
-): { name: string; data: string | Buffer } {
+function decodePartyUpload(upload: PartyUpload): {
+  name: string;
+  data: string | Buffer;
+} {
   if (
     !upload ||
     typeof upload !== "object" ||
@@ -139,7 +145,9 @@ export async function createPartyAction(
   });
 }
 
-export async function checkGstinAction(gstin: string): Promise<GateResult<GstinCheck>> {
+export async function checkGstinAction(
+  gstin: string,
+): Promise<GateResult<GstinCheck>> {
   const gate = await readGate();
   return attempt(gate, "check that GSTIN", async () => validateGstin(gstin));
 }

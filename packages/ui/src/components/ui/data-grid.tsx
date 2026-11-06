@@ -1884,49 +1884,52 @@ const DataGrid = forwardRef<
   DataGridRef,
   DataGridComponentProps<Record<string, unknown>>
 >(
-  ({
-    data = [],
-    columns: initialColumns = [],
-    loading = false,
-    error = null,
-    onRetry,
-    forbidden = false,
-    enableRowSelection = true,
-    rowSelection: externalRowSelection,
-    onRowSelectionChange,
-    enableMultiSort = true,
-    maxMultiSortColCount = 3,
-    initialSorting,
-    enablePagination = true,
-    manualPagination = false,
-    rowCount,
-    initialPagination,
-    enableGlobalSearch = true,
-    enableColumnVisibility = true,
-    enableExport = true,
-    density = DEFAULT_DENSITY,
-    onDensityChange,
-    enableStickyHeader = true,
-    showPagination = true,
-    showToolbar = true,
-    renderRowActions,
-    className,
-    tableClassName,
-    ariaLabel = "Data grid",
-    virtualized = false,
-    rowHeight = DEFAULT_ROW_HEIGHT,
-    columnVirtualized = false,
-    editable = false,
-    rowVersionField = "version",
-    onCellEdit,
-    renderRowExpansion,
-    enableRowExpansion = false,
-    keyboardShortcuts = true,
-    showShortcutsOverlay = false,
-    toolbar,
-    serverSide = false,
-    fetchData,
-  }, ref) => {
+  (
+    {
+      data = [],
+      columns: initialColumns = [],
+      loading = false,
+      error = null,
+      onRetry,
+      forbidden = false,
+      enableRowSelection = true,
+      rowSelection: externalRowSelection,
+      onRowSelectionChange,
+      enableMultiSort = true,
+      maxMultiSortColCount = 3,
+      initialSorting,
+      enablePagination = true,
+      manualPagination = false,
+      rowCount,
+      initialPagination,
+      enableGlobalSearch = true,
+      enableColumnVisibility = true,
+      enableExport = true,
+      density = DEFAULT_DENSITY,
+      onDensityChange,
+      enableStickyHeader = true,
+      showPagination = true,
+      showToolbar = true,
+      renderRowActions,
+      className,
+      tableClassName,
+      ariaLabel = "Data grid",
+      virtualized = false,
+      rowHeight = DEFAULT_ROW_HEIGHT,
+      columnVirtualized = false,
+      editable = false,
+      rowVersionField = "version",
+      onCellEdit,
+      renderRowExpansion,
+      enableRowExpansion = false,
+      keyboardShortcuts = true,
+      showShortcutsOverlay = false,
+      toolbar,
+      serverSide = false,
+      fetchData,
+    },
+    ref,
+  ) => {
     // ------------------------------------------------------------------------
     // State
     // ------------------------------------------------------------------------
@@ -2366,17 +2369,18 @@ const DataGrid = forwardRef<
       const columns = table.getVisibleLeafColumns();
       const headers = columns.map(
         (column) =>
-          (column.columnDef.meta as ColumnMeta | undefined)?.label ??
-          column.id,
+          (column.columnDef.meta as ColumnMeta | undefined)?.label ?? column.id,
       );
-      const rows = table.getFilteredRowModel().rows.map((row) =>
-        Object.fromEntries(
-          columns.map((column, index) => [
-            headers[index]!,
-            row.getValue(column.id),
-          ]),
-        ),
-      );
+      const rows = table
+        .getFilteredRowModel()
+        .rows.map((row) =>
+          Object.fromEntries(
+            columns.map((column, index) => [
+              headers[index]!,
+              row.getValue(column.id),
+            ]),
+          ),
+        );
       return { headers, rows };
     }, [table]);
 

@@ -113,7 +113,9 @@ function ChipRow({ chips }: { chips: Chip[] }) {
   if (chips.length === 0) return null;
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <span className="text-muted-foreground text-xs">I understood this as</span>
+      <span className="text-muted-foreground text-xs">
+        I understood this as
+      </span>
       {chips.map((chip) => (
         <Badge key={`${chip.kind}-${chip.value}`} size="sm" variant="outline">
           {chip.label}
@@ -471,10 +473,15 @@ function Block({ block }: { block: InsightBlock }) {
   if (block.kind === "figures") {
     return (
       <div className="rounded-xl border border-border bg-surface-subdued p-4">
-        <p className="mb-2 text-xs font-semibold text-text-secondary">{block.caption}</p>
+        <p className="mb-2 text-xs font-semibold text-text-secondary">
+          {block.caption}
+        </p>
         <dl className="grid gap-2 sm:grid-cols-2">
           {block.facts.map((entry) => (
-            <div key={entry.key} className="flex items-baseline justify-between gap-3">
+            <div
+              key={entry.key}
+              className="flex items-baseline justify-between gap-3"
+            >
               <dt className="text-xs text-muted-foreground">{entry.label}</dt>
               <dd className="text-sm font-medium">{factValue(entry)}</dd>
             </div>
@@ -620,7 +627,8 @@ export function AnswerCard({
                 </span>
               </div>
               <p className="text-xs text-muted-foreground">
-                A draft entry has been prepared for your review. Nothing has been posted to your books yet.
+                A draft voucher has been prepared for your review. Nothing has
+                been posted to your books yet.
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -713,7 +721,9 @@ export function AnswerCard({
           <p className="text-xs text-muted-foreground">
             From{" "}
             {envelope.sources
-              .map((source) => `${source.report} (${source.from} to ${source.to})`)
+              .map(
+                (source) => `${source.report} (${source.from} to ${source.to})`,
+              )
               .join("; ")}
           </p>
         )}
@@ -785,7 +795,6 @@ export function AnswerCard({
             </TraceCollapsibleContent>
           </TraceCollapsible>
         )}
-
         <MessageActions
           textToCopy={envelope.skeleton}
           question={question ?? undefined}

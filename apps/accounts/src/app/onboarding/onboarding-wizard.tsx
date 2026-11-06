@@ -339,7 +339,9 @@ export function OnboardingWizard() {
 
       if (!res.ok) {
         const errJson = await res.json().catch(() => null);
-        throw new Error(errJson?.error || "Failed to initialize company books.");
+        throw new Error(
+          errJson?.error || "Failed to initialize company books.",
+        );
       }
 
       const result = await res.json();

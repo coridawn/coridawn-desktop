@@ -46,20 +46,23 @@ export function MultiSelect({
   disabled = false,
   maxDisplayedChips = 5,
 }: MultiSelectProps): React.ReactElement {
-  const [internalValues, setInternalValues] = React.useState<string[]>(defaultValue);
+  const [internalValues, setInternalValues] =
+    React.useState<string[]>(defaultValue);
   const [open, setOpen] = React.useState(false);
   const [search, setSearch] = React.useState("");
 
-  const selectedValues = controlledValue !== undefined ? controlledValue : internalValues;
+  const selectedValues =
+    controlledValue !== undefined ? controlledValue : internalValues;
   const shouldShowSearch = searchable ?? options.length > 6;
   const showSelectAllRow = options.length > 8;
 
   const filteredOptions = React.useMemo(() => {
     if (!search.trim()) return options;
     const q = search.toLowerCase();
-    return options.filter((opt) =>
-      opt.label.toLowerCase().includes(q) ||
-      (opt.meta && opt.meta.toLowerCase().includes(q)),
+    return options.filter(
+      (opt) =>
+        opt.label.toLowerCase().includes(q) ||
+        (opt.meta && opt.meta.toLowerCase().includes(q)),
     );
   }, [options, search]);
 
@@ -75,7 +78,10 @@ export function MultiSelect({
     onChange?.(next);
   }
 
-  function handleRemove(optVal: string, e: React.MouseEvent) {
+  function handleRemove(
+    optVal: string,
+    e: React.MouseEvent | React.KeyboardEvent,
+  ) {
     e.stopPropagation();
     const next = selectedValues.filter((v) => v !== optVal);
     if (controlledValue === undefined) {
@@ -99,7 +105,9 @@ export function MultiSelect({
     onChange?.([]);
   }
 
-  const selectedOptions = options.filter((o) => selectedValues.includes(o.value));
+  const selectedOptions = options.filter((o) =>
+    selectedValues.includes(o.value),
+  );
   const displayedOptions = selectedOptions.slice(0, maxDisplayedChips);
   const overflowCount = selectedOptions.length - maxDisplayedChips;
 
@@ -137,7 +145,7 @@ export function MultiSelect({
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
                         e.stopPropagation();
-                        handleRemove(opt.value, e as any);
+                        handleRemove(opt.value, e);
                       }
                     }}
                     className="inline-flex cursor-pointer items-center justify-center p-0.5 text-muted-foreground hover:text-foreground"

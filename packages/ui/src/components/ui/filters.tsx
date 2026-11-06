@@ -409,7 +409,6 @@ export function Filters({
                   Back
                 </Button>
               </div>
-
               {/* Operator selector pills */}
               <div className="flex flex-wrap gap-1">
                 {getOperatorsForType(selectedField.type).map((op) => (

@@ -71,7 +71,7 @@ export type PartyRow = {
   buckets: Record<AgeingBucket, Money>;
   openBillCount: number;
   lastEntryDate: IsoDate | null;
-}
+};
 
 export interface PartyProfile {
   party: PartyRow | null;
@@ -117,17 +117,17 @@ export type ReminderDraft = {
   body: string;
   amountDue: Money | null;
   createdAt: string;
-}
+};
 
 export type PartyImportResult = {
   inserted: number;
   problems: PartyImportProblem[];
-}
+};
 
 export type PartyImportPreview = {
   rows: Array<Pick<PartyImportRow, "line" | "name" | "side">>;
   problems: PartyImportProblem[];
-}
+};
 
 type PartySqlRow = {
   id: string;
@@ -145,7 +145,7 @@ type PartySqlRow = {
   credit_limit: string | null;
   credit_period_days: number | null;
   description: string | null;
-}
+};
 
 /** Reads a row back from `RETURNING` without leaving an unchecked index. */
 function one<T>(rows: T[], what: string): T {
@@ -266,7 +266,10 @@ export function createPartyService(): PartyService {
     return map;
   }
 
-  function toPartyRow(row: PartySqlRow, seen: OutstandingRow | undefined): PartyRow {
+  function toPartyRow(
+    row: PartySqlRow,
+    seen: OutstandingRow | undefined,
+  ): PartyRow {
     return {
       accountId: row.id,
       name: row.name,
@@ -493,8 +496,12 @@ export function createPartyService(): PartyService {
       ) {
         throw new Error("Credit days must be a non-negative whole number.");
       }
-      await withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
-        await tx.execute(sql`
+      await withTenantTx(
+        pgClient,
+        scope.companyId,
+        scope.userId,
+        async (tx) => {
+          await tx.execute(sql`
           UPDATE account SET
             name = ${name},
             gstin = ${gstin},
@@ -510,20 +517,19 @@ export function createPartyService(): PartyService {
               creditLimit === null ? sql`NULL` : sql`${creditLimit}::numeric`
             },
             credit_period_days = ${
-              creditPeriodDays === null
-                ? sql`NULL`
-                : sql`${creditPeriodDays}`
+              creditPeriodDays === null ? sql`NULL` : sql`${creditPeriodDays}`
             },
             description = ${input.notes ?? row.description},
             updated_at = NOW()
           WHERE company_id = ${scope.companyId}::uuid AND id = ${accountId}::uuid
         `);
-        await audit(tx, scope, {
-          action: "update",
-          entityId: accountId,
-          changes: { before: { name: row.name }, after: { name } },
-        });
-      });
+          await audit(tx, scope, {
+            action: "update",
+            entityId: accountId,
+            changes: { before: { name: row.name }, after: { name } },
+          });
+        },
+      );
       const parties = await this.listParties(scope);
       const saved = parties.find((p) => p.accountId === accountId);
       if (!saved) throw new Error("The party could not be read back.");

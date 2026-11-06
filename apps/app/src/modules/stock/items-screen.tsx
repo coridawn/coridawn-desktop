@@ -23,7 +23,6 @@ import {
   DialogTitle,
 } from "@indisoftpro/ui/components/ui/dialog";
 import {
-  EditIcon,
   PlusIcon,
   SettingsIcon,
   TrashIcon,
@@ -180,7 +179,10 @@ export function ItemsScreen({
   const [confirm, setConfirm] = useState<StockItemRow | null>(null);
 
   const openNew = useCallback(() => {
-    setChooserOpen(true);
+    setEditing(null);
+    setForm(EMPTY_ITEM);
+    setError(null);
+    setItemOpen(true);
   }, []);
 
   const openEdit = useCallback((item: StockItemRow) => {
@@ -424,7 +426,7 @@ export function ItemsScreen({
     return result;
   }, [bundle.items, activeTab, search, activeFilters, filterFields]);
 
-  const exportCsv = () => {
+  const exportCsv = (targetItems = filteredItems) => {
     const headers = [
       "Name",
       "Group",
@@ -435,7 +437,7 @@ export function ItemsScreen({
       "Opening value",
       "Status",
     ];
-    const dataMatrix = filteredItems.map((i) => [
+    const dataMatrix = targetItems.map((i) => [
       i.name,
       i.stockGroupName ?? "",
       i.unitSymbol ?? i.unitName ?? "",
@@ -629,9 +631,7 @@ export function ItemsScreen({
                 </MenuTrigger>
                 <MenuPortal>
                   <MenuPopup align="end" className="min-w-36">
-                    <MenuItem
-                      onClick={() => router.push(`/items/${item.id}?edit=true`)}
-                    >
+                    <MenuItem onClick={() => openEdit(item)}>
                       Edit details
                     </MenuItem>
                     <MenuItem onClick={() => toggleActive(item)}>
@@ -650,7 +650,7 @@ export function ItemsScreen({
           ) : null,
       },
     ],
-    [canWrite, router, toggleActive],
+    [canWrite, toggleActive, openEdit],
   );
 
   return (
@@ -664,9 +664,13 @@ export function ItemsScreen({
         actions={
           canWrite && (
             <div className="flex items-center gap-2">
-              <Button variant="outline" onClick={() => setMastersOpen(true)}>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setMastersOpen(true)}
+              >
                 <SettingsIcon aria-hidden="true" strokeWidth={2} />
-                Units and groups
+                Units, godowns and groups
               </Button>
               <Button variant="solid" onClick={openNew}>
                 <PlusIcon aria-hidden="true" strokeWidth={2} />
@@ -695,6 +699,7 @@ export function ItemsScreen({
           search={search}
           onSearchChange={setSearch}
           searchPlaceholder="Search by name, group, HSN, or type price:>1000, qty:<5..."
+          searchAriaLabel="Search items"
           filterFields={filterFields}
           activeFilters={activeFilters}
           onFiltersChange={setActiveFilters}
@@ -790,15 +795,34 @@ export function ItemsScreen({
           }}
           bulkActions={
             selectedIds.length > 0 ? (
-              <Button
-                type="button"
-                size="xs"
-                variant="outline"
-                onClick={exportCsv}
-                className="rounded-full"
-              >
-                Export selected ({selectedIds.length})
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  onClick={() =>
+                    exportCsv(
+                      filteredItems.filter((item) =>
+                        selectedIds.includes(item.id),
+                      ),
+                    )
+                  }
+                  className="rounded-full"
+                >
+                  Export selected ({selectedIds.length})
+                </Button>
+                <span className="text-xs text-muted-foreground font-medium">
+                  {selectedIds.length}{" "}
+                  {selectedIds.length === 1 ? "item" : "items"} selected
+                </span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setSelectedIds([])}
+                >
+                  Clear
+                </Button>
+              </div>
             ) : undefined
           }
           emptyState={
@@ -944,6 +968,7 @@ export function ItemsScreen({
                 </Field>
                 <Field id="opening-stock-date" label="As at date">
                   <DateField
+                    id="opening-stock-date"
                     value={form.openingDate}
                     onChange={(val) => setForm({ ...form, openingDate: val })}
                     className="w-full"

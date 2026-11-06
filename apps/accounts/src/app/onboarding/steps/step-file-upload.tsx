@@ -138,8 +138,8 @@ export function StepFileUpload({
             : "Drop your file here, or browse"}
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
-          Supports Tally XML (.xml) and Indisoftpro CSV templates (.csv) • Up
-          to 50 MB
+          Supports Tally XML (.xml) and Indisoftpro CSV templates (.csv) • Up to
+          50 MB
         </p>
       </div>
 

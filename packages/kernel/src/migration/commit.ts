@@ -866,6 +866,63 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
       ? (unitMap.get(normaliseKey(payload.baseUnit)) ?? null)
       : null;
 
+    const qtyDec = new Decimal(payload.openingQuantity ?? "0");
+    const valDec = new Decimal(payload.openingValue ?? "0");
+
+    // DATA-01 Accountant Review Rule:
+    // a stock item's opening value is quantity x rate and is never negative.
+    // if the source quantity is negative, quarantine the row as "negative opening stock" for owner review.
+    // if the source quantity is positive and the value is negative, treat it as the debit-negative convention,
+    // store the absolute value and log it in the tie-out report.
+    if (qtyDec.isNegative()) {
+      await quarantine(
+        tx,
+        ctx,
+        row.id,
+        "NEGATIVE_OPENING_STOCK",
+        `Stock item "${name}" has negative opening quantity (${payload.openingQuantity}). Negative opening stock is quarantined for owner review.`,
+      );
+      continue;
+    }
+
+    let resolvedOpeningValue = valDec;
+    let resolvedOpeningRate = new Decimal(payload.openingRate ?? "0");
+
+    if (valDec.isNegative()) {
+      resolvedOpeningValue = valDec.abs();
+      await tx.execute(sql`
+        INSERT INTO import_reconciliation
+          (job_id, company_id, name, kind, source_value, imported_value, difference, status, detail)
+        VALUES
+          (${ctx.jobId}, ${ctx.companyId}, ${`stock:${name}`}, 'stock opening value convention',
+           ${valDec.toFixed(2)}, ${resolvedOpeningValue.toFixed(2)}, '0.00', 'matched',
+           ${JSON.stringify({
+             item: name,
+             rawSourceValue: valDec.toFixed(2),
+             normalizedValue: resolvedOpeningValue.toFixed(2),
+             reason:
+               "Debit-negative convention converted to positive opening value per accounting rules",
+           })}::jsonb)
+        ON CONFLICT (job_id, name) DO UPDATE SET
+          source_value = EXCLUDED.source_value, imported_value = EXCLUDED.imported_value,
+          difference = EXCLUDED.difference, status = EXCLUDED.status, detail = EXCLUDED.detail
+      `);
+    } else if (
+      resolvedOpeningValue.isZero() &&
+      !qtyDec.isZero() &&
+      !resolvedOpeningRate.isZero()
+    ) {
+      resolvedOpeningValue = qtyDec.times(resolvedOpeningRate);
+    }
+
+    if (
+      resolvedOpeningRate.isZero() &&
+      !qtyDec.isZero() &&
+      !resolvedOpeningValue.isZero()
+    ) {
+      resolvedOpeningRate = resolvedOpeningValue.dividedBy(qtyDec);
+    }
+
     const values = {
       alias: payload.alias ?? null,
       description: payload.description ?? null,
@@ -883,9 +940,9 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
       mrp: payload.mrp ?? null,
       reorder_level: payload.reorderLevel ?? null,
       minimum_order_qty: payload.minimumOrderQty ?? null,
-      opening_quantity: payload.openingQuantity ?? "0.0000",
-      opening_rate: payload.openingRate ?? "0.00",
-      opening_value: payload.openingValue ?? "0.00",
+      opening_quantity: qtyDec.toFixed(4),
+      opening_rate: resolvedOpeningRate.toFixed(2),
+      opening_value: resolvedOpeningValue.toFixed(2),
       is_batch_wise: payload.isBatchWise ?? false,
       is_serial_wise: payload.isSerialWise ?? false,
       standard_cost: payload.standardCost ?? null,
@@ -944,14 +1001,24 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
     `);
     const openings =
       payload.openings && payload.openings.length > 0
-        ? payload.openings
-        : Number(payload.openingQuantity) !== 0
+        ? payload.openings.map((op) => {
+            const opVal = new Decimal(op.value ?? "0");
+            const opQty = new Decimal(op.quantity ?? "0");
+            return {
+              ...op,
+              quantity: opQty.toFixed(4),
+              value: opVal.isNegative()
+                ? opVal.abs().toFixed(2)
+                : opVal.toFixed(2),
+            };
+          })
+        : !qtyDec.isZero()
           ? [
               {
                 godown: "Main Location",
-                quantity: payload.openingQuantity,
-                rate: payload.openingRate,
-                value: payload.openingValue,
+                quantity: qtyDec.toFixed(4),
+                rate: resolvedOpeningRate.toFixed(2),
+                value: resolvedOpeningValue.toFixed(2),
               },
             ]
           : [];
@@ -968,6 +1035,23 @@ async function commitStockItems(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
            ${opening.serial ?? null}, ${opening.quantity}, ${opening.rate}, ${opening.value},
            ${opening.manufacturingDate ?? null}, ${opening.expiryDate ?? null}, ${ctx.jobId})
       `);
+
+      if (new Decimal(opening.quantity).gt(0)) {
+        await tx.execute(sql`
+          INSERT INTO stock_movement
+            (company_id, stock_item_id, godown_id, direction, kind, quantity, rate, value,
+             occurred_on, idempotency_key)
+          VALUES
+            (${ctx.companyId}, ${id}, ${godownId}, 'in', 'opening',
+             ${opening.quantity}::numeric, ${opening.rate}::numeric, ${opening.value}::numeric,
+             COALESCE((SELECT start_date FROM fiscal_year WHERE company_id = ${ctx.companyId} ORDER BY start_date ASC LIMIT 1), CURRENT_DATE),
+             ${`opening:${id}:${godownId ?? "primary"}`})
+          ON CONFLICT (company_id, idempotency_key) DO UPDATE SET
+            quantity = EXCLUDED.quantity,
+            rate = EXCLUDED.rate,
+            value = EXCLUDED.value
+        `);
+      }
     }
 
     await markCommitted(tx, row.id, id);

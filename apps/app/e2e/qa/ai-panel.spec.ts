@@ -10,10 +10,7 @@ import {
   signInAs,
 } from "../support/qa-session";
 
-const evidenceDir = resolve(
-  process.cwd(),
-  "../../docs/QA/evidence/phase-3-9",
-);
+const evidenceDir = resolve(process.cwd(), "../../docs/QA/evidence/phase-3-9");
 
 test("shell AI panel answers a book question and opens the saved conversation", async ({
   page,

@@ -86,7 +86,9 @@ export function ReportList({
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label className="text-muted-foreground text-xs">Start date</Label>
+              <Label className="text-muted-foreground text-xs">
+                Start date
+              </Label>
               <DateField value={from} onChange={setFrom} />
             </div>
             <div className="flex flex-col gap-1.5">
