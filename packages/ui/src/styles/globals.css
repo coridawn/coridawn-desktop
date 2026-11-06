@@ -531,12 +531,21 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-critical: var(--critical);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
+  --color-focus: var(--focus);
+  --color-focus-foreground: var(--focus-foreground);
+  --color-invert: var(--invert);
+  --color-invert-foreground: var(--invert-foreground);
+  --color-grid-header-bg: var(--grid-header-bg);
+  --color-grid-row-hover: var(--grid-row-hover);
+  --color-grid-row-selected: var(--grid-row-selected);
+  --color-grid-border: var(--grid-border);
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
   --color-nav-bg: var(--nav-bg);
@@ -709,6 +718,7 @@
   --shadow-popover:
     0 12px 32px -8px rgb(19 21 38 / 0.18), 0 3px 8px -3px rgb(19 21 38 / 0.08);
   --shadow-focus: 0 0 0 3px color-mix(in srgb, var(--ring) 42%, transparent);
+  --shadow-grid-pinned: var(--grid-pinned-shadow);
 
   /* Timing and motion. All motion can be reduced through the media query below. */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
@@ -931,14 +941,25 @@
   --secondary: #ffffff;
   --secondary-foreground: #1a1a1a;
   --destructive: #d82c0d;
-  --destructive-foreground: #ffffff;
+  --destructive-foreground: #8a1905;
   --critical: #d82c0d;
   --warning: #916a00;
-  --warning-foreground: #1a1a1a;
+  --warning-foreground: #543b00;
   --success: #00664c;
-  --success-foreground: #ffffff;
+  --success-foreground: #004b38;
   --info: #195ae8;
-  --info-foreground: #ffffff;
+  --info-foreground: #0c3691;
+  --focus: #195ae8;
+  --focus-foreground: #0c3691;
+  --invert: #18181b;
+  --invert-foreground: #fafafa;
+
+  /* Data grid tokens */
+  --grid-header-bg: var(--surface-secondary);
+  --grid-row-hover: color-mix(in srgb, var(--muted) 50%, transparent);
+  --grid-row-selected: color-mix(in srgb, var(--primary) 7%, transparent);
+  --grid-border: var(--border-subdued);
+  --grid-pinned-shadow: 0 0 8px 0 rgba(0, 0, 0, 0.06);
 
   /* Typography Colors (WCAG AA >= 4.5:1 on #ffffff and #f6f6f7) */
   --text: #1a1a1a;
@@ -1011,6 +1032,28 @@
   --shadow-popover:
     0 4px 16px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.08);
   --shadow-modal: 0 16px 40px rgba(0, 0, 0, 0.2), 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.dark {
+  --destructive: #fb2c36;
+  --destructive-foreground: #ffa3a4;
+  --critical: #fb2c36;
+  --warning: #f69e00;
+  --warning-foreground: #fee685;
+  --success: #00b981;
+  --success-foreground: #a4f4cf;
+  --info: #2f80fa;
+  --info-foreground: #bedbff;
+  --focus: #3b82f6;
+  --focus-foreground: #93c5fd;
+  --invert: #27272a;
+  --invert-foreground: #fafafa;
+
+  --grid-header-bg: #18181b;
+  --grid-row-hover: rgba(255, 255, 255, 0.04);
+  --grid-row-selected: rgba(255, 255, 255, 0.08);
+  --grid-border: #27272a;
+  --grid-pinned-shadow: 0 0 8px 0 rgba(0, 0, 0, 0.35);
 }
 
 /* -------------------------------------------------------------------------- */
