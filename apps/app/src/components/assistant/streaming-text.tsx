@@ -423,7 +423,6 @@ export function StreamingText({
               Thought for {thoughtElapsedSeconds} sec
             </span>
             <ChevronRightIcon
-              strokeWidth={2}
               className={`size-3.5 ml-auto transition-transform duration-200 ${
                 expandedThought ? "rotate-90" : ""
               }`}

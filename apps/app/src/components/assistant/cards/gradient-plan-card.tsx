@@ -34,7 +34,7 @@ export function GradientPlanCard({
   return (
     <div
       data-testid="assistant-gradient-plan-card"
-      className={`overflow-hidden rounded-[14px] border border-border/80 bg-card shadow-sm transition-all mb-4 ${className}`}
+      className={`overflow-hidden rounded-[14px] border border-border/80 bg-card shadow-(--p-shadow-100) transition-all mb-4 ${className}`}
     >
       {/* Vibrant Magenta-to-Orange Glowing Gradient Header */}
       <div className="relative flex items-center justify-between px-3.5 py-2.5 bg-gradient-to-r from-[#e02475] via-[#ea580c] to-[#f97316] text-white">

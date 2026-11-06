@@ -525,7 +525,7 @@ export function HierarchicalCombobox<T = unknown>({
         <PopoverContent
           align="start"
           className={cn(
-            "max-w-(--available-width) min-w-[max(var(--anchor-width),18rem)] gap-0 overflow-hidden rounded-xl border border-border p-0 shadow-popover",
+            "max-w-(--available-width) min-w-[max(var(--anchor-width),18rem)] gap-0 overflow-hidden rounded-xl border border-border p-0 shadow-(--p-shadow-popover)",
             popupClassName,
           )}
           initialFocus={inputRef}

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
 import { formatDate, formatINR } from "@indisoftpro/i18n";
 import type { TimelineEvent } from "@indisoftpro/services/transactions";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import {

@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@indisoftpro/ui/lib/utils";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
   BoxesIcon,
   PackageIcon,
@@ -123,7 +123,7 @@ export function ItemChip({
         )}
       </div>
       {showType && (
-        <Badge variant={config.variant} className="text-2xs px-1.5 py-0.5">
+        <Badge variant={config.variant} size="sm">
           {config.label}
         </Badge>
       )}
@@ -139,7 +139,7 @@ export function ItemChip({
         </span>
       )}
       {showGstRate && gstRate && (
-        <Badge variant="outline" className="text-2xs px-1.5 py-0.5">
+        <Badge variant="outline" size="sm">
           {gstRate}%
         </Badge>
       )}

@@ -3,6 +3,12 @@
 import React, { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import Decimal from "decimal.js";
+import {
+  useTable,
+  type ColumnDef,
+  type RowSelectionState,
+} from "@tanstack/react-table";
 import { Money } from "@indisoftpro/ui/components/ui/money";
 import { DateText } from "@indisoftpro/ui/components/ui/date-text";
 import { Button } from "@indisoftpro/ui/components/ui/button";
@@ -20,16 +26,26 @@ import {
   EyeIcon,
   DownloadIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
-  DataTable,
-  type DataTableColumn,
-} from "@indisoftpro/ui/components/patterns/data-table";
+  DataGrid,
+  DataGridContainer,
+  dataGridFeatures,
+  type DataGridFeatures,
+} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+import {
+  DataGridTable,
+  DataGridTableFootRow,
+  DataGridTableFootRowCell,
+  DataGridTableRowSelect,
+  DataGridTableRowSelectAll,
+} from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
+import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
 import { DataToolbar } from "@indisoftpro/ui/components/patterns/data-toolbar";
 import {
   SavedViewTabs,
   type SavedViewTabItem,
 } from "@indisoftpro/ui/components/patterns/saved-view-tabs";
-import { StatusChip } from "@indisoftpro/ui/components/patterns/status-chip";
 import { EmptyState } from "@indisoftpro/ui/components/patterns/states";
 import {
   matchesFilterValue,
@@ -41,6 +57,13 @@ import {
   type SortSpec,
 } from "@indisoftpro/ui/lib/table-query";
 import { ENTRY_FLOWS } from "@indisoftpro/services/transactions/flows";
+import {
+  compareDecimalValues,
+  fromSortingState,
+  resolveTableUpdater,
+  toSortingState,
+  updateSelectedIds,
+} from "@/lib/data-grid-state";
 
 /** One row of the day book. Money stays a decimal string all the way to the cell. */
 export type EntryRow = {
@@ -288,101 +311,145 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
     URL.revokeObjectURL(url);
   };
 
-  const columns = useMemo<DataTableColumn<EntryRow>[]>(
+  const columns = useMemo<ColumnDef<DataGridFeatures, EntryRow, unknown>[]>(
     () => [
       {
+        id: "__select",
+        header: () => <DataGridTableRowSelectAll />,
+        cell: ({ row }) => <DataGridTableRowSelect row={row} />,
+        enableSorting: false,
+        enableHiding: false,
+        enablePinning: false,
+        size: 40,
+      },
+      {
         id: "voucherNumber",
-        header: "Number",
-        pinned: "left",
-        sortType: "text",
-        sortAccessor: (r) => r.voucherNumber,
-        cell: (row) => (
+        accessorFn: (row) => row.voucherNumber,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Number" visibility />
+        ),
+        cell: ({ row }) => (
           <Link
-            href={`/vouchers/${row.id}`}
+            href={`/vouchers/${row.original.id}`}
             className="font-medium text-foreground hover:underline"
           >
-            {row.voucherNumber}
+            {row.original.voucherNumber}
           </Link>
         ),
+        sortFn: "alphanumeric",
+        enablePinning: true,
+        meta: { headerTitle: "Number" },
       },
       {
         id: "date",
-        header: "Date",
-        sortType: "date",
-        sortAccessor: (r) => r.date,
-        cell: (row) => <DateText value={row.date} />,
+        accessorFn: (row) => row.date,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Date" visibility />
+        ),
+        cell: ({ row }) => <DateText value={row.original.date} />,
+        sortFn: "datetime",
+        meta: { headerTitle: "Date" },
       },
       {
         id: "voucherType",
-        header: "Type",
-        sortType: "enum",
-        sortAccessor: (r) => TYPE_LABELS[r.voucherType] ?? r.voucherType,
-        cell: (row) => (
+        accessorFn: (row) => TYPE_LABELS[row.voucherType] ?? row.voucherType,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Type" visibility />
+        ),
+        cell: ({ row }) => (
           <span className="text-sm">
-            {TYPE_LABELS[row.voucherType] ?? row.voucherType}
+            {TYPE_LABELS[row.original.voucherType] ?? row.original.voucherType}
           </span>
         ),
+        sortFn: "alphanumeric",
+        meta: { headerTitle: "Type" },
       },
       {
         id: "partyName",
-        header: "Party",
-        sortType: "text",
-        sortAccessor: (r) => r.partyName ?? "",
-        cell: (row) => (
+        accessorFn: (row) => row.partyName ?? "",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Party" visibility />
+        ),
+        cell: ({ row }) => (
           <span className="truncate max-w-[200px] block">
-            {row.partyName ?? "—"}
+            {row.original.partyName ?? "—"}
           </span>
         ),
+        sortFn: "alphanumeric",
+        meta: { headerTitle: "Party" },
       },
       {
         id: "narration",
-        header: "Note",
-        sortType: "text",
-        sortAccessor: (r) => r.narration ?? r.referenceNo ?? "",
-        cell: (row) => (
+        accessorFn: (row) => row.narration ?? row.referenceNo ?? "",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Note" visibility />
+        ),
+        cell: ({ row }) => (
           <span className="text-muted-foreground truncate max-w-[240px] block">
-            {row.narration ?? row.referenceNo ?? "—"}
+            {row.original.narration ?? row.original.referenceNo ?? "—"}
           </span>
         ),
+        sortFn: "alphanumeric",
+        meta: { headerTitle: "Note" },
       },
       {
         id: "totalAmount",
-        header: "Amount",
-        align: "right",
-        sortType: "money",
-        sortAccessor: (r) => r.totalAmount,
-        totalAccessor: (r) => r.totalAmount,
-        cell: (row) => <Money value={row.totalAmount} />,
-      },
-      {
-        id: "status",
-        header: "Status",
-        sortType: "status",
-        sortAccessor: (r) => r.status,
-        cell: (row) => {
-          const statusTitle =
-            row.status === "posted"
-              ? "Posted"
-              : row.status === "draft"
-                ? "Draft"
-                : row.status === "reversed"
-                  ? "Cancelled"
-                  : "Draft";
-          return <StatusChip status={statusTitle} size="sm" />;
+        accessorFn: (row) => row.totalAmount,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Amount" visibility />
+        ),
+        cell: ({ row }) => <Money value={row.original.totalAmount} />,
+        sortFn: compareDecimalValues,
+        meta: {
+          headerTitle: "Amount",
+          headerClassName: "text-right tabular-nums",
+          cellClassName: "text-right tabular-nums",
         },
       },
       {
+        id: "status",
+        accessorFn: (row) => row.status,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Status" visibility />
+        ),
+        cell: ({ row }) => {
+          const statusTitle =
+            row.original.status === "posted"
+              ? "Posted"
+              : row.original.status === "draft"
+                ? "Draft"
+                : row.original.status === "reversed"
+                  ? "Cancelled"
+                  : "Draft";
+          return (
+            <Badge
+              variant={
+                statusTitle === "Posted"
+                  ? "success-light"
+                  : statusTitle === "Cancelled"
+                    ? "destructive-light"
+                    : "secondary"
+              }
+            >
+              {statusTitle}
+            </Badge>
+          );
+        },
+        sortFn: "alphanumeric",
+        meta: { headerTitle: "Status" },
+      },
+      {
         id: "actions",
-        header: "",
-        align: "right",
-        width: "60px",
-        sortable: false,
-        pinned: "right",
-        cell: (row) => (
+        header: () => null,
+        enableSorting: false,
+        enableHiding: false,
+        enablePinning: true,
+        size: 60,
+        cell: ({ row }) => (
           <Button
             variant="ghost"
             size="icon-xs"
-            render={<Link href={`/vouchers/${row.id}`} />}
+            render={<Link href={`/vouchers/${row.original.id}`} />}
             aria-label="View entry"
           >
             <EyeIcon
@@ -391,9 +458,63 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
             />
           </Button>
         ),
+        meta: { headerTitle: "Actions" },
       },
     ],
     [],
+  );
+
+  const sorting = toSortingState(sorts);
+  const rowSelection: RowSelectionState = Object.fromEntries(
+    selectedIds.map((id) => [id, true]),
+  );
+  const columnVisibility = Object.fromEntries(
+    hiddenColumnIds.map((id) => [id, false]),
+  );
+  const table = useTable({
+    features: dataGridFeatures,
+    data: filteredRows,
+    columns,
+    getRowId: (row) => row.id,
+    enableMultiSort: true,
+    maxMultiSortColCount: 3,
+    enableRowSelection: true,
+    state: {
+      sorting,
+      rowSelection,
+      columnVisibility,
+      columnOrder: ["__select", ...columnOrder],
+      columnPinning: { start: ["__select", "voucherNumber"], end: ["actions"] },
+    },
+    onSortingChange: (updater) =>
+      setSorts(fromSortingState(resolveTableUpdater(updater, sorting))),
+    onRowSelectionChange: (updater) =>
+      setSelectedIds(
+        updateSelectedIds(
+          updater,
+          selectedIds,
+          new Set(filteredRows.map((row) => row.id)),
+        ),
+      ),
+    onColumnVisibilityChange: (updater) => {
+      const next = resolveTableUpdater(updater, columnVisibility);
+      setHiddenColumnIds(
+        columns
+          .map((column) => column.id)
+          .filter(
+            (id): id is string => typeof id === "string" && next[id] === false,
+          ),
+      );
+    },
+    onColumnOrderChange: (updater) => {
+      const next = resolveTableUpdater(updater, ["__select", ...columnOrder]);
+      setColumnOrder(next.filter((id) => id !== "__select"));
+    },
+  });
+  const visibleRows = table.getRowModel().rows.map((row) => row.original);
+  const totalAmount = visibleRows.reduce(
+    (total, row) => total.plus(row.totalAmount),
+    new Decimal(0),
   );
 
   const sortableColumns = useMemo(
@@ -517,27 +638,13 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
           onExportExcel={() => downloadExport(undefined, "xls")}
         />
 
-        <DataTable
-          ariaLabel="Accounting entries"
-          data={filteredRows}
-          columns={columns}
-          keyExtractor={(row) => row.id}
-          density={density}
-          sorts={sorts}
-          onSortsChange={setSorts}
-          hiddenColumnIds={hiddenColumnIds}
-          columnOrder={columnOrder}
-          selectedIds={selectedIds}
-          onSelectedIdsChange={setSelectedIds}
-          onRowClick={(row) => router.push(`/vouchers/${row.id}`)}
-          hasActiveFilters={hasActiveFilters}
-          onClearFilters={() => {
-            setSearch("");
-            setActiveFilters([]);
-            setActiveTab("all");
-          }}
-          bulkActions={
-            selectedIds.length > 0 ? (
+        <div role="region" aria-label="Accounting entries">
+          {selectedIds.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/40 px-4 py-2">
+              <span className="text-xs font-medium text-foreground">
+                {selectedIds.length}{" "}
+                {selectedIds.length === 1 ? "entry" : "entries"} selected
+              </span>
               <div className="flex items-center gap-2">
                 <Button
                   type="button"
@@ -545,20 +652,16 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
                   variant="outline"
                   onClick={() =>
                     downloadExport(
-                      filteredRows.filter((r) => selectedIds.includes(r.id)),
+                      filteredRows.filter((row) => selectedIds.includes(row.id)),
                       "csv",
                     )
                   }
-                  className="rounded-full"
                 >
                   <DownloadIcon className="size-3.5" />
                   <span>Export selected ({selectedIds.length})</span>
                 </Button>
-                <span className="text-xs text-muted-foreground font-medium">
-                  {selectedIds.length}{" "}
-                  {selectedIds.length === 1 ? "entry" : "entries"} selected
-                </span>
                 <Button
+                  type="button"
                   size="sm"
                   variant="ghost"
                   onClick={() => setSelectedIds([])}
@@ -566,25 +669,92 @@ export function EntriesGrid({ rows, error }: EntriesGridProps) {
                   Clear
                 </Button>
               </div>
-            ) : undefined
-          }
-          emptyState={
-            <EmptyState
-              icon={ReceiptIcon}
-              title="Nothing recorded yet"
-              description="Add a sale or a payment and it appears here, posted through the accounting kernel."
-              primaryAction={
-                <Button
-                  render={<Link href="/vouchers/new?type=sales" />}
-                  size="default"
-                  variant="secondary"
-                >
-                  Add sale
-                </Button>
+            </div>
+          )}
+          <DataGridContainer>
+            <DataGrid
+              table={table}
+              recordCount={filteredRows.length}
+              onRowClick={(row) => router.push(`/vouchers/${row.id}`)}
+              emptyMessage={
+                hasActiveFilters ? (
+                  <div className="flex flex-col items-center justify-center gap-2">
+                    <p className="text-sm font-medium text-foreground">
+                      No entries match your active filters or search.
+                    </p>
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="outline"
+                      onClick={() => {
+                        setSearch("");
+                        setActiveFilters([]);
+                        setActiveTab("all");
+                      }}
+                    >
+                      Clear filters
+                    </Button>
+                  </div>
+                ) : (
+                  <EmptyState
+                    icon={ReceiptIcon}
+                    title="Nothing recorded yet"
+                    description="Add a sale or a payment and it appears here, posted through the accounting kernel."
+                    primaryAction={
+                      <Button
+                        render={<Link href="/vouchers/new?type=sales" />}
+                        size="default"
+                        variant="secondary"
+                      >
+                        Add sale
+                      </Button>
+                    }
+                  />
+                )
               }
-            />
-          }
-        />
+              tableLayout={{
+                dense: density === "compact",
+                rowBorder: true,
+                headerBackground: true,
+                headerBorder: true,
+                headerSticky: true,
+                columnsVisibility: true,
+                columnsResizable: true,
+                columnsPinnable: true,
+                columnsMovable: true,
+                cellSelection: true,
+              }}
+            >
+              <DataGridTable
+                footerContent={
+                  visibleRows.length > 0 ? (
+                    <DataGridTableFootRow>
+                      {table.getVisibleLeafColumns().map((column, index) => (
+                        <DataGridTableFootRowCell
+                          key={column.id}
+                          className={
+                            column.id === "totalAmount"
+                              ? "text-right tabular-nums"
+                              : undefined
+                          }
+                        >
+                          {column.id === "totalAmount" ? (
+                            <Money value={totalAmount.toFixed(2)} />
+                          ) : column.id === "voucherNumber" ||
+                            (index === 0 && column.id !== "__select") ? (
+                            `Total (${visibleRows.length} ${
+                              visibleRows.length === 1 ? "row" : "rows"
+                            })`
+                          ) : null}
+                        </DataGridTableFootRowCell>
+                      ))}
+                    </DataGridTableFootRow>
+                  ) : undefined
+                }
+              />
+            </DataGrid>
+          </DataGridContainer>
+        </div>
       </div>
     </div>
   );

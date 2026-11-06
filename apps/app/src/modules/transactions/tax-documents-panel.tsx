@@ -5,7 +5,7 @@ import Image from "next/image";
 import QRCode from "qrcode";
 import { formatDate } from "@indisoftpro/i18n";
 import type { EInvoiceRecord, EwayRecord } from "@indisoftpro/services/gst";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   Dialog,
@@ -141,7 +141,7 @@ export function TaxDocumentsPanel({
   const cancelled = record?.status === "cancelled";
 
   return (
-    <section className="rounded-xl border bg-card overflow-hidden shadow-xs print:shadow-none">
+    <section className="rounded-xl border bg-card overflow-hidden shadow-(--p-shadow-100) print:shadow-none">
       <div className="flex flex-wrap items-center justify-between gap-2 p-4 bg-muted/40 border-b">
         <div className="flex items-center gap-2">
           <h2 className="text-xs font-semibold uppercase tracking-wider">

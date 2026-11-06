@@ -183,11 +183,10 @@ export function MessageActions({
             >
               {copied ? (
                 <CheckIcon
-                  strokeWidth={2}
                   className="size-4 text-success animate-in zoom-in-50"
                 />
               ) : (
-                <CopyIcon strokeWidth={2} className="size-4" />
+                <CopyIcon className="size-4" />
               )}
             </Button>
           }
@@ -206,7 +205,7 @@ export function MessageActions({
               aria-label="Helpful"
               aria-pressed={sentiment === "up"}
             >
-              <ThumbsUpIcon strokeWidth={2} className="size-4" />
+              <ThumbsUpIcon className="size-4" />
             </Button>
           }
         />
@@ -224,7 +223,7 @@ export function MessageActions({
               aria-label="Not helpful"
               aria-pressed={sentiment === "down"}
             >
-              <ThumbsDownIcon strokeWidth={2} className="size-4" />
+              <ThumbsDownIcon className="size-4" />
             </Button>
           }
         />

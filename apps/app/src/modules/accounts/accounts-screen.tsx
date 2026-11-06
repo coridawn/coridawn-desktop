@@ -1,13 +1,22 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useTable, type ColumnDef } from "@tanstack/react-table";
 import type {
   AccountGroupRow,
   LedgerRow,
   OpeningBalanceSummary,
 } from "@indisoftpro/services/accounts";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import {
+  DataGrid,
+  DataGridContainer,
+  dataGridFeatures,
+  type DataGridFeatures,
+} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
+import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   Dialog,
@@ -27,14 +36,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@indisoftpro/ui/components/ui/table";
 import {
   balanceOpeningDifferenceToSuspenseAction,
   createLedgerAction,
@@ -280,110 +281,37 @@ export function AccountsScreen({
                 No accounts in this group.
               </p>
             ) : (
-              <Table variant="card">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Account</TableHead>
-                    <TableHead>Code</TableHead>
-                    <TableHead>Opening balance</TableHead>
-                    {canWrite && (
-                      <TableHead className="text-end">Actions</TableHead>
-                    )}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {group.ledgers.map((ledger) => (
-                    <TableRow key={ledger.id}>
-                      <TableCell className="font-medium">
-                        {ledger.name}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {ledger.code ?? "—"}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {ledger.openingBalance} {ledger.openingBalanceType}
-                      </TableCell>
-                      {canWrite && (
-                        <TableCell className="text-end">
-                          <div className="flex justify-end gap-1">
-                            {!ledger.isParty && (
-                              <Button
-                                aria-label={`Edit opening balance for ${ledger.name}`}
-                                size="icon-xs"
-                                variant="ghost"
-                                onClick={() => {
-                                  setError(null);
-                                  setOpeningBalanceEditing(ledger);
-                                }}
-                              >
-                                <EditIcon aria-hidden="true" />
-                              </Button>
-                            )}
-                            {!ledger.isSystem && !ledger.isPredefined && (
-                              <>
-                                <Button
-                                  aria-label={`Edit account ${ledger.name}`}
-                                  size="icon-xs"
-                                  variant="ghost"
-                                  onClick={() => {
-                                    setError(null);
-                                    setEditing({
-                                      ...ledger,
-                                      groupId:
-                                        groupForLedger.get(ledger.id) ??
-                                        group.id,
-                                    });
-                                  }}
-                                >
-                                  <EditIcon aria-hidden="true" />
-                                </Button>
-                                <Button
-                                  aria-label={`Delete account ${ledger.name}`}
-                                  size="icon-xs"
-                                  variant="ghost"
-                                  onClick={() => {
-                                    setError(null);
-                                    setDeleting(ledger);
-                                  }}
-                                >
-                                  <TrashIcon aria-hidden="true" />
-                                </Button>
-                                <Button
-                                  aria-label={`Merge account ${ledger.name}`}
-                                  disabled={
-                                    !group.ledgers.some(
-                                      (candidate) =>
-                                        candidate.id !== ledger.id &&
-                                        !candidate.isSystem &&
-                                        !candidate.isPredefined,
-                                    )
-                                  }
-                                  size="sm"
-                                  variant="ghost"
-                                  onClick={() => {
-                                    const target = group.ledgers.find(
-                                      (candidate) =>
-                                        candidate.id !== ledger.id &&
-                                        !candidate.isSystem &&
-                                        !candidate.isPredefined,
-                                    );
-                                    if (!target) return;
-                                    setError(null);
-                                    setMerging(ledger);
-                                    setMergeTargetId(target.id);
-                                  }}
-                                >
-                                  Merge
-                                </Button>
-                              </>
-                            )}
-                          </div>
-                        </TableCell>
-                      )}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <LedgerGroupTable
+                canWrite={canWrite}
+                group={group}
+                onDelete={(ledger) => {
+                  setError(null);
+                  setDeleting(ledger);
+                }}
+                onEdit={(ledger) => {
+                  setError(null);
+                  setEditing({
+                    ...ledger,
+                    groupId: groupForLedger.get(ledger.id) ?? group.id,
+                  });
+                }}
+                onEditOpeningBalance={(ledger) => {
+                  setError(null);
+                  setOpeningBalanceEditing(ledger);
+                }}
+                onMerge={(ledger) => {
+                  const target = group.ledgers.find(
+                    (candidate) =>
+                      candidate.id !== ledger.id &&
+                      !candidate.isSystem &&
+                      !candidate.isPredefined,
+                  );
+                  if (!target) return;
+                  setError(null);
+                  setMerging(ledger);
+                  setMergeTargetId(target.id);
+                }}
+              />
             )}
           </section>
         ))}
@@ -556,6 +484,144 @@ export function AccountsScreen({
         </DialogPopup>
       </Dialog>
     </div>
+  );
+}
+
+function LedgerGroupTable({
+  group,
+  canWrite,
+  onEditOpeningBalance,
+  onEdit,
+  onDelete,
+  onMerge,
+}: {
+  group: AccountGroupRow;
+  canWrite: boolean;
+  onEditOpeningBalance: (ledger: LedgerRow) => void;
+  onEdit: (ledger: LedgerRow) => void;
+  onDelete: (ledger: LedgerRow) => void;
+  onMerge: (ledger: LedgerRow) => void;
+}) {
+  const columns = useMemo<ColumnDef<DataGridFeatures, LedgerRow, unknown>[]>(
+    () => {
+      const columns: ColumnDef<DataGridFeatures, LedgerRow, unknown>[] = [
+        {
+          id: "account",
+          accessorFn: (ledger) => ledger.name,
+          header: "Account",
+          cell: ({ row }) => (
+            <span className="font-medium">{row.original.name}</span>
+          ),
+        },
+        {
+          id: "code",
+          accessorFn: (ledger) => ledger.code ?? "",
+          header: "Code",
+          cell: ({ row }) => (
+            <span className="text-muted-foreground">
+              {row.original.code ?? "—"}
+            </span>
+          ),
+        },
+        {
+          id: "opening-balance",
+          accessorFn: (ledger) =>
+            `${ledger.openingBalance} ${ledger.openingBalanceType}`,
+          header: "Opening balance",
+          cell: ({ row }) => (
+            <span className="text-muted-foreground">
+              {row.original.openingBalance} {row.original.openingBalanceType}
+            </span>
+          ),
+        },
+      ];
+      if (canWrite) {
+        columns.push({
+          id: "actions",
+          accessorFn: () => "",
+          header: "Actions",
+          meta: {
+            headerClassName: "text-end",
+            cellClassName: "text-end",
+          },
+          cell: ({ row }) => {
+            const ledger = row.original;
+            return (
+              <div className="flex justify-end gap-1">
+                {!ledger.isParty && (
+                  <Button
+                    aria-label={`Edit opening balance for ${ledger.name}`}
+                    size="icon-xs"
+                    variant="ghost"
+                    onClick={() => onEditOpeningBalance(ledger)}
+                  >
+                    <EditIcon aria-hidden="true" />
+                  </Button>
+                )}
+                {!ledger.isSystem && !ledger.isPredefined && (
+                  <>
+                    <Button
+                      aria-label={`Edit account ${ledger.name}`}
+                      size="icon-xs"
+                      variant="ghost"
+                      onClick={() => onEdit(ledger)}
+                    >
+                      <EditIcon aria-hidden="true" />
+                    </Button>
+                    <Button
+                      aria-label={`Delete account ${ledger.name}`}
+                      size="icon-xs"
+                      variant="ghost"
+                      onClick={() => onDelete(ledger)}
+                    >
+                      <TrashIcon aria-hidden="true" />
+                    </Button>
+                    <Button
+                      aria-label={`Merge account ${ledger.name}`}
+                      disabled={
+                        !group.ledgers.some(
+                          (candidate) =>
+                            candidate.id !== ledger.id &&
+                            !candidate.isSystem &&
+                            !candidate.isPredefined,
+                        )
+                      }
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => onMerge(ledger)}
+                    >
+                      Merge
+                    </Button>
+                  </>
+                )}
+              </div>
+            );
+          },
+          enableSorting: false,
+        });
+      }
+      return columns;
+    },
+    [canWrite, group.ledgers, onDelete, onEdit, onEditOpeningBalance, onMerge],
+  );
+  const table = useTable({
+    features: dataGridFeatures,
+    data: group.ledgers,
+    columns,
+    getRowId: (ledger) => ledger.id,
+  });
+
+  return (
+    <DataGrid
+      table={table}
+      recordCount={group.ledgers.length}
+    >
+      <DataGridContainer>
+        <DataGridScrollArea>
+          <DataGridTable />
+        </DataGridScrollArea>
+      </DataGridContainer>
+    </DataGrid>
   );
 }
 

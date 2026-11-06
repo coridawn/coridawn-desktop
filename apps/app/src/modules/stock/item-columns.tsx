@@ -193,17 +193,14 @@ export function buildItemColumns({
     },
     {
       id: "type",
-      accessorFn: (item) =>
-        isServiceItem(item) ? "Service" : "Goods",
+      accessorFn: (item) => (isServiceItem(item) ? "Service" : "Goods"),
       header: ({ column }) => (
         <DataGridColumnHeader column={column} title="Type" />
       ),
       cell: ({ row }) => {
         const isService = isServiceItem(row.original);
         return (
-          <Badge variant="outline" radius="full" size="sm">
-            {isService ? "Service" : "Goods"}
-          </Badge>
+          <Badge variant="outline">{isService ? "Service" : "Goods"}</Badge>
         );
       },
       sortFn: "alphanumeric",
@@ -229,11 +226,7 @@ export function buildItemColumns({
           return <span className="text-text-secondary text-xs">—</span>;
         }
         if (!item.isActive) {
-          return (
-            <span className="text-xs text-text-secondary">
-              Inactive
-            </span>
-          );
+          return <span className="text-xs text-text-secondary">Inactive</span>;
         }
         const isLow = isLowStock(item);
         const isOut = isOutOfStock(item);
@@ -249,17 +242,11 @@ export function buildItemColumns({
               alignRight={false}
             />
             {isOut ? (
-              <Badge variant="destructive-light" radius="full" size="sm">
-                Out of stock
-              </Badge>
+              <Badge variant="destructive-light">Out of stock</Badge>
             ) : isLow ? (
-              <Badge variant="warning-light" radius="full" size="sm">
-                Low stock
-              </Badge>
+              <Badge variant="warning-light">Low stock</Badge>
             ) : (
-              <Badge variant="success-light" radius="full" size="sm">
-                In stock
-              </Badge>
+              <Badge variant="success-light">In stock</Badge>
             )}
           </div>
         );
@@ -346,8 +333,6 @@ export function buildItemColumns({
             <div className="flex justify-end">
               <Badge
                 variant="destructive-light"
-                size="sm"
-                radius="full"
                 data-testid="negative-opening-stock-chip"
                 className="font-semibold tabular-nums"
               >
@@ -414,11 +399,7 @@ export function buildItemColumns({
         <DataGridColumnHeader column={column} title="Status" />
       ),
       cell: ({ row }) => (
-        <Badge
-          variant={row.original.isActive ? "success-light" : "outline"}
-          radius="full"
-          size="sm"
-        >
+        <Badge variant={row.original.isActive ? "success-light" : "outline"}>
           {row.original.isActive ? "Active" : "Inactive"}
         </Badge>
       ),
@@ -441,7 +422,10 @@ export function buildItemColumns({
         const item = row.original;
         if (!canWrite) return null;
         return (
-          <div className="flex justify-end" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="flex justify-end"
+            onClick={(e) => e.stopPropagation()}
+          >
             <Menu>
               <MenuTrigger
                 render={

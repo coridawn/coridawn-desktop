@@ -3,7 +3,7 @@
 import * as React from "react";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
   CheckCircle2Icon,
   AlertTriangleIcon,

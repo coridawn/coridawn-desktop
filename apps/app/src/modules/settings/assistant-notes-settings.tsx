@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useState } from "react";
 import type { CompanyAiNote, DerivedBusinessFact } from "@indisoftpro/services/ai";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { EditIcon, PlusIcon, TrashIcon } from "@indisoftpro/ui/components/ui/icons";

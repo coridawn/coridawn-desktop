@@ -21,6 +21,7 @@ import {
 } from "@indisoftpro/ui/components/ui/icons";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { sortRowsMulti, type SortSpec } from "@indisoftpro/ui/lib/table-query";
+import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
   Menu,
@@ -37,14 +38,16 @@ import {
 } from "@indisoftpro/ui/components/ui/select";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableFooter,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+  DataGrid,
+  DataGridContainer,
+  dataGridFeatures,
+  type DataGridFeatures,
+} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+import {
+  DataGridTable,
+  DataGridTableFootRow,
+  DataGridTableFootRowCell,
+} from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
 import { EmptyScene } from "@/components/patterns/empty-scene";
 import { InfoBanner } from "@/components/patterns/info-banner";
 import { FilterBar } from "@/components/patterns/filter-bar";
@@ -58,6 +61,7 @@ import type {
   ReportPage,
 } from "@/lib/report-data";
 import { formatDate } from "@indisoftpro/i18n";
+import { compareDecimalValues } from "@/lib/data-grid-state";
 
 const PERIOD_LABELS = {
   this_month: "This month",
@@ -184,7 +188,7 @@ function cellClass(
   cell: ReportCell,
 ): string {
   return [
-    columns[index]?.numeric ? "text-end tabular-nums" : undefined,
+    columns[index]?.numeric ? "text-right tabular-nums" : undefined,
     cell.muted ? "text-muted-foreground" : undefined,
     cell.strong ? "font-medium" : undefined,
   ]
@@ -192,27 +196,114 @@ function cellClass(
     .join(" ");
 }
 
-function GridRow({
-  columns,
-  row,
+type ReportDataRow = ReportGrid["rows"][number];
+
+function ReportDataGrid({
+  grid,
+  rows,
+  footer,
+  sorts,
+  onToggleSort,
 }: {
-  columns: ReportGrid["columns"];
-  row: ReportGrid["rows"][number];
+  grid: ReportGrid;
+  rows: ReportDataRow[];
+  footer?: ReportCell[];
+  sorts: SortSpec[];
+  onToggleSort: (colIdx: number, shiftKey: boolean) => void;
 }) {
+  const columns = useMemo<ColumnDef<DataGridFeatures, ReportDataRow, unknown>[]>(
+    () =>
+      grid.columns.map((column, colIdx) => ({
+        id: String(colIdx),
+        accessorFn: (row) =>
+          row.cells[colIdx]?.value ?? row.cells[colIdx]?.text ?? "",
+        header: () => {
+          const sortEntry = sorts.find(
+            (sort) => sort.columnId === String(colIdx),
+          );
+          return (
+            <Button
+              type="button"
+              size="xs"
+              variant="ghost"
+              className={column.numeric ? "justify-end" : "justify-start"}
+              onClick={(event) => onToggleSort(colIdx, event.shiftKey)}
+            >
+              <span>{column.header}</span>
+              {sortEntry?.direction === "asc" ? (
+                <ArrowUpIcon className="size-3 text-foreground" />
+              ) : sortEntry?.direction === "desc" ? (
+                <ArrowDownIcon className="size-3 text-foreground" />
+              ) : (
+                <ArrowUpDownIcon className="size-3 opacity-35" />
+              )}
+            </Button>
+          );
+        },
+        cell: ({ row }) => {
+          const cell = row.original.cells[colIdx];
+          if (!cell) return null;
+          return (
+            <span className={cellClass(grid.columns, colIdx, cell)}>
+              {cell.href ? (
+                <Link className="hover:underline" href={cell.href}>
+                  {cell.text}
+                </Link>
+              ) : (
+                cell.text
+              )}
+            </span>
+          );
+        },
+        sortFn: column.numeric ? compareDecimalValues : "alphanumeric",
+        enableSorting: false,
+        meta: {
+          headerTitle: column.header,
+          headerClassName: column.numeric ? "text-right tabular-nums" : undefined,
+          cellClassName: column.numeric ? "text-right tabular-nums" : undefined,
+        },
+      })),
+    [grid.columns, onToggleSort, sorts],
+  );
+  const table = useTable({
+    features: dataGridFeatures,
+    data: rows,
+    columns,
+    getRowId: (row) => row.id,
+  });
+
   return (
-    <TableRow>
-      {row.cells.map((cell, index) => (
-        <TableCell className={cellClass(columns, index, cell)} key={index}>
-          {cell.href ? (
-            <Link className="hover:underline" href={cell.href}>
-              {cell.text}
-            </Link>
-          ) : (
-            cell.text
-          )}
-        </TableCell>
-      ))}
-    </TableRow>
+    <DataGridContainer>
+      <DataGrid
+        table={table}
+        recordCount={rows.length}
+        emptyMessage="No rows in this report section."
+        tableLayout={{
+          dense: true,
+          rowBorder: true,
+          headerBackground: true,
+          headerBorder: true,
+          headerSticky: true,
+        }}
+      >
+        <DataGridTable
+          footerContent={
+            footer ? (
+              <DataGridTableFootRow>
+                {footer.map((cell, index) => (
+                  <DataGridTableFootRowCell
+                    className={cellClass(grid.columns, index, cell)}
+                    key={index}
+                  >
+                    {cell.text}
+                  </DataGridTableFootRowCell>
+                ))}
+              </DataGridTableFootRow>
+            ) : undefined
+          }
+        />
+      </DataGrid>
+    </DataGridContainer>
   );
 }
 
@@ -256,8 +347,14 @@ function GridTable({ grid }: { grid: ReportGrid }) {
   }, [filteredAndSortedRows]);
 
   if (grid.rows.length === 0 && !grid.footer) return null;
-  const span = grid.columns.length;
   const allClosed = groups?.every((name) => closed[name] === true) ?? false;
+  const displayRows = groups
+    ? groups.flatMap((name) =>
+        closed[name]
+          ? []
+          : filteredAndSortedRows.filter((row) => (row.group ?? "") === name),
+      )
+    : filteredAndSortedRows;
 
   const toggleSort = (colIdx: number, shiftKey: boolean) => {
     const colId = String(colIdx);
@@ -280,8 +377,8 @@ function GridTable({ grid }: { grid: ReportGrid }) {
   };
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-card">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-border/60">
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="font-medium text-sm">{grid.caption}</h2>
           {grid.note && (
@@ -303,6 +400,7 @@ function GridTable({ grid }: { grid: ReportGrid }) {
           )}
           {groups && (
             <Button
+              type="button"
               onClick={() =>
                 setClosed(
                   allClosed
@@ -318,108 +416,46 @@ function GridTable({ grid }: { grid: ReportGrid }) {
           )}
         </div>
       </div>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            {grid.columns.map((column, colIdx) => {
-              const sortEntry = sorts.find(
-                (s) => s.columnId === String(colIdx),
-              );
-              return (
-                <TableHead
-                  className={
-                    column.numeric
-                      ? "text-end cursor-pointer select-none"
-                      : "cursor-pointer select-none"
-                  }
-                  key={column.header}
-                  onClick={(e) => toggleSort(colIdx, e.shiftKey)}
-                >
-                  <span className="inline-flex items-center gap-1">
-                    <span>{column.header}</span>
-                    {sortEntry?.direction === "asc" ? (
-                      <ArrowUpIcon className="size-3 text-foreground" />
-                    ) : sortEntry?.direction === "desc" ? (
-                      <ArrowDownIcon className="size-3 text-foreground" />
-                    ) : (
-                      <ArrowUpDownIcon className="size-3 opacity-35" />
-                    )}
-                  </span>
-                </TableHead>
-              );
-            })}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {groups
-            ? groups.map((name) => {
-                const rows = filteredAndSortedRows.filter(
-                  (row) => (row.group ?? "") === name,
-                );
-                const isClosed = closed[name] === true;
-                return [
-                  <TableRow key={name}>
-                    <TableCell colSpan={span} className="bg-surface-subdued">
-                      <Button
-                        aria-expanded={!isClosed}
-                        className="w-full justify-start px-0"
-                        onClick={() =>
-                          setClosed((current) => ({
-                            ...current,
-                            [name]: !isClosed,
-                          }))
-                        }
-                        size="xs"
-                        variant="ghost"
-                      >
-                        {isClosed ? (
-                          <ChevronRightIcon
-                            aria-hidden="true"
-                            className="size-4"
-                          />
-                        ) : (
-                          <ChevronDownIcon
-                            aria-hidden="true"
-                            className="size-4"
-                          />
-                        )}
-                        {name}
-                        <span className="text-muted-foreground">
-                          {rows.length}
-                        </span>
-                      </Button>
-                    </TableCell>
-                  </TableRow>,
-                  ...(isClosed
-                    ? []
-                    : rows.map((row) => (
-                        <GridRow
-                          columns={grid.columns}
-                          key={row.id}
-                          row={row}
-                        />
-                      ))),
-                ];
-              })
-            : filteredAndSortedRows.map((row) => (
-                <GridRow columns={grid.columns} key={row.id} row={row} />
-              ))}
-        </TableBody>
-        {grid.footer && (
-          <TableFooter>
-            <TableRow>
-              {grid.footer.map((cell, index) => (
-                <TableCell
-                  className={cellClass(grid.columns, index, cell)}
-                  key={index}
-                >
-                  {cell.text}
-                </TableCell>
-              ))}
-            </TableRow>
-          </TableFooter>
-        )}
-      </Table>
+      {groups && (
+        <div className="flex flex-wrap gap-1">
+          {groups.map((name) => {
+            const rows = filteredAndSortedRows.filter(
+              (row) => (row.group ?? "") === name,
+            );
+            const isClosed = closed[name] === true;
+            return (
+              <Button
+                key={name}
+                type="button"
+                aria-expanded={!isClosed}
+                onClick={() =>
+                  setClosed((current) => ({
+                    ...current,
+                    [name]: !isClosed,
+                  }))
+                }
+                size="xs"
+                variant="ghost"
+              >
+                {isClosed ? (
+                  <ChevronRightIcon aria-hidden="true" className="size-4" />
+                ) : (
+                  <ChevronDownIcon aria-hidden="true" className="size-4" />
+                )}
+                {name}
+                <span className="text-muted-foreground">{rows.length}</span>
+              </Button>
+            );
+          })}
+        </div>
+      )}
+      <ReportDataGrid
+        grid={grid}
+        rows={displayRows}
+        footer={grid.footer}
+        sorts={sorts}
+        onToggleSort={toggleSort}
+      />
     </div>
   );
 }

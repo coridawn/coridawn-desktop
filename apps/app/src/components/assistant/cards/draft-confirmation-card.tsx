@@ -5,7 +5,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Money } from "@indisoftpro/ui/components/ui/money";
 import { CheckIcon, XIcon, ExternalLinkIcon } from "@indisoftpro/ui/components/ui/icons";
 
@@ -63,11 +63,11 @@ export function DraftConfirmationCard({
   return (
     <div
       data-testid="assistant-draft-confirmation-card"
-      className={`rounded-xl border border-border bg-card p-4 shadow-xs space-y-3 ${className}`}
+      className={`rounded-xl border border-border bg-card p-4 shadow-(--p-shadow-100) space-y-3 ${className}`}
     >
       <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-2.5">
         <div className="flex items-center gap-2">
-          <Badge size="sm" variant="outline" className="font-semibold text-amber-600 border-amber-300 bg-amber-50 dark:bg-amber-950/30">
+          <Badge variant="warning-light" className="font-semibold">
             DRAFT (NOT POSTED)
           </Badge>
           <span className="text-xs font-semibold text-foreground capitalize">

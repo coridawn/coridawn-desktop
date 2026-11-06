@@ -10,7 +10,7 @@ import {
   DialogFooter,
 } from "@indisoftpro/ui/components/ui/dialog";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
   Table,
   TableBody,

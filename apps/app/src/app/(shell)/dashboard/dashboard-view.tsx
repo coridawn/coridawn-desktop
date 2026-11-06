@@ -8,7 +8,7 @@ import { DateText } from "@indisoftpro/ui/components/ui/date-text";
 import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Money } from "@indisoftpro/ui/components/ui/money";
-import { StatusChip } from "@indisoftpro/ui/components/patterns/status-chip";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
   Select,
   SelectItem,
@@ -474,18 +474,21 @@ export function DashboardView({
                         <Money value={row.amount} />
                       </TableCell>
                       <TableCell>
-                        <StatusChip
-                          size="sm"
-                          status={
+                        <Badge
+                          variant={
                             row.status === "posted"
-                              ? "Posted"
-                              : row.status === "draft"
-                                ? "Draft"
-                                : row.status === "reversed"
-                                  ? "Cancelled"
-                                  : "Draft"
+                              ? "success-light"
+                              : row.status === "reversed"
+                                ? "destructive-light"
+                                : "secondary"
                           }
-                        />
+                        >
+                          {row.status === "posted"
+                            ? "Posted"
+                            : row.status === "reversed"
+                              ? "Cancelled"
+                              : "Draft"}
+                        </Badge>
                       </TableCell>
                     </TableRow>
                   ))

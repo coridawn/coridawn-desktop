@@ -27,7 +27,7 @@ function Insight({ block }: { block: InsightBlock }) {
 
   if (block.kind === "figures") {
     return (
-      <div className="rounded-lg border border-border/60 bg-card p-4 shadow-xs">
+      <div className="rounded-lg border border-border/60 bg-card p-4 shadow-(--p-shadow-100)">
         <p className="font-medium text-sm text-foreground mb-3">{block.caption}</p>
         <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {block.facts.map((fact) => (
@@ -59,7 +59,7 @@ function Block({ block }: { block: SavedReportBlock }) {
       const lines = (block.text ?? "").split("\n").filter(Boolean);
       if (lines.length === 0) return null;
       return (
-        <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 shadow-xs my-2">
+        <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 shadow-(--p-shadow-100) my-2">
           <div className="flex items-center gap-2 mb-2 text-primary font-medium text-sm">
             <SparklesIcon className="size-4" />
             <span>Key Takeaways & What This Means</span>

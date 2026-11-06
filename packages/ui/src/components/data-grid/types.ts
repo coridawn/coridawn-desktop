@@ -4,9 +4,9 @@ import type {
   ColumnDef,
   SortingState,
   RowSelectionState,
-} from "@tanstack/react-table";
+} from "@tanstack/react-table-v8";
 
-declare module "@tanstack/react-table" {
+declare module "@tanstack/react-table-v8" {
   interface ColumnMeta<TData, TValue> {
     label?: string;
     dataType?: ColumnDataType;

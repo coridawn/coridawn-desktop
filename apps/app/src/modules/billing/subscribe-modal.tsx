@@ -9,14 +9,12 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@indisoftpro/ui/components/ui/dialog";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import {
   CheckIcon,
   LockIcon,
   SparklesIcon,
-  ZapIcon,
   TaxesIcon,
   WarehouseIcon,
   ArrowRightIcon,
@@ -112,7 +110,7 @@ export function SubscribeModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup
-        className="max-w-4xl lg:max-w-5xl p-0 overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
+        className="max-w-4xl lg:max-w-5xl p-0 overflow-hidden rounded-2xl border border-border bg-card shadow-(--p-shadow-dialog)"
         showCloseButton={true}
       >
         <div className="grid grid-cols-1 md:grid-cols-2 min-h-[580px]">
@@ -218,7 +216,7 @@ export function SubscribeModal({
                       onClick={() => setBillingInterval("monthly")}
                       className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
                         billingInterval === "monthly"
-                          ? "bg-card text-foreground shadow-xs font-semibold"
+                          ? "bg-card text-foreground shadow-(--p-shadow-100) font-semibold"
                           : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
@@ -229,7 +227,7 @@ export function SubscribeModal({
                       onClick={() => setBillingInterval("yearly")}
                       className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 ${
                         billingInterval === "yearly"
-                          ? "bg-card text-foreground shadow-xs font-semibold"
+                          ? "bg-card text-foreground shadow-(--p-shadow-100) font-semibold"
                           : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
@@ -254,13 +252,13 @@ export function SubscribeModal({
                         onClick={() => setSelectedPlanId(plan.id)}
                         className={`text-left p-3 rounded-xl border transition-all relative ${
                           isSelected
-                            ? "border-primary bg-primary/5 ring-1 ring-primary shadow-xs"
+                            ? "border-primary bg-primary/5 ring-1 ring-primary shadow-(--p-shadow-100)"
                             : "border-border hover:border-foreground/30 bg-card"
                         }`}
                       >
                         {plan.id === "pro" && (
                           <div className="absolute -top-2.5 right-2">
-                            <span className="text-3xs font-semibold uppercase tracking-wider bg-primary text-primary-foreground px-1.5 py-0.5 rounded shadow-xs">
+                            <span className="text-3xs font-semibold uppercase tracking-wider bg-primary text-primary-foreground px-1.5 py-0.5 rounded shadow-(--p-shadow-100)">
                               Recommended
                             </span>
                           </div>
@@ -286,7 +284,7 @@ export function SubscribeModal({
                       onClick={() => setPaymentMethod("upi")}
                       className={`py-1.5 rounded-md text-xs font-medium transition-colors text-center ${
                         paymentMethod === "upi"
-                          ? "bg-card text-foreground shadow-xs font-semibold"
+                          ? "bg-card text-foreground shadow-(--p-shadow-100) font-semibold"
                           : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
@@ -297,7 +295,7 @@ export function SubscribeModal({
                       onClick={() => setPaymentMethod("card")}
                       className={`py-1.5 rounded-md text-xs font-medium transition-colors text-center ${
                         paymentMethod === "card"
-                          ? "bg-card text-foreground shadow-xs font-semibold"
+                          ? "bg-card text-foreground shadow-(--p-shadow-100) font-semibold"
                           : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
@@ -308,7 +306,7 @@ export function SubscribeModal({
                       onClick={() => setPaymentMethod("netbanking")}
                       className={`py-1.5 rounded-md text-xs font-medium transition-colors text-center ${
                         paymentMethod === "netbanking"
-                          ? "bg-card text-foreground shadow-xs font-semibold"
+                          ? "bg-card text-foreground shadow-(--p-shadow-100) font-semibold"
                           : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
@@ -442,7 +440,7 @@ export function SubscribeModal({
                 <Button
                   type="submit"
                   disabled={loading || !!successResult}
-                  className="w-full h-11 rounded-full bg-primary text-primary-foreground font-semibold shadow-xs hover:opacity-90 transition-opacity gap-2"
+                  className="w-full h-11 rounded-full bg-primary text-primary-foreground font-semibold shadow-(--p-shadow-100) hover:opacity-90 transition-opacity gap-2"
                 >
                   {loading ? (
                     <>

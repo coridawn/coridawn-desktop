@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/components/ui/card";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
@@ -16,7 +16,7 @@ export function InventoryTab() {
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       {/* Reorder and Limits */}
-      <Card className="border-border/80 shadow-xs">
+      <Card className="border-border/80 shadow-(--p-shadow-100)">
         <CardHeader className="p-3.5 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Stock Reorder & Valuation
@@ -84,7 +84,7 @@ export function InventoryTab() {
       </Card>
 
       {/* Tracking and Negative Stock Flags */}
-      <Card className="border-border/80 shadow-xs">
+      <Card className="border-border/80 shadow-(--p-shadow-100)">
         <CardHeader className="p-3.5 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Inventory Controls & Traceability

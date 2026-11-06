@@ -169,7 +169,6 @@ export function MasterPickerCombobox({
                   {selectedOption ? selectedOption.name : placeholder}
                 </span>
                 <ChevronsUpDownIcon
-                  strokeWidth={2}
                   className="size-4 text-muted-foreground shrink-0"
                 />
               </Button>
@@ -202,7 +201,6 @@ export function MasterPickerCombobox({
                     : placeholder}
                 </span>
                 <ChevronsUpDownIcon
-                  strokeWidth={2}
                   className="size-4 text-muted-foreground shrink-0"
                 />
               </Button>
@@ -213,12 +211,11 @@ export function MasterPickerCombobox({
         <PopoverContent
           align="start"
           sideOffset={4}
-          className="w-56 max-w-[calc(100vw-2rem)] rounded-xl border border-foreground/15 bg-popover p-0 shadow-md overflow-hidden z-50"
+          className="w-56 max-w-[calc(100vw-2rem)] rounded-xl border border-foreground/15 bg-popover p-0 shadow-(--p-shadow-popover) overflow-hidden z-50"
         >
           {/* Search Bar matching image 3 */}
           <div className="flex items-center gap-2 border-b border-border px-3">
             <SearchAIIcon
-              strokeWidth={2}
               className="size-4 text-muted-foreground shrink-0"
             />
             {/* eslint-disable-next-line indisoftpro/no-raw-design-tokens */}
@@ -237,7 +234,6 @@ export function MasterPickerCombobox({
               // eslint-disable-next-line indisoftpro/no-raw-design-tokens
               <button onClick={() => setSearch("")} aria-label="Clear search">
                 <CancelCircleIcon
-                  strokeWidth={2}
                   className="size-4 text-muted-foreground shrink-0"
                 />
               </button>
@@ -318,7 +314,6 @@ export function MasterPickerCombobox({
                 className="h-8 rounded-md w-full gap-2 px-2 text-label justify-start"
               >
                 <PlusCircleIcon
-                  strokeWidth={2}
                   className="size-4 text-muted-foreground shrink-0"
                 />
                 <span className="truncate">

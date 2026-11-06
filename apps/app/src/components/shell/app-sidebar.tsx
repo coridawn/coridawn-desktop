@@ -192,7 +192,7 @@ export function AppSidebar() {
               <span>Business</span>
               <ChevronRightIcon
                 aria-hidden="true"
-                className="ms-1 size-3.5 text-shell-text-muted transition-transform group-data-open:rotate-90"
+                className="ms-1 size-4 text-shell-text-muted transition-transform group-data-open:rotate-90"
               />
             </SidebarGroupLabel>
             <CollapsiblePanel>
@@ -206,13 +206,13 @@ export function AppSidebar() {
           <Collapsible defaultOpen>
             <SidebarGroup className="p-0 pt-2 group-data-[collapsible=icon]:pt-1">
               <SidebarGroupLabel
-                className="h-7 px-3 text-xs font-medium normal-case tracking-normal text-shell-text-muted hover:text-white transition-colors cursor-pointer group-data-[collapsible=icon]:hidden"
+                className="h-7 px-2 text-xs font-medium normal-case tracking-normal text-shell-text-muted hover:text-white transition-colors cursor-pointer group-data-[collapsible=icon]:hidden"
                 render={<CollapsibleTrigger />}
               >
                 <span>Books</span>
                 <ChevronRightIcon
                   aria-hidden="true"
-                  className="ms-1 size-3.5 text-shell-text-muted transition-transform group-data-open:rotate-90"
+                  className="ms-1 size-4 text-shell-text-muted transition-transform group-data-open:rotate-90"
                 />
               </SidebarGroupLabel>
               <CollapsiblePanel>
@@ -223,8 +223,8 @@ export function AppSidebar() {
         )}
       </SidebarContent>
 
-      <SidebarFooter className="relative z-10 px-2 py-4 space-y-0.5 group-data-[collapsible=icon]:px-2">
-        <SidebarMenu className="gap-0">
+      <SidebarFooter className="relative z-10 px-3 py-4 space-y-3 group-data-[collapsible=icon]:px-2">
+        <SidebarMenu className="gap-1 border-b border-white/10 pb-5">
           <SidebarMenuItem className="h-7 flex items-center group-data-[collapsible=icon]:justify-center">
             <SidebarMenuButton
               aria-label="Settings"
@@ -245,7 +245,7 @@ export function AppSidebar() {
             </SidebarMenuButton>
           </SidebarMenuItem>
           {/* Simple vs Advanced mode toggle */}
-          <SidebarMenuItem>
+          <SidebarMenuItem className="h-7 flex items-center group-data-[collapsible=icon]:justify-center">
             <SidebarMenuButton
               aria-label={
                 advancedMode
@@ -254,9 +254,9 @@ export function AppSidebar() {
               }
               onClick={toggleAdvanced}
               tooltip={advancedMode ? "Simple mode" : "Advanced mode"}
-              className="h-8 rounded-lg px-2.5 text-xs text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-white/5 cursor-pointer"
+              className="h-7 rounded-lg px-2 text-nav font-medium transition-colors cursor-pointer group-data-[collapsible=icon]:justify-center text-shell-text-hover hover:bg-shell-nav-hover-bg hover:text-gray-100 hover:[&>svg]:text-gray-100"
             >
-              <SlidersIcon aria-hidden="true" className="size-3.5 shrink-0" />
+              <SlidersIcon aria-hidden="true" className="size-4 shrink-0" />
               <span className="group-data-[collapsible=icon]:hidden">
                 {advancedMode ? "Hide advanced" : "Show advanced"}
               </span>
@@ -264,23 +264,23 @@ export function AppSidebar() {
           </SidebarMenuItem>
 
           {/* Sidebar Collapse Toggle */}
-          <SidebarMenuItem>
+          <SidebarMenuItem className="h-7 flex items-center group-data-[collapsible=icon]:justify-center">
             <SidebarMenuButton
               aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
               onClick={toggleSidebar}
               tooltip={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              className="h-8 rounded-lg px-2.5 text-xs text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-white/5 cursor-pointer"
+              className="h-7 rounded-lg px-2 text-nav font-medium transition-colors cursor-pointer group-data-[collapsible=icon]:justify-center text-shell-text-hover hover:bg-shell-nav-hover-bg hover:text-gray-100 hover:[&>svg]:text-gray-100"
             >
-              <PanelLeftIcon aria-hidden="true" className="size-3.5 shrink-0" />
-              <span className="group-data-[collapsible=icon]:hidden">
+              <PanelLeftIcon aria-hidden="true" className="size-4 shrink-0" />
+              <span className="text-nowrap group-data-[collapsible=icon]:hidden">
                 {collapsed ? "Expand sidebar" : "Collapse sidebar"}
               </span>
               {!collapsed && (
                 <KbdGroup className="ms-auto opacity-50">
-                  <Kbd className="bg-white/10 text-[10px] border-white/10 text-sidebar-foreground">
+                  <Kbd className="bg-white/20 text-3xs text-sidebar-foreground">
                     Ctrl
                   </Kbd>
-                  <Kbd className="bg-white/10 text-[10px] border-white/10 text-sidebar-foreground">
+                  <Kbd className="bg-white/20 text-3xs text-sidebar-foreground">
                     B
                   </Kbd>
                 </KbdGroup>
@@ -290,24 +290,19 @@ export function AppSidebar() {
         </SidebarMenu>
 
         {isBillingEnabled() && (
-          <div className="group-data-[collapsible=icon]:hidden px-3 pt-2">
-            <div className="flex flex-col gap-2 rounded-lg border border-white/10 bg-white/5 p-2 text-xs">
-              <div className="flex items-center justify-between text-neutral-300 font-medium">
-                <span className="flex items-center gap-1.5 text-green-500">
-                  <span className="size-1.5 rounded-full bg-green-500" />
-                  14-day free trial
-                </span>
-                <span className="text-3xs text-white/80">Pro tier</span>
-              </div>
-              <span className="text-[11px] text-sidebar-foreground/60">
-                Plan &amp; usage
+          <div className="group-data-[collapsible=icon]:hidden space-y-3 px-2">
+            <div className="flex items-center justify-between font-medium">
+              <span className="flex items-center text-xs gap-1.5 text-green-500">
+                <span className="size-1.5 rounded-full bg-green-500" />
+                14-day free trial
               </span>
-              <Link href="/billing/plans">
-                <Button variant="default" size="sm" className="w-full h-8">
-                  View plans
-                </Button>
-              </Link>
+              <span className="text-3xs text-white/80">Pro tier</span>
             </div>
+            <Link href="/billing/plans">
+              <Button variant="default" size="sm" className="w-full h-8">
+                Subscribe for ₹20
+              </Button>
+            </Link>
           </div>
         )}
       </SidebarFooter>

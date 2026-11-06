@@ -39,13 +39,13 @@ function resolveBreadcrumbs(pathname: string): BreadcrumbConfig {
   if (pathname === "/items")
     return {
       title: "Items",
-      icon: <PackageIcon strokeWidth={2} className="size-4" />,
+      icon: <PackageIcon className="size-4" />,
     };
   if (pathname === "/items/new") {
     return {
       parent: { label: "Items", href: "/items" },
       title: "Add item",
-      icon: <PackageIcon strokeWidth={2} className="size-4" />,
+      icon: <PackageIcon className="size-4" />,
       isChild: true,
     };
   }
@@ -53,25 +53,25 @@ function resolveBreadcrumbs(pathname: string): BreadcrumbConfig {
     return {
       parent: { label: "Items", href: "/items" },
       title: "Item details",
-      icon: <PackageIcon strokeWidth={2} className="size-4" />,
+      icon: <PackageIcon className="size-4" />,
       isChild: true,
     };
   }
   if (pathname === "/stock")
     return {
       title: "Stock",
-      icon: <WarehouseIcon strokeWidth={2} className="size-4" />,
+      icon: <WarehouseIcon className="size-4" />,
     };
   if (pathname === "/vouchers")
     return {
       title: "Sales & Entries",
-      icon: <ReceiptIcon strokeWidth={2} className="size-4" />,
+      icon: <ReceiptIcon className="size-4" />,
     };
   if (pathname === "/vouchers/new") {
     return {
       parent: { label: "Sales", href: "/vouchers?type=sales" },
       title: "Add sale",
-      icon: <ReceiptIcon strokeWidth={2} className="size-4" />,
+      icon: <ReceiptIcon className="size-4" />,
       isChild: true,
     };
   }
@@ -79,25 +79,25 @@ function resolveBreadcrumbs(pathname: string): BreadcrumbConfig {
     return {
       parent: { label: "Sales & Entries", href: "/vouchers" },
       title: "Entry details",
-      icon: <ReceiptIcon strokeWidth={2} className="size-4" />,
+      icon: <ReceiptIcon className="size-4" />,
       isChild: true,
     };
   }
   if (pathname === "/banking")
     return {
       title: "Money & Banking",
-      icon: <CreditCardIcon strokeWidth={2} className="size-4" />,
+      icon: <CreditCardIcon className="size-4" />,
     };
   if (pathname === "/parties")
     return {
       title: "Customers & Suppliers",
-      icon: <UsersIcon strokeWidth={2} className="size-4" />,
+      icon: <UsersIcon className="size-4" />,
     };
   if (pathname === "/parties/new") {
     return {
       parent: { label: "Parties", href: "/parties" },
       title: "Add party",
-      icon: <UsersIcon strokeWidth={2} className="size-4" />,
+      icon: <UsersIcon className="size-4" />,
       isChild: true,
     };
   }
@@ -105,38 +105,38 @@ function resolveBreadcrumbs(pathname: string): BreadcrumbConfig {
     return {
       parent: { label: "Parties", href: "/parties" },
       title: "Party details",
-      icon: <UsersIcon strokeWidth={2} className="size-4" />,
+      icon: <UsersIcon className="size-4" />,
       isChild: true,
     };
   }
   if (pathname === "/reports")
     return {
       title: "Reports",
-      icon: <BarChart3Icon strokeWidth={2} className="size-4" />,
+      icon: <BarChart3Icon className="size-4" />,
     };
   if (pathname.startsWith("/reports/")) {
     return {
       parent: { label: "Reports", href: "/reports" },
       title: "Report",
-      icon: <BarChart3Icon strokeWidth={2} className="size-4" />,
+      icon: <BarChart3Icon className="size-4" />,
       isChild: true,
     };
   }
   if (pathname === "/automation")
     return {
       title: "Automations",
-      icon: <SettingsIcon strokeWidth={2} className="size-4" />,
+      icon: <SettingsIcon className="size-4" />,
     };
   if (pathname === "/settings")
     return {
       title: "Settings",
-      icon: <SettingsIcon strokeWidth={2} className="size-4" />,
+      icon: <SettingsIcon className="size-4" />,
     };
   if (pathname.startsWith("/settings/")) {
     return {
       parent: { label: "Settings", href: "/settings" },
       title: "Settings",
-      icon: <SettingsIcon strokeWidth={2} className="size-4" />,
+      icon: <SettingsIcon className="size-4" />,
       isChild: true,
     };
   }
@@ -144,7 +144,7 @@ function resolveBreadcrumbs(pathname: string): BreadcrumbConfig {
     return {
       parent: { label: "Settings", href: "/settings/billing" },
       title: "Subscription plans",
-      icon: <SettingsIcon strokeWidth={2} className="size-4" />,
+      icon: <SettingsIcon className="size-4" />,
       isChild: true,
     };
   }
@@ -152,7 +152,7 @@ function resolveBreadcrumbs(pathname: string): BreadcrumbConfig {
     return {
       parent: { label: "Developers", href: "/dev/ui" },
       title: "Design system",
-      icon: <PaletteIcon strokeWidth={2} className="size-4" />,
+      icon: <PaletteIcon className="size-4" />,
       isChild: true,
     };
   }
@@ -201,7 +201,7 @@ export function FrameHeader() {
                   onClick={() => router.back()}
                   className="size-7 rounded-full text-muted-foreground hover:text-foreground border border-border bg-white hover:bg-page-bg"
                 >
-                  <ChevronLeftIcon strokeWidth={2} className="size-4.5" />
+                  <ChevronLeftIcon className="size-4.5" />
                 </Button>
               }
             />

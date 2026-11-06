@@ -200,7 +200,7 @@ export function DataToolbar({
                 onFocus={() => setSearchFocused(true)}
                 onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
                 placeholder={searchPlaceholder}
-                className="ps-8 pe-8 text-xs [&_input]:ps-8 [&_input]:pe-8"
+                className="ps-8 text-label [&_input]:ps-0 [&_input]:w-full"
                 type="search"
                 aria-label={searchAriaLabel ?? "Search records"}
               />
@@ -225,7 +225,7 @@ export function DataToolbar({
                   <div
                     role="listbox"
                     aria-label="Search modifier suggestions"
-                    className="absolute left-0 top-full z-30 mt-1 w-full rounded-xl border border-border bg-popover p-2 shadow-md"
+                    className="absolute left-0 top-full z-30 mt-1 w-full rounded-xl border border-border bg-popover p-2 shadow-(--p-shadow-popover)"
                   >
                     <div className="px-2 pb-1 text-xs font-medium text-muted-foreground">
                       Search modifiers (press / to focus)
@@ -268,202 +268,196 @@ export function DataToolbar({
 
         <div className="flex flex-wrap items-center gap-1.5">
           {/* Sort control menu (B4) */}
-          {sortableColumns &&
-            sortableColumns.length > 0 &&
-            onSortsChange && (
-              <Popover>
-                <PopoverTrigger
-                  render={
-                    <Button
-                      type="button"
-                      size="xs"
-                      variant="outline"
-                      aria-label="Sort options"
-                      className="rounded-full px-3"
-                    >
-                      <ArrowUpDownIcon className="size-3.5" />
-                      <span>Sort</span>
-                      {sorts.length > 0 && (
-                        <span
-                          data-qty=""
-                          className="ml-0.5 inline-flex items-center justify-center rounded-full bg-tint px-1.5 text-xs font-semibold tabular-nums text-foreground"
-                        >
-                          {sorts.length}
-                        </span>
-                      )}
-                    </Button>
-                  }
-                />
-                <PopoverPopup align="end" className="w-60 p-2.5">
-                  <div className="flex items-center justify-between pb-1.5 border-b border-border">
-                    <span className="text-xs font-semibold text-foreground">
-                      Sort by (Shift+Click headers for multi-sort)
-                    </span>
+          {sortableColumns && sortableColumns.length > 0 && onSortsChange && (
+            <Popover>
+              <PopoverTrigger
+                render={
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    aria-label="Sort options"
+                    className="rounded-full px-3"
+                  >
+                    <ArrowUpDownIcon className="size-3.5" />
+                    <span>Sort</span>
                     {sorts.length > 0 && (
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="ghost"
-                        onClick={() => onSortsChange([])}
+                      <span
+                        data-qty=""
+                        className="ml-0.5 inline-flex items-center justify-center rounded-full bg-tint px-1.5 text-xs font-semibold tabular-nums text-foreground"
                       >
-                        Reset
-                      </Button>
+                        {sorts.length}
+                      </span>
                     )}
-                  </div>
-                  <div className="mt-1.5 flex flex-col gap-1">
-                    {sortableColumns.map((col) => {
-                      const activeSort = sorts.find(
-                        (s) => s.columnId === col.id,
-                      );
-                      return (
-                        <div
-                          key={col.id}
-                          className="flex items-center justify-between gap-1"
-                        >
-                          <span className="text-xs text-foreground truncate">
-                            {col.label}
-                          </span>
-                          <div className="flex items-center gap-1">
-                            <Button
-                              type="button"
-                              size="xs"
-                              variant={
-                                activeSort?.direction === "asc"
-                                  ? "default"
-                                  : "ghost"
-                              }
-                              aria-label={`Sort ${col.label} ascending`}
-                              onClick={() =>
-                                onSortsChange(
-                                  activeSort?.direction === "asc"
-                                    ? sorts.filter((s) => s.columnId !== col.id)
-                                    : [
-                                        ...sorts.filter(
-                                          (s) => s.columnId !== col.id,
-                                        ),
-                                        { columnId: col.id, direction: "asc" },
-                                      ],
-                                )
-                              }
-                            >
-                              <ArrowUpIcon className="size-3" />
-                              <span>Asc</span>
-                            </Button>
-                            <Button
-                              type="button"
-                              size="xs"
-                              variant={
-                                activeSort?.direction === "desc"
-                                  ? "default"
-                                  : "ghost"
-                              }
-                              aria-label={`Sort ${col.label} descending`}
-                              onClick={() =>
-                                onSortsChange(
-                                  activeSort?.direction === "desc"
-                                    ? sorts.filter((s) => s.columnId !== col.id)
-                                    : [
-                                        ...sorts.filter(
-                                          (s) => s.columnId !== col.id,
-                                        ),
-                                        { columnId: col.id, direction: "desc" },
-                                      ],
-                                )
-                              }
-                            >
-                              <ArrowDownIcon className="size-3" />
-                              <span>Desc</span>
-                            </Button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </PopoverPopup>
-              </Popover>
-            )}
-
-          {/* Column chooser control (B5) */}
-          {columnOptions &&
-            columnOptions.length > 0 &&
-            onToggleColumn && (
-              <Popover>
-                <PopoverTrigger
-                  render={
+                  </Button>
+                }
+              />
+              <PopoverPopup align="end" className="w-60 p-2.5">
+                <div className="flex items-center justify-between pb-1.5 border-b border-border">
+                  <span className="text-xs font-semibold text-foreground">
+                    Sort by (Shift+Click headers for multi-sort)
+                  </span>
+                  {sorts.length > 0 && (
                     <Button
                       type="button"
                       size="xs"
-                      variant="outline"
-                      aria-label="Customize columns"
-                      className="rounded-full px-3"
+                      variant="ghost"
+                      onClick={() => onSortsChange([])}
                     >
-                      <ColumnsIcon className="size-3.5" />
-                      <span>Columns</span>
+                      Reset
                     </Button>
-                  }
-                />
-                <PopoverPopup align="end" className="w-60 p-2.5">
-                  <div className="flex items-center justify-between pb-1.5 border-b border-border">
-                    <span className="text-xs font-semibold text-foreground">
-                      Visible columns
-                    </span>
-                    {onResetColumns && (
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="ghost"
-                        onClick={onResetColumns}
-                      >
-                        Reset
-                      </Button>
-                    )}
-                  </div>
-                  <div className="mt-1.5 max-h-60 overflow-y-auto flex flex-col gap-1">
-                    {columnOptions.map((col, idx) => (
+                  )}
+                </div>
+                <div className="mt-1.5 flex flex-col gap-1">
+                  {sortableColumns.map((col) => {
+                    const activeSort = sorts.find((s) => s.columnId === col.id);
+                    return (
                       <div
                         key={col.id}
-                        className="flex h-7 items-center justify-between gap-2 rounded-md px-1.5 hover:bg-accent"
+                        className="flex items-center justify-between gap-1"
                       >
-                        <label className="flex flex-1 cursor-pointer items-center gap-2 text-xs text-foreground">
-                          <Checkbox
-                            checked={col.visible}
-                            disabled={col.pinned}
-                            onCheckedChange={(val) =>
-                              onToggleColumn(col.id, Boolean(val))
+                        <span className="text-xs text-foreground truncate">
+                          {col.label}
+                        </span>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            type="button"
+                            size="xs"
+                            variant={
+                              activeSort?.direction === "asc"
+                                ? "default"
+                                : "ghost"
                             }
-                          />
-                          <span className="truncate">{col.label}</span>
-                        </label>
-                        {onMoveColumn && (
-                          <div className="flex items-center gap-0.5">
-                            <Button
-                              type="button"
-                              size="icon-xs"
-                              variant="ghost"
-                              disabled={idx === 0}
-                              aria-label={`Move ${col.label} left`}
-                              onClick={() => onMoveColumn(col.id, "up")}
-                            >
-                              <ArrowUpIcon className="size-3" />
-                            </Button>
-                            <Button
-                              type="button"
-                              size="icon-xs"
-                              variant="ghost"
-                              disabled={idx === columnOptions.length - 1}
-                              aria-label={`Move ${col.label} right`}
-                              onClick={() => onMoveColumn(col.id, "down")}
-                            >
-                              <ArrowDownIcon className="size-3" />
-                            </Button>
-                          </div>
-                        )}
+                            aria-label={`Sort ${col.label} ascending`}
+                            onClick={() =>
+                              onSortsChange(
+                                activeSort?.direction === "asc"
+                                  ? sorts.filter((s) => s.columnId !== col.id)
+                                  : [
+                                      ...sorts.filter(
+                                        (s) => s.columnId !== col.id,
+                                      ),
+                                      { columnId: col.id, direction: "asc" },
+                                    ],
+                              )
+                            }
+                          >
+                            <ArrowUpIcon className="size-3" />
+                            <span>Asc</span>
+                          </Button>
+                          <Button
+                            type="button"
+                            size="xs"
+                            variant={
+                              activeSort?.direction === "desc"
+                                ? "default"
+                                : "ghost"
+                            }
+                            aria-label={`Sort ${col.label} descending`}
+                            onClick={() =>
+                              onSortsChange(
+                                activeSort?.direction === "desc"
+                                  ? sorts.filter((s) => s.columnId !== col.id)
+                                  : [
+                                      ...sorts.filter(
+                                        (s) => s.columnId !== col.id,
+                                      ),
+                                      { columnId: col.id, direction: "desc" },
+                                    ],
+                              )
+                            }
+                          >
+                            <ArrowDownIcon className="size-3" />
+                            <span>Desc</span>
+                          </Button>
+                        </div>
                       </div>
-                    ))}
-                  </div>
-                </PopoverPopup>
-              </Popover>
-            )}
+                    );
+                  })}
+                </div>
+              </PopoverPopup>
+            </Popover>
+          )}
+
+          {/* Column chooser control (B5) */}
+          {columnOptions && columnOptions.length > 0 && onToggleColumn && (
+            <Popover>
+              <PopoverTrigger
+                render={
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    aria-label="Customize columns"
+                    className="rounded-full px-3"
+                  >
+                    <ColumnsIcon className="size-3.5" />
+                    <span>Columns</span>
+                  </Button>
+                }
+              />
+              <PopoverPopup align="end" className="w-60 p-2.5">
+                <div className="flex items-center justify-between pb-1.5 border-b border-border">
+                  <span className="text-xs font-semibold text-foreground">
+                    Visible columns
+                  </span>
+                  {onResetColumns && (
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="ghost"
+                      onClick={onResetColumns}
+                    >
+                      Reset
+                    </Button>
+                  )}
+                </div>
+                <div className="mt-1.5 max-h-60 overflow-y-auto flex flex-col gap-1">
+                  {columnOptions.map((col, idx) => (
+                    <div
+                      key={col.id}
+                      className="flex h-7 items-center justify-between gap-2 rounded-md px-1.5 hover:bg-accent"
+                    >
+                      <label className="flex flex-1 cursor-pointer items-center gap-2 text-xs text-foreground">
+                        <Checkbox
+                          checked={col.visible}
+                          disabled={col.pinned}
+                          onCheckedChange={(val) =>
+                            onToggleColumn(col.id, Boolean(val))
+                          }
+                        />
+                        <span className="truncate">{col.label}</span>
+                      </label>
+                      {onMoveColumn && (
+                        <div className="flex items-center gap-0.5">
+                          <Button
+                            type="button"
+                            size="icon-xs"
+                            variant="ghost"
+                            disabled={idx === 0}
+                            aria-label={`Move ${col.label} left`}
+                            onClick={() => onMoveColumn(col.id, "up")}
+                          >
+                            <ArrowUpIcon className="size-3" />
+                          </Button>
+                          <Button
+                            type="button"
+                            size="icon-xs"
+                            variant="ghost"
+                            disabled={idx === columnOptions.length - 1}
+                            aria-label={`Move ${col.label} right`}
+                            onClick={() => onMoveColumn(col.id, "down")}
+                          >
+                            <ArrowDownIcon className="size-3" />
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </PopoverPopup>
+            </Popover>
+          )}
 
           {onDensityChange && (
             <Button

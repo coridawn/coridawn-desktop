@@ -87,6 +87,236 @@
 				"const fs=require(\"fs\");const path=require(\"path\");function walk(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const f=path.join(d,e.name);if(e.isDirectory())walk(f);else if(e.isFile()&&/\\.(tsx?|css)$/.test(f)){let s=fs.readFileSync(f,\"utf8\"),m;const r=/^<<<<<<<[^\\n]*\\n([\\s\\S]*?)^=======\\s*\\n([\\s\\S]*?)^>>>>>>>[^\\n]*\\n/gm;while(m=r.exec(s)){const a=m[1].trim().split(\"\\n\"),b=m[2].trim().split(\"\\n\");console.log(\"\\n### \"+f+\" (HEAD \"+a.length+\", main \"+b.length+\")\");console.log(\"HEAD: \"+a.slice(0,5).join(\" | \")+(a.length>5?\" ... \"+a.slice(-3).join(\" | \"):\"\"));console.log(\"MAIN: \"+b.slice(0,5).join(\" | \")+(b.length>5?\" ... \"+b.slice(-3).join(\" | \"):\"\"));}}}}walk(\"apps\");walk(\"packages\");walk(\"scripts\");"
 			],
 			"isBackground": false
+		},
+		{
+			"label": "Inspect changed files",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"status",
+				"--short; git diff --; git diff --cached --"
+			],
+			"isBackground": false
+		},
+		{
+			"label": "Inspect full git diff",
+			"type": "shell",
+			"command": "bash",
+			"args": [
+				"-lc",
+				"git status --short; git diff --; git diff --cached --"
+			],
+			"isBackground": false
+		},
+		{
+			"label": "Review six file diff",
+			"type": "shell",
+			"command": "bash",
+			"args": [
+				"-lc",
+				"git diff -- 'apps/app/src/app/(shell)/items/[itemId]/page.tsx' 'apps/app/src/app/(shell)/items/item-editor/context/item-context.tsx' 'apps/app/src/app/(shell)/items/new/page.tsx' 'apps/app/src/modules/stock/items-screen.tsx' 'packages/services/src/__tests__/item-persistence-roundtrip.test.ts' 'packages/services/src/stock/masters.ts'"
+			],
+			"isBackground": false
+		},
+		{
+			"label": "Review focused file diff",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"diff",
+				"--",
+				"apps/app/src/app/(shell)/items/[itemId]/page.tsx",
+				"apps/app/src/app/(shell)/items/item-editor/context/item-context.tsx",
+				"apps/app/src/app/(shell)/items/new/page.tsx",
+				"apps/app/src/modules/stock/items-screen.tsx",
+				"packages/services/src/__tests__/item-persistence-roundtrip.test.ts",
+				"packages/services/src/stock/masters.ts"
+			],
+			"isBackground": false
+		},
+		{
+			"label": "Review escaped file diff",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"diff",
+				"--",
+				"apps/app/src/app/\\(shell\\)/items/\\[itemId\\]/page.tsx",
+				"apps/app/src/app/\\(shell\\)/items/item-editor/context/item-context.tsx",
+				"apps/app/src/app/\\(shell\\)/items/new/page.tsx",
+				"apps/app/src/modules/stock/items-screen.tsx",
+				"packages/services/src/__tests__/item-persistence-roundtrip.test.ts",
+				"packages/services/src/stock/masters.ts"
+			],
+			"isBackground": false
+		},
+		{
+			"label": "Services typecheck verification",
+			"type": "shell",
+			"command": "pnpm",
+			"args": [
+				"--filter",
+				"@indisoftpro/services",
+				"typecheck"
+			],
+			"isBackground": false
+		},
+		{
+			"label": "Services lint verification",
+			"type": "shell",
+			"command": "pnpm",
+			"args": [
+				"--filter",
+				"@indisoftpro/services",
+				"lint"
+			],
+			"isBackground": false
+		},
+		{
+			"label": "App typecheck verification",
+			"type": "shell",
+			"command": "pnpm",
+			"args": [
+				"--filter",
+				"@indisoftpro/app",
+				"typecheck"
+			],
+			"isBackground": false
+		},
+		{
+			"label": "App changed files lint",
+			"type": "shell",
+			"command": "pnpm",
+			"args": [
+				"--filter",
+				"@indisoftpro/app",
+				"exec",
+				"eslint",
+				"src/app/\\(shell\\)/items/\\[itemId\\]/page.tsx",
+				"src/app/\\(shell\\)/items/item-editor/context/item-context.tsx",
+				"src/app/\\(shell\\)/items/new/page.tsx",
+				"src/modules/stock/items-screen.tsx"
+			],
+			"isBackground": false
+		},
+		{
+			"label": "Check database URL presence",
+			"type": "shell",
+			"command": "node",
+			"args": [
+				"-p",
+				"process.env.DATABASE_URL ? 'DATABASE_URL available' : 'DATABASE_URL unavailable'"
+			],
+			"isBackground": false
+		},
+		{
+			"label": "Check DB environment safely",
+			"type": "shell",
+			"command": "node",
+			"args": [
+				"-p",
+				"process.env.DATABASE_URL ? \"DATABASE_URL available\" : \"DATABASE_URL unavailable\""
+			],
+			"isBackground": false
+		},
+		{
+			"label": "Diff item context",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"diff",
+				"-U0",
+				"--",
+				"apps/app/src/app/\\(shell\\)/items/item-editor/context/item-context.tsx"
+			],
+			"isBackground": false
+		},
+		{
+			"label": "Inspect branch and worktree",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"status",
+				"--short; git branch --show-current; git branch --list; git diff --stat; git diff --cached --stat"
+			],
+			"isBackground": false
+		},
+		{
+			"label": "Inspect full git state",
+			"type": "shell",
+			"command": "node",
+			"args": [
+				"-e",
+				"const cp=require(\"child_process\");for(const a of [[\"status\",\"--short\"],[\"branch\",\"--show-current\"],[\"branch\",\"--list\"],[\"diff\",\"--stat\"],[\"diff\",\"--cached\",\"--stat\"]]){console.log(\"\\n$ git \"+a.join(\" \"));console.log(cp.execFileSync(\"git\",a,{encoding:\"utf8\"}))}"
+			],
+			"isBackground": false
+		},
+		{
+			"label": "Check merge and secret scope",
+			"type": "shell",
+			"command": "node",
+			"args": [
+				"-e",
+				"const cp=require(\"child_process\"),fs=require(\"fs\"),path=require(\"path\");for(const a of [[\"status\",\"-sb\"],[\"log\",\"--oneline\",\"--decorate\",\"-5\"],[\"rev-list\",\"--left-right\",\"--count\",\"main...HEAD\"],[\"merge-base\",\"--is-ancestor\",\"main\",\"HEAD\"]]){try{console.log(\"\\n$ git \"+a.join(\" \"));console.log(cp.execFileSync(\"git\",a,{encoding:\"utf8\",stdio:[\"ignore\",\"pipe\",\"pipe\"]}))}catch(e){console.log(\"exit=\"+e.status+\" \"+String(e.stderr||\"\"))}}const files=[\".mcp.json\",\".vscode/mcp.json\",\"opencode.json\"];for(const f of files){if(!fs.existsSync(f))continue;const s=fs.readFileSync(f,\"utf8\");const findings=[];for(const [i,l] of s.split(/\\r?\\n/).entries()){if(/(api[_-]?key|secret|token|password|credential|private[_-]?key)/i.test(l)&&/(=|:)/.test(l))findings.push(i+1)}console.log(f+\": secret-like key lines \"+(findings.length?findings.join(\",\"):\"none\"))}"
+			],
+			"isBackground": false
+		},
+		{
+			"label": "Audit untracked files safely",
+			"type": "shell",
+			"command": "node",
+			"args": [
+				"-e",
+				"const cp=require(\"child_process\"),fs=require(\"fs\"),path=require(\"path\");const rows=cp.execFileSync(\"git\",[\"status\",\"--porcelain\"],{encoding:\"utf8\"}).split(/\\r?\\n/).filter(Boolean);const files=[];for(const row of rows){if(row.slice(0,2).includes(\"?\")||row.slice(0,2).includes(\"A\")){const p=row.slice(3).replace(/^\"|\"$/g,\"\");if(fs.existsSync(p)&&fs.statSync(p).isFile())files.push(p);else if(fs.existsSync(p)&&fs.statSync(p).isDirectory()){const walk=d=>{for(const e of fs.readdirSync(d,{withFileTypes:true})){const q=path.join(d,e.name);if(e.isDirectory())walk(q);else files.push(q)}};walk(p)}}}const secret=/\\b(?:sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[A-Z0-9]{16}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----)\\b|(?:api[_-]?key|client[_-]?secret|access[_-]?token|password)\\s*[:=]\\s*[\"'][^\"']{12,}[\"']/i;const hits=[];for(const f of files){try{const s=fs.readFileSync(f,\"utf8\");if(secret.test(s))hits.push(f)}catch{}}console.log(\"Untracked files: \"+files.length);console.log(\"Secret-pattern files: \"+(hits.length?hits.join(\", \"):\"none\"));console.log(\"Worktrees:\\n\"+cp.execFileSync(\"git\",[\"worktree\",\"list\",\"--porcelain\"],{encoding:\"utf8\"}).replace(/branch refs\\/heads\\//g,\"branch \"));"
+			],
+			"isBackground": false
+		},
+		{
+			"label": "Validate current diff hygiene",
+			"type": "shell",
+			"command": "node",
+			"args": [
+				"-e",
+				"const cp=require(\"child_process\");console.log(cp.execFileSync(\"git\",[\"diff\",\"--check\"],{encoding:\"utf8\"})||\"git diff --check: clean\");const stat=cp.execFileSync(\"git\",[\"diff\",\"--stat\"],{encoding:\"utf8\"});console.log(\"\\n\"+stat.split(/\\r?\\n/).slice(-3).join(\"\\n\"));console.log(\"\\nMain worktree status:\\n\"+cp.execFileSync(\"git\",[\"-C\",\"D:/indisoftpro\",\"status\",\"--short\"],{encoding:\"utf8\"}));"
+			],
+			"isBackground": false
+		},
+		{
+			"label": "Typecheck changed workspaces",
+			"type": "shell",
+			"command": "pnpm",
+			"args": [
+				"--filter",
+				"@indisoftpro/app",
+				"--filter",
+				"@indisoftpro/accounts",
+				"--filter",
+				"@indisoftpro/ui",
+				"--filter",
+				"@indisoftpro/services",
+				"typecheck"
+			],
+			"isBackground": false
+		},
+		{
+			"label": "Scan changes for secrets",
+			"type": "shell",
+			"command": "node",
+			"args": [
+				"-e",
+				"const cp=require(\"child_process\"),fs=require(\"fs\");const files=cp.execFileSync(\"git\",[\"diff\",\"--name-only\",\"HEAD\"],{encoding:\"utf8\"}).split(/\\r?\\n/).filter(Boolean);const secret=/\\b(?:sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[A-Z0-9]{16}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----)\\b|(?:api[_-]?key|client[_-]?secret|access[_-]?token|password)\\s*[:=]\\s*[\"'][^\"']{12,}[\"']/i;const hits=[];for(const f of files){try{if(secret.test(fs.readFileSync(f,\"utf8\")))hits.push(f)}catch{}}console.log(\"Changed paths scanned: \"+files.length);console.log(\"Secret-pattern files: \"+(hits.length?hits.join(\", \"):\"none\"));console.log(\"Sensitive filename matches: \"+(files.filter(f=>/(^|[\\\\/])\\.env(?:\\.|$)|\\.pem$|\\.key$|credentials/i.test(f)).join(\", \")||\"none\"));"
+			],
+			"isBackground": false
+		},
+		{
+			"label": "Stage all worktree changes",
+			"type": "shell",
+			"command": "git",
+			"args": [
+				"add",
+				"-A"
+			],
+			"isBackground": false
 		}
 	]
 }

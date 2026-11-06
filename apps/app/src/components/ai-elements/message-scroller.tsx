@@ -197,7 +197,7 @@ export function MessageScrollerButton({
       size="icon-sm"
       aria-label="Scroll to newest messages"
       className={cn(
-        "absolute bottom-3 left-1/2 z-20 -translate-x-1/2 shadow-md",
+        "absolute bottom-3 left-1/2 z-20 -translate-x-1/2 shadow-(--p-shadow-container)",
         className,
       )}
       onClick={() => scrollToBottom(true)}

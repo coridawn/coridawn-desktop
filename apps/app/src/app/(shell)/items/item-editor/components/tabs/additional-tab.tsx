@@ -137,7 +137,7 @@ export function AdditionalTab() {
       {/* ------------------------------------------------------------------ */}
       {/* Product Images & Media (Drag & Drop)                               */}
       {/* ------------------------------------------------------------------ */}
-      <Card className="border-border/80 shadow-xs lg:col-span-2">
+      <Card className="border-border/80 shadow-(--p-shadow-100) lg:col-span-2">
         <CardHeader className="p-3.5 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
             <ImageAdd02Icon className="size-3.5 text-foreground" />
@@ -207,7 +207,7 @@ export function AdditionalTab() {
                     type="button"
                     onClick={() => handleRemoveMedia(idx)}
                     title="Remove image"
-                    className="absolute right-2 top-2 flex size-6 items-center justify-center rounded-full bg-background/90 text-destructive shadow-xs opacity-0 transition-opacity group-hover:opacity-100 hover:bg-destructive hover:text-white cursor-pointer"
+                    className="absolute right-2 top-2 flex size-6 items-center justify-center rounded-full bg-background/90 text-destructive shadow-(--p-shadow-100) opacity-0 transition-opacity group-hover:opacity-100 hover:bg-destructive hover:text-white cursor-pointer"
                   >
                     <TrashIcon className="size-3.5" />
                   </button>
@@ -221,7 +221,7 @@ export function AdditionalTab() {
       {/* ------------------------------------------------------------------ */}
       {/* Attachments & Files                                                */}
       {/* ------------------------------------------------------------------ */}
-      <Card className="border-border/80 shadow-xs">
+      <Card className="border-border/80 shadow-(--p-shadow-100)">
         <CardHeader className="p-3.5 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
             <FileTextIcon className="size-3.5 text-foreground" />
@@ -327,7 +327,7 @@ export function AdditionalTab() {
       {/* ------------------------------------------------------------------ */}
       {/* Custom Specification Attributes & Notes                            */}
       {/* ------------------------------------------------------------------ */}
-      <Card className="border-border/80 shadow-xs">
+      <Card className="border-border/80 shadow-(--p-shadow-100)">
         <CardHeader className="p-3.5 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Custom Attributes & Internal Notes

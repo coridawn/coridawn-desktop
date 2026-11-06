@@ -50,7 +50,7 @@ export function PurchasingTab() {
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* Preferred Supplier & Lead Time */}
-        <Card className="border-border/80 shadow-xs">
+        <Card className="border-border/80 shadow-(--p-shadow-100)">
           <CardHeader className="p-3.5 pb-2">
             <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Default Vendor Settings
@@ -146,7 +146,7 @@ export function PurchasingTab() {
         </Card>
 
         {/* Purchase Description */}
-        <Card className="border-border/80 shadow-xs">
+        <Card className="border-border/80 shadow-(--p-shadow-100)">
           <CardHeader className="p-3.5 pb-2">
             <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Purchase Orders
@@ -177,7 +177,7 @@ export function PurchasingTab() {
       </div>
 
       {/* Multi-Supplier Sourcing Table */}
-      <Card className="border-border/80 shadow-xs">
+      <Card className="border-border/80 shadow-(--p-shadow-100)">
         <CardHeader className="p-3.5 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Multi-Supplier Sourcing & Lead Times

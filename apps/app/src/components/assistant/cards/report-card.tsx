@@ -25,7 +25,7 @@ export function ReportCard({
   return (
     <div
       data-testid="assistant-report-card"
-      className={`rounded-xl border border-border bg-card p-4 shadow-xs space-y-3 ${className}`}
+      className={`rounded-xl border border-border bg-card p-4 shadow-(--p-shadow-100) space-y-3 ${className}`}
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">

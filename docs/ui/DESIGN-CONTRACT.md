@@ -12,7 +12,7 @@ Indisoftpro strictly adheres to a three-layer visual model:
 | Layer               | Token / Name                               | Purpose & Values                                                                                                 | Allowed Elements                                                                                                                                                                                       |
 | ------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **L0 Canvas**       | `--nav-bg`, `--background` (`#0d1117`)     | The deep dark navigation shell and the 6px canvas gutter (`--frame-gutter: 6px`) that surrounds the application. | Sidebar, company switcher, search trigger pill, shell background.                                                                                                                                      |
-| **L1 Main Frame**   | `--surface`, `--card` (`#ffffff`)          | The inset white content frame (`--radius-frame: 16px`). Everything the shopkeeper works on sits directly on L1.  | Tables, data grids, form cards, charts, stat strips, popovers, dialogs. Containers have 1px `--border` hairline and `--shadow-card`. Never nested inside another bordered container.                   |
+| **L1 Main Frame**   | `--surface`, `--card` (`#ffffff`)          | The inset white content frame (`--radius-frame: 16px`). Everything the shopkeeper works on sits directly on L1.  | Tables, data grids, form cards, charts, stat strips, popovers, dialogs. Containers have 1px `--border` hairline and `--p-shadow-container`. Never nested inside another bordered container.            |
 | **L2 Subdued Tint** | `--surface-subdued`, `--muted` (`#f6f6f7`) | Neutral low-contrast background tint for control tracks and structure.                                           | Table header rows (`<TableHeader className="bg-surface-subdued">`), hover/selected rows, segmented control tracks, input add-ons, code chips. **Never used as a panel header band or grey card fill.** |
 
 ---
@@ -35,15 +35,27 @@ Indisoftpro strictly adheres to a three-layer visual model:
 
 Shadows provide functional elevation and are restricted to Polaris tokens:
 
-- `--shadow-card`: `0 1px 0 rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(0, 0, 0, 0.08)` — Hairline card elevation for all tables, form cards, and dashboard strips.
-- `--shadow-popover`: `0 4px 16px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.08)` — Dropdown menus, Selects, Combobox popups.
-- `--shadow-modal`: `0 16px 40px rgba(0, 0, 0, 0.2), 0 2px 6px rgba(0, 0, 0, 0.08)` — Dialogs and full sheets.
-- `--shadow-xs`: `0 1px 2px rgba(0, 0, 0, 0.05)` — Interactive status pills and segment controls.
+- `--p-shadow-container` — Elevated containers, cards, and frames; preserves the token's mobile and high-contrast fallbacks.
+- `--p-shadow-popover` — Dropdown menus, selects, and combobox popups, with a high-contrast border fallback.
+- `--p-shadow-dialog` — Dialogs and full sheets, with a high-contrast border fallback.
+- `--p-shadow-button`, `--p-shadow-button-primary`, and `--p-shadow-button-primary-critical` — Button elevations by variant.
+- `--p-shadow-input-focus` and `--p-shadow-item-focus` — Focus and selected-item states, with mobile and high-contrast fallbacks where defined.
+- `--p-shadow-100` and `--p-shadow-200` — Generic elevation levels for surfaces without a more specific semantic role.
 - Arbitrary box shadows or heavy fuzzy drop shadows outside these tokens are forbidden.
 
 ---
 
-## 4. Typography Scale & Numeric Formatting
+## 4. Status Badge Colors
+
+- Solid status badges use `*-solid` badge color utilities, with text tokens designed for those fills.
+- Light status badges use `--p-color-badge-bg-fill-*` and `--p-color-badge-text-*`; their text uses high-contrast fallbacks for info and critical states.
+- Outlined status badges use the matching `--p-color-border-*` token and badge text token.
+- `destructive` badge variants map to the design-system `critical` color tokens. Caution and AI badges use their dedicated semantic tokens.
+- Use the shared `<Badge>` variants instead of recreating status color pairs in component classes.
+
+---
+
+## 5. Typography Scale & Numeric Formatting
 
 - **Font Family**: Inter Variable exclusively. Monospace is forbidden in main application pages (`M1.no-font-mono`, `M2.no-mono-in-main`) and permitted only inside `<Code>` / `<CodeBlock>` for IRN, HMAC keys, and JSON.
 - **Scale**:
@@ -59,7 +71,7 @@ Shadows provide functional elevation and are restricted to Polaris tokens:
 
 ---
 
-## 5. Controls & Density
+## 6. Controls & Density
 
 - **Control Height**: Standard 32px height (`h-8`), 8px radius (`rounded-lg`).
 - **Base UI Select & Combobox**:
@@ -73,7 +85,7 @@ Shadows provide functional elevation and are restricted to Polaris tokens:
 
 ---
 
-## 6. Navigation & Assistant Shell
+## 7. Navigation & Assistant Shell
 
 - **Dark Navigation**: 240px width, `#0d1117`, collapsible to 56px compact rail. Company switcher at top with quick avatar pill. Central search pill with `Ctrl+K` keycap.
 - **Primary Nav Limit**: Maximum 9 primary nav items (`M2.simple-nav-max-9`), each with a distinct `data-icon-id`.
@@ -82,7 +94,7 @@ Shadows provide functional elevation and are restricted to Polaris tokens:
 
 ---
 
-## 7. Machine Enforcement via `pnpm ui:lint`
+## 8. Machine Enforcement via `pnpm ui:lint`
 
 The design contract is machine-verified through the following rules:
 

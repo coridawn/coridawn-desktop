@@ -359,6 +359,38 @@ describe("Item Persistence Round-Trip & Invariants", () => {
     expect(updated.suppliers![0]!.supplierPartNumber).toBe("SUP-PART-100");
   });
 
+  it("allows only one concurrent item create for a SKU, ignoring case and whitespace", async () => {
+    const alias = `RACE-SKU-${stamp}`;
+    const input = {
+      name: "Concurrent SKU candidate",
+      alias,
+      stockGroupId,
+      unitId,
+    };
+
+    const results = await Promise.allSettled([
+      masters.createItem(scope, input),
+      masters.createItem(scope, {
+        ...input,
+        name: "Duplicate SKU candidate",
+        alias: ` ${alias.toLowerCase()} `,
+      }),
+    ]);
+
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    const rejected = results.find((result) => result.status === "rejected");
+    expect(rejected?.status).toBe("rejected");
+    if (rejected?.status === "rejected") {
+      expect(rejected.reason).toBeInstanceOf(Error);
+      expect(rejected.reason.message).toMatch(/SKU \/ alias .* already used/);
+    }
+
+    const matches = (await masters.listItems(scope)).filter(
+      (item) => item.alias?.toLowerCase() === alias.toLowerCase(),
+    );
+    expect(matches).toHaveLength(1);
+  });
+
   it("enforces optimistic concurrency control (STALE_DATA rejection)", async () => {
     const item = await masters.createItem(scope, {
       name: "Concurrent Test Widget",

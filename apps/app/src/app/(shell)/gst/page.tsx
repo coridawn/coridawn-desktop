@@ -3,7 +3,7 @@ import Link from "next/link";
 import Decimal from "decimal.js";
 import { systemClock } from "@indisoftpro/contracts";
 import { formatDate, formatINR } from "@indisoftpro/i18n";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { DateField } from "@indisoftpro/ui/components/ui/date-field";
 import { Label } from "@indisoftpro/ui/components/ui/label";

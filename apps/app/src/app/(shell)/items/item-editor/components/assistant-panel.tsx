@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/components/ui/card";
 import { Input } from "@indisoftpro/ui/components/ui/input";
@@ -58,7 +58,7 @@ export function AssistantPanel() {
       {/* ------------------------------------------------------------------ */}
       {/* Card 1: Form Completion Gauge                                      */}
       {/* ------------------------------------------------------------------ */}
-      <Card className="border-border/80 shadow-xs">
+      <Card className="border-border/80 shadow-(--p-shadow-100)">
         <CardHeader className="p-3 pb-2">
           <CardTitle className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             <span>Item Completeness</span>
@@ -141,7 +141,7 @@ export function AssistantPanel() {
       {/* ------------------------------------------------------------------ */}
       {/* Card 2: AI & Statutory Tax Recommendations                        */}
       {/* ------------------------------------------------------------------ */}
-      <Card className="border-border/80 shadow-xs">
+      <Card className="border-border/80 shadow-(--p-shadow-100)">
         <CardHeader className="p-3 pb-2">
           <CardTitle className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             <span className="flex items-center gap-1.5">
@@ -230,7 +230,7 @@ export function AssistantPanel() {
       {/* ------------------------------------------------------------------ */}
       {/* Card 3: Media Gallery Preview                                      */}
       {/* ------------------------------------------------------------------ */}
-      <Card className="border-border/80 shadow-xs">
+      <Card className="border-border/80 shadow-(--p-shadow-100)">
         <CardHeader className="p-3 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Product Media

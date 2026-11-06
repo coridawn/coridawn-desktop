@@ -59,7 +59,7 @@ The interface is structured in exactly three physical and semantic layers:
 - **Background**: `--card: #ffffff` (or `--surface: #ffffff`).
 - **Border**: `1px solid rgba(0, 0, 0, 0.08)` (`--border`).
 - **Corner Radius**: `--radius-lg: 12px` (or `16px` for standalone hero/billing cards).
-- **Shadow**: `--shadow-card: 0 1px 0 rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(0, 0, 0, 0.06)`.
+- **Shadow**: `--p-shadow-container`.
 - **Padding**: Standard `16px` (`p-4`).
 - **Usage**:
   - Form sections on 2-column layouts (`P1`).

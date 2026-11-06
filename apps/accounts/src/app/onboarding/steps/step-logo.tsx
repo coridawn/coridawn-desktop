@@ -254,7 +254,7 @@ export function StepLogo({
           variant="outline"
           className="gap-1.5"
         >
-          <ChevronLeftIcon className="size-4" strokeWidth={2} />
+          <ChevronLeftIcon className="size-4" />
           Back
         </Button>
 
@@ -265,7 +265,7 @@ export function StepLogo({
           className="gap-1.5"
         >
           Review & Finish
-          <ArrowRightIcon className="size-4" strokeWidth={2} />
+          <ArrowRightIcon className="size-4" />
         </Button>
       </div>
     </div>

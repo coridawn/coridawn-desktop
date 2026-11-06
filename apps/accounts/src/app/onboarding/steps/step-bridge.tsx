@@ -272,9 +272,9 @@ export function StepBridge({ onBack, onProfileReceived }: StepBridgeProps) {
                 className="gap-1.5 text-xs"
               >
                 {copied ? (
-                  <CheckIcon className="size-4" strokeWidth={2} />
+                  <CheckIcon className="size-4" />
                 ) : (
-                  <CopyIcon className="size-4" strokeWidth={2} />
+                  <CopyIcon className="size-4" />
                 )}
                 {copied ? "Copied" : "Copy"}
               </Button>
@@ -290,7 +290,7 @@ export function StepBridge({ onBack, onProfileReceived }: StepBridgeProps) {
             )}
             {status === "companies_ready" && (
               <span className="flex items-center gap-1 rounded-full text-success-foreground font-semibold bg-success/10 px-2 py-1.5 text-xs">
-                <CheckIcon className="size-4" strokeWidth={2} />
+                <CheckIcon className="size-4" />
                 Bridge Connected
               </span>
             )}
@@ -419,7 +419,7 @@ export function StepBridge({ onBack, onProfileReceived }: StepBridgeProps) {
           variant="outline"
           className="gap-1.5"
         >
-          <ChevronLeftIcon className="size-4" strokeWidth={2} />
+          <ChevronLeftIcon className="size-4" />
           Back
         </Button>
       </div>

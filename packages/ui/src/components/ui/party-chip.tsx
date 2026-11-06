@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@indisoftpro/ui/lib/utils";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
   MoreHorizontalIcon,
   BuildingIcon,

@@ -43,7 +43,7 @@ import {
   type Row,
   type Cell,
   type Header,
-} from "@tanstack/react-table";
+} from "@tanstack/react-table-v8";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import {
   Table,
@@ -57,7 +57,7 @@ import {
 import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
 import {
   ChevronDownIcon,
@@ -439,11 +439,7 @@ function HeaderCell({
         <div className="flex-1 flex items-center gap-1 min-w-0 overflow-hidden">
           {flexRender(column.columnDef.header, getContext())}
           {isFiltered && (
-            <Badge
-              variant="outline"
-              size="sm"
-              className="ml-1 h-5 w-5 p-0 leading-none"
-            >
+            <Badge variant="outline" className="ml-1 h-5 w-5 p-0 leading-none">
               <FilterIcon className="h-3 w-3" />
             </Badge>
           )}
@@ -1023,7 +1019,6 @@ function GhostRow({
               {err && (
                 <Badge
                   variant="destructive"
-                  size="sm"
                   className="ml-2 h-5 px-1.5 leading-none"
                 >
                   {err}
@@ -1032,7 +1027,6 @@ function GhostRow({
               {isRequired && !val && (
                 <Badge
                   variant="outline"
-                  size="sm"
                   className="ml-1 h-5 px-1.5 leading-none opacity-60"
                 >
                   *
@@ -1163,7 +1157,7 @@ function InlineContextMenu({
       onKeyDown={handleKeyDown}
       onMouseDown={(e) => e.stopPropagation()}
       className={cn(
-        "fixed z-50 min-w-[220px] rounded-md border border-border bg-popover p-1 text-sm text-foreground shadow-lg outline-none",
+        "fixed z-50 min-w-[220px] rounded-md border border-border bg-popover p-1 text-sm text-foreground shadow-(--p-shadow-popover) outline-none",
         open
           ? "opacity-100 scale-100"
           : "opacity-0 scale-95 pointer-events-none invisible",
@@ -2832,7 +2826,7 @@ const DataGrid = forwardRef<
                     key={headerGroup.id}
                     className={
                       enableStickyHeader && headerGroup.depth === 0
-                        ? "sticky top-0 z-20 bg-background shadow-sm"
+                        ? "sticky top-0 z-20 bg-background shadow-(--p-shadow-100)"
                         : ""
                     }
                   >

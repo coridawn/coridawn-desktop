@@ -6,7 +6,11 @@ import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
 import type { IsoDate } from "@indisoftpro/contracts";
 import type { NegativeStockPolicy } from "@indisoftpro/services/stock";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import {
+  useTable,
+  type ColumnDef,
+} from "@tanstack/react-table";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
 import {
@@ -29,14 +33,6 @@ import {
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@indisoftpro/ui/components/ui/table";
-import {
   CheckCircle2Icon,
   AlertTriangleIcon,
 } from "@indisoftpro/ui/components/ui/icons";
@@ -47,9 +43,17 @@ import {
 import { SavedViewTabs } from "@indisoftpro/ui/components/patterns/saved-view-tabs";
 import { DataToolbar } from "@indisoftpro/ui/components/patterns/data-toolbar";
 import {
-  DataTable,
-  type DataTableColumn,
-} from "@indisoftpro/ui/components/patterns/data-table";
+  DataGrid,
+  DataGridContainer,
+  dataGridFeatures,
+  type DataGridFeatures,
+} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+import {
+  DataGridTable,
+  DataGridTableFootRow,
+  DataGridTableFootRowCell,
+} from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
+import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
 import {
   matchesFilterValue,
   parseSearchQuery,
@@ -65,6 +69,12 @@ import {
   transferStockAction,
   type StockView,
 } from "@/app/(shell)/stock/actions";
+import {
+  compareDecimalValues,
+  fromSortingState,
+  resolveTableUpdater,
+  toSortingState,
+} from "@/lib/data-grid-state";
 
 const POLICIES: { value: NegativeStockPolicy; label: string }[] = [
   { value: "warn", label: "Warn me" },
@@ -184,78 +194,92 @@ export function StockScreen({
     URL.revokeObjectURL(url);
   };
 
-  const levelColumns = useMemo<DataTableColumn<StockView["levels"][number]>[]>(() => {
-    const cols: DataTableColumn<StockView["levels"][number]>[] = [
+  const levelColumns = useMemo<ColumnDef<DataGridFeatures, StockView["levels"][number], unknown>[]>(() => {
+    const cols: ColumnDef<DataGridFeatures, StockView["levels"][number], unknown>[] = [
       {
         id: "item",
-        header: "Item",
-        pinned: "left",
-        sortType: "text",
-        sortAccessor: (l) => l.stockItemName,
-        cell: (level) => (
+        accessorFn: (level) => level.stockItemName,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Item" visibility />
+        ),
+        cell: ({ row }) => (
           <Link
             className="font-medium text-foreground hover:underline"
-            href={`/items/${level.stockItemId}`}
+            href={`/items/${row.original.stockItemId}`}
           >
-            {level.stockItemName}
+            {row.original.stockItemName}
           </Link>
         ),
+        sortFn: "alphanumeric",
+        enablePinning: true,
+        meta: { headerTitle: "Item" },
       },
     ];
     if (splitByGodown) {
       cols.push({
         id: "godown",
-        header: "Godown",
-        sortType: "text",
-        sortAccessor: (l) => l.godownName ?? "Primary",
-        cell: (level) => (
+        accessorFn: (level) => level.godownName ?? "Primary",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Godown" visibility />
+        ),
+        cell: ({ row }) => (
           <span className="text-muted-foreground">
-            {level.godownName ?? "Primary"}
+            {row.original.godownName ?? "Primary"}
           </span>
         ),
+        sortFn: "alphanumeric",
+        meta: { headerTitle: "Godown" },
       });
     }
     cols.push(
       {
         id: "quantity",
-        header: "Quantity",
-        align: "right",
-        sortType: "number",
-        sortAccessor: (l) => l.quantity,
-        cell: (level) => (
+        accessorFn: (level) => level.quantity,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Quantity" visibility />
+        ),
+        cell: ({ row }) => (
           <Quantity
             decimals={4}
             showUnit
-            unit={level.unitSymbol ?? undefined}
-            value={level.quantity}
+            unit={row.original.unitSymbol ?? undefined}
+            value={row.original.quantity}
           />
         ),
+        sortFn: compareDecimalValues,
+        meta: {
+          headerTitle: "Quantity",
+          headerClassName: "text-right tabular-nums",
+          cellClassName: "text-right tabular-nums",
+        },
       },
       {
         id: "valuationRate",
-        header: "Average rate",
-        align: "right",
-        sortType: "money",
-        sortAccessor: (l) => l.valuationRate,
-        cell: (level) => <Money value={level.valuationRate} tabular />,
+        accessorFn: (level) => level.valuationRate,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Average rate" visibility />
+        ),
+        cell: ({ row }) => <Money value={row.original.valuationRate} tabular />,
+        sortFn: compareDecimalValues,
+        meta: {
+          headerTitle: "Average rate",
+          headerClassName: "text-right tabular-nums",
+          cellClassName: "text-right tabular-nums",
+        },
       },
       {
         id: "value",
-        header: "Value",
-        align: "right",
-        sortType: "money",
-        sortAccessor: (l) => l.value,
-        totalAccessor: (l) => {
-          const v = new Decimal(l.value || "0");
-          return v.isNegative() ? "0" : v.toFixed(2);
-        },
-        cell: (level) => {
+        accessorFn: (level) => level.value,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Value" visibility />
+        ),
+        cell: ({ row }) => {
+          const level = row.original;
           const v = new Decimal(level.value || "0");
           if (v.isNegative()) {
             return (
               <Badge
-                variant="destructive"
-                size="sm"
+                variant="destructive-light"
                 data-testid="negative-stock-value-chip"
                 className="text-xs font-semibold"
               >
@@ -269,10 +293,170 @@ export function StockScreen({
             </span>
           );
         },
+        sortFn: compareDecimalValues,
+        meta: {
+          headerTitle: "Value",
+          headerClassName: "text-right tabular-nums",
+          cellClassName: "text-right tabular-nums",
+        },
       },
     );
     return cols;
   }, [splitByGodown]);
+
+  const stockSorting = toSortingState(sorts);
+  const levelsTable = useTable({
+    features: dataGridFeatures,
+    data: filteredLevels,
+    columns: levelColumns,
+    getRowId: (level) => `${level.stockItemId}:${level.godownId ?? "primary"}`,
+    enableMultiSort: true,
+    maxMultiSortColCount: 3,
+    state: {
+      sorting: stockSorting,
+      columnPinning: { start: ["item"], end: [] },
+    },
+    onSortingChange: (updater) =>
+      setSorts(fromSortingState(resolveTableUpdater(updater, stockSorting))),
+  });
+  const visibleLevels = levelsTable.getRowModel().rows.map((row) => row.original);
+  const visibleStockValue = visibleLevels.reduce((sum, level) => {
+    const value = new Decimal(level.value || "0");
+    return value.isNegative() ? sum : sum.plus(value);
+  }, new Decimal(0));
+
+  const lowStockColumns = useMemo<
+    ColumnDef<DataGridFeatures, StockView["lowStock"][number], unknown>[]
+  >(
+    () => [
+      {
+        id: "item",
+        accessorFn: (row) => row.stockItemName,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Item" visibility />
+        ),
+        cell: ({ row }) => (
+          <Link
+            className="font-medium text-foreground hover:underline"
+            href={`/items/${row.original.stockItemId}`}
+          >
+            {row.original.stockItemName}
+          </Link>
+        ),
+        sortFn: "alphanumeric",
+        meta: { headerTitle: "Item" },
+      },
+      {
+        id: "quantity",
+        accessorFn: (row) => row.quantity,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="In stock" visibility />
+        ),
+        cell: ({ row }) => (
+          <Quantity
+            decimals={4}
+            showUnit
+            unit={row.original.unitSymbol ?? undefined}
+            value={row.original.quantity}
+          />
+        ),
+        sortFn: compareDecimalValues,
+        meta: {
+          headerTitle: "In stock",
+          headerClassName: "text-right tabular-nums",
+          cellClassName: "text-right tabular-nums",
+        },
+      },
+      {
+        id: "reorderLevel",
+        accessorFn: (row) => row.reorderLevel ?? "0",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Reorder level" visibility />
+        ),
+        cell: ({ row }) =>
+          row.original.reorderLevel ? (
+            <Quantity
+              decimals={4}
+              showUnit
+              unit={row.original.unitSymbol ?? undefined}
+              value={row.original.reorderLevel}
+            />
+          ) : (
+            "—"
+          ),
+        sortFn: compareDecimalValues,
+        meta: {
+          headerTitle: "Reorder level",
+          headerClassName: "text-right tabular-nums",
+          cellClassName: "text-right tabular-nums",
+        },
+      },
+      {
+        id: "suggested",
+        accessorFn: (row) => {
+          const inStock = new Decimal(row.quantity);
+          const reorder = row.reorderLevel ? new Decimal(row.reorderLevel) : null;
+          return reorder ? Decimal.max(0, reorder.minus(inStock)).toString() : "0";
+        },
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Suggested order" visibility />
+        ),
+        cell: ({ row }) => {
+          const inStock = new Decimal(row.original.quantity);
+          const reorder = row.original.reorderLevel
+            ? new Decimal(row.original.reorderLevel)
+            : null;
+          const suggested = reorder
+            ? Decimal.max(0, reorder.minus(inStock))
+            : new Decimal(0);
+          return suggested.greaterThan(0) ? (
+            <Quantity
+              decimals={4}
+              showUnit
+              unit={row.original.unitSymbol ?? undefined}
+              value={suggested.toString()}
+            />
+          ) : (
+            "—"
+          );
+        },
+        sortFn: compareDecimalValues,
+        meta: {
+          headerTitle: "Suggested order",
+          headerClassName: "text-right tabular-nums",
+          cellClassName: "text-right tabular-nums",
+        },
+      },
+      {
+        id: "actions",
+        header: () => null,
+        enableSorting: false,
+        enableHiding: false,
+        size: 160,
+        cell: ({ row }) => (
+          <Button
+            size="xs"
+            variant="outline"
+            render={
+              <Link
+                href={`/vouchers/new?type=purchases&item=${row.original.stockItemId}`}
+              />
+            }
+          >
+            Record purchase
+          </Button>
+        ),
+        meta: { headerTitle: "Action" },
+      },
+    ],
+    [],
+  );
+  const lowStockTable = useTable({
+    features: dataGridFeatures,
+    data: view.lowStock,
+    columns: lowStockColumns,
+    getRowId: (row) => row.stockItemId,
+  });
 
   const totalValue = view.levels.reduce(
     (sum, level) => sum.plus(level.value),
@@ -467,121 +651,92 @@ export function StockScreen({
 
       {/* Tab contents */}
       {activeTab === "low_stock" ? (
-        <div className="overflow-hidden rounded-xl border border-border bg-card">
-          <Table>
-            <TableHeader className="bg-muted/50">
-              <TableRow>
-                <TableHead className="text-th">Item</TableHead>
-                <TableHead className="text-th text-end">In stock</TableHead>
-                <TableHead className="text-th text-end">
-                  Reorder level
-                </TableHead>
-                <TableHead className="text-th text-end">
-                  Suggested order
-                </TableHead>
-                <TableHead className="text-th text-end">Action</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {view.lowStock.map((row) => {
-                const inStock = new Decimal(row.quantity);
-                const reorder = row.reorderLevel
-                  ? new Decimal(row.reorderLevel)
-                  : null;
-                const suggested = reorder
-                  ? Decimal.max(0, reorder.minus(inStock))
-                  : new Decimal(0);
-                return (
-                  <TableRow
-                    key={row.stockItemId}
-                    className="h-10 hover:bg-muted/30"
-                  >
-                    <TableCell className="text-table font-medium">
-                      <Link
-                        className="hover:underline"
-                        href={`/items/${row.stockItemId}`}
-                      >
-                        {row.stockItemName}
-                      </Link>
-                    </TableCell>
-                    <TableCell className="text-end text-table tabular-nums">
-                      <Quantity
-                        decimals={4}
-                        showUnit
-                        unit={row.unitSymbol ?? undefined}
-                        value={row.quantity}
-                      />
-                    </TableCell>
-                    <TableCell className="text-end text-table tabular-nums">
-                      {row.reorderLevel ? (
-                        <Quantity
-                          decimals={4}
-                          showUnit
-                          unit={row.unitSymbol ?? undefined}
-                          value={row.reorderLevel}
-                        />
-                      ) : (
-                        "—"
-                      )}
-                    </TableCell>
-                    <TableCell className="text-end text-table tabular-nums">
-                      {suggested.greaterThan(0) ? (
-                        <Quantity
-                          decimals={4}
-                          showUnit
-                          unit={row.unitSymbol ?? undefined}
-                          value={suggested.toString()}
-                        />
-                      ) : (
-                        "—"
-                      )}
-                    </TableCell>
-                    <TableCell className="text-end">
-                      <Button
-                        size="xs"
-                        variant="outline"
-                        render={<Link href={`/vouchers/new?type=purchases&item=${row.stockItemId}`} />}
-                        className="h-8 text-xs"
-                      >
-                        Record purchase
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-              {view.lowStock.length === 0 && (
-                <TableRow>
-                  <TableCell
-                    className="text-table text-muted-foreground py-8 text-center"
-                    colSpan={5}
-                  >
-                    No items below reorder level. All inventory levels are
-                    adequate.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
+        <DataGridContainer>
+          <DataGrid
+            table={lowStockTable}
+            recordCount={view.lowStock.length}
+            emptyMessage="No items below reorder level. All inventory levels are adequate."
+            tableLayout={{
+              dense: true,
+              rowBorder: true,
+              headerBackground: true,
+              headerBorder: true,
+              headerSticky: true,
+              columnsVisibility: true,
+              columnsResizable: true,
+            }}
+          >
+            <DataGridTable />
+          </DataGrid>
+        </DataGridContainer>
       ) : (
-        <DataTable
-          data={filteredLevels}
-          columns={levelColumns}
-          keyExtractor={(level) =>
-            `${level.stockItemId}:${level.godownId ?? "primary"}`
-          }
-          density={density}
-          sorts={sorts}
-          onSortsChange={setSorts}
-          hasActiveFilters={
-            Boolean(search.trim()) || activeFilters.length > 0
-          }
-          onClearFilters={() => {
-            setSearch("");
-            setActiveFilters([]);
-          }}
-          emptyState="Nothing in stock. Record a purchase or set opening stock on an item to see levels here."
-        />
+        <DataGridContainer>
+          <DataGrid
+            table={levelsTable}
+            recordCount={filteredLevels.length}
+            emptyMessage={
+              Boolean(search.trim()) || activeFilters.length > 0 ? (
+                <div className="flex flex-col items-center justify-center gap-2">
+                  <p className="text-sm font-medium text-foreground">
+                    No stock levels match your active filters or search.
+                  </p>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    onClick={() => {
+                      setSearch("");
+                      setActiveFilters([]);
+                    }}
+                  >
+                    Clear filters
+                  </Button>
+                </div>
+              ) : (
+                "Nothing in stock. Record a purchase or set opening stock on an item to see levels here."
+              )
+            }
+            tableLayout={{
+              dense: density === "compact",
+              rowBorder: true,
+              headerBackground: true,
+              headerBorder: true,
+              headerSticky: true,
+              columnsVisibility: true,
+              columnsResizable: true,
+              columnsPinnable: true,
+              columnsMovable: true,
+              cellSelection: true,
+            }}
+          >
+            <DataGridTable
+              footerContent={
+                visibleLevels.length > 0 ? (
+                  <DataGridTableFootRow>
+                    {levelsTable.getVisibleLeafColumns().map((column, index) => (
+                      <DataGridTableFootRowCell
+                        key={column.id}
+                        className={
+                          column.id === "value"
+                            ? "text-right tabular-nums"
+                            : undefined
+                        }
+                      >
+                        {column.id === "value" ? (
+                          <Money value={visibleStockValue.toFixed(2)} />
+                        ) : index === 0 ? (
+                          `Total (${visibleLevels.length} ${
+                            visibleLevels.length === 1 ? "row" : "rows"
+                          })`
+                        ) : null}
+                      </DataGridTableFootRowCell>
+                    ))}
+                  </DataGridTableFootRow>
+                ) : undefined
+              }
+            />
+          </DataGrid>
+        </DataGridContainer>
       )}
 
       {/* Negative stock setting */}

@@ -73,7 +73,7 @@ export function SalesTab() {
       {/* ------------------------------------------------------------------ */}
       {/* Sales & Order Limits                                               */}
       {/* ------------------------------------------------------------------ */}
-      <Card className="border-border/80 shadow-xs">
+      <Card className="border-border/80 shadow-(--p-shadow-100)">
         <CardHeader className="p-3.5 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Sales & Order Limits
@@ -169,7 +169,7 @@ export function SalesTab() {
       {/* ------------------------------------------------------------------ */}
       {/* Invoice Presentation & Template Layouts                            */}
       {/* ------------------------------------------------------------------ */}
-      <Card className="border-border/80 shadow-xs">
+      <Card className="border-border/80 shadow-(--p-shadow-100)">
         <CardHeader className="p-3.5 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Invoice Presentation & Template Layouts

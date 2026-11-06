@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "New item — Indisoftpro" };
 export default async function NewItemPage({
   searchParams,
 }: {
-  searchParams: Promise<{ type?: string; name?: string }>;
+  searchParams: Promise<{ type?: string; name?: string; fresh?: string }>;
 }) {
   const resolution = await resolveTenant();
 
@@ -58,6 +58,11 @@ export default async function NewItemPage({
       : "stock";
 
   return (
-    <ItemFormClient bundle={result.data} initialType={initialType} isNew />
+    <ItemFormClient
+      key={params.fresh ?? "new"}
+      bundle={result.data}
+      initialType={initialType}
+      isNew
+    />
   );
 }

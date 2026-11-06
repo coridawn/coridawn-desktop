@@ -10,7 +10,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AiPanel } from "./ai-panel";
 import { AiPanelContext } from "./ai-panel-context";
 import { AppSidebar } from "./app-sidebar";
-import { FloatingAiPill } from "./floating-ai-pill";
 import { FrameHeader } from "./frame-header";
 
 export function AppFrame({ children }: { children: React.ReactNode }) {
@@ -86,7 +85,6 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
                 </div>
               </div>
               <AiPanel />
-              <FloatingAiPill />
             </SidebarInset>
           </SidebarProvider>
         </AiPanelContext.Provider>

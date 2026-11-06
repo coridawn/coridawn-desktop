@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
   BuildingIcon,
   CheckCircle2Icon,
@@ -45,7 +45,7 @@ export function CompanyCardPreview({
   }, [fyStart]);
 
   return (
-    <div className="flex w-full flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-xs">
+    <div className="flex w-full flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-(--p-shadow-100)">
       <div className="flex items-center justify-between border-b border-border pb-3">
         <span className="font-medium text-xs text-muted-foreground uppercase tracking-wider">
           Company Card Preview

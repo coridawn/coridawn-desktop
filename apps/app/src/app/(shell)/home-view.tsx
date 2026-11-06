@@ -373,7 +373,7 @@ export function HomeView({
       {/* Centered Composer Card (Twins 05 & 06: 660px max width, Recents + Plus + Mic) */}
       <div
         data-home-composer=""
-        className="w-full max-w-[660px] rounded-2xl border border-border bg-card px-4 pt-3.5 pb-3 shadow-sm transition-shadow focus-within:shadow-md focus-within:border-border-strong"
+        className="w-full max-w-[660px] rounded-2xl border border-border bg-card px-4 pt-3.5 pb-3 shadow-(--p-shadow-100) transition-shadow focus-within:shadow-(--p-shadow-input-focus) focus-within:border-border-strong"
       >
         <Input
           aria-label="Work with Assistant"
@@ -494,7 +494,7 @@ export function HomeView({
             <div
               key={card.id}
               data-slot="card"
-              className="flex flex-col justify-between rounded-lg border border-border bg-card p-3 shadow-xs transition-shadow hover:shadow-md"
+              className="flex flex-col justify-between rounded-lg border border-border bg-card p-3 shadow-(--p-shadow-100) transition-shadow hover:shadow-(--p-shadow-200)"
             >
               <div>
                 {/* Soft rounded illustration tile using our icon barrel (Brand Rule) */}
@@ -505,7 +505,7 @@ export function HomeView({
                       <span>{card.badge}</span>
                     </span>
                   )}
-                  <div className="flex size-16 items-center justify-center rounded-2xl border border-border bg-card shadow-xs">
+                  <div className="flex size-16 items-center justify-center rounded-2xl border border-border bg-card shadow-(--p-shadow-100)">
                     <Icon className={cn("size-6", card.accentClass)} />
                   </div>
                 </div>

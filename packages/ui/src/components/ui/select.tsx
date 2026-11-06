@@ -286,7 +286,7 @@ export function SelectPopup({
       >
         <SelectPrimitive.Popup
           className={cn(
-            "relative z-50 min-w-[max(var(--anchor-width,220px),220px)] max-h-[320px] overflow-hidden rounded-xl border border-border bg-popover p-1 text-foreground shadow-popover outline-none",
+            "relative z-50 min-w-[max(var(--anchor-width,220px),220px)] max-h-[320px] overflow-hidden rounded-xl border border-border bg-popover p-1 text-foreground shadow-(--p-shadow-popover) outline-none",
             className,
           )}
           data-slot="select-popup"

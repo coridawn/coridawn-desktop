@@ -4,12 +4,17 @@ import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
+import {
+  useTable,
+  type ColumnDef,
+  type RowSelectionState,
+} from "@tanstack/react-table";
 import type {
   PartyInput,
   PartyRow,
   PartySide,
 } from "@indisoftpro/services/parties";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { DateText } from "@indisoftpro/ui/components/ui/date-text";
 import {
@@ -32,9 +37,19 @@ import {
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
 import {
-  DataTable,
-  type DataTableColumn,
-} from "@indisoftpro/ui/components/patterns/data-table";
+  DataGrid,
+  DataGridContainer,
+  dataGridFeatures,
+  type DataGridFeatures,
+} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+import {
+  DataGridTable,
+  DataGridTableFootRow,
+  DataGridTableFootRowCell,
+  DataGridTableRowSelect,
+  DataGridTableRowSelectAll,
+} from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
+import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
 import { SavedViewTabs } from "@indisoftpro/ui/components/patterns/saved-view-tabs";
 import { DataToolbar } from "@indisoftpro/ui/components/patterns/data-toolbar";
 import {
@@ -54,6 +69,13 @@ import {
   savePartyAction,
   type GstinCheck,
 } from "@/app/(shell)/parties/actions";
+import {
+  compareDecimalValues,
+  fromSortingState,
+  resolveTableUpdater,
+  toSortingState,
+  updateSelectedIds,
+} from "@/lib/data-grid-state";
 
 type PartyUpload = { name: string; text?: string; base64?: string };
 
@@ -241,15 +263,25 @@ export function PartiesScreen({
     URL.revokeObjectURL(url);
   }
 
-  const columns = useMemo<DataTableColumn<PartyRow>[]>(() => {
-    const cols: DataTableColumn<PartyRow>[] = [
+  const columns = useMemo<ColumnDef<DataGridFeatures, PartyRow, unknown>[]>(() => {
+    const cols: ColumnDef<DataGridFeatures, PartyRow, unknown>[] = [
+      {
+        id: "__select",
+        header: () => <DataGridTableRowSelectAll />,
+        cell: ({ row }) => <DataGridTableRowSelect row={row} />,
+        enableSorting: false,
+        enableHiding: false,
+        enablePinning: false,
+        size: 40,
+      },
       {
         id: "name",
-        header: "Party",
-        pinned: "left",
-        sortType: "text",
-        sortAccessor: (p) => p.name,
-        cell: (party) => {
+        accessorFn: (party) => party.name,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Party" visibility />
+        ),
+        cell: ({ row }) => {
+          const party = row.original;
           const initials =
             party.name
               .split(" ")
@@ -281,26 +313,32 @@ export function PartiesScreen({
             </div>
           );
         },
+        sortFn: "alphanumeric",
+        enablePinning: true,
+        meta: { headerTitle: "Party" },
       },
       {
         id: "contact",
-        header: "Contact",
-        sortType: "text",
-        sortAccessor: (p) => p.phone ?? p.email ?? "",
-        cell: (party) => (
+        accessorFn: (party) => party.phone ?? party.email ?? "",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Contact" visibility />
+        ),
+        cell: ({ row }) => (
           <span className="text-muted-foreground">
-            {party.phone ?? party.email ?? "—"}
+            {row.original.phone ?? row.original.email ?? "—"}
           </span>
         ),
+        sortFn: "alphanumeric",
+        meta: { headerTitle: "Contact" },
       },
       {
         id: "outstanding",
-        header: "Balance",
-        align: "right",
-        sortType: "money",
-        sortAccessor: (p) => p.outstanding,
-        totalAccessor: (p) => p.outstanding,
-        cell: (party) => {
+        accessorFn: (party) => party.outstanding,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Balance" visibility />
+        ),
+        cell: ({ row }) => {
+          const party = row.original;
           const hasOutstanding = new Decimal(party.outstanding).greaterThan(0);
           return hasOutstanding ? (
             <div className="flex flex-col items-end">
@@ -315,15 +353,21 @@ export function PartiesScreen({
             <span className="text-muted-foreground text-xs">Settled</span>
           );
         },
+        sortFn: compareDecimalValues,
+        meta: {
+          headerTitle: "Balance",
+          headerClassName: "text-right tabular-nums",
+          cellClassName: "text-right tabular-nums",
+        },
       },
       {
         id: "overdue",
-        header: "Overdue",
-        align: "right",
-        sortType: "money",
-        sortAccessor: (p) => p.overdue,
-        totalAccessor: (p) => p.overdue,
-        cell: (party) => {
+        accessorFn: (party) => party.overdue,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Overdue" visibility />
+        ),
+        cell: ({ row }) => {
+          const party = row.original;
           const hasOverdue = new Decimal(party.overdue).greaterThan(0);
           return hasOverdue ? (
             <div className="flex flex-col items-end">
@@ -336,26 +380,42 @@ export function PartiesScreen({
             <span className="text-xs text-muted-foreground">Current</span>
           );
         },
+        sortFn: compareDecimalValues,
+        meta: {
+          headerTitle: "Overdue",
+          headerClassName: "text-right tabular-nums",
+          cellClassName: "text-right tabular-nums",
+        },
       },
       {
         id: "lastEntryDate",
-        header: "Last entry",
-        align: "right",
-        sortType: "date",
-        sortAccessor: (p) => p.lastEntryDate ?? "",
-        cell: (party) =>
-          party.lastEntryDate ? <DateText value={party.lastEntryDate} /> : "—",
+        accessorFn: (party) => party.lastEntryDate ?? "",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Last entry" visibility />
+        ),
+        cell: ({ row }) =>
+          row.original.lastEntryDate ? (
+            <DateText value={row.original.lastEntryDate} />
+          ) : (
+            "—"
+          ),
+        sortFn: "datetime",
+        meta: {
+          headerTitle: "Last entry",
+          headerClassName: "text-right",
+          cellClassName: "text-right",
+        },
       },
     ];
-
     if (canWrite) {
       cols.push({
         id: "actions",
-        header: "",
-        align: "right",
-        sortable: false,
-        pinned: "right",
-        cell: (party) => (
+        header: () => null,
+        enableSorting: false,
+        enableHiding: false,
+        enablePinning: true,
+        size: 120,
+        cell: ({ row }) => (
           <div
             className="flex items-center justify-end gap-1"
             onClick={(e) => e.stopPropagation()}
@@ -363,7 +423,7 @@ export function PartiesScreen({
             <Button
               size="xs"
               variant="ghost"
-              onClick={() => setEditing(party)}
+              onClick={() => setEditing(row.original)}
             >
               <EditIcon aria-hidden="true" className="size-3.5" />
               Edit
@@ -371,16 +431,80 @@ export function PartiesScreen({
             <Button
               size="xs"
               variant="outline"
-              render={<Link href={`/parties/${party.accountId}`} />}
+              render={<Link href={`/parties/${row.original.accountId}`} />}
             >
               View
             </Button>
           </div>
         ),
+        meta: { headerTitle: "Actions" },
       });
     }
     return cols;
   }, [canWrite]);
+
+  const sorting = toSortingState(sorts);
+  const rowSelection: RowSelectionState = Object.fromEntries(
+    selectedIds.map((id) => [id, true]),
+  );
+  const columnVisibility = Object.fromEntries(
+    hiddenColumnIds.map((id) => [id, false]),
+  );
+  const table = useTable({
+    features: dataGridFeatures,
+    data: filteredRows,
+    columns,
+    getRowId: (party) => party.accountId,
+    enableMultiSort: true,
+    maxMultiSortColCount: 3,
+    enableRowSelection: true,
+    state: {
+      sorting,
+      rowSelection,
+      columnVisibility,
+      columnOrder: ["__select", ...columnOrder],
+      columnPinning: {
+        start: ["__select", "name"],
+        end: canWrite ? ["actions"] : [],
+      },
+    },
+    onSortingChange: (updater) =>
+      setSorts(fromSortingState(resolveTableUpdater(updater, sorting))),
+    onRowSelectionChange: (updater) =>
+      setSelectedIds(
+        updateSelectedIds(
+          updater,
+          selectedIds,
+          new Set(filteredRows.map((party) => party.accountId)),
+        ),
+      ),
+    onColumnVisibilityChange: (updater) => {
+      const next = resolveTableUpdater(updater, columnVisibility);
+      setHiddenColumnIds(
+        columns
+          .map((column) => column.id)
+          .filter(
+            (id): id is string =>
+              typeof id === "string" &&
+              id !== "__select" &&
+              next[id] === false,
+          ),
+      );
+    },
+    onColumnOrderChange: (updater) => {
+      const next = resolveTableUpdater(updater, ["__select", ...columnOrder]);
+      setColumnOrder(next.filter((id) => id !== "__select"));
+    },
+  });
+  const visibleRows = table.getRowModel().rows.map((row) => row.original);
+  const outstandingTotal = visibleRows.reduce(
+    (total, party) => total.plus(party.outstanding),
+    new Decimal(0),
+  );
+  const overdueTotal = visibleRows.reduce(
+    (total, party) => total.plus(party.overdue),
+    new Decimal(0),
+  );
 
   return (
     <div className="flex flex-col gap-3">
@@ -480,62 +604,111 @@ export function PartiesScreen({
         )}
       </DataToolbar>
 
-      {/* Universal DataTable */}
-      <DataTable
-        data={filteredRows}
-        columns={columns}
-        keyExtractor={(party) => party.accountId}
-        density={density}
-        sorts={sorts}
-        onSortsChange={setSorts}
-        hiddenColumnIds={hiddenColumnIds}
-        columnOrder={columnOrder}
-        selectedIds={selectedIds}
-        onSelectedIdsChange={setSelectedIds}
-        hasActiveFilters={
-          Boolean(search.trim()) ||
-          activeFilters.length > 0 ||
-          activeTab !== "all"
-        }
-        onClearFilters={() => {
-          setSearch("");
-          setActiveFilters([]);
-          setActiveTab("all");
-        }}
-        bulkActions={
-          selectedIds.length > 0 ? (
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                size="xs"
-                variant="outline"
-                onClick={() =>
-                  exportCsv(
-                    filteredRows.filter((party) =>
-                      selectedIds.includes(party.accountId),
-                    ),
-                  )
-                }
-                className="rounded-full"
-              >
-                Export selected ({selectedIds.length})
-              </Button>
-              <span className="text-xs text-muted-foreground font-medium">
-                {selectedIds.length}{" "}
-                {selectedIds.length === 1 ? "party" : "parties"} selected
-              </span>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => setSelectedIds([])}
-              >
-                Clear
-              </Button>
-            </div>
-          ) : undefined
-        }
-        emptyState="No parties in this view yet."
-      />
+      {selectedIds.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/40 px-4 py-2">
+          <span className="text-xs font-medium text-foreground">
+            {selectedIds.length}{" "}
+            {selectedIds.length === 1 ? "party" : "parties"} selected
+          </span>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              onClick={() =>
+                exportCsv(
+                  filteredRows.filter((party) =>
+                    selectedIds.includes(party.accountId),
+                  ),
+                )
+              }
+            >
+              Export selected ({selectedIds.length})
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => setSelectedIds([])}
+            >
+              Clear
+            </Button>
+          </div>
+        </div>
+      )}
+      <DataGridContainer>
+        <DataGrid
+          table={table}
+          recordCount={filteredRows.length}
+          emptyMessage={
+            Boolean(search.trim()) ||
+            activeFilters.length > 0 ||
+            activeTab !== "all" ? (
+              <div className="flex flex-col items-center justify-center gap-2">
+                <p className="text-sm font-medium text-foreground">
+                  No parties match your active filters or search.
+                </p>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  onClick={() => {
+                    setSearch("");
+                    setActiveFilters([]);
+                    setActiveTab("all");
+                  }}
+                >
+                  Clear filters
+                </Button>
+              </div>
+            ) : (
+              "No parties in this view yet."
+            )
+          }
+          tableLayout={{
+            dense: density === "compact",
+            rowBorder: true,
+            headerBackground: true,
+            headerBorder: true,
+            headerSticky: true,
+            columnsVisibility: true,
+            columnsResizable: true,
+            columnsPinnable: true,
+            columnsMovable: true,
+            cellSelection: true,
+          }}
+        >
+          <DataGridTable
+            footerContent={
+              visibleRows.length > 0 ? (
+                <DataGridTableFootRow>
+                  {table.getVisibleLeafColumns().map((column, index) => (
+                    <DataGridTableFootRowCell
+                      key={column.id}
+                      className={
+                        column.id === "outstanding" || column.id === "overdue"
+                          ? "text-right tabular-nums"
+                          : undefined
+                      }
+                    >
+                      {column.id === "outstanding" ? (
+                        <Money value={outstandingTotal.toFixed(2)} />
+                      ) : column.id === "overdue" ? (
+                        <Money value={overdueTotal.toFixed(2)} />
+                      ) : column.id === "name" ||
+                        (index === 0 && column.id !== "__select") ? (
+                        `Total (${visibleRows.length} ${
+                          visibleRows.length === 1 ? "row" : "rows"
+                        })`
+                      ) : null}
+                    </DataGridTableFootRowCell>
+                  ))}
+                </DataGridTableFootRow>
+              ) : undefined
+            }
+          />
+        </DataGrid>
+      </DataGridContainer>
 
       {/* Edit Party Dialog */}
       <EditPartyDialog
@@ -732,7 +905,11 @@ export function EditPartyDialog({
                     onBlur={checkGstin}
                   />
                   {gstinCheck && (
-                    <Badge variant={gstinCheck.valid ? "success" : "error"}>
+                    <Badge
+                      variant={
+                        gstinCheck.valid ? "success-light" : "destructive-light"
+                      }
+                    >
                       {gstinCheck.valid
                         ? (gstinCheck.stateName ?? "Valid")
                         : "Invalid"}

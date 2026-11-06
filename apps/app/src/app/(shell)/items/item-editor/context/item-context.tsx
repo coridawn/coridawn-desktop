@@ -225,6 +225,8 @@ export function ItemContextProvider({
     assistantOpen: true,
     draftAvailable: null,
   });
+  const saveInFlightRef = useRef(false);
+  const savedNewItemRef = useRef(false);
 
   const [autosaveStatus, setAutosaveStatus] = useState<"idle" | "saving" | "saved">("idle");
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
@@ -361,156 +363,169 @@ export function ItemContextProvider({
   // Primary Save Action
   const saveForm = useCallback(
     async (options?: { stayOnPage?: boolean; addAnother?: boolean }): Promise<boolean> => {
+      if (saveInFlightRef.current || savedNewItemRef.current) return false;
+      saveInFlightRef.current = true;
       dispatch({ type: "SET_SAVING", isSaving: true });
       dispatch({ type: "SET_SAVE_ERROR", error: null });
 
-      // 1. Zod Validation
-      const result = itemFormSchema.safeParse(state.data);
-      if (!result.success) {
-        const formatted = formatZodItemErrors(result.error);
-        dispatch({ type: "SET_ERRORS", errors: formatted.fieldErrors });
-        const firstErrorMessage = formatted.firstInvalidField
-          ? formatted.fieldErrors[formatted.firstInvalidField]
-          : null;
-        dispatch({
-          type: "SET_SAVE_ERROR",
-          error: firstErrorMessage || "Please resolve the highlighted fields.",
-        });
-
-        // Switch tab to first invalid tab
-        if (formatted.firstInvalidTab) {
-          dispatch({
-            type: "SET_ACTIVE_TAB",
-            tab: formatted.firstInvalidTab as ItemTabId,
-          });
-        }
-
-        // Focus invalid field
-        if (typeof document !== "undefined" && formatted.firstInvalidField) {
-          setTimeout(() => {
-            const el = document.querySelector(
-              `[name="${formatted.firstInvalidField}"]`,
-            ) as HTMLElement;
-            if (el) {
-              el.focus();
-              el.scrollIntoView({ behavior: "smooth", block: "center" });
-            }
-          }, 100);
-        }
-
-        return false;
-      }
-
-      // 2. Prepare Payload
-      const validData = result.data;
-      const hasPackedDimensions = Boolean(
-        validData.packedDimensions.length ||
-          validData.packedDimensions.width ||
-          validData.packedDimensions.height,
-      );
-      const persistedCustomFields = [
-        ...validData.customFields.filter(
-          (field) => field.key !== PACKED_DIMENSIONS_CUSTOM_FIELD_KEY,
-        ),
-        ...(hasPackedDimensions
-          ? [
-              {
-                key: PACKED_DIMENSIONS_CUSTOM_FIELD_KEY,
-                value: JSON.stringify(validData.packedDimensions),
-                type: "text" as const,
-              },
-            ]
-          : []),
-      ];
-      const payload = {
-        name: validData.name,
-        alias: validData.alias || null,
-        description: validData.description || null,
-        stockGroupId: validData.stockGroupId || null,
-        stockCategoryId: validData.stockCategoryId || null,
-        unitId: validData.unitId || null,
-        altUnit: validData.altUnit || null,
-        altConversion: validData.altConversion || null,
-        hsnSac: validData.hsnSac || null,
-        sellingPrice: validData.sellingPrice || null,
-        buyingPrice: validData.buyingPrice || null,
-        mrp: validData.mrp || null,
-        reorderLevel: validData.reorderLevel || null,
-        minimumOrderQty: validData.minimumOrderQty || validData.minOrderQty || null,
-        openingQuantity: validData.openingQuantity || "0.0000",
-        openingRate: validData.openingRate || "0.00",
-        godownId: validData.godownId || null,
-        gstRate: validData.gstRate || null,
-        gstSupplyType: validData.gstSupplyType,
-        taxInclusive: validData.taxInclusive,
-        taxability: validData.taxability,
-        isNonGst: validData.taxability === "non_gst",
-        isNilRated: validData.taxability === "nil_rated",
-        isExempt: validData.taxability === "exempt",
-        reverseCharge: validData.reverseCharge,
-        itcEligibility: validData.itcEligibility,
-        cessRate: validData.cessRate || "0.00",
-        status: validData.status,
-        itemType: validData.itemType,
-        preferredSupplierId: validData.preferredSupplierId || null,
-        supplierPartNumber: validData.supplierPartNumber || null,
-        salespersonId: validData.salespersonId || null,
-        salesGroupId: validData.salesGroupId || null,
-        purchasingGroupId: validData.purchasingGroupId || null,
-        version: state.data.version,
-        attachments: validData.attachments || [],
-        invoiceTemplate: validData.invoiceTemplate,
-        tags: validData.tags || [],
-        media: validData.media || [],
-        barcode: validData.barcode || null,
-        mpn: validData.mpn || null,
-        brand: validData.brand || null,
-        countryOfOrigin: validData.countryOfOrigin || null,
-        valuationMethod: validData.valuationMethod,
-        incomeAccountId: validData.incomeAccountId || null,
-        expenseAccountId: validData.expenseAccountId || null,
-        assetAccountId: validData.assetAccountId || null,
-        allowNegativeStock: validData.allowNegativeStock,
-        sellOutOfStock: validData.sellOutOfStock,
-        isBatchWise: validData.isBatchWise,
-        isSerialWise: validData.isSerialWise,
-        minSalesQty: validData.minSalesQty || null,
-        maxSalesQty: validData.maxSalesQty || null,
-        salesDescription: validData.salesDescription || null,
-        purchaseDescription: validData.purchaseDescription || null,
-        leadTimeDays: validData.leadTimeDays,
-        defaultSalesUnit: validData.defaultSalesUnit || null,
-        defaultPurchaseUnit: validData.defaultPurchaseUnit || null,
-        customFields:
-          persistedCustomFields.length > 0
-            ? JSON.stringify(persistedCustomFields)
-            : null,
-        notes: validData.notes || null,
-        variants: validData.variants || [],
-        bomComponents: validData.bomComponents || [],
-        suppliers: validData.suppliers || [],
-      };
-
       try {
+        // 1. Zod Validation
+        const result = itemFormSchema.safeParse(state.data);
+        if (!result.success) {
+          const formatted = formatZodItemErrors(result.error);
+          dispatch({ type: "SET_ERRORS", errors: formatted.fieldErrors });
+          const firstErrorMessage = formatted.firstInvalidField
+            ? formatted.fieldErrors[formatted.firstInvalidField]
+            : null;
+          dispatch({
+            type: "SET_SAVE_ERROR",
+            error: firstErrorMessage || "Please resolve the highlighted fields.",
+          });
+
+          if (formatted.firstInvalidTab) {
+            dispatch({
+              type: "SET_ACTIVE_TAB",
+              tab: formatted.firstInvalidTab as ItemTabId,
+            });
+          }
+
+          if (typeof document !== "undefined" && formatted.firstInvalidField) {
+            setTimeout(() => {
+              const el = document.querySelector(
+                `[name="${formatted.firstInvalidField}"]`,
+              ) as HTMLElement;
+              if (el) {
+                el.focus();
+                el.scrollIntoView({ behavior: "smooth", block: "center" });
+              }
+            }, 100);
+          }
+
+          return false;
+        }
+
+        // 2. Prepare Payload
+        const validData = result.data;
+        const hasPackedDimensions = Boolean(
+          validData.packedDimensions.length ||
+            validData.packedDimensions.width ||
+            validData.packedDimensions.height,
+        );
+        const persistedCustomFields = [
+          ...validData.customFields.filter(
+            (field) => field.key !== PACKED_DIMENSIONS_CUSTOM_FIELD_KEY,
+          ),
+          ...(hasPackedDimensions
+            ? [
+                {
+                  key: PACKED_DIMENSIONS_CUSTOM_FIELD_KEY,
+                  value: JSON.stringify(validData.packedDimensions),
+                  type: "text" as const,
+                },
+              ]
+            : []),
+        ];
+        const payload = {
+          name: validData.name,
+          alias: validData.alias || null,
+          description: validData.description || null,
+          stockGroupId: validData.stockGroupId || null,
+          stockCategoryId: validData.stockCategoryId || null,
+          unitId: validData.unitId || null,
+          altUnit: validData.altUnit || null,
+          altConversion: validData.altConversion || null,
+          hsnSac: validData.hsnSac || null,
+          sellingPrice: validData.sellingPrice || null,
+          buyingPrice: validData.buyingPrice || null,
+          mrp: validData.mrp || null,
+          reorderLevel: validData.reorderLevel || null,
+          minimumOrderQty:
+            validData.minimumOrderQty || validData.minOrderQty || null,
+          openingQuantity: validData.openingQuantity || "0.0000",
+          openingRate: validData.openingRate || "0.00",
+          godownId: validData.godownId || null,
+          gstRate: validData.gstRate || null,
+          gstSupplyType: validData.gstSupplyType,
+          taxInclusive: validData.taxInclusive,
+          taxability: validData.taxability,
+          isNonGst: validData.taxability === "non_gst",
+          isNilRated: validData.taxability === "nil_rated",
+          isExempt: validData.taxability === "exempt",
+          reverseCharge: validData.reverseCharge,
+          itcEligibility: validData.itcEligibility,
+          cessRate: validData.cessRate || "0.00",
+          status: validData.status,
+          itemType: validData.itemType,
+          preferredSupplierId: validData.preferredSupplierId || null,
+          supplierPartNumber: validData.supplierPartNumber || null,
+          salespersonId: validData.salespersonId || null,
+          salesGroupId: validData.salesGroupId || null,
+          purchasingGroupId: validData.purchasingGroupId || null,
+          version: state.data.version,
+          attachments: validData.attachments || [],
+          invoiceTemplate: validData.invoiceTemplate,
+          tags: validData.tags || [],
+          media: validData.media || [],
+          barcode: validData.barcode || null,
+          mpn: validData.mpn || null,
+          brand: validData.brand || null,
+          countryOfOrigin: validData.countryOfOrigin || null,
+          valuationMethod: validData.valuationMethod,
+          incomeAccountId: validData.incomeAccountId || null,
+          expenseAccountId: validData.expenseAccountId || null,
+          assetAccountId: validData.assetAccountId || null,
+          allowNegativeStock: validData.allowNegativeStock,
+          sellOutOfStock: validData.sellOutOfStock,
+          isBatchWise: validData.isBatchWise,
+          isSerialWise: validData.isSerialWise,
+          minSalesQty: validData.minSalesQty || null,
+          maxSalesQty: validData.maxSalesQty || null,
+          salesDescription: validData.salesDescription || null,
+          purchaseDescription: validData.purchaseDescription || null,
+          leadTimeDays: validData.leadTimeDays,
+          defaultSalesUnit: validData.defaultSalesUnit || null,
+          defaultPurchaseUnit: validData.defaultPurchaseUnit || null,
+          customFields:
+            persistedCustomFields.length > 0
+              ? JSON.stringify(persistedCustomFields)
+              : null,
+          notes: validData.notes || null,
+          variants: validData.variants || [],
+          bomComponents: validData.bomComponents || [],
+          suppliers: validData.suppliers || [],
+        };
+
         const res = await saveItemAction(payload, item?.id);
         if (!res.ok) {
           dispatch({ type: "SET_SAVE_ERROR", error: res.error });
           return false;
         }
 
-        // Clean up draft
-        await clearDraftAction(draftKey);
-        if (typeof window !== "undefined") {
-          localStorage.removeItem(draftKey);
+        // A draft cleanup failure must not make a committed item look unsaved.
+        try {
+          await clearDraftAction(draftKey);
+          if (typeof window !== "undefined") {
+            localStorage.removeItem(draftKey);
+          }
+        } catch (cleanupError) {
+          console.error(
+            "The item was saved, but its draft could not be cleared.",
+            cleanupError,
+          );
         }
 
         dispatch({ type: "MARK_CLEAN" });
+        if (isNew) savedNewItemRef.current = true;
 
         if (options?.addAnother) {
-          router.push("/items/new");
-          router.refresh();
+          const type = encodeURIComponent(validData.itemType);
+          router.push(`/items/new?type=${type}&fresh=${res.data.id}`);
+        } else if (options?.stayOnPage && isNew) {
+          router.push(`/items/${res.data.id}?edit=true`);
         } else if (!options?.stayOnPage) {
           router.push(`/items/${res.data.id}`);
+        }
+        if (options?.addAnother || options?.stayOnPage || !isNew) {
           router.refresh();
         }
 
@@ -519,9 +534,14 @@ export function ItemContextProvider({
         const msg = err instanceof Error ? err.message : "Failed to save item";
         dispatch({ type: "SET_SAVE_ERROR", error: msg });
         return false;
+      } finally {
+        saveInFlightRef.current = false;
+        if (!savedNewItemRef.current) {
+          dispatch({ type: "SET_SAVING", isSaving: false });
+        }
       }
     },
-    [state.data, item?.id, draftKey, router],
+    [state.data, item?.id, isNew, draftKey, router],
   );
 
   return (

@@ -367,7 +367,7 @@ export function OnboardingWizard() {
       {/* Top Bar: Left brand logo + Right dark Skip pill (Twin 01) */}
       <header className="absolute top-6 inset-x-6 flex items-center justify-between sm:top-8 sm:inset-x-8">
         <div className="flex items-center gap-2.5">
-          <div className="flex size-8 items-center justify-center rounded-lg bg-brand text-white shadow-xs">
+          <div className="flex size-8 items-center justify-center rounded-lg bg-brand text-white shadow-(--p-shadow-100)">
             <WalletIcon aria-hidden="true" className="size-4.5 text-white" />
           </div>
           <span className="font-semibold text-xl text-white tracking-tight">
@@ -419,7 +419,7 @@ export function OnboardingWizard() {
         {/* Single Centered White Card */}
         <div
           data-slot="card"
-          className="w-full max-w-[540px] rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-2xl sm:p-7"
+          className="w-full max-w-[540px] rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-(--p-shadow-container) sm:p-7"
         >
           {/* STEP 0: What do you sell? (Pill choice chips matching Twin 01) */}
           {step === 0 && (

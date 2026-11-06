@@ -88,11 +88,7 @@ import {
   type DeleteOutcome,
   type MastersBundle,
 } from "@/app/(shell)/items/actions";
-import {
-  isServiceItem,
-  isLowStock,
-  isOutOfStock,
-} from "./item-predicates";
+import { isServiceItem, isLowStock, isOutOfStock } from "./item-predicates";
 import {
   buildItemColumns,
   SORTABLE_COLUMNS,
@@ -253,7 +249,8 @@ export function ItemsScreen({
   const [activeFilters, setActiveFilters] = useState<ActiveFilter[]>([]);
   const [sorts, setSorts] = useState<SortSpec[]>([]);
   const [hiddenColumnIds, setHiddenColumnIds] = useState<string[]>([]);
-  const [columnOrder, setColumnOrder] = useState<string[]>(DEFAULT_COLUMN_ORDER);
+  const [columnOrder, setColumnOrder] =
+    useState<string[]>(DEFAULT_COLUMN_ORDER);
   const [density, setDensity] = useState<"comfortable" | "compact">("compact");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 });
@@ -623,11 +620,11 @@ export function ItemsScreen({
                 variant="outline"
                 onClick={() => setMastersOpen(true)}
               >
-                <SettingsIcon aria-hidden="true" strokeWidth={2} />
+                <SettingsIcon aria-hidden="true" />
                 Units, godowns and groups
               </Button>
               <Button variant="solid" onClick={openNew}>
-                <PlusIcon aria-hidden="true" strokeWidth={2} />
+                <PlusIcon aria-hidden="true" />
                 New item
               </Button>
             </div>
@@ -744,7 +741,7 @@ export function ItemsScreen({
             onRowClick={(item) => router.push(`/items/${item.id}`)}
             tableLayout={{
               dense: density === "compact",
-              cellBorder: false,
+              cellBorder: true,
               rowBorder: true,
               headerBackground: true,
               headerBorder: true,
@@ -757,11 +754,12 @@ export function ItemsScreen({
               cellSelection: false,
             }}
           >
-            <DataGridContainer className="border-y">
+            <DataGridContainer>
               <DataGridScrollArea>
                 <DataGridTable footerContent={footerContent} />
               </DataGridScrollArea>
             </DataGridContainer>
+
             <div className="border-t border-border px-3.5">
               <DataGridPagination />
             </div>

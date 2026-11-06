@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { formatINR } from "@indisoftpro/i18n";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   CheckIcon,
@@ -62,7 +62,7 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
               variant={billingInterval === "monthly" ? "secondary" : "ghost"}
               className={`px-4 py-1.5 rounded-lg text-xs font-medium transition-all ${
                 billingInterval === "monthly"
-                  ? "bg-card text-foreground shadow-xs font-semibold"
+                  ? "bg-card text-foreground shadow-(--p-shadow-100) font-semibold"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -75,7 +75,7 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
               variant={billingInterval === "yearly" ? "secondary" : "ghost"}
               className={`px-4 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${
                 billingInterval === "yearly"
-                  ? "bg-card text-foreground shadow-xs font-semibold"
+                  ? "bg-card text-foreground shadow-(--p-shadow-100) font-semibold"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -99,8 +99,8 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
               key={plan.id}
               className={`rounded-2xl border p-6 flex flex-col justify-between transition-all relative bg-card ${
                 plan.highlighted
-                  ? "border-primary shadow-popover ring-1 ring-primary"
-                  : "border-border shadow-card hover:border-foreground/20"
+                  ? "border-primary shadow-(--p-shadow-popover) ring-1 ring-primary"
+                  : "border-border shadow-(--p-shadow-container) hover:border-foreground/20"
               }`}
             >
               {plan.badge && (
@@ -108,7 +108,7 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
                   <Badge
                     variant="outline"
                     size="sm"
-                    className="bg-primary text-primary-foreground font-semibold px-2.5 shadow-xs"
+                    className="bg-primary text-primary-foreground font-semibold px-2.5 shadow-(--p-shadow-100)"
                   >
                     {plan.badge}
                   </Badge>
@@ -217,7 +217,7 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
                     size="default"
                     onClick={() => handleSelectPlan(plan.id)}
                     className={`w-full justify-center h-10 text-xs font-semibold gap-1.5 rounded-full ${
-                      plan.highlighted ? "bg-primary text-primary-foreground shadow-xs" : ""
+                      plan.highlighted ? "bg-primary text-primary-foreground shadow-(--p-shadow-100)" : ""
                     }`}
                   >
                     <span>{plan.ctaText}</span>
@@ -242,7 +242,7 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
           </p>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-card">
+        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-(--p-shadow-container)">
           <Table>
             <TableHeader className="bg-surface-subdued">
               <TableRow>

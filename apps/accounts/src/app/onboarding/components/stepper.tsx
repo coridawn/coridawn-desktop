@@ -63,7 +63,7 @@ export function Stepper({
                 aria-current={isCurrent ? "step" : undefined}
               >
                 {isCompleted ? (
-                  <CheckIcon className="size-5" strokeWidth={2} />
+                  <CheckIcon className="size-5" />
                 ) : (
                   <span>{index + 1}</span>
                 )}

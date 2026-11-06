@@ -170,7 +170,7 @@ export function ItemChooserDialog({
                 }}
                 className="group flex cursor-pointer items-start gap-4 rounded-xl border border-border p-4 transition-all hover:border-interactive-primary/50 hover:bg-surface-secondary/40"
               >
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-primary group-hover:bg-card group-hover:shadow-xs transition-all">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-primary group-hover:bg-card group-hover:shadow-(--p-shadow-100) transition-all">
                   <PackageIcon className="size-5" />
                 </div>
                 <div className="space-y-1 flex-1">
@@ -200,7 +200,7 @@ export function ItemChooserDialog({
                 }}
                 className="group flex cursor-pointer items-start gap-4 rounded-xl border border-border p-4 transition-all hover:border-interactive-primary/50 hover:bg-surface-secondary/40"
               >
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-chart-2 group-hover:bg-card group-hover:shadow-xs transition-all">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-chart-2 group-hover:bg-card group-hover:shadow-(--p-shadow-100) transition-all">
                   <FileTextIcon className="size-5" />
                 </div>
                 <div className="space-y-1 flex-1">
@@ -231,7 +231,7 @@ export function ItemChooserDialog({
                 }}
                 className="group flex cursor-pointer items-start gap-4 rounded-xl border border-border p-4 transition-all hover:border-interactive-primary/50 hover:bg-surface-secondary/40"
               >
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-chart-4 group-hover:bg-card group-hover:shadow-xs transition-all">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-chart-4 group-hover:bg-card group-hover:shadow-(--p-shadow-100) transition-all">
                   <WarehouseIcon className="size-5" />
                 </div>
                 <div className="space-y-1 flex-1">

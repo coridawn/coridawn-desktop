@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Decimal from "decimal.js";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { DateText } from "@indisoftpro/ui/components/ui/date-text";
 import {
   ArrowRightIcon,
@@ -93,7 +93,12 @@ export default async function ItemPage({
     const mastersRes = await getMastersAction();
     if (mastersRes.ok) {
       return (
-        <ItemFormClient bundle={mastersRes.data} item={item} isNew={false} />
+        <ItemFormClient
+          key={item.id}
+          bundle={mastersRes.data}
+          item={item}
+          isNew={false}
+        />
       );
     }
   }

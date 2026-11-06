@@ -1,10 +1,19 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useCallback, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { formatDate } from "@indisoftpro/i18n";
 import type { TaxRateRecord } from "@indisoftpro/services/gst";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import {
+  DataGrid,
+  DataGridContainer,
+  dataGridFeatures,
+  type DataGridFeatures,
+} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
+import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { DateField } from "@indisoftpro/ui/components/ui/date-field";
 import {
@@ -18,14 +27,6 @@ import {
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@indisoftpro/ui/components/ui/table";
 import {
   AlertTriangleIcon,
   CheckCircle2Icon,
@@ -59,25 +60,130 @@ export function RatesScreen({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const toggle = useCallback(
+    (rate: TaxRateRecord) => {
+      startTransition(async () => {
+        const result = await verifyTaxRateAction(rate.id, !rate.verified);
+        if (result.ok) {
+          setNotice(
+            rate.verified
+              ? `"${rate.label}" is no longer marked verified.`
+              : `"${rate.label}" is marked verified.`,
+          );
+          router.refresh();
+        } else {
+          setError(result.error);
+        }
+      });
+    },
+    [router, startTransition],
+  );
+
   const unverified = rates.filter(
     (rate) => !rate.verified || rate.devPlaceholder,
   );
-
-  function toggle(rate: TaxRateRecord) {
-    startTransition(async () => {
-      const result = await verifyTaxRateAction(rate.id, !rate.verified);
-      if (result.ok) {
-        setNotice(
-          rate.verified
-            ? `"${rate.label}" is no longer marked verified.`
-            : `"${rate.label}" is marked verified.`,
-        );
-        router.refresh();
-      } else {
-        setError(result.error);
-      }
-    });
-  }
+  const columns = useMemo<
+    ColumnDef<DataGridFeatures, TaxRateRecord, unknown>[]
+  >(
+    () => [
+      {
+        id: "name",
+        accessorFn: (rate) => rate.label,
+        header: "Name",
+        cell: ({ row }) => (
+          <span className="text-xs font-medium">{row.original.label}</span>
+        ),
+      },
+      {
+        id: "rate",
+        accessorFn: (rate) => rate.rate,
+        header: "Rate",
+        meta: {
+          headerClassName: "text-right",
+          cellClassName: "text-right tabular-nums",
+        },
+        cell: ({ row }) => <span className="text-xs">{row.original.rate}%</span>,
+      },
+      {
+        id: "cess",
+        accessorFn: (rate) => rate.cess,
+        header: "Cess",
+        meta: {
+          headerClassName: "text-right",
+          cellClassName: "text-right tabular-nums",
+        },
+        cell: ({ row }) => <span className="text-xs">{row.original.cess}%</span>,
+      },
+      {
+        id: "hsn-sac",
+        accessorFn: (rate) => rate.hsnSac ?? "",
+        header: "HSN/SAC",
+        cell: ({ row }) => (
+          <span className="tabular-nums text-xs">{row.original.hsnSac ?? "—"}</span>
+        ),
+      },
+      {
+        id: "from",
+        accessorFn: (rate) => rate.effectiveFrom,
+        header: "From",
+        cell: ({ row }) => (
+          <span className="text-xs">{formatDate(row.original.effectiveFrom)}</span>
+        ),
+      },
+      {
+        id: "source",
+        accessorFn: (rate) => rate.sourceUrl ?? "",
+        header: "Source",
+        cell: ({ row }) =>
+          row.original.sourceUrl ? (
+            <a
+              className="underline text-xs"
+              href={row.original.sourceUrl}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              Official notification
+            </a>
+          ) : (
+            "—"
+          ),
+      },
+      {
+        id: "status",
+        accessorFn: (rate) =>
+          rate.verified && !rate.devPlaceholder ? "Verified" : "Not verified",
+        header: "Status",
+        cell: ({ row }) =>
+          row.original.verified && !row.original.devPlaceholder ? (
+            <Badge variant="success">Verified</Badge>
+          ) : (
+            <Badge variant="warning">Not verified</Badge>
+          ),
+      },
+      {
+        id: "verified",
+        accessorFn: (rate) => rate.verified,
+        header: "Verified",
+        meta: { headerClassName: "text-right", cellClassName: "text-right" },
+        cell: ({ row }) => (
+          <Switch
+            aria-label={`Mark ${row.original.label} verified`}
+            checked={row.original.verified}
+            disabled={!canWrite || pending}
+            onCheckedChange={() => toggle(row.original)}
+          />
+        ),
+        enableSorting: false,
+      },
+    ],
+    [canWrite, pending, toggle],
+  );
+  const table = useTable({
+    features: dataGridFeatures,
+    data: rates,
+    columns,
+    getRowId: (rate) => rate.id,
+  });
 
   function save() {
     setError(null);
@@ -151,70 +257,16 @@ export function RatesScreen({
             No rates yet. Add the ones that apply to you.
           </p>
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead className="text-right">Rate</TableHead>
-                <TableHead className="text-right">Cess</TableHead>
-                <TableHead>HSN/SAC</TableHead>
-                <TableHead>From</TableHead>
-                <TableHead>Source</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Verified</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rates.map((rate) => (
-                <TableRow key={rate.id}>
-                  <TableCell className="text-xs font-medium">
-                    {rate.label}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums text-xs">
-                    {rate.rate}%
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums text-xs">
-                    {rate.cess}%
-                  </TableCell>
-                  <TableCell className="tabular-nums text-xs">
-                    {rate.hsnSac ?? "—"}
-                  </TableCell>
-                  <TableCell className="text-xs">
-                    {formatDate(rate.effectiveFrom)}
-                  </TableCell>
-                  <TableCell className="text-xs">
-                    {rate.sourceUrl ? (
-                      <a
-                        className="underline"
-                        href={rate.sourceUrl}
-                        rel="noreferrer"
-                        target="_blank"
-                      >
-                        Official notification
-                      </a>
-                    ) : (
-                      "—"
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {rate.verified && !rate.devPlaceholder ? (
-                      <Badge variant="success">Verified</Badge>
-                    ) : (
-                      <Badge variant="warning">Not verified</Badge>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Switch
-                      aria-label={`Mark ${rate.label} verified`}
-                      checked={rate.verified}
-                      disabled={!canWrite || pending}
-                      onCheckedChange={() => toggle(rate)}
-                    />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <DataGrid
+            table={table}
+            recordCount={rates.length}
+          >
+            <DataGridContainer>
+              <DataGridScrollArea>
+                <DataGridTable />
+              </DataGridScrollArea>
+            </DataGridContainer>
+          </DataGrid>
         )}
       </section>
 

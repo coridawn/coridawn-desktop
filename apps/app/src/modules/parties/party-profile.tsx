@@ -4,12 +4,13 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
+import { useTable, type ColumnDef } from "@tanstack/react-table";
 import type {
   PartyProfile,
   PartyRow,
   ReminderDraft,
 } from "@indisoftpro/services/parties";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { DateText } from "@indisoftpro/ui/components/ui/date-text";
 import {
@@ -39,20 +40,20 @@ import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Money } from "@indisoftpro/ui/components/ui/money";
 import {
+  DataGrid,
+  DataGridContainer,
+  dataGridFeatures,
+  type DataGridFeatures,
+} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
+import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
+import {
   Select,
   SelectItem,
   SelectPopup,
   SelectTrigger,
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@indisoftpro/ui/components/ui/table";
 import {
   mergePartiesAction,
   saveReminderDraftAction,
@@ -64,6 +65,140 @@ const CHANNELS: { value: ReminderDraft["channel"]; label: string }[] = [
   { value: "email", label: "Email" },
   { value: "sms", label: "SMS" },
 ];
+
+type PartyEntry = PartyProfile["entries"][number];
+
+function PartyEntriesGrid({ entries }: { entries: PartyEntry[] }) {
+  const columns = [
+    {
+      id: "date",
+      accessorFn: (entry) => entry.date,
+      header: ({ column }) => (
+        <DataGridColumnHeader column={column} title="Date" visibility />
+      ),
+      cell: ({ row }) => <DateText value={row.original.date} />,
+      sortFn: "datetime",
+      meta: { headerTitle: "Date" },
+    },
+    {
+      id: "document",
+      accessorFn: (entry) => entry.voucherNumber,
+      header: ({ column }) => (
+        <DataGridColumnHeader column={column} title="Document" visibility />
+      ),
+      cell: ({ row }) => (
+        <Link
+          className="inline-flex items-center gap-1 font-medium text-foreground hover:underline"
+          href={`/vouchers/${row.original.voucherId}`}
+        >
+          {row.original.voucherNumber}
+          <ArrowRightIcon aria-hidden="true" className="size-3.5" />
+        </Link>
+      ),
+      sortFn: "alphanumeric",
+      meta: { headerTitle: "Document" },
+    },
+    {
+      id: "narration",
+      accessorFn: (entry) => entry.narration ?? "",
+      header: ({ column }) => (
+        <DataGridColumnHeader column={column} title="Note" visibility />
+      ),
+      cell: ({ row }) => (
+        <span className="text-muted-foreground">
+          {row.original.narration ?? "—"}
+        </span>
+      ),
+      sortFn: "alphanumeric",
+      meta: { headerTitle: "Note" },
+    },
+    {
+      id: "debit",
+      accessorFn: (entry) => entry.debit,
+      header: ({ column }) => (
+        <DataGridColumnHeader column={column} title="Debit" visibility />
+      ),
+      cell: ({ row }) => (
+        <Money value={row.original.debit} tabular zeroAsDash />
+      ),
+      sortFn: (rowA, rowB, columnId) =>
+        new Decimal(rowA.getValue<string>(columnId) || "0").comparedTo(
+          new Decimal(rowB.getValue<string>(columnId) || "0"),
+        ),
+      meta: {
+        headerTitle: "Debit",
+        headerClassName: "text-right tabular-nums",
+        cellClassName: "text-right tabular-nums",
+      },
+    },
+    {
+      id: "credit",
+      accessorFn: (entry) => entry.credit,
+      header: ({ column }) => (
+        <DataGridColumnHeader column={column} title="Credit" visibility />
+      ),
+      cell: ({ row }) => (
+        <Money value={row.original.credit} tabular zeroAsDash />
+      ),
+      sortFn: (rowA, rowB, columnId) =>
+        new Decimal(rowA.getValue<string>(columnId) || "0").comparedTo(
+          new Decimal(rowB.getValue<string>(columnId) || "0"),
+        ),
+      meta: {
+        headerTitle: "Credit",
+        headerClassName: "text-right tabular-nums",
+        cellClassName: "text-right tabular-nums",
+      },
+    },
+    {
+      id: "balance",
+      accessorFn: (entry) => entry.balance,
+      header: ({ column }) => (
+        <DataGridColumnHeader column={column} title="Balance" visibility />
+      ),
+      cell: ({ row }) => (
+        <Money value={row.original.balance} showDrCr tabular />
+      ),
+      sortFn: (rowA, rowB, columnId) =>
+        new Decimal(rowA.getValue<string>(columnId) || "0").comparedTo(
+          new Decimal(rowB.getValue<string>(columnId) || "0"),
+        ),
+      meta: {
+        headerTitle: "Balance",
+        headerClassName: "text-right tabular-nums",
+        cellClassName: "text-right tabular-nums",
+      },
+    },
+  ] satisfies ColumnDef<DataGridFeatures, PartyEntry, unknown>[];
+  const table = useTable({
+    features: dataGridFeatures,
+    data: entries,
+    columns,
+    getRowId: (entry) => entry.voucherId,
+    enableMultiSort: true,
+  });
+
+  return (
+    <DataGridContainer>
+      <DataGrid
+        table={table}
+        recordCount={entries.length}
+        emptyMessage="Nothing has moved through this account yet."
+        tableLayout={{
+          rowBorder: true,
+          headerBackground: true,
+          headerBorder: true,
+          headerSticky: true,
+          columnsVisibility: true,
+          columnsResizable: true,
+          columnsMovable: true,
+        }}
+      >
+        <DataGridTable />
+      </DataGrid>
+    </DataGridContainer>
+  );
+}
 
 export function PartyProfileView({
   profile,
@@ -291,60 +426,7 @@ export function PartyProfileView({
               </div>
             </div>
 
-            <div className="rounded-lg border border-border bg-card overflow-hidden">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Document</TableHead>
-                    <TableHead>Note</TableHead>
-                    <TableHead className="text-end">Debit</TableHead>
-                    <TableHead className="text-end">Credit</TableHead>
-                    <TableHead className="text-end">Balance</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {profile.entries.map((entry) => (
-                    <TableRow key={entry.voucherId}>
-                      <TableCell>
-                        <DateText value={entry.date} />
-                      </TableCell>
-                      <TableCell>
-                        <Link
-                          className="inline-flex items-center gap-1 font-medium text-foreground hover:underline"
-                          href={`/vouchers/${entry.voucherId}`}
-                        >
-                          {entry.voucherNumber}
-                          <ArrowRightIcon
-                            aria-hidden="true"
-                            className="size-3.5"
-                          />
-                        </Link>
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {entry.narration ?? "—"}
-                      </TableCell>
-                      <TableCell className="text-end">
-                        <Money value={entry.debit} tabular zeroAsDash />
-                      </TableCell>
-                      <TableCell className="text-end">
-                        <Money value={entry.credit} tabular zeroAsDash />
-                      </TableCell>
-                      <TableCell className="text-end">
-                        <Money value={entry.balance} showDrCr tabular />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                  {profile.entries.length === 0 && (
-                    <TableRow>
-                      <TableCell className="text-muted-foreground" colSpan={6}>
-                        Nothing has moved through this account yet.
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
+            <PartyEntriesGrid entries={profile.entries} />
             {profile.balanceCleared && (
               <p className="text-xs text-muted-foreground">
                 This account is fully settled — nothing is owed on either side.

@@ -1,20 +1,21 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useCallback, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { formatDate, formatINR } from "@indisoftpro/i18n";
 import type { InvoiceRow } from "@indisoftpro/services/gst";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@indisoftpro/ui/components/ui/table";
+  DataGrid,
+  DataGridContainer,
+  dataGridFeatures,
+  type DataGridFeatures,
+} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
+import { DataGridScrollArea } from "@indisoftpro/ui/components/reui/data-grid/data-grid-scroll-area";
+import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   AlertTriangleIcon,
   CheckCircle2Icon,
@@ -63,28 +64,138 @@ export function InvoiceQueue({
   const [notice, setNotice] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
+  const generateOne = useCallback(
+    (invoice: InvoiceRow) => {
+      setError(null);
+      setNotice(null);
+      setBusyId(invoice.voucherId);
+      startTransition(async () => {
+        const result = await generateEInvoiceAction(invoice.voucherId);
+        setBusyId(null);
+        if (result.ok) {
+          setNotice(
+            `Invoice ${invoice.voucherNumber} has a mock IRN. It is not filed with the government.`,
+          );
+          router.refresh();
+        } else {
+          setError(`${invoice.voucherNumber}: ${result.error}`);
+        }
+      });
+    },
+    [router, startTransition],
+  );
+
   const pendingRows = invoices.filter(
     (invoice) =>
       invoice.status !== "generated" && invoice.status !== "cancelled",
   );
-
-  function generateOne(invoice: InvoiceRow) {
-    setError(null);
-    setNotice(null);
-    setBusyId(invoice.voucherId);
-    startTransition(async () => {
-      const result = await generateEInvoiceAction(invoice.voucherId);
-      setBusyId(null);
-      if (result.ok) {
-        setNotice(
-          `Invoice ${invoice.voucherNumber} has a mock IRN. It is not filed with the government.`,
-        );
-        router.refresh();
-      } else {
-        setError(`${invoice.voucherNumber}: ${result.error}`);
-      }
-    });
-  }
+  const columns = useMemo<ColumnDef<DataGridFeatures, InvoiceRow, unknown>[]>(
+    () => [
+      {
+        id: "invoice",
+        accessorFn: (invoice) => invoice.voucherNumber,
+        header: "Invoice",
+        cell: ({ row }) => (
+          <Button
+            className="h-auto p-0 tabular-nums text-xs"
+            variant="link"
+            render={<Link href={`/vouchers/${row.original.voucherId}`} />}
+          >
+            {row.original.voucherNumber}
+          </Button>
+        ),
+      },
+      {
+        id: "date",
+        accessorFn: (invoice) => invoice.date,
+        header: "Date",
+        cell: ({ row }) => (
+          <span className="text-xs">{formatDate(row.original.date)}</span>
+        ),
+      },
+      {
+        id: "customer",
+        accessorFn: (invoice) => invoice.partyName ?? "Walk-in customer",
+        header: "Customer",
+        cell: ({ row }) => (
+          <span className="text-xs">
+            {row.original.partyName ?? "Walk-in customer"}
+          </span>
+        ),
+      },
+      {
+        id: "total",
+        accessorFn: (invoice) => invoice.grandTotal,
+        header: "Total",
+        meta: {
+          headerClassName: "text-right",
+          cellClassName: "text-right tabular-nums",
+        },
+        cell: ({ row }) => (
+          <span className="text-xs">{formatINR(row.original.grandTotal)}</span>
+        ),
+      },
+      {
+        id: "status",
+        accessorFn: (invoice) => chipOf(invoice, applicable).label,
+        header: "Status",
+        cell: ({ row }) => {
+          const chip = chipOf(row.original, applicable);
+          const done =
+            row.original.status === "generated" ||
+            row.original.status === "cancelled";
+          return (
+            <span className="flex items-center gap-1.5">
+              <Badge variant={chip.variant}>{chip.label}</Badge>
+              {done && <Badge variant="outline">MOCK</Badge>}
+            </span>
+          );
+        },
+      },
+      {
+        id: "irn",
+        accessorFn: (invoice) => invoice.irn ?? "",
+        header: "IRN",
+        cell: ({ row }) => (
+          <span className="max-w-40 truncate tabular-nums text-xs text-muted-foreground">
+            {row.original.irn ?? "—"}
+          </span>
+        ),
+      },
+      {
+        id: "action",
+        accessorFn: () => "",
+        header: "Action",
+        meta: {
+          headerClassName: "text-right",
+          cellClassName: "text-right",
+        },
+        cell: ({ row }) => {
+          const invoice = row.original;
+          const done =
+            invoice.status === "generated" || invoice.status === "cancelled";
+          return applicable && canWrite && !done ? (
+            <Button
+              disabled={pending && busyId === invoice.voucherId}
+              onClick={() => generateOne(invoice)}
+              size="sm"
+              variant="outline"
+            >
+              {invoice.status === "failed" ? "Retry" : "Generate"}
+            </Button>
+          ) : null;
+        },
+        enableSorting: false,
+      },
+    ],
+    [applicable, busyId, canWrite, generateOne, pending],
+  );
+  const table = useTable({
+    features: dataGridFeatures,
+    data: invoices,
+    columns,
+    getRowId: (invoice) => invoice.voucherId,
+  });
 
   function generateAll() {
     setError(null);
@@ -154,75 +265,16 @@ export function InvoiceQueue({
             No sales invoices were recorded in this period.
           </p>
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Invoice</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead>Customer</TableHead>
-                <TableHead className="text-right">Total</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>IRN</TableHead>
-                <TableHead className="text-right">Action</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {invoices.map((invoice) => {
-                const chip = chipOf(invoice, applicable);
-                const done =
-                  invoice.status === "generated" ||
-                  invoice.status === "cancelled";
-                return (
-                  <TableRow key={invoice.voucherId}>
-                    <TableCell>
-                      <Button
-                        className="h-auto p-0 tabular-nums text-xs"
-                        variant="link"
-                        render={
-                          <Link href={`/vouchers/${invoice.voucherId}`} />
-                        }
-                      >
-                        {invoice.voucherNumber}
-                      </Button>
-                    </TableCell>
-                    <TableCell className="text-xs">
-                      {formatDate(invoice.date)}
-                    </TableCell>
-                    <TableCell className="text-xs">
-                      {invoice.partyName ?? "Walk-in customer"}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-xs">
-                      {formatINR(invoice.grandTotal)}
-                    </TableCell>
-                    <TableCell>
-                      <span className="flex items-center gap-1.5">
-                        <Badge variant={chip.variant}>{chip.label}</Badge>
-                        {(invoice.status === "generated" ||
-                          invoice.status === "cancelled") && (
-                          <Badge variant="outline">MOCK</Badge>
-                        )}
-                      </span>
-                    </TableCell>
-                    <TableCell className="max-w-40 truncate tabular-nums text-xs text-muted-foreground">
-                      {invoice.irn ?? "—"}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {applicable && canWrite && !done && (
-                        <Button
-                          disabled={pending && busyId === invoice.voucherId}
-                          onClick={() => generateOne(invoice)}
-                          size="sm"
-                          variant="outline"
-                        >
-                          {invoice.status === "failed" ? "Retry" : "Generate"}
-                        </Button>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+          <DataGrid
+            table={table}
+            recordCount={invoices.length}
+          >
+            <DataGridContainer>
+              <DataGridScrollArea>
+                <DataGridTable />
+              </DataGridScrollArea>
+            </DataGridContainer>
+          </DataGrid>
         )}
       </section>
 

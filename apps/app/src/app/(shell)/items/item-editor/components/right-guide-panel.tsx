@@ -282,7 +282,7 @@ export function RightGuidePanel() {
 
         {/* Split Action Save Button matching image 1 */}
         <div className="mt-3">
-          <div className="flex w-full items-center rounded-lg bg-foreground text-background shadow-sm overflow-hidden">
+          <div className="flex w-full items-center rounded-lg bg-foreground text-background shadow-(--p-shadow-100) overflow-hidden">
             <Button
               type="button"
               onClick={() => saveForm()}
@@ -297,7 +297,7 @@ export function RightGuidePanel() {
                 className="flex size-9 items-center justify-center border-0 bg-transparent text-background hover:bg-foreground/90 outline-none cursor-pointer"
                 aria-label="More save options"
               >
-                <ChevronDownIcon strokeWidth={2} className="inset-0 size-4" />
+                <ChevronDownIcon className="inset-0 size-4" />
               </MenuTrigger>
               <MenuPopup
                 align="end"

@@ -15,7 +15,7 @@ export function TaxTab() {
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       {/* Statutory GST Classification */}
-      <Card className="border-border/80 shadow-xs">
+      <Card className="border-border/80 shadow-(--p-shadow-100)">
         <CardHeader className="p-3.5 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             GST Classification & Taxability
@@ -92,7 +92,7 @@ export function TaxTab() {
       </Card>
 
       {/* Rules & Eligibility */}
-      <Card className="border-border/80 shadow-xs">
+      <Card className="border-border/80 shadow-(--p-shadow-100)">
         <CardHeader className="p-3.5 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             ITC & Special Provisions

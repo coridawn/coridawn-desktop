@@ -4,37 +4,44 @@ import * as React from "react";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import Decimal from "decimal.js";
 import type {
   AnswerEnvelope,
-  Chip,
   Fact,
   InsightBlock,
 } from "@indisoftpro/ai";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import {
+  useTable,
+  type ColumnDef,
+} from "@tanstack/react-table";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import {
-  DataTable,
-  type DataTableColumn,
-} from "@indisoftpro/ui/components/patterns/data-table";
+  DataGrid,
+  DataGridContainer,
+  dataGridFeatures,
+  type DataGridFeatures,
+} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+import {
+  DataGridTable,
+  DataGridTableFootRow,
+  DataGridTableFootRowCell,
+} from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
+import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
 import { serializeFormulaSafeCsv } from "@indisoftpro/ui/lib/table-query";
 import {
   CheckIcon,
   ChevronDownIcon,
-  ChevronRightIcon,
   CopyIcon,
   DownloadIcon,
   ExternalLinkIcon,
-  RefreshCwIcon,
   XIcon,
-  CheckCircle2Icon,
-  SparklesIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { Money } from "@indisoftpro/ui/components/ui/money";
 import { Quantity } from "@indisoftpro/ui/components/ui/quantity";
 import {
   confirmAiNoteAction,
-  recordAiFeedbackAction,
 } from "@/app/(shell)/assistant/actions";
 import { StreamingText } from "@/components/assistant/streaming-text";
 import { MessageActions } from "@/components/ai-elements/message";
@@ -109,22 +116,6 @@ function factValue(fact: Fact) {
   return <span className="font-medium text-foreground">{fact.value}</span>;
 }
 
-function ChipRow({ chips }: { chips: Chip[] }) {
-  if (chips.length === 0) return null;
-  return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <span className="text-muted-foreground text-xs">
-        I understood this as
-      </span>
-      {chips.map((chip) => (
-        <Badge key={`${chip.kind}-${chip.value}`} size="sm" variant="outline">
-          {chip.label}
-        </Badge>
-      ))}
-    </div>
-  );
-}
-
 function downloadBlob(filename: string, content: string, mimeType = "text/csv;charset=utf-8") {
   if (typeof window === "undefined") return;
   const blob = new Blob([content], { type: mimeType });
@@ -169,7 +160,7 @@ export function InteractiveTableBlock({
     );
   }, [allRows, filterText]);
 
-  const columns: DataTableColumn<RowItem>[] = React.useMemo(
+  const columns = React.useMemo<ColumnDef<DataGridFeatures, RowItem, unknown>[]>(
     () =>
       block.columns.map((colName, colIdx) => {
         const sampleKind = block.rows[0]?.cells[colIdx]?.kind;
@@ -177,25 +168,86 @@ export function InteractiveTableBlock({
         const isNumeric = isMoney || sampleKind === "quantity" || sampleKind === "count";
         return {
           id: `col-${colIdx}`,
-          header: colName,
-          align: isNumeric ? "right" : "left",
-          sortable: true,
-          sortType: isMoney ? "money" : isNumeric ? "number" : "text",
-          sortAccessor: (row: RowItem) => row.cells[colIdx]?.value ?? "",
-          ...(isMoney
-            ? {
-                totalAccessor: (row: RowItem) => row.cells[colIdx]?.value ?? "0",
-              }
-            : {}),
-          cell: (row: RowItem) => {
-            const cell = row.cells[colIdx];
+          accessorFn: (row) => row.cells[colIdx]?.value ?? "",
+          header: ({ column }) => (
+            <DataGridColumnHeader
+              column={column}
+              title={colName}
+              visibility
+            />
+          ),
+          enableSorting: true,
+          sortFn:
+            isMoney || isNumeric
+              ? (rowA, rowB, columnId) => {
+                  const left = rowA.getValue<string>(columnId);
+                  const right = rowB.getValue<string>(columnId);
+                  try {
+                    return new Decimal(left || "0").comparedTo(
+                      new Decimal(right || "0"),
+                    );
+                  } catch {
+                    return (left ?? "").localeCompare(right ?? "", "en-IN", {
+                      numeric: true,
+                      sensitivity: "base",
+                    });
+                  }
+                }
+              : "alphanumeric",
+          cell: ({ row }) => {
+            const cell = row.original.cells[colIdx];
             if (!cell) return "—";
             return factValue(cell);
+          },
+          meta: {
+            headerTitle: colName,
+            headerClassName: isNumeric ? "text-right tabular-nums" : undefined,
+            cellClassName: isNumeric ? "text-right tabular-nums" : undefined,
           },
         };
       }),
     [block.columns, block.rows],
   );
+
+  const table = useTable({
+    features: dataGridFeatures,
+    data: filteredRows,
+    columns,
+    getRowId: (row) => row.id,
+    enableMultiSort: true,
+  });
+  const visibleRows = table.getRowModel().rows.map((row) => row.original);
+  const footerContent = block.columns.some(
+    (_, index) => block.rows[0]?.cells[index]?.kind === "money",
+  ) ? (
+    <DataGridTableFootRow>
+      {table.getVisibleLeafColumns().map((column, visibleIndex) => {
+        const index = Number(column.id.replace("col-", ""));
+        if (block.rows[0]?.cells[index]?.kind !== "money") {
+          return (
+            <DataGridTableFootRowCell key={column.id}>
+              {visibleIndex === 0
+                ? `Total (${visibleRows.length} rows)`
+                : null}
+            </DataGridTableFootRowCell>
+          );
+        }
+        const total = visibleRows.reduce(
+          (sum, row) =>
+            sum.plus(row.cells[index]?.value ?? "0"),
+          new Decimal(0),
+        );
+        return (
+          <DataGridTableFootRowCell
+            key={column.id}
+            className="text-right tabular-nums"
+          >
+            <Money value={total.toFixed(2)} />
+          </DataGridTableFootRowCell>
+        );
+      })}
+    </DataGridTableFootRow>
+  ) : undefined;
 
   const exportCsv = () => {
     const csv = serializeFormulaSafeCsv(
@@ -265,18 +317,34 @@ export function InteractiveTableBlock({
         </div>
       </div>
 
-      <DataTable
-        data={filteredRows}
-        columns={columns}
-        keyExtractor={(r) => r.id}
-        density="compact"
-        hasActiveFilters={filterText.trim().length > 0}
-        onClearFilters={() => setFilterText("")}
-        onRowClick={(row) => {
-          if (row.href) router.push(row.href);
-        }}
-        totalUnfilteredCount={allRows.length}
-      />
+      <DataGridContainer>
+        <DataGrid
+          table={table}
+          recordCount={filteredRows.length}
+          onRowClick={(row) => {
+            if (row.href) router.push(row.href);
+          }}
+          emptyMessage={
+            filterText.trim()
+              ? "No records match your search."
+              : "No records found."
+          }
+          tableLayout={{
+            dense: true,
+            rowBorder: true,
+            headerBackground: true,
+            headerBorder: true,
+            headerSticky: true,
+            columnsVisibility: true,
+            columnsResizable: true,
+            columnsPinnable: true,
+            columnsMovable: true,
+            cellSelection: true,
+          }}
+        >
+          <DataGridTable footerContent={footerContent} />
+        </DataGrid>
+      </DataGridContainer>
     </div>
   );
 }
@@ -532,8 +600,8 @@ export function AnswerCard({
   envelope,
   traces,
   question,
-  messageId,
-  onRetry,
+  messageId: _messageId,
+  onRetry: _onRetry,
 }: {
   envelope: AnswerEnvelope;
   traces: ToolTrace[];

@@ -8,7 +8,7 @@ import {
   markNotificationReadAction,
 } from "@/app/(shell)/automation/actions";
 import { formatDate } from "@indisoftpro/i18n";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { CheckCircle2Icon } from "@indisoftpro/ui/components/ui/icons";
 import Link from "next/link";

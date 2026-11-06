@@ -523,7 +523,7 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
 - **Phase**: Phase 5 (Items, Add Sale and the Rest in Shopify Style)
 - **Goal**: Bring all remaining screens (`/vouchers`, `/parties`, `/reports`, `/banking`, `/settings`) into compliance with Shopify Admin tokens:
   1. Replace legacy `variant="chunky"` buttons with black capsule primary CTAs (`primaryCta` / `data-primary-cta=""`).
-  2. Upgrade table containers to `rounded-xl border border-border bg-card shadow-card`.
+  2. Upgrade table containers to `rounded-xl border border-border bg-card shadow-(--p-shadow-container)`.
   3. Purge grey panel header bands (`bg-muted/50` or `bg-muted/40`) in favor of clean hairlines `border-b border-border` and Polaris `bg-surface-subdued` table headers.
   4. Restyle `/settings` navigation tree with 36px interactive rows, active pill state, and clean surface cards.
   5. Ensure tabular figures (`tabular-nums`) and right-alignment for all amounts, balances, and dates.
@@ -539,7 +539,7 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
   - `docs/ui/SLICES.md`
   - `docs/ui/RESUME-UI.md`
 - **Acceptance Criteria**:
-  - All screens use `rounded-xl border border-border bg-card shadow-card` containers.
+  - All screens use `rounded-xl border border-border bg-card shadow-(--p-shadow-container)` containers.
   - No legacy `variant="chunky"` buttons remaining.
   - Clean table headers with no grey header bands on panels.
   - Settings navigation tree uses 36px rows and Shopify tokens.
@@ -564,10 +564,10 @@ Each slice represents a small, numbered, verified, and committed unit of work (u
      - Right active chat pane:
        - Header with active thread title, company scope pill badge, and "Saved reports" link.
        - Scrollable message stream:
-         - User message: Right-aligned surface pill (`rounded-2xl bg-surface-subdued text-text-primary px-4 py-2.5 max-w-[80%] border border-border shadow-xs`).
-         - Assistant response: Left-aligned with 28px Sparkles avatar badge, clear typography, `rounded-xl border border-border bg-card p-5 shadow-card`, collapsible "How I found this" trace accordion, inline draft review card (Twin C1) with "Review this draft" CTA, and action icons (Copy, Helpful/Unhelpful feedback, Retry).
+         - User message: Right-aligned surface pill (`rounded-2xl bg-surface-subdued text-text-primary px-4 py-2.5 max-w-[80%] border border-border shadow-(--p-shadow-100)`).
+         - Assistant response: Left-aligned with 28px Sparkles avatar badge, clear typography, `rounded-xl border border-border bg-card p-5 shadow-(--p-shadow-container)`, collapsible "How I found this" trace accordion, inline draft review card (Twin C1) with "Review this draft" CTA, and action icons (Copy, Helpful/Unhelpful feedback, Retry).
        - Bottom composer:
-         - Input box in `rounded-xl border border-border bg-card p-3 shadow-popover`.
+         - Input box in `rounded-xl border border-border bg-card p-3 shadow-(--p-shadow-input)`.
          - Scope selector dropdown.
          - Voice input button with Web Speech API (`webkitSpeechRecognition`, lang `en-IN`, Hinglish support).
          - Send capsule button (`primaryCta`).

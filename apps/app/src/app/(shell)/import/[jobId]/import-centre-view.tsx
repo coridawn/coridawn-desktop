@@ -8,7 +8,7 @@ import {
   AlertDescription,
   AlertTitle,
 } from "@indisoftpro/ui/components/ui/alert";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   ArrowRightIcon,
@@ -58,7 +58,7 @@ interface ImportCentreViewProps {
 
 function statusVariant(
   status: string,
-): "success" | "warning" | "error" | "secondary" | "info" {
+): "success" | "warning" | "destructive-light" | "secondary" | "info" {
   switch (status) {
     case "complete":
     case "done":
@@ -69,7 +69,7 @@ function statusVariant(
     case "mismatch":
       return "warning";
     case "failed":
-      return "error";
+      return "destructive-light";
     case "staged":
     case "pending":
       return "info";

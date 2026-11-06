@@ -41,7 +41,7 @@ import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
 import { PartyPicker, type PartyOption } from "@indisoftpro/ui/components/patterns/pickers";
 import { PillSelect, type PillSelectOption } from "@indisoftpro/ui/components/ui/pill-select";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
@@ -781,7 +781,7 @@ export function EntryFlowForm({
             )}
           </>
         ) : (
-          <section className="rounded-xl border border-border bg-card p-4 grid gap-4 sm:grid-cols-3 shadow-card">
+          <section className="rounded-xl border border-border bg-card p-4 grid gap-4 sm:grid-cols-3 shadow-(--p-shadow-container)">
             {flow.party !== "none" && (
               <div className="grid gap-1.5 sm:col-span-2">
                 <Label htmlFor="party">{flow.prompt}</Label>
@@ -908,7 +908,7 @@ export function EntryFlowForm({
         )}
 
         {flow.hasItems && (
-          <section className="rounded-xl border border-border bg-card overflow-hidden shadow-card">
+          <section className="rounded-xl border border-border bg-card overflow-hidden shadow-(--p-shadow-container)">
             <div className="flex items-center justify-between px-4 py-3 border-b border-border">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
                 {flow.party === "supplier"
@@ -1135,7 +1135,7 @@ export function EntryFlowForm({
         )}
 
         {flow.hasItems && (
-          <section className="rounded-xl border border-border bg-card p-4 space-y-1.5 shadow-card">
+          <section className="rounded-xl border border-border bg-card p-4 space-y-1.5 shadow-(--p-shadow-container)">
             <Label
               htmlFor="narration"
               className="text-xs font-medium text-foreground"
@@ -1153,7 +1153,7 @@ export function EntryFlowForm({
         )}
 
         {flow.id === "adjustment" && (
-          <section className="rounded-xl border border-border bg-card overflow-hidden shadow-card">
+          <section className="rounded-xl border border-border bg-card overflow-hidden shadow-(--p-shadow-container)">
             <div className="flex items-center justify-between px-4 py-3 border-b border-border">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
                 Debit and credit lines
@@ -1416,7 +1416,7 @@ function BooksEffect({
   const effects = preview?.effects ?? [];
   return (
     <section
-      className="rounded-xl border border-border bg-card overflow-hidden shadow-card"
+      className="rounded-xl border border-border bg-card overflow-hidden shadow-(--p-shadow-container)"
       aria-live="polite"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-border">

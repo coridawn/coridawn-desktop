@@ -212,7 +212,7 @@ export function SetupGuide({
   return (
     <div
       data-slot="card"
-      className="w-full max-w-[860px] rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-xs transition-shadow hover:shadow-sm"
+      className="w-full max-w-[860px] rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-(--p-shadow-100) transition-shadow hover:shadow-(--p-shadow-100)"
     >
       {/* Setup Guide Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-border/80">
@@ -268,7 +268,7 @@ export function SetupGuide({
           {allCompleted && (
             <div className="my-3 flex items-center justify-between rounded-xl bg-surface-secondary/70 p-3.5 border border-border">
               <div className="flex items-center gap-2.5">
-                <div className="flex size-7 items-center justify-center rounded-full bg-success text-white shadow-xs">
+                <div className="flex size-7 items-center justify-center rounded-full bg-success text-white shadow-(--p-shadow-100)">
                   <CheckIcon className="size-4" />
                 </div>
                 <div>
@@ -358,7 +358,7 @@ export function SetupGuide({
                             variant="default"
                             size="sm"
                             render={<Link href={task.primaryAction.href} />}
-                            className="rounded-full px-4 text-xs font-semibold bg-interactive text-white hover:bg-interactive/90 border-transparent shadow-xs"
+                            className="rounded-full px-4 text-xs font-semibold bg-interactive text-white hover:bg-interactive/90 border-transparent shadow-(--p-shadow-100)"
                           >
                             <span>{task.primaryAction.label}</span>
                             <ArrowRightIcon className="size-3.5 ml-1" />
@@ -378,7 +378,7 @@ export function SetupGuide({
                       </div>
 
                       {/* Right illustrative badge tile (Brand rule: icons barrel only) */}
-                      <div className="hidden sm:flex size-20 shrink-0 items-center justify-center rounded-2xl border border-border bg-card shadow-xs">
+                      <div className="hidden sm:flex size-20 shrink-0 items-center justify-center rounded-2xl border border-border bg-card shadow-(--p-shadow-100)">
                         <Icon className={cn("size-8", task.accentColor)} />
                       </div>
                     </div>

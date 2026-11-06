@@ -29,7 +29,7 @@ const SIDEBAR_COOKIE_NAME: string = "sidebar_state";
 const SIDEBAR_COOKIE_MAX_AGE: number = 60 * 60 * 24 * 7;
 const SIDEBAR_WIDTH: string = "13.75rem";
 const SIDEBAR_WIDTH_MOBILE: string = "18rem";
-const SIDEBAR_WIDTH_ICON: string = "75px";
+const SIDEBAR_WIDTH_ICON: string = "64px";
 const SIDEBAR_KEYBOARD_SHORTCUT: string = "b";
 const SIDEBAR_WIDTH_DEFAULT: number = 220;
 const SIDEBAR_WIDTH_MIN: number = 200;
@@ -438,8 +438,8 @@ export function Sidebar({
           "group-data-[collapsible=offcanvas]:w-0",
           "group-data-[side=right]:rotate-180 group-data-[resizing=true]:transition-none",
           variant === "floating" || variant === "inset"
-            ? "group-data-[collapsible=icon]:w-[75px]"
-            : "group-data-[collapsible=icon]:w-[75px]",
+            ? "group-data-[collapsible=icon]:w-[60px]"
+            : "group-data-[collapsible=icon]:w-[60px]",
         )}
         data-slot="sidebar-gap"
       />
@@ -451,8 +451,8 @@ export function Sidebar({
             : "right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",
           // Adjust the padding for floating and inset variants.
           variant === "floating" || variant === "inset"
-            ? "p-2 group-data-[collapsible=icon]:w-[75px]"
-            : "group-data-[collapsible=icon]:w-[75px]",
+            ? "p-2 group-data-[collapsible=icon]:w-[60px]"
+            : "group-data-[collapsible=icon]:w-[60px]",
           "group-data-[resizing=true]:transition-none",
           className,
         )}
@@ -460,7 +460,7 @@ export function Sidebar({
         {...props}
       >
         <div
-          className="flex h-full w-full flex-col bg-sidebar group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:border-sidebar-border group-data-[variant=floating]:shadow-sm/5"
+          className="flex h-full w-full flex-col bg-sidebar group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:border-sidebar-border group-data-[variant=floating]:shadow-(--p-shadow-100)"
           data-sidebar="sidebar"
           data-slot="sidebar-inner"
         >
@@ -558,7 +558,7 @@ export function SidebarInset({
     <main
       className={cn(
         "relative flex w-full flex-1 flex-col bg-background",
-        "md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ms-2 md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ms-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm/5",
+        "md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ms-2 md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ms-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-(--p-shadow-100)",
         "pl-0!",
         className,
       )}
@@ -737,7 +737,7 @@ export function SidebarMenuItem({
 }: React.ComponentProps<"li">): React.ReactElement {
   return (
     <li
-      className={cn("group/menu-item relative", className)}
+      className={cn("group/menu-item text-nowrap relative", className)}
       data-sidebar="menu-item"
       data-slot="sidebar-menu-item"
       {...props}

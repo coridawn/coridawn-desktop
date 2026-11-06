@@ -1,6 +1,6 @@
 /**
  * Indisoftpro icon wrapper (ADR-006 / U6):
- *  - Stroke icons  → Hugeicons  (@hugeicons/react + @hugeicons/core-free-icons, Stroke Rounded style, strokeWidth 1.5)
+ *  - Stroke icons  → Hugeicons  (@hugeicons/react + @hugeicons/core-free-icons, Stroke Rounded style, strokeWidth 2)
  *  - Filled / duotone → Phosphor (@phosphor-icons/react, fill/duotone weights)
  *
  * All icons MUST be imported from @indisoftpro/ui/components/ui/icons.
@@ -71,7 +71,7 @@ import {
   LifebuoyIcon as LifebuoyData,
   Link,
   ListTreeIcon as ListTreeData,
-  Lock,
+  LockKeyhole as Lock,
   LogOut,
   Mail01Icon as MailData,
   MessageSquare,
@@ -147,7 +147,7 @@ function HugeIcon({
     <HugeiconsIcon
       icon={icon}
       size={size}
-      strokeWidth={1.5}
+      strokeWidth={2}
       className={className}
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       {...(props as any)}
@@ -429,9 +429,9 @@ export const ChevronRightIcon = (props: React.SVGAttributes<SVGElement>) => (
 export const ChevronUpIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={ChevronUp} {...props} />
 );
-export const CornerDownRightIcon = (
-  props: React.SVGAttributes<SVGElement>,
-) => <HugeIcon icon={CornerDownRightData} {...props} />;
+export const CornerDownRightIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={CornerDownRightData} {...props} />
+);
 export const ArrowUpIcon = ChevronUpIcon;
 export const ArrowDownIcon = ChevronDownIcon;
 export const ChevronsUpDownIcon = (props: React.SVGAttributes<SVGElement>) => (

@@ -379,7 +379,7 @@ export function AiPanel() {
         const file = e.dataTransfer.files?.[0];
         if (file) handleAttachBill(file);
       }}
-      className="fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col overflow-hidden rounded-none bg-frame-bg text-frame-text transition-all shadow-2xl sm:max-w-md md:relative md:inset-auto md:z-10 md:w-[23.5%] md:min-w-90 md:max-w-120 md:rounded-frame md:shadow-none"
+      className="fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col overflow-hidden rounded-none bg-frame-bg text-frame-text transition-all shadow-(--p-shadow-container) sm:max-w-md md:relative md:inset-auto md:z-10 md:w-[23.5%] md:min-w-90 md:max-w-120 md:rounded-frame md:shadow-none"
     >
       <Input
         ref={fileInputRef}

@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { SectionLabel } from "@indisoftpro/ui/components/ui/section-label";
 import { Field, FieldLabel } from "@indisoftpro/ui/components/ui/field";
 import {
@@ -434,13 +434,13 @@ export function StepReview({
           variant="outline"
           className="gap-1.5"
         >
-          <ChevronLeftIcon className="size-4" strokeWidth={2} />
+          <ChevronLeftIcon className="size-4" />
           Back
         </Button>
 
         <Button type="submit" size="lg" variant="solid" className="gap-1.5">
           Next
-          <ArrowRightIcon className="size-4" strokeWidth={2} />
+          <ArrowRightIcon className="size-4" />
         </Button>
       </div>
     </form>

@@ -23,6 +23,7 @@
     "@indisoftpro/kernel": "workspace:*",
     "@indisoftpro/services": "workspace:*",
     "@indisoftpro/ui": "workspace:*",
+    "@tanstack/react-table": "^9.3.1",
     "decimal.js": "10.6.0",
     "drizzle-orm": "^0.45.4",
     "next": "16.4.3",

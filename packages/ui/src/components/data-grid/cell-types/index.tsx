@@ -6,7 +6,7 @@
  */
 
 import React, { useState, useRef, useEffect } from "react";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
 import {
   Select,
@@ -770,7 +770,7 @@ function BooleanEditor({
   column: _column,
   isFocused: _isFocused,
 }: CellEditorProps) {
-  const ref = useRef<HTMLInputElement>(null);
+  const ref = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     ref.current?.focus();
@@ -1017,7 +1017,7 @@ function ReferenceEditor({
         placeholder={`Search ${entity ?? "reference"}...`}
       />
       {showDropdown && (
-        <div className="absolute z-10 w-full mt-1 rounded-lg border bg-popover shadow-lg max-h-60 overflow-auto">
+        <div className="absolute z-10 w-full mt-1 rounded-lg border bg-popover shadow-(--p-shadow-popover) max-h-60 overflow-auto">
           {filteredOptions.map((opt) => (
             <button
               key={opt.value}

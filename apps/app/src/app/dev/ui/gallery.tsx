@@ -2,6 +2,11 @@
 
 import { formatINR } from "@indisoftpro/i18n";
 import {
+  useTable,
+  type ColumnDef,
+  type RowSelectionState,
+} from "@tanstack/react-table";
+import {
   Alert,
   AlertAction,
   AlertDescription,
@@ -15,7 +20,19 @@ import {
   AutocompleteList,
   AutocompletePopup,
 } from "@indisoftpro/ui/components/ui/autocomplete";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import {
+  DataGrid,
+  DataGridContainer,
+  dataGridFeatures,
+  type DataGridFeatures,
+} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+import {
+  DataGridTable,
+  DataGridTableRowSelect,
+  DataGridTableRowSelectAll,
+} from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
+import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
 import { Code } from "@indisoftpro/ui/components/ui/code";
@@ -35,7 +52,6 @@ import {
   DetailSheet,
   QuickDialog,
   EntryLayout,
-  DataTable,
   DataToolbar,
   SavedViewTabs,
   DateField,
@@ -51,7 +67,6 @@ import {
   SkeletonStatStrip,
   SkeletonForm,
   SkeletonChart,
-  StatusChip,
   ChartPanel,
   TooltipHelp,
   QuickAddMenu,
@@ -322,6 +337,139 @@ export function Gallery() {
   const [rightPanelTab, setRightPanelTab] = useState<"assistant" | "activity">(
     "assistant",
   );
+  const filteredVouchers = vouchers.filter((v) => {
+    if (tableTab === "sales" && v.type !== "Sales") return false;
+    if (tableTab === "purchases" && v.type !== "Purchase") return false;
+    if (tableTab === "drafts" && v.status !== "Draft") return false;
+    if (!tableSearch) return true;
+    const q = tableSearch.toLowerCase();
+    return (
+      v.no.toLowerCase().includes(q) ||
+      v.party.toLowerCase().includes(q) ||
+      v.type.toLowerCase().includes(q)
+    );
+  });
+  const voucherColumns = [
+    {
+      id: "__select",
+      header: () => <DataGridTableRowSelectAll />,
+      cell: ({ row }) => <DataGridTableRowSelect row={row} />,
+      enableSorting: false,
+      enableHiding: false,
+      enablePinning: false,
+      size: 40,
+    },
+    {
+      id: "no",
+      accessorFn: (voucher) => voucher.no,
+      header: ({ column }) => <DataGridColumnHeader column={column} title="Entry number" visibility />,
+      cell: ({ row }) => (
+        <span className="font-semibold text-foreground">{row.original.no}</span>
+      ),
+      sortFn: "alphanumeric",
+      meta: { headerTitle: "Entry number" },
+    },
+    {
+      id: "party",
+      accessorFn: (voucher) => voucher.party,
+      header: ({ column }) => <DataGridColumnHeader column={column} title="Customer / supplier" visibility />,
+      cell: ({ row }) => <span>{row.original.party}</span>,
+      sortFn: "alphanumeric",
+      meta: { headerTitle: "Customer / supplier" },
+    },
+    {
+      id: "type",
+      accessorFn: (voucher) => voucher.type,
+      header: ({ column }) => <DataGridColumnHeader column={column} title="Type" visibility />,
+      cell: ({ row }) => (
+        <span className="text-muted-foreground">{row.original.type}</span>
+      ),
+      sortFn: "alphanumeric",
+      meta: { headerTitle: "Type" },
+    },
+    {
+      id: "date",
+      accessorFn: (voucher) => voucher.date,
+      header: ({ column }) => <DataGridColumnHeader column={column} title="Date" visibility />,
+      cell: ({ row }) => (
+        <span className="text-muted-foreground">{row.original.date}</span>
+      ),
+      sortFn: "alphanumeric",
+      meta: { headerTitle: "Date" },
+    },
+    {
+      id: "status",
+      accessorFn: (voucher) => voucher.status,
+      header: ({ column }) => <DataGridColumnHeader column={column} title="Status" visibility />,
+      cell: ({ row }) => statusBadge(row.original.status),
+      sortFn: "alphanumeric",
+      meta: { headerTitle: "Status" },
+    },
+    {
+      id: "amount",
+      accessorFn: (voucher) => voucher.amount,
+      header: ({ column }) => <DataGridColumnHeader column={column} title="Amount" visibility />,
+      cell: ({ row }) => <Money value={row.original.amount} />,
+      sortFn: "alphanumeric",
+      meta: {
+        headerTitle: "Amount",
+        headerClassName: "text-right tabular-nums",
+        cellClassName: "text-right tabular-nums",
+      },
+    },
+    {
+      id: "actions",
+      header: () => null,
+      cell: () => (
+        <Menu>
+          <MenuTrigger
+            render={
+              <Button
+                aria-label="Row actions"
+                size="icon-xs"
+                variant="ghost"
+                onClick={(event) => event.stopPropagation()}
+              />
+            }
+          >
+            <MoreHorizontalIcon aria-hidden="true" />
+          </MenuTrigger>
+          <MenuPopup align="end">
+            <MenuItem>Open</MenuItem>
+            <MenuItem>Duplicate</MenuItem>
+            <MenuSeparator />
+            <MenuItem variant="destructive">Cancel</MenuItem>
+          </MenuPopup>
+        </Menu>
+      ),
+      enableSorting: false,
+      enableHiding: false,
+      enablePinning: false,
+      size: 40,
+      meta: { headerTitle: "Actions" },
+    },
+  ] satisfies ColumnDef<DataGridFeatures, (typeof vouchers)[number], unknown>[];
+  const voucherSelection: RowSelectionState = Object.fromEntries(
+    selectedVouchers.map((id) => [id, true]),
+  );
+  const voucherTable = useTable({
+    features: dataGridFeatures,
+    data: filteredVouchers,
+    columns: voucherColumns,
+    getRowId: (voucher) => voucher.no,
+    enableRowSelection: true,
+    state: { rowSelection: voucherSelection },
+    onRowSelectionChange: (updater) => {
+      const next =
+        typeof updater === "function" ? updater(voucherSelection) : updater;
+      const visibleIds = new Set(filteredVouchers.map((voucher) => voucher.no));
+      const retainedIds = selectedVouchers.filter((id) => !visibleIds.has(id));
+      setSelectedVouchers([
+        ...retainedIds,
+        ...Object.keys(next).filter((id) => next[id]),
+      ]);
+    },
+  });
   return (
             <main className="flex flex-col gap-8 p-4 sm:p-6 overflow-x-hidden min-w-0">
               <PageHeader
@@ -540,90 +688,37 @@ export function Gallery() {
                     onExportExcel={() => {}}
                   />
 
-                  <DataTable
-                    data={vouchers.filter((v) => {
-                      if (tableTab === "sales" && v.type !== "Sales") return false;
-                      if (tableTab === "purchases" && v.type !== "Purchase") return false;
-                      if (tableTab === "drafts" && v.status !== "Draft") return false;
-                      if (!tableSearch) return true;
-                      const q = tableSearch.toLowerCase();
-                      return (
-                        v.no.toLowerCase().includes(q) ||
-                        v.party.toLowerCase().includes(q) ||
-                        v.type.toLowerCase().includes(q)
-                      );
-                    })}
-                    keyExtractor={(v) => v.no}
-                    density={density}
-                    selectedIds={selectedVouchers}
-                    onSelectedIdsChange={setSelectedVouchers}
-                    onRowClick={() => setSheetOpen(true)}
-                    bulkActions={
+                  {selectedVouchers.length > 0 && (
+                    <div className="flex items-center justify-between gap-3 border-b border-border bg-muted/40 px-4 py-2">
+                      <span className="text-xs font-medium text-foreground">
+                        {selectedVouchers.length} selected
+                      </span>
                       <Button size="sm" variant="chunky">
                         Export selected
                       </Button>
-                    }
-                    columns={[
-                      {
-                        id: "no",
-                        header: "Entry number",
-                        cell: (v) => <span className="font-semibold text-foreground">{v.no}</span>,
-                      },
-                      {
-                        id: "party",
-                        header: "Customer / supplier",
-                        cell: (v) => <span>{v.party}</span>,
-                      },
-                      {
-                        id: "type",
-                        header: "Type",
-                        cell: (v) => <span className="text-muted-foreground">{v.type}</span>,
-                      },
-                      {
-                        id: "date",
-                        header: "Date",
-                        cell: (v) => <span className="text-muted-foreground">{v.date}</span>,
-                      },
-                      {
-                        id: "status",
-                        header: "Status",
-                        cell: (v) => statusBadge(v.status),
-                      },
-                      {
-                        id: "amount",
-                        header: "Amount",
-                        align: "right",
-                        cell: (v) => <Money value={v.amount} />,
-                      },
-                      {
-                        id: "actions",
-                        header: "",
-                        width: "w-10",
-                        cell: () => (
-                          <Menu>
-                            <MenuTrigger
-                              render={
-                                <Button
-                                  aria-label="Row actions"
-                                  size="icon-xs"
-                                  variant="ghost"
-                                  onClick={(e) => e.stopPropagation()}
-                                />
-                              }
-                            >
-                              <MoreHorizontalIcon aria-hidden="true" />
-                            </MenuTrigger>
-                            <MenuPopup align="end">
-                              <MenuItem>Open</MenuItem>
-                              <MenuItem>Duplicate</MenuItem>
-                              <MenuSeparator />
-                              <MenuItem variant="destructive">Cancel</MenuItem>
-                            </MenuPopup>
-                          </Menu>
-                        ),
-                      },
-                    ]}
-                  />
+                    </div>
+                  )}
+                  <DataGridContainer>
+                    <DataGrid
+                      table={voucherTable}
+                      recordCount={filteredVouchers.length}
+                      onRowClick={() => setSheetOpen(true)}
+                      emptyMessage="No entries match this view."
+                      tableLayout={{
+                        dense: density === "compact",
+                        rowBorder: true,
+                        headerBackground: true,
+                        headerBorder: true,
+                        headerSticky: true,
+                        columnsVisibility: true,
+                        columnsResizable: true,
+                        columnsPinnable: true,
+                        columnsMovable: true,
+                      }}
+                    >
+                      <DataGridTable />
+                    </DataGrid>
+                  </DataGridContainer>
                 </div>
               </Section>
 
@@ -742,22 +837,22 @@ export function Gallery() {
               </Section>
 
               <Section id="states-feedback" title="States, feedback & auxiliary patterns (U9, U11)">
-                {/* 1. Status Chips */}
+                {/* 1. Status badges */}
                 <div className="rounded-md border border-border bg-card p-4 space-y-3">
-                  <div className="text-section">Status chips (U3 token-driven)</div>
+                  <div className="text-section">Status badges (ReUI)</div>
                   <div className="flex flex-wrap gap-2">
-                    <StatusChip status="Draft" />
-                    <StatusChip status="Posted" />
-                    <StatusChip status="Unpaid" />
-                    <StatusChip status="Partly paid" />
-                    <StatusChip status="Paid" />
-                    <StatusChip status="Overdue" />
-                    <StatusChip status="Cancelled" />
-                    <StatusChip status="In stock" />
-                    <StatusChip status="Low stock" />
-                    <StatusChip status="Out of stock" />
-                    <StatusChip status="Active" />
-                    <StatusChip status="Inactive" />
+                    <Badge variant="secondary">Draft</Badge>
+                    <Badge variant="success-light">Posted</Badge>
+                    <Badge variant="warning-light">Unpaid</Badge>
+                    <Badge variant="info-light">Partly paid</Badge>
+                    <Badge variant="success-light">Paid</Badge>
+                    <Badge variant="warning-light">Overdue</Badge>
+                    <Badge variant="destructive-light">Cancelled</Badge>
+                    <Badge variant="success-light">In stock</Badge>
+                    <Badge variant="warning-light">Low stock</Badge>
+                    <Badge variant="destructive-light">Out of stock</Badge>
+                    <Badge variant="success-light">Active</Badge>
+                    <Badge variant="secondary">Inactive</Badge>
                   </div>
                 </div>
 
@@ -1465,7 +1560,7 @@ export function Gallery() {
                         <div className="space-y-6">
                           <Button
                             type="button"
-                            className="w-full h-11 rounded-full bg-primary text-primary-foreground font-semibold shadow-sm hover:opacity-90"
+                            className="w-full h-11 rounded-full bg-primary text-primary-foreground font-semibold shadow-(--p-shadow-100) hover:opacity-90"
                             onClick={() => setSubscribeModalOpen(true)}
                           >
                             Try Basic
@@ -1496,7 +1591,7 @@ export function Gallery() {
                       </div>
 
                       {/* Card 2: Grow (Popular) */}
-                      <div className="rounded-2xl border-2 border-foreground bg-card p-6 flex flex-col justify-between space-y-6 relative shadow-sm">
+                      <div className="rounded-2xl border-2 border-foreground bg-card p-6 flex flex-col justify-between space-y-6 relative shadow-(--p-shadow-100)">
                         <div className="space-y-4">
                           <div className="flex items-center justify-between">
                             <h3 className="text-lg font-semibold text-foreground">Grow</h3>
@@ -1516,7 +1611,7 @@ export function Gallery() {
                         <div className="space-y-6">
                           <Button
                             type="button"
-                            className="w-full h-11 rounded-full bg-primary text-primary-foreground font-semibold shadow-sm hover:opacity-90"
+                            className="w-full h-11 rounded-full bg-primary text-primary-foreground font-semibold shadow-(--p-shadow-100) hover:opacity-90"
                             onClick={() => setSubscribeModalOpen(true)}
                           >
                             Try Grow
@@ -1567,7 +1662,7 @@ export function Gallery() {
                         <div className="space-y-6">
                           <Button
                             type="button"
-                            className="w-full h-11 rounded-full bg-primary text-primary-foreground font-semibold shadow-sm hover:opacity-90"
+                            className="w-full h-11 rounded-full bg-primary text-primary-foreground font-semibold shadow-(--p-shadow-100) hover:opacity-90"
                             onClick={() => setSubscribeModalOpen(true)}
                           >
                             Try Advanced
@@ -1618,7 +1713,7 @@ export function Gallery() {
                         <div className="space-y-6">
                           <Button
                             type="button"
-                            className="w-full h-11 rounded-full bg-primary text-primary-foreground font-semibold shadow-sm hover:opacity-90"
+                            className="w-full h-11 rounded-full bg-primary text-primary-foreground font-semibold shadow-(--p-shadow-100) hover:opacity-90"
                             onClick={() => setSubscribeModalOpen(true)}
                           >
                             Contact sales

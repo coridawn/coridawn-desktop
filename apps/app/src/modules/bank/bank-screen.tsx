@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import Decimal from "decimal.js";
 import type { BankOverview } from "@/app/(shell)/banking/actions";
 import {
   bankCategorySuggestionAction,
@@ -22,11 +23,15 @@ import type {
   MatchSuggestion,
   PreviewResult,
 } from "@indisoftpro/services/bank";
-import { Badge } from "@indisoftpro/ui/components/ui/badge";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { formatINR } from "@indisoftpro/i18n";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { DateText } from "@indisoftpro/ui/components/ui/date-text";
 import { Money } from "@indisoftpro/ui/components/ui/money";
+import {
+  useTable,
+  type ColumnDef,
+} from "@tanstack/react-table";
 import {
   Dialog,
   DialogFooter,
@@ -51,9 +56,17 @@ import {
 import { SavedViewTabs } from "@indisoftpro/ui/components/patterns/saved-view-tabs";
 import { DataToolbar } from "@indisoftpro/ui/components/patterns/data-toolbar";
 import {
-  DataTable,
-  type DataTableColumn,
-} from "@indisoftpro/ui/components/patterns/data-table";
+  DataGrid,
+  DataGridContainer,
+  dataGridFeatures,
+  type DataGridFeatures,
+} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+import {
+  DataGridTable,
+  DataGridTableFootRow,
+  DataGridTableFootRowCell,
+} from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
+import { DataGridColumnHeader } from "@indisoftpro/ui/components/reui/data-grid/data-grid-column-header";
 import {
   matchesFilterValue,
   parseSearchQuery,
@@ -65,6 +78,12 @@ import {
 } from "@indisoftpro/ui/lib/table-query";
 import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
 import { EmptyScene } from "@/components/patterns/empty-scene";
+import {
+  compareDecimalValues,
+  fromSortingState,
+  resolveTableUpdater,
+  toSortingState,
+} from "@/lib/data-grid-state";
 
 type Upload = { name: string; text?: string; base64?: string };
 type Feedback = { kind: "ok" | "error"; text: string };
@@ -370,120 +389,146 @@ export function BankScreen({
     URL.revokeObjectURL(url);
   };
 
-  const bankColumns = useMemo<DataTableColumn<BankRow>[]>(() => {
-    const cols: DataTableColumn<BankRow>[] = [
+  const bankColumns = useMemo<ColumnDef<DataGridFeatures, BankRow, unknown>[]>(() => {
+    const cols: ColumnDef<DataGridFeatures, BankRow, unknown>[] = [
       {
         id: "txnDate",
-        header: "Date",
-        sortType: "date",
-        sortAccessor: (r) => r.txnDate,
-        cell: (row) => <DateText value={row.txnDate} />,
+        accessorFn: (row) => row.txnDate,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Date" visibility />
+        ),
+        cell: ({ row }) => <DateText value={row.original.txnDate} />,
+        sortFn: "datetime",
+        meta: { headerTitle: "Date" },
       },
       {
         id: "description",
-        header: "Description",
-        sortType: "text",
-        sortAccessor: (r) => r.description,
-        cell: (row) => (
+        accessorFn: (row) => row.description,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Description" visibility />
+        ),
+        cell: ({ row }) => (
           <span className="max-w-xs truncate font-medium block">
-            {row.description}
+            {row.original.description}
           </span>
         ),
+        sortFn: "alphanumeric",
+        meta: { headerTitle: "Description" },
       },
       {
         id: "reference",
-        header: "Reference",
-        sortType: "text",
-        sortAccessor: (r) => r.reference ?? "",
-        cell: (row) => (
+        accessorFn: (row) => row.reference ?? "",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Reference" visibility />
+        ),
+        cell: ({ row }) => (
           <span className="text-xs text-muted-foreground">
-            {row.reference || "—"}
+            {row.original.reference || "—"}
           </span>
         ),
+        sortFn: "alphanumeric",
+        meta: { headerTitle: "Reference" },
       },
       {
         id: "credit",
-        header: "Money in",
-        align: "right",
-        sortType: "money",
-        sortAccessor: (r) => r.credit,
-        totalAccessor: (r) => r.credit,
-        cell: (row) =>
-          Number(row.credit) > 0 ? (
+        accessorFn: (row) => row.credit,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Money in" visibility />
+        ),
+        cell: ({ row }) =>
+          new Decimal(row.original.credit).greaterThan(0) ? (
             <span className="text-success font-medium">
-              <Money value={row.credit} tabular />
+              <Money value={row.original.credit} tabular />
             </span>
           ) : (
             "—"
           ),
+        sortFn: compareDecimalValues,
+        meta: {
+          headerTitle: "Money in",
+          headerClassName: "text-right tabular-nums",
+          cellClassName: "text-right tabular-nums",
+        },
       },
       {
         id: "debit",
-        header: "Money out",
-        align: "right",
-        sortType: "money",
-        sortAccessor: (r) => r.debit,
-        totalAccessor: (r) => r.debit,
-        cell: (row) =>
-          Number(row.debit) > 0 ? <Money value={row.debit} tabular /> : "—",
+        accessorFn: (row) => row.debit,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Money out" visibility />
+        ),
+        cell: ({ row }) =>
+          Number(row.original.debit) > 0 ? (
+            <Money value={row.original.debit} tabular />
+          ) : (
+            "—"
+          ),
+        sortFn: compareDecimalValues,
+        meta: {
+          headerTitle: "Money out",
+          headerClassName: "text-right tabular-nums",
+          cellClassName: "text-right tabular-nums",
+        },
       },
       {
         id: "status",
-        header: "Status",
-        sortType: "status",
-        sortAccessor: (r) => r.status,
-        cell: (row) => (
+        accessorFn: (row) => row.status,
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title="Status" visibility />
+        ),
+        cell: ({ row }) => (
           <Badge
-            size="sm"
             variant={
-              row.status === "matched"
-                ? "success"
-                : row.status === "unmatched"
-                  ? "warning"
+              row.original.status === "matched"
+                ? "success-light"
+                : row.original.status === "unmatched"
+                  ? "warning-light"
                   : "secondary"
             }
           >
-            {row.status === "matched"
+            {row.original.status === "matched"
               ? "Matched"
-              : row.status === "unmatched"
+              : row.original.status === "unmatched"
                 ? "Open"
                 : "Ignored"}
           </Badge>
         ),
+        sortFn: "alphanumeric",
+        meta: { headerTitle: "Status" },
       },
     ];
     if (canWrite) {
       cols.push({
         id: "actions",
-        header: "",
-        align: "right",
-        sortable: false,
-        cell: (row) => (
+        header: () => null,
+        enableSorting: false,
+        enableHiding: false,
+        size: 96,
+        cell: ({ row }) => (
           <div className="flex items-center justify-end gap-1.5">
-            {row.status === "unmatched" && (
+            {row.original.status === "unmatched" && (
               <>
                 <Button
-                  disabled={loadingRow === row.id}
+                  disabled={loadingRow === row.original.id}
                   size="xs"
-                  onClick={() => openMatch(row)}
+                  onClick={() => openMatch(row.original)}
                 >
                   Match
                 </Button>
                 <Button
-                  disabled={loadingRow === row.id}
+                  disabled={loadingRow === row.original.id}
                   size="xs"
                   variant="outline"
-                  onClick={() => openCategory(row)}
+                  onClick={() => openCategory(row.original)}
                 >
                   Category
                 </Button>
                 <Button
-                  disabled={loadingRow === row.id}
+                  disabled={loadingRow === row.original.id}
                   size="xs"
                   variant="ghost"
                   onClick={() => {
                     startTransition(async () => {
-                      await ignoreBankRowAction(row.id);
+                      await ignoreBankRowAction(row.original.id);
                       router.refresh();
                     });
                   }}
@@ -494,10 +539,33 @@ export function BankScreen({
             )}
           </div>
         ),
+        meta: { headerTitle: "Actions" },
       });
     }
     return cols;
   }, [canWrite, loadingRow, router]);
+
+  const sorting = toSortingState(sorts);
+  const table = useTable({
+    features: dataGridFeatures,
+    data: filteredRows,
+    columns: bankColumns,
+    getRowId: (row) => row.id,
+    enableMultiSort: true,
+    maxMultiSortColCount: 3,
+    state: { sorting },
+    onSortingChange: (updater) =>
+      setSorts(fromSortingState(resolveTableUpdater(updater, sorting))),
+  });
+  const visibleRows = table.getRowModel().rows.map((row) => row.original);
+  const creditTotal = visibleRows.reduce(
+    (total, row) => total.plus(row.credit),
+    new Decimal(0),
+  );
+  const debitTotal = visibleRows.reduce(
+    (total, row) => total.plus(row.debit),
+    new Decimal(0),
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -520,7 +588,7 @@ export function BankScreen({
           {overview.reconciliation.map((item) => (
             <div
               key={item.accountId}
-              className="flex flex-col justify-between rounded-xl border border-border bg-card p-4 gap-3 shadow-card"
+              className="flex flex-col justify-between rounded-xl border border-border bg-card p-4 gap-3 shadow-(--p-shadow-container)"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
@@ -565,7 +633,7 @@ export function BankScreen({
       )}
 
       {/* Action / Reconciler Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-4 shadow-card">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-4 shadow-(--p-shadow-container)">
         <div className="flex flex-col gap-0.5">
           <h2 className="font-semibold text-sm text-foreground">
             Statement Matching & Reconciler
@@ -637,25 +705,78 @@ export function BankScreen({
           description="No statement lines imported yet. Use Import statement above to upload a CSV or Excel statement."
         />
       ) : (
-        <DataTable
-          data={filteredRows}
-          columns={bankColumns}
-          keyExtractor={(row) => row.id}
-          density={density}
-          sorts={sorts}
-          onSortsChange={setSorts}
-          hasActiveFilters={
-            Boolean(search.trim()) ||
-            activeFilters.length > 0 ||
-            activeTab !== "all"
-          }
-          onClearFilters={() => {
-            setSearch("");
-            setActiveFilters([]);
-            setActiveTab("all");
-          }}
-          emptyState="No statement lines in this filter view."
-        />
+        <DataGridContainer>
+          <DataGrid
+            table={table}
+            recordCount={filteredRows.length}
+            emptyMessage={
+              Boolean(search.trim()) ||
+              activeFilters.length > 0 ||
+              activeTab !== "all"
+                ? (
+                    <div className="flex flex-col items-center justify-center gap-2">
+                      <p className="text-sm font-medium text-foreground">
+                        No statement lines match your active filters or search.
+                      </p>
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="outline"
+                        onClick={() => {
+                          setSearch("");
+                          setActiveFilters([]);
+                          setActiveTab("all");
+                        }}
+                      >
+                        Clear filters
+                      </Button>
+                    </div>
+                  )
+                : "No statement lines in this filter view."
+            }
+            tableLayout={{
+              dense: density === "compact",
+              rowBorder: true,
+              headerBackground: true,
+              headerBorder: true,
+              headerSticky: true,
+              columnsVisibility: true,
+              columnsResizable: true,
+              columnsPinnable: true,
+              columnsMovable: true,
+              cellSelection: true,
+            }}
+          >
+            <DataGridTable
+              footerContent={
+                visibleRows.length > 0 ? (
+                  <DataGridTableFootRow>
+                    {table.getVisibleLeafColumns().map((column, index) => (
+                      <DataGridTableFootRowCell
+                        key={column.id}
+                        className={
+                          column.id === "credit" || column.id === "debit"
+                            ? "text-right tabular-nums"
+                            : undefined
+                        }
+                      >
+                        {column.id === "credit" ? (
+                          <Money value={creditTotal.toFixed(2)} />
+                        ) : column.id === "debit" ? (
+                          <Money value={debitTotal.toFixed(2)} />
+                        ) : index === 0 ? (
+                          `Total (${visibleRows.length} ${
+                            visibleRows.length === 1 ? "row" : "rows"
+                          })`
+                        ) : null}
+                      </DataGridTableFootRowCell>
+                    ))}
+                  </DataGridTableFootRow>
+                ) : undefined
+              }
+            />
+          </DataGrid>
+        </DataGridContainer>
       )}
 
       {/* Import Statement Dialog */}

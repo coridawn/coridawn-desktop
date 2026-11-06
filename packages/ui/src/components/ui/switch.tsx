@@ -47,7 +47,7 @@ export function Switch({
           "block h-3 w-4 shrink-0",
 
           // Appearance
-          "rounded-full bg-background shadow-sm",
+          "rounded-full bg-background shadow-(--p-shadow-control-knob)",
 
           // Position
           "translate-x-0",
