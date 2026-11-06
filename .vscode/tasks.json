@@ -57,6 +57,36 @@
 				"$eslint - stylish",
 				"$tsc"
 			]
+		},
+		{
+			"label": "Inspect unresolved merge markers",
+			"type": "shell",
+			"command": "node",
+			"args": [
+				"-e",
+				"const fs=require('fs'),path=require('path'); function walk(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,e.name);if(e.isDirectory())walk(p);else if(/^(<<<<<<< |=======\\s*$|>>>>>>> )/m.test(fs.readFileSync(p,'utf8')))console.log(p)}} walk('apps');walk('packages');walk('scripts');"
+			],
+			"isBackground": false
+		},
+		{
+			"label": "List merge conflict blocks",
+			"type": "shell",
+			"command": "node",
+			"args": [
+				"-e",
+				"const fs=require(\"fs\"); const p=require(\"path\"); function walk(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const f=p.join(d,e.name);if(e.isDirectory())walk(f);else {const s=fs.readFileSync(f,\"utf8\");if(/^<<<<<<< |^=======$|^>>>>>>> /m.test(s)) console.log(f)}}} walk(\"apps\");walk(\"packages\");walk(\"scripts\");"
+			],
+			"isBackground": false
+		},
+		{
+			"label": "Summarize conflict alternatives",
+			"type": "shell",
+			"command": "node",
+			"args": [
+				"-e",
+				"const fs=require(\"fs\");const path=require(\"path\");function walk(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const f=path.join(d,e.name);if(e.isDirectory())walk(f);else if(e.isFile()&&/\\.(tsx?|css)$/.test(f)){let s=fs.readFileSync(f,\"utf8\"),m;const r=/^<<<<<<<[^\\n]*\\n([\\s\\S]*?)^=======\\s*\\n([\\s\\S]*?)^>>>>>>>[^\\n]*\\n/gm;while(m=r.exec(s)){const a=m[1].trim().split(\"\\n\"),b=m[2].trim().split(\"\\n\");console.log(\"\\n### \"+f+\" (HEAD \"+a.length+\", main \"+b.length+\")\");console.log(\"HEAD: \"+a.slice(0,5).join(\" | \")+(a.length>5?\" ... \"+a.slice(-3).join(\" | \"):\"\"));console.log(\"MAIN: \"+b.slice(0,5).join(\" | \")+(b.length>5?\" ... \"+b.slice(-3).join(\" | \"):\"\"));}}}}walk(\"apps\");walk(\"packages\");walk(\"scripts\");"
+			],
+			"isBackground": false
 		}
 	]
 }
