@@ -18,6 +18,7 @@ import {
   Activity,
   AlarmClockIcon as AlarmClockData,
   Analytics01Icon as BarChartData,
+  ArrowLeft,
   ArrowRight,
   ArrowUpDownIcon as ArrowUpDownData,
   AttachmentIcon as PaperclipData,
@@ -86,7 +87,7 @@ import {
   Pin,
   PinOffIcon as PinOffData,
   Plus,
-  AddCircleIcon,
+  AddCircleIcon as AddCircleData,
   PrinterIcon as PrinterData,
   QrCode01Icon as QrCodeData,
   RedoIcon as RedoData,
@@ -373,6 +374,7 @@ export const PinIcon = (props: React.SVGAttributes<SVGElement>) => (
 export const UnpinIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={PinOffData} data-icon-name="PinOffIcon" {...props} />
 );
+export const PinOffIcon = UnpinIcon;
 export const EditIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={EditData} data-icon-name="Edit01Icon" {...props} />
 );
@@ -400,8 +402,14 @@ export const MicIcon = (
 ) => <Phosphor.Microphone data-icon-name="Microphone" {...props} />;
 
 // UI chrome & helper icons
+export const ArrowLeftIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={ArrowLeft} {...props} />
+);
 export const ArrowRightIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={ArrowRight} {...props} />
+);
+export const AddCircleIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={AddCircleData} {...props} />
 );
 export const BoldIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Bold} {...props} />
@@ -485,7 +493,7 @@ export const PlusIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Plus} {...props} />
 );
 export const PlusCircleIcon = (props: React.SVGAttributes<SVGElement>) => (
-  <HugeIcon icon={AddCircleIcon} {...props} />
+  <HugeIcon icon={AddCircleData} {...props} />
 );
 export const RefreshCwIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={RefreshCwData} {...props} />
@@ -502,6 +510,7 @@ export const TerminalIcon = (props: React.SVGAttributes<SVGElement>) => (
 export const Tick02Icon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Tick02IconData} {...props} />
 );
+export const TickIcon = Tick02Icon;
 export const UnderlineIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Underline} {...props} />
 );
