@@ -230,6 +230,6 @@
 				"apps/app/src/app/\\(shell\\)/items/item-editor/context/item-context.tsx"
 			],
 			"isBackground": false
-		},
+		}
 	]
 }
