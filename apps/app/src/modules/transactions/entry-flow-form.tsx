@@ -61,6 +61,7 @@ import { TaxTotalsSection } from "./components/entry-flow/sections/tax-totals-se
 import { PaymentSection } from "./components/entry-flow/sections/payment-section";
 import { NotesAttachmentsSection } from "./components/entry-flow/sections/notes-attachments-section";
 import { AccountingImpactSection } from "./components/entry-flow/sections/accounting-impact-section";
+import { TemplatePickerDialog } from "./components/entry-flow/template-picker-dialog";
 import {
   formatInr,
   formatIsoToDdMmYyyy,
@@ -308,6 +309,7 @@ export function EntryFlowForm({
     return DEFAULT_SECTIONS_BY_FLOW[flow.id];
   });
   const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false);
+  const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("clean");
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const [isSavingDraft, startSaveDraft] = useTransition();
@@ -1027,7 +1029,7 @@ export function EntryFlowForm({
         savedVoucherId={savedVoucherId ?? null}
         allExpanded={allExpanded}
         onToggleExpandAll={handleToggleExpandAll}
-        onOpenTemplatePicker={() => handleJumpToSection("header")}
+        onOpenTemplatePicker={() => setTemplatePickerOpen(true)}
         onOpenShortcuts={() => {}}
         onOpenMobileSettings={() => setMobileSettingsOpen(true)}
         onCancel={() => router.push("/vouchers")}
@@ -1089,7 +1091,7 @@ export function EntryFlowForm({
           onLateFeeChange={setLateFee}
           attachPdfToEmails={attachPdfToEmails}
           onAttachPdfToEmailsChange={setAttachPdfToEmails}
-          attachmentCount={0}
+          attachmentCount={attachments.length}
           onJumpToSection={handleJumpToSection}
           preview={preview}
           hasPartyOrNotRequired={hasPartyOrNotRequired}
@@ -1099,6 +1101,64 @@ export function EntryFlowForm({
           onMobileOpenChange={setMobileSettingsOpen}
         />
       </main>
+
+      <TemplatePickerDialog
+        open={templatePickerOpen}
+        onOpenChange={setTemplatePickerOpen}
+        flow={flow}
+        styleConfig={styleConfig}
+        onStyleConfigChange={setStyleConfig}
+        currentItems={items}
+        currentLineMeta={lineMeta}
+        partyAccountId={partyAccountId}
+        taxInclusive={taxInclusive}
+        narration={narration}
+        terms={terms}
+        onApplyPreset={(payload, mode) => {
+          if (payload.partyAccountId) {
+            setPartyAccountId(payload.partyAccountId);
+          }
+          if (typeof payload.taxInclusive === "boolean") {
+            setTaxInclusive(payload.taxInclusive);
+          }
+          if (payload.narration) {
+            setNarration(payload.narration);
+          }
+          if (payload.terms) {
+            setTerms(payload.terms);
+          }
+          if (payload.lines.length > 0) {
+            const mappedMeta: Record<string, LineExtraMeta> = {};
+            const mappedLines: FlowLine[] = payload.lines.map((l, idx) => {
+              const key = `preset-line-${Date.now()}-${idx}`;
+              mappedMeta[key] = {
+                hsnSac: l.hsnSac ?? "",
+                unit: l.unit ?? "Nos",
+                discountMode: "amount",
+                discountPercent: "0",
+              };
+              return {
+                key,
+                accountId: defaultLedger,
+                description: l.description,
+                quantity: l.quantity,
+                rate: l.rate,
+                discount: l.discount,
+                stockItemId: l.stockItemId,
+                taxRateId: l.taxRateId,
+              };
+            });
+            if (mode === "replace") {
+              setItems(mappedLines);
+              setLineMeta(mappedMeta);
+            } else {
+              setItems((prev) => [...prev, ...mappedLines]);
+              setLineMeta((prev) => ({ ...prev, ...mappedMeta }));
+            }
+          }
+          setSaveStatus("dirty");
+        }}
+      />
 
       <CreatePartyDialog
         key={newPartyOpen ? `open-${newPartyInitialName}` : "closed"}

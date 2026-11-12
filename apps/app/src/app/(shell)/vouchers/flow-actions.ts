@@ -520,3 +520,368 @@ export async function checkVoucherNumberAction(
     };
   }
 }
+
+export interface EntryPresetRow {
+  id: string;
+  flowId: string;
+  name: string;
+  description: string | null;
+  isPinned: boolean;
+  usageCount: number;
+  payload: {
+    partyAccountId?: string | null;
+    supplyCategory?: string;
+    taxInclusive?: boolean;
+    narration?: string;
+    terms?: string;
+    templateId?: string;
+    lines: Array<{
+      description: string;
+      quantity: string;
+      rate: string;
+      discount: string;
+      stockItemId: string | null;
+      taxRateId: string | null;
+      hsnSac?: string;
+      unit?: string;
+    }>;
+  };
+}
+
+export async function listEntryPresetsAction(
+  flowId: FlowId,
+): Promise<ServerActionResult<EntryPresetRow[]>> {
+  const gate = await readGate();
+  if (!gate.ok) return { ok: false, error: gate.error, code: gate.code };
+  try {
+    const rows = await withTenantTx(
+      pgSql,
+      gate.scope.companyId,
+      gate.scope.userId,
+      async (tx) => {
+        const result = await tx.execute<{
+          id: string;
+          flowId: string;
+          name: string;
+          description: string | null;
+          isPinned: boolean;
+          usageCount: number;
+          payload: EntryPresetRow["payload"];
+        }>(sql`
+          SELECT
+            id::text AS "id",
+            flow_id AS "flowId",
+            name,
+            description,
+            is_pinned AS "isPinned",
+            usage_count AS "usageCount",
+            payload
+          FROM voucher_entry_preset
+          WHERE company_id = ${gate.scope.companyId}::uuid
+            AND flow_id = ${flowId}
+          ORDER BY is_pinned DESC, usage_count DESC, updated_at DESC
+          LIMIT 50
+        `);
+        return [...result];
+      },
+    );
+    return { ok: true, data: rows };
+  } catch {
+    // If migration has not been run yet in local dev, degrade gracefully to empty list
+    return { ok: true, data: [] };
+  }
+}
+
+const saveEntryPresetInputSchema = z.object({
+  flowId: z.string().min(1),
+  name: z.string().trim().min(1, "Preset name is required.").max(120),
+  description: z.string().trim().max(300).optional().nullable(),
+  isPinned: z.boolean().optional().default(false),
+  payload: z.object({
+    partyAccountId: z.string().optional().nullable(),
+    supplyCategory: z.string().optional(),
+    taxInclusive: z.boolean().optional(),
+    narration: z.string().optional(),
+    terms: z.string().optional(),
+    templateId: z.string().optional(),
+    lines: z.array(
+      z.object({
+        description: z.string(),
+        quantity: z.string(),
+        rate: z.string(),
+        discount: z.string(),
+        stockItemId: z.string().nullable(),
+        taxRateId: z.string().nullable(),
+        hsnSac: z.string().optional(),
+        unit: z.string().optional(),
+      }),
+    ),
+  }),
+});
+
+export type SaveEntryPresetInput = z.infer<typeof saveEntryPresetInputSchema>;
+
+export async function saveEntryPresetAction(
+  rawInput: SaveEntryPresetInput,
+): Promise<ServerActionResult<EntryPresetRow>> {
+  const gate = await writeGate();
+  if (!gate.ok) return { ok: false, error: gate.error, code: gate.code };
+  const parsed = saveEntryPresetInputSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Invalid preset data.",
+      code: "INVALID_PRESET",
+    };
+  }
+  const input = parsed.data;
+  try {
+    const saved = await withTenantTx(
+      pgSql,
+      gate.scope.companyId,
+      gate.scope.userId,
+      async (tx) => {
+        const rows = await tx.execute<{
+          id: string;
+          flowId: string;
+          name: string;
+          description: string | null;
+          isPinned: boolean;
+          usageCount: number;
+          payload: EntryPresetRow["payload"];
+        }>(sql`
+          INSERT INTO voucher_entry_preset (
+            company_id,
+            flow_id,
+            name,
+            description,
+            payload,
+            is_pinned,
+            created_by
+          )
+          VALUES (
+            ${gate.scope.companyId}::uuid,
+            ${input.flowId},
+            ${input.name},
+            ${input.description ?? null},
+            ${JSON.stringify(input.payload)}::jsonb,
+            ${input.isPinned},
+            ${gate.scope.userId}
+          )
+          ON CONFLICT ON CONSTRAINT voucher_entry_preset_name
+          DO UPDATE SET
+            description = EXCLUDED.description,
+            payload = EXCLUDED.payload,
+            is_pinned = EXCLUDED.is_pinned,
+            updated_at = NOW()
+          RETURNING
+            id::text AS "id",
+            flow_id AS "flowId",
+            name,
+            description,
+            is_pinned AS "isPinned",
+            usage_count AS "usageCount",
+            payload
+        `);
+        const row = rows[0];
+        if (!row) throw new Error("Failed to save preset.");
+        return row;
+      },
+    );
+    return { ok: true, data: saved };
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error ? err.message : "Could not save entry preset.",
+      code: "PRESET_SAVE_FAILED",
+    };
+  }
+}
+
+export async function deleteEntryPresetAction(
+  presetId: string,
+): Promise<ServerActionResult<{ deleted: boolean }>> {
+  const gate = await writeGate();
+  if (!gate.ok) return { ok: false, error: gate.error, code: gate.code };
+  try {
+    await withTenantTx(
+      pgSql,
+      gate.scope.companyId,
+      gate.scope.userId,
+      async (tx) => {
+        await tx.execute(sql`
+          DELETE FROM voucher_entry_preset
+          WHERE id = ${presetId}::uuid
+            AND company_id = ${gate.scope.companyId}::uuid
+        `);
+      },
+    );
+    return { ok: true, data: { deleted: true } };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Could not delete preset.",
+      code: "PRESET_DELETE_FAILED",
+    };
+  }
+}
+
+const createPaymentLinkSchema = z.object({
+  voucherId: z.string().uuid().optional().nullable(),
+  voucherNumber: z.string().trim().min(1),
+  partyAccountId: z.string().uuid().optional().nullable(),
+  amount: z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid amount"),
+  allowUpi: z.boolean().default(true),
+  allowCards: z.boolean().default(true),
+  allowNetbanking: z.boolean().default(true),
+});
+
+export async function createVoucherPaymentLinkAction(
+  rawInput: z.infer<typeof createPaymentLinkSchema>,
+): Promise<
+  ServerActionResult<{
+    linkId: string;
+    paymentUrl: string;
+    status: "active" | "paid";
+  }>
+> {
+  const gate = await writeGate();
+  if (!gate.ok) return { ok: false, error: gate.error, code: gate.code };
+  const parsed = createPaymentLinkSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Invalid payment link request.",
+      code: "INVALID_PAYMENT_LINK",
+    };
+  }
+
+  const appId = process.env["CASHFREE_APP_ID"];
+  const secretKey = process.env["CASHFREE_SECRET_KEY"];
+  if (!appId || !secretKey) {
+    return {
+      ok: false,
+      error:
+        "Cashfree credentials (CASHFREE_APP_ID / CASHFREE_SECRET_KEY) are not configured in this environment.",
+      code: "CASHFREE_NOT_CONFIGURED",
+    };
+  }
+
+  const input = parsed.data;
+  const externalLinkId = `cf_${gate.scope.companyId.slice(0, 8)}_${Date.now()}`;
+  const isSandbox = (process.env["CASHFREE_ENV"] ?? "sandbox") !== "production";
+  const baseUrl = isSandbox
+    ? "https://sandbox.cashfree.com/pg/links"
+    : "https://api.cashfree.com/pg/links";
+
+  try {
+    const response = await fetch(baseUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-client-id": appId,
+        "x-client-secret": secretKey,
+        "x-api-version": "2023-08-01",
+      },
+      body: JSON.stringify({
+        link_id: externalLinkId,
+        link_amount: Number(input.amount),
+        link_currency: "INR",
+        link_purpose: `Invoice ${input.voucherNumber}`,
+      }),
+    });
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        error: `Cashfree API returned HTTP ${response.status}.`,
+        code: "CASHFREE_API_ERROR",
+      };
+    }
+
+    const body = (await response.json()) as { link_url?: string };
+    const paymentUrl =
+      body.link_url ?? `https://payments.cashfree.com/links/${externalLinkId}`;
+
+    await withTenantTx(
+      pgSql,
+      gate.scope.companyId,
+      gate.scope.userId,
+      async (tx) => {
+        await tx.execute(sql`
+          INSERT INTO voucher_payment_link (
+            company_id,
+            voucher_id,
+            voucher_number,
+            party_account_id,
+            provider,
+            external_link_id,
+            payment_url,
+            amount,
+            status,
+            allow_upi,
+            allow_cards,
+            allow_netbanking,
+            created_by
+          )
+          VALUES (
+            ${gate.scope.companyId}::uuid,
+            ${input.voucherId ?? null}::uuid,
+            ${input.voucherNumber},
+            ${input.partyAccountId ?? null}::uuid,
+            'cashfree',
+            ${externalLinkId},
+            ${paymentUrl},
+            ${input.amount}::numeric(18,2),
+            'active',
+            ${input.allowUpi},
+            ${input.allowCards},
+            ${input.allowNetbanking},
+            ${gate.scope.userId}
+          )
+        `);
+      },
+    );
+
+    return {
+      ok: true,
+      data: {
+        linkId: externalLinkId,
+        paymentUrl,
+        status: "active",
+      },
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error
+          ? err.message
+          : "Failed to create Cashfree payment link.",
+      code: "CASHFREE_NETWORK_ERROR",
+    };
+  }
+}
+
+export async function getMessagingCapabilitiesAction(): Promise<
+  ServerActionResult<{
+    emailConfigured: boolean;
+    whatsappConfigured: boolean;
+    cashfreeConfigured: boolean;
+  }>
+> {
+  const gate = await readGate();
+  if (!gate.ok) return { ok: false, error: gate.error, code: gate.code };
+  return {
+    ok: true,
+    data: {
+      emailConfigured: Boolean(process.env["RESEND_API_KEY"]),
+      whatsappConfigured: Boolean(process.env["WHATSAPP_API_TOKEN"]),
+      cashfreeConfigured: Boolean(
+        process.env["CASHFREE_APP_ID"] && process.env["CASHFREE_SECRET_KEY"],
+      ),
+    },
+  };
+}
+
