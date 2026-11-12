@@ -25,6 +25,11 @@ import {
   previewFlowAction,
   saveFlowDraftAction,
 } from "@/app/(shell)/vouchers/flow-actions";
+import {
+  checkVoucherAnomaliesAction,
+  recordAiSuggestionFeedbackAction,
+  suggestNextLineGhostAction,
+} from "@/app/(shell)/vouchers/ai-actions";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
@@ -62,6 +67,7 @@ import { PaymentSection } from "./components/entry-flow/sections/payment-section
 import { NotesAttachmentsSection } from "./components/entry-flow/sections/notes-attachments-section";
 import { AccountingImpactSection } from "./components/entry-flow/sections/accounting-impact-section";
 import { TemplatePickerDialog } from "./components/entry-flow/template-picker-dialog";
+import { AiDescribeDialog } from "./components/entry-flow/ai-describe-dialog";
 import {
   formatInr,
   formatIsoToDdMmYyyy,
@@ -72,6 +78,8 @@ import {
 import {
   DEFAULT_INVOICE_STYLE,
   FALLBACK_COMPANY_PROFILE,
+  type AiAnomalyItem,
+  type AiGhostSuggestion,
   type CompanyInvoiceProfile,
   type InvoiceStyleConfig,
   type LateFeeConfig,
@@ -310,6 +318,10 @@ export function EntryFlowForm({
   });
   const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false);
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
+  const [aiDescribeOpen, setAiDescribeOpen] = useState(false);
+  const [ghostSuggestion, setGhostSuggestion] =
+    useState<AiGhostSuggestion | null>(null);
+  const [anomalies, setAnomalies] = useState<AiAnomalyItem[]>([]);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("clean");
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const [isSavingDraft, startSaveDraft] = useTransition();
@@ -459,6 +471,25 @@ export function EntryFlowForm({
         setEvaluatedPreviewKey(previewKey);
         if (res.ok) {
           setPreview(res.data);
+          checkVoucherAnomaliesAction({
+            flowId: flow.id,
+            supplyCategory,
+            partyGstin: party?.gstin ?? null,
+            grandTotal: res.data.total,
+            hasUnverifiedRates: res.data.tax.hasUnverifiedRates,
+            lines: items.map((l) => ({
+              description: l.description,
+              quantity: l.quantity,
+              rate: l.rate,
+              discount: l.discount,
+              hsnSac: lineMeta[l.key]?.hsnSac ?? "",
+            })),
+          }).then((anomRes) => {
+            if (reqId !== previewReqIdRef.current) return;
+            if (anomRes.ok) {
+              setAnomalies(anomRes.data);
+            }
+          });
         }
       });
     }, 300);
@@ -689,6 +720,18 @@ export function EntryFlowForm({
                 setDueDateOverride(null);
               }
               setSaveStatus("dirty");
+              if (flow.hasItems && accountId) {
+                suggestNextLineGhostAction({
+                  partyAccountId: accountId,
+                  existingDescriptions: items.map((l) => l.description),
+                  stockItems: allStockItems,
+                  taxRates: taxRates.map((t) => ({ id: t.id, rate: t.rate })),
+                }).then((res) => {
+                  if (res.ok) {
+                    setGhostSuggestion(res.data);
+                  }
+                });
+              }
             }}
             onOpenCreateParty={(initialName) => {
               setNewPartyInitialName(initialName ?? "");
@@ -774,6 +817,54 @@ export function EntryFlowForm({
             preview={preview}
             styleConfig={styleConfig}
             onStyleConfigChange={setStyleConfig}
+            ghostSuggestion={ghostSuggestion}
+            onAcceptGhostSuggestion={() => {
+              if (!ghostSuggestion) return;
+              const newKey = `ghost-${Date.now()}`;
+              const newLine: FlowLine = {
+                key: newKey,
+                accountId: defaultLedger,
+                description: ghostSuggestion.description,
+                quantity: ghostSuggestion.quantity,
+                rate: ghostSuggestion.rate,
+                discount: "0.00",
+                stockItemId: ghostSuggestion.stockItemId ?? null,
+                taxRateId: ghostSuggestion.taxRate || null,
+              };
+              const nonBlank = items.filter(
+                (l) => l.description.trim().length > 0 || Number(l.rate) > 0,
+              );
+              setItems([...nonBlank, newLine]);
+              setLineMeta((prev) => ({
+                ...prev,
+                [newKey]: {
+                  hsnSac: ghostSuggestion.hsnSac,
+                  unit: ghostSuggestion.unit,
+                  discountMode: "amount",
+                  discountPercent: "0",
+                },
+              }));
+              setGhostSuggestion(null);
+              setSaveStatus("dirty");
+              recordAiSuggestionFeedbackAction({
+                flowId: flow.id,
+                suggestionKind: "ghost_line",
+                sentiment: "up",
+                context: { description: ghostSuggestion.description },
+              });
+            }}
+            onDismissGhostSuggestion={() => {
+              if (ghostSuggestion) {
+                recordAiSuggestionFeedbackAction({
+                  flowId: flow.id,
+                  suggestionKind: "ghost_line",
+                  sentiment: "down",
+                  context: { description: ghostSuggestion.description },
+                });
+              }
+              setGhostSuggestion(null);
+            }}
+            onOpenAiDescribeModal={() => setAiDescribeOpen(true)}
           />
         ),
       });
@@ -1067,6 +1158,26 @@ export function EntryFlowForm({
             </div>
           )}
 
+          {anomalies.length > 0 && (
+            <div
+              role="region"
+              aria-label="Accounting and GST anomaly checks"
+              className="voucher-no-print flex flex-col gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-foreground">
+                  Pre-Post GST &amp; Accounting Checks ({anomalies.length})
+                </span>
+                <Badge variant="warning-light">Advisory</Badge>
+              </div>
+              <ul className="list-disc pl-4 text-muted-foreground space-y-0.5">
+                {anomalies.map((a) => (
+                  <li key={a.id}>{a.message}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           <EntrySheet styleConfig={styleConfig}>
             <SectionAccordion
               openSections={openSections}
@@ -1156,6 +1267,42 @@ export function EntryFlowForm({
               setLineMeta((prev) => ({ ...prev, ...mappedMeta }));
             }
           }
+          setSaveStatus("dirty");
+        }}
+      />
+
+      <AiDescribeDialog
+        open={aiDescribeOpen}
+        onOpenChange={setAiDescribeOpen}
+        flowId={flow.id}
+        stockItems={allStockItems}
+        taxRates={taxRates}
+        onInsertLines={(parsed) => {
+          const newMeta: Record<string, LineExtraMeta> = {};
+          const newLines: FlowLine[] = parsed.map((p, idx) => {
+            const key = `ai-line-${Date.now()}-${idx}`;
+            newMeta[key] = {
+              hsnSac: p.hsnSac,
+              unit: p.unit,
+              discountMode: "amount",
+              discountPercent: "0",
+            };
+            return {
+              key,
+              accountId: defaultLedger,
+              description: p.description,
+              quantity: p.quantity,
+              rate: p.rate,
+              discount: p.discount,
+              stockItemId: p.stockItemId,
+              taxRateId: p.taxRateId,
+            };
+          });
+          const nonBlank = items.filter(
+            (l) => l.description.trim().length > 0 || Number(l.rate) > 0,
+          );
+          setItems([...nonBlank, ...newLines]);
+          setLineMeta((prev) => ({ ...prev, ...newMeta }));
           setSaveStatus("dirty");
         }}
       />
