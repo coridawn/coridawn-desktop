@@ -44,7 +44,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
-import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
 import { EntryTopbar } from "./components/entry-flow/entry-topbar";
 import { EntrySheet } from "./components/entry-flow/entry-sheet";
 import {
@@ -58,6 +57,10 @@ import {
   ItemsSection,
   type LineExtraMeta,
 } from "./components/entry-flow/sections/items-section";
+import { TaxTotalsSection } from "./components/entry-flow/sections/tax-totals-section";
+import { PaymentSection } from "./components/entry-flow/sections/payment-section";
+import { NotesAttachmentsSection } from "./components/entry-flow/sections/notes-attachments-section";
+import { AccountingImpactSection } from "./components/entry-flow/sections/accounting-impact-section";
 import {
   formatInr,
   formatIsoToDdMmYyyy,
@@ -76,6 +79,7 @@ import {
   type ReminderScheduleState,
   type SaveStatus,
   type SupplyCategory,
+  type VoucherAttachmentItem,
   type VoucherSectionId,
 } from "./components/entry-flow/types";
 
@@ -151,12 +155,12 @@ export function EntryFlowForm({
   const defaultLedger = valueLedgers[0]?.id ?? "";
 
   const [partyAccountId, setPartyAccountId] = useState("");
-  const [cashAccountId, _setCashAccountId] = useState(cashAccounts[0]?.id ?? "");
-  const [toAccountId, _setToAccountId] = useState(cashAccounts[1]?.id ?? "");
+  const [cashAccountId, setCashAccountId] = useState(cashAccounts[0]?.id ?? "");
+  const [toAccountId, setToAccountId] = useState(cashAccounts[1]?.id ?? "");
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [reference, setReference] = useState("");
   const [narration, setNarration] = useState("");
-  const [amount, _setAmount] = useState("0.00");
+  const [amount, setAmount] = useState("0.00");
   const [taxInclusive, setTaxInclusive] = useState(false);
   const [items, setItems] = useState<FlowLine[]>(() =>
     flow.hasItems ? [emptyLine(defaultLedger, "line-1")] : [],
@@ -175,9 +179,13 @@ export function EntryFlowForm({
         ]
       : [],
   );
-  const [settleMode, _setSettleMode] = useState<SettleMode>("invoices");
-  const [_openBills, setOpenBills] = useState<OpenBill[]>([]);
+  const [settleMode, setSettleMode] = useState<SettleMode>("invoices");
+  const [openBills, setOpenBills] = useState<OpenBill[]>([]);
   const [allocated, setAllocated] = useState<Record<string, string>>({});
+  const [paidNowEnabled, setPaidNowEnabled] = useState(false);
+  const [amountPaidNow, setAmountPaidNow] = useState("0.00");
+  const [paymentModeLabel, setPaymentModeLabel] = useState("UPI");
+  const [attachments, setAttachments] = useState<VoucherAttachmentItem[]>([]);
   /** The party these rows were fetched for; anything else is stale. */
   const [billsFor, setBillsFor] = useState("");
   const [preview, setPreview] = useState<FlowPreview | null>(null);
@@ -490,6 +498,9 @@ export function EntryFlowForm({
     setSaveStatus("dirty");
   }
 
+  const postInFlightRef = useRef(false);
+  const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const handleSaveDraft = () => {
     setError(null);
     setSaveStatus("saving");
@@ -516,14 +527,20 @@ export function EntryFlowForm({
   };
 
   const handlePost = () => {
+    if (postInFlightRef.current || isPosting) return;
+    postInFlightRef.current = true;
     setError(null);
     startPost(async () => {
-      const res = await postFlowAction(flow.id, submission);
-      if (!res.ok) {
-        setError(res.error);
-        return;
+      try {
+        const res = await postFlowAction(flow.id, submission);
+        if (!res.ok) {
+          setError(res.error);
+          return;
+        }
+        router.push(`/vouchers/${res.data.voucherId}`);
+      } finally {
+        postInFlightRef.current = false;
       }
-      router.push(`/vouchers/${res.data.voucherId}`);
     });
   };
 
@@ -542,6 +559,55 @@ export function EntryFlowForm({
     }
     return new Decimal(amount || "0").greaterThan(0);
   }, [amount, flow.hasItems, flow.id, items, journal.length]);
+
+  /**
+   * 20-second dirty autosave draft timer. Only fires when the user has entered
+   * valid lines + party and has paused editing for 20 seconds.
+   */
+  useEffect(() => {
+    if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
+    if (
+      saveStatus !== "dirty" ||
+      !hasPartyOrNotRequired ||
+      !hasValidLines ||
+      !voucherNumberUnique ||
+      isSavingDraft ||
+      isPosting
+    ) {
+      return;
+    }
+    autosaveTimerRef.current = setTimeout(() => {
+      setSaveStatus("saving");
+      saveFlowDraftAction(flow.id, submission, savedVoucherId).then((res) => {
+        if (!res.ok) {
+          setSaveStatus("error");
+          return;
+        }
+        setSavedVoucherId(res.data.voucherId);
+        setSaveStatus("saved");
+        setLastSavedAt(
+          new Date().toLocaleTimeString("en-IN", {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+        );
+      });
+    }, 20000);
+
+    return () => {
+      if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
+    };
+  }, [
+    flow.id,
+    hasPartyOrNotRequired,
+    hasValidLines,
+    isPosting,
+    isSavingDraft,
+    saveStatus,
+    savedVoucherId,
+    submission,
+    voucherNumberUnique,
+  ]);
 
   const postBlockReason = useMemo(() => {
     if (!voucherNumberUnique) {
@@ -563,6 +629,8 @@ export function EntryFlowForm({
     hasValidLines,
     voucherNumberUnique,
   ]);
+
+  const effectiveAmountPaidNow = paidNowEnabled ? amountPaidNow : "0.00";
 
   const sections = useMemo((): VoucherAccordionSectionDescriptor[] => {
     const list: VoucherAccordionSectionDescriptor[] = [
@@ -659,7 +727,7 @@ export function EntryFlowForm({
             }}
             preview={preview}
             previewPending={previewPending}
-            amountPaidNow="0.00"
+            amountPaidNow={effectiveAmountPaidNow}
           />
         ),
       });
@@ -714,18 +782,27 @@ export function EntryFlowForm({
         id: "tax-totals",
         stepNumber: list.length + 1,
         title: "Tax & Totals",
-        summary: `Total ${formatInr(preview?.total ?? "0.00")}`,
+        summary: `Taxable ${formatInr(preview?.tax.taxableValue ?? "0.00")} · Total ${formatInr(preview?.total ?? "0.00")}`,
         children: (
-          <div className="flex flex-col items-end gap-1 text-xs tabular-nums">
-            <div>
-              Taxable Value:{" "}
-              <strong>{formatInr(preview?.tax.taxableValue ?? "0.00")}</strong>
-            </div>
-            <div>
-              Grand Total:{" "}
-              <strong>{formatInr(preview?.total ?? "0.00")}</strong>
-            </div>
-          </div>
+          <TaxTotalsSection
+            flow={flow}
+            items={items}
+            lineMeta={lineMeta}
+            taxRates={taxRates}
+            preview={preview}
+            previewPending={previewPending}
+            companyStateCode={companyProfile.stateCode}
+            placeOfSupplyStateCode={placeOfSupplyStateCode}
+            onFixMissingState={() => {
+              handleOpenSectionsChange(
+                openSections.includes("party")
+                  ? openSections
+                  : [...openSections, "party"],
+              );
+            }}
+            amountPaidNow={effectiveAmountPaidNow}
+            styleConfig={styleConfig}
+          />
         ),
       });
     }
@@ -743,11 +820,59 @@ export function EntryFlowForm({
         summary:
           flow.settlesBills || flow.cash !== "none"
             ? `${formatInr(amount)} (${settleMode})`
-            : "Unpaid / Credit invoice",
+            : paidNowEnabled
+              ? `Paid ₹${formatInr(amountPaidNow)} (${paymentModeLabel})`
+              : "Unpaid / Credit invoice",
         children: (
-          <div className="text-xs text-zinc-600 py-1">
-            Settlement mode: {settleMode}
-          </div>
+          <PaymentSection
+            flow={flow}
+            cashAccounts={cashAccounts}
+            cashAccountId={cashAccountId}
+            onCashAccountChange={(id) => {
+              setCashAccountId(id);
+              setSaveStatus("dirty");
+            }}
+            toAccountId={toAccountId}
+            onToAccountChange={(id) => {
+              setToAccountId(id);
+              setSaveStatus("dirty");
+            }}
+            amount={amount}
+            onAmountChange={(amt) => {
+              setAmount(amt);
+              setSaveStatus("dirty");
+            }}
+            settleMode={settleMode}
+            onSettleModeChange={(mode) => {
+              setSettleMode(mode);
+              setSaveStatus("dirty");
+            }}
+            openBills={openBills}
+            allocated={allocated}
+            onAllocatedChange={(next) => {
+              setAllocated(next);
+              setSaveStatus("dirty");
+            }}
+            invoiceTotal={preview?.total ?? "0.00"}
+            paidNowEnabled={paidNowEnabled}
+            onPaidNowEnabledChange={(enabled) => {
+              setPaidNowEnabled(enabled);
+              if (enabled && new Decimal(amountPaidNow || "0").isZero()) {
+                setAmountPaidNow(preview?.total ?? "0.00");
+              }
+              setSaveStatus("dirty");
+            }}
+            amountPaidNow={amountPaidNow}
+            onAmountPaidNowChange={(amt) => {
+              setAmountPaidNow(amt);
+              setSaveStatus("dirty");
+            }}
+            paymentModeLabel={paymentModeLabel}
+            onPaymentModeLabelChange={setPaymentModeLabel}
+            companyProfile={companyProfile}
+            styleConfig={styleConfig}
+            voucherNumber={voucherNumber || reference}
+          />
         ),
       });
     }
@@ -756,39 +881,29 @@ export function EntryFlowForm({
       id: "notes",
       stepNumber: list.length + 1,
       title: "Notes, Terms & Attachments",
-      summary: narration ? narration.slice(0, 50) : "Default terms attached",
+      summary:
+        attachments.length > 0
+          ? `${attachments.length} attachment(s) · ${narration ? narration.slice(0, 35) : "Default terms"}`
+          : narration
+            ? narration.slice(0, 50)
+            : "Default terms attached",
       children: (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="voucher-narration" className="text-xs text-zinc-600">
-              Notes / Narration
-            </Label>
-            <Textarea
-              id="voucher-narration"
-              rows={2}
-              value={narration}
-              onChange={(e) => {
-                setNarration(e.target.value);
-                setSaveStatus("dirty");
-              }}
-              placeholder="Enter notes for the customer or books (optional)"
-              className="text-xs"
-            />
-          </div>
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="voucher-terms" className="text-xs text-zinc-600">
-              Terms &amp; Conditions
-            </Label>
-            <Textarea
-              id="voucher-terms"
-              rows={2}
-              value={terms}
-              onChange={(e) => setTerms(e.target.value)}
-              placeholder="Payment terms and bank instructions"
-              className="text-xs"
-            />
-          </div>
-        </div>
+        <NotesAttachmentsSection
+          narration={narration}
+          onNarrationChange={(val) => {
+            setNarration(val);
+            setSaveStatus("dirty");
+          }}
+          terms={terms}
+          onTermsChange={setTerms}
+          attachments={attachments}
+          onAttachmentsChange={(next) => {
+            setAttachments(next);
+            setSaveStatus("dirty");
+          }}
+          companyProfile={companyProfile}
+          styleConfig={styleConfig}
+        />
       ),
     });
 
@@ -821,37 +936,33 @@ export function EntryFlowForm({
         preview && preview.lines.length >= 2 ? "Dr = Cr ✓" : undefined,
       badgeVariant: "success-light",
       children: (
-        <div className="flex flex-col gap-1.5 text-xs tabular-nums">
-          {preview?.effects.map((ef, idx) => (
-            <div
-              key={`${ef.ledgerName}-${idx}`}
-              className="flex items-center justify-between border-b border-zinc-100 py-1 last:border-b-0"
-            >
-              <span className="font-medium text-zinc-800">
-                {ef.ledgerName}{" "}
-                <span className="font-normal text-zinc-500">({ef.meaning})</span>
-              </span>
-              <span className="font-mono">
-                {ef.side === "debit" ? "Dr" : "Cr"} {formatInr(ef.amount)}
-              </span>
-            </div>
-          ))}
-        </div>
+        <AccountingImpactSection
+          preview={preview}
+          previewPending={previewPending}
+          accounts={accounts}
+        />
       ),
     });
 
     return list;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     accounts,
     allParties,
     allStockItems,
+    allocated,
     amount,
+    amountPaidNow,
+    attachments,
     billingAddress,
+    cashAccountId,
+    cashAccounts,
     companyProfile,
     computedDueDate,
     date,
     defaultLedger,
     documentTitle,
+    effectiveAmountPaidNow,
     flow,
     hasPartyOrNotRequired,
     hasValidLines,
@@ -859,8 +970,12 @@ export function EntryFlowForm({
     journal,
     lineMeta,
     narration,
+    openBills,
+    openSections,
+    paidNowEnabled,
     party,
     partyAccountId,
+    paymentModeLabel,
     placeOfSupplyStateCode,
     poNumber,
     preview,
@@ -877,6 +992,7 @@ export function EntryFlowForm({
     taxInclusive,
     taxRates,
     terms,
+    toAccountId,
     valueLedgers,
     voucherNumber,
     voucherNumberUnique,

@@ -2,23 +2,6 @@
 
 import { useMemo, useState } from "react";
 import Decimal from "decimal.js";
-import {
-  DndContext,
-  KeyboardSensor,
-  PointerSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from "@dnd-kit/core";
-import {
-  SortableContext,
-  arrayMove,
-  sortableKeyboardCoordinates,
-  useSortable,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
 import type {
   FlowAccount,
   FlowPreview,
@@ -255,13 +238,7 @@ export function ItemsSection({
   const [newItemHsn, setNewItemHsn] = useState("");
   const [newItemUnit, setNewItemUnit] = useState("Nos");
   const [newItemRate, setNewItemRate] = useState("0.00");
-
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  );
+  const [draggedRowIndex, setDraggedRowIndex] = useState<number | null>(null);
 
   // Totals for pinned footer row
   const totals = useMemo(() => {
@@ -533,13 +510,22 @@ export function ItemsSection({
     }
   };
 
-  const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
-    const oldIndex = items.findIndex((i) => i.key === active.id);
-    const newIndex = items.findIndex((i) => i.key === over.id);
-    if (oldIndex < 0 || newIndex < 0) return;
-    onItemsChange(arrayMove(items, oldIndex, newIndex));
+  const reorderLine = (fromIndex: number, toIndex: number) => {
+    if (
+      fromIndex === toIndex ||
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex >= items.length ||
+      toIndex >= items.length
+    ) {
+      return;
+    }
+    const next = [...items];
+    const [moved] = next.splice(fromIndex, 1);
+    if (moved) {
+      next.splice(toIndex, 0, moved);
+      onItemsChange(next);
+    }
   };
 
   const focusCell = (rowIndex: number, colName: string) => {
@@ -654,7 +640,7 @@ export function ItemsSection({
         });
         updateMeta(createItemRowKey, {
           hsnSac: created.hsnSac ?? "",
-          unit: created.baseUnit,
+          unit: created.baseUnit ?? "Nos",
         });
       }
     }
@@ -771,7 +757,7 @@ export function ItemsSection({
           <div className="flex flex-wrap items-center gap-2">
             <Select
               onValueChange={(val) => {
-                if (val) handleBulkTaxRate(val);
+                if (typeof val === "string" && val) handleBulkTaxRate(val);
               }}
             >
               <SelectTrigger className="w-40">
@@ -826,12 +812,7 @@ export function ItemsSection({
 
       {/* Spreadsheet Grid Table */}
       <div className="overflow-x-auto rounded-sm border border-zinc-200">
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragEnd={handleDragEnd}
-        >
-          <Table>
+        <Table>
             <TableHeader>
               <TableRow className="bg-zinc-50/90">
                 <TableHead className="w-8 print:hidden">
@@ -880,11 +861,7 @@ export function ItemsSection({
               </TableRow>
             </TableHeader>
 
-            <SortableContext
-              items={items.map((l) => l.key)}
-              strategy={verticalListSortingStrategy}
-            >
-              <TableBody>
+            <TableBody>
                 {items.map((line, idx) => {
                   const meta = getMeta(line.key);
                   const previewLine = preview?.tax.lines[idx] ?? null;
@@ -905,6 +882,17 @@ export function ItemsSection({
                       line={line}
                       index={idx}
                       meta={meta}
+                      isDragging={draggedRowIndex === idx}
+                      onDragStart={() => setDraggedRowIndex(idx)}
+                      onDragEnd={() => setDraggedRowIndex(null)}
+                      onDropOnRow={() => {
+                        if (draggedRowIndex !== null) {
+                          reorderLine(draggedRowIndex, idx);
+                          setDraggedRowIndex(null);
+                        }
+                      }}
+                      onMoveUp={() => reorderLine(idx, idx - 1)}
+                      onMoveDown={() => reorderLine(idx, idx + 1)}
                       isSelected={selectedKeys.includes(line.key)}
                       onToggleSelect={(checked) => {
                         setSelectedKeys((prev) =>
@@ -978,8 +966,7 @@ export function ItemsSection({
                     </TableCell>
                   </TableRow>
                 )}
-              </TableBody>
-            </SortableContext>
+            </TableBody>
 
             {/* Pinned Totals Row */}
             <TableFooter>
@@ -1019,8 +1006,7 @@ export function ItemsSection({
                 <TableCell className="print:hidden" />
               </TableRow>
             </TableFooter>
-          </Table>
-        </DndContext>
+        </Table>
       </div>
 
       {/* FreshBooks-style Dashed "+ Add a Line" Row */}
@@ -1174,6 +1160,12 @@ interface SortableItemRowProps {
   line: FlowLine;
   index: number;
   meta: LineExtraMeta;
+  isDragging: boolean;
+  onDragStart: () => void;
+  onDragEnd: () => void;
+  onDropOnRow: () => void;
+  onMoveUp: () => void;
+  onMoveDown: () => void;
   isSelected: boolean;
   onToggleSelect: (checked: boolean) => void;
   stockItems: StockItemOption[];
@@ -1195,6 +1187,12 @@ function SortableItemRow({
   line,
   index,
   meta,
+  isDragging,
+  onDragStart,
+  onDragEnd,
+  onDropOnRow,
+  onMoveUp,
+  onMoveDown,
   isSelected,
   onToggleSelect,
   stockItems,
@@ -1211,15 +1209,6 @@ function SortableItemRow({
   onKeyDown,
   onOpenCreateItem,
 }: SortableItemRowProps) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: line.key });
-
   const [itemPopoverOpen, setItemPopoverOpen] = useState(false);
   const [itemSearch, setItemSearch] = useState("");
 
@@ -1264,14 +1253,15 @@ function SortableItemRow({
     }
   };
 
-  const rowStyle: React.CSSProperties = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0.6 : 1,
-  };
-
   return (
-    <TableRow ref={setNodeRef} style={rowStyle} className="align-top">
+    <TableRow
+      draggable
+      onDragStart={onDragStart}
+      onDragEnd={onDragEnd}
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={onDropOnRow}
+      className={isDragging ? "align-top opacity-60" : "align-top"}
+    >
       <TableCell className="print:hidden">
         <Checkbox
           aria-label={`Select row ${index + 1}`}
@@ -1286,9 +1276,16 @@ function SortableItemRow({
           type="button"
           variant="ghost"
           size="sm"
-          {...attributes}
-          {...listeners}
-          aria-label={`Drag to reorder row ${index + 1}`}
+          onKeyDown={(e) => {
+            if (e.altKey && e.key === "ArrowUp") {
+              e.preventDefault();
+              onMoveUp();
+            } else if (e.altKey && e.key === "ArrowDown") {
+              e.preventDefault();
+              onMoveDown();
+            }
+          }}
+          aria-label={`Drag or press Alt+ArrowUp/Down to reorder row ${index + 1}`}
           className="cursor-grab"
         >
           {index + 1}
