@@ -55,6 +55,10 @@ import { SettingsRail } from "./components/entry-flow/settings-rail";
 import { HeaderSection } from "./components/entry-flow/sections/header-section";
 import { PartySection } from "./components/entry-flow/sections/party-section";
 import {
+  ItemsSection,
+  type LineExtraMeta,
+} from "./components/entry-flow/sections/items-section";
+import {
   formatInr,
   formatIsoToDdMmYyyy,
   formatStateLabel,
@@ -112,7 +116,7 @@ export function EntryFlowForm({
   flow,
   accounts,
   stockItems,
-  taxRates: _taxRates,
+  taxRates,
   companyProfile: initialCompanyProfile,
 }: EntryFlowFormProps) {
   const router = useRouter();
@@ -154,10 +158,14 @@ export function EntryFlowForm({
   const [narration, setNarration] = useState("");
   const [amount, _setAmount] = useState("0.00");
   const [taxInclusive, setTaxInclusive] = useState(false);
-  const [items, _setItems] = useState<FlowLine[]>(() =>
+  const [items, setItems] = useState<FlowLine[]>(() =>
     flow.hasItems ? [emptyLine(defaultLedger, "line-1")] : [],
   );
-  const [journal, _setJournal] = useState<
+  const [lineMeta, setLineMeta] = useState<Record<string, LineExtraMeta>>({});
+  const [createdStockItems, setCreatedStockItems] = useState<
+    InventoryMasters["stockItems"]
+  >([]);
+  const [journal, setJournal] = useState<
     Array<{ accountId: string; debit: string; credit: string }>
   >(() =>
     flow.id === "adjustment"
@@ -301,6 +309,10 @@ export function EntryFlowForm({
     () => [...parties, ...createdParties],
     [createdParties, parties],
   );
+  const allStockItems = useMemo(
+    () => [...stockItems, ...createdStockItems],
+    [createdStockItems, stockItems],
+  );
   const party = allParties.find((a) => a.id === partyAccountId) ?? null;
   const computedDueDate =
     dueDateOverride ?? dueDateFrom(date, party?.creditPeriodDays ?? 30) ?? date;
@@ -356,7 +368,7 @@ export function EntryFlowForm({
     const stock = items
       .filter((line) => line.stockItemId !== null)
       .map((line) => {
-        const item = stockItems.find((s) => s.id === line.stockItemId);
+        const item = allStockItems.find((s) => s.id === line.stockItemId);
         return {
           stockItemId: line.stockItemId as string,
           stockItemName: item?.name ?? line.description,
@@ -412,7 +424,7 @@ export function EntryFlowForm({
     partyAccountId,
     reference,
     settleMode,
-    stockItems,
+    allStockItems,
     taxInclusive,
     toAccountId,
     voucherNumber,
@@ -665,10 +677,34 @@ export function EntryFlowForm({
           flow.id === "adjustment"
             ? `${journal.length} lines`
             : `${items.length} ${items.length === 1 ? "line" : "lines"} · ${formatInr(preview?.tax.taxableValue ?? "0.00")}`,
+        errorCount: hasValidLines ? 0 : 1,
         children: (
-          <div className="text-xs text-zinc-600 py-2">
-            {items.length} line item(s) ready.
-          </div>
+          <ItemsSection
+            flow={flow}
+            items={items}
+            onItemsChange={(next) => {
+              setItems(next);
+              setSaveStatus("dirty");
+            }}
+            lineMeta={lineMeta}
+            onLineMetaChange={setLineMeta}
+            journal={journal}
+            onJournalChange={(next) => {
+              setJournal(next);
+              setSaveStatus("dirty");
+            }}
+            accounts={accounts}
+            valueLedgers={valueLedgers}
+            defaultLedger={defaultLedger}
+            stockItems={allStockItems}
+            onStockItemCreated={(created) =>
+              setCreatedStockItems((prev) => [...prev, created])
+            }
+            taxRates={taxRates}
+            preview={preview}
+            styleConfig={styleConfig}
+            onStyleConfigChange={setStyleConfig}
+          />
         ),
       });
     }
@@ -806,17 +842,22 @@ export function EntryFlowForm({
 
     return list;
   }, [
+    accounts,
     allParties,
+    allStockItems,
     amount,
     billingAddress,
     companyProfile,
     computedDueDate,
     date,
+    defaultLedger,
     documentTitle,
     flow,
     hasPartyOrNotRequired,
-    items.length,
-    journal.length,
+    hasValidLines,
+    items,
+    journal,
+    lineMeta,
     narration,
     party,
     partyAccountId,
@@ -834,7 +875,9 @@ export function EntryFlowForm({
     styleConfig,
     supplyCategory,
     taxInclusive,
+    taxRates,
     terms,
+    valueLedgers,
     voucherNumber,
     voucherNumberUnique,
   ]);
