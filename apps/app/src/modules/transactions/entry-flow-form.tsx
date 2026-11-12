@@ -65,6 +65,7 @@ import {
 import { TaxTotalsSection } from "./components/entry-flow/sections/tax-totals-section";
 import { PaymentSection } from "./components/entry-flow/sections/payment-section";
 import { NotesAttachmentsSection } from "./components/entry-flow/sections/notes-attachments-section";
+import { RemindersSection } from "./components/entry-flow/sections/reminders-section";
 import { AccountingImpactSection } from "./components/entry-flow/sections/accounting-impact-section";
 import { TemplatePickerDialog } from "./components/entry-flow/template-picker-dialog";
 import { AiDescribeDialog } from "./components/entry-flow/ai-describe-dialog";
@@ -1009,10 +1010,23 @@ export function EntryFlowForm({
           ? `${reminders.rules.filter((r) => r.enabled).length} rules enabled`
           : "Automated reminders off",
         children: (
-          <div className="text-xs text-zinc-600 py-1">
-            Payment reminders can be scheduled before, on, and after the due
-            date.
-          </div>
+          <RemindersSection
+            reminders={reminders}
+            onRemindersChange={(next) => {
+              setReminders(next);
+              setSaveStatus("dirty");
+            }}
+            onlinePayment={onlinePayment}
+            onOnlinePaymentChange={(next) => {
+              setOnlinePayment(next);
+              setSaveStatus("dirty");
+            }}
+            voucherId={savedVoucherId ?? null}
+            voucherNumber={voucherNumber || reference}
+            partyAccountId={partyAccountId}
+            partyName={party?.name ?? null}
+            grandTotal={preview?.total ?? "0.00"}
+          />
         ),
       });
     }
@@ -1065,6 +1079,7 @@ export function EntryFlowForm({
     narration,
     openBills,
     openSections,
+    onlinePayment,
     paidNowEnabled,
     party,
     partyAccountId,
@@ -1074,8 +1089,7 @@ export function EntryFlowForm({
     preview,
     previewPending,
     reference,
-    reminders.enabled,
-    reminders.rules,
+    reminders,
     sameAsBilling,
     savedVoucherId,
     settleMode,

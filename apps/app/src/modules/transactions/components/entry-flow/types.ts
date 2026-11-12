@@ -115,12 +115,14 @@ export interface VoucherAttachmentItem {
   uploadedAt: string;
 }
 
+export type ReminderChannel = "email" | "whatsapp";
+
 export interface ReminderRuleConfig {
   id: string;
   label: string;
   offsetDays: number; // negative = before due, 0 = on due, positive = after due
   enabled: boolean;
-  channel: "email" | "whatsapp";
+  channel: ReminderChannel;
   subject: string;
   body: string;
 }
