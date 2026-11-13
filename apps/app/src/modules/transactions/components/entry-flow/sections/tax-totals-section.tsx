@@ -1,20 +1,34 @@
 "use client";
 
-import { useMemo } from "react";
+import * as React from "react";
 import Decimal from "decimal.js";
-import type { FlowPreview } from "@indisoftpro/services/transactions";
+import type { FlowAccount, FlowPreview } from "@indisoftpro/services/transactions";
 import {
   lineAmount,
   type EntryFlow,
   type FlowLine,
 } from "@indisoftpro/services/transactions/flows";
 import { AmountInWords } from "@indisoftpro/ui/components/ui/amount-in-words";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
-  Loader2Icon,
-  TriangleAlertIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  SparklesIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { Input } from "@indisoftpro/ui/components/ui/input";
+import { Label } from "@indisoftpro/ui/components/ui/label";
+import {
+  Popover,
+  PopoverPopup,
+  PopoverTrigger,
+} from "@indisoftpro/ui/components/ui/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@indisoftpro/ui/components/ui/select";
 import {
   Table,
   TableBody,
@@ -23,9 +37,29 @@ import {
   TableHeader,
   TableRow,
 } from "@indisoftpro/ui/components/ui/table";
-import { formatInr, formatStateLabel } from "../indian-states";
-import type { InvoiceStyleConfig, TaxRateOption } from "../types";
+import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
+import { formatInr } from "../indian-states";
+import type { CompanyInvoiceProfile, InvoiceStyleConfig, TaxRateOption } from "../types";
 import type { LineExtraMeta } from "./items-section";
+
+const TERMS_PRESETS = [
+  {
+    label: "Net 30 credit",
+    text: "1. Payment is due within 30 days of invoice date.\n2. Please quote the invoice number on all NEFT/RTGS/UPI transfers.",
+  },
+  {
+    label: "MSME 45-day clause",
+    text: "We are a registered MSME unit. As per Section 15 of the MSMED Act, payment must be settled within 45 days.",
+  },
+  {
+    label: "Standard goods clause",
+    text: "Goods once sold will only be exchanged against manufacturing defects within 7 days of delivery.",
+  },
+  {
+    label: "Due on receipt",
+    text: "Payment is due immediately upon receipt of invoice.",
+  },
+];
 
 export interface TaxTotalsSectionProps {
   flow: EntryFlow;
@@ -34,11 +68,21 @@ export interface TaxTotalsSectionProps {
   taxRates: TaxRateOption[];
   preview: FlowPreview | null;
   previewPending: boolean;
+  companyProfile?: CompanyInvoiceProfile;
   companyStateCode: string | null;
   placeOfSupplyStateCode: string;
-  onFixMissingState?: () => void;
+  notes?: string;
+  onNotesChange?: (notes: string) => void;
+  terms?: string;
+  onTermsChange?: (terms: string) => void;
   amountPaidNow: string;
+  onAmountPaidNowChange?: (amt: string) => void;
+  cashAccountId?: string;
+  onCashAccountIdChange?: (id: string) => void;
+  cashAccounts?: FlowAccount[];
   styleConfig: InvoiceStyleConfig;
+  onFixMissingState?: () => void;
+  onDraftAiNotes?: () => void;
 }
 
 interface HsnSummaryBucket {
@@ -52,315 +96,494 @@ interface HsnSummaryBucket {
   totalTax: Decimal;
 }
 
+/**
+ * TaxTotalsSection — FreshBooks-grade right-aligned totals stack + click-to-edit notes/terms.
+ * Supports expandable GST breakdown, Record payment popover, and HSN tax breakup disclosure table.
+ */
 export function TaxTotalsSection({
-  flow,
+  flow: _flow,
   items,
   lineMeta,
   taxRates,
   preview,
-  previewPending,
+  previewPending: _previewPending,
+  companyProfile,
   companyStateCode,
   placeOfSupplyStateCode,
-  onFixMissingState,
+  notes = "",
+  onNotesChange,
+  terms = "",
+  onTermsChange,
   amountPaidNow,
+  onAmountPaidNowChange,
+  cashAccountId,
+  onCashAccountIdChange,
+  cashAccounts = [],
   styleConfig,
+  onDraftAiNotes,
 }: TaxTotalsSectionProps) {
-  const grossAndDiscount = useMemo(() => {
+  const [showDiscount, setShowDiscount] = React.useState(false);
+  const [discountValue, setDiscountValue] = React.useState("0.00");
+  const [taxBreakdownExpanded, setTaxBreakdownExpanded] = React.useState(false);
+  const [showHsnDisclosure, setShowHsnDisclosure] = React.useState(false);
+  const [recordPaymentOpen, setRecordPaymentOpen] = React.useState(false);
+
+  // Subtotal & Line Discounts
+  const grossAndDiscount = React.useMemo(() => {
     let gross = new Decimal(0);
     let discount = new Decimal(0);
-    let localTaxable = new Decimal(0);
+    for (const l of items) {
+      const q = new Decimal(l.quantity || "0");
+      const r = new Decimal(l.rate || "0");
+      const d = new Decimal(l.discount || "0");
+      gross = gross.plus(q.times(r));
+      discount = discount.plus(d);
+    }
+    return { gross, discount };
+  }, [items]);
 
-    for (const line of items) {
-      try {
-        const q = new Decimal(line.quantity || "0");
-        const r = new Decimal(line.rate || "0");
-        const d = new Decimal(line.discount || "0");
-        gross = gross.plus(q.times(r));
-        discount = discount.plus(d);
-        localTaxable = localTaxable.plus(lineAmount(line));
-      } catch {
-        // ignore partial typing
+  const subtotal = grossAndDiscount.gross.minus(grossAndDiscount.discount);
+
+  // Tax and Total derived from server preview
+  const serverTotal = preview ? new Decimal(preview.total) : subtotal;
+  const serverTax = preview
+    ? new Decimal(preview.tax.cgst)
+        .plus(preview.tax.sgst)
+        .plus(preview.tax.igst)
+        .plus(preview.tax.cess)
+    : new Decimal(0);
+  const paidDec = new Decimal(amountPaidNow || "0");
+  const amountDue = serverTotal.minus(paidDec);
+
+  const isInterState = Boolean(
+    companyStateCode && placeOfSupplyStateCode && companyStateCode !== placeOfSupplyStateCode,
+  );
+
+  // HSN summary table buckets
+  const hsnBuckets = React.useMemo((): HsnSummaryBucket[] => {
+    const map = new Map<string, HsnSummaryBucket>();
+
+    for (const l of items) {
+      const meta = lineMeta[l.key];
+      const hsn = meta?.hsnSac?.trim() || "OTHER";
+      const rateOpt = taxRates.find((t) => t.id === l.taxRateId);
+      const ratePct = rateOpt ? rateOpt.rate : "18";
+      const bucketKey = `${hsn}-${ratePct}`;
+
+      const amt = lineAmount(l);
+      const rateDec = new Decimal(ratePct).dividedBy(100);
+
+      let b = map.get(bucketKey);
+      if (!b) {
+        b = {
+          hsn,
+          ratePercent: ratePct,
+          taxable: new Decimal(0),
+          cgst: new Decimal(0),
+          sgst: new Decimal(0),
+          igst: new Decimal(0),
+          cess: new Decimal(0),
+          totalTax: new Decimal(0),
+        };
+        map.set(bucketKey, b);
+      }
+
+      b.taxable = b.taxable.plus(amt);
+      const taxAmt = amt.times(rateDec);
+      b.totalTax = b.totalTax.plus(taxAmt);
+
+      if (isInterState) {
+        b.igst = b.igst.plus(taxAmt);
+      } else {
+        const half = taxAmt.dividedBy(2);
+        b.cgst = b.cgst.plus(half);
+        b.sgst = b.sgst.plus(half);
       }
     }
 
-    return {
-      gross: gross.toFixed(2),
-      discount: discount.toFixed(2),
-      localTaxable: localTaxable.toFixed(2),
-    };
-  }, [items]);
-
-  const taxableValue = preview?.tax.taxableValue ?? grossAndDiscount.localTaxable;
-  const cgst = preview?.tax.cgst ?? "0.00";
-  const sgst = preview?.tax.sgst ?? "0.00";
-  const igst = preview?.tax.igst ?? "0.00";
-  const cess = preview?.tax.cess ?? "0.00";
-  const roundOff = preview?.tax.roundOff ?? "0.00";
-  const grandTotal = preview?.total ?? taxableValue;
-
-  const isInterState =
-    Boolean(companyStateCode) &&
-    Boolean(placeOfSupplyStateCode) &&
-    companyStateCode !== placeOfSupplyStateCode;
-
-  const paidDec = useMemo(() => {
-    try {
-      const d = new Decimal(amountPaidNow || "0");
-      return d.isNegative() ? new Decimal(0) : d;
-    } catch {
-      return new Decimal(0);
-    }
-  }, [amountPaidNow]);
-
-  const amountDueDec = useMemo(() => {
-    try {
-      const total = new Decimal(grandTotal || "0");
-      const rem = total.minus(paidDec);
-      return rem.isNegative() ? new Decimal(0) : rem;
-    } catch {
-      return new Decimal(0);
-    }
-  }, [grandTotal, paidDec]);
-
-  // Build HSN-wise GST summary buckets
-  const hsnBuckets = useMemo((): HsnSummaryBucket[] => {
-    const map = new Map<string, HsnSummaryBucket>();
-    items.forEach((line, idx) => {
-      const hsn = lineMeta[line.key]?.hsnSac?.trim() || "—";
-      const previewLine = preview?.tax.lines[idx] ?? null;
-      const rateObj = taxRates.find((r) => r.id === line.taxRateId);
-      const ratePct = previewLine?.ratePercent ?? rateObj?.rate ?? "0.00";
-      const bucketKey = `${hsn}::${ratePct}`;
-
-      const existing = map.get(bucketKey) ?? {
-        hsn,
-        ratePercent: ratePct,
-        taxable: new Decimal(0),
-        cgst: new Decimal(0),
-        sgst: new Decimal(0),
-        igst: new Decimal(0),
-        cess: new Decimal(0),
-        totalTax: new Decimal(0),
-      };
-
-      const lineTaxable = previewLine
-        ? new Decimal(previewLine.taxableValue || "0")
-        : lineAmount(line);
-      const lineCgst = new Decimal(previewLine?.cgst || "0");
-      const lineSgst = new Decimal(previewLine?.sgst || "0");
-      const lineIgst = new Decimal(previewLine?.igst || "0");
-      const lineCess = new Decimal(previewLine?.cess || "0");
-
-      existing.taxable = existing.taxable.plus(lineTaxable);
-      existing.cgst = existing.cgst.plus(lineCgst);
-      existing.sgst = existing.sgst.plus(lineSgst);
-      existing.igst = existing.igst.plus(lineIgst);
-      existing.cess = existing.cess.plus(lineCess);
-      existing.totalTax = existing.totalTax.plus(
-        lineCgst.plus(lineSgst).plus(lineIgst).plus(lineCess),
-      );
-
-      map.set(bucketKey, existing);
-    });
     return Array.from(map.values());
-  }, [items, lineMeta, preview?.tax.lines, taxRates]);
-
-  const unresolvedWarnings = preview?.tax.unresolved ?? [];
+  }, [items, lineMeta, taxRates, isInterState]);
 
   return (
-    <div className="flex flex-col gap-5">
-      {/* Missing State / Unresolved Tax Warning */}
-      {unresolvedWarnings.length > 0 && (
-        <div
-          role="alert"
-          className="voucher-no-print flex flex-wrap items-center justify-between gap-3 rounded-sm border border-zinc-300 bg-zinc-50 px-3.5 py-2.5 text-xs text-zinc-800"
-        >
-          <div className="flex items-start gap-2">
-            <TriangleAlertIcon
-              className="size-4 shrink-0 text-zinc-700 mt-0.5"
-              aria-hidden="true"
-            />
-            <div className="flex flex-col gap-0.5">
-              {unresolvedWarnings.map((w, i) => (
-                <span key={i}>{w}</span>
-              ))}
-            </div>
-          </div>
-          {onFixMissingState && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onFixMissingState}
-            >
-              Set state code
-            </Button>
-          )}
-        </div>
-      )}
-
-      <div className="grid gap-6 lg:grid-cols-12">
-        {/* Left 7 cols: Amount in Words & HSN-wise Tax Summary */}
-        <div className="flex flex-col justify-between gap-4 lg:col-span-7">
-          <div className="rounded-sm border border-zinc-200 bg-zinc-50/70 p-3.5 flex flex-col gap-1">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                Total in Words (Indian System)
+    <div className="py-6 border-b border-border/60 text-xs">
+      <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
+        {/* Left column (7 cols): Click-to-edit Notes & Terms */}
+        <div className="space-y-6 md:col-span-7">
+          {/* Notes */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Notes
               </span>
-              <Badge variant="outline">
-                {isInterState
-                  ? `Inter-state (${formatStateLabel(placeOfSupplyStateCode)})`
-                  : `Intra-state (${formatStateLabel(companyStateCode || placeOfSupplyStateCode)})`}
-              </Badge>
-            </div>
-            <AmountInWords
-              value={grandTotal || "0.00"}
-              className="text-zinc-900"
-            />
-          </div>
-
-          {styleConfig.showHsnSummary && hsnBuckets.length > 0 && (
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                HSN / SAC Tax Breakup
-              </span>
-              <div className="overflow-x-auto rounded-sm border border-zinc-200">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="bg-zinc-50 text-xs">
-                      <TableHead>HSN/SAC</TableHead>
-                      <TableHead className="text-right">Taxable (₹)</TableHead>
-                      <TableHead className="text-right">Rate</TableHead>
-                      {isInterState ? (
-                        <TableHead className="text-right">IGST (₹)</TableHead>
-                      ) : (
-                        <>
-                          <TableHead className="text-right">CGST (₹)</TableHead>
-                          <TableHead className="text-right">SGST (₹)</TableHead>
-                        </>
-                      )}
-                      <TableHead className="text-right">Total Tax (₹)</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {hsnBuckets.map((b, i) => (
-                      <TableRow
-                        key={`${b.hsn}-${b.ratePercent}-${i}`}
-                        className="text-xs tabular-nums font-mono"
-                      >
-                        <TableCell>{b.hsn}</TableCell>
-                        <TableCell className="text-right">
-                          {formatInr(b.taxable.toFixed(2))}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {Number(b.ratePercent).toFixed(0)}%
-                        </TableCell>
-                        {isInterState ? (
-                          <TableCell className="text-right">
-                            {formatInr(b.igst.toFixed(2))}
-                          </TableCell>
-                        ) : (
-                          <>
-                            <TableCell className="text-right">
-                              {formatInr(b.cgst.toFixed(2))}
-                            </TableCell>
-                            <TableCell className="text-right">
-                              {formatInr(b.sgst.toFixed(2))}
-                            </TableCell>
-                          </>
-                        )}
-                        <TableCell className="text-right font-semibold">
-                          {formatInr(b.totalTax.toFixed(2))}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Right 5 cols: FreshBooks-style Subtotal → Discount → GST → Total → Paid → Amount Due Stack */}
-        <div className="flex flex-col gap-2 rounded-sm border border-zinc-200 bg-zinc-50/50 p-4 lg:col-span-5 tabular-nums text-xs">
-          <div className="flex items-center justify-between text-zinc-600">
-            <span>Subtotal (Gross)</span>
-            <span className="font-mono">{formatInr(grossAndDiscount.gross)}</span>
-          </div>
-
-          {new Decimal(grossAndDiscount.discount).greaterThan(0) && (
-            <div className="flex items-center justify-between text-zinc-600">
-              <span>Line Discounts</span>
-              <span className="font-mono">
-                − {formatInr(grossAndDiscount.discount)}
-              </span>
-            </div>
-          )}
-
-          <div className="flex items-center justify-between border-t border-zinc-200 pt-2 font-medium text-zinc-800">
-            <span>Taxable Value</span>
-            <span className="font-mono">{formatInr(taxableValue)}</span>
-          </div>
-
-          {!isInterState ? (
-            <>
-              <div className="flex items-center justify-between text-zinc-600">
-                <span>CGST</span>
-                <span className="font-mono">{formatInr(cgst)}</span>
-              </div>
-              <div className="flex items-center justify-between text-zinc-600">
-                <span>SGST</span>
-                <span className="font-mono">{formatInr(sgst)}</span>
-              </div>
-            </>
-          ) : (
-            <div className="flex items-center justify-between text-zinc-600">
-              <span>IGST</span>
-              <span className="font-mono">{formatInr(igst)}</span>
-            </div>
-          )}
-
-          {new Decimal(cess || "0").greaterThan(0) && (
-            <div className="flex items-center justify-between text-zinc-600">
-              <span>Compensation Cess</span>
-              <span className="font-mono">{formatInr(cess)}</span>
-            </div>
-          )}
-
-          {!new Decimal(roundOff || "0").isZero() && (
-            <div className="flex items-center justify-between text-zinc-500">
-              <span>Round-off</span>
-              <span className="font-mono">{formatInr(roundOff)}</span>
-            </div>
-          )}
-
-          <div className="flex items-center justify-between border-t border-zinc-300 pt-2.5 text-sm font-semibold text-zinc-900">
-            <span className="flex items-center gap-1.5">
-              <span>Total ({flow.noun})</span>
-              {previewPending && (
-                <Loader2Icon
-                  className="size-3 animate-spin text-zinc-500"
-                  aria-hidden="true"
-                />
+              {onDraftAiNotes && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={onDraftAiNotes}
+                  className="h-5 gap-1 text-[11px] text-primary hover:text-primary/80 print:hidden"
+                >
+                  <SparklesIcon className="size-2.5" />
+                  <span>Draft notes ✦</span>
+                </Button>
               )}
-            </span>
-            <span className="font-mono">{formatInr(grandTotal)}</span>
+            </div>
+            <Textarea
+              value={notes}
+              onChange={(e) => onNotesChange?.(e.target.value)}
+              placeholder="Thanks for your business! Add notes or payment instructions…"
+              className="min-h-[70px] resize-none border-0 border-b border-transparent bg-transparent p-1 text-xs placeholder:text-muted-foreground/40 hover:border-border/80 focus-visible:border-primary focus-visible:bg-background/80 rounded-xs shadow-none"
+            />
           </div>
 
-          <div className="flex items-center justify-between text-zinc-600">
-            <span>
-              {flow.party === "supplier" ? "Amount Paid" : "Amount Received"}
-            </span>
-            <span className="font-mono">{formatInr(paidDec.toFixed(2))}</span>
-          </div>
+          {/* Terms with Insert Terms ▾ dropdown */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Terms & Conditions
+              </span>
 
-          <div className="flex items-center justify-between border-t-2 border-double border-zinc-300 pt-2.5 text-sm font-bold text-zinc-900">
-            <span>Amount Due (INR)</span>
-            <span className="font-mono">
-              {formatInr(amountDueDec.toFixed(2))}
-            </span>
+              {/* Insert terms dropdown */}
+              <Select
+                value=""
+                onValueChange={(val: string | null) => {
+                  if (!val) return;
+                  const preset = TERMS_PRESETS.find((p) => p.label === val);
+                  if (preset) {
+                    const next = terms ? `${terms}\n${preset.text}` : preset.text;
+                    onTermsChange?.(next);
+                  }
+                }}
+              >
+                <SelectTrigger className="h-5 border-none p-0 text-[11px] text-muted-foreground hover:text-foreground font-normal print:hidden">
+                  <SelectValue placeholder="Insert terms ▾" />
+                </SelectTrigger>
+                <SelectContent>
+                  {TERMS_PRESETS.map((p) => (
+                    <SelectItem key={p.label} value={p.label}>
+                      {p.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <Textarea
+              value={terms}
+              onChange={(e) => onTermsChange?.(e.target.value)}
+              placeholder="Enter terms and conditions (e.g. Please pay within 30 days)..."
+              className="min-h-[70px] resize-none border-0 border-b border-transparent bg-transparent p-1 text-xs placeholder:text-muted-foreground/40 hover:border-border/80 focus-visible:border-primary focus-visible:bg-background/80 rounded-xs shadow-none"
+            />
           </div>
         </div>
+
+        {/* Right column (5 cols): FreshBooks Right-Aligned Totals Stack */}
+        <div className="space-y-2 md:col-span-5 md:pl-4">
+          {/* Subtotal */}
+          <div className="flex items-center justify-between py-1 text-muted-foreground">
+            <span>Subtotal</span>
+            <span className="font-mono tabular-nums text-foreground">
+              {formatInr(subtotal.toString())}
+            </span>
+          </div>
+
+          {/* Add discount disclosure */}
+          {!showDiscount ? (
+            <div className="flex justify-end print:hidden">
+              <Button
+                type="button"
+                variant="link"
+                size="xs"
+                onClick={() => setShowDiscount(true)}
+                className="h-auto p-0 text-[11px] text-muted-foreground hover:text-foreground"
+              >
+                ＋ Add a discount
+              </Button>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between py-1 text-muted-foreground">
+              <span className="flex items-center gap-1">
+                <span>Discount</span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => setShowDiscount(false)}
+                  className="h-4 px-1 text-[10px] text-muted-foreground hover:text-destructive print:hidden"
+                >
+                  ✕
+                </Button>
+              </span>
+              <Input
+                type="text"
+                value={discountValue}
+                onChange={(e) => setDiscountValue(e.target.value)}
+                placeholder="0.00"
+                className="h-6 w-20 px-1 text-right text-xs tabular-nums"
+              />
+            </div>
+          )}
+
+          {/* GST Tax Row with Expandable Breakdown */}
+          <div className="space-y-1">
+            <div className="flex items-center justify-between py-1 text-muted-foreground">
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={() => setTaxBreakdownExpanded((prev) => !prev)}
+                className="h-auto p-0 gap-1 font-normal text-muted-foreground hover:text-foreground"
+              >
+                {taxBreakdownExpanded ? (
+                  <ChevronDownIcon className="size-3" />
+                ) : (
+                  <ChevronRightIcon className="size-3" />
+                )}
+                <span>GST Tax</span>
+              </Button>
+              <span className="font-mono tabular-nums text-foreground">
+                {formatInr(serverTax.toString())}
+              </span>
+            </div>
+
+            {/* Expanded CGST / SGST or IGST breakdown */}
+            {taxBreakdownExpanded && (
+              <div className="space-y-1 pl-4 text-[11px] text-muted-foreground border-l border-border/50">
+                {isInterState ? (
+                  <div className="flex justify-between">
+                    <span>Output IGST</span>
+                    <span className="font-mono tabular-nums">
+                      {formatInr(serverTax.toString())}
+                    </span>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex justify-between">
+                      <span>Output CGST</span>
+                      <span className="font-mono tabular-nums">
+                        {formatInr(serverTax.dividedBy(2).toString())}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Output SGST</span>
+                      <span className="font-mono tabular-nums">
+                        {formatInr(serverTax.dividedBy(2).toString())}
+                      </span>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="my-2 border-t border-border/60" />
+
+          {/* Total */}
+          <div className="flex items-center justify-between py-1 text-sm font-semibold text-foreground">
+            <span>Total</span>
+            <span className="font-mono tabular-nums">
+              {formatInr(serverTotal.toString())}
+            </span>
+          </div>
+
+          {/* Amount Paid with Record Payment Popover */}
+          <div className="flex items-center justify-between py-1 text-muted-foreground">
+            <div className="flex items-center gap-1.5">
+              <span>Amount Paid</span>
+              {onAmountPaidNowChange && (
+                <Popover open={recordPaymentOpen} onOpenChange={setRecordPaymentOpen}>
+                  <PopoverTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="link"
+                        size="xs"
+                        className="h-auto p-0 text-[11px] font-normal text-muted-foreground hover:text-foreground print:hidden underline"
+                      >
+                        {paidDec.gt(0) ? "Edit" : "＋ Record payment"}
+                      </Button>
+                    }
+                  />
+                  <PopoverPopup align="end" className="w-64 p-3 shadow-md space-y-3 text-xs">
+                    <div className="font-semibold text-foreground">Record Payment</div>
+                    <div className="space-y-1">
+                      <Label htmlFor="pay-amt">Amount (₹)</Label>
+                      <Input
+                        id="pay-amt"
+                        type="text"
+                        value={amountPaidNow}
+                        onChange={(e) => onAmountPaidNowChange(e.target.value)}
+                        placeholder="0.00"
+                        className="h-8 text-xs"
+                      />
+                    </div>
+
+                    {cashAccounts.length > 0 && onCashAccountIdChange && (
+                      <div className="space-y-1">
+                        <Label htmlFor="pay-acc">Deposit Account</Label>
+                        <Select
+                          value={cashAccountId ?? ""}
+                          onValueChange={(val: string | null) => {
+                            if (val) onCashAccountIdChange(val);
+                          }}
+                        >
+                          <SelectTrigger id="pay-acc" className="h-8 text-xs">
+                            <SelectValue placeholder="Select account" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {cashAccounts.map((a) => (
+                              <SelectItem key={a.id} value={a.id}>
+                                {a.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+
+                    <div className="flex justify-end pt-1">
+                      <Button
+                        type="button"
+                        size="xs"
+                        onClick={() => setRecordPaymentOpen(false)}
+                      >
+                        Apply
+                      </Button>
+                    </div>
+                  </PopoverPopup>
+                </Popover>
+              )}
+            </div>
+            <span className="font-mono tabular-nums text-foreground">
+              {formatInr(amountPaidNow || "0.00")}
+            </span>
+          </div>
+
+          <div className="my-2 border-t-2 border-border/80" />
+
+          {/* Amount Due (Large right-aligned callout) */}
+          <div className="flex items-baseline justify-between py-1">
+            <span className="text-sm font-semibold text-foreground">Amount Due</span>
+            <span className="text-xl font-bold tracking-tight text-foreground tabular-nums">
+              {formatInr(amountDue.toString())}
+            </span>
+          </div>
+
+          {/* Amount in words below in small muted text */}
+          <div className="text-right text-[11px] text-muted-foreground pt-1">
+            <AmountInWords value={amountDue.isNegative() ? "0.00" : amountDue.toString()} />
+          </div>
+        </div>
+      </div>
+
+      {/* "View tax breakup" Disclosure */}
+      <div className="mt-6 pt-4 border-t border-border/40">
+        <div className="flex items-center justify-between print:hidden">
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            onClick={() => setShowHsnDisclosure((prev) => !prev)}
+            className="h-7 gap-1 text-[11px] text-muted-foreground hover:text-foreground"
+          >
+            {showHsnDisclosure ? (
+              <ChevronDownIcon className="size-3" />
+            ) : (
+              <ChevronRightIcon className="size-3" />
+            )}
+            <span>View tax breakup (HSN / SAC summary)</span>
+          </Button>
+        </div>
+
+        {/* HSN Table — wraps/scrolls with visible scroll hint, always visible in print */}
+        <div
+          className={
+            showHsnDisclosure
+              ? "mt-3 block"
+              : "hidden print:block print:mt-4"
+          }
+        >
+          <div className="overflow-x-auto rounded-lg border border-border/60">
+            <Table className="w-full text-[11px]">
+              <TableHeader>
+                <TableRow className="bg-muted/20">
+                  <TableHead className="font-medium text-foreground">HSN/SAC</TableHead>
+                  <TableHead className="text-right font-medium text-foreground">Taxable Value</TableHead>
+                  <TableHead className="text-right font-medium text-foreground">Rate</TableHead>
+                  {isInterState ? (
+                    <TableHead className="text-right font-medium text-foreground">IGST</TableHead>
+                  ) : (
+                    <>
+                      <TableHead className="text-right font-medium text-foreground">CGST</TableHead>
+                      <TableHead className="text-right font-medium text-foreground">SGST</TableHead>
+                    </>
+                  )}
+                  <TableHead className="text-right font-medium text-foreground">Total Tax</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {hsnBuckets.map((b) => (
+                  <TableRow key={`${b.hsn}-${b.ratePercent}`}>
+                    <TableCell className="font-mono">{b.hsn}</TableCell>
+                    <TableCell className="text-right font-mono tabular-nums">
+                      {formatInr(b.taxable.toString())}
+                    </TableCell>
+                    <TableCell className="text-right font-mono">{b.ratePercent}%</TableCell>
+                    {isInterState ? (
+                      <TableCell className="text-right font-mono tabular-nums">
+                        {formatInr(b.igst.toString())}
+                      </TableCell>
+                    ) : (
+                      <>
+                        <TableCell className="text-right font-mono tabular-nums">
+                          {formatInr(b.cgst.toString())}
+                        </TableCell>
+                        <TableCell className="text-right font-mono tabular-nums">
+                          {formatInr(b.sgst.toString())}
+                        </TableCell>
+                      </>
+                    )}
+                    <TableCell className="text-right font-mono font-medium tabular-nums">
+                      {formatInr(b.totalTax.toString())}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </div>
+      </div>
+
+      {/* Document Footer: Signature Block & Bank / UPI Details */}
+      <div className="mt-8 pt-6 border-t border-border/60 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+        {/* Bank & UPI block */}
+        <div className="flex flex-col gap-1 text-[11px] text-muted-foreground">
+          {styleConfig.showBankDetails && companyProfile?.bankAccountNumber && (
+            <div className="space-y-0.5">
+              <span className="font-semibold text-foreground uppercase tracking-wider text-[10px]">
+                Bank Details
+              </span>
+              <p>Bank: {companyProfile.bankName ?? "HDFC Bank"}</p>
+              <p className="font-mono">A/C: {companyProfile.bankAccountNumber}</p>
+              <p className="font-mono">IFSC: {companyProfile.bankIfsc}</p>
+            </div>
+          )}
+          {styleConfig.showUpiQr && companyProfile?.upiId && (
+            <p className="font-mono text-foreground mt-1">UPI ID: {companyProfile.upiId}</p>
+          )}
+        </div>
+
+        {/* Signature block */}
+        {styleConfig.showSignatureBlock && (
+          <div className="flex flex-col items-start sm:items-end gap-12 text-right">
+            <span className="text-xs text-muted-foreground">
+              For {companyProfile?.legalName || "Your Company"}
+            </span>
+            <div className="border-t border-border/80 pt-1 text-[11px] text-muted-foreground">
+              Authorised Signatory
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -903,6 +903,7 @@ export function EntryFlowForm({
             taxRates={taxRates}
             preview={preview}
             previewPending={previewPending}
+            companyProfile={companyProfile}
             companyStateCode={companyProfile.stateCode}
             placeOfSupplyStateCode={placeOfSupplyStateCode}
             onFixMissingState={() => {
@@ -912,7 +913,28 @@ export function EntryFlowForm({
                   : [...openSections, "party"],
               );
             }}
+            notes={narration}
+            onNotesChange={(v) => {
+              setNarration(v);
+              setSaveStatus("dirty");
+            }}
+            terms={terms}
+            onTermsChange={(v) => {
+              setTerms(v);
+              setSaveStatus("dirty");
+            }}
             amountPaidNow={effectiveAmountPaidNow}
+            onAmountPaidNowChange={(amt) => {
+              setAmountPaidNow(amt);
+              setPaidNowEnabled(new Decimal(amt || "0").gt(0));
+              setSaveStatus("dirty");
+            }}
+            cashAccountId={cashAccountId}
+            onCashAccountIdChange={(id) => {
+              setCashAccountId(id);
+              setSaveStatus("dirty");
+            }}
+            cashAccounts={cashAccounts}
             styleConfig={styleConfig}
           />
         ),
