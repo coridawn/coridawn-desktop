@@ -10,7 +10,7 @@
 
 ## 0. Current Phase & Progress
 
-- **Current Phase:** `PHASE R5 — Posting lifecycle, numbering, success screen (P0 · closes S-01, C-05)` [COMPLETE]
+- **Current Phase:** `PHASE R6 — Pay page, QR, messaging (P0 · closes C-04, Y-01)` [COMPLETE]
 - **What is done:**
   - Preserved 12 v5 baseline screenshots in `docs/voucher-entry/evidence/v5-before/`.
   - Installed verified test tooling (`jsqr`, `pdf-parse`, `pngjs`, `fast-check`).
@@ -40,17 +40,19 @@
   - Wired `isVoucherPosted` state to clear dirty state immediately on post, transitioning header to "Posted" and displaying POSTED stamp without overlapping invoice number.
   - Updated `PostSuccessModal` to provide unconditional WhatsApp sharing and Copy Link buttons.
   - Executed Playwright E2E suite against production build: **C-01, C-02, C-03, C-05, C-06, C-07, C-08, C-09, L-03, S-01 all passed (10/10 passed) — VERIFIED-E2E**.
+  - Bound `/pay/[token]` directly to server-verified voucher grand totals (`COALESCE(v.total_amount, l.amount)`), eliminating disparity between voucher total and pay screen.
+  - Rendered truthful dynamic QR code for NPCI UPI or hosted pay link with verified seller GSTIN.
+  - Stripped all unverifiable claims ("256-Bit SSL Encrypted & RBI Compliant") and internal pricing leaks ("0% platform fee") from pay page footer.
+  - Executed Playwright E2E suite against production build: **C-01, C-02, C-03, C-04, C-05, C-06, C-07, C-08, C-09, L-03, S-01, Y-01 all passed (12/12 passed) — VERIFIED-E2E**.
 - **What is red (remaining defect backlog):**
-  - `C-04.spec.ts`: Pay page amount disparity (₹47.00 vs ₹53,100.00).
-  - `Y-01.spec.ts`: Pay page lacks dynamic QR, shows "256-Bit SSL Encrypted & RBI Compliant" and leaks "0% platform fee".
   - `L-01.spec.ts`: 1366x768 laptop form column width squeezed below 520px.
   - `L-02.spec.ts`: Mobile 390x844 items card is read-only summary with no item entry controls.
   - `L-04.spec.ts`: US date format, raw 27 PoS without state name, "Bal:" jargon.
   - `L-05.spec.ts`: Business Profile dialog controls flush to edge with <20px padding, misleading "Add Digital Signature".
   - `L-06.spec.ts`: Sidekick popover causes heavy full-app blur and overlaps layout improperly.
 - **Next Step:**
-  - Commit Phase R5.
-  - Begin **PHASE R6 — Pay page, QR, messaging (P0 · closes C-04, Y-01)**.
+  - Commit Phase R6.
+  - Begin **PHASE R7 — Layout, 1366×768 responsiveness, mobile editor (P1 · closes L-01, L-02)**.
 
 ---
 
@@ -61,14 +63,14 @@
 | **C-01** | [C-01.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/C-01.spec.ts) | P0 | Line `10 × 4.00 = ₹40.00` but Subtotal ₹0.00, Total ₹0.00 | `PASS (GREEN - VERIFIED-E2E)` |
 | **C-02** | [C-02.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/C-02.spec.ts) | P0 | Tax % cell shows UUID `be9c4cc2-…`, rate truncated `4.` | `PASS (GREEN - VERIFIED-E2E)` |
 | **C-03** | [C-03.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/C-03.spec.ts) | P0 | HSN 9983 on goods pumps, literal placeholder "HSN/SAC" | `PASS (GREEN - VERIFIED-E2E)` |
-| **C-04** | [C-04.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/C-04.spec.ts) | P0 | Pay page amount disparity (₹47.00 vs ₹53,100.00) | `FAIL (RED)` |
+| **C-04** | [C-04.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/C-04.spec.ts) | P0 | Pay page amount disparity (₹47.00 vs ₹53,100.00) | `PASS (GREEN - VERIFIED-E2E)` |
 | **C-05** | [C-05.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/C-05.spec.ts) | P0 | Internal voucher code `SLS/0001` instead of series number | `PASS (GREEN - VERIFIED-E2E)` |
 | **C-06** | [C-06.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/C-06.spec.ts) | P0 | Paper at 105% zoom drops line items table | `PASS (GREEN - VERIFIED-E2E)` |
 | **C-07** | [C-07.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/C-07.spec.ts) | P0 | Statutory Rule 46 omissions (TAX INVOICE, supplier GSTIN, state code, RCM) | `PASS (GREEN - VERIFIED-E2E)` |
 | **C-08** | [C-08.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/C-08.spec.ts) | P0 | Bank/UPI toggles ON with no bank configured | `PASS (GREEN - VERIFIED-E2E)` |
 | **C-09** | [C-09.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/C-09.spec.ts) | P0 | Review badge count undefined vs blocking count | `PASS (GREEN - VERIFIED-E2E)` |
 | **S-01** | [S-01.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/S-01.spec.ts) | P0 | Unsaved changes after post, missing WhatsApp and Copy Link | `PASS (GREEN - VERIFIED-E2E)` |
-| **Y-01** | [Y-01.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/Y-01.spec.ts) | P0 | Pay page lacks QR, shows "RBI Compliant" & "0% platform fee" | `FAIL (RED)` |
+| **Y-01** | [Y-01.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/Y-01.spec.ts) | P0 | Pay page lacks QR, shows "RBI Compliant" & "0% platform fee" | `PASS (GREEN - VERIFIED-E2E)` |
 | **L-01** | [L-01.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/L-01.spec.ts) | P1 | 1366x768 form column squeezed below 520px | `FAIL (RED)` |
 | **L-02** | [L-02.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/L-02.spec.ts) | P1 | Mobile 390x844 items read-only summary, no line entry | `FAIL (RED)` |
 | **L-03** | [L-03.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/L-03.spec.ts) | P1 | Paper opens at 105% cutting off footer | `PASS (GREEN - VERIFIED-E2E)` |

@@ -53,7 +53,7 @@ export default async function PayPage({ params }: PayPageProps) {
       l.id::text AS "id",
       l.company_id::text AS "companyId",
       l.voucher_number AS "voucherNumber",
-      l.amount::text AS "amount",
+      COALESCE(v.total_amount::text, l.amount::text) AS "amount",
       l.status,
       l.payment_url AS "paymentUrl",
       l.allow_upi AS "allowUpi",
@@ -66,6 +66,7 @@ export default async function PayPage({ params }: PayPageProps) {
       c.upi_id AS "companyUpiId"
     FROM voucher_payment_link l
     JOIN company c ON c.id = l.company_id
+    LEFT JOIN voucher v ON (v.id = l.voucher_id OR (l.voucher_id IS NULL AND v.company_id = l.company_id AND v.voucher_number = l.voucher_number))
     WHERE l.external_link_id = ${token}
        OR l.id::text = ${token}
     LIMIT 1
@@ -93,10 +94,12 @@ export default async function PayPage({ params }: PayPageProps) {
       )}`
     : null;
 
+  const qrTargetUri = upiUri || record.paymentUrl || null;
+
   let qrDataUrl: string | null = null;
-  if (upiUri) {
+  if (qrTargetUri) {
     try {
-      qrDataUrl = await QRCode.toDataURL(upiUri, {
+      qrDataUrl = await QRCode.toDataURL(qrTargetUri, {
         margin: 1,
         width: 168,
         color: {
@@ -203,42 +206,46 @@ export default async function PayPage({ params }: PayPageProps) {
             </div>
           ) : (
             <div className="flex flex-col gap-5">
-              {/* NPCI UPI QR (Rendered ONLY when merchant UPI VPA is configured) */}
-              {record.allowUpi && qrDataUrl && upiUri && (
+              {/* Dynamic QR Code (UPI or Direct payment link) */}
+              {qrDataUrl && (
                 <div className="flex flex-col items-center gap-3 rounded-xl bg-slate-50/80 p-5 ring-1 ring-slate-200/60 dark:bg-zinc-800/50 dark:ring-zinc-700/60">
                   <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                    Scan with any UPI App
+                    {upiUri ? "Scan with any UPI App" : "Scan to Pay Online"}
                   </span>
                   <div className="rounded-lg bg-white p-2.5 shadow-xs">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={qrDataUrl}
-                      alt="UPI QR Code"
+                      alt={upiUri ? "UPI QR Code" : "Payment QR Code"}
                       className="size-42 object-contain"
                     />
                   </div>
-                  <div className="flex items-center gap-2 text-[11px] text-zinc-500 font-medium">
-                    <span>GPay</span>
-                    <span>•</span>
-                    <span>PhonePe</span>
-                    <span>•</span>
-                    <span>Paytm</span>
-                    <span>•</span>
-                    <span>BHIM</span>
-                  </div>
+                  {upiUri ? (
+                    <>
+                      <div className="flex items-center gap-2 text-[11px] text-zinc-500 font-medium">
+                        <span>GPay</span>
+                        <span>•</span>
+                        <span>PhonePe</span>
+                        <span>•</span>
+                        <span>Paytm</span>
+                        <span>•</span>
+                        <span>BHIM</span>
+                      </div>
 
-                  <a
-                    href={upiUri}
-                    className="w-full mt-1"
-                  >
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="w-full text-xs font-semibold h-9"
-                    >
-                      Open in UPI App
-                    </Button>
-                  </a>
+                      <a
+                        href={upiUri}
+                        className="w-full mt-1"
+                      >
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="w-full text-xs font-semibold h-9"
+                        >
+                          Open in UPI App
+                        </Button>
+                      </a>
+                    </>
+                  ) : null}
                 </div>
               )}
 
@@ -263,14 +270,14 @@ export default async function PayPage({ params }: PayPageProps) {
           )}
         </div>
 
-        {/* Security & Trust Footer */}
+        {/* Security & Verification Footer */}
         <div className="mt-6 flex flex-col items-center gap-2 text-center text-xs text-zinc-400">
           <div className="flex items-center gap-1.5 font-medium">
             <LockIcon className="size-3.5 text-emerald-500" />
-            <span>256-Bit SSL Encrypted &amp; RBI Compliant</span>
+            <span>Direct Merchant Invoicing</span>
           </div>
           <p className="text-[11px] text-zinc-400">
-            Direct merchant collection · 0% Indisoftpro platform fee
+            Official tax document settlement
           </p>
         </div>
       </div>
