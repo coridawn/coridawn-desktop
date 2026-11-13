@@ -1319,9 +1319,17 @@ export function EntryFlowForm({
           onLateFeeChange={setLateFee}
           attachPdfToEmails={attachPdfToEmails}
           onAttachPdfToEmailsChange={setAttachPdfToEmails}
+          attachments={attachments}
+          onAttachmentsChange={setAttachments}
           attachmentCount={attachments.length}
           onJumpToSection={handleJumpToSection}
           preview={preview}
+          previewPending={previewPending}
+          accounts={accounts}
+          savedVoucherId={savedVoucherId ?? null}
+          lastSavedAt={lastSavedAt}
+          voucherNumber={voucherNumber || reference}
+          partyAccountId={partyAccountId}
           hasPartyOrNotRequired={hasPartyOrNotRequired}
           hasVoucherNumber={Boolean(voucherNumber.trim()) && voucherNumberUnique}
           hasValidLines={hasValidLines}

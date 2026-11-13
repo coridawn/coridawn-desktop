@@ -1,22 +1,20 @@
 "use client";
 
-import { useState } from "react";
-import type { FlowPreview } from "@indisoftpro/services/transactions";
+import * as React from "react";
+import type { FlowAccount, FlowPreview } from "@indisoftpro/services/transactions";
 import type { EntryFlow } from "@indisoftpro/services/transactions/flows";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Card, CardContent } from "@indisoftpro/ui/components/ui/card";
 import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
 import {
   AlarmClockIcon,
-  CheckCircle2Icon,
-  ChevronRightIcon,
   CreditCardIcon,
+  FileTextIcon,
   IndianRupeeIcon,
   PaletteIcon,
   PaperclipIcon,
-  RepeatIcon,
-  TagIcon,
+  TrashIcon,
+  UploadIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
@@ -37,7 +35,12 @@ import {
   SheetTitle,
 } from "@indisoftpro/ui/components/ui/sheet";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
-import { formatInr } from "./indian-states";
+import { cn } from "@indisoftpro/ui/lib/utils";
+import { RailCard, SettingRow } from "./rail-card";
+import { AccountingImpactSection } from "./sections/accounting-impact-section";
+import { ActivityTimelineSection } from "./sections/activity-timeline-section";
+import { verifyFileMagicBytes } from "./sections/notes-attachments-section";
+import { RemindersSection } from "./sections/reminders-section";
 import type {
   InvoiceStyleConfig,
   LateFeeConfig,
@@ -45,6 +48,7 @@ import type {
   OnlinePaymentConfig,
   RecurringEntryConfig,
   ReminderScheduleState,
+  VoucherAttachmentItem,
   VoucherSectionId,
 } from "./types";
 
@@ -64,12 +68,20 @@ export interface SettingsRailProps {
   onLateFeeChange: (next: LateFeeConfig) => void;
   attachPdfToEmails: boolean;
   onAttachPdfToEmailsChange: (next: boolean) => void;
-  attachmentCount: number;
-  onJumpToSection: (sectionId: VoucherSectionId) => void;
+  attachments?: VoucherAttachmentItem[];
+  onAttachmentsChange?: (next: VoucherAttachmentItem[]) => void;
+  attachmentCount?: number;
+  onJumpToSection?: (sectionId: VoucherSectionId) => void;
   preview: FlowPreview | null;
-  hasPartyOrNotRequired: boolean;
-  hasVoucherNumber: boolean;
-  hasValidLines: boolean;
+  previewPending?: boolean;
+  accounts?: FlowAccount[];
+  savedVoucherId?: string | null;
+  lastSavedAt?: string | null;
+  voucherNumber?: string;
+  partyAccountId?: string;
+  hasPartyOrNotRequired?: boolean;
+  hasVoucherNumber?: boolean;
+  hasValidLines?: boolean;
   mobileOpen: boolean;
   onMobileOpenChange: (open: boolean) => void;
 }
@@ -80,7 +92,8 @@ type ActiveConfigSheet =
   | "style"
   | "recurring"
   | "late-fees"
-  | "currency";
+  | "currency"
+  | "reminders";
 
 const LAYOUT_TEMPLATES: readonly {
   id: LayoutTemplateId;
@@ -109,6 +122,20 @@ const LAYOUT_TEMPLATES: readonly {
   },
 ] as const;
 
+const ACCENT_SWATCHES: readonly {
+  id: InvoiceStyleConfig["accentColor"];
+  name: string;
+  bgClass: string;
+}[] = [
+  { id: "slate", name: "Slate", bgClass: "bg-slate-700" },
+  { id: "blue", name: "Blue", bgClass: "bg-blue-600" },
+  { id: "emerald", name: "Emerald", bgClass: "bg-emerald-600" },
+  { id: "indigo", name: "Indigo", bgClass: "bg-indigo-600" },
+  { id: "amber", name: "Amber", bgClass: "bg-amber-600" },
+] as const;
+
+const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024; // 10 MB
+
 export function SettingsRail({
   flow,
   selectedPartyName,
@@ -120,368 +147,475 @@ export function SettingsRail({
   recurring,
   onRecurringChange,
   reminders,
-  onRemindersChange: _onRemindersChange,
+  onRemindersChange,
   lateFee,
   onLateFeeChange,
   attachPdfToEmails,
   onAttachPdfToEmailsChange,
-  attachmentCount,
-  onJumpToSection,
+  attachments = [],
+  onAttachmentsChange,
+  attachmentCount = 0,
   preview,
-  hasPartyOrNotRequired,
-  hasVoucherNumber,
-  hasValidLines,
+  previewPending = false,
+  accounts = [],
+  savedVoucherId = null,
+  lastSavedAt = null,
+  voucherNumber = "",
+  partyAccountId = "",
   mobileOpen,
   onMobileOpenChange,
 }: SettingsRailProps) {
-  const [activeSheet, setActiveSheet] = useState<ActiveConfigSheet>(null);
+  const [activeSheet, setActiveSheet] = React.useState<ActiveConfigSheet>(null);
+
+  // Card toggle state
+  const [openCards, setOpenCards] = React.useState<Record<string, boolean>>({
+    "get-paid": true,
+    reminders: true,
+    style: false,
+    attachments: false,
+    books: true,
+    history: false,
+  });
+
+  const toggleCard = (cardId: string) => {
+    setOpenCards((prev) => ({ ...prev, [cardId]: !prev[cardId] }));
+  };
+
+  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+  const [uploadError, setUploadError] = React.useState<string | null>(null);
 
   const activeRemindersCount = reminders.rules.filter((r) => r.enabled).length;
   const templateMeta =
     LAYOUT_TEMPLATES.find((t) => t.id === styleConfig.templateId) ??
     LAYOUT_TEMPLATES[0]!;
 
-  const checklistSteps = [
-    { label: "1. Party & Date", done: hasPartyOrNotRequired },
-    { label: "2. Document Number", done: hasVoucherNumber },
-    { label: "3. Line Items & GST", done: hasValidLines },
-    {
-      label: "4. Double-entry balanced",
-      done: Boolean(preview && preview.lines.length >= 2),
-    },
-  ];
-  const completedSteps = checklistSteps.filter((s) => s.done).length;
-  const totalTaxDisplay = preview
-    ? (
-        Number(preview.tax.cgst || 0) +
-        Number(preview.tax.sgst || 0) +
-        Number(preview.tax.igst || 0) +
-        Number(preview.tax.cess || 0)
-      ).toFixed(2)
-    : "0.00";
+  const totalAttachments = attachments.length > 0 ? attachments.length : attachmentCount;
+
+  // File upload processing with magic bytes check
+  const handleFiles = async (files: FileList | null) => {
+    if (!files || files.length === 0 || !onAttachmentsChange) return;
+    setUploadError(null);
+
+    const added: VoucherAttachmentItem[] = [];
+
+    for (const file of Array.from(files)) {
+      if (file.size > MAX_ATTACHMENT_BYTES) {
+        setUploadError(
+          `File "${file.name}" exceeds the 10 MB limit (${(file.size / (1024 * 1024)).toFixed(1)} MB).`,
+        );
+        continue;
+      }
+
+      const buffer = await file.arrayBuffer();
+      const head = new Uint8Array(buffer.slice(0, 16));
+      const check = verifyFileMagicBytes(head);
+
+      if (!check.valid || !check.detectedMime) {
+        setUploadError(
+          `File "${file.name}" was rejected: unsupported file signature (only genuine PDF, PNG, JPG, and WEBP are allowed).`,
+        );
+        continue;
+      }
+
+      const dataUrl = await new Promise<string>((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () =>
+          resolve(typeof reader.result === "string" ? reader.result : "");
+        reader.readAsDataURL(file);
+      });
+
+      added.push({
+        id: `att-${attachments.length + added.length + 1}-${Math.floor(performance.now())}`,
+        name: file.name,
+        mimeType: check.detectedMime,
+        sizeBytes: file.size,
+        dataUrl,
+        uploadedAt: new Date().toISOString(),
+      });
+    }
+
+    if (added.length > 0) {
+      onAttachmentsChange([...attachments, ...added]);
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.dataTransfer.files) {
+      handleFiles(e.dataTransfer.files);
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const handleRemoveAttachment = (id: string) => {
+    if (!onAttachmentsChange) return;
+    onAttachmentsChange(attachments.filter((a) => a.id !== id));
+  };
 
   const railContent = (
-    <div className="flex flex-col gap-4">
-      <Card>
-        <CardContent className="flex flex-col gap-3 p-4">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex flex-col gap-0.5">
-              <h2 className="text-sm font-semibold tracking-tight text-foreground">
-                Settings
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                For This {flow.noun}
-              </p>
-            </div>
-            <Badge variant="success-light">GST Ready</Badge>
-          </div>
-
-          <div className="flex flex-col divide-y divide-border">
-            {/* 1. Accept Online Payments */}
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => setActiveSheet("payments")}
-              className="w-full justify-between py-3 text-left font-normal"
-            >
-              <div className="flex items-start gap-2.5 min-w-0">
-                <CreditCardIcon
-                  className="size-4 shrink-0 text-muted-foreground mt-0.5"
-                  aria-hidden="true"
-                />
-                <div className="flex flex-col gap-0.5 min-w-0">
-                  <span className="text-sm font-medium text-foreground">
-                    Accept Online Payments
-                  </span>
-                  <span className="text-xs text-muted-foreground truncate">
-                    UPI QR, Cards &amp; Netbanking via Cashfree
-                  </span>
-                </div>
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <Badge
-                  variant={
-                    onlinePayment.enabled ? "success-light" : "secondary"
-                  }
-                >
-                  {onlinePayment.enabled ? "YES" : "NO"}
-                </Badge>
-                <ChevronRightIcon
-                  className="size-4 text-muted-foreground"
-                  aria-hidden="true"
-                />
-              </div>
-            </Button>
-
-            {/* 2. Customize Invoice Style */}
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => setActiveSheet("style")}
-              className="w-full justify-between py-3 text-left font-normal"
-            >
-              <div className="flex items-start gap-2.5 min-w-0">
-                <PaletteIcon
-                  className="size-4 shrink-0 text-muted-foreground mt-0.5"
-                  aria-hidden="true"
-                />
-                <div className="flex flex-col gap-0.5 min-w-0">
-                  <span className="text-sm font-medium text-foreground">
-                    Customize Invoice Style
-                  </span>
-                  <span className="text-xs text-muted-foreground truncate">
-                    {templateMeta.name} · {styleConfig.accentColor}
-                  </span>
-                </div>
-              </div>
-              <ChevronRightIcon
-                className="size-4 shrink-0 text-muted-foreground"
-                aria-hidden="true"
+    <div className="flex flex-col gap-3">
+      {/* 1. GET PAID */}
+      <RailCard
+        id="get-paid"
+        title="Get Paid"
+        icon={CreditCardIcon}
+        isOpen={Boolean(openCards["get-paid"])}
+        onToggle={() => toggleCard("get-paid")}
+        status={
+          <Badge variant={onlinePayment.enabled ? "success-light" : "secondary"}>
+            {onlinePayment.enabled ? "Active" : "Off"}
+          </Badge>
+        }
+      >
+        <div className="flex flex-col">
+          <SettingRow
+            label="Accept online payments"
+            description="Cashfree UPI QR & Netbanking"
+            control={
+              <Switch
+                checked={onlinePayment.enabled}
+                onCheckedChange={(c) =>
+                  onOnlinePaymentChange({
+                    ...onlinePayment,
+                    enabled: Boolean(c),
+                  })
+                }
               />
-            </Button>
-
-            {/* 3. Make Recurring */}
+            }
+          />
+          <SettingRow
+            label="Show bank details"
+            description="Print IFSC & Account No."
+            control={
+              <Switch
+                checked={styleConfig.showBankDetails}
+                onCheckedChange={(c) =>
+                  onStyleConfigChange({
+                    ...styleConfig,
+                    showBankDetails: Boolean(c),
+                  })
+                }
+              />
+            }
+          />
+          <SettingRow
+            label="Show UPI QR code"
+            description="Print scan-to-pay QR"
+            control={
+              <Switch
+                checked={styleConfig.showUpiQr}
+                onCheckedChange={(c) =>
+                  onStyleConfigChange({
+                    ...styleConfig,
+                    showUpiQr: Boolean(c),
+                  })
+                }
+              />
+            }
+          />
+          <div className="pt-2">
             <Button
               type="button"
-              variant="ghost"
-              onClick={() => setActiveSheet("recurring")}
-              className="w-full justify-between py-3 text-left font-normal"
+              variant="outline"
+              size="xs"
+              onClick={() => setActiveSheet("payments")}
+              className="w-full text-xs"
             >
-              <div className="flex items-start gap-2.5 min-w-0">
-                <RepeatIcon
-                  className="size-4 shrink-0 text-muted-foreground mt-0.5"
-                  aria-hidden="true"
-                />
-                <div className="flex flex-col gap-0.5 min-w-0">
-                  <span className="text-sm font-medium text-foreground">
-                    Make Recurring
-                  </span>
-                  <span className="text-xs text-muted-foreground truncate">
-                    {recurring.enabled
-                      ? `Every ${recurring.frequency} (${recurring.mode})`
-                      : "Bill your clients automatically"}
-                  </span>
-                </div>
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <Badge
-                  variant={recurring.enabled ? "success-light" : "secondary"}
-                >
-                  {recurring.enabled ? "YES" : "NO"}
-                </Badge>
-                <ChevronRightIcon
-                  className="size-4 text-muted-foreground"
-                  aria-hidden="true"
-                />
-              </div>
+              Configure gateway &amp; keys...
             </Button>
           </div>
+        </div>
+      </RailCard>
 
-          {/* Client / Party Specific Settings */}
-          <div className="border-t border-border pt-2">
-            <p className="text-xs font-medium text-muted-foreground pb-1">
-              For {selectedPartyName || "Selected Party"}
-            </p>
-            <div className="flex flex-col divide-y divide-border">
-              {/* 4. Send Reminders */}
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => {
-                  onMobileOpenChange(false);
-                  onJumpToSection("reminders");
-                }}
-                className="w-full justify-between py-3 text-left font-normal"
-              >
-                <div className="flex items-start gap-2.5 min-w-0">
-                  <AlarmClockIcon
-                    className="size-4 shrink-0 text-muted-foreground mt-0.5"
-                    aria-hidden="true"
-                  />
-                  <div className="flex flex-col gap-0.5 min-w-0">
-                    <span className="text-sm font-medium text-foreground">
-                      Send Reminders
-                    </span>
-                    <span className="text-xs text-muted-foreground truncate">
-                      {reminders.enabled
-                        ? `${activeRemindersCount} rule${activeRemindersCount === 1 ? "" : "s"} active`
-                        : "Automated due-date follow-ups"}
-                    </span>
-                  </div>
-                </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <Badge
-                    variant={reminders.enabled ? "success-light" : "secondary"}
-                  >
-                    {reminders.enabled ? "YES" : "NO"}
-                  </Badge>
-                  <ChevronRightIcon
-                    className="size-4 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                </div>
-              </Button>
-
-              {/* 5. Charge Late Fees */}
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => setActiveSheet("late-fees")}
-                className="w-full justify-between py-3 text-left font-normal"
-              >
-                <div className="flex items-start gap-2.5 min-w-0">
-                  <TagIcon
-                    className="size-4 shrink-0 text-muted-foreground mt-0.5"
-                    aria-hidden="true"
-                  />
-                  <div className="flex flex-col gap-0.5 min-w-0">
-                    <span className="text-sm font-medium text-foreground">
-                      Charge Late Fees
-                    </span>
-                    <span className="text-xs text-muted-foreground truncate">
-                      {lateFee.enabled
-                        ? `${lateFee.feeType === "percentage" ? `${lateFee.value}%` : `₹${lateFee.value}`} after ${lateFee.graceDays}d`
-                        : "Percentage or flat-rate fees"}
-                    </span>
-                  </div>
-                </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <Badge
-                    variant={lateFee.enabled ? "warning-light" : "secondary"}
-                  >
-                    {lateFee.enabled ? "YES" : "NO"}
-                  </Badge>
-                  <ChevronRightIcon
-                    className="size-4 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                </div>
-              </Button>
-
-              {/* 6. Currency & Language */}
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => setActiveSheet("currency")}
-                className="w-full justify-between py-3 text-left font-normal"
-              >
-                <div className="flex items-start gap-2.5 min-w-0">
-                  <IndianRupeeIcon
-                    className="size-4 shrink-0 text-muted-foreground mt-0.5"
-                    aria-hidden="true"
-                  />
-                  <div className="flex flex-col gap-0.5 min-w-0">
-                    <span className="text-sm font-medium text-foreground">
-                      Currency &amp; Language
-                    </span>
-                    <span className="text-xs text-muted-foreground truncate">
-                      INR (₹) · English (India, Lakh/Crore)
-                    </span>
-                  </div>
-                </div>
-                <ChevronRightIcon
-                  className="size-4 shrink-0 text-muted-foreground"
-                  aria-hidden="true"
-                />
-              </Button>
-
-              {/* 7. Invoice Attachments */}
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => {
-                  onAttachPdfToEmailsChange(!attachPdfToEmails);
-                  onJumpToSection("notes");
-                }}
-                className="w-full justify-between py-3 text-left font-normal"
-              >
-                <div className="flex items-start gap-2.5 min-w-0">
-                  <PaperclipIcon
-                    className="size-4 shrink-0 text-muted-foreground mt-0.5"
-                    aria-hidden="true"
-                  />
-                  <div className="flex flex-col gap-0.5 min-w-0">
-                    <span className="text-sm font-medium text-foreground">
-                      Invoice Attachments
-                    </span>
-                    <span className="text-xs text-muted-foreground truncate">
-                      Attach PDF copy to emails ({attachmentCount} file
-                      {attachmentCount === 1 ? "" : "s"})
-                    </span>
-                  </div>
-                </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <Badge
-                    variant={attachPdfToEmails ? "success-light" : "secondary"}
-                  >
-                    {attachPdfToEmails ? "YES" : "NO"}
-                  </Badge>
-                  <ChevronRightIcon
-                    className="size-4 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                </div>
-              </Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Entry Readiness & Live Totals Card */}
-      <Card>
-        <CardContent className="flex flex-col gap-3 p-4">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Entry Guide
-            </span>
-            <Badge
-              variant={completedSteps === 4 ? "success-light" : "info-light"}
-            >
-              {completedSteps}/4
+      {/* 2. REMINDERS */}
+      {(flow.id === "sale" || flow.id === "purchase") && (
+        <RailCard
+          id="reminders"
+          title="Reminders"
+          icon={AlarmClockIcon}
+          isOpen={Boolean(openCards["reminders"])}
+          onToggle={() => toggleCard("reminders")}
+          status={
+            <Badge variant={reminders.enabled ? "success-light" : "secondary"}>
+              {reminders.enabled ? `${activeRemindersCount} active` : "Off"}
             </Badge>
-          </div>
-
-          <ul className="flex flex-col gap-1.5">
-            {checklistSteps.map((step) => (
-              <li
-                key={step.label}
-                className="flex items-center gap-2 text-xs text-muted-foreground"
-              >
-                <CheckCircle2Icon
-                  className={`size-3.5 shrink-0 ${
-                    step.done ? "text-foreground" : "opacity-30"
-                  }`}
-                  aria-hidden="true"
+          }
+        >
+          <div className="flex flex-col">
+            <SettingRow
+              label="Automated follow-ups"
+              description={
+                reminders.enabled
+                  ? `${activeRemindersCount} reminder rule${activeRemindersCount === 1 ? "" : "s"} scheduled`
+                  : "Due-date follow-ups turned off"
+              }
+              control={
+                <Switch
+                  checked={reminders.enabled}
+                  onCheckedChange={(c) =>
+                    onRemindersChange({
+                      ...reminders,
+                      enabled: Boolean(c),
+                    })
+                  }
                 />
-                <span className={step.done ? "text-foreground font-medium" : ""}>
-                  {step.label}
-                </span>
-              </li>
-            ))}
-          </ul>
+              }
+            />
+            <div className="py-2 text-[11px] text-muted-foreground">
+              {reminders.enabled
+                ? "Rules: 3 days before · On due date · 7 days after."
+                : "Turn on to automatically follow up with customers via Email or WhatsApp."}
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={() => setActiveSheet("reminders")}
+              className="w-full text-xs"
+            >
+              Edit schedule &amp; templates...
+            </Button>
+          </div>
+        </RailCard>
+      )}
 
-          <div className="border-t border-border pt-3 flex flex-col gap-1.5 text-xs tabular-nums">
-            <div className="flex items-center justify-between text-muted-foreground">
-              <span>Taxable value</span>
-              <span>{formatInr(preview?.tax.taxableValue ?? "0.00")}</span>
-            </div>
-            <div className="flex items-center justify-between text-muted-foreground">
-              <span>Total GST</span>
-              <span>{formatInr(totalTaxDisplay)}</span>
-            </div>
-            <div className="flex items-center justify-between font-semibold text-sm text-foreground pt-1 border-t border-border/60">
-              <span>Total amount</span>
-              <span>{formatInr(preview?.total ?? "0.00")}</span>
+      {/* 3. LOOK & FEEL */}
+      <RailCard
+        id="style"
+        title="Look & Feel"
+        icon={PaletteIcon}
+        isOpen={Boolean(openCards["style"])}
+        onToggle={() => toggleCard("style")}
+        status={
+          <span className="text-[11px] font-medium text-foreground">
+            {templateMeta.name}
+          </span>
+        }
+      >
+        <div className="flex flex-col gap-3">
+          {/* Quick template selector */}
+          <div className="flex flex-col gap-1.5">
+            <Label className="text-[11px] font-medium text-muted-foreground">
+              Document Template
+            </Label>
+            <div className="grid grid-cols-2 gap-1.5">
+              {LAYOUT_TEMPLATES.map((tmpl) => (
+                <Button
+                  key={tmpl.id}
+                  type="button"
+                  variant={styleConfig.templateId === tmpl.id ? "secondary" : "outline"}
+                  size="xs"
+                  onClick={() =>
+                    onStyleConfigChange({
+                      ...styleConfig,
+                      templateId: tmpl.id,
+                    })
+                  }
+                  className="h-8 justify-start text-[11px] font-medium"
+                >
+                  {tmpl.name}
+                </Button>
+              ))}
             </div>
           </div>
-        </CardContent>
-      </Card>
+
+          {/* Quick accent color picker */}
+          <div className="flex flex-col gap-1.5">
+            <Label className="text-[11px] font-medium text-muted-foreground">
+              Accent Color
+            </Label>
+            <div className="flex items-center gap-2">
+              {ACCENT_SWATCHES.map((swatch) => (
+                <Button
+                  key={swatch.id}
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() =>
+                    onStyleConfigChange({
+                      ...styleConfig,
+                      accentColor: swatch.id,
+                    })
+                  }
+                  className={cn(
+                    "size-6 rounded-full p-0 transition-transform hover:scale-110",
+                    swatch.bgClass,
+                    styleConfig.accentColor === swatch.id &&
+                      "ring-2 ring-foreground ring-offset-2 ring-offset-card",
+                  )}
+                  aria-label={swatch.name}
+                />
+              ))}
+            </div>
+          </div>
+
+          <SettingRow
+            label="Authorised signatory"
+            description="Show signature block"
+            control={
+              <Switch
+                checked={styleConfig.showSignatureBlock}
+                onCheckedChange={(c) =>
+                  onStyleConfigChange({
+                    ...styleConfig,
+                    showSignatureBlock: Boolean(c),
+                  })
+                }
+              />
+            }
+          />
+
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            onClick={() => setActiveSheet("style")}
+            className="w-full text-xs"
+          >
+            More style options...
+          </Button>
+        </div>
+      </RailCard>
+
+      {/* 4. ATTACHMENTS */}
+      <RailCard
+        id="attachments"
+        title="Attachments"
+        icon={PaperclipIcon}
+        isOpen={Boolean(openCards["attachments"])}
+        onToggle={() => toggleCard("attachments")}
+        status={
+          <Badge variant="secondary">
+            {totalAttachments} file{totalAttachments === 1 ? "" : "s"}
+          </Badge>
+        }
+      >
+        <div className="flex flex-col gap-3">
+          {/* File dropzone */}
+          <div
+            onDrop={handleDrop}
+            onDragOver={handleDragOver}
+            className="flex flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-border/80 bg-muted/20 px-4 py-4 text-center hover:bg-muted/30 transition-colors cursor-pointer"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <UploadIcon className="size-4 text-muted-foreground" />
+            <span className="text-xs font-medium text-foreground">
+              Drop files here or browse
+            </span>
+            <span className="text-[10px] text-muted-foreground">
+              Genuine PDF, PNG, JPG ≤ 10 MB
+            </span>
+            <Input
+              ref={fileInputRef}
+              type="file"
+              multiple
+              accept="application/pdf,image/png,image/jpeg,image/webp"
+              onChange={(e) => handleFiles(e.target.files)}
+              className="sr-only hidden"
+            />
+          </div>
+
+          {uploadError && (
+            <div className="rounded-md border border-destructive/30 bg-destructive/10 p-2 text-[11px] text-destructive">
+              {uploadError}
+            </div>
+          )}
+
+          {/* List of uploaded attachments */}
+          {attachments.length > 0 && (
+            <div className="flex flex-col gap-1.5">
+              {attachments.map((file) => (
+                <div
+                  key={file.id}
+                  className="flex items-center justify-between gap-2 rounded-md border border-border/50 bg-muted/30 px-2 py-1.5 text-[11px]"
+                >
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <PaperclipIcon className="size-3 shrink-0 text-muted-foreground" />
+                    <span className="truncate font-medium text-foreground">
+                      {file.name}
+                    </span>
+                    <span className="shrink-0 text-muted-foreground">
+                      ({(file.sizeBytes / 1024).toFixed(0)} KB)
+                    </span>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => handleRemoveAttachment(file.id)}
+                    className="size-5 text-muted-foreground hover:text-destructive"
+                  >
+                    <TrashIcon className="size-3" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <SettingRow
+            label="Attach PDF to emails"
+            description="Send PDF copy when emailing"
+            control={
+              <Switch
+                checked={attachPdfToEmails}
+                onCheckedChange={onAttachPdfToEmailsChange}
+              />
+            }
+          />
+        </div>
+      </RailCard>
+
+      {/* 5. HOW THIS AFFECTS YOUR BOOKS */}
+      <RailCard
+        id="books"
+        title="How this affects your books"
+        icon={IndianRupeeIcon}
+        isOpen={Boolean(openCards["books"])}
+        onToggle={() => toggleCard("books")}
+        status={
+          preview && preview.lines.length >= 2 ? (
+            <Badge variant="success-light">Balanced ✓</Badge>
+          ) : (
+            <Badge variant="secondary">Updating...</Badge>
+          )
+        }
+      >
+        <AccountingImpactSection
+          preview={preview}
+          previewPending={previewPending}
+          accounts={accounts}
+        />
+      </RailCard>
+
+      {/* 6. HISTORY & AUDIT */}
+      <RailCard
+        id="history"
+        title="History & Audit"
+        icon={FileTextIcon}
+        isOpen={Boolean(openCards["history"])}
+        onToggle={() => toggleCard("history")}
+        status={
+          <Badge variant={savedVoucherId ? "info-light" : "secondary"}>
+            {savedVoucherId ? "Saved" : "Draft"}
+          </Badge>
+        }
+      >
+        <ActivityTimelineSection
+          voucherId={savedVoucherId}
+          lastSavedAt={lastSavedAt}
+        />
+      </RailCard>
     </div>
   );
 
   return (
     <>
-      {/* Desktop Sticky Rail */}
+      {/* Desktop Sticky Rail (320px) */}
       <aside
         aria-label="Invoice settings rail"
         className="hidden xl:block xl:w-80 xl:shrink-0 print:hidden"
@@ -495,11 +629,10 @@ export function SettingsRail({
           <SheetHeader>
             <SheetTitle>Entry Settings</SheetTitle>
             <SheetDescription>
-              Configure payments, style, recurring schedule, and reminders for
-              this {flow.noun.toLowerCase()}.
+              Configure payments, reminders, appearance and attachments for this {flow.noun}.
             </SheetDescription>
           </SheetHeader>
-          <SheetPanel>{railContent}</SheetPanel>
+          <SheetPanel className="p-4">{railContent}</SheetPanel>
         </SheetContent>
       </Sheet>
 
@@ -517,7 +650,7 @@ export function SettingsRail({
             </SheetDescription>
           </SheetHeader>
           <SheetPanel className="flex flex-col gap-4">
-            <div className="flex items-center justify-between gap-3 rounded-sm border border-border p-3">
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
               <div className="flex flex-col gap-0.5">
                 <span className="text-sm font-medium">
                   Enable online payment link &amp; UPI QR
@@ -537,11 +670,11 @@ export function SettingsRail({
               />
             </div>
 
-            <div className="flex flex-col gap-2.5 rounded-sm border border-border p-3">
+            <div className="flex flex-col gap-2.5 rounded-lg border border-border p-3">
               <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Allowed payment rails
               </span>
-              <label className="flex items-center justify-between gap-2 text-sm cursor-pointer">
+              <Label className="flex items-center justify-between gap-2 text-sm cursor-pointer">
                 <span>UPI (GPay, PhonePe, Paytm, BHIM)</span>
                 <Checkbox
                   checked={onlinePayment.allowUpi}
@@ -552,8 +685,8 @@ export function SettingsRail({
                     })
                   }
                 />
-              </label>
-              <label className="flex items-center justify-between gap-2 text-sm cursor-pointer">
+              </Label>
+              <Label className="flex items-center justify-between gap-2 text-sm cursor-pointer">
                 <span>Cards (RuPay, Visa, Mastercard)</span>
                 <Checkbox
                   checked={onlinePayment.allowCards}
@@ -564,9 +697,9 @@ export function SettingsRail({
                     })
                   }
                 />
-              </label>
-              <label className="flex items-center justify-between gap-2 text-sm cursor-pointer">
-                <span>Netbanking (All Indian banks)</span>
+              </Label>
+              <Label className="flex items-center justify-between gap-2 text-sm cursor-pointer">
+                <span>Netbanking (all Indian banks)</span>
                 <Checkbox
                   checked={onlinePayment.allowNetbanking}
                   onCheckedChange={(c) =>
@@ -576,55 +709,50 @@ export function SettingsRail({
                     })
                   }
                 />
-              </label>
+              </Label>
             </div>
 
-            {!onlinePayment.cashfreeConfigured ? (
-              <div className="rounded-sm border border-border bg-muted/40 p-3 flex flex-col gap-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold">
-                    Cashfree Gateway Status
-                  </span>
-                  <Badge variant="warning-light">Credentials not set</Badge>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Set <code>CASHFREE_APP_ID</code> and{" "}
-                  <code>CASHFREE_SECRET_KEY</code> in your environment to create
-                  live hosted Cashfree payment links. Standard UPI QR codes work
-                  immediately with your company UPI ID.
-                </p>
+            <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Cashfree Gateway Status
+              </span>
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-muted-foreground">
+                  Cashfree App Keys
+                </span>
+                <Badge
+                  variant={
+                    onlinePayment.cashfreeConfigured ? "success-light" : "secondary"
+                  }
+                >
+                  {onlinePayment.cashfreeConfigured ? "CONFIGURED" : "NOT SET"}
+                </Badge>
               </div>
-            ) : (
-              <div className="rounded-sm border border-border bg-muted/40 p-3 flex flex-col gap-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold">
-                    Cashfree Gateway Status
-                  </span>
-                  <Badge variant="success-light">Connected</Badge>
-                </div>
-                {onlinePayment.paymentLinkUrl ? (
-                  <p className="text-xs font-mono break-all text-foreground">
-                    {onlinePayment.paymentLinkUrl}
-                  </p>
-                ) : (
-                  onGeneratePaymentLink && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={onGeneratePaymentLink}
-                    >
-                      Generate Cashfree Payment Link
-                    </Button>
-                  )
-                )}
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-muted-foreground">
+                  Payment Link Status
+                </span>
+                <span className="text-xs font-medium uppercase">
+                  {onlinePayment.paymentStatus}
+                </span>
               </div>
+            </div>
+
+            {onGeneratePaymentLink && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onGeneratePaymentLink}
+                className="w-full"
+              >
+                Generate Payment Link Now
+              </Button>
             )}
           </SheetPanel>
           <SheetFooter>
             <Button
               type="button"
-              size="sm"
+              variant="outline"
               onClick={() => setActiveSheet(null)}
             >
               Done
@@ -633,7 +761,46 @@ export function SettingsRail({
         </SheetContent>
       </Sheet>
 
-      {/* 2. Customize Invoice Style Sheet */}
+      {/* 2. Reminders Configuration Sheet */}
+      {(flow.id === "sale" || flow.id === "purchase") && (
+        <Sheet
+          open={activeSheet === "reminders"}
+          onOpenChange={(o) => !o && setActiveSheet(null)}
+        >
+          <SheetContent side="right">
+            <SheetHeader>
+              <SheetTitle>Payment Reminders</SheetTitle>
+              <SheetDescription>
+                Schedule automated WhatsApp &amp; Email reminders before and after the due date.
+              </SheetDescription>
+            </SheetHeader>
+            <SheetPanel className="flex flex-col gap-4">
+              <RemindersSection
+                reminders={reminders}
+                onRemindersChange={onRemindersChange}
+                onlinePayment={onlinePayment}
+                onOnlinePaymentChange={onOnlinePaymentChange}
+                voucherId={savedVoucherId}
+                voucherNumber={voucherNumber}
+                partyAccountId={partyAccountId}
+                partyName={selectedPartyName}
+                grandTotal={preview?.total ?? "0.00"}
+              />
+            </SheetPanel>
+            <SheetFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setActiveSheet(null)}
+              >
+                Done
+              </Button>
+            </SheetFooter>
+          </SheetContent>
+        </Sheet>
+      )}
+
+      {/* 3. Customize Invoice Style Sheet */}
       <Sheet
         open={activeSheet === "style"}
         onOpenChange={(o) => !o && setActiveSheet(null)}
@@ -642,8 +809,8 @@ export function SettingsRail({
           <SheetHeader>
             <SheetTitle>Customize Invoice Style</SheetTitle>
             <SheetDescription>
-              Choose a layout template, accent colour, font density, and visible
-              line columns.
+              Change templates, typography, accent color, and document layout
+              options.
             </SheetDescription>
           </SheetHeader>
           <SheetPanel className="flex flex-col gap-4">
@@ -651,32 +818,30 @@ export function SettingsRail({
               <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Layout template
               </Label>
-              <div className="grid gap-2">
-                {LAYOUT_TEMPLATES.map((tpl) => {
-                  const selected = styleConfig.templateId === tpl.id;
+              <div className="grid grid-cols-2 gap-2">
+                {LAYOUT_TEMPLATES.map((tmpl) => {
+                  const isSelected = styleConfig.templateId === tmpl.id;
                   return (
                     <Button
-                      key={tpl.id}
+                      key={tmpl.id}
                       type="button"
-                      variant={selected ? "default" : "outline"}
+                      variant={isSelected ? "secondary" : "outline"}
                       onClick={() =>
                         onStyleConfigChange({
                           ...styleConfig,
-                          templateId: tpl.id,
+                          templateId: tmpl.id,
                         })
                       }
-                      className="flex-col items-start gap-0.5 text-left font-normal"
+                      className={cn(
+                        "h-auto flex-col items-start gap-1 p-2.5 text-left",
+                        isSelected && "ring-1 ring-foreground",
+                      )}
                     >
-                      <div className="flex w-full items-center justify-between">
-                        <span className="text-sm font-semibold">
-                          {tpl.name}
-                        </span>
-                        {selected && (
-                          <Badge variant="primary-light">Active</Badge>
-                        )}
-                      </div>
-                      <span className="text-xs opacity-80 whitespace-normal">
-                        {tpl.desc}
+                      <span className="text-xs font-semibold">
+                        {tmpl.name}
+                      </span>
+                      <span className="text-[10px] text-muted-foreground leading-tight">
+                        {tmpl.desc}
                       </span>
                     </Button>
                   );
@@ -684,96 +849,122 @@ export function SettingsRail({
               </div>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="flex flex-col gap-1">
-                <Label className="text-xs">Accent colour</Label>
-                <Select
-                  value={styleConfig.accentColor}
-                  onValueChange={(val) => {
-                    if (val) {
+            <div className="flex flex-col gap-2">
+              <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Accent color
+              </Label>
+              <div className="flex flex-wrap gap-2">
+                {ACCENT_SWATCHES.map((swatch) => (
+                  <Button
+                    key={swatch.id}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
                       onStyleConfigChange({
                         ...styleConfig,
-                        accentColor: val as InvoiceStyleConfig["accentColor"],
-                      });
+                        accentColor: swatch.id,
+                      })
                     }
-                  }}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="slate">Slate (Classic)</SelectItem>
-                    <SelectItem value="blue">Royal Blue</SelectItem>
-                    <SelectItem value="emerald">Emerald</SelectItem>
-                    <SelectItem value="indigo">Indigo</SelectItem>
-                    <SelectItem value="amber">Warm Amber</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="flex flex-col gap-1">
-                <Label className="text-xs">Logo position</Label>
-                <Select
-                  value={styleConfig.logoPosition}
-                  onValueChange={(val) => {
-                    if (val) {
-                      onStyleConfigChange({
-                        ...styleConfig,
-                        logoPosition: val as InvoiceStyleConfig["logoPosition"],
-                      });
-                    }
-                  }}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="left">Top Left</SelectItem>
-                    <SelectItem value="right">Top Right</SelectItem>
-                    <SelectItem value="hidden">Hidden</SelectItem>
-                  </SelectContent>
-                </Select>
+                    className={cn(
+                      "flex items-center gap-2",
+                      styleConfig.accentColor === swatch.id &&
+                        "border-foreground font-semibold",
+                    )}
+                  >
+                    <span
+                      className={cn("size-3.5 rounded-full border border-black/20", swatch.bgClass)}
+                    />
+                    <span>{swatch.name}</span>
+                  </Button>
+                ))}
               </div>
             </div>
 
-            <div className="flex flex-col gap-2 rounded-sm border border-border p-3">
+            <div className="flex flex-col gap-2">
+              <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Document density &amp; scale
+              </Label>
+              <Select
+                value={styleConfig.fontScale}
+                onValueChange={(val) => {
+                  if (val) {
+                    onStyleConfigChange({
+                      ...styleConfig,
+                      fontScale: val as InvoiceStyleConfig["fontScale"],
+                    });
+                  }
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="compact">Compact (Dense numbers &amp; tables)</SelectItem>
+                  <SelectItem value="default">Default (Balanced spacing)</SelectItem>
+                  <SelectItem value="relaxed">Relaxed (Generous margins)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
               <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Visible columns &amp; blocks
+                Document Sections
               </span>
-              {(
-                [
-                  ["showHsnColumn", "HSN / SAC code column"],
-                  ["showDescriptionColumn", "Line description column"],
-                  ["showUnitColumn", "Unit (Nos / Kg / Pcs) column"],
-                  ["showDiscountColumn", "Line discount column"],
-                  ["showTaxColumn", "GST rate & tax amount columns"],
-                  ["showLedgerColumn", "Sales / Purchase ledger column"],
-                  ["showHsnSummary", "HSN-wise GST summary table"],
-                  ["showSignatureBlock", "Authorised signatory block"],
-                ] as const
-              ).map(([key, label]) => (
-                <label
-                  key={key}
-                  className="flex items-center justify-between gap-2 text-xs cursor-pointer py-0.5"
-                >
-                  <span>{label}</span>
-                  <Checkbox
-                    checked={styleConfig[key]}
-                    onCheckedChange={(c) =>
-                      onStyleConfigChange({
-                        ...styleConfig,
-                        [key]: Boolean(c),
-                      })
-                    }
-                  />
-                </label>
-              ))}
+              <Label className="flex items-center justify-between gap-2 text-sm cursor-pointer">
+                <span>Show company logo</span>
+                <Switch
+                  checked={styleConfig.logoPosition !== "hidden"}
+                  onCheckedChange={(c) =>
+                    onStyleConfigChange({
+                      ...styleConfig,
+                      logoPosition: c ? "left" : "hidden",
+                    })
+                  }
+                />
+              </Label>
+              <Label className="flex items-center justify-between gap-2 text-sm cursor-pointer">
+                <span>Show bank details</span>
+                <Switch
+                  checked={styleConfig.showBankDetails}
+                  onCheckedChange={(c) =>
+                    onStyleConfigChange({
+                      ...styleConfig,
+                      showBankDetails: Boolean(c),
+                    })
+                  }
+                />
+              </Label>
+              <Label className="flex items-center justify-between gap-2 text-sm cursor-pointer">
+                <span>Show UPI QR code</span>
+                <Switch
+                  checked={styleConfig.showUpiQr}
+                  onCheckedChange={(c) =>
+                    onStyleConfigChange({
+                      ...styleConfig,
+                      showUpiQr: Boolean(c),
+                    })
+                  }
+                />
+              </Label>
+              <Label className="flex items-center justify-between gap-2 text-sm cursor-pointer">
+                <span>Show authorised signatory block</span>
+                <Switch
+                  checked={styleConfig.showSignatureBlock}
+                  onCheckedChange={(c) =>
+                    onStyleConfigChange({
+                      ...styleConfig,
+                      showSignatureBlock: Boolean(c),
+                    })
+                  }
+                />
+              </Label>
             </div>
           </SheetPanel>
           <SheetFooter>
             <Button
               type="button"
-              size="sm"
+              variant="outline"
               onClick={() => setActiveSheet(null)}
             >
               Done
@@ -782,7 +973,7 @@ export function SettingsRail({
         </SheetContent>
       </Sheet>
 
-      {/* 3. Make Recurring Sheet */}
+      {/* 4. Make Recurring Sheet */}
       <Sheet
         open={activeSheet === "recurring"}
         onOpenChange={(o) => !o && setActiveSheet(null)}
@@ -791,30 +982,35 @@ export function SettingsRail({
           <SheetHeader>
             <SheetTitle>Make Recurring</SheetTitle>
             <SheetDescription>
-              Automatically generate this {flow.noun.toLowerCase()} on
-              a fixed schedule.
+              Automatically generate this {flow.noun} on a schedule with
+              QStash background jobs.
             </SheetDescription>
           </SheetHeader>
           <SheetPanel className="flex flex-col gap-4">
-            <div className="flex items-center justify-between gap-3 rounded-sm border border-border p-3">
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
               <div className="flex flex-col gap-0.5">
                 <span className="text-sm font-medium">
                   Enable recurring schedule
                 </span>
                 <span className="text-xs text-muted-foreground">
-                  Runs via the Indisoftpro automation scheduler.
+                  Spawns drafts or auto-posts according to frequency.
                 </span>
               </div>
               <Switch
                 checked={recurring.enabled}
-                onCheckedChange={(c) =>
-                  onRecurringChange({ ...recurring, enabled: Boolean(c) })
+                onCheckedChange={(checked) =>
+                  onRecurringChange({
+                    ...recurring,
+                    enabled: Boolean(checked),
+                  })
                 }
               />
             </div>
 
-            <div className="flex flex-col gap-1">
-              <Label className="text-xs">Repeat frequency</Label>
+            <div className="flex flex-col gap-2">
+              <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Frequency
+              </Label>
               <Select
                 value={recurring.frequency}
                 onValueChange={(val) => {
@@ -838,27 +1034,18 @@ export function SettingsRail({
               </Select>
             </div>
 
-            <div className="flex flex-col gap-1">
-              <Label className="text-xs">Next run date</Label>
-              <Input
-                type="date"
-                value={recurring.nextRunDate}
-                onChange={(e) =>
-                  onRecurringChange({
-                    ...recurring,
-                    nextRunDate: e.target.value,
-                  })
-                }
-              />
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <Label className="text-xs">When scheduled</Label>
+            <div className="flex flex-col gap-2">
+              <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Generation mode
+              </Label>
               <Select
                 value={recurring.mode}
                 onValueChange={(val) => {
-                  if (val === "draft" || val === "post") {
-                    onRecurringChange({ ...recurring, mode: val });
+                  if (val) {
+                    onRecurringChange({
+                      ...recurring,
+                      mode: val as RecurringEntryConfig["mode"],
+                    });
                   }
                 }}
               >
@@ -867,10 +1054,10 @@ export function SettingsRail({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="draft">
-                    Save as Draft for review
+                    Create draft only (Requires manual review)
                   </SelectItem>
                   <SelectItem value="post">
-                    Post directly to books
+                    Auto-post immediately
                   </SelectItem>
                 </SelectContent>
               </Select>
@@ -879,7 +1066,7 @@ export function SettingsRail({
           <SheetFooter>
             <Button
               type="button"
-              size="sm"
+              variant="outline"
               onClick={() => setActiveSheet(null)}
             >
               Done
@@ -897,81 +1084,100 @@ export function SettingsRail({
           <SheetHeader>
             <SheetTitle>Charge Late Fees</SheetTitle>
             <SheetDescription>
-              Print late-payment fee terms on the invoice and include them in
-              overdue reminders.
+              Automatically apply a percentage or flat-fee penalty for overdue
+              invoices.
             </SheetDescription>
           </SheetHeader>
           <SheetPanel className="flex flex-col gap-4">
-            <div className="flex items-center justify-between gap-3 rounded-sm border border-border p-3">
-              <span className="text-sm font-medium">Enable late fee clause</span>
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
+              <div className="flex flex-col gap-0.5">
+                <span className="text-sm font-medium">
+                  Enable late payment fees
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  Applied as a separate debit line after the grace period
+                  expires.
+                </span>
+              </div>
               <Switch
                 checked={lateFee.enabled}
-                onCheckedChange={(c) =>
-                  onLateFeeChange({ ...lateFee, enabled: Boolean(c) })
+                onCheckedChange={(checked) =>
+                  onLateFeeChange({
+                    ...lateFee,
+                    enabled: Boolean(checked),
+                  })
                 }
               />
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="flex flex-col gap-1">
-                <Label className="text-xs">Fee type</Label>
-                <Select
-                  value={lateFee.feeType}
-                  onValueChange={(val) => {
-                    if (val === "percentage" || val === "flat") {
-                      onLateFeeChange({ ...lateFee, feeType: val });
-                    }
-                  }}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="percentage">
-                      Percentage (% per month)
-                    </SelectItem>
-                    <SelectItem value="flat">Flat amount (₹)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+            <div className="flex flex-col gap-2">
+              <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Fee type
+              </Label>
+              <Select
+                value={lateFee.feeType}
+                onValueChange={(val) => {
+                  if (val) {
+                    onLateFeeChange({
+                      ...lateFee,
+                      feeType: val as LateFeeConfig["feeType"],
+                    });
+                  }
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="percentage">
+                    Percentage of invoice total (%)
+                  </SelectItem>
+                  <SelectItem value="flat">Flat amount (INR ₹)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
 
-              <div className="flex flex-col gap-1">
-                <Label className="text-xs">
-                  {lateFee.feeType === "percentage"
-                    ? "Rate (%)"
-                    : "Amount (₹)"}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="flex flex-col gap-1.5">
+                <Label
+                  htmlFor="late-fee-value-input"
+                  className="text-xs text-muted-foreground"
+                >
+                  {lateFee.feeType === "percentage" ? "Rate (%)" : "Amount (₹)"}
                 </Label>
                 <Input
+                  id="late-fee-value-input"
                   value={lateFee.value}
                   onChange={(e) =>
                     onLateFeeChange({ ...lateFee, value: e.target.value })
                   }
-                  className="tabular-nums font-mono"
                 />
               </div>
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <Label className="text-xs">Grace period after due date (days)</Label>
-              <Input
-                type="number"
-                min={0}
-                max={90}
-                value={lateFee.graceDays}
-                onChange={(e) =>
-                  onLateFeeChange({
-                    ...lateFee,
-                    graceDays: Math.max(0, Number(e.target.value) || 0),
-                  })
-                }
-                className="tabular-nums font-mono"
-              />
+              <div className="flex flex-col gap-1.5">
+                <Label
+                  htmlFor="late-fee-grace-input"
+                  className="text-xs text-muted-foreground"
+                >
+                  Grace days
+                </Label>
+                <Input
+                  id="late-fee-grace-input"
+                  type="number"
+                  value={lateFee.graceDays}
+                  onChange={(e) =>
+                    onLateFeeChange({
+                      ...lateFee,
+                      graceDays: Number(e.target.value) || 0,
+                    })
+                  }
+                />
+              </div>
             </div>
           </SheetPanel>
           <SheetFooter>
             <Button
               type="button"
-              size="sm"
+              variant="outline"
               onClick={() => setActiveSheet(null)}
             >
               Done
@@ -989,41 +1195,34 @@ export function SettingsRail({
           <SheetHeader>
             <SheetTitle>Currency &amp; Language</SheetTitle>
             <SheetDescription>
-              Statutory Indian accounting format settings for this document.
+              Statutory currency and locale settings for Indisoftpro books.
             </SheetDescription>
           </SheetHeader>
           <SheetPanel className="flex flex-col gap-3 text-xs">
-            <div className="rounded-sm border border-border p-3 flex flex-col gap-1">
+            <div className="rounded-lg border border-border p-3 space-y-1.5">
               <span className="font-semibold text-foreground">
-                Currency: INR (₹) — Indian Rupee
+                Base Currency: Indian Rupee (INR · ₹)
               </span>
-              <span className="text-muted-foreground">
-                All ledger postings and GST returns are recorded in INR with
-                2-decimal precision (<code>numeric(18,2)</code>).
-              </span>
+              <p className="text-muted-foreground">
+                All ledger postings, GST returns (GSTR-1 / 3B), and financial
+                statements are kept strictly in INR. Amounts use Indian numbering
+                (lakhs and crores).
+              </p>
             </div>
-            <div className="rounded-sm border border-border p-3 flex flex-col gap-1">
+            <div className="rounded-lg border border-border p-3 space-y-1.5">
               <span className="font-semibold text-foreground">
-                Number grouping: Indian Lakh / Crore (1,00,000.00)
+                Document Locale: English (India)
               </span>
-              <span className="text-muted-foreground">
-                Amounts in words use Rupees, Lakhs, Crores, and Paise.
-              </span>
-            </div>
-            <div className="rounded-sm border border-border p-3 flex flex-col gap-1">
-              <span className="font-semibold text-foreground">
-                Date format: DD/MM/YYYY
-              </span>
-              <span className="text-muted-foreground">
-                Supports natural shortcuts (<code>t</code> today, <code>y</code>{" "}
-                yesterday, <code>+15</code> days).
-              </span>
+              <p className="text-muted-foreground">
+                Dates are formatted as DD/MM/YYYY. Statutory amounts in words use
+                Indian Lakhs and Crores naming.
+              </p>
             </div>
           </SheetPanel>
           <SheetFooter>
             <Button
               type="button"
-              size="sm"
+              variant="outline"
               onClick={() => setActiveSheet(null)}
             >
               Done
