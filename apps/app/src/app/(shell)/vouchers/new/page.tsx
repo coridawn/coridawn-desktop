@@ -37,9 +37,17 @@ export default async function NewVoucherPage({
     purchases: "purchase",
     purchase: "purchase",
     receipt: "money-in",
+    "money-in": "money-in",
     payment: "money-out",
+    "money-out": "money-out",
     journal: "adjustment",
+    adjustment: "adjustment",
     contra: "transfer",
+    transfer: "transfer",
+    credit_note: "sale-return",
+    "sale-return": "sale-return",
+    debit_note: "purchase-return",
+    "purchase-return": "purchase-return",
   };
   const activeFlowId =
     params.flow ?? (params.type ? typeToFlow[params.type] : undefined);

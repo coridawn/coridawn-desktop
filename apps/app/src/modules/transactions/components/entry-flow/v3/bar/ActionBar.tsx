@@ -294,18 +294,18 @@ export function ActionBar({
                       : "bg-blue-600 hover:bg-blue-700 opacity-95",
                   )}
                   aria-label="Post voucher to double-entry ledgers"
-                />
+                >
+                  {isPosting ? (
+                    <>
+                      <Loader2Icon className="mr-1.5 size-3.5 animate-spin" />
+                      <span>Posting...</span>
+                    </>
+                  ) : (
+                    <span>Post</span>
+                  )}
+                </Button>
               }
-            >
-              {isPosting ? (
-                <>
-                  <Loader2Icon className="mr-1.5 size-3.5 animate-spin" />
-                  <span>Posting...</span>
-                </>
-              ) : (
-                <span>Post</span>
-              )}
-            </TooltipTrigger>
+            />
             <TooltipPopup>
               {canPost ? "Post entry to books (Ctrl Enter)" : "Fix review issues to post"}
             </TooltipPopup>

@@ -10,7 +10,7 @@
 
 ## 0. Current Phase & Progress
 
-- **Current Phase:** `PHASE R10 — Hardening & leak checks (P2)` [COMPLETE]
+- **Current Phase:** `PHASE R11 — Voucher type matrix (P2)` [COMPLETE]
 - **What is done:**
   - Preserved 12 v5 baseline screenshots in `docs/voucher-entry/evidence/v5-before/`.
   - Installed verified test tooling (`jsqr`, `pdf-parse`, `pngjs`, `fast-check`).
@@ -58,12 +58,16 @@
   - Verified XSS / HTML script payload sanitization across lines and inputs.
   - Verified essential production security headers (`x-content-type-options`, `referrer-policy`, `x-frame-options`).
   - Documented findings in `docs/voucher-entry/PERF-A11Y-SEC.md`.
-  - Executed Playwright E2E suite against production build: **C-01, C-02, C-03, C-04, C-05, C-06, C-07, C-08, C-09, L-01, L-02, L-03, L-04, L-05, L-06, S-01, Y-01, R10 all passed (22/22 passed) — VERIFIED-E2E**.
+  - Supported all 8 money events and voucher flow aliases in `/vouchers/new` router (`sale`, `purchase`, `sale-return`, `purchase-return`, `money-in`, `money-out`, `adjustment`, `transfer`).
+  - Nested visible action labels inside `ActionBar` segmented button under Base UI `TooltipTrigger` render pattern.
+  - Verified complete voucher type matrix across 1366×768 desktop and 390×844 mobile viewports with zero horizontal overflow (16/16 passed).
+  - Documented findings in `docs/voucher-entry/TYPE-MATRIX.md`.
+  - Executed Playwright E2E suite against production build: **C-01..C-09, L-01..L-06, S-01, Y-01, R10, R11 all passed (38/38 passed) — VERIFIED-E2E**.
 - **What is red (remaining defect backlog):**
-  - None (All 17 defect specs + R10 hardening specs are green).
+  - None (All 17 defect specs + R10 hardening + R11 matrix specs are green).
 - **Next Step:**
-  - Commit Phase R10.
-  - Begin **PHASE R11 — Voucher type matrix (P2)**.
+  - Commit Phase R11.
+  - Begin **PHASE R12 — Final release certification report (P2)**.
 
 ---
 
@@ -89,3 +93,4 @@
 | **L-05** | [L-05.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/L-05.spec.ts) | P1 | Profile dialog zero padding, raw 27, "Add Digital Signature" | `PASS (GREEN - VERIFIED-E2E)` |
 | **L-06** | [L-06.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/L-06.spec.ts) | P1 | Sidekick heavy full-app blur, improper overlap | `PASS (GREEN - VERIFIED-E2E)` |
 | **R-10** | [r10-hardening.spec.ts](file:///D:/wt-ui/apps/app/e2e/qa/r10-hardening.spec.ts) | P2 | WCAG 2.2 AA audit, keyboard traversal, <50ms latency, XSS sanitization, headers | `PASS (GREEN - VERIFIED-E2E)` |
+| **R-11** | [r11-type-matrix.spec.ts](file:///D:/wt-ui/apps/app/e2e/qa/r11-type-matrix.spec.ts) | P2 | 8 voucher flows across 1366x768 and 390x844 viewports (16/16 tests) | `PASS (GREEN - VERIFIED-E2E)` |
