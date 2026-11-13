@@ -363,16 +363,28 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
     if (debit.isZero() && credit.isZero()) return;
     const side = debit.greaterThan(0) ? "debit" : "credit";
     const value = side === "debit" ? debit : credit;
+    const resolvedName =
+      accounts.names[accountId] ||
+      (role === "party" ? accounts.partyName || "Party Account" : "") ||
+      (role === "cash" ? accounts.cashAccountName || "Cash / Bank" : "") ||
+      (role === "tax" ? "Duties & Taxes (GST)" : "") ||
+      (role === "value"
+        ? flow.voucherType === "sales"
+          ? "Sales Account"
+          : "Purchase Account"
+        : "") ||
+      "Ledger Account";
+
     lines.push({
       accountId,
       debit: debit.toFixed(2),
       credit: credit.toFixed(2),
-      ledgerName: accounts.names[accountId] ?? "",
+      ledgerName: resolvedName,
       narration: lineNarration,
       billAllocations,
     });
     effect.push({
-      ledgerName: accounts.names[accountId] ?? "Unknown ledger",
+      ledgerName: resolvedName,
       side,
       amount: value.toFixed(2),
       meaning: meaningFor(flow, role, side),

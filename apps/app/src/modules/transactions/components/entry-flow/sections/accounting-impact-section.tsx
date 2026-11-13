@@ -153,10 +153,10 @@ export function AccountingImpactSection({
                         {isDebit ? "Dr" : "Cr"}
                       </Badge>
                     </TableCell>
-                    <TableCell className="px-3 py-2 text-right font-mono tabular-nums text-foreground">
+                    <TableCell className="px-3 py-2 text-right tabular-nums lining-nums text-foreground">
                       {isDebit ? `₹${formatInr(drDec.toFixed(2))}` : "—"}
                     </TableCell>
-                    <TableCell className="px-3 py-2 text-right font-mono tabular-nums text-foreground">
+                    <TableCell className="px-3 py-2 text-right tabular-nums lining-nums text-foreground">
                       {!isDebit ? `₹${formatInr(crDec.toFixed(2))}` : "—"}
                     </TableCell>
                   </TableRow>
@@ -168,10 +168,10 @@ export function AccountingImpactSection({
                 <TableCell colSpan={2} className="px-3 py-2">
                   Total Journal Impact
                 </TableCell>
-                <TableCell className="px-3 py-2 text-right font-mono tabular-nums">
+                <TableCell className="px-3 py-2 text-right tabular-nums lining-nums">
                   ₹{formatInr(journalSummary.totalDr)}
                 </TableCell>
-                <TableCell className="px-3 py-2 text-right font-mono tabular-nums">
+                <TableCell className="px-3 py-2 text-right tabular-nums lining-nums">
                   ₹{formatInr(journalSummary.totalCr)}
                 </TableCell>
               </TableRow>
@@ -189,7 +189,7 @@ export function AccountingImpactSection({
                 <span className="text-xs font-medium text-foreground">{eff.ledgerName}</span>
                 <span className="text-xs text-muted-foreground">{eff.meaning}</span>
               </div>
-              <div className="flex items-center gap-1.5 font-mono text-xs font-semibold tabular-nums">
+              <div className="flex items-center gap-1.5 text-xs font-semibold tabular-nums lining-nums">
                 <Badge variant={eff.side === "debit" ? "info-light" : "secondary"}>
                   {eff.side === "debit" ? "Dr" : "Cr"}
                 </Badge>

@@ -325,15 +325,21 @@ export function createTransactionService(deps?: {
     const party = list.find((a) => a.id === submission.partyAccountId);
     const cash = list.find((a) => a.id === submission.cashAccountId);
     const to = list.find((a) => a.id === submission.toAccountId);
+    const defaultPartyLabel =
+      submission.flow.party === "customer"
+        ? "Customer (Sundry Debtor)"
+        : submission.flow.party === "supplier"
+          ? "Supplier (Sundry Creditor)"
+          : "Party Account";
     return {
       flow: submission.flow,
       accounts: {
         partyAccountId: submission.partyAccountId,
-        partyName: party?.name ?? submission.flow.party,
+        partyName: party?.name ?? defaultPartyLabel,
         cashAccountId: submission.cashAccountId,
-        cashAccountName: cash?.name ?? "",
+        cashAccountName: cash?.name ?? "Cash / Bank",
         toAccountId: submission.toAccountId,
-        toAccountName: to?.name ?? "",
+        toAccountName: to?.name ?? "Bank Account",
         names,
       },
       items: submission.items,

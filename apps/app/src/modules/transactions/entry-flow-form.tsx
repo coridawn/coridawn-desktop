@@ -60,6 +60,7 @@ import { PageHeader } from "./components/entry-flow/v3/paper/PageHeader";
 import { PartyBlock } from "./components/entry-flow/v3/paper/PartyBlock";
 import { BusinessProfileDialog } from "./components/entry-flow/v3/dialogs/BusinessProfileDialog";
 import { TemplateGalleryDialog } from "./components/entry-flow/v3/templates/TemplateGalleryDialog";
+import { AccountingImpactSheet } from "./components/entry-flow/v3/sheets/AccountingImpactSheet";
 import { DetailsGrid } from "./components/entry-flow/v3/paper/DetailsGrid";
 import { LineTable } from "./components/entry-flow/v3/paper/LineTable/LineTable";
 import { TotalsStack } from "./components/entry-flow/v3/paper/TotalsStack";
@@ -225,6 +226,7 @@ export function EntryFlowForm({
   /** A party created from this form is not in the list the server sent. */
   const [createdParties, setCreatedParties] = useState<FlowAccount[]>([]);
   const [templateGalleryOpen, setTemplateGalleryOpen] = useState(false);
+  const [accountingSheetOpen, setAccountingSheetOpen] = useState(false);
 
   // Extended document-first studio state
   const [companyProfile, setCompanyProfile] = useState<CompanyInvoiceProfile>(
@@ -850,6 +852,10 @@ export function EntryFlowForm({
   };
 
   const handleJumpToSection = (sectionId: VoucherSectionId) => {
+    if (sectionId === "accounting") {
+      setAccountingSheetOpen(true);
+      return;
+    }
     const el = document.getElementById(`section-${sectionId}`);
     el?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
@@ -1607,6 +1613,18 @@ export function EntryFlowForm({
           setStyleConfig((prev) => ({ ...prev, templateId: tplId as any }));
           setSaveStatus("dirty");
         }}
+      />
+
+      <AccountingImpactSheet
+        open={accountingSheetOpen}
+        onOpenChange={setAccountingSheetOpen}
+        flow={flow}
+        preview={preview}
+        accounts={accounts}
+        selectedPartyName={party?.name}
+        voucherNumber={voucherNumber || "DRAFT"}
+        date={date}
+        narration={narration}
       />
 
       {/* Mobile Sticky Bottom Action Bar (<= 768px) */}
