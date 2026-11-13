@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import { createSql } from "@indisoftpro/db";
@@ -6,6 +7,14 @@ import { Button } from "@indisoftpro/ui/components/ui/button";
 import { CheckCircle2Icon, LockIcon, CreditCardIcon } from "@indisoftpro/ui/components/ui/icons";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Secure Invoice Payment | Indisoftpro",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 const pgSql = createSql();
 
@@ -114,7 +123,7 @@ export default async function PayPage({ params }: PayPageProps) {
             {record.companyName}
           </h1>
           {record.companyGstin && (
-            <p className="text-xs text-zinc-500 font-mono mt-0.5">
+            <p className="text-xs text-zinc-500 tabular-nums mt-0.5">
               GSTIN: {record.companyGstin}
             </p>
           )}
@@ -127,7 +136,7 @@ export default async function PayPage({ params }: PayPageProps) {
               <span className="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">
                 Invoice Number
               </span>
-              <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 font-mono">
+              <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 tabular-nums">
                 {record.voucherNumber}
               </p>
             </div>

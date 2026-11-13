@@ -38,6 +38,7 @@ import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { RailCard, SettingRow } from "./v3/rail/RailCard";
 import { ShopifyInspector } from "./v3/inspector/ShopifyInspector";
+import { PaymentGatewayDialog } from "./v3/dialogs/PaymentGatewayDialog";
 import { AccountingImpactSection } from "./sections/accounting-impact-section";
 import { ActivityTimelineSection } from "./sections/activity-timeline-section";
 import { verifyFileMagicBytes } from "./sections/notes-attachments-section";
@@ -327,130 +328,13 @@ export function SettingsRail({
         </SheetContent>
       </Sheet>
 
-      {/* 1. Online Payments Configuration Sheet */}
-      <Sheet
+      {/* 1. Online Payments Configuration Dialog */}
+      <PaymentGatewayDialog
         open={activeSheet === "payments"}
         onOpenChange={(o) => !o && setActiveSheet(null)}
-      >
-        <SheetContent side="right">
-          <SheetHeader>
-            <SheetTitle>Accept Online Payments</SheetTitle>
-            <SheetDescription>
-              Let customers pay via UPI QR, credit/debit cards, and netbanking
-              through Cashfree Payments.
-            </SheetDescription>
-          </SheetHeader>
-          <SheetPanel className="flex flex-col gap-4">
-            <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
-              <div className="flex flex-col gap-0.5">
-                <span className="text-sm font-medium">
-                  Enable online payment link &amp; UPI QR
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  Embeds a payable link and scannable UPI QR on the invoice.
-                </span>
-              </div>
-              <Switch
-                checked={onlinePayment.enabled}
-                onCheckedChange={(checked) =>
-                  onOnlinePaymentChange({
-                    ...onlinePayment,
-                    enabled: Boolean(checked),
-                  })
-                }
-              />
-            </div>
-
-            <div className="flex flex-col gap-2.5 rounded-lg border border-border p-3">
-              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Allowed payment rails
-              </span>
-              <Label className="flex items-center justify-between gap-2 text-sm cursor-pointer">
-                <span>UPI (GPay, PhonePe, Paytm, BHIM)</span>
-                <Checkbox
-                  checked={onlinePayment.allowUpi}
-                  onCheckedChange={(c) =>
-                    onOnlinePaymentChange({
-                      ...onlinePayment,
-                      allowUpi: Boolean(c),
-                    })
-                  }
-                />
-              </Label>
-              <Label className="flex items-center justify-between gap-2 text-sm cursor-pointer">
-                <span>Cards (RuPay, Visa, Mastercard)</span>
-                <Checkbox
-                  checked={onlinePayment.allowCards}
-                  onCheckedChange={(c) =>
-                    onOnlinePaymentChange({
-                      ...onlinePayment,
-                      allowCards: Boolean(c),
-                    })
-                  }
-                />
-              </Label>
-              <Label className="flex items-center justify-between gap-2 text-sm cursor-pointer">
-                <span>Netbanking (all Indian banks)</span>
-                <Checkbox
-                  checked={onlinePayment.allowNetbanking}
-                  onCheckedChange={(c) =>
-                    onOnlinePaymentChange({
-                      ...onlinePayment,
-                      allowNetbanking: Boolean(c),
-                    })
-                  }
-                />
-              </Label>
-            </div>
-
-            <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
-              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Cashfree Gateway Status
-              </span>
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">
-                  Cashfree App Keys
-                </span>
-                <Badge
-                  variant={
-                    onlinePayment.cashfreeConfigured ? "success-light" : "secondary"
-                  }
-                >
-                  {onlinePayment.cashfreeConfigured ? "CONFIGURED" : "NOT SET"}
-                </Badge>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">
-                  Payment Link Status
-                </span>
-                <span className="text-xs font-medium uppercase">
-                  {onlinePayment.paymentStatus}
-                </span>
-              </div>
-            </div>
-
-            {onGeneratePaymentLink && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={onGeneratePaymentLink}
-                className="w-full"
-              >
-                Generate Payment Link Now
-              </Button>
-            )}
-          </SheetPanel>
-          <SheetFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setActiveSheet(null)}
-            >
-              Done
-            </Button>
-          </SheetFooter>
-        </SheetContent>
-      </Sheet>
+        config={onlinePayment}
+        onConfigUpdated={onOnlinePaymentChange}
+      />
 
       {/* 2. Reminders Configuration Sheet */}
       {(flow.id === "sale" || flow.id === "purchase") && (

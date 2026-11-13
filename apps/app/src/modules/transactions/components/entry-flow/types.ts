@@ -144,6 +144,8 @@ export interface OnlinePaymentConfig {
   paymentLinkUrl: string | null;
   paymentLinkId: string | null;
   paymentStatus: "none" | "active" | "paid" | "expired";
+  cashfreeAppId?: string;
+  environment?: "sandbox" | "production";
 }
 
 export interface RecurringEntryConfig {

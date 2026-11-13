@@ -25,6 +25,7 @@ export interface CollectTabProps {
   onLateFeeChange: (cfg: LateFeeConfig) => void;
   onOpenPaymentsSheet?: () => void;
   onGeneratePaymentLink?: () => void;
+  paymentLinkUrl?: string;
   totalAmount?: string;
   className?: string;
 }
@@ -40,14 +41,20 @@ export function CollectTab({
   onLateFeeChange,
   onOpenPaymentsSheet,
   onGeneratePaymentLink,
+  paymentLinkUrl,
   totalAmount = "0.00",
   className,
 }: CollectTabProps) {
   const [copiedLink, setCopiedLink] = React.useState(false);
 
   const handleCopyLink = () => {
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      navigator.clipboard.writeText("https://pay.indisoftpro.com/demo-link");
+    const linkToCopy =
+      paymentLinkUrl ||
+      (typeof window !== "undefined"
+        ? `${window.location.origin}/pay/current`
+        : "");
+    if (linkToCopy && typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(linkToCopy);
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 2000);
     }
