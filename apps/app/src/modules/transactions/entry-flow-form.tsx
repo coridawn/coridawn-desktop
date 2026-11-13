@@ -1160,6 +1160,7 @@ export function EntryFlowForm({
                       totalAmount={preview?.total ?? "0.00"}
                       voucherNumber={voucherNumber}
                       preview={preview}
+                      hsnCodes={Object.fromEntries(Object.entries(lineMeta).map(([k, v]) => [k, v.hsnSac || ""]))}
                     />
                   </div>
                 }
@@ -1517,6 +1518,7 @@ export function EntryFlowForm({
                         totalAmount={preview?.total ?? "0.00"}
                         voucherNumber={voucherNumber}
                         preview={preview}
+                        hsnCodes={Object.fromEntries(Object.entries(lineMeta).map(([k, v]) => [k, v.hsnSac || ""]))}
                       />
                     </div>
                   ) : null

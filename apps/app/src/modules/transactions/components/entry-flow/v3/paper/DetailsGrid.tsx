@@ -284,8 +284,8 @@ export function DetailsGrid({
         </div>
 
         {/* PO Number / Reference slots when active */}
-        <div className="flex flex-col gap-1 min-w-[120px]">
-          <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+        <div className="flex flex-col gap-1 min-w-0">
+          <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 whitespace-nowrap">
             Reference / PO
           </span>
           <input
@@ -298,11 +298,11 @@ export function DetailsGrid({
         </div>
 
         {/* Large Amount Due Stack */}
-        <div className="flex flex-col items-start sm:items-end justify-start min-w-[120px]">
-          <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+        <div className="flex flex-col items-start sm:items-end justify-start min-w-0">
+          <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 whitespace-nowrap">
             Amount Due
           </span>
-          <span className="tabular-nums text-2xl font-bold tracking-tight text-zinc-950 sm:text-3xl">
+          <span className="tabular-nums text-xl sm:text-2xl font-bold tracking-tight text-zinc-950 truncate max-w-full">
             {formatInr(amountDue)}
           </span>
         </div>

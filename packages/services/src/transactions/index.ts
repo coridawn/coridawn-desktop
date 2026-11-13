@@ -96,6 +96,8 @@ export interface FlowSubmission {
   creditPeriodDays: number | null;
   /** Prices in the lines already include GST. */
   taxInclusive?: boolean;
+  documentDiscount?: string | null;
+  roundOff?: string | null;
   items: FlowLine[];
   journal: Array<{ accountId: string; debit: string; credit: string }>;
   amount: string;
@@ -165,13 +167,14 @@ export interface TransactionService {
 const CASH_KEYS = ["cash_in_hand", "bank_accounts"];
 
 const TAX_LEDGER_NAMES: Record<
-  "cgst" | "sgst" | "igst" | "cess",
+  "cgst" | "sgst" | "igst" | "cess" | "roundOff",
   { output: string; input: string }
 > = {
   cgst: { output: "Output CGST", input: "Input CGST" },
   sgst: { output: "Output SGST", input: "Input SGST" },
   igst: { output: "Output IGST", input: "Input IGST" },
   cess: { output: "Output Cess", input: "Input Cess" },
+  roundOff: { output: "Round Off", input: "Round Off" },
 };
 
 /** A sale collects output tax; a purchase claims input tax. Returns invert both. */
@@ -260,10 +263,11 @@ export function createTransactionService(deps?: {
       };
     }
     const party = list.find((a) => a.id === submission.partyAccountId);
-    const rows = await tx.execute<{ state_code: string | null }>(sql`
-      SELECT state_code FROM company WHERE id = ${scope.companyId} LIMIT 1
+    const rows = await tx.execute<{ state_code: string | null; gstin: string | null }>(sql`
+      SELECT state_code, gstin FROM company WHERE id = ${scope.companyId} LIMIT 1
     `);
-    const companyState = rows[0]?.state_code ?? null;
+    const companyState = rows[0]?.state_code ?? (rows[0]?.gstin?.slice(0, 2)) ?? "27";
+    const partyState = party?.stateCode ?? (party?.gstin?.slice(0, 2)) ?? companyState;
     const documentType =
       flow.voucherType === "sales" ||
       flow.voucherType === "purchase" ||
@@ -276,34 +280,80 @@ export function createTransactionService(deps?: {
       createTaxEngine((companyId, ids) =>
         loadTaxRates((query) => tx.execute(query), companyId, ids),
       );
+
+    // Document discount proportional allocation across lines
+    const rawLines = submission.items.map((item) => {
+      const lineNominal = new Decimal(item.quantity || "0")
+        .times(item.rate || "0")
+        .minus(item.discount || "0");
+      return {
+        item,
+        nominal: lineNominal.greaterThan(0) ? lineNominal : new Decimal(0),
+      };
+    });
+
+    const totalNominal = rawLines.reduce(
+      (acc, l) => acc.plus(l.nominal),
+      new Decimal(0),
+    );
+
+    const docDiscount = new Decimal(submission.documentDiscount || "0");
+    let allocatedDiscount = new Decimal(0);
+
+    const lines = rawLines.map((l, idx) => {
+      let lineDocDiscount = new Decimal(0);
+      if (docDiscount.greaterThan(0) && totalNominal.greaterThan(0)) {
+        if (idx === rawLines.length - 1) {
+          lineDocDiscount = docDiscount.minus(allocatedDiscount);
+        } else {
+          lineDocDiscount = docDiscount
+            .times(l.nominal)
+            .dividedBy(totalNominal)
+            .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+          allocatedDiscount = allocatedDiscount.plus(lineDocDiscount);
+        }
+      }
+      const netTaxable = l.nominal.minus(lineDocDiscount);
+      return {
+        lineId: l.item.key,
+        taxableValue: (netTaxable.greaterThan(0) ? netTaxable : new Decimal(0)).toFixed(2),
+        taxRateId: l.item.taxRateId,
+      };
+    });
+
+    const roundOffTo: "1" | "0.05" | "0.10" | null =
+      submission.roundOff === "1" || submission.roundOff === "1.00"
+        ? "1"
+        : submission.roundOff === "0.05"
+          ? "0.05"
+          : submission.roundOff === "0.10"
+            ? "0.10"
+            : submission.roundOff === "none" || submission.roundOff === null
+              ? null
+              : "1";
+
     return engine.computeDocumentTax({
       companyId: scope.companyId,
       documentType,
       date: submission.date,
       supplierStateCode:
-        flow.party === "supplier" ? (party?.stateCode ?? companyState) : companyState,
+        flow.party === "supplier" ? partyState : companyState,
       recipientStateCode:
-        flow.party === "customer" ? (party?.stateCode ?? companyState) : companyState,
+        flow.party === "customer" ? partyState : companyState,
       isTaxInclusive: submission.taxInclusive ?? false,
-      lines: submission.items.map((item) => ({
-        lineId: item.key,
-        taxableValue: new Decimal(item.quantity || "0")
-          .times(item.rate || "0")
-          .minus(item.discount || "0")
-          .toFixed(2),
-        taxRateId: item.taxRateId,
-      })),
-      roundOffTo: null,
+      lines,
+      roundOffTo,
     });
   }
 
   function taxComponents(result: TaxResult, flow: EntryFlow): TaxComponent[] {
     const output = taxIsOutput(flow);
-    const parts: Array<["cgst" | "sgst" | "igst" | "cess", string]> = [
+    const parts: Array<["cgst" | "sgst" | "igst" | "cess" | "roundOff", string]> = [
       ["cgst", result.cgst],
       ["sgst", result.sgst],
       ["igst", result.igst],
       ["cess", result.cess],
+      ["roundOff", result.roundOff],
     ];
     return parts
       .filter(([, amount]) => !new Decimal(amount).isZero())
@@ -326,11 +376,13 @@ export function createTransactionService(deps?: {
     const cash = list.find((a) => a.id === submission.cashAccountId);
     const to = list.find((a) => a.id === submission.toAccountId);
     const defaultPartyLabel =
-      submission.flow.party === "customer"
-        ? "Customer (Sundry Debtor)"
-        : submission.flow.party === "supplier"
-          ? "Supplier (Sundry Creditor)"
-          : "Party Account";
+      submission.partyAccountId === "walk-in"
+        ? "Walk-in / Cash Customer"
+        : submission.flow.party === "customer"
+          ? "Customer Account"
+          : submission.flow.party === "supplier"
+            ? "Supplier Account"
+            : "Party Account";
     return {
       flow: submission.flow,
       accounts: {
@@ -569,6 +621,7 @@ export function createTransactionService(deps?: {
   function assertSubmittable(
     submission: FlowSubmission,
     list: FlowAccount[],
+    hasStockItems = false,
   ): void {
     const { flow } = submission;
     if (flow.party !== "none" && !submission.partyAccountId) {
@@ -608,8 +661,9 @@ export function createTransactionService(deps?: {
       if (submission.items.length === 0) {
         throw new Error("Add at least one line item with quantity > 0.");
       }
+
       for (const [idx, item] of submission.items.entries()) {
-        if (!item.stockItemId) {
+        if (hasStockItems && !item.stockItemId) {
           throw new Error(
             `Line #${idx + 1} "${item.description || "Untitled"}" must be selected from your items or services catalog.`,
           );
@@ -739,13 +793,19 @@ export function createTransactionService(deps?: {
       } catch (err) {
         console.error("[ensureCompanyMasters] lazy setup failed in postFlow:", err);
       }
-      const list = await withTenantTx(
+      const { list, hasStockItems } = await withTenantTx(
         pgClient,
         scope.companyId,
         scope.userId,
-        (tx) => accounts(tx, scope.companyId),
+        async (tx) => {
+          const accs = await accounts(tx, scope.companyId);
+          const stockRows = await tx.execute<{ count: string }>(sql`
+            SELECT COUNT(*)::text AS count FROM stock_item WHERE company_id = ${scope.companyId}
+          `);
+          return { list: accs, hasStockItems: Number(stockRows[0]?.count ?? "0") > 0 };
+        },
       );
-      assertSubmittable(submission, list);
+      assertSubmittable(submission, list, hasStockItems);
 
       return withTenantTx(
         pgClient,

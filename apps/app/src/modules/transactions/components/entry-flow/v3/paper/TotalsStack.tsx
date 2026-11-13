@@ -207,6 +207,18 @@ export function TotalsStack({
           </div>
         )}
 
+        {/* 6b. Round Off Row */}
+        {preview?.tax?.roundOff && !new Decimal(preview.tax.roundOff).isZero() && (
+          <div className="flex items-center justify-between text-zinc-600">
+            <span>Round Off</span>
+            <span className="tabular-nums font-medium text-zinc-900">
+              {new Decimal(preview.tax.roundOff).gt(0)
+                ? `+${formatInr(preview.tax.roundOff)}`
+                : formatInr(preview.tax.roundOff)}
+            </span>
+          </div>
+        )}
+
         {/* 7. Total Amount Due */}
         <div className="flex items-baseline justify-between border-t-2 border-slate-900 pt-2 text-base font-bold text-zinc-950">
           <span>Total Amount</span>

@@ -271,7 +271,7 @@ export function LineTable({
         <div className="text-left whitespace-nowrap">HSN/SAC</div>
         <div className="text-right whitespace-nowrap">Qty</div>
         <div className="text-right whitespace-nowrap">Rate</div>
-        <div className="text-center whitespace-nowrap">Tax</div>
+        <div className="text-center whitespace-nowrap">Tax %</div>
         <div className="text-right whitespace-nowrap">Amount</div>
         <div className="w-11" />
       </div>

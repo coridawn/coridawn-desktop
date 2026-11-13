@@ -9,6 +9,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
@@ -33,6 +34,7 @@ export interface FooterBlocksProps {
     branch?: string;
     upiId?: string;
   } | null;
+  hsnCodes?: Record<string, string>;
   className?: string;
 }
 
@@ -46,6 +48,7 @@ export function FooterBlocks({
   voucherNumber,
   preview,
   bankDetails,
+  hsnCodes,
   className,
 }: FooterBlocksProps) {
   const [qrDataUrl, setQrDataUrl] = React.useState<string | null>(null);
@@ -104,28 +107,60 @@ export function FooterBlocks({
               <TableRow className="border-b border-slate-200 text-zinc-500">
                 <TableHead className="pb-1 font-medium">HSN/SAC</TableHead>
                 <TableHead className="pb-1 text-right font-medium">Taxable Value</TableHead>
-                <TableHead className="pb-1 text-right font-medium">CGST / SGST</TableHead>
+                <TableHead className="pb-1 text-right font-medium">CGST + SGST</TableHead>
                 <TableHead className="pb-1 text-right font-medium">IGST</TableHead>
                 <TableHead className="pb-1 text-right font-medium">Total Tax</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="divide-y divide-slate-100">
-              {taxLines.map((row, idx) => (
-                <TableRow key={idx} className="text-zinc-800">
-                  <TableCell className="py-1">HSN / Taxable ({row.ratePercent}%)</TableCell>
-                  <TableCell className="py-1 text-right">{formatInr(row.taxableValue)}</TableCell>
+              {taxLines.map((row, idx) => {
+                const code = (hsnCodes && hsnCodes[row.lineId]) || "9983";
+                const lineTax = new Decimal(row.cgst || "0")
+                  .plus(row.sgst || "0")
+                  .plus(row.igst || "0")
+                  .plus(row.cess || "0");
+                return (
+                  <TableRow key={idx} className="text-zinc-800">
+                    <TableCell className="py-1 font-medium">{code} ({row.ratePercent}%)</TableCell>
+                    <TableCell className="py-1 text-right">{formatInr(row.taxableValue)}</TableCell>
+                    <TableCell className="py-1 text-right">
+                      {new Decimal(row.cgst || "0").gt(0)
+                        ? `${formatInr(row.cgst)} + ${formatInr(row.sgst)}`
+                        : "—"}
+                    </TableCell>
+                    <TableCell className="py-1 text-right">
+                      {new Decimal(row.igst || "0").gt(0) ? formatInr(row.igst) : "—"}
+                    </TableCell>
+                    <TableCell className="py-1 text-right font-semibold">{formatInr(lineTax.toFixed(2))}</TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+            {preview?.tax && (
+              <TableFooter className="border-t border-slate-300 font-semibold text-zinc-900">
+                <TableRow>
+                  <TableCell className="py-1">Total</TableCell>
+                  <TableCell className="py-1 text-right">{formatInr(preview.tax.taxableValue)}</TableCell>
                   <TableCell className="py-1 text-right">
-                    {new Decimal(row.cgst || "0").gt(0)
-                      ? `${formatInr(row.cgst)} + ${formatInr(row.sgst)}`
+                    {new Decimal(preview.tax.cgst || "0").gt(0)
+                      ? `${formatInr(preview.tax.cgst)} + ${formatInr(preview.tax.sgst)}`
                       : "—"}
                   </TableCell>
                   <TableCell className="py-1 text-right">
-                    {new Decimal(row.igst || "0").gt(0) ? formatInr(row.igst) : "—"}
+                    {new Decimal(preview.tax.igst || "0").gt(0) ? formatInr(preview.tax.igst) : "—"}
                   </TableCell>
-                  <TableCell className="py-1 text-right font-semibold">{formatInr(row.total)}</TableCell>
+                  <TableCell className="py-1 text-right font-bold">
+                    {formatInr(
+                      new Decimal(preview.tax.cgst || "0")
+                        .plus(preview.tax.sgst || "0")
+                        .plus(preview.tax.igst || "0")
+                        .plus(preview.tax.cess || "0")
+                        .toFixed(2),
+                    )}
+                  </TableCell>
                 </TableRow>
-              ))}
-            </TableBody>
+              </TableFooter>
+            )}
           </Table>
         </div>
       )}

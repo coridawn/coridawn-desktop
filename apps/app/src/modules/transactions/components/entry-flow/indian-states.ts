@@ -264,5 +264,5 @@ const inrFormatter = new Intl.NumberFormat("en-IN", {
 export function formatInr(amount: string | number | null | undefined): string {
   const n = typeof amount === "number" ? amount : Number(amount ?? 0);
   if (!Number.isFinite(n)) return "₹0.00";
-  return inrFormatter.format(n);
+  return inrFormatter.format(n).replace(/\s+/g, "");
 }
