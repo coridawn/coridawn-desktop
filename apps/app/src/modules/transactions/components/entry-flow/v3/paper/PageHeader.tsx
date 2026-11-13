@@ -168,34 +168,57 @@ export function PageHeader({
         )}
 
         {/* Voucher Number Row */}
-        <div className="mt-1 flex items-center gap-1.5">
-          <span className="text-xs text-zinc-500">No.</span>
-          {isEditingNumber ? (
-            <input
-              type="text"
-              value={voucherNumber}
-              autoFocus
-              onBlur={() => setIsEditingNumber(false)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === "Escape") {
-                  setIsEditingNumber(false);
-                }
-              }}
-              onChange={(e) => onVoucherNumberChange(e.target.value)}
-              className="h-6 w-36 rounded border border-blue-500 bg-white px-1.5 tabular-nums text-xs font-semibold text-zinc-900 shadow-2xs outline-hidden"
-            />
-          ) : (
-            <button
-              type="button"
-              onClick={() => setIsEditingNumber(true)}
-              className="group inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 tabular-nums text-xs font-semibold text-zinc-900 hover:bg-slate-100 transition-colors"
-              title="Click to edit document number"
-            >
-              <span>{voucherNumber || "INV/26-27/0001"}</span>
-              {voucherNumberUnique && (
-                <CheckCircle2Icon className="size-3.5 text-emerald-600" />
-              )}
-            </button>
+        <div className="mt-1 flex flex-col items-start gap-1">
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs text-zinc-500">No.</span>
+            {isEditingNumber ? (
+              <input
+                id="voucher-number-input"
+                type="text"
+                value={voucherNumber}
+                autoFocus
+                onBlur={() => setIsEditingNumber(false)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === "Escape") {
+                    setIsEditingNumber(false);
+                  }
+                }}
+                onChange={(e) => onVoucherNumberChange(e.target.value)}
+                className={cn(
+                  "h-6 w-36 rounded border bg-white px-1.5 tabular-nums text-xs font-semibold text-zinc-900 shadow-2xs outline-hidden",
+                  !voucherNumberUnique
+                    ? "border-rose-500 ring-1 ring-rose-500"
+                    : "border-blue-500",
+                )}
+                aria-invalid={!voucherNumberUnique}
+              />
+            ) : (
+              <button
+                id="voucher-number-input"
+                type="button"
+                onClick={() => setIsEditingNumber(true)}
+                className={cn(
+                  "group inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 tabular-nums text-xs font-semibold transition-colors",
+                  !voucherNumberUnique
+                    ? "border border-rose-400 bg-rose-50 text-rose-800"
+                    : "text-zinc-900 hover:bg-slate-100",
+                )}
+                title="Click to edit document number"
+                aria-invalid={!voucherNumberUnique}
+              >
+                <span>{voucherNumber || "INV/26-27/0001"}</span>
+                {voucherNumberUnique ? (
+                  <CheckCircle2Icon className="size-3.5 text-emerald-600" />
+                ) : (
+                  <span className="text-[10px] font-bold text-rose-600">!</span>
+                )}
+              </button>
+            )}
+          </div>
+          {!voucherNumberUnique && (
+            <span className="text-[11px] font-medium text-rose-600">
+              Voucher number is already in use
+            </span>
           )}
         </div>
 

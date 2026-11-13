@@ -25,11 +25,7 @@ import {
   previewFlowAction,
   saveFlowDraftAction,
 } from "@/app/(shell)/vouchers/flow-actions";
-import {
-  checkVoucherAnomaliesAction,
-  recordAiSuggestionFeedbackAction,
-  suggestNextLineGhostAction,
-} from "@/app/(shell)/vouchers/ai-actions";
+import { checkVoucherAnomaliesAction } from "@/app/(shell)/vouchers/ai-actions";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
@@ -50,6 +46,12 @@ import {
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
 import { type ReviewIssue } from "./components/entry-flow/v3/bar/ReviewPopover";
+import {
+  mapRawErrorToHuman,
+  buildFieldErrors,
+  focusErrorTarget,
+  type MappedErrorItem,
+} from "./components/entry-flow/v3/errors/error-mapper";
 import { AssistantBar } from "./components/entry-flow/v3/assistant/AssistantBar";
 import { PostSuccessModal } from "./components/entry-flow/v3/post/PostSuccessModal";
 import { StudioTour } from "./components/entry-flow/v3/tour/StudioTour";
@@ -72,14 +74,7 @@ import { JournalPaper } from "./components/entry-flow/v3/paper/flows/JournalPape
 import { MobileForm } from "./components/entry-flow/v3/mobile/MobileForm";
 import { FormView } from "./components/entry-flow/v3/form-view/FormView";
 import { SettingsRail } from "./components/entry-flow/settings-rail";
-import { HeaderSection } from "./components/entry-flow/sections/header-section";
-import { PartySection } from "./components/entry-flow/sections/party-section";
-import {
-  ItemsSection,
-  type LineExtraMeta,
-} from "./components/entry-flow/sections/items-section";
-import { TaxTotalsSection } from "./components/entry-flow/sections/tax-totals-section";
-import { PaymentSection } from "./components/entry-flow/sections/payment-section";
+import { type LineExtraMeta } from "./components/entry-flow/sections/items-section";
 import { TemplatePickerDialog } from "./components/entry-flow/template-picker-dialog";
 import { AiDescribeDialog } from "./components/entry-flow/ai-describe-dialog";
 import { ShortcutsDialog } from "./components/entry-flow/shortcuts-dialog";
@@ -193,7 +188,7 @@ export function EntryFlowForm({
     flow.hasItems ? [emptyLine(defaultLedger, "line-1")] : [],
   );
   const [lineMeta, setLineMeta] = useState<Record<string, LineExtraMeta>>({});
-  const [createdStockItems, setCreatedStockItems] = useState<
+  const [createdStockItems, _setCreatedStockItems] = useState<
     InventoryMasters["stockItems"]
   >([]);
   const [journal, setJournal] = useState<
@@ -206,18 +201,20 @@ export function EntryFlowForm({
         ]
       : [],
   );
-  const [settleMode, setSettleMode] = useState<SettleMode>("invoices");
+  const [settleMode, _setSettleMode] = useState<SettleMode>("invoices");
   const [openBills, setOpenBills] = useState<OpenBill[]>([]);
   const [allocated, setAllocated] = useState<Record<string, string>>({});
-  const [paidNowEnabled, setPaidNowEnabled] = useState(false);
-  const [amountPaidNow, setAmountPaidNow] = useState("0.00");
-  const [paymentModeLabel, setPaymentModeLabel] = useState("UPI");
+  const [_paidNowEnabled, _setPaidNowEnabled] = useState(false);
+  const [_amountPaidNow, _setAmountPaidNow] = useState("0.00");
+  const [_paymentModeLabel, _setPaymentModeLabel] = useState("UPI");
   const [attachments, setAttachments] = useState<VoucherAttachmentItem[]>([]);
   /** The party these rows were fetched for; anything else is stale. */
   const [billsFor, setBillsFor] = useState("");
   const [preview, setPreview] = useState<FlowPreview | null>(null);
   const [evaluatedPreviewKey, setEvaluatedPreviewKey] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [attemptedSubmit, setAttemptedSubmit] = useState(false);
+  const [serverErrors, setServerErrors] = useState<MappedErrorItem[]>([]);
   const [savedVoucherId, setSavedVoucherId] = useState<string | undefined>(
     undefined,
   );
@@ -259,7 +256,7 @@ export function EntryFlowForm({
   }, [flow.id]);
 
   const [voucherNumber, setVoucherNumber] = useState(defaultSeriesNumber);
-  const [voucherNumberUnique, setVoucherNumberUnique] = useState(true);
+  const [voucherNumberUnique, _setVoucherNumberUnique] = useState(true);
   const [dueDateOverride, setDueDateOverride] = useState<string | null>(null);
   const [poNumber, setPoNumber] = useState("");
   const [supplyCategory, setSupplyCategory] = useState<SupplyCategory>("B2B");
@@ -393,7 +390,7 @@ export function EntryFlowForm({
   const [aiDescribeOpen, setAiDescribeOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [sendDialogOpen, setSendDialogOpen] = useState(false);
-  const [ghostSuggestion, setGhostSuggestion] =
+  const [_ghostSuggestion, _setGhostSuggestion] =
     useState<AiGhostSuggestion | null>(null);
   const [anomalies, setAnomalies] = useState<AiAnomalyItem[]>([]);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("clean");
@@ -415,7 +412,7 @@ export function EntryFlowForm({
       // ignore storage error
     }
   }, []);
-  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [_showAdvanced, _setShowAdvanced] = useState(false);
 
   const handleDismissTour = () => {
     setTourStep(null);
@@ -426,7 +423,7 @@ export function EntryFlowForm({
     }
   };
 
-  const handleNextTourStep = () => {
+  const _handleNextTourStep = () => {
     if (!tourStep) return;
     if (tourStep < 3) {
       setTourStep(tourStep + 1);
@@ -452,8 +449,8 @@ export function EntryFlowForm({
     setIsTourOpen(true);
   };
 
-  const handleToggleAdvanced = () => {
-    setShowAdvanced((prev) => {
+  const _handleToggleAdvanced = () => {
+    _setShowAdvanced((prev) => {
       const next = !prev;
       setStyleConfig((current) => ({
         ...current,
@@ -655,6 +652,123 @@ export function EntryFlowForm({
     setSaveStatus("dirty");
   }
 
+  const hasPartyOrNotRequired =
+    flow.party === "none" || Boolean(partyAccountId);
+  const hasValidLines = useMemo(() => {
+    if (flow.hasItems) {
+      return items.some(
+        (l) =>
+          l.description.trim().length > 0 &&
+          new Decimal(l.quantity || "0").greaterThan(0),
+      );
+    }
+    if (flow.id === "adjustment") {
+      return journal.length >= 2;
+    }
+    return new Decimal(amount || "0").greaterThan(0);
+  }, [amount, flow.hasItems, flow.id, items, journal.length]);
+
+  const reviewIssues = useMemo((): ReviewIssue[] => {
+    const list: ReviewIssue[] = [];
+    if (!voucherNumberUnique) {
+      list.push({
+        id: "dup-no",
+        type: "blocking",
+        title: "Duplicate document number",
+        label: "Voucher number is already in use.",
+        fieldId: "voucher-number-input",
+        targetId: "voucher-number-input",
+      });
+    }
+    if (!hasPartyOrNotRequired) {
+      list.push({
+        id: "missing-party",
+        type: "blocking",
+        title: "Missing contact",
+        label: `Select a ${flow.party === "supplier" ? "supplier" : "customer"}.`,
+        fieldId: "party-selector-trigger",
+        targetId: "party-selector-trigger",
+      });
+    }
+    if (!hasValidLines) {
+      list.push({
+        id: "missing-lines",
+        type: "blocking",
+        title: "Missing line items",
+        label: flow.hasItems
+          ? "Add at least one line item with quantity > 0."
+          : "Enter a valid amount > 0.",
+        fieldId: flow.hasItems ? "line-0-item" : "voucher-amount-input",
+        targetId: flow.hasItems ? "line-0-item" : "voucher-amount-input",
+      });
+    }
+    if (flow.hasItems) {
+      items.forEach((item, idx) => {
+        if (item.description.trim() && !item.accountId) {
+          list.push({
+            id: `missing-account-${idx}`,
+            type: "blocking",
+            title: `Item #${idx + 1} missing ledger`,
+            label: "Choose an item from your catalog or select a ledger.",
+            fieldId: `line-${idx}-item`,
+            targetId: `line-${idx}-item`,
+          });
+        }
+      });
+    }
+    for (const sErr of serverErrors) {
+      list.push({
+        id: sErr.id,
+        type: sErr.severity === "warning" ? "warning" : "blocking",
+        title: "Validation error",
+        label: sErr.plainMessage,
+        fieldId: sErr.targetId,
+        targetId: sErr.targetId,
+      });
+    }
+    for (const a of anomalies) {
+      list.push({
+        id: a.id,
+        type: "warning",
+        title: "Anomaly warning",
+        label: a.message,
+      });
+    }
+    return list;
+  }, [
+    anomalies,
+    flow.hasItems,
+    flow.party,
+    hasPartyOrNotRequired,
+    hasValidLines,
+    items,
+    serverErrors,
+    voucherNumberUnique,
+  ]);
+
+  const fieldErrors = useMemo(() => {
+    const map = buildFieldErrors(serverErrors);
+    if (attemptedSubmit) {
+      if (!voucherNumberUnique) {
+        map["voucherNumber"] = "Voucher number is already in use.";
+      }
+      if (!hasPartyOrNotRequired) {
+        map["partyAccountId"] = `Select a ${flow.party === "supplier" ? "supplier" : "customer"}.`;
+      }
+      if (!hasValidLines && flow.hasItems && items.length > 0) {
+        map["lines.0.quantity"] = "Enter quantity > 0.";
+      }
+      if (flow.hasItems) {
+        items.forEach((it, idx) => {
+          if (it.description.trim() && !it.accountId) {
+            map[`lines.${idx}.accountId`] = "Choose an item from your catalog or create a new one.";
+          }
+        });
+      }
+    }
+    return map;
+  }, [attemptedSubmit, flow.hasItems, flow.party, hasPartyOrNotRequired, hasValidLines, items, serverErrors, voucherNumberUnique]);
+
   const postInFlightRef = useRef(false);
   const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -668,10 +782,13 @@ export function EntryFlowForm({
         savedVoucherId,
       );
       if (!res.ok) {
-        setError(res.error);
+        const mapped = mapRawErrorToHuman(res.error);
+        setServerErrors(mapped);
+        setError(mapped.map((m) => m.plainMessage).join(" "));
         setSaveStatus("error");
         return;
       }
+      setServerErrors([]);
       setSavedVoucherId(res.data.voucherId);
       setSaveStatus("saved");
       setLastSavedAt(
@@ -686,6 +803,18 @@ export function EntryFlowForm({
   const handlePost = useCallback((
     mode: "default" | "send" | "print" | "new" = "default",
   ) => {
+    setAttemptedSubmit(true);
+    setServerErrors([]);
+
+    const blocking = reviewIssues.filter((i) => i.type === "blocking");
+    if (blocking.length > 0) {
+      const firstTarget = blocking[0]?.targetId || blocking[0]?.fieldId;
+      if (firstTarget) {
+        focusErrorTarget(firstTarget);
+      }
+      return;
+    }
+
     if (postInFlightRef.current || isPosting) return;
     postInFlightRef.current = true;
     setError(null);
@@ -696,7 +825,12 @@ export function EntryFlowForm({
           reminders,
         });
         if (!res.ok) {
-          setError(res.error);
+          const mapped = mapRawErrorToHuman(res.error);
+          setServerErrors(mapped);
+          setError(mapped.map((m) => m.plainMessage).join(" "));
+          if (mapped[0]?.targetId) {
+            focusErrorTarget(mapped[0].targetId);
+          }
           return;
         }
         if (mode === "send") {
@@ -721,23 +855,7 @@ export function EntryFlowForm({
         postInFlightRef.current = false;
       }
     });
-  }, [flow.id, isPosting, router, submission]);
-
-  const hasPartyOrNotRequired =
-    flow.party === "none" || Boolean(partyAccountId);
-  const hasValidLines = useMemo(() => {
-    if (flow.hasItems) {
-      return items.some(
-        (l) =>
-          l.description.trim().length > 0 &&
-          new Decimal(l.quantity || "0").greaterThan(0),
-      );
-    }
-    if (flow.id === "adjustment") {
-      return journal.length >= 2;
-    }
-    return new Decimal(amount || "0").greaterThan(0);
-  }, [amount, flow.hasItems, flow.id, items, journal.length]);
+  }, [amount, flow.id, isPosting, preview?.total, reminders, reviewIssues, router, submission]);
 
   /**
    * 20-second dirty autosave draft timer. Only fires when the user has entered
@@ -802,43 +920,6 @@ export function EntryFlowForm({
     }
     return null;
   }, [
-    flow.hasItems,
-    flow.party,
-    hasPartyOrNotRequired,
-    hasValidLines,
-    voucherNumberUnique,
-  ]);
-
-  const effectiveAmountPaidNow = paidNowEnabled ? amountPaidNow : "0.00";
-
-  const reviewIssues = useMemo((): ReviewIssue[] => {
-    const list: ReviewIssue[] = [];
-    if (!voucherNumberUnique) {
-      list.push({ id: "dup-no", label: "Voucher number is already in use." });
-    }
-    if (!hasPartyOrNotRequired) {
-      list.push({
-        id: "missing-party",
-        label: `Select a ${flow.party === "supplier" ? "supplier" : "customer"}.`,
-      });
-    }
-    if (!hasValidLines) {
-      list.push({
-        id: "missing-lines",
-        label: flow.hasItems
-          ? "Add at least one line item with quantity > 0."
-          : "Enter a valid amount > 0.",
-      });
-    }
-    for (const a of anomalies) {
-      list.push({
-        id: a.id,
-        label: a.message,
-      });
-    }
-    return list;
-  }, [
-    anomalies,
     flow.hasItems,
     flow.party,
     hasPartyOrNotRequired,
@@ -911,7 +992,7 @@ export function EntryFlowForm({
         reviewIssues={reviewIssues}
         isPosting={isPosting}
         isSavingDraft={isSavingDraft}
-        canPost={!Boolean(postBlockReason)}
+        canPost={true}
         onSaveDraft={handleSaveDraft}
         onPost={(opts) => {
           if (opts?.andSend) handlePost("send");
@@ -1071,6 +1152,8 @@ export function EntryFlowForm({
                       setSaveStatus("dirty");
                     }}
                     companyStateCode={companyProfile.stateCode ?? "27"}
+                    error={fieldErrors["partyAccountId"]}
+                    isInvalid={Boolean(fieldErrors["partyAccountId"] || (attemptedSubmit && !hasPartyOrNotRequired))}
                   />
                   <DetailsGrid
                     issueDate={date}
@@ -1112,8 +1195,9 @@ export function EntryFlowForm({
                     onLineMetaChange={setLineMeta}
                     stockItems={allStockItems}
                     taxRates={taxRates}
-                    defaultLedgerId={partyAccountId || defaultLedger}
+                    defaultLedgerId={defaultLedger}
                     defaultTaxRateId={taxRates[0]?.id}
+                    fieldErrors={fieldErrors}
                   />
                 </div>
               </Paper>
@@ -1241,7 +1325,7 @@ export function EntryFlowForm({
             onPost={() => handlePost("default")}
             onSaveDraft={handleSaveDraft}
             isPosting={isPosting}
-            canPost={!Boolean(postBlockReason)}
+            canPost={!postBlockReason}
           />
         }
         railContent={
@@ -1396,6 +1480,7 @@ export function EntryFlowForm({
                       taxRates={taxRates}
                       defaultLedgerId={defaultLedger}
                       defaultTaxRateId={taxRates[0]?.id}
+                      fieldErrors={fieldErrors}
                     />
                   </div>
                 ) : (
@@ -1436,6 +1521,8 @@ export function EntryFlowForm({
                         placeOfSupplyStateCode={placeOfSupplyStateCode}
                         onPlaceOfSupplyChange={setPlaceOfSupplyStateCode}
                         companyStateCode={companyProfile.stateCode ?? "27"}
+                        error={fieldErrors["partyAccountId"]}
+                        isInvalid={Boolean(fieldErrors["partyAccountId"] || (attemptedSubmit && !hasPartyOrNotRequired))}
                       />
 
                       <DetailsGrid
@@ -1483,6 +1570,7 @@ export function EntryFlowForm({
                         taxRates={taxRates}
                         defaultLedgerId={defaultLedger}
                         defaultTaxRateId={taxRates[0]?.id}
+                        fieldErrors={fieldErrors}
                       />
                     </div>
                   </div>
@@ -1670,7 +1758,7 @@ export function EntryFlowForm({
         onOpenChange={setTemplateGalleryOpen}
         selectedTemplateId={styleConfig.templateId}
         onSelectTemplate={(tplId) => {
-          setStyleConfig((prev) => ({ ...prev, templateId: tplId as any }));
+          setStyleConfig((prev) => ({ ...prev, templateId: tplId as InvoiceStyleConfig["templateId"] }));
           setSaveStatus("dirty");
         }}
       />

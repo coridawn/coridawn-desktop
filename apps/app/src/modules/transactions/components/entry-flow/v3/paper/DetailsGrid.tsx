@@ -140,6 +140,7 @@ export function DetailsGrid({
           </span>
           <div className="flex h-9 min-w-[9.5em] items-center rounded-lg border border-slate-200 bg-white px-2 shadow-2xs hover:border-slate-300 focus-within:ring-1 focus-within:ring-blue-500">
             <input
+              id="date-issue-input"
               type="text"
               defaultValue={formatDisplayDate(issueDate)}
               key={issueDate}
@@ -195,6 +196,7 @@ export function DetailsGrid({
 
           <div className="flex h-9 min-w-[9.5em] items-center rounded-lg border border-slate-200 bg-white px-2 shadow-2xs hover:border-slate-300 focus-within:ring-1 focus-within:ring-blue-500">
             <input
+              id="date-due-input"
               type="text"
               defaultValue={formatDisplayDate(dueDate)}
               key={dueDate}

@@ -19,7 +19,8 @@
     "./automation/qstash": "./src/automation/qstash.ts",
     "./bank": "./src/bank/index.ts",
     "./reminders": "./src/reminders/index.ts",
-    "./reminders/format": "./src/reminders/format.ts"
+    "./reminders/format": "./src/reminders/format.ts",
+    "./errors": "./src/errors/error-mapper.ts"
   },
   "scripts": {
     "lint": "eslint .",

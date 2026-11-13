@@ -23,8 +23,16 @@ export function getAuthRuntimeConfig(
     );
   }
 
+  const app = new URL(appUrl);
+  const accounts = new URL(accountsUrl);
+  const isLocalhost =
+    app.hostname === "localhost" ||
+    app.hostname === "127.0.0.1" ||
+    accounts.hostname === "localhost" ||
+    accounts.hostname === "127.0.0.1";
+
   const useSecureCookies =
-    env.NODE_ENV === "production" && env.QA_MODE !== "1";
+    env.NODE_ENV === "production" && env.QA_MODE !== "1" && !isLocalhost;
   if (!useSecureCookies) {
     return {
       secret,
@@ -33,8 +41,6 @@ export function getAuthRuntimeConfig(
     };
   }
 
-  const app = new URL(appUrl);
-  const accounts = new URL(accountsUrl);
   if (app.protocol !== "https:" || accounts.protocol !== "https:") {
     throw new Error(
       "APP_URL and ACCOUNTS_URL must use HTTPS when production auth cookies are enabled.",

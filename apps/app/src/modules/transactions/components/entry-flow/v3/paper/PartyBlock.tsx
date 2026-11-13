@@ -39,6 +39,8 @@ export interface PartyBlockProps {
   companyStateCode: string;
   onRepeatLastSale?: () => void;
   canRepeatLastSale?: boolean;
+  error?: string;
+  isInvalid?: boolean;
   className?: string;
 }
 
@@ -59,6 +61,8 @@ export function PartyBlock({
   companyStateCode,
   onRepeatLastSale,
   canRepeatLastSale = false,
+  error,
+  isInvalid = false,
   className,
 }: PartyBlockProps) {
   const isWalkIn = selectedPartyId === "walk-in";
@@ -104,46 +108,51 @@ export function PartyBlock({
         </div>
 
         {/* Searchable Customer Combobox (D14) */}
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <button
-                type="button"
-                className={cn(
-                  "flex h-9 w-full items-center justify-between rounded-lg border px-3 text-left text-xs transition-colors",
-                  selectedParty || isWalkIn
-                    ? "border-paper-border bg-paper-accent/30 hover:bg-paper-accent/60"
-                    : "border-primary/40 bg-primary/5 text-primary hover:bg-primary/10",
+        <div>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <button
+                  id="party-selector-trigger"
+                  type="button"
+                  aria-invalid={isInvalid || Boolean(error)}
+                  className={cn(
+                    "flex h-9 w-full items-center justify-between rounded-lg border px-3 text-left text-xs transition-colors",
+                    isInvalid || Boolean(error)
+                      ? "border-rose-500 bg-rose-50/40 text-rose-900 ring-1 ring-rose-500 hover:bg-rose-50/60 dark:bg-rose-950/20 dark:text-rose-200"
+                      : selectedParty || isWalkIn
+                        ? "border-paper-border bg-paper-accent/30 hover:bg-paper-accent/60"
+                        : "border-primary/40 bg-primary/5 text-primary hover:bg-primary/10",
+                  )}
+                />
+              }
+            >
+              <div className="flex items-center gap-2 truncate">
+                {isWalkIn ? (
+                  <>
+                    <UserIcon className="size-4 shrink-0 text-emerald-600" />
+                    <span className="truncate font-semibold text-paper-foreground">
+                      Walk-in / Cash Customer (B2C)
+                    </span>
+                  </>
+                ) : selectedParty ? (
+                  <>
+                    <BuildingIcon className="size-4 shrink-0 text-paper-muted" />
+                    <span className="truncate font-semibold text-paper-foreground">
+                      {selectedParty.name}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <SearchIcon className="size-3.5 shrink-0 text-primary" />
+                    <span className="truncate font-medium text-primary">
+                      Select or add customer…
+                    </span>
+                  </>
                 )}
-              />
-            }
-          >
-            <div className="flex items-center gap-2 truncate">
-              {isWalkIn ? (
-                <>
-                  <UserIcon className="size-4 shrink-0 text-emerald-600" />
-                  <span className="truncate font-semibold text-paper-foreground">
-                    Walk-in / Cash Customer (B2C)
-                  </span>
-                </>
-              ) : selectedParty ? (
-                <>
-                  <BuildingIcon className="size-4 shrink-0 text-paper-muted" />
-                  <span className="truncate font-semibold text-paper-foreground">
-                    {selectedParty.name}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <SearchIcon className="size-3.5 shrink-0 text-primary" />
-                  <span className="truncate font-medium text-primary">
-                    Select or add customer…
-                  </span>
-                </>
-              )}
-            </div>
-            <ChevronDownIcon className="size-3.5 text-paper-muted voucher-no-print" />
-          </DropdownMenuTrigger>
+              </div>
+              <ChevronDownIcon className="size-3.5 text-paper-muted voucher-no-print" />
+            </DropdownMenuTrigger>
 
           <DropdownMenuContent align="start" className="w-80 max-h-80 overflow-y-auto p-1">
             {/* Search filter input */}
@@ -222,6 +231,15 @@ export function PartyBlock({
             )}
           </DropdownMenuContent>
         </DropdownMenu>
+        {(isInvalid || error) && (
+          <p
+            id="party-error-msg"
+            className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400"
+          >
+            {error || `Please select a ${blueprint.partyRole || "customer"}.`}
+          </p>
+        )}
+      </div>
 
         {/* Address and Tax Information */}
         {isWalkIn ? (

@@ -32,6 +32,7 @@ export interface LineTableProps {
   defaultLedgerId: string;
   defaultTaxRateId?: string | null;
   onOpenCreateItem?: (initialName?: string) => void;
+  fieldErrors?: Record<string, string>;
   className?: string;
 }
 
@@ -47,6 +48,7 @@ export function LineTable({
   defaultLedgerId,
   defaultTaxRateId,
   onOpenCreateItem,
+  fieldErrors = {},
   className,
 }: LineTableProps) {
   // Calculate line amount: Qty * Rate - Discount
@@ -260,57 +262,70 @@ export function LineTable({
               </div>
 
               {/* 2. Item & Description */}
-              <div className="flex items-center gap-1 min-w-0">
-                <input
-                  type="text"
-                  value={line.description}
-                  onChange={(e) => handleUpdateLine(idx, { description: e.target.value })}
-                  onPaste={(e) => handlePaste(e, idx)}
-                  placeholder="Item name or description…"
-                  className="h-8 w-full rounded-sm border-0 bg-transparent px-2 text-xs font-medium text-paper-foreground placeholder:text-paper-muted hover:bg-paper-accent/40 focus:bg-paper focus:ring-1 focus:ring-primary outline-hidden"
-                />
-                {stockItems.length > 0 && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      render={
-                        <button
-                          type="button"
-                          className="p-1 text-paper-muted hover:text-paper-foreground voucher-no-print shrink-0"
-                          title="Pick from stock items"
-                        />
-                      }
-                    >
-                      <ChevronDownIcon className="size-3" />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start" className="w-64 max-h-56 overflow-y-auto">
-                      {onOpenCreateItem && (
-                        <>
+              <div className="flex flex-col gap-0.5 min-w-0">
+                <div className="flex items-center gap-1 min-w-0">
+                  <input
+                    id={`line-${idx}-item`}
+                    type="text"
+                    value={line.description}
+                    onChange={(e) => handleUpdateLine(idx, { description: e.target.value })}
+                    onPaste={(e) => handlePaste(e, idx)}
+                    placeholder="Item name or description…"
+                    className={cn(
+                      "h-8 w-full rounded-sm border-0 bg-transparent px-2 text-xs font-medium text-paper-foreground placeholder:text-paper-muted hover:bg-paper-accent/40 focus:bg-paper focus:ring-1 focus:ring-primary outline-hidden",
+                      (fieldErrors[`lines.${idx}.accountId`] || fieldErrors[`lines.${idx}.description`]) &&
+                        "border border-rose-500 ring-1 ring-rose-500 bg-rose-50/20 dark:bg-rose-950/20",
+                    )}
+                    aria-invalid={Boolean(fieldErrors[`lines.${idx}.accountId`] || fieldErrors[`lines.${idx}.description`])}
+                  />
+                  {stockItems.length > 0 && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        render={
+                          <button
+                            type="button"
+                            className="p-1 text-paper-muted hover:text-paper-foreground voucher-no-print shrink-0"
+                            title="Pick from stock items"
+                          />
+                        }
+                      >
+                        <ChevronDownIcon className="size-3" />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start" className="w-64 max-h-56 overflow-y-auto">
+                        {onOpenCreateItem && (
+                          <>
+                            <DropdownMenuItem
+                              onClick={() => onOpenCreateItem(line.description)}
+                              className="font-medium text-primary focus:bg-primary/10"
+                            >
+                              <PlusIcon className="mr-2 size-3.5" />
+                              <span>Create item inline</span>
+                            </DropdownMenuItem>
+                            <div className="my-1 h-px bg-paper-border" />
+                          </>
+                        )}
+                        {stockItems.map((s) => (
                           <DropdownMenuItem
-                            onClick={() => onOpenCreateItem(line.description)}
-                            className="font-medium text-primary focus:bg-primary/10"
+                            key={s.id}
+                            onClick={() => handleSelectStockItem(idx, s)}
+                            className="flex items-center justify-between"
                           >
-                            <PlusIcon className="mr-2 size-3.5" />
-                            <span>Create item inline</span>
+                            <span className="truncate">{s.name}</span>
+                            {s.hsnSac && (
+                              <span className="tabular-nums lining-nums text-[10px] text-paper-muted">
+                                {s.hsnSac}
+                              </span>
+                            )}
                           </DropdownMenuItem>
-                          <div className="my-1 h-px bg-paper-border" />
-                        </>
-                      )}
-                      {stockItems.map((s) => (
-                        <DropdownMenuItem
-                          key={s.id}
-                          onClick={() => handleSelectStockItem(idx, s)}
-                          className="flex items-center justify-between"
-                        >
-                          <span className="truncate">{s.name}</span>
-                          {s.hsnSac && (
-                            <span className="tabular-nums lining-nums text-[10px] text-paper-muted">
-                              {s.hsnSac}
-                            </span>
-                          )}
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                        ))}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
+                </div>
+                {(fieldErrors[`lines.${idx}.accountId`] || fieldErrors[`lines.${idx}.description`]) && (
+                  <span className="text-[10px] font-medium text-rose-600 dark:text-rose-400 pl-1">
+                    {fieldErrors[`lines.${idx}.accountId`] || fieldErrors[`lines.${idx}.description`] || "Please select an item"}
+                  </span>
                 )}
               </div>
 
@@ -328,10 +343,15 @@ export function LineTable({
               {/* 4. Quantity */}
               <div>
                 <input
+                  id={`line-${idx}-qty`}
                   type="text"
                   value={line.quantity}
                   onChange={(e) => handleUpdateLine(idx, { quantity: e.target.value })}
-                  className="h-8 w-full rounded-sm border-0 bg-transparent px-1.5 text-right tabular-nums lining-nums text-xs text-paper-foreground hover:bg-paper-accent/40 focus:bg-paper focus:ring-1 focus:ring-primary outline-hidden"
+                  className={cn(
+                    "h-8 w-full rounded-sm border-0 bg-transparent px-1.5 text-right tabular-nums lining-nums text-xs text-paper-foreground hover:bg-paper-accent/40 focus:bg-paper focus:ring-1 focus:ring-primary outline-hidden",
+                    fieldErrors[`lines.${idx}.quantity`] && "border border-rose-500 ring-1 ring-rose-500 bg-rose-50/20",
+                  )}
+                  aria-invalid={Boolean(fieldErrors[`lines.${idx}.quantity`])}
                 />
               </div>
 
@@ -339,10 +359,15 @@ export function LineTable({
               <div className="relative flex items-center">
                 <span className="pointer-events-none absolute left-1 text-[11px] text-paper-muted">₹</span>
                 <input
+                  id={`line-${idx}-rate`}
                   type="text"
                   value={line.rate}
                   onChange={(e) => handleUpdateLine(idx, { rate: e.target.value })}
-                  className="h-8 w-full rounded-sm border-0 bg-transparent pl-4 pr-1.5 text-right tabular-nums lining-nums text-xs text-paper-foreground hover:bg-paper-accent/40 focus:bg-paper focus:ring-1 focus:ring-primary outline-hidden"
+                  className={cn(
+                    "h-8 w-full rounded-sm border-0 bg-transparent pl-4 pr-1.5 text-right tabular-nums lining-nums text-xs text-paper-foreground hover:bg-paper-accent/40 focus:bg-paper focus:ring-1 focus:ring-primary outline-hidden",
+                    fieldErrors[`lines.${idx}.rate`] && "border border-rose-500 ring-1 ring-rose-500 bg-rose-50/20",
+                  )}
+                  aria-invalid={Boolean(fieldErrors[`lines.${idx}.rate`])}
                 />
               </div>
 
@@ -352,6 +377,7 @@ export function LineTable({
                   <DropdownMenuTrigger
                     render={
                       <button
+                        id={`line-${idx}-tax`}
                         type="button"
                         className="inline-flex h-8 items-center gap-1 rounded-sm px-1.5 text-xs text-paper-foreground hover:bg-paper-accent/50"
                       />
@@ -409,6 +435,7 @@ export function LineTable({
       {/* Dashed "+ Add a line" button row with unit counter on left */}
       <div className="pt-2 flex items-center justify-between voucher-no-print">
         <button
+          id="add-line-button"
           type="button"
           onClick={handleAddLine}
           className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-dashed border-paper-border bg-paper-accent/40 px-4 text-xs font-medium text-paper-foreground hover:border-paper-border hover:bg-paper-accent hover:text-primary transition-colors"

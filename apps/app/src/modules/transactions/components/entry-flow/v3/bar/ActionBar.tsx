@@ -83,9 +83,8 @@ export function ActionBar({
   const [reviewOpen, setReviewOpen] = React.useState(false);
 
   const handlePostClick = () => {
-    if (!canPost) {
+    if (!canPost || reviewIssues.some((i) => i.type === "blocking")) {
       setReviewOpen(true);
-      return;
     }
     onPost();
   };
