@@ -55,6 +55,21 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const timestamp = req.headers.get("x-webhook-timestamp");
   const signature = req.headers.get("x-webhook-signature");
 
+  // Replay protection: reject timestamps > 5 minutes old
+  if (timestamp) {
+    const tsNum = Number(timestamp);
+    if (!Number.isNaN(tsNum)) {
+      const now = Date.now();
+      const tsMs = tsNum > 1e11 ? tsNum : tsNum * 1000;
+      if (Math.abs(now - tsMs) > 5 * 60 * 1000) {
+        return NextResponse.json(
+          { ok: false, error: "Webhook timestamp expired (replay protection)." },
+          { status: 401 },
+        );
+      }
+    }
+  }
+
   if (!verifyCashfreeSignature(rawBody, timestamp, signature, secretKey)) {
     return NextResponse.json(
       { ok: false, error: "Invalid Cashfree webhook signature." },
@@ -84,9 +99,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   // Extract company prefix or look up companyId from linkId format `cf_<8hex>_<ts>`
   try {
     const rows = await pgSql<
-      Array<{ id: string; company_id: string; status: string }>
+      Array<{ id: string; company_id: string; status: string; voucher_id: string | null }>
     >`
-      SELECT id::text AS id, company_id::text AS company_id, status
+      SELECT id::text AS id, company_id::text AS company_id, status, voucher_id::text AS voucher_id
       FROM voucher_payment_link
       WHERE external_link_id = ${externalLinkId}
       LIMIT 1
@@ -113,6 +128,34 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
             updated_at = NOW()
           WHERE id = ${linkRow.id}::uuid
             AND company_id = ${linkRow.company_id}::uuid
+        `);
+
+        // If link is tied to a voucher, record the settlement memo and audit log
+        if (linkRow.voucher_id) {
+          await tx.execute(sql`
+            UPDATE voucher
+            SET
+              narration = COALESCE(narration, '') || ' [Paid via Cashfree: ' || ${externalLinkId} || ']'
+            WHERE id = ${linkRow.voucher_id}::uuid
+              AND company_id = ${linkRow.company_id}::uuid
+          `);
+        }
+
+        // Emit audit log entry
+        await tx.execute(sql`
+          INSERT INTO audit_log (company_id, user_id, action, entity_type, entity_id, changes)
+          VALUES (
+            ${linkRow.company_id}::uuid,
+            'system:cashfree-webhook',
+            'payment_reconciled',
+            'voucher_payment_link',
+            ${linkRow.id},
+            ${JSON.stringify({
+              externalLinkId,
+              paidAt: new Date().toISOString(),
+              voucherId: linkRow.voucher_id ?? null,
+            })}::jsonb
+          )
         `);
       },
     );
