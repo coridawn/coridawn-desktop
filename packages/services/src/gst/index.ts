@@ -7,6 +7,8 @@ import { loadTaxRates } from "./rates";
 
 export * from "./einvoice";
 export * from "./eway";
+export * from "./einvoice-schema";
+export * from "./gsp-adapter";
 
 const client = createSql();
 
