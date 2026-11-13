@@ -281,9 +281,9 @@ export function createTransactionService(deps?: {
       documentType,
       date: submission.date,
       supplierStateCode:
-        flow.party === "supplier" ? (party?.stateCode ?? null) : companyState,
+        flow.party === "supplier" ? (party?.stateCode ?? companyState) : companyState,
       recipientStateCode:
-        flow.party === "customer" ? (party?.stateCode ?? null) : companyState,
+        flow.party === "customer" ? (party?.stateCode ?? companyState) : companyState,
       isTaxInclusive: submission.taxInclusive ?? false,
       lines: submission.items.map((item) => ({
         lineId: item.key,

@@ -16,7 +16,6 @@ import {
   TrashIcon,
   CopyIcon,
   ChevronDownIcon,
-  MoreHorizontalIcon,
   SparklesIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
@@ -36,6 +35,8 @@ export interface LineTableProps {
   onOpenCreateItem?: (initialName?: string) => void;
   className?: string;
 }
+
+const TABLE_GRID_COLS = "grid-cols-[28px_minmax(180px,1fr)_85px_60px_95px_70px_105px_44px]";
 
 export function LineTable({
   lines,
@@ -100,10 +101,9 @@ export function LineTable({
   const handleRemoveLine = (index: number) => {
     if (lines.length <= 1) {
       // Keep at least one empty line
-      const newKey = `line-${Date.now()}`;
       onLinesChange([
         {
-          key: newKey,
+          key: `line-${Date.now()}`,
           accountId: defaultLedgerId,
           description: "",
           quantity: "1",
@@ -115,7 +115,8 @@ export function LineTable({
       ]);
       return;
     }
-    onLinesChange(lines.filter((_, i) => i !== index));
+    const updated = lines.filter((_, i) => i !== index);
+    onLinesChange(updated);
   };
 
   const handleDuplicateLine = (index: number) => {
@@ -126,27 +127,32 @@ export function LineTable({
       ...target,
       key: newKey,
     };
-    const nextLines = [...lines];
-    nextLines.splice(index + 1, 0, copy);
+    const updated = [...lines];
+    updated.splice(index + 1, 0, copy);
+    onLinesChange(updated);
+
     if (lineMeta[target.key]) {
       onLineMetaChange({
         ...lineMeta,
         [newKey]: { ...lineMeta[target.key]! },
       });
     }
-    onLinesChange(nextLines);
   };
 
-  const handleSelectStockItem = (index: number, item: InventoryMasters["stockItems"][number]) => {
-    const current = lines[index];
-    if (!current) return;
+  const handleSelectStockItem = (
+    index: number,
+    item: InventoryMasters["stockItems"][number],
+  ) => {
+    const targetLine = lines[index];
+    if (!targetLine) return;
 
     handleUpdateLine(index, {
       stockItemId: item.id,
       description: item.name,
+      rate: targetLine.rate || "0.00",
     });
 
-    handleUpdateMeta(current.key, {
+    handleUpdateMeta(targetLine.key, {
       hsnSac: item.hsnSac ?? "",
       unit: item.baseUnit ?? "Nos",
     });
@@ -207,24 +213,26 @@ export function LineTable({
     onLineMetaChange(newMeta);
   };
 
-  // Totals calculations for summary row
+  // Total units for bottom counter
   const totalQty = lines.reduce((acc, l) => acc + Number(l.quantity || "0"), 0);
-  const subtotal = lines.reduce(
-    (acc, l) => acc.plus(computeAmount(l.quantity, l.rate, l.discount)),
-    new Decimal(0),
-  );
 
   return (
     <div className={cn("flex flex-col gap-1 w-full", className)}>
-      {/* Table Header: Sentence case, 8pt, muted, perfectly aligned */}
-      <div className="grid grid-cols-12 gap-2 border-b border-slate-200/90 pb-2 text-[11px] font-medium text-zinc-500 uppercase tracking-wider select-none">
-        <div className="col-span-1 text-center">#</div>
-        <div className="col-span-4 text-left">Item & Description</div>
-        <div className="col-span-2 text-left">HSN/SAC</div>
-        <div className="col-span-1 text-right">Qty</div>
-        <div className="col-span-2 text-right">Rate (₹)</div>
-        <div className="col-span-1 text-center">Tax</div>
-        <div className="col-span-1 text-right">Amount (₹)</div>
+      {/* Table Header: Shared CSS grid, never wrapping, unit/currency in cells (D9) */}
+      <div
+        className={cn(
+          "grid gap-2 border-b border-paper-border pb-2 text-[11px] font-semibold text-paper-muted uppercase tracking-wider select-none items-center",
+          TABLE_GRID_COLS,
+        )}
+      >
+        <div className="text-center">#</div>
+        <div className="text-left whitespace-nowrap">Item & Description</div>
+        <div className="text-left whitespace-nowrap">HSN/SAC</div>
+        <div className="text-right whitespace-nowrap">Qty</div>
+        <div className="text-right whitespace-nowrap">Rate</div>
+        <div className="text-center whitespace-nowrap">Tax</div>
+        <div className="text-right whitespace-nowrap">Amount</div>
+        <div className="w-11" />
       </div>
 
       {/* Line Items Rows */}
@@ -242,117 +250,118 @@ export function LineTable({
           return (
             <div
               key={line.key}
-              className="group relative grid grid-cols-12 gap-2 items-center rounded-md py-1.5 transition-colors hover:bg-slate-50/70"
+              className={cn(
+                "group relative grid gap-2 items-center rounded-sm py-1 transition-colors hover:bg-paper-accent/60",
+                TABLE_GRID_COLS,
+              )}
             >
-              {/* Row index + Drag tool */}
-              <div className="col-span-1 flex items-center justify-center gap-0.5 text-xs text-zinc-400">
-                <MoreHorizontalIcon className="size-3 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer voucher-no-print" />
-                <span className="tabular-nums text-[11px]">{idx + 1}</span>
+              {/* 1. Row index */}
+              <div className="flex items-center justify-center text-xs text-paper-muted">
+                <span className="tabular-nums lining-nums text-[11px]">{idx + 1}</span>
               </div>
 
-              {/* Item & Description with auto-growing input and stock lookup */}
-              <div className="col-span-4 flex flex-col gap-1">
-                <div className="flex items-center gap-1.5">
-                  <input
-                    type="text"
-                    value={line.description}
-                    onChange={(e) => handleUpdateLine(idx, { description: e.target.value })}
-                    onPaste={(e) => handlePaste(e, idx)}
-                    placeholder="Search or enter item name..."
-                    className="h-8 w-full rounded border-0 bg-transparent px-2 text-xs font-medium text-zinc-900 placeholder:text-zinc-400 hover:bg-slate-100/60 focus:bg-white focus:ring-1 focus:ring-blue-500 outline-hidden"
-                  />
-                  {stockItems.length > 0 && (
-                    <DropdownMenu>
-                      <DropdownMenuTrigger
-                        render={
-                          <button
-                            type="button"
-                            className="p-1 text-zinc-400 hover:text-zinc-700 voucher-no-print"
-                            title="Pick from stock items"
-                          />
-                        }
-                      >
-                        <ChevronDownIcon className="size-3" />
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="start" className="w-64 max-h-56 overflow-y-auto">
-                        {onOpenCreateItem && (
-                          <>
-                            <DropdownMenuItem
-                              onClick={() => onOpenCreateItem(line.description)}
-                              className="font-medium text-blue-600 focus:bg-blue-50"
-                            >
-                              <PlusIcon className="mr-2 size-3.5" />
-                              <span>Create item inline</span>
-                            </DropdownMenuItem>
-                            <div className="my-1 h-px bg-slate-100" />
-                          </>
-                        )}
-                        {stockItems.map((s) => (
+              {/* 2. Item & Description */}
+              <div className="flex items-center gap-1 min-w-0">
+                <input
+                  type="text"
+                  value={line.description}
+                  onChange={(e) => handleUpdateLine(idx, { description: e.target.value })}
+                  onPaste={(e) => handlePaste(e, idx)}
+                  placeholder="Item name or description…"
+                  className="h-8 w-full rounded-sm border-0 bg-transparent px-2 text-xs font-medium text-paper-foreground placeholder:text-paper-muted hover:bg-paper-accent/40 focus:bg-paper focus:ring-1 focus:ring-primary outline-hidden"
+                />
+                {stockItems.length > 0 && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      render={
+                        <button
+                          type="button"
+                          className="p-1 text-paper-muted hover:text-paper-foreground voucher-no-print shrink-0"
+                          title="Pick from stock items"
+                        />
+                      }
+                    >
+                      <ChevronDownIcon className="size-3" />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" className="w-64 max-h-56 overflow-y-auto">
+                      {onOpenCreateItem && (
+                        <>
                           <DropdownMenuItem
-                            key={s.id}
-                            onClick={() => handleSelectStockItem(idx, s)}
-                            className="flex items-center justify-between"
+                            onClick={() => onOpenCreateItem(line.description)}
+                            className="font-medium text-primary focus:bg-primary/10"
                           >
-                            <span className="truncate">{s.name}</span>
-                            {s.hsnSac && (
-                              <span className="tabular-nums text-[10px] text-zinc-400">
-                                {s.hsnSac}
-                              </span>
-                            )}
+                            <PlusIcon className="mr-2 size-3.5" />
+                            <span>Create item inline</span>
                           </DropdownMenuItem>
-                        ))}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  )}
-                </div>
+                          <div className="my-1 h-px bg-paper-border" />
+                        </>
+                      )}
+                      {stockItems.map((s) => (
+                        <DropdownMenuItem
+                          key={s.id}
+                          onClick={() => handleSelectStockItem(idx, s)}
+                          className="flex items-center justify-between"
+                        >
+                          <span className="truncate">{s.name}</span>
+                          {s.hsnSac && (
+                            <span className="tabular-nums lining-nums text-[10px] text-paper-muted">
+                              {s.hsnSac}
+                            </span>
+                          )}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
               </div>
 
-              {/* HSN/SAC */}
-              <div className="col-span-2">
+              {/* 3. HSN/SAC */}
+              <div>
                 <input
                   type="text"
                   value={meta.hsnSac || ""}
                   onChange={(e) => handleUpdateMeta(line.key, { hsnSac: e.target.value })}
                   placeholder="HSN/SAC"
-                  className="h-8 w-full rounded border-0 bg-transparent px-2 tabular-nums text-xs text-zinc-700 placeholder:text-zinc-400 hover:bg-slate-100/60 focus:bg-white focus:ring-1 focus:ring-blue-500 outline-hidden"
+                  className="h-8 w-full rounded-sm border-0 bg-transparent px-2 tabular-nums lining-nums text-xs text-paper-foreground placeholder:text-paper-muted hover:bg-paper-accent/40 focus:bg-paper focus:ring-1 focus:ring-primary outline-hidden"
                 />
               </div>
 
-              {/* Quantity */}
-              <div className="col-span-1">
+              {/* 4. Quantity */}
+              <div>
                 <input
                   type="text"
                   value={line.quantity}
                   onChange={(e) => handleUpdateLine(idx, { quantity: e.target.value })}
-                  className="h-8 w-full rounded border-0 bg-transparent px-1.5 text-right tabular-nums text-xs text-zinc-900 hover:bg-slate-100/60 focus:bg-white focus:ring-1 focus:ring-blue-500 outline-hidden"
+                  className="h-8 w-full rounded-sm border-0 bg-transparent px-1.5 text-right tabular-nums lining-nums text-xs text-paper-foreground hover:bg-paper-accent/40 focus:bg-paper focus:ring-1 focus:ring-primary outline-hidden"
                 />
               </div>
 
-              {/* Rate */}
-              <div className="col-span-2">
+              {/* 5. Rate (with INR formatting) */}
+              <div className="relative flex items-center">
+                <span className="pointer-events-none absolute left-1 text-[11px] text-paper-muted">₹</span>
                 <input
                   type="text"
                   value={line.rate}
                   onChange={(e) => handleUpdateLine(idx, { rate: e.target.value })}
-                  className="h-8 w-full rounded border-0 bg-transparent px-2 text-right tabular-nums text-xs text-zinc-900 hover:bg-slate-100/60 focus:bg-white focus:ring-1 focus:ring-blue-500 outline-hidden"
+                  className="h-8 w-full rounded-sm border-0 bg-transparent pl-4 pr-1.5 text-right tabular-nums lining-nums text-xs text-paper-foreground hover:bg-paper-accent/40 focus:bg-paper focus:ring-1 focus:ring-primary outline-hidden"
                 />
               </div>
 
-              {/* Tax Select */}
-              <div className="col-span-1 flex justify-center">
+              {/* 6. Tax Select */}
+              <div className="flex justify-center">
                 <DropdownMenu>
                   <DropdownMenuTrigger
                     render={
                       <button
                         type="button"
-                        className="inline-flex h-8 items-center gap-1 rounded px-1.5 text-xs text-zinc-700 hover:bg-slate-100/60"
+                        className="inline-flex h-8 items-center gap-1 rounded-sm px-1.5 text-xs text-paper-foreground hover:bg-paper-accent/50"
                       />
                     }
                   >
-                    <span className="tabular-nums text-xs">
+                    <span className="tabular-nums lining-nums text-xs font-medium">
                       {selectedTax ? `${selectedTax.rate}%` : "0%"}
                     </span>
-                    <ChevronDownIcon className="size-3 text-zinc-400 voucher-no-print" />
+                    <ChevronDownIcon className="size-3 text-paper-muted voucher-no-print" />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="center" className="w-36">
                     {taxRates.map((t) => (
@@ -360,62 +369,58 @@ export function LineTable({
                         key={t.id}
                         onClick={() => handleUpdateLine(idx, { taxRateId: t.id })}
                       >
-                        <span className="tabular-nums text-xs">{t.label || `${t.rate}%`}</span>
+                        <span className="tabular-nums lining-nums text-xs">{t.label || `${t.rate}%`}</span>
                       </DropdownMenuItem>
                     ))}
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
 
-              {/* Amount Due Column + Row Action Menu */}
-              <div className="col-span-1 flex items-center justify-end gap-1.5 pr-1">
-                <span className="tabular-nums text-xs font-semibold text-zinc-900">
+              {/* 7. Amount */}
+              <div className="flex items-center justify-end pr-1 text-right">
+                <span className="tabular-nums lining-nums text-xs font-semibold text-paper-foreground">
                   {formatInr(lineTotal)}
                 </span>
+              </div>
 
-                {/* Row Hover Tools: Duplicate & Delete */}
-                <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity voucher-no-print">
-                  <button
-                    type="button"
-                    onClick={() => handleDuplicateLine(idx)}
-                    className="p-1 text-zinc-400 hover:text-zinc-700"
-                    title="Duplicate row"
-                  >
-                    <CopyIcon className="size-3" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveLine(idx)}
-                    className="p-1 text-zinc-400 hover:text-rose-600"
-                    title="Delete row"
-                  >
-                    <TrashIcon className="size-3" />
-                  </button>
-                </div>
+              {/* 8. Action Tools (in separate 44px column, never displacing amount) */}
+              <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity voucher-no-print pr-1">
+                <button
+                  type="button"
+                  onClick={() => handleDuplicateLine(idx)}
+                  className="p-1 text-paper-muted hover:text-paper-foreground transition-colors"
+                  title="Duplicate row"
+                >
+                  <CopyIcon className="size-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleRemoveLine(idx)}
+                  className="p-1 text-paper-muted hover:text-rose-600 transition-colors"
+                  title="Delete row"
+                >
+                  <TrashIcon className="size-3.5" />
+                </button>
               </div>
             </div>
           );
         })}
       </div>
 
-      {/* Dashed "+ Add a line" button row */}
-      <div className="pt-2 voucher-no-print">
+      {/* Dashed "+ Add a line" button row with unit counter on left */}
+      <div className="pt-2 flex items-center justify-between voucher-no-print">
         <button
           type="button"
           onClick={handleAddLine}
-          className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-slate-50/50 text-xs font-medium text-zinc-600 hover:border-slate-400 hover:bg-slate-100 hover:text-zinc-900 transition-colors"
+          className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-dashed border-paper-border bg-paper-accent/40 px-4 text-xs font-medium text-paper-foreground hover:border-paper-border hover:bg-paper-accent hover:text-primary transition-colors"
         >
           <PlusIcon className="size-3.5" />
           <span>Add a line</span>
         </button>
-      </div>
 
-      {/* Summary Row */}
-      <div className="mt-2 grid grid-cols-12 gap-2 border-t border-slate-200/90 pt-2 text-xs font-semibold text-zinc-900">
-        <div className="col-span-5 text-right font-medium text-zinc-500">Total Units:</div>
-        <div className="col-span-2 tabular-nums text-left">{totalQty}</div>
-        <div className="col-span-3 text-right font-medium text-zinc-500">Subtotal:</div>
-        <div className="col-span-2 text-right tabular-nums">{formatInr(subtotal.toFixed(2))}</div>
+        <span className="text-[11px] text-paper-muted tabular-nums lining-nums">
+          {lines.length} line(s) · {totalQty} total units
+        </span>
       </div>
     </div>
   );

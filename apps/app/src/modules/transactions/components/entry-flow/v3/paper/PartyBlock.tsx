@@ -15,6 +15,8 @@ import {
   PlusIcon,
   RefreshCwIcon,
   CheckIcon,
+  SearchIcon,
+  UserIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { formatInr, formatStateLabel, INDIAN_STATES } from "../../indian-states";
@@ -59,25 +61,41 @@ export function PartyBlock({
   canRepeatLastSale = false,
   className,
 }: PartyBlockProps) {
-  const selectedParty = parties.find((p) => p.id === selectedPartyId);
-  const isInterState = companyStateCode !== placeOfSupplyStateCode;
+  const isWalkIn = selectedPartyId === "walk-in";
+  const selectedParty = isWalkIn
+    ? null
+    : parties.find((p) => p.id === selectedPartyId);
 
-  const companyState = INDIAN_STATES.find((s: { code: string; name: string }) => s.code === companyStateCode);
-  const posState = INDIAN_STATES.find((s: { code: string; name: string }) => s.code === placeOfSupplyStateCode);
+  const [searchFilter, setSearchFilter] = React.useState("");
+  const effectivePos = placeOfSupplyStateCode || companyStateCode || "27";
+  const isInterState = companyStateCode !== effectivePos;
+
+  const companyState = INDIAN_STATES.find((s) => s.code === companyStateCode);
+  const posState = INDIAN_STATES.find((s) => s.code === effectivePos);
+
+  const filteredParties = React.useMemo(() => {
+    const q = searchFilter.toLowerCase().trim();
+    if (!q) return parties;
+    return parties.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        (p.gstin && p.gstin.toLowerCase().includes(q)),
+    );
+  }, [parties, searchFilter]);
 
   return (
     <div className={cn("grid gap-4 sm:grid-cols-2", className)}>
       {/* 1. Billed To Party */}
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+          <span className="text-xs font-semibold uppercase tracking-wider text-paper-muted">
             {blueprint.partyLabel || "Billed To"}
           </span>
           {canRepeatLastSale && onRepeatLastSale && (
             <button
               type="button"
               onClick={onRepeatLastSale}
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-700 voucher-no-print"
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline voucher-no-print"
             >
               <RefreshCwIcon className="size-3" />
               <span>Repeat last sale</span>
@@ -85,7 +103,7 @@ export function PartyBlock({
           )}
         </div>
 
-        {/* Searchable Party Picker */}
+        {/* Searchable Customer Combobox (D14) */}
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
@@ -93,77 +111,145 @@ export function PartyBlock({
                 type="button"
                 className={cn(
                   "flex h-9 w-full items-center justify-between rounded-lg border px-3 text-left text-xs transition-colors",
-                  selectedParty
-                    ? "border-slate-200 bg-slate-50/50 hover:bg-slate-100/70"
-                    : "border-blue-300 bg-blue-50/30 text-blue-800 hover:bg-blue-50/60",
+                  selectedParty || isWalkIn
+                    ? "border-paper-border bg-paper-accent/30 hover:bg-paper-accent/60"
+                    : "border-primary/40 bg-primary/5 text-primary hover:bg-primary/10",
                 )}
               />
             }
           >
             <div className="flex items-center gap-2 truncate">
-              <BuildingIcon className="size-4 shrink-0 text-zinc-400" />
-              <span className="truncate font-medium">
-                {selectedParty?.name || `Choose ${blueprint.partyRole || "party"}...`}
-              </span>
+              {isWalkIn ? (
+                <>
+                  <UserIcon className="size-4 shrink-0 text-emerald-600" />
+                  <span className="truncate font-semibold text-paper-foreground">
+                    Walk-in / Cash Customer (B2C)
+                  </span>
+                </>
+              ) : selectedParty ? (
+                <>
+                  <BuildingIcon className="size-4 shrink-0 text-paper-muted" />
+                  <span className="truncate font-semibold text-paper-foreground">
+                    {selectedParty.name}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <SearchIcon className="size-3.5 shrink-0 text-primary" />
+                  <span className="truncate font-medium text-primary">
+                    Select or add customer…
+                  </span>
+                </>
+              )}
             </div>
-            <ChevronDownIcon className="size-3.5 text-zinc-400 voucher-no-print" />
+            <ChevronDownIcon className="size-3.5 text-paper-muted voucher-no-print" />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-80 max-h-72 overflow-y-auto">
+
+          <DropdownMenuContent align="start" className="w-80 max-h-80 overflow-y-auto p-1">
+            {/* Search filter input */}
+            <div className="p-1 pb-1.5 border-b border-border/60">
+              <input
+                type="text"
+                value={searchFilter}
+                onChange={(e) => setSearchFilter(e.target.value)}
+                placeholder="Type customer name or GSTIN…"
+                className="h-8 w-full rounded-md border border-border/80 bg-background px-2.5 text-xs outline-hidden focus:border-primary"
+                onClick={(e) => e.stopPropagation()}
+                onKeyDown={(e) => e.stopPropagation()}
+              />
+            </div>
+
+            {/* Quick Action 1: Walk-in / Cash Customer */}
+            <DropdownMenuItem
+              onClick={() => {
+                onSelectPartyId("walk-in");
+                onPlaceOfSupplyChange(companyStateCode);
+              }}
+              className="mt-1 flex items-center justify-between bg-emerald-50/50 hover:bg-emerald-50 text-emerald-900 dark:bg-emerald-950/20 dark:hover:bg-emerald-950/40"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <UserIcon className="size-3.5 text-emerald-600" />
+                <span className="font-semibold text-xs">Walk-in / Cash Customer</span>
+              </div>
+              <span className="rounded bg-emerald-100/70 px-1.5 py-0.2 text-[10px] font-medium text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200">
+                B2C
+              </span>
+            </DropdownMenuItem>
+
+            {/* Quick Action 2: Create new party */}
             {onOpenCreateParty && (
-              <>
-                <DropdownMenuItem
-                  onClick={onOpenCreateParty}
-                  className="font-medium text-blue-600 focus:bg-blue-50 focus:text-blue-700"
-                >
-                  <PlusIcon className="mr-2 size-4" />
-                  <span>Create new {blueprint.partyRole}</span>
-                </DropdownMenuItem>
-                <div className="my-1 h-px bg-slate-100" />
-              </>
-            )}
-            {parties.map((p) => (
               <DropdownMenuItem
-                key={p.id}
-                onClick={() => onSelectPartyId(p.id)}
-                className="flex items-center justify-between"
+                onClick={onOpenCreateParty}
+                className="flex items-center gap-2 font-medium text-primary focus:bg-primary/10"
               >
-                <div className="flex flex-col gap-0.5 min-w-0">
-                  <span className="truncate font-medium text-zinc-900">{p.name}</span>
-                  {p.gstin && (
-                    <span className="tabular-nums text-[10px] text-zinc-500">
-                      GSTIN: {p.gstin}
-                    </span>
-                  )}
-                </div>
-                {p.id === selectedPartyId && (
-                  <CheckIcon className="size-4 text-blue-600" />
-                )}
+                <PlusIcon className="size-3.5" />
+                <span>Create new {blueprint.partyRole || "customer"}</span>
               </DropdownMenuItem>
-            ))}
+            )}
+
+            <div className="my-1 h-px bg-border/60" />
+
+            {/* Filtered Parties List */}
+            {filteredParties.length === 0 ? (
+              <div className="p-3 text-center text-xs text-muted-foreground">
+                No matching accounts found.
+              </div>
+            ) : (
+              filteredParties.map((p) => (
+                <DropdownMenuItem
+                  key={p.id}
+                  onClick={() => onSelectPartyId(p.id)}
+                  className="flex items-center justify-between py-1.5"
+                >
+                  <div className="flex flex-col gap-0.5 min-w-0">
+                    <span className="truncate font-medium text-xs text-foreground">{p.name}</span>
+                    <div className="flex items-center gap-2 text-[10px] text-muted-foreground tabular-nums lining-nums">
+                      {p.gstin ? (
+                        <span className="rounded bg-muted px-1 py-0.2 tabular-nums lining-nums text-[9px] uppercase">
+                          {p.gstin}
+                        </span>
+                      ) : (
+                        <span>Consumer</span>
+                      )}
+                      {p.stateCode && <span>State: {p.stateCode}</span>}
+                    </div>
+                  </div>
+                  {p.id === selectedPartyId && (
+                    <CheckIcon className="size-4 text-primary shrink-0" />
+                  )}
+                </DropdownMenuItem>
+              ))
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
 
         {/* Address and Tax Information */}
-        {selectedParty ? (
-          <div className="mt-1 flex flex-col gap-1 text-xs text-zinc-600">
+        {isWalkIn ? (
+          <div className="mt-1 flex flex-col gap-1 text-xs text-paper-muted">
+            <span className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">
+              Over-the-counter retail transaction · Tax calculated at local intra-state rates
+            </span>
+          </div>
+        ) : selectedParty ? (
+          <div className="mt-1 flex flex-col gap-1 text-xs text-paper-muted">
             <input
               type="text"
               value={billingAddress}
               onChange={(e) => onBillingAddressChange(e.target.value)}
-              placeholder="Enter billing address..."
-              className="h-6 w-full rounded border-0 bg-transparent p-0 text-xs text-zinc-600 placeholder:text-zinc-400 focus:bg-white focus:px-1.5 focus:ring-1 focus:ring-blue-500"
+              placeholder="Enter billing address…"
+              className="h-6 w-full rounded-sm border-0 bg-transparent p-0 text-xs text-paper-foreground placeholder:text-paper-muted focus:bg-paper focus:px-1.5 focus:ring-1 focus:ring-primary"
             />
             {selectedParty.gstin && (
-              <div className="flex items-center gap-2 tabular-nums text-[11px]">
-                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-zinc-700">
+              <div className="flex items-center gap-2 tabular-nums lining-nums text-[11px]">
+                <span className="rounded bg-paper-accent px-1.5 py-0.5 text-paper-foreground border border-paper-border">
                   GSTIN: {selectedParty.gstin}
                 </span>
               </div>
             )}
           </div>
         ) : (
-          <p className="mt-1 text-[11px] text-zinc-400">
-            Pick from contacts or type to create. State & GSTIN are derived automatically.
+          <p className="mt-1 text-[11px] text-paper-muted">
+            Choose a customer or select Walk-in. GST and place of supply are derived automatically.
           </p>
         )}
       </div>
@@ -171,51 +257,51 @@ export function PartyBlock({
       {/* 2. Ship To / Place of Supply */}
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+          <span className="text-xs font-semibold uppercase tracking-wider text-paper-muted">
             {hasShipTo ? "Ship To" : "Place of Supply"}
           </span>
           {blueprint.hasShipTo && (
             <button
               type="button"
               onClick={() => onToggleShipTo(!hasShipTo)}
-              className="text-[11px] font-medium text-blue-600 hover:text-blue-700 voucher-no-print"
+              className="text-[11px] font-medium text-primary hover:underline voucher-no-print"
             >
               {hasShipTo ? "Same as billing" : "＋ Ship to different address"}
             </button>
           )}
         </div>
 
-        {hasShipTo ? (
+        {hasShipTo && (
           <div className="flex flex-col gap-1.5">
             <input
               type="text"
               value={shippingAddress}
               onChange={(e) => onShippingAddressChange(e.target.value)}
-              placeholder="Enter shipping / delivery address..."
-              className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 text-xs text-zinc-900 focus:bg-white focus:ring-1 focus:ring-blue-500"
+              placeholder="Enter shipping / delivery address…"
+              className="h-9 w-full rounded-lg border border-paper-border bg-paper-accent/30 px-3 text-xs text-paper-foreground focus:bg-paper focus:ring-1 focus:ring-primary"
             />
           </div>
-        ) : null}
+        )}
 
-        {/* Place of Supply State Selector */}
+        {/* Place of Supply State Selector (Always Populated, D14) */}
         <div className="mt-1 flex items-center gap-2">
-          <span className="text-xs text-zinc-500">PoS:</span>
+          <span className="text-xs font-medium text-paper-muted">PoS:</span>
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
                 <button
                   type="button"
-                  className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-zinc-800 hover:bg-slate-200"
+                  className="inline-flex items-center gap-1.5 rounded bg-paper-accent px-2 py-0.5 text-xs font-semibold text-paper-foreground border border-paper-border hover:bg-paper-accent/80 transition-colors"
                 />
               }
             >
-              <span>{formatStateLabel(placeOfSupplyStateCode)}</span>
-              <ChevronDownIcon className="size-3 text-zinc-400 voucher-no-print" />
+              <span className="tabular-nums lining-nums">{formatStateLabel(effectivePos)}</span>
+              <ChevronDownIcon className="size-3 text-paper-muted voucher-no-print" />
             </DropdownMenuTrigger>
             <DropdownMenuContent className="max-h-60 w-64 overflow-y-auto">
-              {INDIAN_STATES.map((s: { code: string; name: string }) => (
+              {INDIAN_STATES.map((s) => (
                 <DropdownMenuItem key={s.code} onClick={() => onPlaceOfSupplyChange(s.code)}>
-                  <span className={cn(s.code === placeOfSupplyStateCode && "font-semibold text-blue-600")}>
+                  <span className={cn(s.code === effectivePos && "font-semibold text-primary")}>
                     {s.code} — {s.name}
                   </span>
                 </DropdownMenuItem>
@@ -225,11 +311,11 @@ export function PartyBlock({
         </div>
 
         {/* Single Muted Statutory Supply Line */}
-        <div className="mt-1 rounded-md bg-slate-50/80 px-2.5 py-1 text-[11px] text-zinc-600 border border-slate-100">
+        <div className="mt-1 rounded-md bg-paper-accent/50 px-2.5 py-1 text-[11px] text-paper-muted border border-paper-border">
           <span>
             Supply: <strong>{companyState?.name ?? companyStateCode}</strong> →{" "}
-            <strong>{posState?.name ?? placeOfSupplyStateCode}</strong> ·{" "}
-            <span className={cn("font-medium", isInterState ? "text-indigo-600" : "text-emerald-600")}>
+            <strong>{posState?.name ?? effectivePos}</strong> ·{" "}
+            <span className={cn("font-semibold", isInterState ? "text-indigo-600" : "text-emerald-700")}>
               {isInterState ? "Inter-state (IGST)" : "Intra-state (CGST + SGST)"}
             </span>
           </span>

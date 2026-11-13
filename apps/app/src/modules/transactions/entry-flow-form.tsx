@@ -58,6 +58,7 @@ import { Paper } from "./components/entry-flow/v3/paper/Paper";
 import { getBlueprint, type PrintCopyLabel } from "./components/entry-flow/v3/blueprints";
 import { PageHeader } from "./components/entry-flow/v3/paper/PageHeader";
 import { PartyBlock } from "./components/entry-flow/v3/paper/PartyBlock";
+import { BusinessProfileDialog } from "./components/entry-flow/v3/dialogs/BusinessProfileDialog";
 import { DetailsGrid } from "./components/entry-flow/v3/paper/DetailsGrid";
 import { LineTable } from "./components/entry-flow/v3/paper/LineTable/LineTable";
 import { TotalsStack } from "./components/entry-flow/v3/paper/TotalsStack";
@@ -163,10 +164,24 @@ export function EntryFlowForm({
 
   const defaultLedger = valueLedgers[0]?.id ?? "";
 
+  const getTodayIst = (): string => {
+    try {
+      return new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Kolkata",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(new Date());
+    } catch {
+      return new Date().toISOString().slice(0, 10);
+    }
+  };
+
   const [partyAccountId, setPartyAccountId] = useState("");
   const [cashAccountId, setCashAccountId] = useState(cashAccounts[0]?.id ?? "");
   const [toAccountId, setToAccountId] = useState(cashAccounts[1]?.id ?? "");
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => getTodayIst());
+  const [businessProfileOpen, setBusinessProfileOpen] = useState(false);
   const [reference, setReference] = useState("");
   const [narration, setNarration] = useState("");
   const [amount, setAmount] = useState("0.00");
@@ -1030,6 +1045,7 @@ export function EntryFlowForm({
                         voucherNumberUnique={voucherNumberUnique}
                         selectedCopyLabel={copyLabel}
                         onCopyLabelChange={setCopyLabel}
+                        onEditBusinessProfile={() => setBusinessProfileOpen(true)}
                       />
                     </div>
                   )
@@ -1102,13 +1118,19 @@ export function EntryFlowForm({
                         selectedPartyId={partyAccountId}
                         onSelectPartyId={(accountId) => {
                           setPartyAccountId(accountId);
-                          const chosen = allParties.find((p) => p.id === accountId) ?? null;
-                          if (chosen) {
-                            if (chosen.stateCode) {
-                              setPlaceOfSupplyStateCode(chosen.stateCode);
-                            }
-                            setSupplyCategory(chosen.gstin ? "B2B" : "B2CS");
+                          if (accountId === "walk-in") {
+                            setPlaceOfSupplyStateCode(companyProfile.stateCode ?? "27");
+                            setSupplyCategory("B2CS");
                             setDueDateOverride(null);
+                          } else {
+                            const chosen = allParties.find((p) => p.id === accountId) ?? null;
+                            if (chosen) {
+                              if (chosen.stateCode) {
+                                setPlaceOfSupplyStateCode(chosen.stateCode);
+                              }
+                              setSupplyCategory(chosen.gstin ? "B2B" : "B2CS");
+                              setDueDateOverride(null);
+                            }
                           }
                           setSaveStatus("dirty");
                         }}
@@ -1342,6 +1364,16 @@ export function EntryFlowForm({
       <StudioTour
         open={isTourOpen}
         onOpenChange={setIsTourOpen}
+      />
+
+      <BusinessProfileDialog
+        open={businessProfileOpen}
+        onOpenChange={setBusinessProfileOpen}
+        profile={companyProfile}
+        onProfileUpdated={(updated) => {
+          setCompanyProfile(updated);
+          setSaveStatus("dirty");
+        }}
       />
 
       {/* Mobile Sticky Bottom Action Bar (<= 768px) */}
