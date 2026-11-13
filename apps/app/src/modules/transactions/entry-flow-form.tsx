@@ -17,15 +17,17 @@ import type {
   NewParty,
   OpenBill,
 } from "@indisoftpro/services/transactions";
-import { type InventoryMasters } from "@/app/(shell)/vouchers/actions";
+import { type InventoryMasters, quickCreateItemAction } from "@/app/(shell)/vouchers/actions";
 import {
   createPartyAction,
+  getLastVoucherForPartyAction,
   getOpenBillsAction,
   postFlowAction,
   previewFlowAction,
   saveFlowDraftAction,
 } from "@/app/(shell)/vouchers/flow-actions";
 import { checkVoucherAnomaliesAction } from "@/app/(shell)/vouchers/ai-actions";
+import { SparklesIcon, UndoIcon } from "@indisoftpro/ui/components/ui/icons";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
@@ -338,20 +340,63 @@ export function EntryFlowForm({
   const [tdsRate, setTdsRate] = useState("0");
   const [tcsRate, setTcsRate] = useState("0");
   const [roundOff, setRoundOff] = useState("0.00");
-  const [viewMode, setViewMode] = useState<"paper" | "form">("paper");
+  const [viewMode, setViewMode] = useState<"paper" | "form">("form");
+
+  // AI Diff / Undo / Smart Defaults State (Phase H & I)
+  const [isAiSuggested, setIsAiSuggested] = useState(false);
+  const [aiUndoSnapshot, setAiUndoSnapshot] = useState<{
+    partyAccountId: string;
+    date: string;
+    dueDate: string;
+    items: FlowLine[];
+    amount: string;
+    pos: string;
+  } | null>(null);
+  const [lastVoucherPrompt, setLastVoucherPrompt] = useState<{
+    voucherNumber: string;
+    items: Array<{
+      description: string;
+      quantity: string;
+      unit: string;
+      rate: string;
+      discount: string;
+      hsnSac: string;
+      stockItemId: string | null;
+      taxRateId: string | null;
+    }>;
+  } | null>(null);
 
   useEffect(() => {
     try {
       const saved = localStorage.getItem("isp_voucher_view_mode");
       if (saved === "paper" || saved === "form") {
         setViewMode(saved);
-      } else if (typeof window !== "undefined" && window.innerWidth < 1280) {
-        setViewMode("form");
       }
     } catch {
       // ignore
     }
   }, []);
+
+  useEffect(() => {
+    if (!partyAccountId) {
+      setLastVoucherPrompt(null);
+      return;
+    }
+    getLastVoucherForPartyAction(partyAccountId)
+      .then((res) => {
+        if (res.ok && res.data && res.data.items && res.data.items.length > 0) {
+          setLastVoucherPrompt({
+            voucherNumber: res.data.voucherNumber,
+            items: res.data.items,
+          });
+        } else {
+          setLastVoucherPrompt(null);
+        }
+      })
+      .catch(() => {
+        setLastVoucherPrompt(null);
+      });
+  }, [partyAccountId]);
 
   const handleViewModeChange = useCallback((mode: "paper" | "form") => {
     setViewMode(mode);
@@ -1106,6 +1151,51 @@ export function EntryFlowForm({
             }}
             preview={preview}
             totalAmount={preview?.total ?? amount ?? "0.00"}
+            isAiSuggested={isAiSuggested}
+            onAiUndo={() => {
+              if (aiUndoSnapshot) {
+                setPartyAccountId(aiUndoSnapshot.partyAccountId);
+                setDate(aiUndoSnapshot.date);
+                setDueDateOverride(aiUndoSnapshot.dueDate);
+                setItems(aiUndoSnapshot.items);
+                setAmount(aiUndoSnapshot.amount);
+                setPlaceOfSupplyStateCode(aiUndoSnapshot.pos);
+              }
+              setIsAiSuggested(false);
+              setAiUndoSnapshot(null);
+            }}
+            onAiAccept={() => {
+              setIsAiSuggested(false);
+              setAiUndoSnapshot(null);
+            }}
+            lastVoucherPrompt={lastVoucherPrompt}
+            onApplyLastVoucher={() => {
+              if (!lastVoucherPrompt || lastVoucherPrompt.items.length === 0) return;
+              setAiUndoSnapshot({
+                partyAccountId,
+                date,
+                dueDate: dueDateOverride ?? computedDueDate,
+                items: [...items],
+                amount,
+                pos: placeOfSupplyStateCode,
+              });
+              setIsAiSuggested(true);
+              const mappedLines: FlowLine[] = lastVoucherPrompt.items.map((itm) => {
+                const matchedTax = taxRates.find((t) => Number(t.rate) === 18) ?? taxRates[0];
+                return {
+                  key: `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                  accountId: defaultLedger,
+                  description: itm.description,
+                  quantity: itm.quantity || "1",
+                  rate: itm.rate || "0.00",
+                  discount: itm.discount || "0.00",
+                  stockItemId: itm.stockItemId,
+                  taxRateId: matchedTax?.id ?? null,
+                };
+              });
+              setItems(mappedLines);
+              setSaveStatus("dirty");
+            }}
             paperPreview={
               <Paper
                 key="form-live-paper"
@@ -1277,93 +1367,229 @@ export function EntryFlowForm({
         assistantTrigger={
           flow.hasItems ? (
             <AssistantBar
-              parties={accounts
-                .filter((a) => a.isParty)
-                .map((p) => ({
-                  id: p.id,
-                  name: p.name,
-                  gstin: p.gstin,
-                  partyType: p.partyType,
-                }))}
-              stockItems={stockItems.map((s) => ({
+              parties={allParties.map((p) => ({
+                id: p.id,
+                name: p.name,
+                gstin: p.gstin,
+                partyType: p.partyType,
+              }))}
+              stockItems={allStockItems.map((s) => ({
                 id: s.id,
                 name: s.name,
                 baseUnit: s.baseUnit,
                 hsnSac: s.hsnSac,
+                standardRate: s.standardSellingPrice,
               }))}
               taxRates={taxRates.map((t) => ({
                 id: t.id,
                 label: t.label,
                 rate: t.rate,
               }))}
-              onApplyParsedVoucher={(parsed) => {
+              onPartyCreated={(newP) => {
+                setCreatedParties((prev) => [
+                  ...prev,
+                  {
+                    id: newP.id,
+                    name: newP.name,
+                    isParty: true,
+                    partyType: flow.party === "supplier" ? "creditor" : "debtor",
+                    reservedKey: null,
+                    nature: flow.party === "supplier" ? "expense" : "income",
+                    balance: "0.00",
+                    balanceType: flow.party === "supplier" ? "Cr" : "Dr",
+                    creditPeriodDays: 30,
+                    stateCode: null,
+                    gstin: null,
+                  },
+                ]);
+                setPartyAccountId(newP.id);
+              }}
+              onItemCreated={(newItm) => {
+                setCreatedStockItems((prev) => [
+                  ...prev,
+                  {
+                    id: newItm.id,
+                    name: newItm.name,
+                    itemType: "stock",
+                    baseUnit: newItm.baseUnit,
+                    hsnSac: newItm.hsnSac,
+                    gstRate: "18",
+                    standardSellingPrice: null,
+                    standardCost: null,
+                    incomeAccountId: defaultLedger,
+                    expenseAccountId: null,
+                    allowNegativeStock: false,
+                    currentStock: "0",
+                  },
+                ]);
+              }}
+              onApplyParsedVoucher={async (parsed) => {
+                // Record undo snapshot
+                setAiUndoSnapshot({
+                  partyAccountId,
+                  date,
+                  dueDate: dueDateOverride ?? computedDueDate,
+                  items: [...items],
+                  amount,
+                  pos: placeOfSupplyStateCode,
+                });
+                setIsAiSuggested(true);
+
+                // 1. Resolve or auto-create party
                 if (parsed.partyName) {
-                  const match =
-                    accounts.find(
-                      (a) =>
-                        a.isParty &&
-                        a.name.toLowerCase() === parsed.partyName?.toLowerCase(),
-                    ) ||
-                    accounts.find(
-                      (a) =>
-                        a.isParty &&
-                        a.name.toLowerCase().includes(parsed.partyName?.toLowerCase() ?? ""),
-                    );
+                  const q = parsed.partyName.toLowerCase().trim();
+                  const match = allParties.find(
+                    (a) =>
+                      a.name.toLowerCase() === q ||
+                      a.name.toLowerCase().includes(q) ||
+                      q.includes(a.name.toLowerCase()),
+                  );
                   if (match) {
                     setPartyAccountId(match.id);
+                    if (match.gstin && match.gstin.length >= 2) {
+                      setPlaceOfSupplyStateCode(match.gstin.slice(0, 2));
+                    }
+                  } else {
+                    try {
+                      const res = await createPartyAction({
+                        name: parsed.partyName,
+                        partyType: flow.party === "supplier" ? "creditor" : "debtor",
+                      });
+                      if (res.ok && res.data) {
+                        const newParty = res.data;
+                        setCreatedParties((prev) => [
+                          ...prev,
+                          {
+                            id: newParty.id,
+                            name: newParty.name,
+                            isParty: true,
+                            partyType: flow.party === "supplier" ? "creditor" : "debtor",
+                            reservedKey: null,
+                            nature: flow.party === "supplier" ? "expense" : "income",
+                            balance: "0.00",
+                            balanceType: flow.party === "supplier" ? "Cr" : "Dr",
+                            creditPeriodDays: 30,
+                            stateCode: null,
+                            gstin: null,
+                          },
+                        ]);
+                        setPartyAccountId(newParty.id);
+                      }
+                    } catch (err) {
+                      console.error("Auto-creating party from AI parse failed:", err);
+                    }
                   }
                 }
+
+                // 2. Resolve date and calculate due date
                 if (parsed.date) {
                   setDate(parsed.date);
                 }
+                const baseD = new Date(parsed.date || date || new Date());
+                baseD.setDate(baseD.getDate() + 30);
+                setDueDateOverride(baseD.toISOString().slice(0, 10));
+
+                // 3. Resolve or auto-create items
                 if (parsed.items.length > 0) {
-                  const newLines: FlowLine[] = parsed.items.map((l) => {
+                  const resolvedLines: FlowLine[] = [];
+                  for (const l of parsed.items) {
+                    const q = l.description.toLowerCase().trim();
+                    let matchedStock = allStockItems.find(
+                      (s) =>
+                        s.name.toLowerCase() === q ||
+                        s.name.toLowerCase().includes(q) ||
+                        q.includes(s.name.toLowerCase()),
+                    );
+
+                    // Auto-create item in master catalog if not found
+                    if (!matchedStock) {
+                      try {
+                        const itemRes = await quickCreateItemAction({
+                          name: l.description,
+                          itemType: "stock",
+                          baseUnit: l.unit || "Nos",
+                          sellingPrice: l.rate,
+                          gstRate: String(l.gstPercent ?? 18),
+                          hsnSac: l.hsnSac,
+                        });
+                        if (itemRes.ok && itemRes.data) {
+                          matchedStock = itemRes.data;
+                          setCreatedStockItems((prev) => [...prev, itemRes.data]);
+                        }
+                      } catch (err) {
+                        console.error("Auto-creating item from AI parse failed:", err);
+                      }
+                    }
+
+                    const gstRateNum = Number(l.gstPercent ?? 18);
                     const matchedTax =
-                      taxRates.find((t) => Number(t.rate) === l.gstPercent) ??
+                      taxRates.find((t) => Number(t.rate) === gstRateNum) ??
+                      taxRates.find((t) => Number(t.rate) === 18) ??
                       taxRates[0];
-                    return {
-                      key: `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-                      accountId: defaultLedger,
-                      description: l.description,
+
+                    const lineAccount =
+                      matchedStock?.incomeAccountId ||
+                      matchedStock?.expenseAccountId ||
+                      defaultLedger;
+
+                    const lineKey = `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+                    resolvedLines.push({
+                      key: lineKey,
+                      accountId: lineAccount,
+                      description: matchedStock?.name ?? l.description,
                       quantity: l.quantity,
-                      unit: l.unit,
                       rate: l.rate,
-                      discount: l.discount,
-                      stockItemId: l.stockItemId ?? null,
+                      discount: l.discount ?? "0.00",
+                      stockItemId: matchedStock?.id ?? null,
                       taxRateId: matchedTax?.id ?? null,
-                      hsnSac: l.hsnSac ?? "",
-                      amount: new Decimal(l.quantity || "0")
-                        .times(l.rate || "0")
-                        .toFixed(2),
-                    };
-                  });
+                    });
+
+                    setLineMeta((prev) => ({
+                      ...prev,
+                      [lineKey]: {
+                        hsnSac: matchedStock?.hsnSac ?? l.hsnSac ?? "",
+                        unit: matchedStock?.baseUnit ?? l.unit ?? "Nos",
+                        discountMode: "amount",
+                        discountPercent: "0",
+                      },
+                    }));
+                  }
+
                   setItems((prev) =>
                     prev.length === 1 && !prev[0]?.description.trim()
-                      ? newLines
-                      : [...prev, ...newLines],
+                      ? resolvedLines
+                      : [...prev, ...resolvedLines],
                   );
                 }
+
                 if (parsed.amount) {
                   setAmount(parsed.amount);
                 }
                 setSaveStatus("dirty");
               }}
               onApplyLines={(parsedLines) => {
-                const newLines: FlowLine[] = parsedLines.map((l) => ({
-                  key: `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-                  accountId: defaultLedger,
-                  description: l.description,
-                  quantity: l.quantity,
-                  unit: l.unit,
-                  rate: l.rate,
-                  discount: l.discount,
-                  stockItemId: l.stockItemId,
-                  taxRateId: l.taxRateId,
-                  hsnSac: l.hsnSac,
-                  amount: new Decimal(l.quantity || "0")
-                    .times(l.rate || "0")
-                    .toFixed(2),
-                }));
+                const newLines: FlowLine[] = parsedLines.map((l) => {
+                  const lineKey = `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+                  setLineMeta((prev) => ({
+                    ...prev,
+                    [lineKey]: {
+                      hsnSac: l.hsnSac || "",
+                      unit: l.unit || "Nos",
+                      discountMode: "amount",
+                      discountPercent: "0",
+                    },
+                  }));
+                  return {
+                    key: lineKey,
+                    accountId: defaultLedger,
+                    description: l.description,
+                    quantity: l.quantity,
+                    rate: l.rate,
+                    discount: l.discount,
+                    stockItemId: l.stockItemId,
+                    taxRateId: l.taxRateId,
+                  };
+                });
                 setItems((prev) =>
                   prev.length === 1 && !prev[0]?.description.trim()
                     ? newLines
@@ -1821,6 +2047,13 @@ export function EntryFlowForm({
         partyAccountId={partyAccountId}
         paymentUrl={onlinePayment.paymentLinkUrl}
         companyName={companyProfile.tradeName || companyProfile.legalName}
+        onSendEmail={() => setSendDialogOpen(true)}
+        onRecordPayment={() => {
+          setPostSuccessData((prev) => ({ ...prev, open: false }));
+          router.push(
+            `/vouchers/new?type=money-in&partyId=${partyAccountId}&amount=${postSuccessData.totalAmount}`,
+          );
+        }}
         onCreateAnother={() => {
           setPostSuccessData((prev) => ({ ...prev, open: false }));
           setSavedVoucherId(undefined);

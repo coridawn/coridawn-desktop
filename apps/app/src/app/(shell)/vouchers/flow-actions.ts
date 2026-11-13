@@ -1172,3 +1172,76 @@ export async function getMessagingCapabilitiesAction(): Promise<
   };
 }
 
+export async function getLastVoucherForPartyAction(
+  partyAccountId: string,
+): Promise<
+  ServerActionResult<{
+    voucherNumber: string;
+    date: string;
+    items: Array<{
+      description: string;
+      quantity: string;
+      unit: string;
+      rate: string;
+      discount: string;
+      hsnSac: string;
+      stockItemId: string | null;
+      taxRateId: string | null;
+    }>;
+  } | null>
+> {
+  const gate = await readGate();
+  if (!gate.ok) return { ok: false, error: gate.error, code: gate.code };
+  const { companyId } = gate.scope;
+
+  try {
+    const vouchers = await pgSql`
+      SELECT v.id, v.voucher_number, v.date::text as date
+      FROM voucher v
+      JOIN voucher_line vl ON vl.voucher_id = v.id
+      WHERE v.company_id = ${companyId}::uuid
+        AND vl.account_id = ${partyAccountId}::uuid
+        AND v.is_posted = true
+      ORDER BY v.date DESC, v.created_at DESC
+      LIMIT 1
+    `;
+    if (!vouchers || vouchers.length === 0 || !vouchers[0]) {
+      return { ok: true, data: null };
+    }
+
+    const v = vouchers[0];
+    const stockLines = await pgSql`
+      SELECT vsl.quantity::text as quantity, vsl.rate::text as rate,
+             si.id as stock_item_id, si.name, si.base_unit, si.hsn_sac
+      FROM voucher_stock_line vsl
+      LEFT JOIN stock_item si ON si.id = vsl.stock_item_id
+      WHERE vsl.company_id = ${companyId}::uuid
+        AND vsl.voucher_id = ${v.id}::uuid
+    `;
+
+    const items = stockLines.map((sl: any) => ({
+      description: sl.name || "Item",
+      quantity: sl.quantity || "1",
+      unit: sl.base_unit || "Nos",
+      rate: sl.rate || "0.00",
+      discount: "0.00",
+      hsnSac: sl.hsn_sac || "",
+      stockItemId: sl.stock_item_id || null,
+      taxRateId: null,
+    }));
+
+    return {
+      ok: true,
+      data: {
+        voucherNumber: v.voucher_number,
+        date: v.date,
+        items,
+      },
+    };
+  } catch (err) {
+    console.error("getLastVoucherForPartyAction error:", err);
+    return { ok: true, data: null };
+  }
+}
+
+

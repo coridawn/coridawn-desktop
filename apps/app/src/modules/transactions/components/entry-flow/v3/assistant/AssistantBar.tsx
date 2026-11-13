@@ -11,18 +11,23 @@ import {
   Loader2Icon,
   AlertTriangleIcon,
   ArrowRightIcon,
+  PlusIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import {
   parseVoucherWithAiAction,
   type ParsedAiVoucherLine,
 } from "@/app/(shell)/vouchers/ai-actions";
+import { createPartyAction } from "@/app/(shell)/vouchers/flow-actions";
+import { quickCreateItemAction } from "@/app/(shell)/vouchers/actions";
 import type { ParsedVoucherResult } from "@indisoftpro/ai";
 import { formatInr } from "../../indian-states";
 
 export interface AssistantBarProps {
   onApplyLines?: (lines: ParsedAiVoucherLine[]) => void;
   onApplyParsedVoucher?: (parsed: ParsedVoucherResult) => void;
+  onPartyCreated?: (party: { id: string; name: string; partyType?: string | null }) => void;
+  onItemCreated?: (item: { id: string; name: string; baseUnit: string | null; hsnSac: string | null }) => void;
   parties?: Array<{ id: string; name: string; gstin?: string | null; partyType?: string | null }>;
   stockItems?: Array<{
     id: string;
@@ -42,6 +47,8 @@ export interface AssistantBarProps {
 export function AssistantBar({
   onApplyLines,
   onApplyParsedVoucher,
+  onPartyCreated,
+  onItemCreated,
   parties = [],
   stockItems = [],
   taxRates = [],
@@ -50,6 +57,8 @@ export function AssistantBar({
   const [isOpen, setIsOpen] = React.useState(false);
   const [prompt, setPrompt] = React.useState("");
   const [isLoading, setIsLoading] = React.useState(false);
+  const [isCreatingParty, setIsCreatingParty] = React.useState(false);
+  const [creatingItemIdx, setCreatingItemIdx] = React.useState<number | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [parsedResult, setParsedResult] = React.useState<ParsedVoucherResult | null>(null);
   const [shortcutLabel, setShortcutLabel] = React.useState("Ctrl+K");
@@ -114,6 +123,28 @@ export function AssistantBar({
     }
   };
 
+  const matchedParty = React.useMemo(() => {
+    if (!parsedResult?.partyName) return null;
+    const q = parsedResult.partyName.toLowerCase().trim();
+    return (
+      parties.find((p) => p.name.toLowerCase() === q) ||
+      parties.find((p) => p.name.toLowerCase().includes(q) || q.includes(p.name.toLowerCase())) ||
+      null
+    );
+  }, [parsedResult?.partyName, parties]);
+
+  const getMatchedStock = React.useCallback(
+    (description: string) => {
+      const q = description.toLowerCase().trim();
+      return (
+        stockItems.find((s) => s.name.toLowerCase() === q) ||
+        stockItems.find((s) => s.name.toLowerCase().includes(q) || q.includes(s.name.toLowerCase())) ||
+        null
+      );
+    },
+    [stockItems],
+  );
+
   const handleApply = () => {
     if (!parsedResult) return;
 
@@ -122,14 +153,15 @@ export function AssistantBar({
     } else if (onApplyLines && parsedResult.items.length > 0) {
       const converted: ParsedAiVoucherLine[] = parsedResult.items.map((itm) => {
         const matchedTax = taxRates.find((t) => Number(t.rate) === itm.gstPercent) ?? taxRates[0];
+        const matchedStock = getMatchedStock(itm.description);
         return {
-          description: itm.description,
+          description: matchedStock ? matchedStock.name : itm.description,
           quantity: itm.quantity,
-          unit: itm.unit,
+          unit: matchedStock?.baseUnit ?? itm.unit,
           rate: itm.rate,
           discount: itm.discount,
-          hsnSac: itm.hsnSac ?? "",
-          stockItemId: itm.stockItemId ?? null,
+          hsnSac: matchedStock?.hsnSac ?? itm.hsnSac ?? "",
+          stockItemId: matchedStock?.id ?? itm.stockItemId ?? null,
           taxRateId: matchedTax?.id ?? null,
         };
       });
@@ -254,10 +286,57 @@ export function AssistantBar({
             <div className="space-y-2 text-xs">
               {parsedResult.partyName && (
                 <div className="flex items-center justify-between p-2 rounded-md bg-muted/15 border border-border/60">
-                  <span className="text-muted-foreground font-medium">Party / Contact:</span>
-                  <div className="flex items-center gap-1.5 font-semibold text-foreground">
-                    <ArrowRightIcon className="size-3 text-emerald-600" />
-                    <span>{parsedResult.partyName}</span>
+                  <span className="text-muted-foreground font-medium">Billed To / Party:</span>
+                  <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                    {matchedParty ? (
+                      <span className="inline-flex items-center gap-1 rounded bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+                        <CheckIcon className="size-3 text-emerald-600" />
+                        <span>Customer: {matchedParty.name} (matched)</span>
+                      </span>
+                    ) : (
+                      <div className="flex items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1 rounded bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400 border border-amber-500/20">
+                          <span>Customer: {parsedResult.partyName} — not found</span>
+                        </span>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={isCreatingParty}
+                          onClick={async () => {
+                            if (!parsedResult.partyName) return;
+                            setIsCreatingParty(true);
+                            try {
+                              const res = await createPartyAction({
+                                name: parsedResult.partyName,
+                                partyType: "debtor",
+                              });
+                              if (res.ok && res.data) {
+                                onPartyCreated?.({
+                                  id: res.data.id,
+                                  name: res.data.name,
+                                  partyType: "debtor",
+                                });
+                              }
+                            } catch (e) {
+                              console.error(e);
+                            } finally {
+                              setIsCreatingParty(false);
+                            }
+                          }}
+                          className="h-6 px-2 text-[10px] font-semibold text-primary hover:bg-primary/5"
+                        >
+                          {isCreatingParty ? (
+                            <Loader2Icon className="size-3 animate-spin" />
+                          ) : (
+                            <>
+                              <PlusIcon className="size-3 mr-0.5" />
+                              <span>Create</span>
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -282,20 +361,83 @@ export function AssistantBar({
                   <span className="text-[11px] font-medium text-muted-foreground">
                     Detected Line Items ({parsedResult.items.length}):
                   </span>
-                  <div className="max-h-44 overflow-y-auto space-y-1 rounded-lg border border-border/70 p-2 bg-card">
-                    {parsedResult.items.map((itm, idx) => (
-                      <div key={idx} className="flex items-center justify-between py-1 border-b border-border/40 last:border-0 text-xs">
-                        <div className="flex flex-col min-w-0">
-                          <span className="font-medium text-foreground truncate">{itm.description}</span>
-                          <span className="text-[10px] text-muted-foreground tabular-nums">
-                            {itm.quantity} {itm.unit} @ ₹{itm.rate} + {itm.gstPercent}% GST
-                          </span>
+                  <div className="max-h-48 overflow-y-auto space-y-1.5 rounded-lg border border-border/70 p-2 bg-card">
+                    {parsedResult.items.map((itm, idx) => {
+                      const matchedStock = getMatchedStock(itm.description);
+                      return (
+                        <div
+                          key={idx}
+                          className="flex flex-col gap-1 py-1.5 border-b border-border/40 last:border-0 text-xs"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-medium text-foreground truncate">
+                              {itm.description}
+                            </span>
+                            <span className="font-semibold tabular-nums text-foreground shrink-0 pl-2">
+                              ₹{formatInr((Number(itm.quantity) * Number(itm.rate)).toFixed(2))}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-1 flex-wrap">
+                            <span className="text-[10px] text-muted-foreground tabular-nums">
+                              {itm.quantity} {itm.unit} @ ₹{itm.rate} + {itm.gstPercent}% GST
+                            </span>
+
+                            <div className="flex items-center gap-1">
+                              {matchedStock ? (
+                                <span className="inline-flex items-center gap-1 rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
+                                  <CheckIcon className="size-2.5 text-emerald-600" />
+                                  <span>Item: {matchedStock.name} (matched)</span>
+                                </span>
+                              ) : (
+                                <div className="flex items-center gap-1">
+                                  <span className="inline-flex items-center gap-1 rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-400">
+                                    Item: {itm.description} — not in catalog
+                                  </span>
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={creatingItemIdx === idx}
+                                    onClick={async () => {
+                                      setCreatingItemIdx(idx);
+                                      try {
+                                        const res = await quickCreateItemAction({
+                                          name: itm.description,
+                                          itemType: "stock",
+                                          baseUnit: itm.unit || "Nos",
+                                          sellingPrice: itm.rate,
+                                          gstRate: String(itm.gstPercent ?? 18),
+                                        });
+                                        if (res.ok && res.data) {
+                                          onItemCreated?.({
+                                            id: res.data.id,
+                                            name: res.data.name,
+                                            baseUnit: res.data.baseUnit,
+                                            hsnSac: res.data.hsnSac,
+                                          });
+                                        }
+                                      } catch (e) {
+                                        console.error(e);
+                                      } finally {
+                                        setCreatingItemIdx(null);
+                                      }
+                                    }}
+                                    className="h-5 px-1.5 text-[10px] text-primary hover:bg-primary/5 font-semibold"
+                                  >
+                                    {creatingItemIdx === idx ? (
+                                      <Loader2Icon className="size-2.5 animate-spin" />
+                                    ) : (
+                                      "＋ Create"
+                                    )}
+                                  </Button>
+                                </div>
+                              )}
+                            </div>
+                          </div>
                         </div>
-                        <span className="font-semibold tabular-nums text-foreground shrink-0 pl-2">
-                          ₹{formatInr((Number(itm.quantity) * Number(itm.rate)).toFixed(2))}
-                        </span>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
