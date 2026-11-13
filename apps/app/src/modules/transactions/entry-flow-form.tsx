@@ -59,6 +59,7 @@ import { getBlueprint, type PrintCopyLabel } from "./components/entry-flow/v3/bl
 import { PageHeader } from "./components/entry-flow/v3/paper/PageHeader";
 import { PartyBlock } from "./components/entry-flow/v3/paper/PartyBlock";
 import { BusinessProfileDialog } from "./components/entry-flow/v3/dialogs/BusinessProfileDialog";
+import { TemplateGalleryDialog } from "./components/entry-flow/v3/templates/TemplateGalleryDialog";
 import { DetailsGrid } from "./components/entry-flow/v3/paper/DetailsGrid";
 import { LineTable } from "./components/entry-flow/v3/paper/LineTable/LineTable";
 import { TotalsStack } from "./components/entry-flow/v3/paper/TotalsStack";
@@ -222,6 +223,7 @@ export function EntryFlowForm({
   const [newPartyInitialName, setNewPartyInitialName] = useState("");
   /** A party created from this form is not in the list the server sent. */
   const [createdParties, setCreatedParties] = useState<FlowAccount[]>([]);
+  const [templateGalleryOpen, setTemplateGalleryOpen] = useState(false);
 
   // Extended document-first studio state
   const [companyProfile, setCompanyProfile] = useState<CompanyInvoiceProfile>(
@@ -887,7 +889,7 @@ export function EntryFlowForm({
           else if (opts?.andNew) handlePost("new");
           else handlePost("default");
         }}
-        onOpenTemplates={() => setTemplatePickerOpen(true)}
+        onOpenTemplates={() => setTemplateGalleryOpen(true)}
         onOpenShortcuts={() => setShortcutsOpen(true)}
         onReplayTour={handleReplayTour}
         onPrintPreview={() => window.print()}
@@ -1372,6 +1374,16 @@ export function EntryFlowForm({
         profile={companyProfile}
         onProfileUpdated={(updated) => {
           setCompanyProfile(updated);
+          setSaveStatus("dirty");
+        }}
+      />
+
+      <TemplateGalleryDialog
+        open={templateGalleryOpen}
+        onOpenChange={setTemplateGalleryOpen}
+        selectedTemplateId={styleConfig.templateId}
+        onSelectTemplate={(tplId) => {
+          setStyleConfig((prev) => ({ ...prev, templateId: tplId as any }));
           setSaveStatus("dirty");
         }}
       />
