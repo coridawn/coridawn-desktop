@@ -64,7 +64,7 @@ export function ReviewPopover({
             variant={isClean ? "ghost" : "outline"}
             size="sm"
             className={cn(
-              "h-8 gap-1.5 px-2.5 text-xs font-medium rounded-lg transition-colors",
+              "min-h-[44px] min-w-[44px] gap-1.5 px-3 text-xs font-medium rounded-lg transition-colors sm:min-h-0 sm:min-w-0 sm:h-8",
               isClean
                 ? "text-emerald-700 hover:text-emerald-800 dark:text-emerald-400"
                 : "border-slate-200 text-zinc-700 hover:text-zinc-900 hover:bg-slate-50 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-800/60",

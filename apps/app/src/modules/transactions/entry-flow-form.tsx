@@ -1690,7 +1690,27 @@ export function EntryFlowForm({
               setSaveStatus("dirty");
             }}
             items={items}
-            totalAmount={preview?.total ?? amount ?? "0.00"}
+            onLinesChange={(newLines) => {
+              setItems(newLines);
+              setSaveStatus("dirty");
+            }}
+            onAddItem={() => {
+              setItems((prev) => [
+                ...prev,
+                {
+                  key: `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                  accountId: partyAccountId || "",
+                  description: "",
+                  quantity: "1",
+                  rate: "0.00",
+                  discount: "0.00",
+                  stockItemId: null,
+                  taxRateId: null,
+                },
+              ]);
+              setSaveStatus("dirty");
+            }}
+            totalAmount={docCalculated.totals.grandTotal || (preview?.total ?? amount ?? "0.00")}
             onOpenPaperPreview={() => window.print()}
             onPost={() => handlePost("default")}
             onSaveDraft={handleSaveDraft}

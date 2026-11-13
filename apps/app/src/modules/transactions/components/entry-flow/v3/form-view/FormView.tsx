@@ -670,11 +670,11 @@ export function FormView({
         </section>
       </div>
 
-      {/* Right Column: Collapsible Live Read-Only A4 Document Preview */}
+      {/* Right Column: Collapsible Live Read-Only A4 Document Preview (2xl: >= 1536px wide displays only) */}
       {paperPreview && (
         <div
           className={cn(
-            "hidden lg:flex flex-col border border-slate-200/90 bg-white rounded-xl shadow-2xs transition-all duration-200 dark:border-zinc-800 dark:bg-zinc-900/90 overflow-hidden shrink-0",
+            "hidden 2xl:flex flex-col border border-slate-200/90 bg-white rounded-xl shadow-2xs transition-all duration-200 dark:border-zinc-800 dark:bg-zinc-900/90 overflow-hidden shrink-0",
             previewCollapsed ? "w-12 items-center py-4" : "w-[440px] xl:w-[480px]",
           )}
         >

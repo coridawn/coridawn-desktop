@@ -8,6 +8,7 @@ import {
   BuildingIcon,
   EyeIcon,
   FileTextIcon,
+  PlusIcon,
   SlidersIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { Dialog, DialogPopup, DialogHeader, DialogTitle } from "@indisoftpro/ui/components/ui/dialog";
@@ -23,6 +24,8 @@ export interface MobileFormProps {
   selectedPartyId: string;
   onSelectPartyId: (id: string) => void;
   items: FlowLine[];
+  onLinesChange?: (items: FlowLine[]) => void;
+  onAddItem?: () => void;
   onOpenItemsModal?: () => void;
   totalAmount: string;
   paperPreview?: React.ReactNode;
@@ -43,6 +46,8 @@ export function MobileForm({
   selectedPartyId,
   onSelectPartyId: _onSelectPartyId,
   items,
+  onLinesChange,
+  onAddItem,
   totalAmount,
   paperPreview,
   onOpenPaperPreview,
@@ -61,6 +66,26 @@ export function MobileForm({
       onOpenPaperPreview();
     }
     setPreviewOpen(true);
+  };
+
+  const handleAddItem = () => {
+    if (onAddItem) {
+      onAddItem();
+      return;
+    }
+    if (onLinesChange) {
+      const newLine: FlowLine = {
+        key: `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        accountId: selectedPartyId || "",
+        description: "",
+        quantity: "1",
+        rate: "0.00",
+        discount: "0.00",
+        stockItemId: null,
+        taxRateId: null,
+      };
+      onLinesChange([...items, newLine]);
+    }
   };
 
   return (
@@ -126,9 +151,9 @@ export function MobileForm({
         </div>
       )}
 
-      {/* 3. Items Summary Card */}
+      {/* 3. Items Summary & Entry Card */}
       {blueprint.hasItems && (
-        <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+        <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
               Items ({items.length})
@@ -138,24 +163,54 @@ export function MobileForm({
             </span>
           </div>
 
-          <div className="divide-y divide-slate-100">
-            {items.slice(0, 3).map((item, idx) => (
-              <div key={idx} className="flex items-center justify-between py-2 text-xs">
-                <span className="truncate font-medium text-zinc-700">
-                  {item.description || `Item #${idx + 1}`}
-                </span>
-                <span className="tabular-nums text-zinc-900">
-                  {item.quantity} × {formatInr(item.rate)}
-                </span>
-              </div>
-            ))}
-          </div>
-
-          {items.length > 3 && (
-            <span className="text-center text-[11px] text-zinc-500">
-              +{items.length - 3} more items
-            </span>
+          {items.length > 0 && (
+            <div className="divide-y divide-slate-100">
+              {items.map((item, idx) => {
+                const lineAmount = (Number(item.quantity || "1") * Number(item.rate || "0")).toFixed(2);
+                return (
+                  <div key={item.key || idx} className="flex flex-col gap-1 py-2 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="truncate font-medium text-zinc-800">
+                        {item.description || (item.accountId ? "Stock Item" : `Item #${idx + 1}`)}
+                      </span>
+                      <span className="tabular-nums font-semibold text-zinc-900">
+                        {formatInr(lineAmount)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-zinc-500">
+                      <span>
+                        {item.quantity} × {formatInr(item.rate)}
+                      </span>
+                      {onLinesChange && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const updated = items.filter((_, i) => i !== idx);
+                            onLinesChange(updated);
+                          }}
+                          className="text-red-500 hover:text-red-700 text-[11px] p-1 font-medium"
+                          aria-label={`Remove item ${idx + 1}`}
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           )}
+
+          {/* Add Item Action Button (44px min tap target) */}
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleAddItem}
+            className="h-11 min-h-[44px] w-full gap-2 border-dashed border-slate-300 text-xs font-semibold text-blue-600 dark:border-zinc-700 dark:text-blue-400"
+          >
+            <PlusIcon className="size-4" />
+            <span>Add Item</span>
+          </Button>
         </div>
       )}
 
@@ -167,7 +222,7 @@ export function MobileForm({
         </span>
       </div>
 
-      {/* 5. Mobile Sticky Bottom Action Bar */}
+      {/* 5. Mobile Sticky Bottom Action Bar (44px min tap target) */}
       <div className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-between gap-3 border-t border-slate-200 bg-white/95 p-3.5 backdrop-blur-md">
         <div className="flex flex-col min-w-0">
           <span className="text-[10px] uppercase tracking-wider text-zinc-400">Total Due</span>
@@ -182,7 +237,7 @@ export function MobileForm({
             variant="outline"
             size="sm"
             onClick={onSaveDraft}
-            className="h-9 px-3 text-xs"
+            className="h-11 min-h-[44px] min-w-[44px] px-3.5 text-xs font-medium"
           >
             Save Draft
           </Button>
@@ -192,7 +247,7 @@ export function MobileForm({
             size="sm"
             onClick={onPost}
             disabled={!canPost || isPosting}
-            className="h-9 px-5 bg-blue-600 text-white hover:bg-blue-700 text-xs font-semibold"
+            className="h-11 min-h-[44px] min-w-[88px] px-5 bg-blue-600 text-white hover:bg-blue-700 text-xs font-semibold"
           >
             {isPosting ? "Posting..." : "Post"}
           </Button>

@@ -264,7 +264,7 @@ export function ActionBar({
           size="sm"
           onClick={onSaveDraft}
           disabled={isSavingDraft}
-          className="h-8 rounded-lg px-3 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:text-zinc-200"
+          className="min-h-[44px] sm:min-h-0 sm:h-8 h-11 min-w-[44px] rounded-lg px-3 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:text-zinc-200"
         >
           {isSavingDraft ? (
             <>
@@ -277,7 +277,7 @@ export function ActionBar({
         </Button>
 
         {/* Primary Post Action — Unified segmented button with no stray seams (D18) */}
-        <div className="inline-flex items-stretch -space-x-px rounded-lg overflow-hidden shadow-xs bg-blue-600 dark:bg-blue-600">
+        <div className="inline-flex min-h-[44px] sm:min-h-0 items-stretch -space-x-px rounded-lg overflow-hidden shadow-xs bg-blue-600 dark:bg-blue-600">
           <Tooltip>
             <TooltipTrigger
               render={
@@ -288,7 +288,7 @@ export function ActionBar({
                   onClick={handlePostClick}
                   disabled={isPosting}
                   className={cn(
-                    "h-8 rounded-none border-none shadow-none px-4 text-xs font-semibold text-white transition-colors",
+                    "min-h-[44px] sm:min-h-0 sm:h-8 h-11 min-w-[44px] rounded-none border-none shadow-none px-4 text-xs font-semibold text-white transition-colors",
                     canPost
                       ? "bg-blue-600 hover:bg-blue-700 active:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
                       : "bg-blue-600 hover:bg-blue-700 opacity-95",
@@ -319,7 +319,7 @@ export function ActionBar({
                   variant="default"
                   size="sm"
                   disabled={isPosting}
-                  className="h-8 rounded-none border-l border-blue-700/80 shadow-none bg-blue-600 px-1.5 text-white hover:bg-blue-700 dark:bg-blue-600 dark:border-blue-500/80"
+                  className="min-h-[44px] sm:min-h-0 sm:h-8 h-11 min-w-[32px] sm:w-8 rounded-none border-l border-blue-700/80 shadow-none bg-blue-600 px-1.5 text-white hover:bg-blue-700 dark:bg-blue-600 dark:border-blue-500/80"
                   aria-label="More posting options"
                 />
               }

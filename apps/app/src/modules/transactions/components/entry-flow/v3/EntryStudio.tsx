@@ -115,7 +115,7 @@ export function EntryStudio({
       <div className="relative flex flex-1 overflow-hidden">
         {/* Mobile View (< 768px): Stacked Cards Form */}
         {mobileFormContent && (
-          <div className="flex md:hidden flex-1 flex-col overflow-y-auto w-full bg-slate-100 dark:bg-zinc-950">
+          <div className="flex md:hidden flex-1 flex-col overflow-y-auto overflow-x-hidden w-full bg-slate-100 dark:bg-zinc-950">
             {React.isValidElement(mobileFormContent)
               ? React.cloneElement(
                   mobileFormContent as React.ReactElement<{ onOpenSettings?: () => void }>,

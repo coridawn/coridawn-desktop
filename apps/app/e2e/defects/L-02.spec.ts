@@ -18,7 +18,7 @@ test.describe("Defect L-02: Full mobile editor at 390x844 with actionable item e
   }) => {
     const appUrl = process.env.E2E_APP_URL ?? "http://localhost:3300";
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(`${appUrl}/vouchers/new?type=sale`, { waitUntil: "networkidle" });
+    await page.goto(`${appUrl}/vouchers/new?type=sale`, { waitUntil: "domcontentloaded" });
 
     // Look for Add Item or Add Line action on mobile
     const addItemBtn = page.getByRole("button", { name: /Add item|Add Line/i }).first();
