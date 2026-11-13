@@ -250,6 +250,16 @@ export async function reconcileTenantPaymentWebhook(params: {
   }
 
   const linkId = payload.data?.link_id;
+  if (!linkId) {
+    return {
+      status: "ignored",
+      voucherId: null,
+      paymentLinkId: "",
+      amountReceived: "0.00",
+      expectedAmount: "0.00",
+      message: "Webhook missing link_id.",
+    };
+  }
   const eventTime = payload.event_time || `${Date.now()}`;
   const eventId = `event_${linkId}_${eventTime}`;
 

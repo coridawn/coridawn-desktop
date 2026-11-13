@@ -1,4 +1,4 @@
-import { boolean, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, jsonb, numeric, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 export const company = pgTable("company", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -11,6 +11,9 @@ export const company = pgTable("company", {
   pan: text("pan"), // derived from GSTIN or separately entered
   stateCode: text("state_code"), // 2-digit GST state code
   address: text("address"),
+  city: text("city"),
+  pincode: text("pincode"),
+  website: text("website"),
   email: text("email"),
   phone: text("phone"),
   currency: text("currency").notNull().default("INR"),
@@ -21,6 +24,24 @@ export const company = pgTable("company", {
   importSource: text("import_source"), // 'fresh' | 'tally_xml' | 'tally_bridge' | 'csv' — null = fresh
   /** True only for the synthetic company from `pnpm seed:demo`; drives the Demo banner. */
   isDemo: boolean("is_demo").notNull().default(false),
+  // Banking, UPI and business profile
+  gstRegistrationType: text("gst_registration_type"),
+  bankName: text("bank_name"),
+  bankAccountHolder: text("bank_account_holder"),
+  bankAccountNumber: text("bank_account_number"),
+  bankIfsc: text("bank_ifsc"),
+  bankBranch: text("bank_branch"),
+  upiId: text("upi_id"),
+  signatoryName: text("signatory_name"),
+  signatoryImageUrl: text("signatory_image_url"),
+  defaultTerms: text("default_terms"),
+  defaultNotes: text("default_notes"),
+  invoicePrefix: text("invoice_prefix"),
+  ewayThreshold: numeric("eway_threshold"),
+  defaultDocumentStyle: jsonb("default_document_style"),
+  invoiceBeginnerMode: text("invoice_beginner_mode"),
+  invoiceCoachDismissed: boolean("invoice_coach_dismissed"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
+

@@ -3,9 +3,8 @@ import { headers } from "next/headers";
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { auth, setActiveCompany } from "@indisoftpro/auth";
-import { createDb, schema } from "@indisoftpro/db";
+import { createDb, schema, ensureCompanyMasters } from "@indisoftpro/db";
 import { ACCOUNTS_URL, appUrl, isAllowedOrigin } from "@indisoftpro/config/urls";
-import { seedDefaultChartOfAccounts } from "@/lib/seed-coa";
 
 export async function POST(req: Request) {
   const requestId = randomUUID();
@@ -98,7 +97,7 @@ export async function POST(req: Request) {
         isClosed: false,
       });
 
-      await seedDefaultChartOfAccounts({ tx, companyId });
+      await ensureCompanyMasters({ tx, companyId, userId: session.user.id });
     });
 
     if (sessionToken && companyId) {

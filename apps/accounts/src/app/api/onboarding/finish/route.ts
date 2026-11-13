@@ -4,7 +4,7 @@ import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { auth, assertEntitlement, setActiveCompany } from "@indisoftpro/auth";
-import { createDb, createSql, withUserTx, schema } from "@indisoftpro/db";
+import { createDb, createSql, withUserTx, schema, ensureCompanyMasters } from "@indisoftpro/db";
 import {
   ACCOUNTS_URL,
   appUrl,
@@ -229,10 +229,8 @@ export async function POST(req: Request) {
         isClosed: false,
       });
 
-      // 4d. If fresh start, seed default Chart of Accounts and sequences
-      if (data.importSource === "fresh") {
-        await seedDefaultChartOfAccounts({ tx, companyId });
-      }
+      // 4d. Seed default Chart of Accounts, ledgers, units, slabs and sequences
+      await ensureCompanyMasters({ tx, companyId, userId: session.user.id });
 
       // 4e. If import job exists, link to new company
       if (data.importJobId) {

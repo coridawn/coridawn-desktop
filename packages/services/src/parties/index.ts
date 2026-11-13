@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
-import { createDb, createSql, withTenantTx } from "@indisoftpro/db";
+import { createDb, createSql, withTenantTx, ensureCompanyMasters } from "@indisoftpro/db";
 import { validateGstin } from "@indisoftpro/tax";
 import type {
   AgeingBucket,
@@ -330,6 +330,11 @@ export function createPartyService(): PartyService {
     },
 
     async importParties(scope, upload) {
+      try {
+        await ensureCompanyMasters(scope.companyId, { userId: scope.userId });
+      } catch (err) {
+        console.error("[ensureCompanyMasters] lazy setup failed in importParties:", err);
+      }
       const parsed = await parsePartyImport(upload);
       const problems = [...parsed.problems];
       const inserted = await withTenantTx(

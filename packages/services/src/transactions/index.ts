@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import Decimal from "decimal.js";
-import { createDb, createSql, withTenantTx } from "@indisoftpro/db";
+import { createDb, createSql, withTenantTx, ensureCompanyMasters } from "@indisoftpro/db";
 import {
   createAndPostVoucher,
   createDraftVoucher,
@@ -593,6 +593,11 @@ export function createTransactionService(deps?: {
     async createParty(scope, party) {
       const name = party.name.trim();
       if (!name) throw new Error("Enter the party's name.");
+      try {
+        await ensureCompanyMasters(scope.companyId, { userId: scope.userId });
+      } catch (err) {
+        console.error("[ensureCompanyMasters] lazy setup failed in createParty:", err);
+      }
       return withTenantTx(
         pgClient,
         scope.companyId,
@@ -609,8 +614,11 @@ export function createTransactionService(deps?: {
         `);
           const groupId = groups[0]?.id;
           if (!groupId) {
+            console.error(
+              `[createParty] Company ${scope.companyId} missing group ${groupKey} after ensureCompanyMasters`,
+            );
             throw new Error(
-              `This company has no ${groupKey.replace("_", " ")} group. Seed the masters first.`,
+              "We couldn't set up your account books. Please retry — we've been notified.",
             );
           }
           const existing = await tx.execute<{ id: string }>(sql`
@@ -651,6 +659,11 @@ export function createTransactionService(deps?: {
     },
 
     async previewFlow(scope, submission) {
+      try {
+        await ensureCompanyMasters(scope.companyId, { userId: scope.userId });
+      } catch (err) {
+        console.error("[ensureCompanyMasters] lazy setup failed in previewFlow:", err);
+      }
       return withTenantTx(
         pgClient,
         scope.companyId,
@@ -672,6 +685,11 @@ export function createTransactionService(deps?: {
     },
 
     async postFlow(scope, submission) {
+      try {
+        await ensureCompanyMasters(scope.companyId, { userId: scope.userId });
+      } catch (err) {
+        console.error("[ensureCompanyMasters] lazy setup failed in postFlow:", err);
+      }
       const list = await withTenantTx(
         pgClient,
         scope.companyId,
@@ -733,6 +751,11 @@ export function createTransactionService(deps?: {
     },
 
     async saveFlowDraft(scope, submission, voucherId) {
+      try {
+        await ensureCompanyMasters(scope.companyId, { userId: scope.userId });
+      } catch (err) {
+        console.error("[ensureCompanyMasters] lazy setup failed in saveFlowDraft:", err);
+      }
       const list = await withTenantTx(
         pgClient,
         scope.companyId,

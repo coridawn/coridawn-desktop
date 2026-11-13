@@ -6,3 +6,5 @@ export * from "./communication";
 export * from "./payments";
 export * from "./security";
 export * from "./gst";
+export { ensureCompanyMasters, backfillAllCompaniesMasters } from "@indisoftpro/db";
+
