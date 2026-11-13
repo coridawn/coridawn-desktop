@@ -111,21 +111,17 @@ export function PartyBlock({
         <div>
           <DropdownMenu>
             <DropdownMenuTrigger
-              render={
-                <button
-                  id="party-selector-trigger"
-                  type="button"
-                  aria-invalid={isInvalid || Boolean(error)}
-                  className={cn(
-                    "flex h-9 w-full items-center justify-between rounded-lg border px-3 text-left text-xs transition-colors",
-                    isInvalid || Boolean(error)
-                      ? "border-rose-500 bg-rose-50/40 text-rose-900 ring-1 ring-rose-500 hover:bg-rose-50/60 dark:bg-rose-950/20 dark:text-rose-200"
-                      : selectedParty || isWalkIn
-                        ? "border-paper-border bg-paper-accent/30 hover:bg-paper-accent/60"
-                        : "border-primary/40 bg-primary/5 text-primary hover:bg-primary/10",
-                  )}
-                />
-              }
+              id="party-selector-trigger"
+              type="button"
+              aria-invalid={isInvalid || Boolean(error)}
+              className={cn(
+                "flex h-9 w-full items-center justify-between rounded-lg border px-3 text-left text-xs transition-colors",
+                isInvalid || Boolean(error)
+                  ? "border-rose-500 bg-rose-50/40 text-rose-900 ring-1 ring-rose-500 hover:bg-rose-50/60 dark:bg-rose-950/20 dark:text-rose-200"
+                  : selectedParty || isWalkIn
+                    ? "border-paper-border bg-paper-accent/30 hover:bg-paper-accent/60"
+                    : "border-primary/40 bg-primary/5 text-primary hover:bg-primary/10",
+              )}
             >
               <div className="flex items-center gap-2 truncate">
                 {isWalkIn ? (

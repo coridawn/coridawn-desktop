@@ -128,7 +128,14 @@ export function EntryStudio({
         {/* Desktop / Tablet Viewport: Paper Desk or Form View */}
         <div className={cn("flex-1 overflow-hidden relative", mobileFormContent ? "hidden md:flex" : "flex")}>
           {viewMode === "form" && formViewContent ? (
-            formViewContent
+            <>
+              {formViewContent}
+              {assistantTrigger && (
+                <div className="absolute bottom-4 right-6 z-30 voucher-no-print">
+                  {assistantTrigger}
+                </div>
+              )}
+            </>
           ) : (
             <Desk
               currentPage={currentPage}

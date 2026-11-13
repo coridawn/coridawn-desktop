@@ -145,11 +145,11 @@ export function AssistantBar({
     [stockItems],
   );
 
-  const handleApply = () => {
+  const handleApply = async () => {
     if (!parsedResult) return;
 
     if (onApplyParsedVoucher) {
-      onApplyParsedVoucher(parsedResult);
+      await onApplyParsedVoucher(parsedResult);
     } else if (onApplyLines && parsedResult.items.length > 0) {
       const converted: ParsedAiVoucherLine[] = parsedResult.items.map((itm) => {
         const matchedTax = taxRates.find((t) => Number(t.rate) === itm.gstPercent) ?? taxRates[0];

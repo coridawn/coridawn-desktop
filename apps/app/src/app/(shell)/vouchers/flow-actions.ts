@@ -1201,7 +1201,7 @@ export async function getLastVoucherForPartyAction(
       JOIN voucher_line vl ON vl.voucher_id = v.id
       WHERE v.company_id = ${companyId}::uuid
         AND vl.account_id = ${partyAccountId}::uuid
-        AND v.is_posted = true
+        AND v.status = 'posted'
       ORDER BY v.date DESC, v.created_at DESC
       LIMIT 1
     `;

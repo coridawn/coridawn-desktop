@@ -304,7 +304,9 @@ export function FormView({
                   onValueChange={(val) => onSelectPartyId(val ?? "")}
                 >
                   <SelectTrigger className="w-full h-9 text-xs">
-                    <SelectValue placeholder={`Select or search ${blueprint.partyLabel.toLowerCase()}...`} />
+                    <SelectValue placeholder={`Select or search ${blueprint.partyLabel.toLowerCase()}...`}>
+                      {selectedParty ? selectedParty.name : undefined}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="">Walk-in / Cash customer (B2C)</SelectItem>
