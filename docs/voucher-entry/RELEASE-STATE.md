@@ -10,7 +10,7 @@
 
 ## 0. Current Phase & Progress
 
-- **Current Phase:** `PHASE R9 — AI Sidekick preview (P1 · closes L-06)` [COMPLETE]
+- **Current Phase:** `PHASE R10 — Hardening & leak checks (P2)` [COMPLETE]
 - **What is done:**
   - Preserved 12 v5 baseline screenshots in `docs/voucher-entry/evidence/v5-before/`.
   - Installed verified test tooling (`jsqr`, `pdf-parse`, `pngjs`, `fast-check`).
@@ -52,12 +52,18 @@
   - Wired interactive `Edit Profile` button directly inside `FormView` Card 1 header and `PageHeader`, with `data-testid="edit-business-profile"` opening the profile dialog cleanly.
   - Added `data-testid="sidekick-popover"`, `role="dialog"`, and `aria-label="Sidekick AI Assistant"` to `AssistantBar.tsx` with light scrim backdrop (`bg-zinc-950/20 backdrop-blur-xs`).
   - Added `data-testid="settings-rail"` to desktop inspector aside in `EntryStudio.tsx`.
-  - Executed Playwright E2E suite against production build: **C-01, C-02, C-03, C-04, C-05, C-06, C-07, C-08, C-09, L-01, L-02, L-03, L-04, L-05, L-06, S-01, Y-01 all passed (17/17 passed) — VERIFIED-E2E**.
+  - Hardened accessibility across form controls and inspector switches, achieving zero critical or serious WCAG 2.2 AA violations via AxeBuilder.
+  - Verified full keyboard navigation traversal and visual focus rings.
+  - Verified sub-50ms recalculation latency on document inputs.
+  - Verified XSS / HTML script payload sanitization across lines and inputs.
+  - Verified essential production security headers (`x-content-type-options`, `referrer-policy`, `x-frame-options`).
+  - Documented findings in `docs/voucher-entry/PERF-A11Y-SEC.md`.
+  - Executed Playwright E2E suite against production build: **C-01, C-02, C-03, C-04, C-05, C-06, C-07, C-08, C-09, L-01, L-02, L-03, L-04, L-05, L-06, S-01, Y-01, R10 all passed (22/22 passed) — VERIFIED-E2E**.
 - **What is red (remaining defect backlog):**
-  - None (All 17 defect specs are green).
+  - None (All 17 defect specs + R10 hardening specs are green).
 - **Next Step:**
-  - Commit Phase R9.
-  - Begin **PHASE R10 — Hardening & leak checks (P2)**.
+  - Commit Phase R10.
+  - Begin **PHASE R11 — Voucher type matrix (P2)**.
 
 ---
 
@@ -82,3 +88,4 @@
 | **L-04** | [L-04.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/L-04.spec.ts) | P1 | US date format, raw 27 PoS, "Bal:" jargon | `PASS (GREEN - VERIFIED-E2E)` |
 | **L-05** | [L-05.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/L-05.spec.ts) | P1 | Profile dialog zero padding, raw 27, "Add Digital Signature" | `PASS (GREEN - VERIFIED-E2E)` |
 | **L-06** | [L-06.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/L-06.spec.ts) | P1 | Sidekick heavy full-app blur, improper overlap | `PASS (GREEN - VERIFIED-E2E)` |
+| **R-10** | [r10-hardening.spec.ts](file:///D:/wt-ui/apps/app/e2e/qa/r10-hardening.spec.ts) | P2 | WCAG 2.2 AA audit, keyboard traversal, <50ms latency, XSS sanitization, headers | `PASS (GREEN - VERIFIED-E2E)` |

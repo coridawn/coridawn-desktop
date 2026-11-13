@@ -176,6 +176,7 @@ export function StyleTab({
           description="Statutory tax breakdown table"
           control={
             <Switch
+              aria-label="Show HSN/SAC summary"
               checked={styleConfig.showHsnSummary}
               onCheckedChange={(c) =>
                 onStyleConfigChange({
@@ -193,6 +194,7 @@ export function StyleTab({
           control={
             <Switch
               data-testid="toggle-bank"
+              aria-label="Show bank & UPI details"
               checked={Boolean(styleConfig.showBankDetails && hasBankConfigured)}
               disabled={!hasBankConfigured}
               onCheckedChange={(c) =>
@@ -211,6 +213,7 @@ export function StyleTab({
           control={
             <Switch
               data-testid="toggle-upi"
+              aria-label="Show UPI QR code"
               checked={Boolean(styleConfig.showUpiQr && hasUpiConfigured)}
               disabled={!hasUpiConfigured}
               onCheckedChange={(c) =>
@@ -228,6 +231,7 @@ export function StyleTab({
           description="Signatory seal & signature slot"
           control={
             <Switch
+              aria-label="Authorised signatory block"
               checked={styleConfig.showSignatureBlock}
               onCheckedChange={(c) =>
                 onStyleConfigChange({

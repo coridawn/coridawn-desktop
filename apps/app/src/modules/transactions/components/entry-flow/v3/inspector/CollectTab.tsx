@@ -346,6 +346,7 @@ export function CollectTab({
           control={
             <Switch
               data-testid="toggle-bank"
+              aria-label="Show bank details"
               checked={Boolean(showBankDetails && hasBankConfigured)}
               disabled={!hasBankConfigured}
               onCheckedChange={(c) => onShowBankDetailsChange?.(Boolean(c))}
@@ -359,6 +360,7 @@ export function CollectTab({
           control={
             <Switch
               data-testid="toggle-upi"
+              aria-label="Show UPI QR code"
               checked={Boolean(showUpiQr && hasUpiConfigured)}
               disabled={!hasUpiConfigured}
               onCheckedChange={(c) => onShowUpiQrChange?.(Boolean(c))}
@@ -381,6 +383,7 @@ export function CollectTab({
           description="Apply interest on overdue balances"
           control={
             <Switch
+              aria-label="Charge late fee"
               checked={lateFee.enabled}
               onCheckedChange={(c) =>
                 onLateFeeChange({

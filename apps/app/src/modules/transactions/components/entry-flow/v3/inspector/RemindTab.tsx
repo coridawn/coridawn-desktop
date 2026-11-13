@@ -56,6 +56,7 @@ export function RemindTab({
             description="Send reminder messages on due dates"
             control={
               <Switch
+                aria-label="Automated follow-ups"
                 checked={reminders.enabled}
                 onCheckedChange={(c) =>
                   onRemindersChange({

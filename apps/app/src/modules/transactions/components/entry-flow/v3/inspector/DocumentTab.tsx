@@ -204,7 +204,7 @@ export function DocumentTab({
               if (val) onCopyLabelChange?.(val);
             }}
           >
-            <SelectTrigger className="w-full h-8 text-xs">
+            <SelectTrigger className="w-full h-8 text-xs" aria-label="Document Copy">
               <SelectValue placeholder="Select copy label" />
             </SelectTrigger>
             <SelectContent>
@@ -240,7 +240,7 @@ export function DocumentTab({
                   if (val) onSupplyCategoryChange?.(val);
                 }}
               >
-                <SelectTrigger className="w-full h-8 text-xs">
+                <SelectTrigger className="w-full h-8 text-xs" aria-label="Supply Category">
                   <SelectValue placeholder="Select supply category" />
                 </SelectTrigger>
                 <SelectContent>
@@ -263,6 +263,7 @@ export function DocumentTab({
           description="Tax payable under Sec 9(3)/9(4)"
           control={
             <Switch
+              aria-label="Reverse Charge (RCM)"
               checked={reverseCharge}
               onCheckedChange={(c) => onReverseChargeChange?.(Boolean(c))}
             />
@@ -274,6 +275,7 @@ export function DocumentTab({
           description="Item rates include GST"
           control={
             <Switch
+              aria-label="Tax-inclusive prices"
               checked={taxInclusive}
               onCheckedChange={(c) => onTaxInclusiveChange?.(Boolean(c))}
             />
@@ -285,6 +287,7 @@ export function DocumentTab({
           description="Round total to nearest ₹1"
           control={
             <Switch
+              aria-label="Auto round-off"
               checked={roundOff}
               onCheckedChange={(c) => onRoundOffChange?.(Boolean(c))}
             />

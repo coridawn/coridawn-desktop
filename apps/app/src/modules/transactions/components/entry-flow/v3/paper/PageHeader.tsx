@@ -135,6 +135,7 @@ export function PageHeader({
               render={
                 <button
                   type="button"
+                  aria-label="Document Title"
                   className="group inline-flex items-center gap-1.5 text-2xl font-black uppercase tracking-wider text-zinc-900 hover:text-blue-600 transition-colors"
                 >
                   <span data-testid="document-title">{documentTitle || blueprint.defaultTitle || "TAX INVOICE"}</span>
@@ -165,6 +166,7 @@ export function PageHeader({
               render={
                 <button
                   type="button"
+                  aria-label="Print copy label"
                   className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-600 hover:bg-slate-100 transition-colors"
                 >
                   <span data-testid="copy-label">{selectedCopyLabel || "Original for Recipient"}</span>
@@ -196,6 +198,7 @@ export function PageHeader({
             {isEditingNumber ? (
               <input
                 id="voucher-number-input"
+                aria-label="Invoice number"
                 type="text"
                 value={voucherNumber}
                 autoFocus
@@ -216,7 +219,8 @@ export function PageHeader({
               />
             ) : (
               <button
-                id="voucher-number-input"
+                id="voucher-number-button"
+                aria-label="Invoice number"
                 type="button"
                 onClick={() => setIsEditingNumber(true)}
                 className={cn(

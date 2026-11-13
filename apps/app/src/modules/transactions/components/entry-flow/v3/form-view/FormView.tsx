@@ -271,7 +271,6 @@ export function FormView({
                   size="xs"
                   data-testid="edit-business-profile"
                   onClick={onOpenBusinessProfile}
-                  aria-label="Edit business profile"
                   className="h-8 text-xs gap-1.5"
                 >
                   <BuildingIcon className="size-3.5 text-zinc-500" />
@@ -281,10 +280,12 @@ export function FormView({
 
               {/* Date input */}
               <div className="flex items-center gap-2">
-                <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                <label htmlFor="invoice-date-input" className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
                   Invoice Date:
                 </label>
                 <Input
+                  id="invoice-date-input"
+                  aria-label="Invoice date"
                   type="date"
                   value={date}
                   onChange={(e) => onDateChange(e.target.value)}
@@ -326,7 +327,7 @@ export function FormView({
                   value={selectedPartyId}
                   onValueChange={(val) => onSelectPartyId(val ?? "")}
                 >
-                  <SelectTrigger className="w-full h-9 text-xs">
+                  <SelectTrigger className="w-full h-9 text-xs" aria-label={blueprint.partyLabel || "Customer"}>
                     <SelectValue placeholder={`Select or search ${blueprint.partyLabel.toLowerCase()}...`}>
                       {selectedParty ? selectedParty.name : undefined}
                     </SelectValue>
@@ -351,7 +352,7 @@ export function FormView({
                         if (val) onPlaceOfSupplyChange(val);
                       }}
                     >
-                      <SelectTrigger className="w-full h-9 text-xs">
+                      <SelectTrigger className="w-full h-9 text-xs" aria-label="Place of Supply">
                         <SelectValue placeholder="Place of Supply">
                           {(() => {
                             const code = placeOfSupplyStateCode || companyStateCode;
@@ -433,6 +434,7 @@ export function FormView({
                       <TableCell className="py-2.5 pr-2">
                         <Input
                           type="text"
+                          aria-label="Item description"
                           placeholder="Search catalog or type item..."
                           value={line.description}
                           list="stock-items-catalog"
