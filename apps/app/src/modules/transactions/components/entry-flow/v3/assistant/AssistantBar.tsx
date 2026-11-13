@@ -10,7 +10,6 @@ import {
   CheckIcon,
   Loader2Icon,
   AlertTriangleIcon,
-  ArrowRightIcon,
   PlusIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";

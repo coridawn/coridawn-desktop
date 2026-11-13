@@ -31,7 +31,6 @@ import {
   saveFlowDraftAction,
 } from "@/app/(shell)/vouchers/flow-actions";
 import { checkVoucherAnomaliesAction } from "@/app/(shell)/vouchers/ai-actions";
-import { SparklesIcon, UndoIcon } from "@indisoftpro/ui/components/ui/icons";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
@@ -582,8 +581,9 @@ export function EntryFlowForm({
 
   const docCalculated = useMemo((): DocumentComputedOutput => {
     const chargesTotal = charges.reduce((acc, c) => acc + (Number(c.amount) || 0), 0);
+
     return computeDocument({
-      documentType: (blueprint.flowId as any) ?? "sale",
+      documentType: blueprint.flowId,
       supplierStateCode: companyProfile.stateCode ?? "27",
       placeOfSupplyStateCode: placeOfSupplyStateCode || companyProfile.stateCode || "27",
       customerGstin: party?.gstin ?? null,
@@ -643,6 +643,7 @@ export function EntryFlowForm({
     taxRates,
     partyAccountId,
     defaultLedger,
+    allStockItems,
   ]);
 
   useEffect(() => {

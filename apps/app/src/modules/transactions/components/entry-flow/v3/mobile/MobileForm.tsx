@@ -182,17 +182,19 @@ export function MobileForm({
                         {item.quantity} × {formatInr(item.rate)}
                       </span>
                       {onLinesChange && (
-                        <button
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="xs"
                           onClick={() => {
                             const updated = items.filter((_, i) => i !== idx);
                             onLinesChange(updated);
                           }}
-                          className="text-red-500 hover:text-red-700 text-[11px] p-1 font-medium"
+                          className="text-red-500 hover:text-red-700 text-[11px] h-6 p-1 font-medium hover:bg-red-50 dark:hover:bg-red-950/30"
                           aria-label={`Remove item ${idx + 1}`}
                         >
                           Remove
-                        </button>
+                        </Button>
                       )}
                     </div>
                   </div>

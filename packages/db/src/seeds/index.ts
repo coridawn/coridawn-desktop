@@ -1077,7 +1077,7 @@ export async function runEnsureMasters(
         invoicePrefix: sql`COALESCE(${schema.company.invoicePrefix}, 'INV-')`,
       })
       .where(eq(schema.company.id, companyId));
-  } catch (err) {
+  } catch {
     // Graceful fallback if company table in isolated test environment does not yet have extended columns
   }
 

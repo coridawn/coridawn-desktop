@@ -295,7 +295,7 @@ export function computeDocument(input: DocumentComputeInput): DocumentComputedOu
   }
 
   // 2. Proportional Allocation of Document Discount
-  let remainingDocDisc = docDiscount.greaterThan(sumNetBeforeDocDisc) ? sumNetBeforeDocDisc : docDiscount;
+  const remainingDocDisc = docDiscount.greaterThan(sumNetBeforeDocDisc) ? sumNetBeforeDocDisc : docDiscount;
   let docDiscountAllocatedSoFar = new Decimal(0);
 
   const computedLines: ComputedLine[] = [];
@@ -424,14 +424,10 @@ export function computeDocument(input: DocumentComputeInput): DocumentComputedOu
   const totalTax = totalCgst.plus(totalSgst).plus(totalIgst).plus(totalCess);
   const unroundedGrand = totalTaxable.plus(totalTax).plus(charges);
 
-  let roundOff = new Decimal(0);
-  if (input.roundOffOverride !== undefined && input.roundOffOverride !== null) {
-    roundOff = toD(input.roundOffOverride);
-  } else {
-    // Statutory Indian practice: round to nearest integer ₹1
-    const nearestRupee = unroundedGrand.round();
-    roundOff = nearestRupee.minus(unroundedGrand);
-  }
+  const roundOff =
+    input.roundOffOverride !== undefined && input.roundOffOverride !== null
+      ? toD(input.roundOffOverride)
+      : unroundedGrand.round().minus(unroundedGrand);
 
   const grandTotal = unroundedGrand.plus(roundOff);
 
@@ -470,7 +466,8 @@ export function computeDocument(input: DocumentComputeInput): DocumentComputedOu
   const journal: ComputedJournalLine[] = [];
   const partyAccountName = input.ledgerAccounts?.partyName || "Sundry Debtors (Customer)";
   const partyAccountId = input.ledgerAccounts?.partyAccountId || "party-ledger-id";
-  const salesAccountName = input.ledgerAccounts?.salesAccountId || "Sales Account";
+  const salesAccountId = input.ledgerAccounts?.salesAccountId || "sales-ledger-id";
+  const salesAccountName = "Sales Account";
   const isSale = docType === "sale" || docType === "purchase-return";
 
   if (isSale) {
@@ -486,8 +483,8 @@ export function computeDocument(input: DocumentComputeInput): DocumentComputedOu
     // Credit Sales Account
     if (!totalTaxable.isZero()) {
       journal.push({
-        accountId: "sales-ledger-id",
-        ledgerName: "Sales Account",
+        accountId: salesAccountId,
+        ledgerName: salesAccountName,
         debit: "0.00",
         credit: totals.taxableAmount,
         role: "value",

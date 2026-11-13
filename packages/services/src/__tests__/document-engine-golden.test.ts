@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import Decimal from "decimal.js";
-import { computeDocument, numberToIndianWords } from "../transactions/document-engine";
+import { computeDocument } from "../transactions/document-engine";
 
 describe("PHASE R2 — Golden Tax Engine & Document Engine (To the Paisa)", () => {
   it("G1: intra-state, 10 x ₹4,500 @ 18% -> taxable 45,000.00, CGST 4,050.00, SGST 4,050.00, total 53,100.00", () => {

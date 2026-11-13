@@ -401,14 +401,16 @@ export function PaymentGatewayDialog({
                 </p>
                 <div className="mt-1.5 flex items-center justify-between gap-2 rounded bg-amber-100/70 px-2 py-1 text-[11px] tabular-nums text-amber-950 dark:bg-amber-900/40 dark:text-amber-200">
                   <span className="truncate">cloudflared tunnel --url http://localhost:3000</span>
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="xs"
                     onClick={handleCopyTunnel}
-                    className="shrink-0 text-amber-700 hover:text-amber-900 dark:text-amber-300 text-[10px] font-sans font-medium flex items-center gap-1"
+                    className="h-6 shrink-0 text-amber-700 hover:text-amber-900 dark:text-amber-300 text-[10px] font-sans font-medium flex items-center gap-1 px-1.5"
                   >
                     {copiedTunnel ? <CheckIcon className="size-3" /> : <TerminalIcon className="size-3" />}
                     <span>{copiedTunnel ? "Copied" : "Copy"}</span>
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}

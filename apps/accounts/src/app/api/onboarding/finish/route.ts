@@ -11,7 +11,6 @@ import {
   isAllowedOrigin,
 } from "@indisoftpro/config/urls";
 import { validateGstin, derivePanFromGstin } from "@indisoftpro/tax";
-import { seedDefaultChartOfAccounts } from "@/lib/seed-coa";
 
 const optionalString = z
   .string()

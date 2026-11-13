@@ -3,6 +3,7 @@
 import * as React from "react";
 import QRCode from "qrcode";
 import Decimal from "decimal.js";
+import { Button } from "@indisoftpro/ui/components/ui/button";
 import type { FlowPreview } from "@indisoftpro/services/transactions";
 import { QrCodeIcon, EditIcon } from "@indisoftpro/ui/components/ui/icons";
 import {
@@ -318,13 +319,15 @@ export function FooterBlocks({
               Add your bank account &amp; UPI ID to display scan-to-pay QR on this document.
             </span>
             {onOpenBusinessProfile && (
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="xs"
                 onClick={onOpenBusinessProfile}
                 className="mt-2.5 inline-flex items-center gap-1 rounded bg-white px-2.5 py-1 text-[11px] font-semibold text-blue-600 border border-slate-200 shadow-2xs hover:bg-slate-50 transition-colors"
               >
                 <span>＋ Add bank / UPI</span>
-              </button>
+              </Button>
             )}
           </div>
         )}
@@ -351,14 +354,16 @@ export function FooterBlocks({
           ) : (
             <div className="my-1 flex h-10 items-center justify-end">
               {onOpenSignatureModal && (
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="xs"
                   onClick={onOpenSignatureModal}
                   className="voucher-no-print inline-flex items-center gap-1 rounded border border-dashed border-slate-300 bg-white/70 px-2 py-0.5 text-[10px] font-medium text-blue-600 hover:border-blue-400 hover:bg-blue-50/50 transition-colors"
                 >
                   <EditIcon className="size-2.5" />
                   <span>＋ Add signature</span>
-                </button>
+                </Button>
               )}
             </div>
           )}

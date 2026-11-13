@@ -85,11 +85,6 @@ type SettingsRow = {
   threshold_source: string | null;
 };
 
-const PLACEHOLDER_RATES = [
-  { label: "No GST (0%)", rate: "0.00" },
-  { label: "GST 18% (dev placeholder)", rate: "18.00" },
-];
-
 export function createGstService() {
   async function ensureRates(scope: ReportScope): Promise<void> {
     try {

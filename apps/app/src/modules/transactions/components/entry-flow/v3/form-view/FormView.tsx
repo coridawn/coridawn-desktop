@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import type { FlowAccount, FlowPreview } from "@indisoftpro/services/transactions";
-import { lineAmount, type FlowLine } from "@indisoftpro/services/transactions/flows";
+import type { FlowLine } from "@indisoftpro/services/transactions/flows";
 import type { InventoryMasters } from "@/app/(shell)/vouchers/actions";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
@@ -11,13 +11,10 @@ import {
   BuildingIcon,
   ChevronRightIcon,
   EyeIcon,
-  FileTextIcon,
   PlusIcon,
   TrashIcon,
   UserIcon,
   ViewIcon,
-  BookOpenIcon,
-  CheckIcon,
   SparklesIcon,
   UndoIcon,
 } from "@indisoftpro/ui/components/ui/icons";
@@ -90,7 +87,7 @@ export interface FormViewProps {
 
 export function FormView({
   blueprint,
-  voucherNumber,
+  voucherNumber: _voucherNumber,
   date,
   onDateChange,
   parties,

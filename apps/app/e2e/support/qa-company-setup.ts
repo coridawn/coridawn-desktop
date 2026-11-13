@@ -1,6 +1,6 @@
-import { createDb, createSql, ensureCompanyMasters, schema } from "@indisoftpro/db";
+import { createDb, ensureCompanyMasters, schema } from "@indisoftpro/db";
 import { eq } from "drizzle-orm";
-import type { BrowserContext, Page } from "@playwright/test";
+import type { BrowserContext } from "@playwright/test";
 import { createCompany, signInAs } from "./qa-session";
 
 export interface QaCompanyFixture {

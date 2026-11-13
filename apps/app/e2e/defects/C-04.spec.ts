@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { setupQaCompany, teardownQaCompany, type QaCompanyFixture } from "../support/qa-company-setup";
 import { createDb, schema } from "@indisoftpro/db";
-import { eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { assertNoLeak } from "../support/helpers";
 
