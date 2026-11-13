@@ -10,6 +10,7 @@ export interface PaperProps {
   className?: string;
   pageNumber?: number;
   totalPages?: number;
+  isPosted?: boolean;
 }
 
 export function Paper({
@@ -18,6 +19,7 @@ export function Paper({
   className,
   pageNumber = 1,
   totalPages = 1,
+  isPosted = false,
 }: PaperProps) {
   return (
     <article
@@ -41,6 +43,11 @@ export function Paper({
         className,
       )}
     >
+      {isPosted && (
+        <div className="pointer-events-none absolute right-12 top-16 z-20 -rotate-12 rounded-lg border-4 border-emerald-600/70 px-6 py-2 text-2xl font-black uppercase tracking-widest text-emerald-600/70">
+          POSTED
+        </div>
+      )}
       {children}
     </article>
   );

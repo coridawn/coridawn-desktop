@@ -49,8 +49,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
-import { EntryTopbar, type ReviewIssue } from "./components/entry-flow/entry-topbar";
-import { EntrySheet } from "./components/entry-flow/entry-sheet";
+import { type ReviewIssue } from "./components/entry-flow/v3/bar/ReviewPopover";
+import { AssistantBar } from "./components/entry-flow/v3/assistant/AssistantBar";
+import { PostSuccessModal } from "./components/entry-flow/v3/post/PostSuccessModal";
+import { StudioTour } from "./components/entry-flow/v3/tour/StudioTour";
 import { EntryStudio } from "./components/entry-flow/v3/EntryStudio";
 import { Paper } from "./components/entry-flow/v3/paper/Paper";
 import { getBlueprint, type PrintCopyLabel } from "./components/entry-flow/v3/blueprints";
@@ -390,8 +392,21 @@ export function EntryFlowForm({
     }
   };
 
+  const [postSuccessData, setPostSuccessData] = useState<{
+    open: boolean;
+    voucherId: string;
+    voucherNumber: string;
+    totalAmount: string;
+  }>({
+    open: false,
+    voucherId: "",
+    voucherNumber: "",
+    totalAmount: "0.00",
+  });
+  const [isTourOpen, setIsTourOpen] = useState(false);
+
   const handleReplayTour = () => {
-    setTourStep(1);
+    setIsTourOpen(true);
   };
 
   const handleToggleAdvanced = () => {
@@ -651,7 +666,13 @@ export function EntryFlowForm({
           router.push(`/vouchers/new?type=${flow.id}`);
           router.refresh();
         } else {
-          router.push(`/vouchers/${res.data.voucherId}`);
+          setSavedVoucherId(res.data.voucherId);
+          setPostSuccessData({
+            open: true,
+            voucherId: res.data.voucherId,
+            voucherNumber: res.data.voucherNumber,
+            totalAmount: preview?.total ?? amount ?? "0.00",
+          });
         }
       } finally {
         postInFlightRef.current = false;
@@ -834,7 +855,7 @@ export function EntryFlowForm({
   }, [allExpanded, handlePost, handleSaveDraft, postBlockReason]);
 
   return (
-    <div className="flex h-screen w-full flex-col overflow-hidden">
+    <div className="flex h-full w-full flex-col overflow-hidden">
       <EntryStudio
         title={flow.label}
         status={savedVoucherId ? "posted" : "draft"}
@@ -859,6 +880,46 @@ export function EntryFlowForm({
         currentPage={currentPage}
         totalPages={paginated.pages.length}
         onPageChange={setCurrentPage}
+        assistantTrigger={
+          flow.hasItems ? (
+            <AssistantBar
+              stockItems={stockItems.map((s) => ({
+                id: s.id,
+                name: s.name,
+                baseUnit: s.baseUnit,
+                hsnSac: s.hsnSac,
+              }))}
+              taxRates={taxRates.map((t) => ({
+                id: t.id,
+                label: t.label,
+                rate: t.rate,
+              }))}
+              onApplyLines={(parsedLines) => {
+                const newLines: FlowLine[] = parsedLines.map((l) => ({
+                  key: `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                  accountId: defaultLedger,
+                  description: l.description,
+                  quantity: l.quantity,
+                  unit: l.unit,
+                  rate: l.rate,
+                  discount: l.discount,
+                  stockItemId: l.stockItemId,
+                  taxRateId: l.taxRateId,
+                  hsnSac: l.hsnSac,
+                  amount: new Decimal(l.quantity || "0")
+                    .times(l.rate || "0")
+                    .toFixed(2),
+                }));
+                setItems((prev) =>
+                  prev.length === 1 && !prev[0]?.description.trim()
+                    ? newLines
+                    : [...prev, ...newLines],
+                );
+                setSaveStatus("dirty");
+              }}
+            />
+          ) : null
+        }
         mobileFormContent={
           <MobileForm
             blueprint={blueprint}
@@ -939,6 +1000,7 @@ export function EntryFlowForm({
                 templateId={styleConfig.templateId}
                 pageNumber={pg.pageNumber}
                 totalPages={pg.totalPages}
+                isPosted={Boolean(savedVoucherId)}
               >
                 {!pg.isFirst ? (
                   /* Continuation Page */
@@ -1161,7 +1223,7 @@ export function EntryFlowForm({
             ))}
           </div>
         ) : flow.id === "money-in" || flow.id === "money-out" ? (
-          <Paper templateId={styleConfig.templateId}>
+          <Paper templateId={styleConfig.templateId} isPosted={Boolean(savedVoucherId)}>
             <ReceiptPaper
               blueprint={blueprint}
               companyProfile={companyProfile}
@@ -1213,7 +1275,7 @@ export function EntryFlowForm({
             />
           </Paper>
         ) : flow.id === "transfer" ? (
-          <Paper templateId={styleConfig.templateId}>
+          <Paper templateId={styleConfig.templateId} isPosted={Boolean(savedVoucherId)}>
             <ContraPaper
               blueprint={blueprint}
               companyProfile={companyProfile}
@@ -1258,7 +1320,7 @@ export function EntryFlowForm({
             />
           </Paper>
         ) : (
-          <Paper templateId={styleConfig.templateId}>
+          <Paper templateId={styleConfig.templateId} isPosted={Boolean(savedVoucherId)}>
             <JournalPaper
               blueprint={blueprint}
               companyProfile={companyProfile}
@@ -1288,7 +1350,42 @@ export function EntryFlowForm({
             />
           </Paper>
         )}
-        </EntryStudio>
+      </EntryStudio>
+
+      <PostSuccessModal
+        open={postSuccessData.open}
+        onOpenChange={(open) =>
+          setPostSuccessData((prev) => ({ ...prev, open }))
+        }
+        voucherId={postSuccessData.voucherId}
+        voucherNumber={postSuccessData.voucherNumber}
+        voucherType={flow.voucherType}
+        totalAmount={postSuccessData.totalAmount}
+        partyName={party?.name}
+        partyPhone={party && "phone" in party ? String((party as { phone?: unknown }).phone ?? "") : null}
+        partyAccountId={partyAccountId}
+        paymentUrl={onlinePayment.paymentLinkUrl}
+        companyName={companyProfile.tradeName || companyProfile.legalName}
+        onCreateAnother={() => {
+          setPostSuccessData((prev) => ({ ...prev, open: false }));
+          setSavedVoucherId(undefined);
+          setPartyAccountId("");
+          setItems([emptyLine(defaultLedger, "line-1")]);
+          setNarration("");
+          setReference("");
+          setSaveStatus("clean");
+        }}
+        onViewLedger={() => {
+          if (partyAccountId) {
+            router.push(`/parties/${partyAccountId}`);
+          }
+        }}
+      />
+
+      <StudioTour
+        open={isTourOpen}
+        onOpenChange={setIsTourOpen}
+      />
 
       {/* Mobile Sticky Bottom Action Bar (<= 768px) */}
       <aside
