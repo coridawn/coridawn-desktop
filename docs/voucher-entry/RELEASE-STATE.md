@@ -10,7 +10,7 @@
 
 ## 0. Current Phase & Progress
 
-- **Current Phase:** `PHASE R8 — Business profile, date picker, human labels (P1 · closes L-04, L-05)` [COMPLETE]
+- **Current Phase:** `PHASE R9 — AI Sidekick preview (P1 · closes L-06)` [COMPLETE]
 - **What is done:**
   - Preserved 12 v5 baseline screenshots in `docs/voucher-entry/evidence/v5-before/`.
   - Installed verified test tooling (`jsqr`, `pdf-parse`, `pngjs`, `fast-check`).
@@ -50,12 +50,14 @@
   - Fixed Business Profile modal dialog padding to `p-6 sm:p-8` ensuring controls inset >= 24px from modal edge.
   - Replaced all abbreviations `Bal:` with `Balance:` across `FormView`, `MobileForm`, `JournalPaper`, `ReceiptPaper`, and `voucher-entry-form.tsx`.
   - Wired interactive `Edit Profile` button directly inside `FormView` Card 1 header and `PageHeader`, with `data-testid="edit-business-profile"` opening the profile dialog cleanly.
-  - Executed Playwright E2E suite against production build: **C-01, C-02, C-03, C-04, C-05, C-06, C-07, C-08, C-09, L-01, L-02, L-03, L-04, L-05, S-01, Y-01 all passed (16/16 passed) — VERIFIED-E2E**.
+  - Added `data-testid="sidekick-popover"`, `role="dialog"`, and `aria-label="Sidekick AI Assistant"` to `AssistantBar.tsx` with light scrim backdrop (`bg-zinc-950/20 backdrop-blur-xs`).
+  - Added `data-testid="settings-rail"` to desktop inspector aside in `EntryStudio.tsx`.
+  - Executed Playwright E2E suite against production build: **C-01, C-02, C-03, C-04, C-05, C-06, C-07, C-08, C-09, L-01, L-02, L-03, L-04, L-05, L-06, S-01, Y-01 all passed (17/17 passed) — VERIFIED-E2E**.
 - **What is red (remaining defect backlog):**
-  - `L-06.spec.ts`: Sidekick popover causes heavy full-app blur and overlaps layout improperly.
+  - None (All 17 defect specs are green).
 - **Next Step:**
-  - Commit Phase R8.
-  - Begin **PHASE R9 — AI Sidekick preview (P1 · closes L-06)**.
+  - Commit Phase R9.
+  - Begin **PHASE R10 — Hardening & leak checks (P2)**.
 
 ---
 
@@ -79,4 +81,4 @@
 | **L-03** | [L-03.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/L-03.spec.ts) | P1 | Paper opens at 105% cutting off footer | `PASS (GREEN - VERIFIED-E2E)` |
 | **L-04** | [L-04.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/L-04.spec.ts) | P1 | US date format, raw 27 PoS, "Bal:" jargon | `PASS (GREEN - VERIFIED-E2E)` |
 | **L-05** | [L-05.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/L-05.spec.ts) | P1 | Profile dialog zero padding, raw 27, "Add Digital Signature" | `PASS (GREEN - VERIFIED-E2E)` |
-| **L-06** | [L-06.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/L-06.spec.ts) | P1 | Sidekick heavy full-app blur, improper overlap | `FAIL (RED)` |
+| **L-06** | [L-06.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/L-06.spec.ts) | P1 | Sidekick heavy full-app blur, improper overlap | `PASS (GREEN - VERIFIED-E2E)` |

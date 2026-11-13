@@ -29,16 +29,16 @@ test.describe("Defect L-06: Sidekick popover geometry, light scrim, and atomic a
       await expect(popover.first()).toBeVisible({ timeout: 5000 });
 
       // Check inspector tab and ensure no destructive overlap
-      const inspector = page.locator('[data-testid="settings-rail"], aside');
+      const inspector = page.locator('[data-testid="settings-rail"]');
       if (await inspector.isVisible()) {
         // Popover should be anchored or cleanly separated
         const popoverBox = await popover.first().boundingBox();
         const inspectorBox = await inspector.boundingBox();
         if (popoverBox && inspectorBox) {
           // If sidekick is anchored bottom-right, it shouldn't completely obscure the top action toolbar
-          const header = page.locator('header, nav, [data-testid="top-bar"]');
+          const header = page.locator('header, nav, [data-testid="top-bar"]').first();
           if (await header.isVisible()) {
-            await assertNoOverlap(popover.first(), header.first());
+            await assertNoOverlap(popover.first(), header);
           }
         }
       }

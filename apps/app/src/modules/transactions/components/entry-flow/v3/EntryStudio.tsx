@@ -151,6 +151,7 @@ export function EntryStudio({
         {/* Desktop Sticky Rail (Shopify Inspector: 360px) */}
         {!isFocusMode && (
           <aside
+            data-testid="settings-rail"
             aria-label="Document settings inspector"
             className={cn(
               "hidden xl:flex shrink-0 flex-col border-l border-slate-200/90 bg-slate-50/70 transition-all duration-200 dark:border-zinc-800 dark:bg-zinc-950/70 voucher-no-print",

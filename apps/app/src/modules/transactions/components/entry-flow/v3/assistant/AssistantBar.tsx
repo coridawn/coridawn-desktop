@@ -201,6 +201,9 @@ export function AssistantBar({
       />
 
       <div
+        data-testid="sidekick-popover"
+        role="dialog"
+        aria-label="Sidekick AI Assistant"
         className={cn(
           "fixed bottom-14 right-4 z-50 flex flex-col gap-3 rounded-2xl border border-slate-200/90 bg-white/98 p-4 shadow-2xl backdrop-blur-xl transition-all dark:border-zinc-800 dark:bg-zinc-900/98 sm:w-[540px] w-[92vw]",
           className,
