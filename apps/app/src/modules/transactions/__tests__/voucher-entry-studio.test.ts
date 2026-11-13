@@ -103,12 +103,18 @@ describe("Voucher Entry Studio Unit Tests", () => {
         name: "Industrial Valve 2 inch",
         baseUnit: "Nos",
         hsnSac: "8481",
+        sellingPrice: "1450.00",
+        purchasePrice: "1200.00",
+        taxRateId: "tax-18",
       },
       {
         id: "stock-pipe",
         name: "Copper Pipe 15mm",
         baseUnit: "Mtr",
         hsnSac: "7411",
+        sellingPrice: "620.00",
+        purchasePrice: "500.00",
+        taxRateId: "tax-5",
       },
     ];
 

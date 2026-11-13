@@ -829,7 +829,7 @@ export function EntryFlowForm({
             valueLedgers={valueLedgers}
             defaultLedger={defaultLedger}
             stockItems={allStockItems}
-            onStockItemCreated={(created) =>
+            onStockItemCreated={(created: typeof allStockItems[number]) =>
               setCreatedStockItems((prev) => [...prev, created])
             }
             taxRates={taxRates}
