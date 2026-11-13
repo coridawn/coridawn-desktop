@@ -104,7 +104,8 @@ export type VoucherSectionId =
   | "payment"
   | "notes"
   | "reminders"
-  | "accounting";
+  | "accounting"
+  | "timeline";
 
 export interface VoucherAttachmentItem {
   id: string;

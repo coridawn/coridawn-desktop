@@ -20,6 +20,8 @@ import {
   type PostedFlow,
   type TimelineEvent,
 } from "@indisoftpro/services/transactions";
+
+export type { TimelineEvent };
 import {
   ENTRY_FLOWS,
   type FlowId,

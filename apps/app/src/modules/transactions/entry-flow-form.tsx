@@ -69,6 +69,9 @@ import { RemindersSection } from "./components/entry-flow/sections/reminders-sec
 import { AccountingImpactSection } from "./components/entry-flow/sections/accounting-impact-section";
 import { TemplatePickerDialog } from "./components/entry-flow/template-picker-dialog";
 import { AiDescribeDialog } from "./components/entry-flow/ai-describe-dialog";
+import { ShortcutsDialog } from "./components/entry-flow/shortcuts-dialog";
+import { SendVoucherDialog } from "./components/entry-flow/send-voucher-dialog";
+import { ActivityTimelineSection } from "./components/entry-flow/sections/activity-timeline-section";
 import {
   formatInr,
   formatIsoToDdMmYyyy,
@@ -320,6 +323,8 @@ export function EntryFlowForm({
   const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false);
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
   const [aiDescribeOpen, setAiDescribeOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [sendDialogOpen, setSendDialogOpen] = useState(false);
   const [ghostSuggestion, setGhostSuggestion] =
     useState<AiGhostSuggestion | null>(null);
   const [anomalies, setAnomalies] = useState<AiAnomalyItem[]>([]);
@@ -1051,6 +1056,21 @@ export function EntryFlowForm({
       ),
     });
 
+    list.push({
+      id: "timeline",
+      stepNumber: list.length + 1,
+      title: "Document Activity & Audit Trail",
+      summary: savedVoucherId
+        ? `Document #${savedVoucherId.slice(0, 8)} · Audit tracked`
+        : "Unsaved draft · Auto-save active",
+      children: (
+        <ActivityTimelineSection
+          voucherId={savedVoucherId ?? null}
+          lastSavedAt={lastSavedAt}
+        />
+      ),
+    });
+
     return list;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
@@ -1125,6 +1145,48 @@ export function EntryFlowForm({
     }
   };
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isInput =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable);
+
+      if (!isInput && e.key === "?") {
+        e.preventDefault();
+        setShortcutsOpen(true);
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        handleSaveDraft();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        if (!postBlockReason) {
+          handlePost();
+        }
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "t") {
+        e.preventDefault();
+        setTemplatePickerOpen(true);
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "e") {
+        e.preventDefault();
+        handleToggleExpandAll();
+        return;
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allExpanded, handlePost, handleSaveDraft, postBlockReason]);
+
   return (
     <div className="flex min-h-screen flex-col bg-muted/30">
       <EntryTopbar
@@ -1135,7 +1197,7 @@ export function EntryFlowForm({
         allExpanded={allExpanded}
         onToggleExpandAll={handleToggleExpandAll}
         onOpenTemplatePicker={() => setTemplatePickerOpen(true)}
-        onOpenShortcuts={() => {}}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
         onOpenMobileSettings={() => setMobileSettingsOpen(true)}
         onCancel={() => router.push("/vouchers")}
         onSaveDraft={handleSaveDraft}
@@ -1144,7 +1206,7 @@ export function EntryFlowForm({
           if (ch === "print") {
             window.print();
           } else {
-            handleSaveDraft();
+            setSendDialogOpen(true);
           }
         }}
         isPosting={isPosting}
@@ -1319,6 +1381,22 @@ export function EntryFlowForm({
           setLineMeta((prev) => ({ ...prev, ...newMeta }));
           setSaveStatus("dirty");
         }}
+      />
+
+      <ShortcutsDialog
+        open={shortcutsOpen}
+        onOpenChange={setShortcutsOpen}
+      />
+
+      <SendVoucherDialog
+        open={sendDialogOpen}
+        onOpenChange={setSendDialogOpen}
+        voucherNumber={voucherNumber || reference}
+        voucherId={savedVoucherId ?? null}
+        partyName={party?.name ?? null}
+        grandTotal={preview?.total ?? "0.00"}
+        companyProfile={companyProfile}
+        paymentLinkUrl={onlinePayment.paymentLinkUrl}
       />
 
       <CreatePartyDialog
