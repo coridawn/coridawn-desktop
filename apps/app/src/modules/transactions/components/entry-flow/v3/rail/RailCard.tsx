@@ -6,12 +6,14 @@ import { cn } from "@indisoftpro/ui/lib/utils";
 
 export interface RailCardProps {
   id?: string;
-  icon?: React.ReactNode;
+  icon?: React.ReactNode | React.ComponentType<{ className?: string }>;
   title: string;
   statusText?: string;
+  status?: React.ReactNode;
   defaultOpen?: boolean;
   isOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
+  onToggle?: () => void;
   children: React.ReactNode;
   className?: string;
 }
@@ -21,9 +23,11 @@ export function RailCard({
   icon,
   title,
   statusText,
+  status,
   defaultOpen = true,
   isOpen: controlledIsOpen,
   onOpenChange,
+  onToggle,
   children,
   className,
 }: RailCardProps) {
@@ -32,9 +36,20 @@ export function RailCard({
   const open = isControlled ? controlledIsOpen : internalOpen;
 
   const toggle = () => {
-    const next = !open;
-    if (!isControlled) setInternalOpen(next);
-    onOpenChange?.(next);
+    if (onToggle) {
+      onToggle();
+    } else {
+      const next = !open;
+      if (!isControlled) setInternalOpen(next);
+      onOpenChange?.(next);
+    }
+  };
+
+  const renderIcon = () => {
+    if (!icon) return null;
+    if (React.isValidElement(icon)) return icon;
+    const IconComp = icon as React.ComponentType<{ className?: string }>;
+    return <IconComp className="size-4" />;
   };
 
   return (
@@ -56,7 +71,7 @@ export function RailCard({
         <div className="flex items-center gap-2.5 min-w-0">
           {icon && (
             <span className="size-4 shrink-0 text-zinc-500 dark:text-zinc-400">
-              {icon}
+              {renderIcon()}
             </span>
           )}
           <span className="truncate text-xs font-semibold text-zinc-900 dark:text-zinc-100">
@@ -65,11 +80,13 @@ export function RailCard({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          {statusText && (
+          {status ? (
+            status
+          ) : statusText ? (
             <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
               {statusText}
             </span>
-          )}
+          ) : null}
           <ChevronDownIcon
             className={cn(
               "size-3.5 text-zinc-400 transition-transform duration-200",
@@ -92,7 +109,9 @@ export function RailCard({
 export interface SettingRowProps {
   label: string;
   helper?: string;
+  description?: string;
   action?: React.ReactNode;
+  control?: React.ReactNode;
   children?: React.ReactNode;
   className?: string;
 }
@@ -100,10 +119,14 @@ export interface SettingRowProps {
 export function SettingRow({
   label,
   helper,
+  description,
   action,
+  control,
   children,
   className,
 }: SettingRowProps) {
+  const subtext = helper || description;
+
   return (
     <div
       className={cn(
@@ -115,14 +138,15 @@ export function SettingRow({
         <span className="text-xs font-medium text-zinc-800 dark:text-zinc-200">
           {label}
         </span>
-        {helper && (
+        {subtext && (
           <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
-            {helper}
+            {subtext}
           </span>
         )}
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
+        {control}
         {children}
         {action}
       </div>

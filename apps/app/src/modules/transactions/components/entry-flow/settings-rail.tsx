@@ -36,7 +36,7 @@ import {
 } from "@indisoftpro/ui/components/ui/sheet";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { cn } from "@indisoftpro/ui/lib/utils";
-import { RailCard, SettingRow } from "./rail-card";
+import { RailCard, SettingRow } from "./v3/rail/RailCard";
 import { AccountingImpactSection } from "./sections/accounting-impact-section";
 import { ActivityTimelineSection } from "./sections/activity-timeline-section";
 import { verifyFileMagicBytes } from "./sections/notes-attachments-section";
@@ -618,7 +618,7 @@ export function SettingsRail({
       {/* Desktop Sticky Rail (320px) */}
       <aside
         aria-label="Invoice settings rail"
-        className="hidden xl:block xl:w-80 xl:shrink-0 print:hidden"
+        className="hidden w-[340px] shrink-0 xl:block print:hidden"
       >
         <div className="sticky top-16">{railContent}</div>
       </aside>
