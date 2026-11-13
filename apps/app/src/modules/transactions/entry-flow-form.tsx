@@ -295,17 +295,20 @@ export function EntryFlowForm({
   const [isSavingDraft, startSaveDraft] = useTransition();
   const [isPosting, startPost] = useTransition();
 
-  const [tourStep, setTourStep] = useState<number | null>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const completed = window.localStorage.getItem("indisoftpro:voucher-studio-tour");
-        return completed === "true" ? null : 1;
-      } catch {
-        return null;
+  const [tourStep, setTourStep] = useState<number | null>(null);
+
+  useEffect(() => {
+    try {
+      const completed = window.localStorage.getItem(
+        "indisoftpro:voucher-studio-tour",
+      );
+      if (completed !== "true") {
+        setTourStep(1);
       }
+    } catch {
+      // ignore storage error
     }
-    return null;
-  });
+  }, []);
   const [showAdvanced, setShowAdvanced] = useState(false);
 
   const handleDismissTour = () => {
@@ -847,27 +850,28 @@ export function EntryFlowForm({
         </aside>
       )}
 
-      <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-6 px-3 py-6 sm:px-6 xl:flex-row xl:items-start">
-        <div className="min-w-0 flex-1 flex flex-col gap-4">
-          {error && (
-            <div
-              role="alert"
-              className="voucher-no-print rounded-sm border border-destructive/30 bg-destructive/10 px-4 py-3 text-xs text-destructive flex items-center justify-between gap-3"
-            >
-              <span>{error}</span>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setError(null)}
+      <main className="mx-auto flex h-[calc(100vh-56px)] w-full max-w-[1440px] flex-1 gap-4 overflow-hidden px-3 py-3 sm:px-6 xl:flex-row xl:items-stretch">
+        <div className="min-w-0 flex-1 overflow-hidden rounded-[18px] border border-slate-200/80 bg-[#dfe3ea] bg-[radial-gradient(circle_at_1px_1px,rgba(15,23,42,0.08)_1.05px,transparent_0)] bg-[length:18px_18px]">
+          <div className="h-full overflow-auto">
+            {error && (
+              <div
+                role="alert"
+                className="voucher-no-print mx-3 mt-3 rounded-sm border border-destructive/30 bg-destructive/10 px-4 py-3 text-xs text-destructive flex items-center justify-between gap-3"
               >
-                Dismiss
-              </Button>
-            </div>
-          )}
+                <span>{error}</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setError(null)}
+                >
+                  Dismiss
+                </Button>
+              </div>
+            )}
 
-          <EntrySheet styleConfig={styleConfig}>
-            <div className="flex flex-col gap-8 print:gap-6">
+            <EntrySheet styleConfig={styleConfig}>
+              <div className="flex flex-col gap-8 print:gap-6">
               {/* 1. Header & Business */}
               <div id="section-header">
                 <HeaderSection
@@ -1139,7 +1143,8 @@ export function EntryFlowForm({
                 </div>
               )}
             </div>
-          </EntrySheet>
+            </EntrySheet>
+          </div>
         </div>
 
         <SettingsRail
