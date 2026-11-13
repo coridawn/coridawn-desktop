@@ -3,7 +3,7 @@
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
-import { AiProviderRouter } from "@indisoftpro/ai";
+import { AiProviderRouter, parseVoucherPrompt, type ParsedVoucherResult } from "@indisoftpro/ai";
 import { createSql, withTenantTx } from "@indisoftpro/db";
 import { readGate, writeGate } from "@/lib/tenant-gate";
 import type {
@@ -249,6 +249,30 @@ Return ONLY a JSON array of objects with keys:
     ok: true,
     data: { lines: fallback, source: "deterministic" },
   };
+}
+
+export async function parseVoucherWithAiAction(input: {
+  prompt: string;
+  parties?: Array<{ id: string; name: string; gstin?: string | null; partyType?: string | null }>;
+  stockItems?: Array<{ id: string; name: string; baseUnit: string | null; hsnSac: string | null; standardRate?: string | null }>;
+  taxRates?: Array<{ id: string; rate: string }>;
+}): Promise<ServerActionResult<ParsedVoucherResult>> {
+  const gate = await readGate();
+  if (!gate.ok) return { ok: false, error: gate.error, code: gate.code };
+
+  try {
+    const parsed = parseVoucherPrompt(input.prompt, {
+      knownParties: input.parties,
+      knownItems: input.stockItems,
+    });
+    return { ok: true, data: parsed };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Could not parse voucher description.",
+      code: "PARSE_ERROR",
+    };
+  }
 }
 
 export async function suggestNextLineGhostAction(input: {

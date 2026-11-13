@@ -1127,6 +1127,14 @@ export function EntryFlowForm({
         assistantTrigger={
           flow.hasItems ? (
             <AssistantBar
+              parties={accounts
+                .filter((a) => a.isParty)
+                .map((p) => ({
+                  id: p.id,
+                  name: p.name,
+                  gstin: p.gstin,
+                  partyType: p.partyType,
+                }))}
               stockItems={stockItems.map((s) => ({
                 id: s.id,
                 name: s.name,
@@ -1138,6 +1146,58 @@ export function EntryFlowForm({
                 label: t.label,
                 rate: t.rate,
               }))}
+              onApplyParsedVoucher={(parsed) => {
+                if (parsed.partyName) {
+                  const match =
+                    accounts.find(
+                      (a) =>
+                        a.isParty &&
+                        a.name.toLowerCase() === parsed.partyName?.toLowerCase(),
+                    ) ||
+                    accounts.find(
+                      (a) =>
+                        a.isParty &&
+                        a.name.toLowerCase().includes(parsed.partyName?.toLowerCase() ?? ""),
+                    );
+                  if (match) {
+                    setPartyAccountId(match.id);
+                  }
+                }
+                if (parsed.date) {
+                  setDate(parsed.date);
+                }
+                if (parsed.items.length > 0) {
+                  const newLines: FlowLine[] = parsed.items.map((l) => {
+                    const matchedTax =
+                      taxRates.find((t) => Number(t.rate) === l.gstPercent) ??
+                      taxRates[0];
+                    return {
+                      key: `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                      accountId: defaultLedger,
+                      description: l.description,
+                      quantity: l.quantity,
+                      unit: l.unit,
+                      rate: l.rate,
+                      discount: l.discount,
+                      stockItemId: l.stockItemId ?? null,
+                      taxRateId: matchedTax?.id ?? null,
+                      hsnSac: l.hsnSac ?? "",
+                      amount: new Decimal(l.quantity || "0")
+                        .times(l.rate || "0")
+                        .toFixed(2),
+                    };
+                  });
+                  setItems((prev) =>
+                    prev.length === 1 && !prev[0]?.description.trim()
+                      ? newLines
+                      : [...prev, ...newLines],
+                  );
+                }
+                if (parsed.amount) {
+                  setAmount(parsed.amount);
+                }
+                setSaveStatus("dirty");
+              }}
               onApplyLines={(parsedLines) => {
                 const newLines: FlowLine[] = parsedLines.map((l) => ({
                   key: `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
