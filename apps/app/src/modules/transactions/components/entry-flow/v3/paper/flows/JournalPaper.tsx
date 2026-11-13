@@ -211,7 +211,7 @@ export function JournalPaper({
                         >
                           <span className="font-medium text-zinc-900">{a.name}</span>
                           <span className="tabular-nums text-[10px] text-zinc-500">
-                            Bal: {formatInr(a.balance)}
+                            Balance: {formatInr(a.balance)}
                           </span>
                         </DropdownMenuItem>
                       ))}

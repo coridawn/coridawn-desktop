@@ -23,7 +23,7 @@ test.describe("Defect L-04: Date formatting dd/MM/yyyy, segmented customer/walk-
     const bodyText = await page.locator("body").innerText();
 
     // 1. PoS must show Maharashtra (27) or state name, not raw bare code '27'
-    const posElement = page.locator('[data-testid="pos-select"], text=/Supply:/i, text=/PoS/i');
+    const posElement = page.locator('[data-testid="pos-select"]');
     if (await posElement.count() > 0) {
       const posText = await posElement.first().innerText();
       expect(posText).toMatch(/Maharashtra/i);

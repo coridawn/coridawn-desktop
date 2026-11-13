@@ -298,20 +298,21 @@ export function PartyBlock({
         )}
 
         {/* Place of Supply State Selector (Always Populated, D14) */}
-        <div className="mt-1 flex items-center gap-2">
+        <div data-testid="pos-select" className="mt-1 flex items-center gap-2">
           <span className="text-xs font-medium text-paper-muted">PoS:</span>
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
                 <button
                   type="button"
+                  data-testid="pos-select-trigger"
                   className="inline-flex items-center gap-1.5 rounded bg-paper-accent px-2 py-0.5 text-xs font-semibold text-paper-foreground border border-paper-border hover:bg-paper-accent/80 transition-colors"
-                />
+                >
+                  <span className="tabular-nums lining-nums">{formatStateLabel(effectivePos)}</span>
+                  <ChevronDownIcon className="size-3 text-paper-muted voucher-no-print" />
+                </button>
               }
-            >
-              <span className="tabular-nums lining-nums">{formatStateLabel(effectivePos)}</span>
-              <ChevronDownIcon className="size-3 text-paper-muted voucher-no-print" />
-            </DropdownMenuTrigger>
+            />
             <DropdownMenuContent className="max-h-60 w-64 overflow-y-auto">
               {INDIAN_STATES.map((s) => (
                 <DropdownMenuItem key={s.code} onClick={() => onPlaceOfSupplyChange(s.code)}>

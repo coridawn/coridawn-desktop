@@ -706,7 +706,7 @@ export function VoucherEntryForm({
                       <Select
                         items={accounts.map((acc) => ({
                           value: acc.id,
-                          label: `${acc.name} — (Bal: ₹${acc.balance} ${acc.balanceType})`,
+                          label: `${acc.name} — (Balance: ₹${acc.balance} ${acc.balanceType})`,
                         }))}
                         value={line.accountId}
                         onValueChange={(val) =>
@@ -719,7 +719,7 @@ export function VoucherEntryForm({
                         <SelectPopup>
                           {accounts.map((acc) => (
                             <SelectItem key={acc.id} value={acc.id}>
-                              {acc.name} — (Bal: ₹{acc.balance}{" "}
+                              {acc.name} — (Balance: ₹{acc.balance}{" "}
                               {acc.balanceType})
                             </SelectItem>
                           ))}

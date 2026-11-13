@@ -21,7 +21,7 @@ test.describe("Defect L-05: Business Profile dialog padding, state name, logo sl
     await page.goto(`${appUrl}/vouchers/new?type=sale`, { waitUntil: "networkidle" });
 
     // Open Business Profile dialog
-    const editProfileBtn = page.locator('button[aria-label*="profile" i], button:has-text("Edit Profile"), button:has-text("Hindustan Engineering")');
+    const editProfileBtn = page.locator('[data-testid="edit-business-profile"], main button[aria-label*="profile" i], main button:has-text("Hindustan Engineering")');
     if (await editProfileBtn.count() > 0) {
       await editProfileBtn.first().click();
 

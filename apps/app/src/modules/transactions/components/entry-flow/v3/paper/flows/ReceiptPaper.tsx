@@ -156,7 +156,7 @@ export function ReceiptPaper({
                     {p.gstin && <span className="tabular-nums text-[10px] text-zinc-500">{p.gstin}</span>}
                   </div>
                   <span className="tabular-nums text-[11px] text-zinc-600">
-                    Bal: {formatInr(p.balance)}
+                    Balance: {formatInr(p.balance)}
                   </span>
                 </DropdownMenuItem>
               ))}
@@ -180,17 +180,17 @@ export function ReceiptPaper({
                 <button
                   type="button"
                   className="flex h-9 w-full items-center justify-between rounded-lg border border-slate-200 bg-white px-3 text-left text-xs hover:bg-slate-50"
-                />
+                >
+                  <div className="flex items-center gap-2 truncate">
+                    <LandmarkIcon className="size-3.5 text-zinc-400" />
+                    <span className="truncate font-medium">
+                      {selectedCashAccount ? selectedCashAccount.name : "Select account..."}
+                    </span>
+                  </div>
+                  <ChevronDownIcon className="size-3 text-zinc-400" />
+                </button>
               }
-            >
-              <div className="flex items-center gap-2 truncate">
-                <LandmarkIcon className="size-3.5 text-zinc-400" />
-                <span className="truncate font-medium">
-                  {selectedCashAccount ? selectedCashAccount.name : "Select account..."}
-                </span>
-              </div>
-              <ChevronDownIcon className="size-3 text-zinc-400" />
-            </DropdownMenuTrigger>
+            />
             <DropdownMenuContent className="max-h-60 w-72 overflow-y-auto">
               {cashAccounts.map((c) => (
                 <DropdownMenuItem
@@ -200,7 +200,7 @@ export function ReceiptPaper({
                 >
                   <span className="font-medium text-zinc-900">{c.name}</span>
                   <span className="tabular-nums text-[11px] text-zinc-600">
-                    Bal: {formatInr(c.balance)}
+                    Balance: {formatInr(c.balance)}
                   </span>
                 </DropdownMenuItem>
               ))}

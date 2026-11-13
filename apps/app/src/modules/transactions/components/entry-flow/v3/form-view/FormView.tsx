@@ -8,6 +8,7 @@ import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
 import {
+  BuildingIcon,
   ChevronRightIcon,
   EyeIcon,
   FileTextIcon,
@@ -83,6 +84,7 @@ export interface FormViewProps {
     }>;
   } | null;
   onApplyLastVoucher?: () => void;
+  onOpenBusinessProfile?: () => void;
   className?: string;
 }
 
@@ -115,6 +117,7 @@ export function FormView({
   onAiAccept,
   lastVoucherPrompt,
   onApplyLastVoucher,
+  onOpenBusinessProfile,
   className,
 }: FormViewProps) {
   const [previewCollapsed, setPreviewCollapsed] = React.useState(false);
@@ -260,17 +263,34 @@ export function FormView({
               </div>
             </div>
 
-            {/* Date input */}
-            <div className="flex items-center gap-2">
-              <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                Invoice Date:
-              </label>
-              <Input
-                type="date"
-                value={date}
-                onChange={(e) => onDateChange(e.target.value)}
-                className="h-8 w-36 text-xs tabular-nums"
-              />
+            <div className="flex items-center gap-3">
+              {onOpenBusinessProfile && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  data-testid="edit-business-profile"
+                  onClick={onOpenBusinessProfile}
+                  aria-label="Edit business profile"
+                  className="h-8 text-xs gap-1.5"
+                >
+                  <BuildingIcon className="size-3.5 text-zinc-500" />
+                  <span>Edit Profile</span>
+                </Button>
+              )}
+
+              {/* Date input */}
+              <div className="flex items-center gap-2">
+                <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                  Invoice Date:
+                </label>
+                <Input
+                  type="date"
+                  value={date}
+                  onChange={(e) => onDateChange(e.target.value)}
+                  className="h-8 w-36 text-xs tabular-nums"
+                />
+              </div>
             </div>
           </div>
 
@@ -294,7 +314,7 @@ export function FormView({
                   </Button>
                   {selectedParty && (
                     <span className="tabular-nums text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                      Bal: {formatInr(selectedParty.balance)}
+                      Balance: {formatInr(selectedParty.balance)}
                     </span>
                   )}
                 </div>
@@ -323,7 +343,7 @@ export function FormView({
 
                 {/* Place of Supply selector with inline hint */}
                 <div className="flex flex-col gap-1">
-                  <div className="flex items-center gap-2">
+                  <div data-testid="pos-select" className="flex items-center gap-2">
                     <label className="text-xs font-medium text-zinc-500 shrink-0">PoS:</label>
                     <Select
                       value={placeOfSupplyStateCode || companyStateCode}
@@ -332,7 +352,13 @@ export function FormView({
                       }}
                     >
                       <SelectTrigger className="w-full h-9 text-xs">
-                        <SelectValue placeholder="Place of Supply" />
+                        <SelectValue placeholder="Place of Supply">
+                          {(() => {
+                            const code = placeOfSupplyStateCode || companyStateCode;
+                            const matched = INDIAN_STATES.find((s) => s.code === code);
+                            return matched ? `${matched.code} — ${matched.name}` : code;
+                          })()}
+                        </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
                         {INDIAN_STATES.map((s) => (

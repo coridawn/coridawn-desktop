@@ -78,17 +78,30 @@ export function PageHeader({
 
         <div className="flex flex-col gap-0.5">
           <div className="flex items-center gap-2">
-            <span className="text-base font-bold tracking-tight text-zinc-900">
-              {companyProfile.tradeName || companyProfile.legalName || "Indisoftpro Enterprise"}
-            </span>
+            {onEditBusinessProfile ? (
+              <button
+                type="button"
+                data-testid="edit-business-profile"
+                onClick={onEditBusinessProfile}
+                className="text-left text-base font-bold tracking-tight text-zinc-900 hover:text-primary transition-colors cursor-pointer"
+                title="Click to edit business profile"
+              >
+                {companyProfile.tradeName || companyProfile.legalName || "Indisoftpro Enterprise"}
+              </button>
+            ) : (
+              <span className="text-base font-bold tracking-tight text-zinc-900">
+                {companyProfile.tradeName || companyProfile.legalName || "Indisoftpro Enterprise"}
+              </span>
+            )}
             {onEditBusinessProfile && (
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
+                data-testid="edit-business-profile-icon"
                 onClick={onEditBusinessProfile}
                 className="size-5 rounded text-zinc-400 hover:text-zinc-700 voucher-no-print"
-                aria-label="Edit business information"
+                aria-label="Edit business profile"
               >
                 <EditIcon className="size-3" />
               </Button>

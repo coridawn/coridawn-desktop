@@ -137,7 +137,7 @@ export function MobileForm({
             </span>
             {selectedParty && (
               <span className="tabular-nums text-[11px] text-zinc-500">
-                Bal: {formatInr(selectedParty.balance)}
+                Balance: {formatInr(selectedParty.balance)}
               </span>
             )}
           </div>

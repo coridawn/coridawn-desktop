@@ -208,7 +208,7 @@ export function BusinessProfileDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-6 sm:p-8">
           <DialogHeader>
             <div className="flex items-center gap-2">
               <div className="flex size-9 items-center justify-center rounded-lg border border-border/80 bg-muted/30">
@@ -235,6 +235,24 @@ export function BusinessProfileDialog({
               <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Company Identity & GST
               </h4>
+
+              {/* Logo slot */}
+              <div className="flex items-center gap-4 rounded-lg border border-dashed border-border/80 bg-muted/20 p-3">
+                <div className="flex size-14 shrink-0 items-center justify-center rounded-md border border-border/80 bg-background text-muted-foreground">
+                  {profile.logoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={profile.logoUrl} alt="Logo" className="max-h-12 max-w-12 object-contain" />
+                  ) : (
+                    <BuildingIcon className="size-6 text-muted-foreground/60" />
+                  )}
+                </div>
+                <div className="space-y-0.5">
+                  <span className="text-xs font-medium text-foreground">Company Brand Logo</span>
+                  <p className="text-[11px] text-muted-foreground">
+                    Upload your square or landscape logo to print at the top of tax invoices. (PNG, SVG, or JPG up to 2MB)
+                  </p>
+                </div>
+              </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
@@ -278,7 +296,12 @@ export function BusinessProfileDialog({
                   <Label htmlFor="bp-state" className="text-xs font-medium">State / Place of Supply</Label>
                   <Select value={stateCode} onValueChange={(val) => setStateCode(val ?? "27")}>
                     <SelectTrigger id="bp-state" className="h-8.5 text-xs">
-                      <SelectValue placeholder="Select state" />
+                      <SelectValue placeholder="Select state">
+                        {(() => {
+                          const matched = INDIAN_STATES.find((s: { code: string; name: string }) => s.code === stateCode);
+                          return matched ? `${matched.code} — ${matched.name}` : stateCode;
+                        })()}
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent className="max-h-56">
                       {INDIAN_STATES.map((s: { code: string; name: string }) => (
@@ -427,7 +450,7 @@ export function BusinessProfileDialog({
                   className="gap-1 text-xs h-7 text-blue-600 hover:text-blue-700"
                 >
                   <EditIcon className="size-3" />
-                  <span>{signatoryImageUrl ? "Change Signature" : "＋ Add Digital Signature"}</span>
+                  <span>{signatoryImageUrl ? "Change Signature" : "＋ Add Signature"}</span>
                 </Button>
               </div>
 
@@ -443,6 +466,18 @@ export function BusinessProfileDialog({
                   />
                 </div>
 
+                <div className="space-y-1">
+                  <Label htmlFor="bp-signatory-designation" className="text-xs font-medium">Signatory Designation</Label>
+                  <Input
+                    id="bp-signatory-designation"
+                    defaultValue="Authorised Signatory"
+                    placeholder="e.g. Partner, Director, Authorised Signatory"
+                    className="h-8.5 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-1">
                 {signatoryImageUrl ? (
                   <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50/70 p-2">
                     {/* eslint-disable-next-line @next/next/no-img-element */}

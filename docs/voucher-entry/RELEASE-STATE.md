@@ -10,7 +10,7 @@
 
 ## 0. Current Phase & Progress
 
-- **Current Phase:** `PHASE R7 — Layout, 1366×768 responsiveness, mobile editor (P1 · closes L-01, L-02)` [COMPLETE]
+- **Current Phase:** `PHASE R8 — Business profile, date picker, human labels (P1 · closes L-04, L-05)` [COMPLETE]
 - **What is done:**
   - Preserved 12 v5 baseline screenshots in `docs/voucher-entry/evidence/v5-before/`.
   - Installed verified test tooling (`jsqr`, `pdf-parse`, `pngjs`, `fast-check`).
@@ -44,14 +44,18 @@
   - Stripped all unverifiable claims ("256-Bit SSL Encrypted & RBI Compliant") and internal pricing leaks ("0% platform fee") from pay page footer.
   - Enforced responsive column priority at 1366×768 (live document preview collapses to keep form column width >= 520px and prevent header wrapping to 3 lines).
   - Delivered actionable mobile 390×844 editor with line items entry, removal, Add Item action, and touch targets >= 44px (`min-h-[44px]`).
-  - Executed Playwright E2E suite against production build: **C-01, C-02, C-03, C-04, C-05, C-06, C-07, C-08, C-09, L-01, L-02, L-03, S-01, Y-01 all passed (14/14 passed) — VERIFIED-E2E**.
+  - Formatted state display across `BusinessProfileDialog`, `PartyBlock`, and `FormView` using `INDIAN_STATES` to render `27 — Maharashtra` instead of bare `27`.
+  - Replaced misleading label `"＋ Add Digital Signature"` with `"＋ Add Signature"` under Rule 46 requirements.
+  - Added company logo slot and signatory designation input in `BusinessProfileDialog`.
+  - Fixed Business Profile modal dialog padding to `p-6 sm:p-8` ensuring controls inset >= 24px from modal edge.
+  - Replaced all abbreviations `Bal:` with `Balance:` across `FormView`, `MobileForm`, `JournalPaper`, `ReceiptPaper`, and `voucher-entry-form.tsx`.
+  - Wired interactive `Edit Profile` button directly inside `FormView` Card 1 header and `PageHeader`, with `data-testid="edit-business-profile"` opening the profile dialog cleanly.
+  - Executed Playwright E2E suite against production build: **C-01, C-02, C-03, C-04, C-05, C-06, C-07, C-08, C-09, L-01, L-02, L-03, L-04, L-05, S-01, Y-01 all passed (16/16 passed) — VERIFIED-E2E**.
 - **What is red (remaining defect backlog):**
-  - `L-04.spec.ts`: US date format, raw 27 PoS without state name, "Bal:" jargon.
-  - `L-05.spec.ts`: Business Profile dialog controls flush to edge with <20px padding, misleading "Add Digital Signature".
   - `L-06.spec.ts`: Sidekick popover causes heavy full-app blur and overlaps layout improperly.
 - **Next Step:**
-  - Commit Phase R7.
-  - Begin **PHASE R8 — Business profile, date picker, human labels (P1 · closes L-04, L-05)**.
+  - Commit Phase R8.
+  - Begin **PHASE R9 — AI Sidekick preview (P1 · closes L-06)**.
 
 ---
 
@@ -73,6 +77,6 @@
 | **L-01** | [L-01.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/L-01.spec.ts) | P1 | 1366x768 form column squeezed below 520px | `PASS (GREEN - VERIFIED-E2E)` |
 | **L-02** | [L-02.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/L-02.spec.ts) | P1 | Mobile 390x844 items read-only summary, no line entry | `PASS (GREEN - VERIFIED-E2E)` |
 | **L-03** | [L-03.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/L-03.spec.ts) | P1 | Paper opens at 105% cutting off footer | `PASS (GREEN - VERIFIED-E2E)` |
-| **L-04** | [L-04.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/L-04.spec.ts) | P1 | US date format, raw 27 PoS, "Bal:" jargon | `FAIL (RED)` |
-| **L-05** | [L-05.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/L-05.spec.ts) | P1 | Profile dialog zero padding, raw 27, "Add Digital Signature" | `FAIL (RED)` |
+| **L-04** | [L-04.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/L-04.spec.ts) | P1 | US date format, raw 27 PoS, "Bal:" jargon | `PASS (GREEN - VERIFIED-E2E)` |
+| **L-05** | [L-05.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/L-05.spec.ts) | P1 | Profile dialog zero padding, raw 27, "Add Digital Signature" | `PASS (GREEN - VERIFIED-E2E)` |
 | **L-06** | [L-06.spec.ts](file:///D:/wt-ui/apps/app/e2e/defects/L-06.spec.ts) | P1 | Sidekick heavy full-app blur, improper overlap | `FAIL (RED)` |

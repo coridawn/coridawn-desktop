@@ -1227,6 +1227,7 @@ export function EntryFlowForm({
             preview={preview}
             computedTotals={docCalculated.totals}
             totalAmount={docCalculated.totals.grandTotal || (preview?.total ?? amount ?? "0.00")}
+            onOpenBusinessProfile={() => setBusinessProfileOpen(true)}
             isAiSuggested={isAiSuggested}
             onAiUndo={() => {
               if (aiUndoSnapshot) {
@@ -1295,7 +1296,7 @@ export function EntryFlowForm({
                     voucherNumberUnique={voucherNumberUnique}
                     selectedCopyLabel={copyLabel}
                     onCopyLabelChange={setCopyLabel}
-                    onEditBusinessProfile={() => setBusinessProfileOpen(true)}
+                    onEditBusinessProfile={undefined}
                   />
                 }
                 footer={
