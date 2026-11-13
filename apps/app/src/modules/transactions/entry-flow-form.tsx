@@ -51,6 +51,8 @@ import {
 } from "@indisoftpro/ui/components/ui/select";
 import { EntryTopbar, type ReviewIssue } from "./components/entry-flow/entry-topbar";
 import { EntrySheet } from "./components/entry-flow/entry-sheet";
+import { EntryStudio } from "./components/entry-flow/v3/EntryStudio";
+import { Paper } from "./components/entry-flow/v3/paper/Paper";
 import { SettingsRail } from "./components/entry-flow/settings-rail";
 import { HeaderSection } from "./components/entry-flow/sections/header-section";
 import { PartySection } from "./components/entry-flow/sections/party-section";
@@ -206,7 +208,23 @@ export function EntryFlowForm({
     if (flow.id === "transfer") return "CONTRA TRANSFER";
     return "JOURNAL VOUCHER";
   });
-  const [voucherNumber, setVoucherNumber] = useState("");
+
+  const defaultSeriesNumber = useMemo(() => {
+    const prefixMap: Record<string, string> = {
+      sale: "INV",
+      purchase: "BILL",
+      "sale-return": "CN",
+      "purchase-return": "DN",
+      "money-in": "RCT",
+      "money-out": "PMT",
+      transfer: "CNT",
+      adjustment: "JRN",
+    };
+    const prefix = prefixMap[flow.id] ?? "INV";
+    return `${prefix}/26-27/0001`;
+  }, [flow.id]);
+
+  const [voucherNumber, setVoucherNumber] = useState(defaultSeriesNumber);
   const [voucherNumberUnique, setVoucherNumberUnique] = useState(true);
   const [dueDateOverride, setDueDateOverride] = useState<string | null>(null);
   const [poNumber, setPoNumber] = useState("");
@@ -770,108 +788,82 @@ export function EntryFlowForm({
   }, [allExpanded, handlePost, handleSaveDraft, postBlockReason]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-muted/30">
-      <EntryTopbar
-        flow={flow}
-        isDirty={saveStatus === "dirty"}
+    <div className="flex h-screen w-full flex-col overflow-hidden">
+      <EntryStudio
+        title={flow.label}
+        status={savedVoucherId ? "posted" : "draft"}
         saveStatus={saveStatus}
         lastSavedAt={lastSavedAt}
-        savedVoucherId={savedVoucherId ?? null}
         reviewIssues={reviewIssues}
-        allExpanded={allExpanded}
-        onToggleExpandAll={handleToggleExpandAll}
-        onOpenTemplatePicker={() => setTemplatePickerOpen(true)}
-        onOpenShortcuts={() => setShortcutsOpen(true)}
-        onOpenMobileSettings={() => setMobileSettingsOpen(true)}
-        onReplayTour={handleReplayTour}
-        showAdvanced={showAdvanced}
-        onToggleAdvanced={handleToggleAdvanced}
-        onCancel={() => router.push("/vouchers")}
-        onSaveDraft={handleSaveDraft}
-        onPost={handlePost}
-        onSendChannel={(ch: "email" | "whatsapp" | "payment_link" | "pdf" | "print") => {
-          if (ch === "print") {
-            window.print();
-          } else {
-            setSendDialogOpen(true);
-          }
-        }}
         isPosting={isPosting}
         isSavingDraft={isSavingDraft}
-        postDisabled={Boolean(postBlockReason)}
-        postBlockReason={postBlockReason}
-      />
-
-      {tourStep !== null && (
-        <aside
-          aria-label="Studio tour banner"
-          className="mx-auto mt-4 w-full max-w-[1440px] px-3 sm:px-6 voucher-no-print"
-        >
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4 text-xs shadow-xs">
-            <div className="flex items-start gap-3">
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground font-semibold text-[11px]">
-                {tourStep}
-              </span>
-              <div className="flex flex-col gap-0.5">
-                <span className="font-semibold text-foreground">
-                  {tourStep === 1 && "Step 1: Select your customer or supplier"}
-                  {tourStep === 2 && "Step 2: Add line items with live GST calculation"}
-                  {tourStep === 3 && "Step 3: Review accounting impact & post"}
-                </span>
-                <p className="text-muted-foreground">
-                  {tourStep === 1 &&
-                    "Pick from your address book or type a new name. State and GSTIN are automatically extracted."}
-                  {tourStep === 2 &&
-                    "Enter description, quantity and rate. Use Tab to jump through cells or paste from Excel."}
-                  {tourStep === 3 &&
-                    "The right rail shows how your double-entry books will balance before you commit the transaction."}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                onClick={handleDismissTour}
-                className="text-muted-foreground hover:text-foreground"
-              >
-                Skip tour
-              </Button>
-              <Button
-                type="button"
-                size="xs"
-                onClick={handleNextTourStep}
-              >
-                {tourStep === 3 ? "Finish tour" : "Next step →"}
-              </Button>
-            </div>
+        canPost={!Boolean(postBlockReason)}
+        onSaveDraft={handleSaveDraft}
+        onPost={(opts) => {
+          if (opts?.andSend) handlePost("send");
+          else if (opts?.andPrint) handlePost("print");
+          else if (opts?.andNew) handlePost("new");
+          else handlePost("default");
+        }}
+        onOpenTemplates={() => setTemplatePickerOpen(true)}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
+        onReplayTour={handleReplayTour}
+        onPrintPreview={() => window.print()}
+        onChangeVoucherType={() => router.push("/vouchers/new")}
+        railContent={
+          <SettingsRail
+            flow={flow}
+            selectedPartyName={party?.name ?? null}
+            styleConfig={styleConfig}
+            onStyleConfigChange={setStyleConfig}
+            onlinePayment={onlinePayment}
+            onOnlinePaymentChange={setOnlinePayment}
+            recurring={recurring}
+            onRecurringChange={setRecurring}
+            reminders={reminders}
+            onRemindersChange={setReminders}
+            lateFee={lateFee}
+            onLateFeeChange={setLateFee}
+            attachPdfToEmails={attachPdfToEmails}
+            onAttachPdfToEmailsChange={setAttachPdfToEmails}
+            attachments={attachments}
+            onAttachmentsChange={setAttachments}
+            attachmentCount={attachments.length}
+            onJumpToSection={handleJumpToSection}
+            preview={preview}
+            previewPending={previewPending}
+            accounts={accounts}
+            savedVoucherId={savedVoucherId ?? null}
+            lastSavedAt={lastSavedAt}
+            voucherNumber={voucherNumber || reference}
+            partyAccountId={partyAccountId}
+            hasPartyOrNotRequired={hasPartyOrNotRequired}
+            hasVoucherNumber={Boolean(voucherNumber.trim()) && voucherNumberUnique}
+            hasValidLines={hasValidLines}
+            mobileOpen={mobileSettingsOpen}
+            onMobileOpenChange={setMobileSettingsOpen}
+          />
+        }
+      >
+        {error && (
+          <div
+            role="alert"
+            className="voucher-no-print mb-4 rounded-sm border border-destructive/30 bg-destructive/10 px-4 py-3 text-xs text-destructive flex items-center justify-between gap-3"
+          >
+            <span>{error}</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setError(null)}
+            >
+              Dismiss
+            </Button>
           </div>
-        </aside>
-      )}
+        )}
 
-      <main className="mx-auto flex h-[calc(100vh-56px)] w-full max-w-[1440px] flex-1 gap-4 overflow-hidden px-3 py-3 sm:px-6 xl:flex-row xl:items-stretch">
-        <div className="min-w-0 flex-1 overflow-hidden rounded-[18px] border border-slate-200/80 bg-[#dfe3ea] bg-[radial-gradient(circle_at_1px_1px,rgba(15,23,42,0.08)_1.05px,transparent_0)] bg-[length:18px_18px]">
-          <div className="h-full overflow-auto">
-            {error && (
-              <div
-                role="alert"
-                className="voucher-no-print mx-3 mt-3 rounded-sm border border-destructive/30 bg-destructive/10 px-4 py-3 text-xs text-destructive flex items-center justify-between gap-3"
-              >
-                <span>{error}</span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setError(null)}
-                >
-                  Dismiss
-                </Button>
-              </div>
-            )}
-
-            <EntrySheet styleConfig={styleConfig}>
-              <div className="flex flex-col gap-8 print:gap-6">
+        <Paper templateId={styleConfig.templateId}>
+          <div className="flex flex-col gap-8 print:gap-6">
               {/* 1. Header & Business */}
               <div id="section-header">
                 <HeaderSection
@@ -1143,43 +1135,8 @@ export function EntryFlowForm({
                 </div>
               )}
             </div>
-            </EntrySheet>
-          </div>
-        </div>
-
-        <SettingsRail
-          flow={flow}
-          selectedPartyName={party?.name ?? null}
-          styleConfig={styleConfig}
-          onStyleConfigChange={setStyleConfig}
-          onlinePayment={onlinePayment}
-          onOnlinePaymentChange={setOnlinePayment}
-          recurring={recurring}
-          onRecurringChange={setRecurring}
-          reminders={reminders}
-          onRemindersChange={setReminders}
-          lateFee={lateFee}
-          onLateFeeChange={setLateFee}
-          attachPdfToEmails={attachPdfToEmails}
-          onAttachPdfToEmailsChange={setAttachPdfToEmails}
-          attachments={attachments}
-          onAttachmentsChange={setAttachments}
-          attachmentCount={attachments.length}
-          onJumpToSection={handleJumpToSection}
-          preview={preview}
-          previewPending={previewPending}
-          accounts={accounts}
-          savedVoucherId={savedVoucherId ?? null}
-          lastSavedAt={lastSavedAt}
-          voucherNumber={voucherNumber || reference}
-          partyAccountId={partyAccountId}
-          hasPartyOrNotRequired={hasPartyOrNotRequired}
-          hasVoucherNumber={Boolean(voucherNumber.trim()) && voucherNumberUnique}
-          hasValidLines={hasValidLines}
-          mobileOpen={mobileSettingsOpen}
-          onMobileOpenChange={setMobileSettingsOpen}
-        />
-      </main>
+          </Paper>
+        </EntryStudio>
 
       {/* Mobile Sticky Bottom Action Bar (<= 768px) */}
       <aside

@@ -1,0 +1,177 @@
+"use client";
+
+import * as React from "react";
+import { Button } from "@indisoftpro/ui/components/ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@indisoftpro/ui/components/ui/popover";
+import {
+  CheckCircle2Icon,
+  TriangleAlertIcon,
+  AlertTriangleIcon,
+  ArrowRightIcon,
+} from "@indisoftpro/ui/components/ui/icons";
+import { cn } from "@indisoftpro/ui/lib/utils";
+
+export interface ReviewIssue {
+  id: string;
+  type?: "blocking" | "warning";
+  title?: string;
+  label?: string;
+  description?: string;
+  targetId?: string;
+  fieldId?: string;
+  onFix?: () => void;
+}
+
+interface ReviewPopoverProps {
+  issues: ReviewIssue[];
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  className?: string;
+}
+
+export function ReviewPopover({
+  issues,
+  open,
+  onOpenChange,
+  className,
+}: ReviewPopoverProps) {
+  const blockingCount = issues.filter((i) => i.type === "blocking").length;
+  const isClean = issues.length === 0;
+
+  const handleFocusIssue = (targetId?: string) => {
+    if (!targetId) return;
+    const el = document.getElementById(targetId);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.focus();
+      if ("click" in el && typeof el.click === "function") {
+        el.click();
+      }
+    }
+  };
+
+  return (
+    <Popover open={open} onOpenChange={onOpenChange}>
+      <PopoverTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className={cn(
+              "h-8 gap-1.5 px-2.5 text-xs font-medium rounded-full transition-colors",
+              isClean
+                ? "text-emerald-700 bg-emerald-50 hover:bg-emerald-100 hover:text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400"
+                : "text-amber-800 bg-amber-50 hover:bg-amber-100 hover:text-amber-900 dark:bg-amber-950/40 dark:text-amber-400",
+              className,
+            )}
+            aria-label={
+              isClean
+                ? "All pre-flight checks passed"
+                : `${issues.length} review items need attention`
+            }
+          />
+        }
+      >
+        {isClean ? (
+          <>
+            <CheckCircle2Icon className="size-4 text-emerald-600 dark:text-emerald-400" />
+            <span>Ready</span>
+          </>
+        ) : (
+          <>
+            <TriangleAlertIcon className="size-4 text-amber-600 dark:text-amber-400" />
+            <span>
+              Review ({issues.length})
+            </span>
+          </>
+        )}
+      </PopoverTrigger>
+
+      <PopoverContent
+        align="end"
+        className="w-80 p-0 rounded-xl border border-slate-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-900"
+      >
+        <div className="border-b border-slate-100 px-4 py-3 dark:border-zinc-800">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+              Pre-post check
+            </span>
+            <span
+              className={cn(
+                "rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider",
+                isClean
+                  ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                  : blockingCount > 0
+                    ? "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300"
+                    : "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
+              )}
+            >
+              {isClean
+                ? "Ready to post"
+                : `${blockingCount} blocking item${blockingCount === 1 ? "" : "s"}`}
+            </span>
+          </div>
+          <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+            {isClean
+              ? "All double-entry lines and statutory requirements balance."
+              : "Fix blocking issues before posting to double-entry ledgers."}
+          </p>
+        </div>
+
+        <div className="max-h-72 overflow-y-auto p-2">
+          {isClean ? (
+            <div className="flex flex-col items-center justify-center gap-1.5 p-6 text-center">
+              <CheckCircle2Icon className="size-8 text-emerald-600" />
+              <span className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+                Perfect! No issues found
+              </span>
+              <p className="text-[11px] text-zinc-500">
+                Debits equal credits, party details are valid, and statutory tax calculations tie out.
+              </p>
+            </div>
+          ) : (
+            <ul className="space-y-1">
+              {issues.map((issue) => (
+                <li key={issue.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (issue.onFix) {
+                        issue.onFix();
+                      } else {
+                        handleFocusIssue(issue.targetId || issue.fieldId);
+                      }
+                    }}
+                    className="flex w-full items-start gap-2.5 rounded-lg p-2.5 text-left text-xs transition-colors hover:bg-slate-50 dark:hover:bg-zinc-800/60"
+                  >
+                    {issue.type === "blocking" ? (
+                      <AlertTriangleIcon className="mt-0.5 size-4 shrink-0 text-rose-600 dark:text-rose-400" />
+                    ) : (
+                      <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <span className="block font-medium text-zinc-900 dark:text-zinc-100">
+                        {issue.title || issue.label}
+                      </span>
+                      {issue.description && (
+                        <span className="block text-[11px] text-zinc-500 dark:text-zinc-400">
+                          {issue.description}
+                        </span>
+                      )}
+                    </div>
+                    <ArrowRightIcon className="mt-0.5 size-3.5 shrink-0 text-zinc-400" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}

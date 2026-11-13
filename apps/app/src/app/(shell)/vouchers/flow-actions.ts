@@ -466,17 +466,17 @@ export async function checkVoucherNumberAction(
         `);
         const nextNum = Number(countRows[0]?.total ?? "0") + 1;
         const prefixMap: Record<string, string> = {
-          sales: "INV-",
-          purchase: "BILL-",
-          credit_note: "CN-",
-          debit_note: "DN-",
-          receipt: "RCT-",
-          payment: "PMT-",
-          contra: "CNT-",
-          journal: "JRN-",
+          sales: "INV",
+          purchase: "BILL",
+          credit_note: "CN",
+          debit_note: "DN",
+          receipt: "RCT",
+          payment: "PMT",
+          contra: "CNT",
+          journal: "JRN",
         };
-        const prefix = prefixMap[flow.voucherType] ?? "VCH-";
-        const suggestedNext = `${prefix}${String(nextNum).padStart(4, "0")}`;
+        const prefix = prefixMap[flow.voucherType] ?? "VCH";
+        const suggestedNext = `${prefix}/26-27/${String(nextNum).padStart(4, "0")}`;
 
         if (!trimmed) {
           return {
