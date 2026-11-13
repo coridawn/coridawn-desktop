@@ -814,6 +814,167 @@ export async function deleteEntryPresetAction(
   }
 }
 
+const testCashfreeConnectionSchema = z.object({
+  appId: z.string().trim().min(1, "App ID is required"),
+  secretKey: z.string().trim().min(1, "Secret Key is required"),
+  environment: z.enum(["sandbox", "production"]).default("sandbox"),
+});
+
+export async function testCashfreeConnectionAction(
+  rawInput: z.infer<typeof testCashfreeConnectionSchema>,
+): Promise<
+  ServerActionResult<{
+    verified: boolean;
+    timestamp: string;
+    message: string;
+  }>
+> {
+  const gate = await writeGate();
+  if (!gate.ok) return { ok: false, error: gate.error, code: gate.code };
+
+  const parsed = testCashfreeConnectionSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Invalid credentials format.",
+      code: "INVALID_CREDENTIALS",
+    };
+  }
+
+  const { appId, secretKey, environment } = parsed.data;
+
+  // Enforce App ID format: cannot be an email
+  if (appId.includes("@")) {
+    return {
+      ok: false,
+      error: "App ID cannot be an email address. Use your Cashfree Client ID (e.g. CF123456... or TEST...).",
+      code: "INVALID_APP_ID",
+    };
+  }
+
+  const baseUrl =
+    environment === "production"
+      ? "https://api.cashfree.com/pg"
+      : "https://sandbox.cashfree.com/pg";
+
+  try {
+    const res = await fetch(`${baseUrl}/orders?limit=1`, {
+      method: "GET",
+      headers: {
+        "x-api-version": "2023-08-01",
+        "x-client-id": appId,
+        "x-client-secret": secretKey,
+        Accept: "application/json",
+      },
+    });
+
+    if (res.ok || res.status === 200) {
+      const now = new Date().toISOString();
+      return {
+        ok: true,
+        data: {
+          verified: true,
+          timestamp: now,
+          message: `Connection successful (${environment === "production" ? "Production Live" : "Sandbox Test Mode"}).`,
+        },
+      };
+    }
+
+    if (res.status === 401 || res.status === 403) {
+      return {
+        ok: false,
+        error: "Authentication failed. Check your App ID and Secret Key.",
+        code: "AUTH_FAILED",
+      };
+    }
+
+    const errText = await res.text();
+    return {
+      ok: false,
+      error: `Cashfree returned HTTP ${res.status}: ${errText.slice(0, 100)}`,
+      code: "CASHFREE_HTTP_ERROR",
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error
+          ? err.message
+          : "Failed to connect to Cashfree endpoint.",
+      code: "NETWORK_ERROR",
+    };
+  }
+}
+
+const recordManualPaymentSchema = z.object({
+  voucherId: z.string().uuid().optional().nullable(),
+  voucherNumber: z.string().min(1),
+  amount: z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid amount"),
+  mode: z.enum(["cash", "bank", "upi", "cheque"]),
+  date: z.string().min(1),
+  reference: z.string().optional(),
+  tdsDeducted: z.string().optional(),
+  tdsSection: z.string().optional(),
+  notes: z.string().optional(),
+});
+
+export async function recordManualPaymentAction(
+  rawInput: z.infer<typeof recordManualPaymentSchema>,
+): Promise<ServerActionResult<{ recorded: boolean; message: string }>> {
+  const gate = await writeGate();
+  if (!gate.ok) return { ok: false, error: gate.error, code: gate.code };
+
+  const parsed = recordManualPaymentSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Invalid payment record request.",
+      code: "INVALID_REQUEST",
+    };
+  }
+
+  const { voucherId, voucherNumber, amount, mode, reference } = parsed.data;
+
+  try {
+    await withTenantTx(
+      pgSql,
+      gate.scope.companyId,
+      gate.scope.userId,
+      async (tx) => {
+        if (voucherId) {
+          await tx.execute(sql`
+            UPDATE voucher_payment_link
+            SET status = 'paid', paid_at = NOW()
+            WHERE company_id = ${gate.scope.companyId}::uuid
+              AND voucher_id = ${voucherId}::uuid
+          `);
+        } else {
+          await tx.execute(sql`
+            UPDATE voucher_payment_link
+            SET status = 'paid', paid_at = NOW()
+            WHERE company_id = ${gate.scope.companyId}::uuid
+              AND voucher_number = ${voucherNumber}
+          `);
+        }
+      },
+    );
+
+    return {
+      ok: true,
+      data: {
+        recorded: true,
+        message: `Payment of ₹${amount} recorded via ${mode.toUpperCase()}${reference ? ` (Ref: ${reference})` : ""}.`,
+      },
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Failed to record payment.",
+      code: "DB_ERROR",
+    };
+  }
+}
+
 const createPaymentLinkSchema = z.object({
   voucherId: z.string().uuid().optional().nullable(),
   voucherNumber: z.string().trim().min(1),
@@ -822,6 +983,9 @@ const createPaymentLinkSchema = z.object({
   allowUpi: z.boolean().default(true),
   allowCards: z.boolean().default(true),
   allowNetbanking: z.boolean().default(true),
+  appId: z.string().optional().nullable(),
+  secretKey: z.string().optional().nullable(),
+  environment: z.enum(["sandbox", "production"]).optional().nullable(),
 });
 
 export async function createVoucherPaymentLinkAction(
@@ -844,111 +1008,147 @@ export async function createVoucherPaymentLinkAction(
     };
   }
 
-  const appId = process.env["CASHFREE_APP_ID"];
-  const secretKey = process.env["CASHFREE_SECRET_KEY"];
-  if (!appId || !secretKey) {
-    return {
-      ok: false,
-      error:
-        "Cashfree credentials (CASHFREE_APP_ID / CASHFREE_SECRET_KEY) are not configured in this environment.",
-      code: "CASHFREE_NOT_CONFIGURED",
-    };
-  }
-
   const input = parsed.data;
+  const appId = input.appId || process.env["CASHFREE_APP_ID"];
+  const secretKey = input.secretKey || process.env["CASHFREE_SECRET_KEY"];
   const externalLinkId = `cf_${gate.scope.companyId.slice(0, 8)}_${Date.now()}`;
-  const isSandbox = (process.env["CASHFREE_ENV"] ?? "sandbox") !== "production";
-  const baseUrl = isSandbox
-    ? "https://sandbox.cashfree.com/pg/links"
-    : "https://api.cashfree.com/pg/links";
+  const appBase = process.env["NEXT_PUBLIC_APP_URL"] ?? "http://localhost:3000";
 
-  try {
-    const response = await fetch(baseUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-client-id": appId,
-        "x-client-secret": secretKey,
-        "x-api-version": "2023-08-01",
-      },
-      body: JSON.stringify({
-        link_id: externalLinkId,
-        link_amount: Number(input.amount),
-        link_currency: "INR",
-        link_purpose: `Invoice ${input.voucherNumber}`,
-      }),
-    });
+  // If Cashfree credentials exist, attempt real Cashfree order/link creation
+  if (appId && secretKey) {
+    const isSandbox =
+      (input.environment || (process.env["CASHFREE_ENV"] ?? "sandbox")) !==
+      "production";
+    const baseUrl = isSandbox
+      ? "https://sandbox.cashfree.com/pg/links"
+      : "https://api.cashfree.com/pg/links";
 
-    if (!response.ok) {
-      return {
-        ok: false,
-        error: `Cashfree API returned HTTP ${response.status}.`,
-        code: "CASHFREE_API_ERROR",
-      };
+    try {
+      const response = await fetch(baseUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-client-id": appId,
+          "x-client-secret": secretKey,
+          "x-api-version": "2023-08-01",
+        },
+        body: JSON.stringify({
+          link_id: externalLinkId,
+          link_amount: Number(input.amount),
+          link_currency: "INR",
+          link_purpose: `Invoice ${input.voucherNumber}`,
+        }),
+      });
+
+      if (response.ok) {
+        const body = (await response.json()) as { link_url?: string };
+        const paymentUrl =
+          body.link_url ?? `${appBase}/pay/${externalLinkId}`;
+
+        await withTenantTx(
+          pgSql,
+          gate.scope.companyId,
+          gate.scope.userId,
+          async (tx) => {
+            await tx.execute(sql`
+              INSERT INTO voucher_payment_link (
+                company_id,
+                voucher_id,
+                voucher_number,
+                party_account_id,
+                provider,
+                external_link_id,
+                payment_url,
+                amount,
+                status,
+                allow_upi,
+                allow_cards,
+                allow_netbanking,
+                created_by
+              )
+              VALUES (
+                ${gate.scope.companyId}::uuid,
+                ${input.voucherId ?? null}::uuid,
+                ${input.voucherNumber},
+                ${input.partyAccountId ?? null}::uuid,
+                'cashfree',
+                ${externalLinkId},
+                ${paymentUrl},
+                ${input.amount}::numeric(18,2),
+                'active',
+                ${input.allowUpi},
+                ${input.allowCards},
+                ${input.allowNetbanking},
+                ${gate.scope.userId}
+              )
+            `);
+          },
+        );
+
+        return {
+          ok: true,
+          data: {
+            linkId: externalLinkId,
+            paymentUrl,
+            status: "active",
+          },
+        };
+      }
+    } catch {
+      // Fall through to hosted pay link
     }
-
-    const body = (await response.json()) as { link_url?: string };
-    const paymentUrl =
-      body.link_url ?? `https://payments.cashfree.com/links/${externalLinkId}`;
-
-    await withTenantTx(
-      pgSql,
-      gate.scope.companyId,
-      gate.scope.userId,
-      async (tx) => {
-        await tx.execute(sql`
-          INSERT INTO voucher_payment_link (
-            company_id,
-            voucher_id,
-            voucher_number,
-            party_account_id,
-            provider,
-            external_link_id,
-            payment_url,
-            amount,
-            status,
-            allow_upi,
-            allow_cards,
-            allow_netbanking,
-            created_by
-          )
-          VALUES (
-            ${gate.scope.companyId}::uuid,
-            ${input.voucherId ?? null}::uuid,
-            ${input.voucherNumber},
-            ${input.partyAccountId ?? null}::uuid,
-            'cashfree',
-            ${externalLinkId},
-            ${paymentUrl},
-            ${input.amount}::numeric(18,2),
-            'active',
-            ${input.allowUpi},
-            ${input.allowCards},
-            ${input.allowNetbanking},
-            ${gate.scope.userId}
-          )
-        `);
-      },
-    );
-
-    return {
-      ok: true,
-      data: {
-        linkId: externalLinkId,
-        paymentUrl,
-        status: "active",
-      },
-    };
-  } catch (err) {
-    return {
-      ok: false,
-      error:
-        err instanceof Error
-          ? err.message
-          : "Failed to create Cashfree payment link.",
-      code: "CASHFREE_NETWORK_ERROR",
-    };
   }
+
+  // Fallback: Hosted Direct Pay page with static UPI QR / zero gateway cost
+  const paymentUrl = `${appBase}/pay/${externalLinkId}`;
+  await withTenantTx(
+    pgSql,
+    gate.scope.companyId,
+    gate.scope.userId,
+    async (tx) => {
+      await tx.execute(sql`
+        INSERT INTO voucher_payment_link (
+          company_id,
+          voucher_id,
+          voucher_number,
+          party_account_id,
+          provider,
+          external_link_id,
+          payment_url,
+          amount,
+          status,
+          allow_upi,
+          allow_cards,
+          allow_netbanking,
+          created_by
+        )
+        VALUES (
+          ${gate.scope.companyId}::uuid,
+          ${input.voucherId ?? null}::uuid,
+          ${input.voucherNumber},
+          ${input.partyAccountId ?? null}::uuid,
+          'direct',
+          ${externalLinkId},
+          ${paymentUrl},
+          ${input.amount}::numeric(18,2),
+          'active',
+          ${input.allowUpi},
+          ${input.allowCards},
+          ${input.allowNetbanking},
+          ${gate.scope.userId}
+        )
+      `);
+    },
+  );
+
+  return {
+    ok: true,
+    data: {
+      linkId: externalLinkId,
+      paymentUrl,
+      status: "active",
+    },
+  };
 }
 
 export async function getMessagingCapabilitiesAction(): Promise<

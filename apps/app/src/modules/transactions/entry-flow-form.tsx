@@ -1165,6 +1165,7 @@ export function EntryFlowForm({
                       voucherNumber={voucherNumber}
                       preview={preview}
                       hsnCodes={Object.fromEntries(Object.entries(lineMeta).map(([k, v]) => [k, v.hsnSac || ""]))}
+                      paymentLinkUrl={onlinePayment.paymentLinkUrl}
                       onOpenBusinessProfile={() => setBusinessProfileOpen(true)}
                       onOpenSignatureModal={() => setSignatureModalOpen(true)}
                     />
@@ -1537,6 +1538,7 @@ export function EntryFlowForm({
                         voucherNumber={voucherNumber}
                         preview={preview}
                         hsnCodes={Object.fromEntries(Object.entries(lineMeta).map(([k, v]) => [k, v.hsnSac || ""]))}
+                        paymentLinkUrl={onlinePayment.paymentLinkUrl}
                         onOpenBusinessProfile={() => setBusinessProfileOpen(true)}
                         onOpenSignatureModal={() => setSignatureModalOpen(true)}
                       />

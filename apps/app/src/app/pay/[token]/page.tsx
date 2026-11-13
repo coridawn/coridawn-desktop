@@ -4,7 +4,13 @@ import QRCode from "qrcode";
 import { createSql } from "@indisoftpro/db";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { CheckCircle2Icon, LockIcon, CreditCardIcon } from "@indisoftpro/ui/components/ui/icons";
+import {
+  CheckCircle2Icon,
+  LockIcon,
+  CreditCardIcon,
+  PrinterIcon,
+} from "@indisoftpro/ui/components/ui/icons";
+import { PayStatusPoller } from "./PayStatusPoller";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +46,7 @@ export default async function PayPage({ params }: PayPageProps) {
       companyName: string;
       companyGstin: string | null;
       companyLogo: string | null;
+      companyUpiId: string | null;
     }>
   >`
     SELECT
@@ -55,7 +62,8 @@ export default async function PayPage({ params }: PayPageProps) {
       l.paid_at::text AS "paidAt",
       c.legal_name AS "companyName",
       c.gstin AS "companyGstin",
-      c.logo_url AS "companyLogo"
+      c.logo_url AS "companyLogo",
+      c.upi_id AS "companyUpiId"
     FROM voucher_payment_link l
     JOIN company c ON c.id = l.company_id
     WHERE l.external_link_id = ${token}
@@ -74,8 +82,9 @@ export default async function PayPage({ params }: PayPageProps) {
   });
 
   const isPaid = record.status === "paid";
-  // Zero fake demo data: UPI direct payload is only generated when a verified merchant VPA is configured
-  const merchantUpiVpa: string | null = null;
+
+  // Real merchant UPI: strictly sourced from verified company settings, never hardcoded fake data
+  const merchantUpiVpa = record.companyUpiId || null;
   const upiUri = merchantUpiVpa
     ? `upi://pay?pa=${encodeURIComponent(merchantUpiVpa)}&pn=${encodeURIComponent(
         record.companyName,
@@ -102,6 +111,8 @@ export default async function PayPage({ params }: PayPageProps) {
 
   return (
     <main className="min-h-screen bg-slate-50 py-12 px-4 dark:bg-zinc-950">
+      <PayStatusPoller token={token} initialPaid={isPaid} />
+
       <div className="mx-auto max-w-md">
         {/* Merchant Branding */}
         <div className="mb-6 flex flex-col items-center text-center">
@@ -161,20 +172,38 @@ export default async function PayPage({ params }: PayPageProps) {
           </div>
 
           {isPaid ? (
-            <div className="flex flex-col items-center gap-2 rounded-xl bg-emerald-50/80 p-6 text-center dark:bg-emerald-950/20">
+            <div className="flex flex-col items-center gap-3 rounded-xl bg-emerald-50/80 p-6 text-center dark:bg-emerald-950/20">
               <CheckCircle2Icon className="size-10 text-emerald-600 dark:text-emerald-400" />
-              <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-300">
-                Payment Settled Successfully
-              </p>
-              {record.paidAt && (
-                <p className="text-xs text-emerald-700/80 dark:text-emerald-400/80">
-                  Paid on {new Date(record.paidAt).toLocaleString("en-IN")}
+              <div>
+                <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-300">
+                  Payment Settled Successfully
                 </p>
-              )}
+                {record.paidAt && (
+                  <p className="text-xs text-emerald-700/80 dark:text-emerald-400/80 mt-0.5">
+                    Paid on {new Date(record.paidAt).toLocaleString("en-IN")}
+                  </p>
+                )}
+              </div>
+
+              <a
+                href={`/api/vouchers/receipt?token=${token}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full mt-2"
+              >
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full h-9 gap-1.5 text-xs font-medium"
+                >
+                  <PrinterIcon className="size-3.5" />
+                  <span>Download Payment Receipt</span>
+                </Button>
+              </a>
             </div>
           ) : (
             <div className="flex flex-col gap-5">
-              {/* NPCI UPI QR */}
+              {/* NPCI UPI QR (Rendered ONLY when merchant UPI VPA is configured) */}
               {record.allowUpi && qrDataUrl && upiUri && (
                 <div className="flex flex-col items-center gap-3 rounded-xl bg-slate-50/80 p-5 ring-1 ring-slate-200/60 dark:bg-zinc-800/50 dark:ring-zinc-700/60">
                   <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
@@ -214,7 +243,7 @@ export default async function PayPage({ params }: PayPageProps) {
               )}
 
               {/* Cards / Netbanking Button */}
-              {(record.allowCards || record.allowNetbanking) && (
+              {(record.allowCards || record.allowNetbanking) && record.paymentUrl && (
                 <a
                   href={record.paymentUrl}
                   target="_blank"
@@ -226,7 +255,7 @@ export default async function PayPage({ params }: PayPageProps) {
                     className="w-full h-11 gap-2 text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white"
                   >
                     <CreditCardIcon className="size-4" />
-                    <span>Pay via Cards / Netbanking</span>
+                    <span>Pay Online (Cards / Netbanking / UPI)</span>
                   </Button>
                 </a>
               )}
@@ -241,7 +270,7 @@ export default async function PayPage({ params }: PayPageProps) {
             <span>256-Bit SSL Encrypted &amp; RBI Compliant</span>
           </div>
           <p className="text-[11px] text-zinc-400">
-            Powered by Indisoftpro &amp; Cashfree Payments
+            Direct merchant collection · 0% Indisoftpro platform fee
           </p>
         </div>
       </div>

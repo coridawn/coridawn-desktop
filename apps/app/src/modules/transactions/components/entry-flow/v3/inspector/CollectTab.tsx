@@ -5,14 +5,39 @@ import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { Input } from "@indisoftpro/ui/components/ui/input";
+import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
   CreditCardIcon,
   LinkIcon,
   CheckIcon,
+  CopyIcon,
+  ShareIcon,
+  Loader2Icon,
+  CheckCircle2Icon,
+  ReceiptIcon,
+  SlidersIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@indisoftpro/ui/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@indisoftpro/ui/components/ui/select";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { SettingRow } from "../rail/RailCard";
 import type { LateFeeConfig, OnlinePaymentConfig } from "../../types";
+import {
+  createVoucherPaymentLinkAction,
+  recordManualPaymentAction,
+} from "@/app/(shell)/vouchers/flow-actions";
 
 export interface CollectTabProps {
   onlinePayment: OnlinePaymentConfig;
@@ -25,8 +50,11 @@ export interface CollectTabProps {
   onLateFeeChange: (cfg: LateFeeConfig) => void;
   onOpenPaymentsSheet?: () => void;
   onGeneratePaymentLink?: () => void;
-  paymentLinkUrl?: string;
+  paymentLinkUrl?: string | null;
   totalAmount?: string;
+  voucherId?: string | null;
+  voucherNumber?: string;
+  partyAccountId?: string | null;
   className?: string;
 }
 
@@ -43,29 +71,116 @@ export function CollectTab({
   onGeneratePaymentLink,
   paymentLinkUrl,
   totalAmount = "0.00",
+  voucherId,
+  voucherNumber = "Draft",
+  partyAccountId,
   className,
 }: CollectTabProps) {
   const [copiedLink, setCopiedLink] = React.useState(false);
+  const [isGenerating, setIsGenerating] = React.useState(false);
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+
+  // Manual payment recording modal state
+  const [manualPayOpen, setManualPayOpen] = React.useState(false);
+  const [payMode, setPayMode] = React.useState<"upi" | "bank" | "cash" | "cheque">("upi");
+  const [payDate, setPayDate] = React.useState(new Date().toISOString().slice(0, 10));
+  const [payAmount, setPayAmount] = React.useState(totalAmount || "0.00");
+  const [payReference, setPayReference] = React.useState("");
+  const [tdsDeducted, setTdsDeducted] = React.useState(false);
+  const [tdsRate, setTdsRate] = React.useState("2");
+  const [isRecording, setIsRecording] = React.useState(false);
+
+  const activeLink = paymentLinkUrl || onlinePayment.paymentLinkUrl;
+  const isPaid = onlinePayment.paymentStatus === "paid";
+  const isConfigured = Boolean(onlinePayment.cashfreeConfigured);
 
   const handleCopyLink = () => {
-    const linkToCopy =
-      paymentLinkUrl ||
-      (typeof window !== "undefined"
-        ? `${window.location.origin}/pay/current`
-        : "");
-    if (linkToCopy && typeof navigator !== "undefined" && navigator.clipboard) {
-      navigator.clipboard.writeText(linkToCopy);
+    if (!activeLink) return;
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(activeLink);
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 2000);
     }
   };
 
-  const isConfigured = Boolean(onlinePayment.cashfreeConfigured);
-  const isActive = isConfigured && onlinePayment.enabled;
+  const handleShareWhatsApp = () => {
+    if (!activeLink) return;
+    const msg = `Hi, here is the payment link for Invoice ${voucherNumber} (Amount: ₹${totalAmount}): ${activeLink}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
+  };
+
+  const handleCreatePaymentLink = async () => {
+    if (onGeneratePaymentLink) {
+      onGeneratePaymentLink();
+      return;
+    }
+
+    setIsGenerating(true);
+    setErrorMessage(null);
+    try {
+      const res = await createVoucherPaymentLinkAction({
+        voucherId: voucherId || null,
+        voucherNumber,
+        partyAccountId: partyAccountId || null,
+        amount: totalAmount || "0.00",
+        allowUpi: onlinePayment.allowUpi,
+        allowCards: onlinePayment.allowCards,
+        allowNetbanking: onlinePayment.allowNetbanking,
+        appId: onlinePayment.cashfreeAppId || null,
+        environment: onlinePayment.environment || "sandbox",
+      });
+
+      if (res.ok) {
+        onOnlinePaymentChange({
+          ...onlinePayment,
+          paymentLinkUrl: res.data.paymentUrl,
+          paymentLinkId: res.data.linkId,
+          paymentStatus: res.data.status,
+          enabled: true,
+        });
+      } else {
+        setErrorMessage(res.error);
+      }
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : "Failed to generate payment link.");
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const handleRecordManualPayment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsRecording(true);
+    try {
+      const res = await recordManualPaymentAction({
+        voucherId: voucherId || null,
+        voucherNumber,
+        amount: payAmount,
+        mode: payMode,
+        date: payDate,
+        reference: payReference || undefined,
+        tdsDeducted: tdsDeducted ? tdsRate : undefined,
+      });
+
+      if (res.ok) {
+        onOnlinePaymentChange({
+          ...onlinePayment,
+          paymentStatus: "paid",
+        });
+        setManualPayOpen(false);
+      } else {
+        setErrorMessage(res.error);
+      }
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : "Failed to record payment.");
+    } finally {
+      setIsRecording(false);
+    }
+  };
 
   return (
     <div className={cn("flex flex-col gap-4 text-xs", className)}>
-      {/* 1. Cashfree PG Online Collection Card */}
+      {/* 1. Payment Status Card */}
       <section
         aria-label="Payment Gateway"
         className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900/90"
@@ -74,69 +189,145 @@ export function CollectTab({
           <div className="flex items-center gap-2 min-w-0">
             <CreditCardIcon className="size-4 text-blue-600 dark:text-blue-400 shrink-0" />
             <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">
-              Cashfree Payment Gateway
+              Payment Collection
             </h3>
           </div>
-          <Badge variant={isActive ? "success-light" : isConfigured ? "secondary" : "warning"} className="shrink-0">
-            {!isConfigured ? "Not Connected" : isActive ? "Active" : "Disabled"}
+          <Badge
+            variant={isPaid ? "success-light" : isConfigured ? "secondary" : "outline"}
+            className="shrink-0 text-[10px]"
+          >
+            {isPaid ? "PAID ✓" : isConfigured ? "GATEWAY READY" : "UPI ONLY"}
           </Badge>
         </div>
 
-        <div className="pt-2">
-          {!isConfigured ? (
-            <div className="rounded-lg bg-amber-50/70 p-3 text-[11px] text-amber-900 dark:bg-amber-950/30 dark:text-amber-300">
-              <p className="font-medium">No Payment Keys Configured</p>
-              <p className="mt-1 text-amber-700 dark:text-amber-400">
-                Configure your Cashfree API keys to collect customer payments via UPI, debit/credit cards, and Netbanking.
-              </p>
-              {onOpenPaymentsSheet && (
+        <div className="pt-3 space-y-3">
+          {isPaid ? (
+            <div className="flex items-center gap-2 rounded-lg bg-emerald-50/80 p-3 text-emerald-900 border border-emerald-200/70 dark:bg-emerald-950/30 dark:border-emerald-900/60 dark:text-emerald-300">
+              <CheckCircle2Icon className="size-4 text-emerald-600 shrink-0" />
+              <div className="text-[11px]">
+                <p className="font-semibold">Invoice Paid &amp; Settled</p>
+                <p className="text-emerald-700 dark:text-emerald-400">
+                  Payment has been reconciled against this document.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* Payment Link Section */}
+              {activeLink ? (
+                <div className="rounded-lg border border-slate-200/90 bg-slate-50/60 p-3 dark:border-zinc-800 dark:bg-zinc-950/40 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-semibold text-zinc-800 dark:text-zinc-200">
+                      Payment Link Active
+                    </span>
+                    <Badge variant="outline" className="text-[10px] text-blue-600">
+                      ₹{totalAmount}
+                    </Badge>
+                  </div>
+                  <div className="rounded bg-white px-2 py-1.5 text-[11px] text-zinc-600 border border-slate-200 truncate select-all dark:bg-zinc-900 dark:border-zinc-800 dark:text-zinc-300">
+                    {activeLink}
+                  </div>
+                  <div className="flex items-center gap-2 pt-1">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      onClick={handleCopyLink}
+                      className="h-7 flex-1 text-[11px] gap-1"
+                    >
+                      {copiedLink ? (
+                        <>
+                          <CheckIcon className="size-3 text-emerald-600" />
+                          <span>Copied!</span>
+                        </>
+                      ) : (
+                        <>
+                          <CopyIcon className="size-3" />
+                          <span>Copy Link</span>
+                        </>
+                      )}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      onClick={handleShareWhatsApp}
+                      className="h-7 flex-1 text-[11px] gap-1 text-emerald-700 hover:text-emerald-800"
+                    >
+                      <ShareIcon className="size-3 text-emerald-600" />
+                      <span>WhatsApp</span>
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <p className="text-[11px] text-muted-foreground">
+                    Generate an instant payment link for your customer with UPI QR, Netbanking, and Cards.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="default"
+                    size="xs"
+                    onClick={handleCreatePaymentLink}
+                    disabled={isGenerating || Number(totalAmount) <= 0}
+                    className="h-8 w-full gap-1.5 text-xs font-medium"
+                  >
+                    {isGenerating ? (
+                      <>
+                        <Loader2Icon className="size-3 animate-spin" />
+                        <span>Generating Link...</span>
+                      </>
+                    ) : (
+                      <>
+                        <LinkIcon className="size-3.5" />
+                        <span>Create Payment Link (₹{totalAmount})</span>
+                      </>
+                    )}
+                  </Button>
+                </div>
+              )}
+
+              {/* Action: Mark as Paid Manually */}
+              <div className="pt-1 flex gap-2">
                 <Button
                   type="button"
                   variant="outline"
                   size="xs"
-                  onClick={onOpenPaymentsSheet}
-                  className="mt-2.5 h-7 w-full border-amber-300 bg-white text-xs font-medium text-amber-900 hover:bg-amber-100 dark:border-amber-800 dark:bg-zinc-900 dark:text-amber-200"
+                  onClick={() => {
+                    setPayAmount(totalAmount || "0.00");
+                    setManualPayOpen(true);
+                  }}
+                  className="h-7 flex-1 text-[11px] gap-1 font-medium"
                 >
-                  Configure Gateway &amp; Keys...
+                  <ReceiptIcon className="size-3 text-zinc-500" />
+                  <span>Mark as Paid...</span>
                 </Button>
-              )}
-            </div>
-          ) : (
-            <div className="flex flex-col">
-              <SettingRow
-                label="Accept online payments"
-                description="Instant UPI QR & Netbanking collection"
-                control={
-                  <Switch
-                    checked={onlinePayment.enabled}
-                    onCheckedChange={(c) =>
-                      onOnlinePaymentChange({
-                        ...onlinePayment,
-                        enabled: Boolean(c),
-                      })
-                    }
-                  />
-                }
-              />
-              {onOpenPaymentsSheet && (
-                <div className="pt-2">
+
+                {onOpenPaymentsSheet && (
                   <Button
                     type="button"
                     variant="ghost"
                     size="xs"
                     onClick={onOpenPaymentsSheet}
-                    className="h-7 text-[11px] text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
+                    className="h-7 text-[11px] gap-1 text-muted-foreground hover:text-foreground"
                   >
-                    Manage Gateway Settings →
+                    <SlidersIcon className="size-3" />
+                    <span>Keys</span>
                   </Button>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            </>
+          )}
+
+          {errorMessage && (
+            <p className="text-[11px] text-rose-600 font-medium">
+              {errorMessage}
+            </p>
           )}
         </div>
       </section>
 
-      {/* 2. Document Presentation Card */}
+      {/* 2. Document Presentation Settings Card */}
       <section
         aria-label="Document payment options"
         className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900/90"
@@ -158,7 +349,7 @@ export function CollectTab({
 
         <SettingRow
           label="Show UPI QR code"
-          description="Print dynamic scan-to-pay QR"
+          description="Print dynamic or UPI scan-to-pay QR"
           control={
             <Switch
               checked={showUpiQr}
@@ -235,55 +426,140 @@ export function CollectTab({
         )}
       </section>
 
-      {/* 4. Instant Payment Link Card */}
-      {Number(totalAmount) > 0 && (
-        <section
-          aria-label="Instant Payment Link"
-          className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900/90"
-        >
-          <div className="flex items-center gap-2 pb-2">
-            <LinkIcon className="size-3.5 text-zinc-500" />
-            <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
-              Instant Payment Link
-            </h3>
-          </div>
-          <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-            Send a direct payment link to your customer to collect ₹{totalAmount}.
-          </p>
-          <div className="mt-2 flex gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              onClick={handleCopyLink}
-              className="h-7 flex-1 text-xs gap-1"
-            >
-              {copiedLink ? (
-                <>
-                  <CheckIcon className="size-3 text-emerald-600" />
-                  <span>Copied!</span>
-                </>
-              ) : (
-                <>
-                  <LinkIcon className="size-3" />
-                  <span>Copy Link</span>
-                </>
-              )}
-            </Button>
-            {onGeneratePaymentLink && (
+      {/* Manual Payment Recording Dialog */}
+      <Dialog open={manualPayOpen} onOpenChange={setManualPayOpen}>
+        <DialogContent className="max-w-md p-6">
+          <form onSubmit={handleRecordManualPayment}>
+            <DialogHeader>
+              <DialogTitle className="text-base font-semibold">
+                Record Payment Received
+              </DialogTitle>
+              <p className="text-xs text-muted-foreground">
+                Record offline or customer direct settlement for Invoice {voucherNumber}.
+              </p>
+            </DialogHeader>
+
+            <div className="space-y-3 py-3 text-xs">
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <Label className="text-xs font-medium">Payment Mode</Label>
+                  <Select
+                    value={payMode}
+                    onValueChange={(val) => setPayMode(val as typeof payMode)}
+                  >
+                    <SelectTrigger className="h-8.5 text-xs">
+                      <SelectValue placeholder="Mode" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="upi">UPI (GPay / PhonePe / Paytm)</SelectItem>
+                      <SelectItem value="bank">Bank Transfer (NEFT / RTGS / IMPS)</SelectItem>
+                      <SelectItem value="cash">Cash in hand</SelectItem>
+                      <SelectItem value="cheque">Cheque</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-1">
+                  <Label className="text-xs font-medium">Payment Date</Label>
+                  <Input
+                    type="date"
+                    value={payDate}
+                    onChange={(e) => setPayDate(e.target.value)}
+                    className="h-8.5 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <Label className="text-xs font-medium">Amount Received (₹)</Label>
+                  <Input
+                    type="text"
+                    value={payAmount}
+                    onChange={(e) => setPayAmount(e.target.value)}
+                    placeholder="0.00"
+                    className="h-8.5 text-xs tabular-nums"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <Label className="text-xs font-medium">Ref / UTR / Cheque No.</Label>
+                  <Input
+                    type="text"
+                    value={payReference}
+                    onChange={(e) => setPayReference(e.target.value)}
+                    placeholder="e.g. UTR12345678"
+                    className="h-8.5 text-xs font-mono"
+                  />
+                </div>
+              </div>
+
+              {/* TDS Deduction by Customer */}
+              <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 space-y-2 dark:border-zinc-800 dark:bg-zinc-950/40">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="font-medium text-xs text-zinc-900 dark:text-zinc-100">
+                      TDS Deducted by Customer
+                    </span>
+                    <p className="text-[11px] text-muted-foreground">
+                      Client withheld income tax (Section 194C / 194J)
+                    </p>
+                  </div>
+                  <Switch
+                    checked={tdsDeducted}
+                    onCheckedChange={setTdsDeducted}
+                  />
+                </div>
+
+                {tdsDeducted && (
+                  <div className="pt-2 border-t border-slate-200 dark:border-zinc-800 flex items-center gap-2">
+                    <span className="text-[11px] text-muted-foreground shrink-0">TDS Rate:</span>
+                    <div className="flex items-center gap-1">
+                      {["0.1", "1", "2", "10"].map((rate) => (
+                        <Button
+                          key={rate}
+                          type="button"
+                          variant={tdsRate === rate ? "default" : "outline"}
+                          size="xs"
+                          onClick={() => setTdsRate(rate)}
+                          className="h-6 text-[10px] px-2"
+                        >
+                          {rate}%
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <DialogFooter className="gap-2 sm:gap-0 pt-2 border-t border-border/80">
               <Button
                 type="button"
-                variant="secondary"
-                size="xs"
-                onClick={onGeneratePaymentLink}
-                className="h-7 text-xs"
+                variant="outline"
+                size="sm"
+                onClick={() => setManualPayOpen(false)}
+                disabled={isRecording}
               >
-                Regenerate
+                Cancel
               </Button>
-            )}
-          </div>
-        </section>
-      )}
+              <Button
+                type="submit"
+                size="sm"
+                disabled={isRecording || Number(payAmount) <= 0}
+                className="gap-1.5"
+              >
+                {isRecording ? (
+                  <Loader2Icon className="size-3.5 animate-spin" />
+                ) : (
+                  <CheckIcon className="size-3.5" />
+                )}
+                <span>Record Payment</span>
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

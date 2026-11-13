@@ -35,6 +35,7 @@ export interface FooterBlocksProps {
     upiId?: string;
   } | null;
   hsnCodes?: Record<string, string>;
+  paymentLinkUrl?: string | null;
   onOpenBusinessProfile?: () => void;
   onOpenSignatureModal?: () => void;
   className?: string;
@@ -51,6 +52,7 @@ export function FooterBlocks({
   preview,
   bankDetails,
   hsnCodes,
+  paymentLinkUrl,
   onOpenBusinessProfile,
   onOpenSignatureModal,
   className,
@@ -65,24 +67,33 @@ export function FooterBlocks({
 
   const hasBankDetails = Boolean(bankName || accountNumber || ifsc);
   const hasUpi = Boolean(effectiveUpiId);
-  const hasPaymentDetails = hasBankDetails || hasUpi;
+  const hasDynamicPayLink = Boolean(paymentLinkUrl);
+  const hasPaymentDetails = hasBankDetails || hasUpi || hasDynamicPayLink;
 
-  // Generate standard NPCI UPI payload ONLY when a valid UPI ID is configured
+  const qrTarget = React.useMemo(() => {
+    if (hasDynamicPayLink && paymentLinkUrl) {
+      return paymentLinkUrl;
+    }
+    if (effectiveUpiId) {
+      const cleanAmount = Number(totalAmount) > 0 ? Number(totalAmount).toFixed(2) : "0.00";
+      return `upi://pay?pa=${encodeURIComponent(
+        effectiveUpiId,
+      )}&pn=${encodeURIComponent(
+        effectiveCompanyName || "Merchant",
+      )}&am=${encodeURIComponent(cleanAmount)}&cu=INR&tn=${encodeURIComponent(
+        `Invoice ${voucherNumber || "Bill"}`,
+      )}`;
+    }
+    return null;
+  }, [hasDynamicPayLink, paymentLinkUrl, effectiveUpiId, totalAmount, effectiveCompanyName, voucherNumber]);
+
   React.useEffect(() => {
-    if (!effectiveUpiId) {
+    if (!qrTarget) {
       setQrDataUrl(null);
       return;
     }
-    const cleanAmount = Number(totalAmount) > 0 ? Number(totalAmount).toFixed(2) : "0.00";
-    const upiPayload = `upi://pay?pa=${encodeURIComponent(
-      effectiveUpiId,
-    )}&pn=${encodeURIComponent(
-      effectiveCompanyName || "Merchant",
-    )}&am=${encodeURIComponent(cleanAmount)}&cu=INR&tn=${encodeURIComponent(
-      `Invoice ${voucherNumber || "Bill"}`,
-    )}`;
 
-    QRCode.toDataURL(upiPayload, {
+    QRCode.toDataURL(qrTarget, {
       margin: 1,
       width: 140,
       color: {
@@ -92,7 +103,7 @@ export function FooterBlocks({
     })
       .then((url) => setQrDataUrl(url))
       .catch(() => setQrDataUrl(null));
-  }, [effectiveUpiId, effectiveCompanyName, totalAmount, voucherNumber]);
+  }, [qrTarget]);
 
   const taxLines = preview?.tax?.lines ?? [];
   const showHsnTable = taxLines.length > 0;
@@ -236,15 +247,15 @@ export function FooterBlocks({
               </span>
             </div>
 
-            {/* UPI QR Frame */}
-            {hasUpi && (
+            {/* Payment QR Frame */}
+            {(hasUpi || hasDynamicPayLink) && (
               <div className="flex flex-col items-center gap-1 shrink-0">
                 <div className="flex size-24 items-center justify-center rounded border border-slate-300 bg-white p-1 shadow-xs">
                   {qrDataUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={qrDataUrl}
-                      alt="UPI QR Code"
+                      alt={hasDynamicPayLink ? "Pay Online QR Code" : "UPI QR Code"}
                       className="size-full object-contain"
                     />
                   ) : (
@@ -252,7 +263,7 @@ export function FooterBlocks({
                   )}
                 </div>
                 <span className="text-[9px] font-semibold uppercase tracking-tight text-zinc-500">
-                  Scan to Pay
+                  {hasDynamicPayLink ? "Scan to Pay Online" : "Scan to Pay via UPI"}
                 </span>
               </div>
             )}

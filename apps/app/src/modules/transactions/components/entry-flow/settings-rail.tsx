@@ -299,6 +299,9 @@ export function SettingsRail({
         onOpenPaymentsSheet: () => setActiveSheet("payments"),
         onGeneratePaymentLink,
         totalAmount: preview?.total ?? "0.00",
+        voucherId: savedVoucherId,
+        voucherNumber,
+        partyAccountId,
       }}
       remindProps={{
         reminders,
