@@ -4,7 +4,7 @@ import * as React from "react";
 import QRCode from "qrcode";
 import Decimal from "decimal.js";
 import type { FlowPreview } from "@indisoftpro/services/transactions";
-import { QrCodeIcon } from "@indisoftpro/ui/components/ui/icons";
+import { QrCodeIcon, EditIcon } from "@indisoftpro/ui/components/ui/icons";
 import {
   Table,
   TableBody,
@@ -35,6 +35,8 @@ export interface FooterBlocksProps {
     upiId?: string;
   } | null;
   hsnCodes?: Record<string, string>;
+  onOpenBusinessProfile?: () => void;
+  onOpenSignatureModal?: () => void;
   className?: string;
 }
 
@@ -49,6 +51,8 @@ export function FooterBlocks({
   preview,
   bankDetails,
   hsnCodes,
+  onOpenBusinessProfile,
+  onOpenSignatureModal,
   className,
 }: FooterBlocksProps) {
   const [qrDataUrl, setQrDataUrl] = React.useState<string | null>(null);
@@ -257,8 +261,17 @@ export function FooterBlocks({
           <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-slate-200/90 bg-slate-50/40 p-4 text-center text-zinc-400 voucher-no-print">
             <span className="text-[11px] font-medium text-zinc-600">No bank or UPI details configured</span>
             <span className="mt-0.5 text-[10px] text-zinc-400">
-              Set up bank details in Business Profile to print settlement information on this document.
+              Add your bank account &amp; UPI ID to display scan-to-pay QR on this document.
             </span>
+            {onOpenBusinessProfile && (
+              <button
+                type="button"
+                onClick={onOpenBusinessProfile}
+                className="mt-2.5 inline-flex items-center gap-1 rounded bg-white px-2.5 py-1 text-[11px] font-semibold text-blue-600 border border-slate-200 shadow-2xs hover:bg-slate-50 transition-colors"
+              >
+                <span>＋ Add bank / UPI</span>
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -269,12 +282,37 @@ export function FooterBlocks({
           This is a computer generated invoice and does not require physical signature unless specified under special tax jurisdiction.
         </div>
 
-        <div className="flex flex-col items-end gap-6 text-right">
+        <div className="flex flex-col items-end gap-1 text-right">
           <span className="text-xs font-semibold text-zinc-800">
             For {effectiveCompanyName || "Business"}
           </span>
-          <div className="h-8" />
+
+          {companyProfile.signatoryImageUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={companyProfile.signatoryImageUrl}
+              alt="Authorised Signature"
+              className="h-10 max-w-[130px] object-contain my-1"
+            />
+          ) : (
+            <div className="my-1 flex h-10 items-center justify-end">
+              {onOpenSignatureModal && (
+                <button
+                  type="button"
+                  onClick={onOpenSignatureModal}
+                  className="voucher-no-print inline-flex items-center gap-1 rounded border border-dashed border-slate-300 bg-white/70 px-2 py-0.5 text-[10px] font-medium text-blue-600 hover:border-blue-400 hover:bg-blue-50/50 transition-colors"
+                >
+                  <EditIcon className="size-2.5" />
+                  <span>＋ Add signature</span>
+                </button>
+              )}
+            </div>
+          )}
+
           <span className="border-t border-slate-400 pt-1 text-[11px] font-medium text-zinc-700">
+            {companyProfile.signatoryName || "Authorised Signatory"}
+          </span>
+          <span className="text-[9px] text-zinc-400 uppercase tracking-wider">
             Authorised Signatory
           </span>
         </div>

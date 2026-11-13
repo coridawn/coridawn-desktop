@@ -61,6 +61,7 @@ import { getBlueprint, type PrintCopyLabel } from "./components/entry-flow/v3/bl
 import { PageHeader } from "./components/entry-flow/v3/paper/PageHeader";
 import { PartyBlock } from "./components/entry-flow/v3/paper/PartyBlock";
 import { BusinessProfileDialog } from "./components/entry-flow/v3/dialogs/BusinessProfileDialog";
+import { DigitalSignatureDialog } from "./components/entry-flow/v3/dialogs/DigitalSignatureDialog";
 import { QuickCreateItemDialog } from "./components/entry-flow/v3/dialogs/QuickCreateItemDialog";
 import type { StockItemOption } from "@/app/(shell)/vouchers/actions";
 import { TemplateGalleryDialog } from "./components/entry-flow/v3/templates/TemplateGalleryDialog";
@@ -182,6 +183,7 @@ export function EntryFlowForm({
   const [toAccountId, setToAccountId] = useState(cashAccounts[1]?.id ?? "");
   const [date, setDate] = useState(() => getTodayIst());
   const [businessProfileOpen, setBusinessProfileOpen] = useState(false);
+  const [signatureModalOpen, setSignatureModalOpen] = useState(false);
   const [reference, setReference] = useState("");
   const [narration, setNarration] = useState("");
   const [amount, setAmount] = useState("0.00");
@@ -1108,6 +1110,8 @@ export function EntryFlowForm({
               <Paper
                 key="form-live-paper"
                 templateId={styleConfig.templateId}
+                accentColor={styleConfig.accentColor}
+                density={styleConfig.density}
                 pageNumber={1}
                 totalPages={1}
                 isPosted={Boolean(savedVoucherId)}
@@ -1161,6 +1165,8 @@ export function EntryFlowForm({
                       voucherNumber={voucherNumber}
                       preview={preview}
                       hsnCodes={Object.fromEntries(Object.entries(lineMeta).map(([k, v]) => [k, v.hsnSac || ""]))}
+                      onOpenBusinessProfile={() => setBusinessProfileOpen(true)}
+                      onOpenSignatureModal={() => setSignatureModalOpen(true)}
                     />
                   </div>
                 }
@@ -1414,6 +1420,16 @@ export function EntryFlowForm({
             lastSavedAt={lastSavedAt}
             voucherNumber={voucherNumber || reference}
             partyAccountId={partyAccountId}
+            supplyCategory={supplyCategory}
+            onSupplyCategoryChange={(cat) => {
+              setSupplyCategory(cat as SupplyCategory);
+              setSaveStatus("dirty");
+            }}
+            copyLabel={copyLabel}
+            onCopyLabelChange={(l) => {
+              setCopyLabel(l as PrintCopyLabel);
+              setSaveStatus("dirty");
+            }}
             hasPartyOrNotRequired={hasPartyOrNotRequired}
             hasVoucherNumber={Boolean(voucherNumber.trim()) && voucherNumberUnique}
             hasValidLines={hasValidLines}
@@ -1445,6 +1461,8 @@ export function EntryFlowForm({
               <Paper
                 key={pg.pageNumber}
                 templateId={styleConfig.templateId}
+                accentColor={styleConfig.accentColor}
+                density={styleConfig.density}
                 pageNumber={pg.pageNumber}
                 totalPages={pg.totalPages}
                 isPosted={Boolean(savedVoucherId)}
@@ -1519,6 +1537,8 @@ export function EntryFlowForm({
                         voucherNumber={voucherNumber}
                         preview={preview}
                         hsnCodes={Object.fromEntries(Object.entries(lineMeta).map(([k, v]) => [k, v.hsnSac || ""]))}
+                        onOpenBusinessProfile={() => setBusinessProfileOpen(true)}
+                        onOpenSignatureModal={() => setSignatureModalOpen(true)}
                       />
                     </div>
                   ) : null
@@ -1641,7 +1661,12 @@ export function EntryFlowForm({
             ))}
           </div>
         ) : flow.id === "money-in" || flow.id === "money-out" ? (
-          <Paper templateId={styleConfig.templateId} isPosted={Boolean(savedVoucherId)}>
+          <Paper
+            templateId={styleConfig.templateId}
+            accentColor={styleConfig.accentColor}
+            density={styleConfig.density}
+            isPosted={Boolean(savedVoucherId)}
+          >
             <ReceiptPaper
               blueprint={blueprint}
               companyProfile={companyProfile}
@@ -1693,7 +1718,12 @@ export function EntryFlowForm({
             />
           </Paper>
         ) : flow.id === "transfer" ? (
-          <Paper templateId={styleConfig.templateId} isPosted={Boolean(savedVoucherId)}>
+          <Paper
+            templateId={styleConfig.templateId}
+            accentColor={styleConfig.accentColor}
+            density={styleConfig.density}
+            isPosted={Boolean(savedVoucherId)}
+          >
             <ContraPaper
               blueprint={blueprint}
               companyProfile={companyProfile}
@@ -1738,7 +1768,12 @@ export function EntryFlowForm({
             />
           </Paper>
         ) : (
-          <Paper templateId={styleConfig.templateId} isPosted={Boolean(savedVoucherId)}>
+          <Paper
+            templateId={styleConfig.templateId}
+            accentColor={styleConfig.accentColor}
+            density={styleConfig.density}
+            isPosted={Boolean(savedVoucherId)}
+          >
             <JournalPaper
               blueprint={blueprint}
               companyProfile={companyProfile}
@@ -1808,6 +1843,16 @@ export function EntryFlowForm({
       <BusinessProfileDialog
         open={businessProfileOpen}
         onOpenChange={setBusinessProfileOpen}
+        profile={companyProfile}
+        onProfileUpdated={(updated) => {
+          setCompanyProfile(updated);
+          setSaveStatus("dirty");
+        }}
+      />
+
+      <DigitalSignatureDialog
+        open={signatureModalOpen}
+        onOpenChange={setSignatureModalOpen}
         profile={companyProfile}
         onProfileUpdated={(updated) => {
           setCompanyProfile(updated);

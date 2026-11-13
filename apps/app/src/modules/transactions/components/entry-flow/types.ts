@@ -14,13 +14,14 @@ export interface TaxRateOption {
   devPlaceholder: boolean;
 }
 
-export type SupplyCategory = "B2B" | "B2CS" | "B2CL" | "SEZ" | "EXP";
+export type SupplyCategory = "B2B" | "B2CS" | "B2CL" | "SEZ" | "EXP" | "DEEMED" | "NIL";
 
 export type LayoutTemplateId = "classic" | "modern" | "minimal" | "thermal";
 
 export interface InvoiceStyleConfig {
   templateId: LayoutTemplateId;
   accentColor: "slate" | "blue" | "emerald" | "indigo" | "amber";
+  density?: "compact" | "default" | "comfortable" | "spacious";
   fontScale: "compact" | "default" | "relaxed";
   logoPosition: "left" | "right" | "hidden";
   showHsnColumn: boolean;
@@ -67,11 +68,13 @@ export interface CompanyInvoiceProfile {
   bankName: string | null;
   bankAccountNumber: string | null;
   bankIfsc: string | null;
+  bankBranch?: string | null;
   upiId: string | null;
   defaultTerms: string | null;
   defaultNotes: string | null;
   invoicePrefix: string | null;
   signatoryName: string | null;
+  signatoryImageUrl?: string | null;
 }
 
 export const FALLBACK_COMPANY_PROFILE: CompanyInvoiceProfile = {
@@ -89,11 +92,13 @@ export const FALLBACK_COMPANY_PROFILE: CompanyInvoiceProfile = {
   bankName: null,
   bankAccountNumber: null,
   bankIfsc: null,
+  bankBranch: null,
   upiId: null,
   defaultTerms: "Payment is due within the agreed credit period.",
   defaultNotes: "Thank you for your business.",
   invoicePrefix: "INV-",
   signatoryName: null,
+  signatoryImageUrl: null,
 };
 
 export type VoucherSectionId =

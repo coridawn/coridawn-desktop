@@ -327,6 +327,16 @@ export async function getCompanyInvoiceProfileAction(): Promise<
           phone: string | null;
           logoUrl: string | null;
           currency: string;
+          bankName: string | null;
+          bankAccountNumber: string | null;
+          bankIfsc: string | null;
+          bankBranch: string | null;
+          upiId: string | null;
+          defaultTerms: string | null;
+          defaultNotes: string | null;
+          invoicePrefix: string | null;
+          signatoryName: string | null;
+          signatoryImageUrl: string | null;
         }>(sql`
           SELECT
             id::text AS "id",
@@ -339,7 +349,17 @@ export async function getCompanyInvoiceProfileAction(): Promise<
             email,
             phone,
             logo_url AS "logoUrl",
-            currency
+            currency,
+            bank_name AS "bankName",
+            bank_account_number AS "bankAccountNumber",
+            bank_ifsc AS "bankIfsc",
+            bank_branch AS "bankBranch",
+            upi_id AS "upiId",
+            default_terms AS "defaultTerms",
+            default_notes AS "defaultNotes",
+            invoice_prefix AS "invoicePrefix",
+            signatory_name AS "signatoryName",
+            signatory_image_url AS "signatoryImageUrl"
           FROM company
           WHERE id = ${gate.scope.companyId}::uuid
           LIMIT 1
@@ -350,14 +370,16 @@ export async function getCompanyInvoiceProfileAction(): Promise<
         }
         return {
           ...row,
-          bankName: null,
-          bankAccountNumber: null,
-          bankIfsc: null,
-          upiId: null,
-          defaultTerms: "Payment is due within the agreed credit period.",
-          defaultNotes: "Thank you for your business.",
-          invoicePrefix: "INV-",
-          signatoryName: row.legalName,
+          bankName: row.bankName,
+          bankAccountNumber: row.bankAccountNumber,
+          bankIfsc: row.bankIfsc,
+          bankBranch: row.bankBranch,
+          upiId: row.upiId,
+          defaultTerms: row.defaultTerms || "Payment is due within the agreed credit period.",
+          defaultNotes: row.defaultNotes || "Thank you for your business.",
+          invoicePrefix: row.invoicePrefix || "INV-",
+          signatoryName: row.signatoryName || row.legalName,
+          signatoryImageUrl: row.signatoryImageUrl,
         } satisfies CompanyInvoiceProfile;
       },
     );
@@ -384,6 +406,15 @@ const companyProfileInputSchema = z.object({
   email: z.string().trim().max(200).optional().nullable(),
   phone: z.string().trim().max(30).optional().nullable(),
   logoUrl: z.string().trim().max(2000).optional().nullable(),
+  bankName: z.string().trim().max(100).optional().nullable(),
+  bankAccountNumber: z.string().trim().max(50).optional().nullable(),
+  bankIfsc: z.string().trim().max(20).optional().nullable(),
+  bankBranch: z.string().trim().max(100).optional().nullable(),
+  upiId: z.string().trim().max(100).optional().nullable(),
+  signatoryName: z.string().trim().max(100).optional().nullable(),
+  signatoryImageUrl: z.string().trim().max(200000).optional().nullable(),
+  defaultTerms: z.string().trim().max(1000).optional().nullable(),
+  defaultNotes: z.string().trim().max(1000).optional().nullable(),
 });
 
 export type UpdateCompanyInvoiceProfileInput = z.infer<
@@ -441,6 +472,15 @@ export async function saveCompanyInvoiceProfileAction(
             email = ${input.email ?? null},
             phone = ${input.phone ?? null},
             logo_url = COALESCE(${input.logoUrl ?? null}, logo_url),
+            bank_name = ${input.bankName ?? null},
+            bank_account_number = ${input.bankAccountNumber ?? null},
+            bank_ifsc = ${input.bankIfsc ?? null},
+            bank_branch = ${input.bankBranch ?? null},
+            upi_id = ${input.upiId ?? null},
+            signatory_name = ${input.signatoryName ?? null},
+            signatory_image_url = ${input.signatoryImageUrl ?? null},
+            default_terms = ${input.defaultTerms ?? null},
+            default_notes = ${input.defaultNotes ?? null},
             updated_at = NOW()
           WHERE id = ${gate.scope.companyId}::uuid
         `);

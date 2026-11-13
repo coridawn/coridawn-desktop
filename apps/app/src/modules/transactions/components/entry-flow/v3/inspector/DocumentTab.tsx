@@ -221,28 +221,40 @@ export function DocumentTab({
           <label className="text-xs font-medium text-zinc-800 dark:text-zinc-200">
             Supply Category
           </label>
-          <Select
-            value={supplyCategory}
-            onValueChange={(val) => {
-              if (val) onSupplyCategoryChange?.(val);
-            }}
-          >
-            <SelectTrigger className="w-full h-8 text-xs">
-              <SelectValue placeholder="Select supply category" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="b2b">B2B Regular Taxable</SelectItem>
-              <SelectItem value="b2c_small">B2C Small (Intra/Inter &lt; ₹2.5L)</SelectItem>
-              <SelectItem value="b2c_large">B2C Large (Inter &gt; ₹2.5L)</SelectItem>
-              <SelectItem value="export_igst">Export with IGST Payment</SelectItem>
-              <SelectItem value="export_lut">Export under LUT / Bond</SelectItem>
-              <SelectItem value="sez_payment">SEZ Unit with Payment</SelectItem>
-              <SelectItem value="sez_lut">SEZ Unit under LUT</SelectItem>
-              <SelectItem value="deemed_export">Deemed Export</SelectItem>
-              <SelectItem value="nil_rated">Nil Rated Supply</SelectItem>
-              <SelectItem value="exempt">Exempt Supply</SelectItem>
-            </SelectContent>
-          </Select>
+          {(() => {
+            const normalizedCategory = (() => {
+              if (!supplyCategory) return "B2B";
+              const upper = supplyCategory.toUpperCase();
+              if (upper === "B2C_SMALL") return "B2CS";
+              if (upper === "B2C_LARGE") return "B2CL";
+              if (upper === "EXPORT_IGST" || upper === "EXPORT_LUT") return "EXP";
+              if (upper === "SEZ_PAYMENT" || upper === "SEZ_LUT") return "SEZ";
+              if (upper === "NIL_RATED" || upper === "EXEMPT") return "NIL";
+              return upper;
+            })();
+
+            return (
+              <Select
+                value={normalizedCategory}
+                onValueChange={(val) => {
+                  if (val) onSupplyCategoryChange?.(val);
+                }}
+              >
+                <SelectTrigger className="w-full h-8 text-xs">
+                  <SelectValue placeholder="Select supply category" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="B2B">Business customer (B2B)</SelectItem>
+                  <SelectItem value="B2CS">Consumer, small (B2C &lt; ₹2.5L)</SelectItem>
+                  <SelectItem value="B2CL">Consumer, large (B2C &gt; ₹2.5L)</SelectItem>
+                  <SelectItem value="EXP">Export (with / without IGST)</SelectItem>
+                  <SelectItem value="SEZ">Special Economic Zone (SEZ)</SelectItem>
+                  <SelectItem value="DEEMED">Deemed Export</SelectItem>
+                  <SelectItem value="NIL">Nil Rated / Exempt</SelectItem>
+                </SelectContent>
+              </Select>
+            );
+          })()}
         </div>
 
         {/* 56px Setting Rows */}

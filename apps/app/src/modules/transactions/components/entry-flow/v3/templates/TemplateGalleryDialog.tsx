@@ -161,14 +161,14 @@ export function TemplateGalleryDialog({
                     </Badge>
                   </div>
 
-                  <p className="text-[11px] text-muted-foreground line-clamp-2">
+                  <p className="text-[11px] text-muted-foreground mt-1 min-h-[2.5rem]">
                     {tpl.description}
                   </p>
                 </div>
 
                 <div className="mt-3 flex items-center justify-between pt-2 border-t border-border/60">
                   <span className="text-[10px] text-muted-foreground capitalize">
-                    Style: {tpl.tableStyle} · {tpl.density}
+                    {tpl.tableStyle} · {tpl.density === "compact" ? "Compact" : tpl.density === "spacious" ? "Spacious" : "Comfortable"}
                   </span>
 
                   <Button

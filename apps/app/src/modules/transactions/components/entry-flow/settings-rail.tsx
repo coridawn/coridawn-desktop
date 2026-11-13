@@ -78,6 +78,10 @@ export interface SettingsRailProps {
   previewPending?: boolean;
   accounts?: FlowAccount[];
   savedVoucherId?: string | null;
+  supplyCategory?: string;
+  onSupplyCategoryChange?: (category: string) => void;
+  copyLabel?: string;
+  onCopyLabelChange?: (label: string) => void;
   lastSavedAt?: string | null;
   voucherNumber?: string;
   partyAccountId?: string;
@@ -120,7 +124,7 @@ const LAYOUT_TEMPLATES: readonly {
   {
     id: "thermal",
     name: "Compact 80mm Thermal",
-    desc: "Monospace counter receipt formatted for 80mm POS printers.",
+    desc: "Receipt roll format with tabular figures for 80mm POS printers.",
   },
 ] as const;
 
@@ -165,6 +169,10 @@ export function SettingsRail({
   lastSavedAt = null,
   voucherNumber = "",
   partyAccountId = "",
+  supplyCategory = "B2B",
+  onSupplyCategoryChange,
+  copyLabel = "Original for Recipient",
+  onCopyLabelChange,
   mobileOpen,
   onMobileOpenChange,
 }: SettingsRailProps) {
@@ -267,8 +275,10 @@ export function SettingsRail({
         voucherNumber: voucherNumber || "Draft",
         series: "INV-2627",
         onChangeSeries: () => setActiveSheet("style"),
-        copyLabel: "Original for Recipient",
-        supplyCategory: "b2b",
+        copyLabel,
+        onCopyLabelChange,
+        supplyCategory,
+        onSupplyCategoryChange,
         reverseCharge: false,
         taxInclusive: false,
         roundOff: true,
@@ -458,26 +468,27 @@ export function SettingsRail({
 
             <div className="flex flex-col gap-2">
               <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Document density &amp; scale
+                Document density
               </Label>
               <Select
-                value={styleConfig.fontScale}
+                value={styleConfig.density ?? (styleConfig.fontScale === "compact" ? "compact" : styleConfig.fontScale === "relaxed" ? "spacious" : "comfortable")}
                 onValueChange={(val) => {
                   if (val) {
                     onStyleConfigChange({
                       ...styleConfig,
-                      fontScale: val as InvoiceStyleConfig["fontScale"],
+                      density: val as InvoiceStyleConfig["density"],
+                      fontScale: val === "compact" ? "compact" : val === "spacious" ? "relaxed" : "default",
                     });
                   }
                 }}
               >
                 <SelectTrigger>
-                  <SelectValue />
+                  <SelectValue placeholder="Select density" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="compact">Compact (Dense numbers &amp; tables)</SelectItem>
-                  <SelectItem value="default">Default (Balanced spacing)</SelectItem>
-                  <SelectItem value="relaxed">Relaxed (Generous margins)</SelectItem>
+                  <SelectItem value="compact">Compact (Dense rows &amp; numbers)</SelectItem>
+                  <SelectItem value="comfortable">Comfortable (Standard)</SelectItem>
+                  <SelectItem value="spacious">Spacious (Generous whitespace)</SelectItem>
                 </SelectContent>
               </Select>
             </div>

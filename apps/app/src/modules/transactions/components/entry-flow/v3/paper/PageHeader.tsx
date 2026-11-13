@@ -118,7 +118,7 @@ export function PageHeader({
               render={
                 <button
                   type="button"
-                  className="group inline-flex items-center gap-1.5 text-xl font-light tracking-tight text-zinc-900 hover:text-blue-600 transition-colors"
+                  className="group inline-flex items-center gap-1.5 text-2xl font-black uppercase tracking-wider text-zinc-900 hover:text-blue-600 transition-colors"
                 />
               }
             >
@@ -136,7 +136,7 @@ export function PageHeader({
             </DropdownMenuContent>
           </DropdownMenu>
         ) : (
-          <h2 className="text-xl font-light tracking-tight text-zinc-900">
+          <h2 className="text-2xl font-black uppercase tracking-wider text-zinc-900">
             {documentTitle}
           </h2>
         )}
@@ -148,11 +148,11 @@ export function PageHeader({
               render={
                 <button
                   type="button"
-                  className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 py-0.5 text-[10px] font-medium text-zinc-600 hover:bg-slate-100 transition-colors"
+                  className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-600 hover:bg-slate-100 transition-colors"
                 />
               }
             >
-              <span>{selectedCopyLabel}</span>
+              <span>{selectedCopyLabel || "Original for Recipient"}</span>
               <ChevronDownIcon className="size-3 text-zinc-400 voucher-no-print" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
