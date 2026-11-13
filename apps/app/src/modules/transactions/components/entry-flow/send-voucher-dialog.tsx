@@ -123,13 +123,27 @@ export function SendVoucherDialog({
     }
   };
 
-  const handleOpenWhatsApp = () => {
+  const handleOpenWhatsApp = async () => {
     const cleanPhone = recipientPhone.replace(/[^0-9]/g, "");
-    const text = encodeURIComponent(
-      `Hello ${partyName || ""},\n\nPlease find tax invoice *${voucherNumber || "INV"}* for *₹${formatInr(grandTotal)}* from ${
-        companyProfile.tradeName || companyProfile.legalName
-      }.${paymentLinkUrl ? `\n\nPay online: ${paymentLinkUrl}` : ""}\n\nThank you!`,
-    );
+    const invoiceMsg = `Hello ${partyName || ""},\n\nPlease find tax invoice *${voucherNumber || "INV"}* for *₹${formatInr(grandTotal)}* from ${
+      companyProfile.tradeName || companyProfile.legalName
+    }.${paymentLinkUrl ? `\n\nPay online: ${paymentLinkUrl}` : ""}\n\nThank you!`;
+
+    // Support native Web Share API on mobile devices where available
+    if (typeof navigator !== "undefined" && navigator.share && !cleanPhone) {
+      try {
+        await navigator.share({
+          title: `Invoice ${voucherNumber || "Document"}`,
+          text: invoiceMsg,
+          url: paymentLinkUrl || window.location.href,
+        });
+        return;
+      } catch {
+        // User cancelled or share failed, fallback to wa.me
+      }
+    }
+
+    const text = encodeURIComponent(invoiceMsg);
     const url = cleanPhone
       ? `https://wa.me/${cleanPhone}?text=${text}`
       : `https://wa.me/?text=${text}`;

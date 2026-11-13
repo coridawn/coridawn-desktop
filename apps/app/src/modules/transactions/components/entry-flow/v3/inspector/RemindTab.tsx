@@ -152,27 +152,38 @@ export function RemindTab({
         <div className="space-y-2">
           <div className="flex items-center justify-between py-1 border-b border-slate-100 dark:border-zinc-800/60">
             <div className="flex items-center gap-2">
-              <MailIcon className="size-3.5 text-zinc-500" />
-              <span className="font-medium text-zinc-800 dark:text-zinc-200">Email (Resend)</span>
+              <MessageSquareIcon className="size-3.5 text-emerald-600" />
+              <span className="font-medium text-zinc-800 dark:text-zinc-200">1-Click WhatsApp (wa.me)</span>
             </div>
-            <Badge variant="success-light">Active</Badge>
+            <Badge variant="success-light">Active (Zero Setup)</Badge>
           </div>
 
           <div className="flex items-center justify-between py-1 border-b border-slate-100 dark:border-zinc-800/60">
             <div className="flex items-center gap-2">
-              <MessageSquareIcon className="size-3.5 text-emerald-600" />
-              <span className="font-medium text-zinc-800 dark:text-zinc-200">WhatsApp Business</span>
+              <MailIcon className="size-3.5 text-blue-600" />
+              <span className="font-medium text-zinc-800 dark:text-zinc-200">Email PDF (Resend)</span>
             </div>
-            <span className="text-[11px] text-zinc-400">Needs Cloud API</span>
+            <Badge variant="secondary">Ready</Badge>
+          </div>
+
+          <div className="flex items-center justify-between py-1 border-b border-slate-100 dark:border-zinc-800/60">
+            <div className="flex items-center gap-2">
+              <span className="size-2 rounded-full bg-indigo-500 ml-1" />
+              <span className="font-medium text-zinc-800 dark:text-zinc-200">Cashfree Customer SMS</span>
+            </div>
+            <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-medium">Gateway Managed</span>
           </div>
 
           <div className="flex items-center justify-between py-1">
             <div className="flex items-center gap-2">
-              <MessageSquareIcon className="size-3.5 text-purple-600" />
-              <span className="font-medium text-zinc-800 dark:text-zinc-200">SMS (DLT registered)</span>
+              <MessageSquareIcon className="size-3.5 text-zinc-400" />
+              <span className="font-medium text-zinc-500">Direct SMS (DLT route)</span>
             </div>
-            <span className="text-[11px] text-zinc-400">DLT setup required</span>
+            <span className="text-[10px] text-amber-600 font-medium">Optional · Disabled</span>
           </div>
+          <p className="text-[10px] text-zinc-400 pt-0.5">
+            SMS requires DLT registration (one-time fee). Not required to use the app.
+          </p>
         </div>
       </section>
 
