@@ -15,7 +15,6 @@ import {
   MoreHorizontalIcon,
   FileTextIcon,
   PrinterIcon,
-  CopyIcon,
   KeyIcon,
   ViewIcon,
   HelpCircleIcon,

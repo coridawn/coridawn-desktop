@@ -138,8 +138,9 @@ export function ReviewPopover({
             <ul className="space-y-1">
               {issues.map((issue) => (
                 <li key={issue.id}>
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
                     onClick={() => {
                       if (issue.onFix) {
                         issue.onFix();
@@ -147,7 +148,7 @@ export function ReviewPopover({
                         handleFocusIssue(issue.targetId || issue.fieldId);
                       }
                     }}
-                    className="flex w-full items-start gap-2.5 rounded-lg p-2.5 text-left text-xs transition-colors hover:bg-slate-50 dark:hover:bg-zinc-800/60"
+                    className="flex h-auto w-full items-start justify-start gap-2.5 rounded-lg p-2.5 text-left text-xs font-normal transition-colors hover:bg-slate-50 dark:hover:bg-zinc-800/60"
                   >
                     {issue.type === "blocking" ? (
                       <AlertTriangleIcon className="mt-0.5 size-4 shrink-0 text-rose-600 dark:text-rose-400" />
@@ -165,7 +166,7 @@ export function ReviewPopover({
                       )}
                     </div>
                     <ArrowRightIcon className="mt-0.5 size-3.5 shrink-0 text-zinc-400" />
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>

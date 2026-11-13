@@ -30,20 +30,15 @@ export function Desk({
   const deskRef = React.useRef<HTMLDivElement | null>(null);
   const fitScale = useFitScale(deskRef, 32);
 
-  const [scale, setScale] = React.useState(fitScale);
+  const [manualScale, setManualScale] = React.useState<number | null>(null);
   const [isFitMode, setIsFitMode] = React.useState(true);
 
-  // Keep scale synced to fitScale when in fit mode
-  React.useEffect(() => {
-    if (isFitMode) {
-      setScale(fitScale);
-    }
-  }, [fitScale, isFitMode]);
+  const scale = isFitMode ? fitScale : (manualScale ?? fitScale);
 
   const handleSetScale = React.useCallback(
     (nextScale: number, isFit: boolean) => {
       setIsFitMode(isFit);
-      setScale(nextScale);
+      setManualScale(nextScale);
     },
     [],
   );
@@ -71,24 +66,20 @@ export function Desk({
 
       if (e.key === "=" || e.key === "+") {
         e.preventDefault();
-        setScale((prev) => {
-          setIsFitMode(false);
-          return Math.min(2.5, Number((prev + 0.1).toFixed(2)));
-        });
+        setIsFitMode(false);
+        setManualScale((prev) => Math.min(2.5, Number(((prev ?? fitScale) + 0.1).toFixed(2))));
       } else if (e.key === "-" || e.key === "_") {
         e.preventDefault();
-        setScale((prev) => {
-          setIsFitMode(false);
-          return Math.max(0.35, Number((prev - 0.1).toFixed(2)));
-        });
+        setIsFitMode(false);
+        setManualScale((prev) => Math.max(0.35, Number(((prev ?? fitScale) - 0.1).toFixed(2))));
       } else if (e.key === "0") {
         e.preventDefault();
         setIsFitMode(true);
-        setScale(fitScale);
+        setManualScale(fitScale);
       } else if (e.key === "1") {
         e.preventDefault();
         setIsFitMode(false);
-        setScale(1.0);
+        setManualScale(1.0);
       }
     };
 

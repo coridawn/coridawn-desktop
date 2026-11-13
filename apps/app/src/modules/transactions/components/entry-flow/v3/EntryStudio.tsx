@@ -43,7 +43,7 @@ export function EntryStudio({
   totalPages = 1,
   onPageChange,
   assistantTrigger,
-  isMobileStacked = false,
+  isMobileStacked: _isMobileStacked = false,
   mobileFormContent,
   className,
 }: EntryStudioProps) {
@@ -107,15 +107,29 @@ export function EntryStudio({
 
       {/* Main Studio Viewport (Remaining Height) */}
       <div className="relative flex flex-1 overflow-hidden">
-        {/* Desk Viewport Canvas */}
-        <Desk
-          currentPage={currentPage}
-          totalPages={totalPages}
-          onPageChange={onPageChange}
-          assistantTrigger={assistantTrigger}
-        >
-          {children}
-        </Desk>
+        {/* Mobile View (< 768px): Stacked Cards Form */}
+        {mobileFormContent && (
+          <div className="flex md:hidden flex-1 flex-col overflow-y-auto w-full bg-slate-100 dark:bg-zinc-950">
+            {React.isValidElement(mobileFormContent)
+              ? React.cloneElement(
+                  mobileFormContent as React.ReactElement<{ onOpenSettings?: () => void }>,
+                  { onOpenSettings: () => setMobileRailOpen(true) },
+                )
+              : mobileFormContent}
+          </div>
+        )}
+
+        {/* Desktop / Tablet Desk Viewport Canvas (>= 768px, or full if no mobileFormContent) */}
+        <div className={cn("flex-1 overflow-hidden relative", mobileFormContent ? "hidden md:flex" : "flex")}>
+          <Desk
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={onPageChange}
+            assistantTrigger={assistantTrigger}
+          >
+            {children}
+          </Desk>
+        </div>
 
         {/* Desktop Sticky Rail (340px) */}
         {!isFocusMode && (
@@ -162,8 +176,13 @@ export function EntryStudio({
           </aside>
         )}
 
-        {/* Mobile / Tablet Drawer Trigger (< 1280px) */}
-        <div className="absolute right-3 top-3 z-30 xl:hidden voucher-no-print">
+        {/* Tablet Drawer Trigger (< 1280px, hidden on mobile when mobileFormContent provides inline trigger) */}
+        <div
+          className={cn(
+            "absolute right-3 top-3 z-30 xl:hidden voucher-no-print",
+            mobileFormContent && "hidden md:block",
+          )}
+        >
           <Button
             type="button"
             variant="outline"

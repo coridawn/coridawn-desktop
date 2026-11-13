@@ -80,10 +80,6 @@ beforeAll(async () => {
   scope = { companyId, userId, period };
   await withTenantTx(client, companyId, userId, async (tx) => {
     await seedCompanyMasters({ tx, companyId });
-    await tx.execute(sql`
-      INSERT INTO fiscal_year (company_id, name, start_date, end_date)
-      VALUES (${companyId}::uuid, 'FY 2026-27', '2026-04-01', '2027-03-31')
-    `);
   });
   await withTenantTx(client, companyId, userId, async (tx) => {
     await tx.execute(sql`

@@ -43,10 +43,6 @@ export function AssistantBar({
   React.useEffect(() => {
     if (isOpen) {
       setTimeout(() => inputRef.current?.focus(), 50);
-    } else {
-      setPrompt("");
-      setError(null);
-      setPreviewLines(null);
     }
   }, [isOpen]);
 
@@ -101,8 +97,9 @@ export function AssistantBar({
 
   if (!isOpen) {
     return (
-      <button
+      <Button
         type="button"
+        variant="outline"
         onClick={() => setIsOpen(true)}
         className={cn(
           "flex h-9 items-center gap-2 rounded-full border border-slate-200/90 bg-white/95 px-4 text-xs font-semibold text-zinc-700 shadow-sm backdrop-blur-md transition-all hover:border-slate-300 hover:bg-white hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900/90 dark:text-zinc-300 dark:hover:bg-zinc-800",
@@ -114,7 +111,7 @@ export function AssistantBar({
         <kbd className="ml-1 rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[10px] font-mono text-zinc-400 dark:border-zinc-700 dark:bg-zinc-800">
           ⌘K
         </kbd>
-      </button>
+      </Button>
     );
   }
 

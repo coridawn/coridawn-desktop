@@ -5,16 +5,16 @@
 
 export const V3_TOKENS = {
   desk: {
-    bgLight: "#DDE0E6",
-    bgDark: "#14161A",
+    bgLight: "bg-slate-200",
+    bgDark: "dark:bg-zinc-900",
     dotGridLight:
       "radial-gradient(rgba(16, 24, 40, 0.08) 1.2px, transparent 1.2px) 0 0 / 20px 20px",
     dotGridDark:
       "radial-gradient(rgba(255, 255, 255, 0.06) 1.2px, transparent 1.2px) 0 0 / 20px 20px",
   },
   paper: {
-    bg: "#FFFFFF",
-    border: "#C8CCD4",
+    bg: "bg-white dark:bg-zinc-900",
+    border: "border-slate-300 dark:border-zinc-700",
     radius: "2px",
     shadow:
       "0 1px 1px rgba(16, 24, 40, 0.06), 0 6px 12px rgba(16, 24, 40, 0.08), 0 24px 56px rgba(16, 24, 40, 0.18)",
@@ -24,8 +24,8 @@ export const V3_TOKENS = {
     innerMarginMm: 12,
   },
   rail: {
-    cardBg: "#FFFFFF",
-    cardBorder: "#E3E5EA",
+    cardBg: "bg-white dark:bg-zinc-900",
+    cardBorder: "border-slate-200 dark:border-zinc-800",
     cardRadius: "12px",
     cardShadow: "0 1px 0 rgba(16, 24, 40, 0.04)",
     cardPadding: "16px",
@@ -35,14 +35,14 @@ export const V3_TOKENS = {
     collapsedWidth: 56,
   },
   statusPills: {
-    draft: { bg: "#6B7280", text: "#FFFFFF", label: "Draft" },
-    posted: { bg: "#2563EB", text: "#FFFFFF", label: "Posted" },
-    sent: { bg: "#4F46E5", text: "#FFFFFF", label: "Sent" },
-    viewed: { bg: "#0D9488", text: "#FFFFFF", label: "Viewed" },
-    partially_paid: { bg: "#D97706", text: "#FFFFFF", label: "Partially paid" },
-    paid: { bg: "#16A34A", text: "#FFFFFF", label: "Paid" },
-    overdue: { bg: "#DC2626", text: "#FFFFFF", label: "Overdue" },
-    cancelled: { bg: "#9CA3AF", text: "#FFFFFF", label: "Cancelled" },
+    draft: { bg: "bg-zinc-500", text: "text-white", label: "Draft" },
+    posted: { bg: "bg-blue-600", text: "text-white", label: "Posted" },
+    sent: { bg: "bg-indigo-600", text: "text-white", label: "Sent" },
+    viewed: { bg: "bg-teal-600", text: "text-white", label: "Viewed" },
+    partially_paid: { bg: "bg-amber-600", text: "text-white", label: "Partially paid" },
+    paid: { bg: "bg-emerald-600", text: "text-white", label: "Paid" },
+    overdue: { bg: "bg-rose-600", text: "text-white", label: "Overdue" },
+    cancelled: { bg: "bg-zinc-400", text: "text-white", label: "Cancelled" },
   },
 } as const;
 

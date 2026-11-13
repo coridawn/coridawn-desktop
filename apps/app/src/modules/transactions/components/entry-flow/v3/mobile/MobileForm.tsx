@@ -6,11 +6,9 @@ import type { FlowLine } from "@indisoftpro/services/transactions/flows";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   BuildingIcon,
-  CalendarIcon,
-  ChevronRightIcon,
   EyeIcon,
   FileTextIcon,
-  PlusIcon,
+  SlidersIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { Dialog, DialogPopup, DialogHeader, DialogTitle } from "@indisoftpro/ui/components/ui/dialog";
 import { cn } from "@indisoftpro/ui/lib/utils";
@@ -27,7 +25,9 @@ export interface MobileFormProps {
   items: FlowLine[];
   onOpenItemsModal?: () => void;
   totalAmount: string;
-  onOpenPaperPreview: () => void;
+  paperPreview?: React.ReactNode;
+  onOpenPaperPreview?: () => void;
+  onOpenSettings?: () => void;
   onPost: () => void;
   onSaveDraft: () => void;
   isPosting: boolean;
@@ -38,13 +38,15 @@ export interface MobileFormProps {
 export function MobileForm({
   blueprint,
   voucherNumber,
-  date,
+  date: _date,
   parties,
   selectedPartyId,
-  onSelectPartyId,
+  onSelectPartyId: _onSelectPartyId,
   items,
   totalAmount,
+  paperPreview,
   onOpenPaperPreview,
+  onOpenSettings,
   onPost,
   onSaveDraft,
   isPosting,
@@ -52,6 +54,14 @@ export function MobileForm({
   className,
 }: MobileFormProps) {
   const selectedParty = parties.find((p) => p.id === selectedPartyId);
+  const [previewOpen, setPreviewOpen] = React.useState(false);
+
+  const handlePreviewClick = () => {
+    if (onOpenPaperPreview) {
+      onOpenPaperPreview();
+    }
+    setPreviewOpen(true);
+  };
 
   return (
     <div className={cn("flex flex-col gap-3 p-3 pb-24 text-xs", className)}>
@@ -67,16 +77,30 @@ export function MobileForm({
           </div>
         </div>
 
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={onOpenPaperPreview}
-          className="h-8 gap-1.5 text-xs text-blue-600"
-        >
-          <EyeIcon className="size-3.5" />
-          <span>Preview Paper</span>
-        </Button>
+        <div className="flex items-center gap-1.5">
+          {onOpenSettings && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onOpenSettings}
+              className="h-8 gap-1 text-xs text-zinc-700"
+            >
+              <SlidersIcon className="size-3.5" />
+              <span>Settings</span>
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handlePreviewClick}
+            className="h-8 gap-1.5 text-xs text-blue-600"
+          >
+            <EyeIcon className="size-3.5" />
+            <span>Preview</span>
+          </Button>
+        </div>
       </div>
 
       {/* 2. Party Card */}
@@ -174,6 +198,24 @@ export function MobileForm({
           </Button>
         </div>
       </div>
+
+      {/* Paper Preview Dialog */}
+      {paperPreview && (
+        <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+          <DialogPopup className="max-w-[95vw] sm:max-w-2xl max-h-[90vh] overflow-y-auto p-4">
+            <DialogHeader className="pb-3 border-b">
+              <DialogTitle className="text-sm font-semibold">
+                {blueprint.defaultTitle} Preview
+              </DialogTitle>
+            </DialogHeader>
+            <div className="py-4 flex justify-center bg-slate-100 dark:bg-zinc-900 rounded-lg p-2 overflow-x-auto">
+              <div className="scale-[0.6] sm:scale-75 origin-top">
+                {paperPreview}
+              </div>
+            </div>
+          </DialogPopup>
+        </Dialog>
+      )}
     </div>
   );
 }

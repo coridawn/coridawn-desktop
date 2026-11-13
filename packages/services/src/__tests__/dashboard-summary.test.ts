@@ -27,10 +27,6 @@ async function createCompany(legalName: string): Promise<string> {
   const id = rows[0]!.id;
   await withTenantTx(client, id, userId, async (tx) => {
     await seedCompanyMasters({ tx, companyId: id });
-    await tx.execute(sql`
-      INSERT INTO fiscal_year (company_id, name, start_date, end_date)
-      VALUES (${id}::uuid, 'FY 2026-27', '2026-04-01', '2027-03-31')
-    `);
   });
   return id;
 }

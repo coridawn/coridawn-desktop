@@ -184,7 +184,7 @@ export class LocalFallbackAdapter implements AiProviderAdapter {
         thought: "Loaded company accounting context (FY 2026-27). Ready to query accounting ledgers and generate reports.",
         prose: hasPrior
           ? "Hi again! What can I help you with today?"
-          : "Hello! I'm Munshi, your accounting assistant. What can I help you with today?",
+          : "Hello! I'm Munshi, your Indisoftpro accounting assistant. What can I help you with today?",
       };
     }
 

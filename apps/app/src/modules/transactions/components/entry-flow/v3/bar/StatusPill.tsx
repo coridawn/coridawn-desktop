@@ -16,12 +16,10 @@ export function StatusPill({ status, className }: StatusPillProps) {
     <span
       className={cn(
         "inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider shadow-2xs select-none",
+        config.bg,
+        config.text,
         className,
       )}
-      style={{
-        backgroundColor: config.bg,
-        color: config.text,
-      }}
     >
       {config.label}
     </span>

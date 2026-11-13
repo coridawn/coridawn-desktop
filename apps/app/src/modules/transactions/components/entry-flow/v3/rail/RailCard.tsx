@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { Button } from "@indisoftpro/ui/components/ui/button";
 import { ChevronDownIcon } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
@@ -62,11 +63,12 @@ export function RailCard({
       )}
     >
       {/* 48px Card Header */}
-      <button
+      <Button
         type="button"
+        variant="ghost"
         onClick={toggle}
         aria-expanded={open}
-        className="flex h-12 w-full items-center justify-between px-4 text-left transition-colors hover:bg-slate-50/70 dark:hover:bg-zinc-800/50"
+        className="flex h-12 w-full items-center justify-between px-4 text-left font-normal hover:bg-slate-50/70 dark:hover:bg-zinc-800/50 rounded-none rounded-t-xl"
       >
         <div className="flex items-center gap-2.5 min-w-0">
           {icon && (
@@ -94,7 +96,7 @@ export function RailCard({
             )}
           />
         </div>
-      </button>
+      </Button>
 
       {/* Card Content with 56px Setting Rows */}
       {open && (

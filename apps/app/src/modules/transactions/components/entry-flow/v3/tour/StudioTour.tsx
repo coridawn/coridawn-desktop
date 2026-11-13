@@ -41,7 +41,8 @@ export function StudioTour({ open: controlledOpen, onOpenChange, className }: St
     if (!isControlled) {
       const hasSeen = localStorage.getItem("hasSeenV3StudioTour");
       if (!hasSeen) {
-        setInternalOpen(true);
+        const timer = setTimeout(() => setInternalOpen(true), 0);
+        return () => clearTimeout(timer);
       }
     }
   }, [isControlled]);
