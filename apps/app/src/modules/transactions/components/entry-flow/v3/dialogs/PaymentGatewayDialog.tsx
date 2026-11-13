@@ -385,7 +385,7 @@ export function PaymentGatewayDialog({
             <p className="text-[11px] text-zinc-500">
               Register this URL in Cashfree Merchant Dashboard &gt; Developers &gt; Webhooks for automated invoice reconciliation.
             </p>
-            <div className="rounded bg-slate-100/80 px-2 py-1.5 text-[11px] text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 tabular-nums break-all select-all font-mono">
+            <div className="rounded bg-slate-100/80 px-2 py-1.5 text-[11px] text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 tabular-nums break-all select-all">
               {webhookUrl}
             </div>
 
@@ -399,7 +399,7 @@ export function PaymentGatewayDialog({
                 <p className="mt-1 text-[11px] text-amber-800/90 dark:text-amber-400">
                   Use a tunnel (cloudflared / ngrok) or deploy to test live webhooks:
                 </p>
-                <div className="mt-1.5 flex items-center justify-between gap-2 rounded bg-amber-100/70 px-2 py-1 font-mono text-[11px] text-amber-950 dark:bg-amber-900/40 dark:text-amber-200">
+                <div className="mt-1.5 flex items-center justify-between gap-2 rounded bg-amber-100/70 px-2 py-1 text-[11px] tabular-nums text-amber-950 dark:bg-amber-900/40 dark:text-amber-200">
                   <span className="truncate">cloudflared tunnel --url http://localhost:3000</span>
                   <button
                     type="button"

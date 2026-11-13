@@ -489,7 +489,7 @@ export function CollectTab({
                     value={payReference}
                     onChange={(e) => setPayReference(e.target.value)}
                     placeholder="e.g. UTR12345678"
-                    className="h-8.5 text-xs font-mono"
+                    className="h-8.5 text-xs tabular-nums"
                   />
                 </div>
               </div>

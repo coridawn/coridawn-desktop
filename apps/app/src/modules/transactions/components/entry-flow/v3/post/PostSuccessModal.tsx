@@ -17,6 +17,8 @@ import {
   PlusIcon,
   BookOpenIcon,
   MessageSquareIcon,
+  MailIcon,
+  CreditCardIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { getWhatsAppShareUrl, formatWhatsAppReminderText } from "@indisoftpro/services/reminders/format";
 
@@ -34,6 +36,8 @@ export interface PostSuccessModalProps {
   companyName?: string;
   onCreateAnother: () => void;
   onViewLedger?: () => void;
+  onSendEmail?: () => void;
+  onRecordPayment?: () => void;
 }
 
 export function PostSuccessModal({
@@ -49,6 +53,8 @@ export function PostSuccessModal({
   companyName = "Indisoftpro",
   onCreateAnother,
   onViewLedger,
+  onSendEmail,
+  onRecordPayment,
 }: PostSuccessModalProps) {
   const [copied, setCopied] = React.useState(false);
 
@@ -111,6 +117,19 @@ export function PostSuccessModal({
             </a>
           )}
 
+          {/* Send via Email Action */}
+          {onSendEmail && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onSendEmail}
+              className="w-full h-10 gap-2 text-xs font-medium"
+            >
+              <MailIcon className="size-4 text-blue-600 dark:text-blue-400" />
+              <span>Send Invoice via Email</span>
+            </Button>
+          )}
+
           {/* Copy Payment Link */}
           {paymentUrl && (
             <Button
@@ -143,8 +162,21 @@ export function PostSuccessModal({
             className="w-full h-10 gap-2 text-xs font-medium"
           >
             <PrinterIcon className="size-4" />
-            <span>Print or Download PDF</span>
+            <span>Download or Print PDF</span>
           </Button>
+
+          {/* Record Payment Action */}
+          {onRecordPayment && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onRecordPayment}
+              className="w-full h-10 gap-2 text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/20"
+            >
+              <CreditCardIcon className="size-4" />
+              <span>Record Payment Received</span>
+            </Button>
+          )}
 
           {/* View Ledger Action */}
           {onViewLedger && (

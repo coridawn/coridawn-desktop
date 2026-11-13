@@ -15,7 +15,12 @@ import {
   TrashIcon,
   UserIcon,
   ViewIcon,
+  BookOpenIcon,
+  CheckIcon,
+  SparklesIcon,
+  UndoIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
   Table,
   TableHeader,
@@ -59,6 +64,23 @@ export interface FormViewProps {
   totalAmount: string;
   paperPreview?: React.ReactNode;
   onSwitchToPaperView?: () => void;
+  isAiSuggested?: boolean;
+  onAiUndo?: () => void;
+  onAiAccept?: () => void;
+  lastVoucherPrompt?: {
+    voucherNumber: string;
+    items: Array<{
+      description: string;
+      quantity: string;
+      unit: string;
+      rate: string;
+      discount: string;
+      hsnSac: string;
+      stockItemId: string | null;
+      taxRateId: string | null;
+    }>;
+  } | null;
+  onApplyLastVoucher?: () => void;
   className?: string;
 }
 
@@ -75,7 +97,7 @@ export function FormView({
   companyStateCode,
   lines,
   onLinesChange,
-  stockItems: _stockItems,
+  stockItems,
   taxRates,
   notes,
   onNotesChange,
@@ -85,9 +107,15 @@ export function FormView({
   totalAmount,
   paperPreview,
   onSwitchToPaperView,
+  isAiSuggested,
+  onAiUndo,
+  onAiAccept,
+  lastVoucherPrompt,
+  onApplyLastVoucher,
   className,
 }: FormViewProps) {
   const [previewCollapsed, setPreviewCollapsed] = React.useState(false);
+  const [showAccountingView, setShowAccountingView] = React.useState(false);
   const selectedParty = parties.find((p) => p.id === selectedPartyId);
 
   // Line item helpers
@@ -144,22 +172,87 @@ export function FormView({
     >
       {/* Left / Main Column: Shopify-Style Cards Form */}
       <div className="flex-1 overflow-y-auto space-y-6 max-w-4xl pr-1">
-        {/* Card 1: Document Info & Customer Card */}
+        {/* AI Suggested Banner with Undo and Accept */}
+        {isAiSuggested && (
+          <div className="flex items-center justify-between rounded-xl border border-indigo-200 bg-indigo-50/90 p-3.5 text-xs text-indigo-950 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-200 shadow-2xs">
+            <div className="flex items-center gap-2.5">
+              <div className="flex size-7 items-center justify-center rounded-lg bg-indigo-100 text-indigo-600 dark:bg-indigo-900/60 dark:text-indigo-400">
+                <SparklesIcon className="size-4" />
+              </div>
+              <div className="flex flex-col">
+                <span className="font-semibold text-xs text-indigo-900 dark:text-indigo-100">
+                  Suggested by AI — review
+                </span>
+                <span className="text-[11px] text-indigo-700/80 dark:text-indigo-300/80">
+                  Customer, items, and tax rates were filled from your description.
+                </span>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              {onAiUndo && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={onAiUndo}
+                  className="h-7 text-[11px] text-indigo-700 hover:text-indigo-900 hover:bg-indigo-100 dark:text-indigo-300"
+                >
+                  <UndoIcon className="size-3 mr-1" />
+                  <span>Undo</span>
+                </Button>
+              )}
+              {onAiAccept && (
+                <Button
+                  type="button"
+                  size="xs"
+                  onClick={onAiAccept}
+                  className="h-7 bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-medium px-3 rounded-lg"
+                >
+                  Accept
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Smart Defaults: Repeat Previous Invoice Banner */}
+        {lastVoucherPrompt && !isAiSuggested && (
+          <div className="flex items-center justify-between rounded-xl border border-blue-200/90 bg-blue-50/60 p-3 text-xs text-blue-950 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-200 shadow-2xs">
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-medium">
+                Repeat items from previous invoice ({lastVoucherPrompt.voucherNumber}) for {selectedParty?.name}?
+              </span>
+            </div>
+            {onApplyLastVoucher && (
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={onApplyLastVoucher}
+                className="h-7 text-[11px] font-semibold text-blue-700 border-blue-300 bg-white hover:bg-blue-50 dark:bg-zinc-900 dark:border-blue-800 dark:text-blue-300"
+              >
+                Same as last time
+              </Button>
+            )}
+          </div>
+        )}
+
+        {/* Card 1: Document Info & Customer Card (Step 1) */}
         <section
           aria-label="Document and Party Information"
           className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900/90"
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 dark:border-zinc-800 gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="flex size-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-400">
-                <FileTextIcon className="size-5" />
-              </div>
+              <span className="flex size-6 items-center justify-center rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300 text-xs font-bold">
+                1
+              </span>
               <div className="flex flex-col">
                 <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                  {blueprint.defaultTitle}
+                  Who are you billing?
                 </h2>
-                <span className="tabular-nums text-xs text-zinc-500 dark:text-zinc-400">
-                  {voucherNumber || "Draft (unassigned)"}
+                <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                  Select customer or issue a walk-in cash invoice
                 </span>
               </div>
             </div>
@@ -167,7 +260,7 @@ export function FormView({
             {/* Date input */}
             <div className="flex items-center gap-2">
               <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                Date:
+                Invoice Date:
               </label>
               <Input
                 type="date"
@@ -223,46 +316,70 @@ export function FormView({
                   </SelectContent>
                 </Select>
 
-                {/* Place of Supply selector */}
-                <div className="flex items-center gap-2">
-                  <label className="text-xs font-medium text-zinc-500 shrink-0">PoS:</label>
-                  <Select
-                    value={placeOfSupplyStateCode || companyStateCode}
-                    onValueChange={(val) => {
-                      if (val) onPlaceOfSupplyChange(val);
-                    }}
-                  >
-                    <SelectTrigger className="w-full h-9 text-xs">
-                      <SelectValue placeholder="Place of Supply" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {INDIAN_STATES.map((s) => (
-                        <SelectItem key={s.code} value={s.code}>
-                          {s.code} - {s.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                {/* Place of Supply selector with inline hint */}
+                <div className="flex flex-col gap-1">
+                  <div className="flex items-center gap-2">
+                    <label className="text-xs font-medium text-zinc-500 shrink-0">PoS:</label>
+                    <Select
+                      value={placeOfSupplyStateCode || companyStateCode}
+                      onValueChange={(val) => {
+                        if (val) onPlaceOfSupplyChange(val);
+                      }}
+                    >
+                      <SelectTrigger className="w-full h-9 text-xs">
+                        <SelectValue placeholder="Place of Supply" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {INDIAN_STATES.map((s) => (
+                          <SelectItem key={s.code} value={s.code}>
+                            {s.code} - {s.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <span className="text-[10px] text-muted-foreground">
+                    This decides if GST splits into CGST+SGST or IGST.
+                  </span>
                 </div>
               </div>
             </div>
           )}
         </section>
 
-        {/* Card 2: Line Items Table Card (Monday/Shopify Style) */}
+        {/* Card 2: Line Items Table Card (Step 2) */}
         {blueprint.hasItems && (
           <section
             aria-label="Line items"
             className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900/90"
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
-              <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
-                Line Items ({lines.length})
-              </h3>
+              <div className="flex items-center gap-2">
+                <span className="flex size-6 items-center justify-center rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300 text-xs font-bold">
+                  2
+                </span>
+                <div className="flex flex-col">
+                  <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                    What did you sell?
+                  </h3>
+                  <span className="text-[10px] text-zinc-500 dark:text-zinc-400">
+                    Choose from inventory/service catalog or enter item details
+                  </span>
+                </div>
+              </div>
               <span className="tabular-nums text-xs font-semibold text-zinc-800 dark:text-zinc-200">
-                Subtotal: {formatInr(preview?.tax?.taxableValue ?? totalAmount)}
+                Taxable: {formatInr(preview?.tax?.taxableValue ?? totalAmount)}
               </span>
             </div>
+
+            {/* Datalist for autocomplete */}
+            <datalist id="stock-items-catalog">
+              {stockItems.map((s) => (
+                <option key={s.id} value={s.name}>
+                  {s.name} • {s.itemType === "service" ? "Service" : "Goods"} • {s.hsnSac ? `HSN ${s.hsnSac}` : ""} • ₹{s.standardSellingPrice || "0.00"} • {s.gstRate}% GST
+                </option>
+              ))}
+            </datalist>
 
             {/* Table */}
             <div className="mt-3 overflow-x-auto">
@@ -285,9 +402,30 @@ export function FormView({
                       <TableCell className="py-2.5 pr-2">
                         <Input
                           type="text"
-                          placeholder="Item description / HSN..."
+                          placeholder="Search catalog or type item..."
                           value={line.description}
-                          onChange={(e) => handleUpdateLine(idx, { description: e.target.value })}
+                          list="stock-items-catalog"
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            const matched = stockItems.find(
+                              (s) => s.name.toLowerCase() === val.toLowerCase(),
+                            );
+                            if (matched) {
+                              let matchedTaxRateId = line.taxRateId;
+                              if (matched.gstRate && taxRates.length > 0) {
+                                const found = taxRates.find((t) => Number(t.rate) === Number(matched.gstRate));
+                                if (found) matchedTaxRateId = found.id;
+                              }
+                              handleUpdateLine(idx, {
+                                description: matched.name,
+                                stockItemId: matched.id,
+                                rate: matched.standardSellingPrice || line.rate || "0.00",
+                                taxRateId: matchedTaxRateId,
+                              });
+                            } else {
+                              handleUpdateLine(idx, { description: val });
+                            }
+                          }}
                           className="h-8 text-xs"
                         />
                       </TableCell>
@@ -366,14 +504,73 @@ export function FormView({
           </section>
         )}
 
-        {/* Card 3: Charges, Taxes & Totals Card */}
+        {/* Card 3: Charges, Taxes & Totals Card (Step 3) */}
         <section
           aria-label="Charges and taxes"
           className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900/90"
         >
-          <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 pb-3 border-b border-slate-100 dark:border-zinc-800">
-            Charges &amp; Tax Calculation
-          </h3>
+          <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
+            <div className="flex items-center gap-2">
+              <span className="flex size-6 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300 text-xs font-bold">
+                3
+              </span>
+              <div className="flex flex-col">
+                <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                  Review &amp; Totals
+                </h3>
+                <span className="text-[10px] text-zinc-500 dark:text-zinc-400">
+                  Verify GST calculation and finalize document
+                </span>
+              </div>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onClick={() => setShowAccountingView((prev) => !prev)}
+              className="text-[11px] text-zinc-500 hover:text-zinc-900 dark:text-zinc-400"
+            >
+              {showAccountingView ? "Hide accounting view" : "Show accounting view"}
+            </Button>
+          </div>
+
+          {/* Optional Accounting View */}
+          {showAccountingView && (
+            <div className="mt-3 p-3 rounded-lg bg-slate-50 dark:bg-zinc-850 border border-slate-200 dark:border-zinc-800 text-xs space-y-2">
+              <div className="flex items-center justify-between font-semibold text-foreground border-b border-border/50 pb-1">
+                <span>Accounting Ledger Postings (Double Entry)</span>
+                <Badge variant="outline" className="text-[10px]">Auto-balanced</Badge>
+              </div>
+              <div className="space-y-1 text-[11px] text-muted-foreground tabular-nums">
+                <div className="flex justify-between">
+                  <span>Debit: {selectedParty?.name || "Cash / Sundry Debtors"}</span>
+                  <span className="font-medium text-foreground">₹{formatInr(totalAmount)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Credit: Sales Account</span>
+                  <span className="font-medium text-foreground">₹{formatInr(preview?.tax?.taxableValue ?? totalAmount)}</span>
+                </div>
+                {preview?.tax?.cgst && Number(preview.tax.cgst) > 0 && (
+                  <div className="flex justify-between">
+                    <span>Credit: Output CGST</span>
+                    <span className="font-medium text-foreground">₹{formatInr(preview.tax.cgst)}</span>
+                  </div>
+                )}
+                {preview?.tax?.sgst && Number(preview.tax.sgst) > 0 && (
+                  <div className="flex justify-between">
+                    <span>Credit: Output SGST</span>
+                    <span className="font-medium text-foreground">₹{formatInr(preview.tax.sgst)}</span>
+                  </div>
+                )}
+                {preview?.tax?.igst && Number(preview.tax.igst) > 0 && (
+                  <div className="flex justify-between">
+                    <span>Credit: Output IGST</span>
+                    <span className="font-medium text-foreground">₹{formatInr(preview.tax.igst)}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           <div className="mt-3 flex flex-col gap-2 max-w-sm ml-auto">
             <div className="flex items-center justify-between text-xs py-1 border-b border-slate-100 dark:border-zinc-800/60">
