@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import * as React from "react";
 import { useRouter } from "next/navigation";
 import { ENTRY_FLOWS, type EntryFlow } from "@indisoftpro/services/transactions/flows";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
@@ -15,36 +15,54 @@ import {
   DropdownMenuTrigger,
 } from "@indisoftpro/ui/components/ui/dropdown-menu";
 import {
+  Popover,
+  PopoverTrigger,
+  PopoverPopup,
+} from "@indisoftpro/ui/components/ui/popover";
+import {
+  AlertTriangleIcon,
   ChevronDownIcon,
-  ChevronRightIcon,
   CopyIcon,
   DownloadIcon,
   HelpCircleIcon,
   LayoutGridIcon,
   Loader2Icon,
-  MailIcon,
+  MoreHorizontalIcon,
   PrinterIcon,
   SendIcon,
   SlidersIcon,
-  WhatsappIcon,
+  TrashIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { Kbd } from "@indisoftpro/ui/components/ui/kbd";
+import { Tooltip, TooltipTrigger, TooltipContent } from "@indisoftpro/ui/components/ui/tooltip";
 import type { SaveStatus } from "./types";
+
+export interface ReviewIssue {
+  id: string;
+  label: string;
+  fieldId?: string;
+  onFix?: () => void;
+}
 
 export interface EntryTopbarProps {
   flow: EntryFlow;
+  isDirty?: boolean;
   saveStatus: SaveStatus;
   lastSavedAt: string | null;
   savedVoucherId: string | null;
+  reviewIssues?: ReviewIssue[];
   allExpanded: boolean;
   onToggleExpandAll: () => void;
   onOpenTemplatePicker: () => void;
   onOpenShortcuts: () => void;
   onOpenMobileSettings: () => void;
-  onCancel: () => void;
+  onCancel?: () => void;
   onSaveDraft: () => void;
-  onPost: () => void;
-  onSendChannel: (channel: "email" | "whatsapp" | "payment_link" | "pdf" | "print") => void;
+  onPost: (mode?: "default" | "send" | "print" | "new") => void;
+  onSendChannel?: (channel: "email" | "whatsapp" | "payment_link" | "pdf" | "print") => void;
+  onDeleteDraft?: () => void;
+  onDuplicate?: () => void;
+  onPrintPreview?: () => void;
   isPosting: boolean;
   isSavingDraft: boolean;
   postDisabled: boolean;
@@ -53,250 +71,341 @@ export interface EntryTopbarProps {
 
 export function EntryTopbar({
   flow,
+  isDirty = false,
   saveStatus,
-  lastSavedAt,
+  lastSavedAt: _lastSavedAt,
   savedVoucherId,
+  reviewIssues = [],
   allExpanded,
   onToggleExpandAll,
   onOpenTemplatePicker,
   onOpenShortcuts,
   onOpenMobileSettings,
-  onCancel,
+  onCancel: _onCancel,
   onSaveDraft,
   onPost,
-  onSendChannel,
+  onSendChannel: _onSendChannel,
+  onDeleteDraft,
+  onDuplicate,
+  onPrintPreview,
   isPosting,
   isSavingDraft,
   postDisabled,
   postBlockReason,
 }: EntryTopbarProps) {
   const router = useRouter();
-  const statusBadge = () => {
-    if (saveStatus === "saving" || isSavingDraft) {
-      return (
-        <Badge variant="info-light">
-          <Loader2Icon className="size-3 animate-spin" aria-hidden="true" />
-          Saving draft…
-        </Badge>
-      );
+
+  // Document action bar title: "New sale", "New purchase", etc.
+  const flowActionTitle = React.useMemo(() => {
+    switch (flow.id) {
+      case "sale":
+        return "New sale";
+      case "purchase":
+        return "New purchase";
+      case "sale-return":
+        return "New credit note";
+      case "purchase-return":
+        return "New debit note";
+      case "money-in":
+        return "New receipt";
+      case "money-out":
+        return "New payment";
+      case "transfer":
+        return "New bank transfer";
+      case "adjustment":
+        return "New journal";
+      default:
+        return `New ${flow.label.toLowerCase()}`;
     }
-    if (saveStatus === "saved" && lastSavedAt) {
-      return <Badge variant="success-light">Saved {lastSavedAt}</Badge>;
-    }
-    if (saveStatus === "dirty") {
-      return <Badge variant="warning-light">Unsaved changes</Badge>;
-    }
-    if (saveStatus === "error") {
-      return <Badge variant="destructive-light">Autosave failed</Badge>;
-    }
-    return (
-      <Badge variant="info-light">
-        {savedVoucherId ? "Active draft" : "New draft"}
-      </Badge>
-    );
-  };
+  }, [flow.id, flow.label]);
+
+  const unresolvedIssues = reviewIssues;
+  const issueCount = unresolvedIssues.length;
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-sm print:hidden">
-      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
-        {/* Left: Breadcrumb, Title & Status Badge */}
-        <div className="flex min-w-0 items-center gap-2.5">
-          <nav
-            aria-label="Breadcrumb"
-            className="flex items-center gap-1.5 text-xs text-muted-foreground"
-          >
-            <Link
-              href="/vouchers"
-              className="hover:text-foreground transition-colors"
-            >
-              Vouchers
-            </Link>
-            <ChevronRightIcon className="size-3.5 shrink-0" aria-hidden="true" />
-            <span
-              aria-current="page"
-              className="font-medium text-foreground truncate"
-            >
-              {flow.label}
-            </span>
-          </nav>
+    <header className="sticky top-0 z-30 flex h-14 w-full items-center justify-between border-b border-border/80 bg-background/95 px-6 backdrop-blur-xs transition-colors">
+      {/* Left: Document title + status badge + subtle unsaved changes dot */}
+      <div className="flex items-center gap-3">
+        <h1 className="text-base font-semibold tracking-tight text-foreground">
+          {flowActionTitle}
+        </h1>
 
-          <div className="hidden sm:flex items-center gap-2">
-            <h1 className="text-base font-semibold tracking-tight text-foreground">
-              {flow.label}
-            </h1>
-            <div role="status" aria-live="polite">
-              {statusBadge()}
-            </div>
-          </div>
-        </div>
+        <Badge
+          variant={savedVoucherId ? "secondary" : "outline"}
+          className="text-[11px] font-medium uppercase tracking-wider"
+        >
+          {savedVoucherId ? "Saved" : "Draft"}
+        </Badge>
 
-        {/* Center: Flow Switcher Dropdown + Expand/Collapse + Templates */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <DropdownMenu>
-            <DropdownMenuTrigger
+        {isDirty && (
+          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span className="size-1.5 rounded-full bg-amber-500 animate-pulse" />
+            <span>Unsaved</span>
+          </span>
+        )}
+
+        {saveStatus === "saving" && (
+          <span className="flex items-center gap-1 text-xs text-muted-foreground">
+            <Loader2Icon className="size-3 animate-spin" />
+            <span>Autosaving…</span>
+          </span>
+        )}
+      </div>
+
+      {/* Right: Review popover, Templates, ⋯ menu, Save draft, and Split Post */}
+      <div className="flex items-center gap-2">
+        {/* Pre-post Review (n) popover — visible only when there are items to review */}
+        {issueCount > 0 && (
+          <Popover>
+            <PopoverTrigger
               render={
-                <Button type="button" variant="outline" size="sm">
-                  <span>Flow: {flow.noun}</span>
-                  <ChevronDownIcon className="size-3.5" aria-hidden="true" />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8 gap-1.5 border-amber-500/40 bg-amber-500/10 text-xs font-medium text-amber-900 dark:text-amber-200 hover:bg-amber-500/20"
+                >
+                  <AlertTriangleIcon className="size-3.5 text-amber-600 dark:text-amber-400" />
+                  <span>Review ({issueCount})</span>
+                  <ChevronDownIcon className="size-3 text-amber-700 dark:text-amber-300" />
                 </Button>
               }
             />
-            <DropdownMenuContent align="start">
-              <DropdownMenuLabel>Switch entry type</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              {ENTRY_FLOWS.map((choice) => (
+            <PopoverPopup align="end" className="w-72 p-3 text-xs shadow-md">
+              <div className="mb-2 font-semibold text-foreground">
+                Before posting ({issueCount} open)
+              </div>
+              <ul className="space-y-2">
+                {unresolvedIssues.map((issue) => (
+                  <li
+                    key={issue.id}
+                    className="flex items-start justify-between gap-2 border-b border-border/40 pb-1.5 last:border-b-0 last:pb-0"
+                  >
+                    <span className="text-muted-foreground">{issue.label}</span>
+                    {issue.onFix && (
+                      <Button
+                        type="button"
+                        variant="link"
+                        size="xs"
+                        onClick={issue.onFix}
+                        className="h-auto p-0 shrink-0 font-medium text-primary hover:underline"
+                      >
+                        Fix
+                      </Button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </PopoverPopup>
+          </Popover>
+        )}
+
+        {/* Templates button */}
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onOpenTemplatePicker}
+                className="h-8 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+              >
+                <LayoutGridIcon className="size-3.5" />
+                <span>Templates</span>
+              </Button>
+            }
+          />
+          <TooltipContent side="bottom">Change invoice design and presets</TooltipContent>
+        </Tooltip>
+
+        {/* Mobile Settings button (visible < 1280px) */}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={onOpenMobileSettings}
+          className="h-8 gap-1.5 text-xs xl:hidden"
+        >
+          <SlidersIcon className="size-3.5" />
+          <span>Settings</span>
+        </Button>
+
+        {/* More actions (⋯) menu */}
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="size-8"
+                aria-label="More options"
+              >
+                <MoreHorizontalIcon className="size-4" />
+              </Button>
+            }
+          />
+          <DropdownMenuContent align="end" className="w-56 text-xs">
+            <DropdownMenuItem onClick={onToggleExpandAll}>
+              <SlidersIcon className="mr-2 size-3.5" />
+              <span>{allExpanded ? "Collapse all rail cards" : "Expand all rail cards"}</span>
+            </DropdownMenuItem>
+
+            <DropdownMenuItem onClick={onOpenShortcuts}>
+              <HelpCircleIcon className="mr-2 size-3.5" />
+              <span>Keyboard shortcuts</span>
+              <DropdownMenuShortcut>
+                <Kbd>?</Kbd>
+              </DropdownMenuShortcut>
+            </DropdownMenuItem>
+
+            <DropdownMenuSeparator />
+
+            {onPrintPreview && (
+              <DropdownMenuItem onClick={onPrintPreview}>
+                <PrinterIcon className="mr-2 size-3.5" />
+                <span>Print preview</span>
+                <DropdownMenuShortcut>
+                  <Kbd>Ctrl</Kbd>
+                  <Kbd>P</Kbd>
+                </DropdownMenuShortcut>
+              </DropdownMenuItem>
+            )}
+
+            {onDuplicate && (
+              <DropdownMenuItem onClick={onDuplicate}>
+                <CopyIcon className="mr-2 size-3.5" />
+                <span>Duplicate entry</span>
+              </DropdownMenuItem>
+            )}
+
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel className="text-[11px] font-normal text-muted-foreground">
+              Switch entry flow
+            </DropdownMenuLabel>
+            {ENTRY_FLOWS.filter((f) => f.id !== flow.id).map((f) => (
+              <DropdownMenuItem
+                key={f.id}
+                onClick={() => router.push(`/vouchers/new?type=${f.id}`)}
+              >
+                <span>{f.label}</span>
+              </DropdownMenuItem>
+            ))}
+
+            {onDeleteDraft && (
+              <>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem
-                  key={choice.id}
-                  disabled={choice.id === flow.id}
-                  onSelect={() => {
-                    router.push(`/vouchers/new?flow=${choice.id}`);
-                  }}
+                  onClick={onDeleteDraft}
+                  className="text-destructive focus:bg-destructive/10 focus:text-destructive"
                 >
-                  <div className="flex flex-col gap-0.5">
-                    <span className="text-sm font-medium">{choice.label}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {choice.hint}
-                    </span>
-                  </div>
+                  <TrashIcon className="mr-2 size-3.5" />
+                  <span>Delete draft</span>
                 </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
 
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onToggleExpandAll}
-            title="Expand or collapse all invoice sections (Ctrl+E)"
-          >
-            <span>{allExpanded ? "Collapse all" : "Expand all"}</span>
-            <Kbd className="hidden md:inline-flex">Ctrl+E</Kbd>
-          </Button>
+        {/* Save draft secondary button */}
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={onSaveDraft}
+                disabled={isSavingDraft || isPosting}
+                className="h-8 text-xs font-medium"
+              >
+                {isSavingDraft ? (
+                  <>
+                    <Loader2Icon className="mr-1.5 size-3.5 animate-spin" />
+                    Saving…
+                  </>
+                ) : (
+                  "Save draft"
+                )}
+              </Button>
+            }
+          />
+          <TooltipContent side="bottom">
+            Save progress without posting to books (Ctrl+S)
+          </TooltipContent>
+        </Tooltip>
 
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onOpenTemplatePicker}
-            title="Apply or save an entry preset (Ctrl+T)"
-          >
-            <LayoutGridIcon className="size-3.5" aria-hidden="true" />
-            <span>Templates</span>
-            <Kbd className="hidden md:inline-flex">Ctrl+T</Kbd>
-          </Button>
-
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onOpenShortcuts}
-            aria-label="Keyboard shortcuts (?)"
-            title="Keyboard shortcuts (?)"
-          >
-            <HelpCircleIcon className="size-4" aria-hidden="true" />
-          </Button>
-
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="xl:hidden"
-            onClick={onOpenMobileSettings}
-            aria-label="Open entry settings"
-          >
-            <SlidersIcon className="size-3.5" aria-hidden="true" />
-            <span>Settings</span>
-          </Button>
-        </div>
-
-        {/* Right: Primary Document Actions */}
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onCancel}
-            disabled={isPosting}
-          >
-            Cancel
-          </Button>
-
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onSaveDraft}
-            disabled={isSavingDraft || isPosting}
-            title="Save draft (Ctrl+S)"
-          >
-            <span>Save draft</span>
-            <Kbd className="hidden lg:inline-flex">Ctrl+S</Kbd>
-          </Button>
+        {/* Split Post primary button */}
+        <div className="inline-flex rounded-lg shadow-xs">
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="default"
+                  size="sm"
+                  onClick={() => onPost("default")}
+                  disabled={postDisabled || isPosting}
+                  className="h-8 rounded-r-none px-3.5 text-xs font-semibold"
+                >
+                  {isPosting ? (
+                    <>
+                      <Loader2Icon className="mr-1.5 size-3.5 animate-spin" />
+                      Posting…
+                    </>
+                  ) : (
+                    "Post"
+                  )}
+                </Button>
+              }
+            />
+            <TooltipContent side="bottom">
+              {postDisabled && postBlockReason
+                ? postBlockReason
+                : "Records this voucher in your books and makes it final (Ctrl+Enter)"}
+            </TooltipContent>
+          </Tooltip>
 
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
                 <Button
                   type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={isPosting}
+                  variant="default"
+                  size="icon-sm"
+                  disabled={postDisabled || isPosting}
+                  className="h-8 rounded-l-none border-l border-primary-foreground/20 px-1.5"
+                  aria-label="More posting actions"
                 >
-                  <SendIcon className="size-3.5" aria-hidden="true" />
-                  <span>Save &amp; Send</span>
-                  <ChevronDownIcon className="size-3.5" aria-hidden="true" />
+                  <ChevronDownIcon className="size-3.5" />
                 </Button>
               }
             />
-            <DropdownMenuContent align="end">
-              <DropdownMenuLabel>Share &amp; export</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => onSendChannel("email")}>
-                <MailIcon className="size-4" aria-hidden="true" />
-                <span>Send via Email</span>
+            <DropdownMenuContent align="end" className="w-48 text-xs">
+              <DropdownMenuItem
+                disabled={postDisabled || isPosting}
+                onClick={() => onPost("send")}
+              >
+                <SendIcon className="mr-2 size-3.5" />
+                <span>Post & send</span>
               </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => onSendChannel("whatsapp")}>
-                <WhatsappIcon className="size-4" aria-hidden="true" />
-                <span>Share on WhatsApp</span>
+              <DropdownMenuItem
+                disabled={postDisabled || isPosting}
+                onClick={() => onPost("print")}
+              >
+                <PrinterIcon className="mr-2 size-3.5" />
+                <span>Post & print</span>
               </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => onSendChannel("payment_link")}>
-                <CopyIcon className="size-4" aria-hidden="true" />
-                <span>Copy payment link</span>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => onSendChannel("pdf")}>
-                <DownloadIcon className="size-4" aria-hidden="true" />
-                <span>Download PDF</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => onSendChannel("print")}>
-                <PrinterIcon className="size-4" aria-hidden="true" />
-                <span>Print A4 invoice</span>
-                <DropdownMenuShortcut>Ctrl+P</DropdownMenuShortcut>
+              <DropdownMenuItem
+                disabled={postDisabled || isPosting}
+                onClick={() => onPost("new")}
+              >
+                <DownloadIcon className="mr-2 size-3.5" />
+                <span>Post & create another</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-
-          <Button
-            type="button"
-            variant="default"
-            size="sm"
-            onClick={onPost}
-            disabled={postDisabled || isPosting}
-            title={postBlockReason ?? `Post ${flow.noun.toLowerCase()} (Ctrl+Enter)`}
-          >
-            {isPosting ? (
-              <>
-                <Loader2Icon className="size-3.5 animate-spin" aria-hidden="true" />
-                <span>Posting…</span>
-              </>
-            ) : (
-              <>
-                <span>Post entry</span>
-                <Kbd className="hidden lg:inline-flex">Ctrl+↵</Kbd>
-              </>
-            )}
-          </Button>
         </div>
       </div>
     </header>

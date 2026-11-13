@@ -565,7 +565,9 @@ export function EntryFlowForm({
     });
   };
 
-  const handlePost = () => {
+  const handlePost = (
+    mode: "default" | "send" | "print" | "new" = "default",
+  ) => {
     if (postInFlightRef.current || isPosting) return;
     postInFlightRef.current = true;
     setError(null);
@@ -576,7 +578,18 @@ export function EntryFlowForm({
           setError(res.error);
           return;
         }
-        router.push(`/vouchers/${res.data.voucherId}`);
+        if (mode === "send") {
+          setSavedVoucherId(res.data.voucherId);
+          setSendDialogOpen(true);
+        } else if (mode === "print") {
+          window.open(`/vouchers/${res.data.voucherId}/print`, "_blank");
+          router.push(`/vouchers/${res.data.voucherId}`);
+        } else if (mode === "new") {
+          router.push(`/vouchers/new?type=${flow.id}`);
+          router.refresh();
+        } else {
+          router.push(`/vouchers/${res.data.voucherId}`);
+        }
       } finally {
         postInFlightRef.current = false;
       }
@@ -1191,9 +1204,15 @@ export function EntryFlowForm({
     <div className="flex min-h-screen flex-col bg-muted/30">
       <EntryTopbar
         flow={flow}
+        isDirty={saveStatus === "dirty"}
         saveStatus={saveStatus}
         lastSavedAt={lastSavedAt}
         savedVoucherId={savedVoucherId ?? null}
+        reviewIssues={
+          postBlockReason
+            ? [{ id: "post-block", label: postBlockReason }]
+            : []
+        }
         allExpanded={allExpanded}
         onToggleExpandAll={handleToggleExpandAll}
         onOpenTemplatePicker={() => setTemplatePickerOpen(true)}
@@ -1202,7 +1221,7 @@ export function EntryFlowForm({
         onCancel={() => router.push("/vouchers")}
         onSaveDraft={handleSaveDraft}
         onPost={handlePost}
-        onSendChannel={(ch) => {
+        onSendChannel={(ch: "email" | "whatsapp" | "payment_link" | "pdf" | "print") => {
           if (ch === "print") {
             window.print();
           } else {
