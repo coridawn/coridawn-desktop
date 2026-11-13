@@ -785,7 +785,7 @@ export function EntryFlowForm({
             supplyCategory={supplyCategory}
             onSupplyCategoryChange={setSupplyCategory}
             taxInclusive={taxInclusive}
-            onTaxInclusiveChange={(inc) => {
+            onTaxInclusiveChange={(inc: boolean) => {
               setTaxInclusive(inc);
               setSaveStatus("dirty");
             }}
