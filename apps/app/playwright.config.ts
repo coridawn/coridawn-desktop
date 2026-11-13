@@ -29,7 +29,7 @@ export default defineConfig({
   timeout: 90_000,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? "github" : "list",
+  reporter: "line",
   use: {
     trace: "retain-on-failure",
     navigationTimeout: 60_000,
@@ -46,7 +46,7 @@ export default defineConfig({
         ENABLE_DEV_UI: "1",
         JOB_RUNNER_SECRET: jobRunnerSecret,
       },
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
       timeout: 120_000,
     },
     {
@@ -56,7 +56,7 @@ export default defineConfig({
         ACCOUNTS_URL: process.env.E2E_ACCOUNTS_URL,
         APP_URL: process.env.E2E_APP_URL,
       },
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
       timeout: 120_000,
     },
   ],
