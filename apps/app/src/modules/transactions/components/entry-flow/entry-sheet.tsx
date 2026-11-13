@@ -65,7 +65,7 @@ export function EntrySheet({ styleConfig, children }: EntrySheetProps) {
             "voucher-a4-sheet relative mx-auto w-full bg-white text-zinc-900 border border-border/60 shadow-xs transition-all",
             isThermal
               ? "max-w-[320px] p-4 text-xs"
-              : "max-w-[820px] min-h-[1050px] p-8 md:p-10",
+              : "max-w-[820px] p-4 sm:p-6 md:p-10 rounded-xl md:rounded-none md:min-h-[1050px]",
             FONT_SCALE_CLASS[styleConfig.fontScale],
           )}
         >

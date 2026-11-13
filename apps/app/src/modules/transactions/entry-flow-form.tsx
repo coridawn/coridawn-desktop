@@ -49,12 +49,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
-import { EntryTopbar } from "./components/entry-flow/entry-topbar";
+import { EntryTopbar, type ReviewIssue } from "./components/entry-flow/entry-topbar";
 import { EntrySheet } from "./components/entry-flow/entry-sheet";
-import {
-  SectionAccordion,
-  type VoucherAccordionSectionDescriptor,
-} from "./components/entry-flow/section-accordion";
 import { SettingsRail } from "./components/entry-flow/settings-rail";
 import { HeaderSection } from "./components/entry-flow/sections/header-section";
 import { PartySection } from "./components/entry-flow/sections/party-section";
@@ -64,17 +60,12 @@ import {
 } from "./components/entry-flow/sections/items-section";
 import { TaxTotalsSection } from "./components/entry-flow/sections/tax-totals-section";
 import { PaymentSection } from "./components/entry-flow/sections/payment-section";
-import { NotesAttachmentsSection } from "./components/entry-flow/sections/notes-attachments-section";
-import { RemindersSection } from "./components/entry-flow/sections/reminders-section";
-import { AccountingImpactSection } from "./components/entry-flow/sections/accounting-impact-section";
 import { TemplatePickerDialog } from "./components/entry-flow/template-picker-dialog";
 import { AiDescribeDialog } from "./components/entry-flow/ai-describe-dialog";
 import { ShortcutsDialog } from "./components/entry-flow/shortcuts-dialog";
 import { SendVoucherDialog } from "./components/entry-flow/send-voucher-dialog";
-import { ActivityTimelineSection } from "./components/entry-flow/sections/activity-timeline-section";
 import {
   formatInr,
-  formatIsoToDdMmYyyy,
   formatStateLabel,
   INDIAN_STATES,
   validateGstinChecksum,
@@ -117,17 +108,6 @@ export interface EntryFlowFormProps {
   taxRates: TaxRateOption[];
   companyProfile?: CompanyInvoiceProfile;
 }
-
-const DEFAULT_SECTIONS_BY_FLOW: Record<EntryFlow["id"], VoucherSectionId[]> = {
-  sale: ["header", "party", "items", "tax-totals", "payment", "notes"],
-  purchase: ["header", "party", "items", "tax-totals", "payment", "notes"],
-  "sale-return": ["header", "party", "items", "tax-totals", "notes"],
-  "purchase-return": ["header", "party", "items", "tax-totals", "notes"],
-  "money-in": ["header", "party", "payment", "notes"],
-  "money-out": ["header", "party", "payment", "notes"],
-  transfer: ["header", "payment", "notes"],
-  adjustment: ["header", "items", "notes", "accounting"],
-};
 
 export function EntryFlowForm({
   flow,
@@ -302,24 +282,6 @@ export function EntryFlowForm({
     graceDays: 7,
   });
   const [attachPdfToEmails, setAttachPdfToEmails] = useState(true);
-  const [openSections, setOpenSections] = useState<VoucherSectionId[]>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const stored = window.localStorage.getItem(
-          `voucher-entry:open-sections:${flow.id}`,
-        );
-        if (stored) {
-          const parsed = JSON.parse(stored) as VoucherSectionId[];
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            return parsed;
-          }
-        }
-      } catch {
-        // ignore storage errors
-      }
-    }
-    return DEFAULT_SECTIONS_BY_FLOW[flow.id];
-  });
   const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false);
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
   const [aiDescribeOpen, setAiDescribeOpen] = useState(false);
@@ -344,18 +306,6 @@ export function EntryFlowForm({
   const party = allParties.find((a) => a.id === partyAccountId) ?? null;
   const computedDueDate =
     dueDateOverride ?? dueDateFrom(date, party?.creditPeriodDays ?? 30) ?? date;
-
-  const handleOpenSectionsChange = (next: VoucherSectionId[]) => {
-    setOpenSections(next);
-    try {
-      window.localStorage.setItem(
-        `voucher-entry:open-sections:${flow.id}`,
-        JSON.stringify(next),
-      );
-    } catch {
-      // ignore storage errors
-    }
-  };
 
   useEffect(() => {
     if (!flow.settlesBills || !partyAccountId) return;
@@ -684,500 +634,49 @@ export function EntryFlowForm({
 
   const effectiveAmountPaidNow = paidNowEnabled ? amountPaidNow : "0.00";
 
-  const sections = useMemo((): VoucherAccordionSectionDescriptor[] => {
-    const list: VoucherAccordionSectionDescriptor[] = [
-      {
-        id: "header",
-        stepNumber: 1,
-        title: "Header & Business",
-        summary: `${companyProfile.legalName || "Your Business"} · ${voucherNumber || "Auto #"}`,
-        errorCount: voucherNumberUnique ? 0 : 1,
-        children: (
-          <HeaderSection
-            flow={flow}
-            companyProfile={companyProfile}
-            onCompanyProfileUpdated={setCompanyProfile}
-            styleConfig={styleConfig}
-            documentTitle={documentTitle}
-            onDocumentTitleChange={setDocumentTitle}
-            voucherNumber={voucherNumber}
-            onVoucherNumberChange={(v) => {
-              setVoucherNumber(v);
-              setSaveStatus("dirty");
-            }}
-            savedVoucherId={savedVoucherId ?? null}
-            onVoucherNumberStatusChange={(unique) =>
-              setVoucherNumberUnique(unique)
-            }
-          />
-        ),
-      },
-    ];
-
-    if (flow.id !== "transfer") {
+  const reviewIssues = useMemo((): ReviewIssue[] => {
+    const list: ReviewIssue[] = [];
+    if (!voucherNumberUnique) {
+      list.push({ id: "dup-no", label: "Voucher number is already in use." });
+    }
+    if (!hasPartyOrNotRequired) {
       list.push({
-        id: "party",
-        stepNumber: 2,
-        title: flow.party === "none" ? "Entry Dates & Reference" : "Party & Details",
-        summary: party
-          ? `${party.name} · ${formatIsoToDdMmYyyy(date)} · Due ${formatInr(preview?.total ?? "0.00")}`
-          : `${formatIsoToDdMmYyyy(date)} · Select ${flow.party === "supplier" ? "supplier" : "customer"}`,
-        errorCount: hasPartyOrNotRequired ? 0 : 1,
-        children: (
-          <PartySection
-            flow={flow}
-            parties={allParties}
-            partyAccountId={partyAccountId}
-            onSelectParty={(accountId) => {
-              setPartyAccountId(accountId);
-              const chosen = allParties.find((p) => p.id === accountId) ?? null;
-              if (chosen) {
-                if (chosen.stateCode) {
-                  setPlaceOfSupplyStateCode(chosen.stateCode);
-                }
-                setSupplyCategory(chosen.gstin ? "B2B" : "B2CS");
-                setDueDateOverride(null);
-              }
-              setSaveStatus("dirty");
-              if (flow.hasItems && accountId) {
-                suggestNextLineGhostAction({
-                  partyAccountId: accountId,
-                  existingDescriptions: items.map((l) => l.description),
-                  stockItems: allStockItems,
-                  taxRates: taxRates.map((t) => ({ id: t.id, rate: t.rate })),
-                }).then((res) => {
-                  if (res.ok) {
-                    setGhostSuggestion(res.data);
-                  }
-                });
-              }
-            }}
-            onOpenCreateParty={(initialName) => {
-              setNewPartyInitialName(initialName ?? "");
-              setNewPartyOpen(true);
-            }}
-            companyStateCode={companyProfile.stateCode}
-            placeOfSupplyStateCode={placeOfSupplyStateCode}
-            onPlaceOfSupplyChange={setPlaceOfSupplyStateCode}
-            billingAddress={billingAddress}
-            onBillingAddressChange={setBillingAddress}
-            shippingAddress={shippingAddress}
-            onShippingAddressChange={setShippingAddress}
-            sameAsBilling={sameAsBilling}
-            onSameAsBillingChange={setSameAsBilling}
-            date={date}
-            onDateChange={(d) => {
-              setDate(d);
-              setSaveStatus("dirty");
-            }}
-            dueDate={computedDueDate}
-            onDueDateChange={(d) => {
-              setDueDateOverride(d);
-              setSaveStatus("dirty");
-            }}
-            reference={reference}
-            onReferenceChange={(r) => {
-              setReference(r);
-              setSaveStatus("dirty");
-            }}
-            poNumber={poNumber}
-            onPoNumberChange={setPoNumber}
-            supplyCategory={supplyCategory}
-            onSupplyCategoryChange={setSupplyCategory}
-            taxInclusive={taxInclusive}
-            onTaxInclusiveChange={(inc: boolean) => {
-              setTaxInclusive(inc);
-              setSaveStatus("dirty");
-            }}
-            preview={preview}
-            previewPending={previewPending}
-            amountPaidNow={effectiveAmountPaidNow}
-          />
-        ),
+        id: "missing-party",
+        label: `Select a ${flow.party === "supplier" ? "supplier" : "customer"}.`,
       });
     }
-
-    if (flow.hasItems || flow.id === "adjustment") {
+    if (!hasValidLines) {
       list.push({
-        id: "items",
-        stepNumber: list.length + 1,
-        title:
-          flow.id === "adjustment"
-            ? "Journal Lines (Debit / Credit)"
-            : "Line Items",
-        summary:
-          flow.id === "adjustment"
-            ? `${journal.length} lines`
-            : `${items.length} ${items.length === 1 ? "line" : "lines"} · ${formatInr(preview?.tax.taxableValue ?? "0.00")}`,
-        errorCount: hasValidLines ? 0 : 1,
-        children: (
-          <ItemsSection
-            flow={flow}
-            items={items}
-            onItemsChange={(next) => {
-              setItems(next);
-              setSaveStatus("dirty");
-            }}
-            lineMeta={lineMeta}
-            onLineMetaChange={setLineMeta}
-            journal={journal}
-            onJournalChange={(next) => {
-              setJournal(next);
-              setSaveStatus("dirty");
-            }}
-            accounts={accounts}
-            valueLedgers={valueLedgers}
-            defaultLedger={defaultLedger}
-            stockItems={allStockItems}
-            onStockItemCreated={(created: typeof allStockItems[number]) =>
-              setCreatedStockItems((prev) => [...prev, created])
-            }
-            taxRates={taxRates}
-            preview={preview}
-            styleConfig={styleConfig}
-            onStyleConfigChange={setStyleConfig}
-            ghostSuggestion={ghostSuggestion}
-            onAcceptGhostSuggestion={() => {
-              if (!ghostSuggestion) return;
-              const newKey = `ghost-${Date.now()}`;
-              const newLine: FlowLine = {
-                key: newKey,
-                accountId: defaultLedger,
-                description: ghostSuggestion.description,
-                quantity: ghostSuggestion.quantity,
-                rate: ghostSuggestion.rate,
-                discount: "0.00",
-                stockItemId: ghostSuggestion.stockItemId ?? null,
-                taxRateId: ghostSuggestion.taxRate || null,
-              };
-              const nonBlank = items.filter(
-                (l) => l.description.trim().length > 0 || Number(l.rate) > 0,
-              );
-              setItems([...nonBlank, newLine]);
-              setLineMeta((prev) => ({
-                ...prev,
-                [newKey]: {
-                  hsnSac: ghostSuggestion.hsnSac,
-                  unit: ghostSuggestion.unit,
-                  discountMode: "amount",
-                  discountPercent: "0",
-                },
-              }));
-              setGhostSuggestion(null);
-              setSaveStatus("dirty");
-              recordAiSuggestionFeedbackAction({
-                flowId: flow.id,
-                suggestionKind: "ghost_line",
-                sentiment: "up",
-                context: { description: ghostSuggestion.description },
-              });
-            }}
-            onDismissGhostSuggestion={() => {
-              if (ghostSuggestion) {
-                recordAiSuggestionFeedbackAction({
-                  flowId: flow.id,
-                  suggestionKind: "ghost_line",
-                  sentiment: "down",
-                  context: { description: ghostSuggestion.description },
-                });
-              }
-              setGhostSuggestion(null);
-            }}
-            onOpenAiDescribeModal={() => setAiDescribeOpen(true)}
-          />
-        ),
+        id: "missing-lines",
+        label: flow.hasItems
+          ? "Add at least one line item with quantity > 0."
+          : "Enter a valid amount > 0.",
       });
     }
-
-    if (flow.hasItems) {
+    for (const a of anomalies) {
       list.push({
-        id: "tax-totals",
-        stepNumber: list.length + 1,
-        title: "Tax & Totals",
-        summary: `Taxable ${formatInr(preview?.tax.taxableValue ?? "0.00")} · Total ${formatInr(preview?.total ?? "0.00")}`,
-        children: (
-          <TaxTotalsSection
-            flow={flow}
-            items={items}
-            lineMeta={lineMeta}
-            taxRates={taxRates}
-            preview={preview}
-            previewPending={previewPending}
-            companyProfile={companyProfile}
-            companyStateCode={companyProfile.stateCode}
-            placeOfSupplyStateCode={placeOfSupplyStateCode}
-            onFixMissingState={() => {
-              handleOpenSectionsChange(
-                openSections.includes("party")
-                  ? openSections
-                  : [...openSections, "party"],
-              );
-            }}
-            notes={narration}
-            onNotesChange={(v) => {
-              setNarration(v);
-              setSaveStatus("dirty");
-            }}
-            terms={terms}
-            onTermsChange={(v) => {
-              setTerms(v);
-              setSaveStatus("dirty");
-            }}
-            amountPaidNow={effectiveAmountPaidNow}
-            onAmountPaidNowChange={(amt) => {
-              setAmountPaidNow(amt);
-              setPaidNowEnabled(new Decimal(amt || "0").gt(0));
-              setSaveStatus("dirty");
-            }}
-            cashAccountId={cashAccountId}
-            onCashAccountIdChange={(id) => {
-              setCashAccountId(id);
-              setSaveStatus("dirty");
-            }}
-            cashAccounts={cashAccounts}
-            styleConfig={styleConfig}
-          />
-        ),
+        id: a.id,
+        label: a.message,
       });
     }
-
-    if (
-      flow.settlesBills ||
-      flow.cash !== "none" ||
-      flow.id === "sale" ||
-      flow.id === "purchase"
-    ) {
-      list.push({
-        id: "payment",
-        stepNumber: list.length + 1,
-        title: "Payment & Settlement",
-        summary:
-          flow.settlesBills || flow.cash !== "none"
-            ? `${formatInr(amount)} (${settleMode})`
-            : paidNowEnabled
-              ? `Paid ₹${formatInr(amountPaidNow)} (${paymentModeLabel})`
-              : "Unpaid / Credit invoice",
-        children: (
-          <PaymentSection
-            flow={flow}
-            cashAccounts={cashAccounts}
-            cashAccountId={cashAccountId}
-            onCashAccountChange={(id) => {
-              setCashAccountId(id);
-              setSaveStatus("dirty");
-            }}
-            toAccountId={toAccountId}
-            onToAccountChange={(id) => {
-              setToAccountId(id);
-              setSaveStatus("dirty");
-            }}
-            amount={amount}
-            onAmountChange={(amt) => {
-              setAmount(amt);
-              setSaveStatus("dirty");
-            }}
-            settleMode={settleMode}
-            onSettleModeChange={(mode) => {
-              setSettleMode(mode);
-              setSaveStatus("dirty");
-            }}
-            openBills={openBills}
-            allocated={allocated}
-            onAllocatedChange={(next) => {
-              setAllocated(next);
-              setSaveStatus("dirty");
-            }}
-            invoiceTotal={preview?.total ?? "0.00"}
-            paidNowEnabled={paidNowEnabled}
-            onPaidNowEnabledChange={(enabled) => {
-              setPaidNowEnabled(enabled);
-              if (enabled && new Decimal(amountPaidNow || "0").isZero()) {
-                setAmountPaidNow(preview?.total ?? "0.00");
-              }
-              setSaveStatus("dirty");
-            }}
-            amountPaidNow={amountPaidNow}
-            onAmountPaidNowChange={(amt) => {
-              setAmountPaidNow(amt);
-              setSaveStatus("dirty");
-            }}
-            paymentModeLabel={paymentModeLabel}
-            onPaymentModeLabelChange={setPaymentModeLabel}
-            companyProfile={companyProfile}
-            styleConfig={styleConfig}
-            voucherNumber={voucherNumber || reference}
-          />
-        ),
-      });
-    }
-
-    list.push({
-      id: "notes",
-      stepNumber: list.length + 1,
-      title: "Notes, Terms & Attachments",
-      summary:
-        attachments.length > 0
-          ? `${attachments.length} attachment(s) · ${narration ? narration.slice(0, 35) : "Default terms"}`
-          : narration
-            ? narration.slice(0, 50)
-            : "Default terms attached",
-      children: (
-        <NotesAttachmentsSection
-          narration={narration}
-          onNarrationChange={(val) => {
-            setNarration(val);
-            setSaveStatus("dirty");
-          }}
-          terms={terms}
-          onTermsChange={setTerms}
-          attachments={attachments}
-          onAttachmentsChange={(next) => {
-            setAttachments(next);
-            setSaveStatus("dirty");
-          }}
-          companyProfile={companyProfile}
-          styleConfig={styleConfig}
-        />
-      ),
-    });
-
-    if (flow.id === "sale" || flow.id === "purchase") {
-      list.push({
-        id: "reminders",
-        stepNumber: list.length + 1,
-        title: "Reminders & Automation",
-        summary: reminders.enabled
-          ? `${reminders.rules.filter((r) => r.enabled).length} rules enabled`
-          : "Automated reminders off",
-        children: (
-          <RemindersSection
-            reminders={reminders}
-            onRemindersChange={(next) => {
-              setReminders(next);
-              setSaveStatus("dirty");
-            }}
-            onlinePayment={onlinePayment}
-            onOnlinePaymentChange={(next) => {
-              setOnlinePayment(next);
-              setSaveStatus("dirty");
-            }}
-            voucherId={savedVoucherId ?? null}
-            voucherNumber={voucherNumber || reference}
-            partyAccountId={partyAccountId}
-            partyName={party?.name ?? null}
-            grandTotal={preview?.total ?? "0.00"}
-          />
-        ),
-      });
-    }
-
-    list.push({
-      id: "accounting",
-      stepNumber: list.length + 1,
-      title: "Accounting Impact (Journal Preview)",
-      summary:
-        preview && preview.lines.length > 0
-          ? `${preview.lines.length} ledger postings · Dr = Cr ✓`
-          : "Double-entry ledger preview",
-      badgeText:
-        preview && preview.lines.length >= 2 ? "Dr = Cr ✓" : undefined,
-      badgeVariant: "success-light",
-      children: (
-        <AccountingImpactSection
-          preview={preview}
-          previewPending={previewPending}
-          accounts={accounts}
-        />
-      ),
-    });
-
-    list.push({
-      id: "timeline",
-      stepNumber: list.length + 1,
-      title: "Document Activity & Audit Trail",
-      summary: savedVoucherId
-        ? `Document #${savedVoucherId.slice(0, 8)} · Audit tracked`
-        : "Unsaved draft · Auto-save active",
-      children: (
-        <ActivityTimelineSection
-          voucherId={savedVoucherId ?? null}
-          lastSavedAt={lastSavedAt}
-        />
-      ),
-    });
-
     return list;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
-    accounts,
-    allParties,
-    allStockItems,
-    allocated,
-    amount,
-    amountPaidNow,
-    attachments,
-    billingAddress,
-    cashAccountId,
-    cashAccounts,
-    companyProfile,
-    computedDueDate,
-    date,
-    defaultLedger,
-    documentTitle,
-    effectiveAmountPaidNow,
-    flow,
+    anomalies,
+    flow.hasItems,
+    flow.party,
     hasPartyOrNotRequired,
     hasValidLines,
-    items,
-    journal,
-    lineMeta,
-    narration,
-    openBills,
-    openSections,
-    onlinePayment,
-    paidNowEnabled,
-    party,
-    partyAccountId,
-    paymentModeLabel,
-    placeOfSupplyStateCode,
-    poNumber,
-    preview,
-    previewPending,
-    reference,
-    reminders,
-    sameAsBilling,
-    savedVoucherId,
-    settleMode,
-    shippingAddress,
-    styleConfig,
-    supplyCategory,
-    taxInclusive,
-    taxRates,
-    terms,
-    toAccountId,
-    valueLedgers,
-    voucherNumber,
     voucherNumberUnique,
   ]);
 
-  const allSectionIds = useMemo(
-    () => sections.map((s) => s.id),
-    [sections],
-  );
-  const allExpanded = openSections.length >= allSectionIds.length;
-
+  const allExpanded = false;
   const handleToggleExpandAll = () => {
-    if (allExpanded) {
-      handleOpenSectionsChange(["header"]);
-    } else {
-      handleOpenSectionsChange(allSectionIds);
-    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleJumpToSection = (sectionId: VoucherSectionId) => {
-    if (!openSections.includes(sectionId)) {
-      handleOpenSectionsChange([...openSections, sectionId]);
-    }
+    const el = document.getElementById(`section-${sectionId}`);
+    el?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   useEffect(() => {
@@ -1219,7 +718,6 @@ export function EntryFlowForm({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [allExpanded, handlePost, handleSaveDraft, postBlockReason]);
 
   return (
@@ -1230,11 +728,7 @@ export function EntryFlowForm({
         saveStatus={saveStatus}
         lastSavedAt={lastSavedAt}
         savedVoucherId={savedVoucherId ?? null}
-        reviewIssues={
-          postBlockReason
-            ? [{ id: "post-block", label: postBlockReason }]
-            : []
-        }
+        reviewIssues={reviewIssues}
         allExpanded={allExpanded}
         onToggleExpandAll={handleToggleExpandAll}
         onOpenTemplatePicker={() => setTemplatePickerOpen(true)}
@@ -1275,32 +769,279 @@ export function EntryFlowForm({
             </div>
           )}
 
-          {anomalies.length > 0 && (
-            <div
-              role="region"
-              aria-label="Accounting and GST anomaly checks"
-              className="voucher-no-print flex flex-col gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-foreground">
-                  Pre-Post GST &amp; Accounting Checks ({anomalies.length})
-                </span>
-                <Badge variant="warning-light">Advisory</Badge>
-              </div>
-              <ul className="list-disc pl-4 text-muted-foreground space-y-0.5">
-                {anomalies.map((a) => (
-                  <li key={a.id}>{a.message}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
           <EntrySheet styleConfig={styleConfig}>
-            <SectionAccordion
-              openSections={openSections}
-              onOpenSectionsChange={handleOpenSectionsChange}
-              sections={sections}
-            />
+            <div className="flex flex-col gap-8 print:gap-6">
+              {/* 1. Header & Business */}
+              <div id="section-header">
+                <HeaderSection
+                  flow={flow}
+                  companyProfile={companyProfile}
+                  onCompanyProfileUpdated={setCompanyProfile}
+                  styleConfig={styleConfig}
+                  documentTitle={documentTitle}
+                  onDocumentTitleChange={setDocumentTitle}
+                  voucherNumber={voucherNumber}
+                  onVoucherNumberChange={(v) => {
+                    setVoucherNumber(v);
+                    setSaveStatus("dirty");
+                  }}
+                  savedVoucherId={savedVoucherId ?? null}
+                  onVoucherNumberStatusChange={(unique) =>
+                    setVoucherNumberUnique(unique)
+                  }
+                />
+              </div>
+
+              {/* 2. Party & Details */}
+              {flow.id !== "transfer" && (
+                <div id="section-party">
+                  <PartySection
+                    flow={flow}
+                    parties={allParties}
+                    partyAccountId={partyAccountId}
+                    onSelectParty={(accountId) => {
+                      setPartyAccountId(accountId);
+                      const chosen = allParties.find((p) => p.id === accountId) ?? null;
+                      if (chosen) {
+                        if (chosen.stateCode) {
+                          setPlaceOfSupplyStateCode(chosen.stateCode);
+                        }
+                        setSupplyCategory(chosen.gstin ? "B2B" : "B2CS");
+                        setDueDateOverride(null);
+                      }
+                      setSaveStatus("dirty");
+                      if (flow.hasItems && accountId) {
+                        suggestNextLineGhostAction({
+                          partyAccountId: accountId,
+                          existingDescriptions: items.map((l) => l.description),
+                          stockItems: allStockItems,
+                          taxRates: taxRates.map((t) => ({ id: t.id, rate: t.rate })),
+                        }).then((res) => {
+                          if (res.ok) {
+                            setGhostSuggestion(res.data);
+                          }
+                        });
+                      }
+                    }}
+                    onOpenCreateParty={(initialName) => {
+                      setNewPartyInitialName(initialName ?? "");
+                      setNewPartyOpen(true);
+                    }}
+                    companyStateCode={companyProfile.stateCode}
+                    placeOfSupplyStateCode={placeOfSupplyStateCode}
+                    onPlaceOfSupplyChange={setPlaceOfSupplyStateCode}
+                    billingAddress={billingAddress}
+                    onBillingAddressChange={setBillingAddress}
+                    shippingAddress={shippingAddress}
+                    onShippingAddressChange={setShippingAddress}
+                    sameAsBilling={sameAsBilling}
+                    onSameAsBillingChange={setSameAsBilling}
+                    date={date}
+                    onDateChange={(d) => {
+                      setDate(d);
+                      setSaveStatus("dirty");
+                    }}
+                    dueDate={computedDueDate}
+                    onDueDateChange={(d) => {
+                      setDueDateOverride(d);
+                      setSaveStatus("dirty");
+                    }}
+                    reference={reference}
+                    onReferenceChange={(r) => {
+                      setReference(r);
+                      setSaveStatus("dirty");
+                    }}
+                    poNumber={poNumber}
+                    onPoNumberChange={setPoNumber}
+                    supplyCategory={supplyCategory}
+                    onSupplyCategoryChange={setSupplyCategory}
+                    taxInclusive={taxInclusive}
+                    onTaxInclusiveChange={(inc: boolean) => {
+                      setTaxInclusive(inc);
+                      setSaveStatus("dirty");
+                    }}
+                    preview={preview}
+                    previewPending={previewPending}
+                    amountPaidNow={effectiveAmountPaidNow}
+                  />
+                </div>
+              )}
+
+              {/* 3. Line Items Table / Journal Lines */}
+              {(flow.hasItems || flow.id === "adjustment") && (
+                <div id="section-items">
+                  <ItemsSection
+                    flow={flow}
+                    items={items}
+                    onItemsChange={(next) => {
+                      setItems(next);
+                      setSaveStatus("dirty");
+                    }}
+                    lineMeta={lineMeta}
+                    onLineMetaChange={setLineMeta}
+                    journal={journal}
+                    onJournalChange={(next) => {
+                      setJournal(next);
+                      setSaveStatus("dirty");
+                    }}
+                    accounts={accounts}
+                    valueLedgers={valueLedgers}
+                    defaultLedger={defaultLedger}
+                    stockItems={allStockItems}
+                    onStockItemCreated={(created: typeof allStockItems[number]) =>
+                      setCreatedStockItems((prev) => [...prev, created])
+                    }
+                    taxRates={taxRates}
+                    preview={preview}
+                    styleConfig={styleConfig}
+                    onStyleConfigChange={setStyleConfig}
+                    ghostSuggestion={ghostSuggestion}
+                    onAcceptGhostSuggestion={() => {
+                      if (!ghostSuggestion) return;
+                      const newKey = `ghost-${Date.now()}`;
+                      const newLine: FlowLine = {
+                        key: newKey,
+                        accountId: defaultLedger,
+                        description: ghostSuggestion.description,
+                        quantity: ghostSuggestion.quantity,
+                        rate: ghostSuggestion.rate,
+                        discount: "0.00",
+                        stockItemId: ghostSuggestion.stockItemId ?? null,
+                        taxRateId: ghostSuggestion.taxRate || null,
+                      };
+                      const nonBlank = items.filter(
+                        (l) => l.description.trim().length > 0 || Number(l.rate) > 0,
+                      );
+                      setItems([...nonBlank, newLine]);
+                      setLineMeta((prev) => ({
+                        ...prev,
+                        [newKey]: {
+                          hsnSac: ghostSuggestion.hsnSac,
+                          unit: ghostSuggestion.unit,
+                          discountMode: "amount",
+                          discountPercent: "0",
+                        },
+                      }));
+                      setGhostSuggestion(null);
+                      setSaveStatus("dirty");
+                      recordAiSuggestionFeedbackAction({
+                        flowId: flow.id,
+                        suggestionKind: "ghost_line",
+                        sentiment: "up",
+                        context: { description: ghostSuggestion.description },
+                      });
+                    }}
+                    onDismissGhostSuggestion={() => {
+                      if (ghostSuggestion) {
+                        recordAiSuggestionFeedbackAction({
+                          flowId: flow.id,
+                          suggestionKind: "ghost_line",
+                          sentiment: "down",
+                          context: { description: ghostSuggestion.description },
+                        });
+                      }
+                      setGhostSuggestion(null);
+                    }}
+                    onOpenAiDescribeModal={() => setAiDescribeOpen(true)}
+                  />
+                </div>
+              )}
+
+              {/* 4. Tax Totals, Expandable GST, Notes, Terms & Footer */}
+              {flow.hasItems && (
+                <div id="section-tax-totals">
+                  <TaxTotalsSection
+                    flow={flow}
+                    items={items}
+                    lineMeta={lineMeta}
+                    taxRates={taxRates}
+                    preview={preview}
+                    previewPending={previewPending}
+                    companyProfile={companyProfile}
+                    companyStateCode={companyProfile.stateCode}
+                    placeOfSupplyStateCode={placeOfSupplyStateCode}
+                    notes={narration}
+                    onNotesChange={(v) => {
+                      setNarration(v);
+                      setSaveStatus("dirty");
+                    }}
+                    terms={terms}
+                    onTermsChange={(v) => {
+                      setTerms(v);
+                      setSaveStatus("dirty");
+                    }}
+                    amountPaidNow={effectiveAmountPaidNow}
+                    onAmountPaidNowChange={(amt) => {
+                      setAmountPaidNow(amt);
+                      setPaidNowEnabled(new Decimal(amt || "0").gt(0));
+                      setSaveStatus("dirty");
+                    }}
+                    cashAccountId={cashAccountId}
+                    onCashAccountIdChange={(id) => {
+                      setCashAccountId(id);
+                      setSaveStatus("dirty");
+                    }}
+                    cashAccounts={cashAccounts}
+                    styleConfig={styleConfig}
+                  />
+                </div>
+              )}
+
+              {/* 5. Direct Payment / Settlement (for non-item flows) */}
+              {!flow.hasItems && flow.id !== "adjustment" && (
+                <div id="section-payment">
+                  <PaymentSection
+                    flow={flow}
+                    cashAccounts={cashAccounts}
+                    cashAccountId={cashAccountId}
+                    onCashAccountChange={(id) => {
+                      setCashAccountId(id);
+                      setSaveStatus("dirty");
+                    }}
+                    toAccountId={toAccountId}
+                    onToAccountChange={(id) => {
+                      setToAccountId(id);
+                      setSaveStatus("dirty");
+                    }}
+                    amount={amount}
+                    onAmountChange={(amt) => {
+                      setAmount(amt);
+                      setSaveStatus("dirty");
+                    }}
+                    settleMode={settleMode}
+                    onSettleModeChange={(mode) => {
+                      setSettleMode(mode);
+                      setSaveStatus("dirty");
+                    }}
+                    openBills={openBills}
+                    allocated={allocated}
+                    onAllocatedChange={(next) => {
+                      setAllocated(next);
+                      setSaveStatus("dirty");
+                    }}
+                    invoiceTotal={preview?.total ?? "0.00"}
+                    paidNowEnabled={paidNowEnabled}
+                    onPaidNowEnabledChange={(enabled) => {
+                      setPaidNowEnabled(enabled);
+                      if (enabled && new Decimal(amountPaidNow || "0").isZero()) {
+                        setAmountPaidNow(preview?.total ?? "0.00");
+                      }
+                      setSaveStatus("dirty");
+                    }}
+                    amountPaidNow={amountPaidNow}
+                    onAmountPaidNowChange={(amt) => {
+                      setAmountPaidNow(amt);
+                      setSaveStatus("dirty");
+                    }}
+                    paymentModeLabel={paymentModeLabel}
+                    onPaymentModeLabelChange={setPaymentModeLabel}
+                    companyProfile={companyProfile}
+                    styleConfig={styleConfig}
+                    voucherNumber={voucherNumber || reference}
+                  />
+                </div>
+              )}
+            </div>
           </EntrySheet>
         </div>
 
@@ -1337,6 +1078,38 @@ export function EntryFlowForm({
           onMobileOpenChange={setMobileSettingsOpen}
         />
       </main>
+
+      {/* Mobile Sticky Bottom Action Bar (<= 768px) */}
+      <aside
+        aria-label="Mobile quick actions"
+        className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-between gap-3 border-t border-border/80 bg-background/95 p-3 backdrop-blur-md md:hidden voucher-no-print"
+      >
+        <div className="flex flex-col min-w-0">
+          <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Amount Due</span>
+          <span className="font-mono text-sm font-bold text-foreground">
+            {formatInr(preview?.total ?? "0.00")}
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleSaveDraft}
+            disabled={isSavingDraft}
+          >
+            Save Draft
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => handlePost("default")}
+            disabled={Boolean(postBlockReason) || isPosting}
+          >
+            {isPosting ? "Posting…" : "Post Entry"}
+          </Button>
+        </div>
+      </aside>
 
       <TemplatePickerDialog
         open={templatePickerOpen}
