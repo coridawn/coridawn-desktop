@@ -20,6 +20,7 @@ import {
   HelpCircleIcon,
   TrashIcon,
   Loader2Icon,
+  SlidersIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { StatusPill } from "./StatusPill";
@@ -47,6 +48,8 @@ export interface ActionBarProps {
   onReplayTour?: () => void;
   onOpenShortcuts?: () => void;
   onPrintPreview?: () => void;
+  viewMode?: "paper" | "form";
+  onViewModeChange?: (mode: "paper" | "form") => void;
   onDeleteDraft?: () => void;
   onChangeVoucherType?: () => void;
   className?: string;
@@ -73,6 +76,8 @@ export function ActionBar({
   onPrintPreview,
   onDeleteDraft,
   onChangeVoucherType,
+  viewMode = "paper",
+  onViewModeChange,
   className,
 }: ActionBarProps) {
   const [reviewOpen, setReviewOpen] = React.useState(false);
@@ -121,8 +126,51 @@ export function ActionBar({
         </div>
       </div>
 
-      {/* Right: Review Popover + Templates + More menu + Save Draft + Primary Post */}
+      {/* Right: View Toggle + Review Popover + Templates + More menu + Save Draft + Primary Post */}
       <div className="flex items-center gap-2">
+        {onViewModeChange && (
+          <div
+            role="radiogroup"
+            aria-label="Document view mode"
+            className="hidden sm:inline-flex items-center rounded-lg border border-slate-200/90 bg-slate-50 p-0.5 dark:border-zinc-800 dark:bg-zinc-900"
+          >
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onClick={() => onViewModeChange("paper")}
+              className={cn(
+                "h-7 gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors",
+                viewMode === "paper"
+                  ? "bg-white text-zinc-900 shadow-2xs dark:bg-zinc-800 dark:text-zinc-100"
+                  : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200",
+              )}
+              aria-checked={viewMode === "paper"}
+              role="radio"
+            >
+              <FileTextIcon className="size-3.5" />
+              <span>Paper</span>
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onClick={() => onViewModeChange("form")}
+              className={cn(
+                "h-7 gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors",
+                viewMode === "form"
+                  ? "bg-white text-zinc-900 shadow-2xs dark:bg-zinc-800 dark:text-zinc-100"
+                  : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200",
+              )}
+              aria-checked={viewMode === "form"}
+              role="radio"
+            >
+              <SlidersIcon className="size-3.5" />
+              <span>Form</span>
+            </Button>
+          </div>
+        )}
+
         <ReviewPopover
           issues={reviewIssues}
           open={reviewOpen}
@@ -229,8 +277,8 @@ export function ActionBar({
           )}
         </Button>
 
-        {/* Primary Post Action — Bold solid button, never faded or disabled-looking */}
-        <div className="inline-flex items-center rounded-lg shadow-sm">
+        {/* Primary Post Action — Unified segmented button with no stray seams (D18) */}
+        <div className="inline-flex items-stretch -space-x-px rounded-lg overflow-hidden shadow-xs bg-blue-600 dark:bg-blue-600">
           <Tooltip>
             <TooltipTrigger
               render={
@@ -241,7 +289,7 @@ export function ActionBar({
                   onClick={handlePostClick}
                   disabled={isPosting}
                   className={cn(
-                    "h-8 rounded-r-none px-4 text-xs font-semibold text-white transition-all",
+                    "h-8 rounded-none border-none shadow-none px-4 text-xs font-semibold text-white transition-colors",
                     canPost
                       ? "bg-blue-600 hover:bg-blue-700 active:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
                       : "bg-blue-600 hover:bg-blue-700 opacity-95",
@@ -272,7 +320,7 @@ export function ActionBar({
                   variant="default"
                   size="sm"
                   disabled={isPosting}
-                  className="h-8 rounded-l-none border-l border-blue-500/50 bg-blue-600 px-1.5 text-white hover:bg-blue-700 dark:bg-blue-600"
+                  className="h-8 rounded-none border-l border-blue-700/80 shadow-none bg-blue-600 px-1.5 text-white hover:bg-blue-700 dark:bg-blue-600 dark:border-blue-500/80"
                   aria-label="More posting options"
                 />
               }

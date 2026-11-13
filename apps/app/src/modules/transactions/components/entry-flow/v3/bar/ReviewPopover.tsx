@@ -60,13 +60,13 @@ export function ReviewPopover({
         render={
           <Button
             type="button"
-            variant="ghost"
+            variant={isClean ? "ghost" : "outline"}
             size="sm"
             className={cn(
-              "h-8 gap-1.5 px-2.5 text-xs font-medium rounded-full transition-colors",
+              "h-8 gap-1.5 px-2.5 text-xs font-medium rounded-lg transition-colors",
               isClean
-                ? "text-emerald-700 bg-emerald-50 hover:bg-emerald-100 hover:text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400"
-                : "text-amber-800 bg-amber-50 hover:bg-amber-100 hover:text-amber-900 dark:bg-amber-950/40 dark:text-amber-400",
+                ? "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400"
+                : "border-slate-200 text-zinc-700 hover:text-zinc-900 hover:bg-slate-50 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-800/60",
               className,
             )}
             aria-label={
@@ -79,14 +79,17 @@ export function ReviewPopover({
       >
         {isClean ? (
           <>
-            <CheckCircle2Icon className="size-4 text-emerald-600 dark:text-emerald-400" />
+            <CheckCircle2Icon className="size-3.5 text-emerald-600 dark:text-emerald-400" />
             <span>Ready</span>
           </>
         ) : (
           <>
-            <TriangleAlertIcon className="size-4 text-amber-600 dark:text-amber-400" />
-            <span>
-              Review ({issues.length})
+            <span className="relative flex size-2 shrink-0">
+              <span className="size-2 rounded-full bg-amber-500" />
+            </span>
+            <span>Review</span>
+            <span className="tabular-nums text-xs text-zinc-500 dark:text-zinc-400">
+              ({issues.length})
             </span>
           </>
         )}

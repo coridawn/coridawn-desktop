@@ -17,6 +17,7 @@ export interface EntryStudioProps extends Omit<ActionBarProps, "className"> {
   assistantTrigger?: React.ReactNode;
   isMobileStacked?: boolean;
   mobileFormContent?: React.ReactNode;
+  formViewContent?: React.ReactNode;
   className?: string;
 }
 
@@ -37,6 +38,8 @@ export function EntryStudio({
   onDeleteDraft,
   onChangeVoucherType,
   onReplayTour,
+  viewMode = "paper",
+  onViewModeChange,
   children,
   railContent,
   currentPage = 1,
@@ -45,6 +48,7 @@ export function EntryStudio({
   assistantTrigger,
   isMobileStacked: _isMobileStacked = false,
   mobileFormContent,
+  formViewContent,
   className,
 }: EntryStudioProps) {
   const [isFocusMode, setIsFocusMode] = React.useState(false);
@@ -103,6 +107,8 @@ export function EntryStudio({
         onPrintPreview={onPrintPreview}
         onDeleteDraft={onDeleteDraft}
         onChangeVoucherType={onChangeVoucherType}
+        viewMode={viewMode}
+        onViewModeChange={onViewModeChange}
       />
 
       {/* Main Studio Viewport (Remaining Height) */}
@@ -119,25 +125,29 @@ export function EntryStudio({
           </div>
         )}
 
-        {/* Desktop / Tablet Desk Viewport Canvas (>= 768px, or full if no mobileFormContent) */}
+        {/* Desktop / Tablet Viewport: Paper Desk or Form View */}
         <div className={cn("flex-1 overflow-hidden relative", mobileFormContent ? "hidden md:flex" : "flex")}>
-          <Desk
-            currentPage={currentPage}
-            totalPages={totalPages}
-            onPageChange={onPageChange}
-            assistantTrigger={assistantTrigger}
-          >
-            {children}
-          </Desk>
+          {viewMode === "form" && formViewContent ? (
+            formViewContent
+          ) : (
+            <Desk
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={onPageChange}
+              assistantTrigger={assistantTrigger}
+            >
+              {children}
+            </Desk>
+          )}
         </div>
 
-        {/* Desktop Sticky Rail (340px) */}
+        {/* Desktop Sticky Rail (Shopify Inspector: 360px) */}
         {!isFocusMode && (
           <aside
-            aria-label="Document settings rail"
+            aria-label="Document settings inspector"
             className={cn(
               "hidden xl:flex shrink-0 flex-col border-l border-slate-200/90 bg-slate-50/70 transition-all duration-200 dark:border-zinc-800 dark:bg-zinc-950/70 voucher-no-print",
-              railCollapsed ? "w-14 items-center py-3" : "w-[340px] overflow-y-auto p-4 space-y-4",
+              railCollapsed ? "w-14 items-center py-3" : "w-[360px] overflow-hidden",
             )}
           >
             {railCollapsed ? (
@@ -154,10 +164,10 @@ export function EntryStudio({
                 </Button>
               </div>
             ) : (
-              <>
-                <div className="flex items-center justify-between pb-1">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-                    Document Settings
+              <div className="flex h-full w-full flex-col overflow-hidden">
+                <div className="flex items-center justify-between border-b border-slate-200/80 px-4 py-2 dark:border-zinc-800">
+                  <span className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
+                    Inspector &amp; Settings
                   </span>
                   <Button
                     type="button"
@@ -170,8 +180,10 @@ export function EntryStudio({
                     <ChevronRightIcon className="size-3.5" />
                   </Button>
                 </div>
-                {railContent}
-              </>
+                <div className="flex-1 overflow-hidden">
+                  {railContent}
+                </div>
+              </div>
             )}
           </aside>
         )}

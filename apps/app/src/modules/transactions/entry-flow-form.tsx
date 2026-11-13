@@ -69,6 +69,7 @@ import { ReceiptPaper } from "./components/entry-flow/v3/paper/flows/ReceiptPape
 import { ContraPaper } from "./components/entry-flow/v3/paper/flows/ContraPaper";
 import { JournalPaper } from "./components/entry-flow/v3/paper/flows/JournalPaper";
 import { MobileForm } from "./components/entry-flow/v3/mobile/MobileForm";
+import { FormView } from "./components/entry-flow/v3/form-view/FormView";
 import { SettingsRail } from "./components/entry-flow/settings-rail";
 import { HeaderSection } from "./components/entry-flow/sections/header-section";
 import { PartySection } from "./components/entry-flow/sections/party-section";
@@ -281,6 +282,29 @@ export function EntryFlowForm({
   const [tdsRate, setTdsRate] = useState("0");
   const [tcsRate, setTcsRate] = useState("0");
   const [roundOff, setRoundOff] = useState("0.00");
+  const [viewMode, setViewMode] = useState<"paper" | "form">("paper");
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("isp_voucher_view_mode");
+      if (saved === "paper" || saved === "form") {
+        setViewMode(saved);
+      } else if (typeof window !== "undefined" && window.innerWidth < 1280) {
+        setViewMode("form");
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const handleViewModeChange = useCallback((mode: "paper" | "form") => {
+    setViewMode(mode);
+    try {
+      localStorage.setItem("isp_voucher_view_mode", mode);
+    } catch {
+      // ignore
+    }
+  }, []);
 
   const blueprint = useMemo(() => getBlueprint(flow.id), [flow.id]);
   const paginated = useMemo(() => {
@@ -894,6 +918,203 @@ export function EntryFlowForm({
         onReplayTour={handleReplayTour}
         onPrintPreview={() => window.print()}
         onChangeVoucherType={() => router.push("/vouchers/new")}
+        viewMode={viewMode}
+        onViewModeChange={handleViewModeChange}
+        formViewContent={
+          <FormView
+            blueprint={blueprint}
+            voucherNumber={voucherNumber}
+            date={date}
+            onDateChange={(d) => {
+              setDate(d);
+              setSaveStatus("dirty");
+            }}
+            parties={allParties}
+            selectedPartyId={partyAccountId}
+            onSelectPartyId={(id) => {
+              setPartyAccountId(id);
+              setSaveStatus("dirty");
+            }}
+            placeOfSupplyStateCode={placeOfSupplyStateCode}
+            onPlaceOfSupplyChange={(c) => {
+              setPlaceOfSupplyStateCode(c);
+              setSaveStatus("dirty");
+            }}
+            companyStateCode={companyProfile.stateCode ?? "27"}
+            lines={items}
+            onLinesChange={(newLines) => {
+              setItems(newLines);
+              setSaveStatus("dirty");
+            }}
+            stockItems={allStockItems}
+            taxRates={taxRates}
+            notes={narration}
+            onNotesChange={(n) => {
+              setNarration(n);
+              setSaveStatus("dirty");
+            }}
+            terms={terms}
+            onTermsChange={(t) => {
+              setTerms(t);
+              setSaveStatus("dirty");
+            }}
+            preview={preview}
+            totalAmount={preview?.total ?? amount ?? "0.00"}
+            paperPreview={
+              <Paper
+                key="form-live-paper"
+                templateId={styleConfig.templateId}
+                pageNumber={1}
+                totalPages={1}
+                isPosted={Boolean(savedVoucherId)}
+                header={
+                  <PageHeader
+                    blueprint={blueprint}
+                    companyProfile={companyProfile}
+                    documentTitle={documentTitle}
+                    onDocumentTitleChange={setDocumentTitle}
+                    voucherNumber={voucherNumber}
+                    onVoucherNumberChange={(v) => {
+                      setVoucherNumber(v);
+                      setSaveStatus("dirty");
+                    }}
+                    voucherNumberUnique={voucherNumberUnique}
+                    selectedCopyLabel={copyLabel}
+                    onCopyLabelChange={setCopyLabel}
+                    onEditBusinessProfile={() => setBusinessProfileOpen(true)}
+                  />
+                }
+                footer={
+                  <div className="flex flex-col gap-4 mt-auto">
+                    <TotalsStack
+                      subtotal={preview?.tax?.taxableValue ?? "0.00"}
+                      preview={preview}
+                      discount={overallDiscount}
+                      onDiscountChange={setOverallDiscount}
+                      charges={charges}
+                      onChargesChange={setCharges}
+                      tdsRate={tdsRate}
+                      onTdsRateChange={setTdsRate}
+                      tcsRate={tcsRate}
+                      onTcsRateChange={setTcsRate}
+                      roundOff={roundOff}
+                      onRoundOffChange={setRoundOff}
+                      total={preview?.total ?? "0.00"}
+                    />
+                    <FooterBlocks
+                      notes={narration}
+                      onNotesChange={(v) => {
+                        setNarration(v);
+                        setSaveStatus("dirty");
+                      }}
+                      terms={terms}
+                      onTermsChange={(v) => {
+                        setTerms(v);
+                        setSaveStatus("dirty");
+                      }}
+                      companyProfile={companyProfile}
+                      totalAmount={preview?.total ?? "0.00"}
+                      voucherNumber={voucherNumber}
+                      preview={preview}
+                    />
+                  </div>
+                }
+              >
+                <div className="flex flex-col gap-4 flex-1 min-h-0 overflow-hidden">
+                  <PartyBlock
+                    blueprint={blueprint}
+                    parties={allParties}
+                    selectedPartyId={partyAccountId}
+                    onSelectPartyId={(accountId) => {
+                      setPartyAccountId(accountId);
+                      if (accountId === "walk-in") {
+                        setPlaceOfSupplyStateCode(companyProfile.stateCode ?? "27");
+                        setSupplyCategory("B2CS");
+                        setDueDateOverride(null);
+                      } else {
+                        const chosen = allParties.find((p) => p.id === accountId) ?? null;
+                        if (chosen) {
+                          if (chosen.stateCode) {
+                            setPlaceOfSupplyStateCode(chosen.stateCode);
+                          }
+                          setSupplyCategory(chosen.gstin ? "B2B" : "B2CS");
+                          setDueDateOverride(null);
+                        }
+                      }
+                      setSaveStatus("dirty");
+                    }}
+                    onOpenCreateParty={() => {
+                      setNewPartyInitialName("");
+                      setNewPartyOpen(true);
+                    }}
+                    billingAddress={billingAddress}
+                    onBillingAddressChange={(addr) => {
+                      setBillingAddress(addr);
+                      setSaveStatus("dirty");
+                    }}
+                    shippingAddress={shippingAddress}
+                    onShippingAddressChange={(addr) => {
+                      setShippingAddress(addr);
+                      setSaveStatus("dirty");
+                    }}
+                    hasShipTo={!sameAsBilling}
+                    onToggleShipTo={(open) => setSameAsBilling(!open)}
+                    placeOfSupplyStateCode={placeOfSupplyStateCode}
+                    onPlaceOfSupplyChange={(c) => {
+                      setPlaceOfSupplyStateCode(c);
+                      setSaveStatus("dirty");
+                    }}
+                    companyStateCode={companyProfile.stateCode ?? "27"}
+                  />
+                  <DetailsGrid
+                    issueDate={date}
+                    onIssueDateChange={(d: string) => {
+                      setDate(d);
+                      setSaveStatus("dirty");
+                    }}
+                    dueDate={dueDateOverride || computedDueDate}
+                    onDueDateChange={(d: string) => {
+                      setDueDateOverride(d);
+                      setSaveStatus("dirty");
+                    }}
+                    creditDays={party?.creditPeriodDays ?? 30}
+                    onCreditDaysChange={() => {}}
+                    reference={reference}
+                    onReferenceChange={(r: string) => {
+                      setReference(r);
+                      setSaveStatus("dirty");
+                    }}
+                    poNumber={poNumber}
+                    onPoNumberChange={(p: string) => {
+                      setPoNumber(p);
+                      setSaveStatus("dirty");
+                    }}
+                    transportDetails={transportDetails}
+                    onTransportDetailsChange={(t) => {
+                      setTransportDetails(t);
+                      setSaveStatus("dirty");
+                    }}
+                    amountDue={preview?.total ?? amount ?? "0.00"}
+                  />
+                  <LineTable
+                    lines={items}
+                    onLinesChange={(newLines) => {
+                      setItems(newLines);
+                      setSaveStatus("dirty");
+                    }}
+                    lineMeta={lineMeta}
+                    onLineMetaChange={setLineMeta}
+                    stockItems={allStockItems}
+                    taxRates={taxRates}
+                    defaultLedgerId={partyAccountId || defaultLedger}
+                    defaultTaxRateId={taxRates[0]?.id}
+                  />
+                </div>
+              </Paper>
+            }
+            onSwitchToPaperView={() => handleViewModeChange("paper")}
+          />
+        }
         currentPage={currentPage}
         totalPages={paginated.pages.length}
         onPageChange={setCurrentPage}

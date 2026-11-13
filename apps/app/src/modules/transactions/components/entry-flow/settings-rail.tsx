@@ -37,6 +37,7 @@ import {
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { RailCard, SettingRow } from "./v3/rail/RailCard";
+import { ShopifyInspector } from "./v3/inspector/ShopifyInspector";
 import { AccountingImpactSection } from "./sections/accounting-impact-section";
 import { ActivityTimelineSection } from "./sections/activity-timeline-section";
 import { verifyFileMagicBytes } from "./sections/notes-attachments-section";
@@ -155,6 +156,7 @@ export function SettingsRail({
   attachments = [],
   onAttachmentsChange,
   attachmentCount = 0,
+  onJumpToSection,
   preview,
   previewPending = false,
   accounts = [],
@@ -258,380 +260,59 @@ export function SettingsRail({
   };
 
   const railContent = (
-    <div className="flex flex-col gap-3">
-      {/* 1. GET PAID */}
-      <RailCard
-        id="get-paid"
-        title="Get Paid"
-        icon={CreditCardIcon}
-        isOpen={Boolean(openCards["get-paid"])}
-        onToggle={() => toggleCard("get-paid")}
-        status={
-          <Badge
-            variant={
-              onlinePayment.cashfreeConfigured && onlinePayment.enabled
-                ? "success-light"
-                : "secondary"
-            }
-          >
-            {!onlinePayment.cashfreeConfigured
-              ? "Not connected"
-              : onlinePayment.enabled
-                ? "Active"
-                : "Off"}
-          </Badge>
-        }
-      >
-        <div className="flex flex-col">
-          <SettingRow
-            label="Accept online payments"
-            description="Cashfree UPI QR & Netbanking"
-            control={
-              <Switch
-                checked={onlinePayment.enabled}
-                onCheckedChange={(c) =>
-                  onOnlinePaymentChange({
-                    ...onlinePayment,
-                    enabled: Boolean(c),
-                  })
-                }
-              />
-            }
-          />
-          <SettingRow
-            label="Show bank details"
-            description="Print IFSC & Account No."
-            control={
-              <Switch
-                checked={styleConfig.showBankDetails}
-                onCheckedChange={(c) =>
-                  onStyleConfigChange({
-                    ...styleConfig,
-                    showBankDetails: Boolean(c),
-                  })
-                }
-              />
-            }
-          />
-          <SettingRow
-            label="Show UPI QR code"
-            description="Print scan-to-pay QR"
-            control={
-              <Switch
-                checked={styleConfig.showUpiQr}
-                onCheckedChange={(c) =>
-                  onStyleConfigChange({
-                    ...styleConfig,
-                    showUpiQr: Boolean(c),
-                  })
-                }
-              />
-            }
-          />
-          <div className="pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              onClick={() => setActiveSheet("payments")}
-              className="w-full text-xs"
-            >
-              Configure gateway &amp; keys...
-            </Button>
-          </div>
-        </div>
-      </RailCard>
-
-      {/* 2. REMINDERS */}
-      {(flow.id === "sale" || flow.id === "purchase") && (
-        <RailCard
-          id="reminders"
-          title="Reminders"
-          icon={AlarmClockIcon}
-          isOpen={Boolean(openCards["reminders"])}
-          onToggle={() => toggleCard("reminders")}
-          status={
-            <Badge variant={reminders.enabled ? "success-light" : "secondary"}>
-              {reminders.enabled ? `${activeRemindersCount} active` : "Off"}
-            </Badge>
-          }
-        >
-          <div className="flex flex-col">
-            <SettingRow
-              label="Automated follow-ups"
-              description={
-                reminders.enabled
-                  ? `${activeRemindersCount} reminder rule${activeRemindersCount === 1 ? "" : "s"} scheduled`
-                  : "Due-date follow-ups turned off"
-              }
-              control={
-                <Switch
-                  checked={reminders.enabled}
-                  onCheckedChange={(c) =>
-                    onRemindersChange({
-                      ...reminders,
-                      enabled: Boolean(c),
-                    })
-                  }
-                />
-              }
-            />
-            <div className="py-2 text-[11px] text-muted-foreground">
-              {reminders.enabled
-                ? "Rules: 3 days before · On due date · 7 days after."
-                : "Turn on to automatically follow up with customers via Email or WhatsApp."}
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              onClick={() => setActiveSheet("reminders")}
-              className="w-full text-xs"
-            >
-              Edit schedule &amp; templates...
-            </Button>
-          </div>
-        </RailCard>
-      )}
-
-      {/* 3. LOOK & FEEL */}
-      <RailCard
-        id="style"
-        title="Look & Feel"
-        icon={PaletteIcon}
-        isOpen={Boolean(openCards["style"])}
-        onToggle={() => toggleCard("style")}
-        status={
-          <span className="text-[11px] font-medium text-foreground">
-            {templateMeta.name}
-          </span>
-        }
-      >
-        <div className="flex flex-col gap-3">
-          {/* Quick template selector */}
-          <div className="flex flex-col gap-1.5">
-            <Label className="text-[11px] font-medium text-muted-foreground">
-              Document Template
-            </Label>
-            <div className="grid grid-cols-2 gap-1.5">
-              {LAYOUT_TEMPLATES.map((tmpl) => (
-                <Button
-                  key={tmpl.id}
-                  type="button"
-                  variant={styleConfig.templateId === tmpl.id ? "secondary" : "outline"}
-                  size="xs"
-                  onClick={() =>
-                    onStyleConfigChange({
-                      ...styleConfig,
-                      templateId: tmpl.id,
-                    })
-                  }
-                  className="h-8 justify-start text-[11px] font-medium"
-                >
-                  {tmpl.name}
-                </Button>
-              ))}
-            </div>
-          </div>
-
-          {/* Quick accent color picker */}
-          <div className="flex flex-col gap-1.5">
-            <Label className="text-[11px] font-medium text-muted-foreground">
-              Accent Color
-            </Label>
-            <div className="flex items-center gap-2">
-              {ACCENT_SWATCHES.map((swatch) => (
-                <Button
-                  key={swatch.id}
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={() =>
-                    onStyleConfigChange({
-                      ...styleConfig,
-                      accentColor: swatch.id,
-                    })
-                  }
-                  className={cn(
-                    "size-6 rounded-full p-0 transition-transform hover:scale-110",
-                    swatch.bgClass,
-                    styleConfig.accentColor === swatch.id &&
-                      "ring-2 ring-foreground ring-offset-2 ring-offset-card",
-                  )}
-                  aria-label={swatch.name}
-                />
-              ))}
-            </div>
-          </div>
-
-          <SettingRow
-            label="Authorised signatory"
-            description="Show signature block"
-            control={
-              <Switch
-                checked={styleConfig.showSignatureBlock}
-                onCheckedChange={(c) =>
-                  onStyleConfigChange({
-                    ...styleConfig,
-                    showSignatureBlock: Boolean(c),
-                  })
-                }
-              />
-            }
-          />
-
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            onClick={() => setActiveSheet("style")}
-            className="w-full text-xs"
-          >
-            More style options...
-          </Button>
-        </div>
-      </RailCard>
-
-      {/* 4. ATTACHMENTS */}
-      <RailCard
-        id="attachments"
-        title="Attachments"
-        icon={PaperclipIcon}
-        isOpen={Boolean(openCards["attachments"])}
-        onToggle={() => toggleCard("attachments")}
-        status={
-          <Badge variant="secondary">
-            {totalAttachments} file{totalAttachments === 1 ? "" : "s"}
-          </Badge>
-        }
-      >
-        <div className="flex flex-col gap-3">
-          {/* File dropzone */}
-          <div
-            onDrop={handleDrop}
-            onDragOver={handleDragOver}
-            className="flex flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-border/80 bg-muted/20 px-4 py-4 text-center hover:bg-muted/30 transition-colors cursor-pointer"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            <UploadIcon className="size-4 text-muted-foreground" />
-            <span className="text-xs font-medium text-foreground">
-              Drop files here or browse
-            </span>
-            <span className="text-[10px] text-muted-foreground">
-              Genuine PDF, PNG, JPG ≤ 10 MB
-            </span>
-            <Input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              accept="application/pdf,image/png,image/jpeg,image/webp"
-              onChange={(e) => handleFiles(e.target.files)}
-              className="sr-only hidden"
-            />
-          </div>
-
-          {uploadError && (
-            <div className="rounded-md border border-destructive/30 bg-destructive/10 p-2 text-[11px] text-destructive">
-              {uploadError}
-            </div>
-          )}
-
-          {/* List of uploaded attachments */}
-          {attachments.length > 0 && (
-            <div className="flex flex-col gap-1.5">
-              {attachments.map((file) => (
-                <div
-                  key={file.id}
-                  className="flex items-center justify-between gap-2 rounded-md border border-border/50 bg-muted/30 px-2 py-1.5 text-[11px]"
-                >
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <PaperclipIcon className="size-3 shrink-0 text-muted-foreground" />
-                    <span className="truncate font-medium text-foreground">
-                      {file.name}
-                    </span>
-                    <span className="shrink-0 text-muted-foreground">
-                      ({(file.sizeBytes / 1024).toFixed(0)} KB)
-                    </span>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => handleRemoveAttachment(file.id)}
-                    className="size-5 text-muted-foreground hover:text-destructive"
-                  >
-                    <TrashIcon className="size-3" />
-                  </Button>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <SettingRow
-            label="Attach PDF to emails"
-            description="Send PDF copy when emailing"
-            control={
-              <Switch
-                checked={attachPdfToEmails}
-                onCheckedChange={onAttachPdfToEmailsChange}
-              />
-            }
-          />
-        </div>
-      </RailCard>
-
-      {/* 5. HOW THIS AFFECTS YOUR BOOKS */}
-      <RailCard
-        id="books"
-        title="How this affects your books"
-        icon={IndianRupeeIcon}
-        isOpen={Boolean(openCards["books"])}
-        onToggle={() => toggleCard("books")}
-        status={
-          preview && preview.lines.length >= 2 ? (
-            <Badge variant="success-light">Balanced ✓</Badge>
-          ) : (
-            <Badge variant="secondary">Updating...</Badge>
-          )
-        }
-      >
-        <AccountingImpactSection
-          preview={preview}
-          previewPending={previewPending}
-          accounts={accounts}
-        />
-      </RailCard>
-
-      {/* 6. HISTORY & AUDIT */}
-      <RailCard
-        id="history"
-        title="History & Audit"
-        icon={FileTextIcon}
-        isOpen={Boolean(openCards["history"])}
-        onToggle={() => toggleCard("history")}
-        status={
-          <Badge variant={savedVoucherId ? "info-light" : "secondary"}>
-            {savedVoucherId ? "Saved" : "Draft"}
-          </Badge>
-        }
-      >
-        <ActivityTimelineSection
-          voucherId={savedVoucherId}
-          lastSavedAt={lastSavedAt}
-        />
-      </RailCard>
-    </div>
+    <ShopifyInspector
+      flow={flow}
+      documentProps={{
+        voucherNumber: voucherNumber || "Draft",
+        series: "INV-2627",
+        onChangeSeries: () => setActiveSheet("style"),
+        copyLabel: "Original for Recipient",
+        supplyCategory: "b2b",
+        reverseCharge: false,
+        taxInclusive: false,
+        roundOff: true,
+        attachments,
+        onAttachmentsChange,
+      }}
+      collectProps={{
+        onlinePayment,
+        onOnlinePaymentChange,
+        showBankDetails: styleConfig.showBankDetails,
+        onShowBankDetailsChange: (val) =>
+          onStyleConfigChange({ ...styleConfig, showBankDetails: val }),
+        showUpiQr: styleConfig.showUpiQr,
+        onShowUpiQrChange: (val) =>
+          onStyleConfigChange({ ...styleConfig, showUpiQr: val }),
+        lateFee,
+        onLateFeeChange,
+        onOpenPaymentsSheet: () => setActiveSheet("payments"),
+        onGeneratePaymentLink,
+        totalAmount: preview?.total ?? "0.00",
+      }}
+      remindProps={{
+        reminders,
+        onRemindersChange,
+        onOpenRemindersSheet: () => setActiveSheet("reminders"),
+        selectedPartyName,
+      }}
+      booksProps={{
+        preview,
+        onExpandBooks: () => onJumpToSection?.("accounting"),
+        selectedPartyName,
+        totalAmount: preview?.total ?? "0.00",
+      }}
+      styleProps={{
+        styleConfig,
+        onStyleConfigChange,
+        onOpenGallery: () => setActiveSheet("style"),
+        onOpenEditor: () => setActiveSheet("style"),
+      }}
+    />
   );
 
   return (
-    <>
-      {/* Desktop Sticky Rail (320px) */}
-      <aside
-        aria-label="Invoice settings rail"
-        className="hidden w-[340px] shrink-0 xl:block print:hidden"
-      >
-        <div className="sticky top-16">{railContent}</div>
-      </aside>
+    <div className="flex h-full w-full flex-col">
+      <div className="h-full w-full">{railContent}</div>
 
       {/* Mobile / Tablet Slide-over Sheet */}
       <Sheet open={mobileOpen} onOpenChange={onMobileOpenChange}>
@@ -1240,6 +921,6 @@ export function SettingsRail({
           </SheetFooter>
         </SheetContent>
       </Sheet>
-    </>
+    </div>
   );
 }
