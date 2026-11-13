@@ -74,7 +74,7 @@ export function parsePromptedToolCall(text: string): AiToolCall | null {
 
 export function repairMalformedJson(raw: string): Record<string, unknown> | null {
   try {
-    let cleaned = raw
+    const cleaned = raw
       .replace(/^[^{]*/, "") // remove leading text before {
       .replace(/[^}]*$/, "") // remove trailing text after }
       .replace(/,\s*}/g, "}") // trailing comma in object

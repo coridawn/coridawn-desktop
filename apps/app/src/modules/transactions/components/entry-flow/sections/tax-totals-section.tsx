@@ -563,13 +563,13 @@ export function TaxTotalsSection({
               <span className="font-semibold text-foreground uppercase tracking-wider text-[10px]">
                 Bank Details
               </span>
-              <p>Bank: {companyProfile.bankName ?? "HDFC Bank"}</p>
-              <p className="font-mono">A/C: {companyProfile.bankAccountNumber}</p>
-              <p className="font-mono">IFSC: {companyProfile.bankIfsc}</p>
+              {companyProfile.bankName && <p>Bank: {companyProfile.bankName}</p>}
+              <p className="tabular-nums">A/C: {companyProfile.bankAccountNumber}</p>
+              {companyProfile.bankIfsc && <p className="tabular-nums">IFSC: {companyProfile.bankIfsc}</p>}
             </div>
           )}
           {styleConfig.showUpiQr && companyProfile?.upiId && (
-            <p className="font-mono text-foreground mt-1">UPI ID: {companyProfile.upiId}</p>
+            <p className="tabular-nums text-foreground mt-1">UPI ID: {companyProfile.upiId}</p>
           )}
         </div>
 

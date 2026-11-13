@@ -9,6 +9,63 @@ const app = appBaseUrl();
 const accounts = process.env.E2E_ACCOUNTS_URL ?? "http://localhost:3301";
 
 test.describe("Redirect matrix", () => {
+  test("default Google sign-in callbacks stay on the accounts app", async ({
+    page,
+  }) => {
+    let signInRequest: { callbackURL?: string } | undefined;
+    await page.route(`${accounts}/api/auth/sign-in/social`, async (route) => {
+      signInRequest = route.request().postDataJSON() as {
+        callbackURL?: string;
+      };
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: "{}",
+      });
+    });
+
+    for (const path of ["/sign-in", "/onboarding"]) {
+      signInRequest = undefined;
+      await page.goto(`${accounts}${path}`);
+      await page.getByRole("button", { name: "Sign in with Google" }).click();
+      await expect
+        .poll(() => signInRequest?.callbackURL)
+        .toBe(`${accounts}/onboarding`);
+    }
+  });
+
+  test("a session created by accounts is verified by the app runtime", async ({
+    page,
+  }) => {
+    const qaSecret = process.env.QA_SESSION_SECRET;
+    if (!qaSecret) {
+      throw new Error("QA_SESSION_SECRET is required for this cross-app test.");
+    }
+
+    const createSessionResponse = await page.context().request.post(
+      `${accounts}/api/_qa/session`,
+      {
+        headers: { "x-qa-session-secret": qaSecret },
+        data: { name: "Cross-app session test" },
+      },
+    );
+    expect(createSessionResponse.ok()).toBeTruthy();
+    const createdSession = (await createSessionResponse.json()) as {
+      userId: string;
+    };
+
+    for (const origin of [accounts, app]) {
+      const sessionResponse = await page
+        .context()
+        .request.get(`${origin}/api/auth/get-session`);
+      expect(sessionResponse.ok()).toBeTruthy();
+      const session = (await sessionResponse.json()) as {
+        user?: { id?: string };
+      } | null;
+      expect(session?.user?.id).toBe(createdSession.userId);
+    }
+  });
+
   test("signed out app visit redirects to sign-in and preserves ?next=", async ({
     page,
   }) => {

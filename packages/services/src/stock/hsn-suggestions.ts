@@ -321,7 +321,7 @@ Return a valid JSON array of objects with fields:
         }
       }
     }
-  } catch (err) {
+  } catch {
     // Graceful fallback to pure retrieval
   }
 

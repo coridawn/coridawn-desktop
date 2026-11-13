@@ -1,9 +1,7 @@
 import crypto from "node:crypto";
 import type {
-  BillingInterval,
   CheckoutSessionInput,
   CheckoutSessionOutput,
-  PaymentMethodType,
 } from "./types";
 
 export interface IBillingProvider {
@@ -31,7 +29,7 @@ export class MockBillingProvider implements IBillingProvider {
     };
   }
 
-  async getSubscription(subscriptionId: string) {
+  async getSubscription(_subscriptionId: string) {
     return {
       status: "ACTIVE",
       currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
@@ -140,7 +138,7 @@ export class CashfreeBillingProvider implements IBillingProvider {
     };
   }
 
-  async getSubscription(subscriptionId: string) {
+  async getSubscription(_subscriptionId: string) {
     if (!this.appId || !this.secretKey) return null;
     const res = await fetch(`${this.baseUrl}/subscriptions/${encodeURIComponent(subscriptionId)}`, {
       headers: {

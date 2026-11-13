@@ -42,14 +42,10 @@ export async function resolveTenant(): Promise<TenantResolution> {
   let userId: string | undefined;
   let companyId: string | undefined;
 
-  try {
-    const session = await auth.api.getSession({ headers: await headers() });
-    if (session?.user?.id) {
-      userId = session.user.id;
-      companyId = session.session?.activeCompanyId ?? undefined;
-    }
-  } catch {
-    // Auth is not configured in this environment;
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (session?.user?.id) {
+    userId = session.user.id;
+    companyId = session.session?.activeCompanyId ?? undefined;
   }
 
   // 1. If user is signed in and has an active company selected in session
@@ -140,20 +136,13 @@ export async function resolveUser(): Promise<{
   id: string;
   name: string;
 } | null> {
-  try {
-    const session = await auth.api.getSession({ headers: await headers() });
-    const user = session?.user;
-    if (user?.id) return { id: user.id, name: user.name ?? user.email ?? "there" };
-    if (process.env.NODE_ENV === "development" || !process.env.NODE_ENV) {
-      return { id: "dev-user", name: "Developer" };
-    }
-    return null;
-  } catch {
-    if (process.env.NODE_ENV === "development" || !process.env.NODE_ENV) {
-      return { id: "dev-user", name: "Developer" };
-    }
-    return null;
+  const session = await auth.api.getSession({ headers: await headers() });
+  const user = session?.user;
+  if (user?.id) return { id: user.id, name: user.name ?? user.email ?? "there" };
+  if (process.env.NODE_ENV === "development" || !process.env.NODE_ENV) {
+    return { id: "dev-user", name: "Developer" };
   }
+  return null;
 }
 
 /** Scopes a report query to the resolved tenant. RLS still enforces the boundary. */

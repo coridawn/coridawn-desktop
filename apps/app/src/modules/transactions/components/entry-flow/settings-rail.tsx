@@ -267,8 +267,18 @@ export function SettingsRail({
         isOpen={Boolean(openCards["get-paid"])}
         onToggle={() => toggleCard("get-paid")}
         status={
-          <Badge variant={onlinePayment.enabled ? "success-light" : "secondary"}>
-            {onlinePayment.enabled ? "Active" : "Off"}
+          <Badge
+            variant={
+              onlinePayment.cashfreeConfigured && onlinePayment.enabled
+                ? "success-light"
+                : "secondary"
+            }
+          >
+            {!onlinePayment.cashfreeConfigured
+              ? "Not connected"
+              : onlinePayment.enabled
+                ? "Active"
+                : "Off"}
           </Badge>
         }
       >

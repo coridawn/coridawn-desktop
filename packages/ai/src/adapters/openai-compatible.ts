@@ -1,4 +1,4 @@
-import type { AiModelRole, AiProviderId } from "../models-config";
+import type { AiProviderId } from "../models-config";
 import type {
   AiChatOptions,
   AiCompletionResult,
@@ -156,8 +156,8 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
     const payload = this.buildPayload(messages, tools, options, true);
     const timeoutSignal = AbortSignal.timeout(options?.timeoutMs ?? 3500);
     const signal = options?.signal
-      ? typeof (AbortSignal as any).any === "function"
-        ? (AbortSignal as any).any([options.signal, timeoutSignal])
+      ? typeof (AbortSignal as unknown as { any?: (signals: AbortSignal[]) => AbortSignal }).any === "function"
+        ? (AbortSignal as unknown as { any: (signals: AbortSignal[]) => AbortSignal }).any([options.signal, timeoutSignal])
         : options.signal
       : timeoutSignal;
 
@@ -328,8 +328,8 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
     const payload = this.buildPayload(messages, tools ?? [], options, false);
     const timeoutSignal = AbortSignal.timeout(options?.timeoutMs ?? 3500);
     const signal = options?.signal
-      ? typeof (AbortSignal as any).any === "function"
-        ? (AbortSignal as any).any([options.signal, timeoutSignal])
+      ? typeof (AbortSignal as unknown as { any?: (signals: AbortSignal[]) => AbortSignal }).any === "function"
+        ? (AbortSignal as unknown as { any: (signals: AbortSignal[]) => AbortSignal }).any([options.signal, timeoutSignal])
         : options.signal
       : timeoutSignal;
 
@@ -364,7 +364,7 @@ export class OpenAiCompatibleAdapter implements AiProviderAdapter {
     const toolCalls: AiToolCall[] = [];
     if (msg?.tool_calls) {
       for (const tc of msg.tool_calls) {
-        let parsed = {};
+        let parsed: Record<string, unknown>;
         try {
           parsed = JSON.parse(tc.function.arguments || "{}");
         } catch {

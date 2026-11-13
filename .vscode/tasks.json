@@ -230,6 +230,73 @@
 				"apps/app/src/app/\\(shell\\)/items/item-editor/context/item-context.tsx"
 			],
 			"isBackground": false
+		},
+		{
+			"label": "Align local accounts auth secret",
+			"type": "shell",
+			"command": "node",
+			"args": [
+				"-e",
+				"const fs=require('node:fs');const app=fs.readFileSync('apps/app/.env','utf8').split(/\\r?\\n/).find(line=>/^BETTER_AUTH_SECRET=/.test(line));if(!app)throw new Error('apps/app/.env has no BETTER_AUTH_SECRET');const target='apps/accounts/.env';const contents=fs.readFileSync(target,'utf8');if(/^BETTER_AUTH_SECRET=/m.test(contents)){console.log('apps/accounts/.env already has BETTER_AUTH_SECRET; left unchanged');process.exit(0)}fs.appendFileSync(target,`${contents.endsWith('\\n')?'':'\\n'}${app}\\n`);console.log('Added the shared BETTER_AUTH_SECRET to apps/accounts/.env; value redacted')"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Align local accounts auth secret safely",
+			"type": "shell",
+			"command": "node",
+			"args": [
+				"-e",
+				"const fs=require(\"node:fs\");const app=fs.readFileSync(\"apps/app/.env\",\"utf8\").split(/\\r?\\n/).find(line=>/^BETTER_AUTH_SECRET=/.test(line));if(!app)throw new Error(\"apps/app/.env has no BETTER_AUTH_SECRET\");const target=\"apps/accounts/.env\";const contents=fs.readFileSync(target,\"utf8\");if(/^BETTER_AUTH_SECRET=/m.test(contents)){console.log(\"apps/accounts/.env already has BETTER_AUTH_SECRET; left unchanged\");process.exit(0)}fs.appendFileSync(target,`${contents.endsWith(\"\\n\")?\"\":\"\\n\"}${app}\\n`);console.log(\"Added shared BETTER_AUTH_SECRET to apps/accounts/.env; value redacted\")"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Verify auth configuration and code",
+			"type": "shell",
+			"command": "bash",
+			"args": [
+				"-lc",
+				"pnpm --filter @indisoftpro/auth exec vitest run src/__tests__/config.test.ts && pnpm --filter @indisoftpro/auth typecheck && pnpm --filter @indisoftpro/app exec eslint src/proxy.ts src/lib/tenant-context.ts && pnpm --filter @indisoftpro/accounts exec eslint src/app/page.tsx src/app/onboarding/page.tsx src/__tests__/e2e/redirect-matrix.spec.ts && pnpm --filter @indisoftpro/app typecheck && pnpm --filter @indisoftpro/accounts typecheck"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Inspect auth fix diff and QA setup",
+			"type": "shell",
+			"command": "bash",
+			"args": [
+				"-lc",
+				"git diff --check && git status --short --branch && git diff --stat && node -e 'const fs=require(\"fs\");console.log(fs.existsSync(\".qa/qa.env\")?\"QA settings present\":\"QA settings missing\")'"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Review auth fix changes",
+			"type": "shell",
+			"command": "bash",
+			"args": [
+				"-lc",
+				"git diff --check && git status --short --branch && git diff --stat"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Build apps for cross-service auth test",
+			"type": "shell",
+			"command": "node",
+			"args": [
+				"--input-type=module",
+				"-e",
+				"import { applyQaTestTarget } from \"./scripts/qa-target.mjs\"; import { spawnSync } from \"node:child_process\"; process.env.QA_MODE = \"1\"; const target = applyQaTestTarget(); if (target !== \"qa\") throw new Error(\"This build requires this checkout's isolated QA target.\"); process.env.APP_URL = \"http://localhost:3300\"; process.env.ACCOUNTS_URL = \"http://localhost:3301\"; process.env.NEXT_PUBLIC_APP_URL = process.env.APP_URL; process.env.NEXT_PUBLIC_ACCOUNTS_URL = process.env.ACCOUNTS_URL; const result = spawnSync(\"pnpm\", [\"build\"], { stdio: \"inherit\", shell: true, env: process.env }); process.exit(result.status ?? 1);"
+			],
+			"isBackground": false,
+			"problemMatcher": []
 		}
 	]
 }

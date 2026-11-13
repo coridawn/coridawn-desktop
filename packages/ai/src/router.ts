@@ -1,7 +1,6 @@
 import {
   AI_PROVIDERS_CONFIG,
   DEFAULT_PROVIDER_ORDER,
-  type AiModelRole,
   type AiProviderId,
 } from "./models-config";
 import { GeminiAdapter } from "./adapters/gemini";
@@ -11,7 +10,6 @@ import {
   createMaskingVault,
   maskStructuredValue,
   maskText,
-  summarizeAndCapToolOutput,
   unmaskText,
   type MaskingOptions,
 } from "./masking";
@@ -22,7 +20,6 @@ import type {
   AiProviderAdapter,
   AiProviderHealth,
   AiStreamEvent,
-  AiToolCall,
   AiToolDefinition,
 } from "./provider-types";
 
@@ -375,7 +372,6 @@ export class AiProviderRouter {
     }));
 
     const primaryId = this.providerOrder[0] ?? "local";
-    let candidateIndex = 0;
 
     for (let i = 0; i < this.providerOrder.length; i++) {
       const pid = this.providerOrder[i]!;
@@ -394,20 +390,18 @@ export class AiProviderRouter {
         const stream = adapter.streamChat(maskedMessages, tools, options);
 
         // Wrap stream to unmask text deltas on the fly and monitor for errors
-        const routerInstance = this;
+        const onRecordFailure = (err: string, is429?: boolean) => this.recordFailure(pid, err, is429);
+        const onRecordSuccess = () => this.recordSuccess(pid);
         async function* unmaskedStream(): AsyncIterable<AiStreamEvent> {
-          let hasEmittedTokens = false;
           let encounteredError = false;
 
           try {
             for await (const event of stream) {
               if (event.type === "text-delta") {
-                hasEmittedTokens = true;
                 yield { type: "text-delta", delta: unmaskText(event.delta, vault) };
               } else if (event.type === "thought-delta") {
                 yield { type: "thought-delta", delta: unmaskText(event.delta, vault) };
               } else if (event.type === "tool-call") {
-                hasEmittedTokens = true;
                 yield {
                   type: "tool-call",
                   toolCall: {
@@ -418,8 +412,7 @@ export class AiProviderRouter {
                 };
               } else if (event.type === "error") {
                 encounteredError = true;
-                routerInstance.recordFailure(
-                  pid,
+                onRecordFailure(
                   event.error,
                   event.code === "429" || event.error.includes("429"),
                 );
@@ -431,11 +424,10 @@ export class AiProviderRouter {
             }
 
             if (!encounteredError) {
-              routerInstance.recordSuccess(pid);
+              onRecordSuccess();
             }
           } catch (streamErr) {
-            routerInstance.recordFailure(
-              pid,
+            onRecordFailure(
               streamErr instanceof Error ? streamErr.message : "Stream error",
             );
             yield {

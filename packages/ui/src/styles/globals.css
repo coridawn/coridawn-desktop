@@ -524,6 +524,13 @@
   --color-frame-text: var(--frame-text);
   --color-page-bg: var(--page-bg);
   --color-container: var(--container);
+  --color-paper: var(--paper);
+  --color-paper-foreground: var(--paper-foreground);
+  --color-paper-muted: var(--paper-muted);
+  --color-paper-border: var(--paper-border);
+  --color-paper-accent: var(--paper-accent);
+  --color-desk: var(--desk);
+  --color-desk-foreground: var(--desk-foreground);
   --color-tint: var(--tint);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
@@ -1277,6 +1284,15 @@
   --frame-text: #1a1a1a;
   --page-bg: #ffffff;
   --surface: #ffffff;
+
+  /* Voucher Entry Studio & Paper Canvas Tokens (authentic warm off-white document sheet) */
+  --paper: #fcfbf9;
+  --paper-foreground: #1a1a1a;
+  --paper-muted: #5c5f62;
+  --paper-border: #e3e1da;
+  --paper-accent: #f4f2ec;
+  --desk: #f1f2f4;
+  --desk-foreground: #1a1a1a;
   --surface-secondary: #f6f6f7;
   --surface-subdued: #f6f6f7;
   --foreground: #1a1a1a;
@@ -1471,6 +1487,15 @@
   --grid-row-selected: rgba(255, 255, 255, 0.08);
   --grid-border: #27272a;
   --p-shadow-grid-pinned: 0 0 8px 0 rgba(0, 0, 0, 0.35);
+
+  /* Voucher Entry Studio & Paper Canvas Tokens in Dark Mode (document stays light, desk becomes dark) */
+  --paper: #fcfbf9;
+  --paper-foreground: #1a1a1a;
+  --paper-muted: #5c5f62;
+  --paper-border: #e3e1da;
+  --paper-accent: #f4f2ec;
+  --desk: #0f1013;
+  --desk-foreground: #f3f4f6;
 }
 
 /* -------------------------------------------------------------------------- */

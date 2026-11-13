@@ -22,8 +22,6 @@ import {
   figuresBlock,
   formatDdMmYyyy,
   kpiBlock,
-  planBlock,
-  reportBlock,
   resolveEntity,
   sourceFor,
   tableBlock,
@@ -1619,7 +1617,7 @@ async function runCompanyTool(
     }
     case "query_metrics": {
       const metric = text(input.metric) || "sales";
-      const dimension = text(input.dimension) || "none";
+      const _dimension = text(input.dimension) || "none";
       const limit = number(input.limit, 10);
 
       if (metric === "sales") {

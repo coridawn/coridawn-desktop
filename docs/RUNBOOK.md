@@ -27,6 +27,11 @@ not credentials; QA/test-only switches are intentionally excluded. The code vali
 variables. Treat this as an inventory, and do not deploy until the required values have been
 confirmed in the deployment platform's secret store.
 
+`BETTER_AUTH_SECRET` must be at least 32 characters and identical in both the accounts and app
+runtime environments. In production, `COOKIE_DOMAIN` must be the shared parent domain of both
+HTTPS app URLs. Startup validation rejects missing or mismatched cookie-domain configuration so
+session verification cannot silently differ between apps.
+
 | Purpose              | Variables                                                                                                                                                       |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Database             | `DATABASE_URL`                                                                                                                                                  |

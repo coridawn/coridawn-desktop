@@ -53,14 +53,24 @@ export function AccountingImpactSection({
       }
     }
     const diff = totalDr.minus(totalCr).abs();
-    const balanced = lines.length >= 2 && diff.lte(new Decimal("0.01"));
+    // Balanced ONLY if there are at least 2 lines, non-zero total, diff <= 0.01, and no missing ledger names
+    const hasNonZero = totalDr.gt(0) && totalCr.gt(0);
+    const hasCompleteLedgers =
+      lines.length >= 2 &&
+      lines.every((l) => {
+        const label = l.ledgerName ?? accountNameById.get(l.accountId);
+        return Boolean(label && label.trim().length > 0);
+      });
+    const balanced = hasCompleteLedgers && hasNonZero && diff.lte(new Decimal("0.01"));
     return {
       totalDr: totalDr.toFixed(2),
       totalCr: totalCr.toFixed(2),
       diff: diff.toFixed(2),
+      hasCompleteLedgers,
+      hasNonZero,
       balanced,
     };
-  }, [preview]);
+  }, [preview, accountNameById]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -71,6 +81,8 @@ export function AccountingImpactSection({
           </span>
           {previewPending ? (
             <Badge variant="secondary">updating…</Badge>
+          ) : !journalSummary.hasCompleteLedgers && (preview?.lines.length ?? 0) > 0 ? (
+            <Badge variant="secondary">Awaiting customer selection</Badge>
           ) : journalSummary.balanced ? (
             <Badge variant="success-light">Dr = Cr ✓</Badge>
           ) : (preview?.lines.length ?? 0) > 0 ? (
@@ -118,10 +130,13 @@ export function AccountingImpactSection({
             </TableHeader>
             <TableBody>
               {preview.lines.map((line, index) => {
+                const rawLabel = line.ledgerName ?? accountNameById.get(line.accountId);
                 const ledgerLabel =
-                  line.ledgerName ??
-                  accountNameById.get(line.accountId) ??
-                  (line.narration || `System Ledger (${line.accountId.slice(0, 8)})`);
+                  rawLabel && rawLabel.trim().length > 0
+                    ? rawLabel
+                    : line.isParty
+                      ? "Select customer / party…"
+                      : (line.narration || `System Account (${line.accountId.slice(0, 8)})`);
                 const drDec = new Decimal(line.debit || "0");
                 const crDec = new Decimal(line.credit || "0");
                 const isDebit = drDec.greaterThan(0);

@@ -10,7 +10,7 @@ function callbackFor(next: string | undefined): {
   callbackURL: string;
   valid: boolean;
 } {
-  const fallback = new URL("/onboarding", APP_URL).toString();
+  const fallback = new URL("/onboarding", ACCOUNTS_URL).toString();
   if (!next) return { callbackURL: fallback, valid: true };
 
   try {

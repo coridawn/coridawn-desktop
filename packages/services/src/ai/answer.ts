@@ -38,7 +38,7 @@ export type AskInput = {
   today?: string;
   scopeMode?: AiScopeMode;
   role?: AiUserRole;
-  provider?: any;
+  provider?: unknown;
   timeoutMs?: number;
   onStep?: (step: AiStreamStepEvent) => void;
   onTextDelta?: (delta: string) => void;

@@ -205,7 +205,7 @@ export class LocalFallbackAdapter implements AiProviderAdapter {
     // Inspect tool responses in conversation history
     const toolMsg = [...messages].reverse().find((m) => m.role === "tool");
     if (toolMsg) {
-      let output: Record<string, any> = {};
+      let output: Record<string, unknown>;
       try {
         output = typeof toolMsg.content === "string" ? JSON.parse(toolMsg.content) : toolMsg.content;
       } catch {
@@ -325,8 +325,8 @@ export class LocalFallbackAdapter implements AiProviderAdapter {
 
   async *streamChat(
     messages: AiMessage[],
-    tools: AiToolDefinition[],
-    options?: AiChatOptions,
+    _tools: AiToolDefinition[],
+    _options?: AiChatOptions,
   ): AsyncIterable<AiStreamEvent> {
     const toolCalls = this.planToolsFromMessages(messages);
     if (toolCalls.length > 0) {
@@ -365,8 +365,8 @@ export class LocalFallbackAdapter implements AiProviderAdapter {
 
   async complete(
     messages: AiMessage[],
-    tools?: AiToolDefinition[],
-    options?: AiChatOptions,
+    _tools?: AiToolDefinition[],
+    _options?: AiChatOptions,
   ): Promise<AiCompletionResult> {
     const toolCalls = this.planToolsFromMessages(messages);
     if (toolCalls.length > 0) {

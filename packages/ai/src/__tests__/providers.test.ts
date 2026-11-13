@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   AiProviderRouter,
-  GeminiAdapter,
   LocalFallbackAdapter,
-  OpenAiCompatibleAdapter,
   createMaskingVault,
   maskText,
   summarizeAndCapToolOutput,
@@ -108,7 +106,7 @@ describe("Local Fallback Adapter (P1 / P2)", () => {
 describe("AI Provider Router & Fallback Ladder (P2)", () => {
   it("falls back to backup model and sets usingBackupModel when primary provider fails", async () => {
     // Mock fetch that fails for NVIDIA but succeeds for Local
-    const mockFetch: typeof fetch = async (url) => {
+    const mockFetch: typeof fetch = async (_url) => {
       return new Response(JSON.stringify({ error: "NVIDIA service unavailable" }), {
         status: 503,
       });

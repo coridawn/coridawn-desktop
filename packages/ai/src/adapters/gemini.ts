@@ -90,7 +90,7 @@ export class GeminiAdapter implements AiProviderAdapter {
         }
         contents.push({ role: "model", parts: parts.length > 0 ? parts : [{ text: "" }] });
       } else if (msg.role === "tool") {
-        let parsedOutput: Record<string, unknown> = {};
+        let parsedOutput: Record<string, unknown>;
         try {
           parsedOutput = typeof msg.content === "string" ? JSON.parse(msg.content) : msg.content;
         } catch {
@@ -155,8 +155,8 @@ export class GeminiAdapter implements AiProviderAdapter {
 
     const timeoutSignal = AbortSignal.timeout(options?.timeoutMs ?? 3500);
     const signal = options?.signal
-      ? typeof (AbortSignal as any).any === "function"
-        ? (AbortSignal as any).any([options.signal, timeoutSignal])
+      ? typeof (AbortSignal as unknown as { any?: (signals: AbortSignal[]) => AbortSignal }).any === "function"
+        ? (AbortSignal as unknown as { any: (signals: AbortSignal[]) => AbortSignal }).any([options.signal, timeoutSignal])
         : options.signal
       : timeoutSignal;
 
@@ -274,8 +274,8 @@ export class GeminiAdapter implements AiProviderAdapter {
 
     const timeoutSignal = AbortSignal.timeout(options?.timeoutMs ?? 3500);
     const signal = options?.signal
-      ? typeof (AbortSignal as any).any === "function"
-        ? (AbortSignal as any).any([options.signal, timeoutSignal])
+      ? typeof (AbortSignal as unknown as { any?: (signals: AbortSignal[]) => AbortSignal }).any === "function"
+        ? (AbortSignal as unknown as { any: (signals: AbortSignal[]) => AbortSignal }).any([options.signal, timeoutSignal])
         : options.signal
       : timeoutSignal;
 

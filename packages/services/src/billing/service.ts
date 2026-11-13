@@ -1,5 +1,4 @@
 import { createSql } from "@indisoftpro/db";
-import type { ReportScope } from "@indisoftpro/contracts";
 import type {
   BillingInterval,
   BillingInvoiceRecord,
@@ -31,7 +30,22 @@ export function createBillingService() {
       WHERE s.company_id = ${companyId}::uuid
       ORDER BY s.created_at DESC
       LIMIT 1
-    `) as any[];
+    `) as Array<{
+      id: string;
+      company_id: string;
+      plan_id: string;
+      interval: BillingInterval;
+      status: SubscriptionStatus;
+      trial_ends_at: string | null;
+      current_period_start: string;
+      current_period_end: string;
+      cancel_at_period_end: boolean;
+      cashfree_subscription_id: string | null;
+      cashfree_customer_id: string | null;
+      grace_ends_at: string | null;
+      plan_name: string;
+      plan_display_name: string;
+    }>;
 
     if (rows.length > 0) {
       const row = rows[0];
@@ -65,7 +79,7 @@ export function createBillingService() {
     // Provision 14-day trial on "growth" or "pro"
     const proPlan = (await sql`
       SELECT id, name, display_name FROM plan WHERE name IN ('pro', 'growth', 'starter') ORDER BY CASE WHEN name = 'pro' THEN 1 WHEN name = 'growth' THEN 2 ELSE 3 END LIMIT 1
-    `) as any[];
+    `) as Array<{ id: string; name: string; display_name: string }>;
 
     const planRow = proPlan[0] || {
       id: "5d6c7faf-e983-44e2-8b92-5ad2549ab0aa",
@@ -82,10 +96,10 @@ export function createBillingService() {
         ${companyId}::uuid, ${planRow.id}::uuid, 'monthly', 'trialing', ${trialEnd}, NOW(), ${trialEnd}
       )
       RETURNING id, created_at
-    `) as any[];
+    `) as Array<{ id: string; created_at: string }>;
 
     return {
-      id: created[0].id,
+      id: created[0]!.id,
       companyId,
       planId: planRow.id,
       planName: planRow.name,
@@ -106,7 +120,7 @@ export function createBillingService() {
   async function startCheckout(input: CheckoutSessionInput): Promise<CheckoutSessionOutput> {
     const planRows = (await sql`
       SELECT id, name, display_name FROM plan WHERE name = ${input.planName.toLowerCase()} LIMIT 1
-    `) as any[];
+    `) as Array<{ id: string; name: string; display_name: string }>;
     if (planRows.length === 0) {
       throw new Error(`Plan ${input.planName} not found.`);
     }
@@ -166,7 +180,18 @@ export function createBillingService() {
       WHERE company_id = ${companyId}::uuid
       ORDER BY created_at DESC
       LIMIT 50
-    `) as any[];
+    `) as Array<{
+      id: string;
+      company_id: string;
+      invoice_number: string;
+      amount: string;
+      tax_amount: string;
+      status: string;
+      paid_at: string | null;
+      period_start: string;
+      period_end: string;
+      created_at: string;
+    }>;
 
     return rows.map((r) => ({
       id: r.id,

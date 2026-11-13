@@ -65,24 +65,30 @@ export default async function PayPage({ params }: PayPageProps) {
   });
 
   const isPaid = record.status === "paid";
-  const upiUri = `upi://pay?pa=hisab@okaxis&pn=${encodeURIComponent(
-    record.companyName,
-  )}&am=${record.amount}&cu=INR&tn=${encodeURIComponent(
-    `Invoice ${record.voucherNumber}`,
-  )}`;
+  // Zero fake demo data: UPI direct payload is only generated when a verified merchant VPA is configured
+  const merchantUpiVpa: string | null = null;
+  const upiUri = merchantUpiVpa
+    ? `upi://pay?pa=${encodeURIComponent(merchantUpiVpa)}&pn=${encodeURIComponent(
+        record.companyName,
+      )}&am=${record.amount}&cu=INR&tn=${encodeURIComponent(
+        `Invoice ${record.voucherNumber}`,
+      )}`
+    : null;
 
   let qrDataUrl: string | null = null;
-  try {
-    qrDataUrl = await QRCode.toDataURL(upiUri, {
-      margin: 1,
-      width: 168,
-      color: {
-        dark: "#0f172a",
-        light: "#ffffff",
-      },
-    });
-  } catch {
-    qrDataUrl = null;
+  if (upiUri) {
+    try {
+      qrDataUrl = await QRCode.toDataURL(upiUri, {
+        margin: 1,
+        width: 168,
+        color: {
+          dark: "#0f172a",
+          light: "#ffffff",
+        },
+      });
+    } catch {
+      qrDataUrl = null;
+    }
   }
 
   return (
@@ -160,7 +166,7 @@ export default async function PayPage({ params }: PayPageProps) {
           ) : (
             <div className="flex flex-col gap-5">
               {/* NPCI UPI QR */}
-              {record.allowUpi && qrDataUrl && (
+              {record.allowUpi && qrDataUrl && upiUri && (
                 <div className="flex flex-col items-center gap-3 rounded-xl bg-slate-50/80 p-5 ring-1 ring-slate-200/60 dark:bg-zinc-800/50 dark:ring-zinc-700/60">
                   <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
                     Scan with any UPI App

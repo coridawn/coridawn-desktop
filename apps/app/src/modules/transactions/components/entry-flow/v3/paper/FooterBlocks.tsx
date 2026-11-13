@@ -5,6 +5,14 @@ import QRCode from "qrcode";
 import Decimal from "decimal.js";
 import type { FlowPreview } from "@indisoftpro/services/transactions";
 import { QrCodeIcon } from "@indisoftpro/ui/components/ui/icons";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@indisoftpro/ui/components/ui/table";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { formatInr } from "../../indian-states";
 import type { CompanyInvoiceProfile } from "../../types";
@@ -42,17 +50,27 @@ export function FooterBlocks({
 }: FooterBlocksProps) {
   const [qrDataUrl, setQrDataUrl] = React.useState<string | null>(null);
 
-  const effectiveUpiId = bankDetails?.upiId || companyProfile.upiId || "hisab@okaxis";
-  const effectiveCompanyName = companyProfile.tradeName || companyProfile.legalName || "Indisoftpro Enterprise";
+  const effectiveUpiId = bankDetails?.upiId || companyProfile.upiId || "";
+  const bankName = bankDetails?.bankName || companyProfile.bankName || "";
+  const accountNumber = bankDetails?.accountNumber || companyProfile.bankAccountNumber || "";
+  const ifsc = bankDetails?.ifsc || companyProfile.bankIfsc || "";
+  const effectiveCompanyName = companyProfile.tradeName || companyProfile.legalName || "";
 
-  // Generate standard NPCI UPI payload
-  // upi://pay?pa=...&pn=...&am=...&cu=INR&tn=...
+  const hasBankDetails = Boolean(bankName || accountNumber || ifsc);
+  const hasUpi = Boolean(effectiveUpiId);
+  const hasPaymentDetails = hasBankDetails || hasUpi;
+
+  // Generate standard NPCI UPI payload ONLY when a valid UPI ID is configured
   React.useEffect(() => {
+    if (!effectiveUpiId) {
+      setQrDataUrl(null);
+      return;
+    }
     const cleanAmount = Number(totalAmount) > 0 ? Number(totalAmount).toFixed(2) : "0.00";
     const upiPayload = `upi://pay?pa=${encodeURIComponent(
       effectiveUpiId,
     )}&pn=${encodeURIComponent(
-      effectiveCompanyName,
+      effectiveCompanyName || "Merchant",
     )}&am=${encodeURIComponent(cleanAmount)}&cu=INR&tn=${encodeURIComponent(
       `Invoice ${voucherNumber || "Bill"}`,
     )}`;
@@ -61,8 +79,8 @@ export function FooterBlocks({
       margin: 1,
       width: 140,
       color: {
-        dark: "#0f172a",
-        light: "#ffffff",
+        dark: "rgb(15, 23, 42)",
+        light: "rgb(255, 255, 255)",
       },
     })
       .then((url) => setQrDataUrl(url))
@@ -81,34 +99,34 @@ export function FooterBlocks({
             <span>Tax & HSN Summary</span>
             <span className="font-normal lowercase text-zinc-500">Statutory GST breakdown</span>
           </div>
-          <table className="w-full text-left font-mono text-[11px]">
-            <thead>
-              <tr className="border-b border-slate-200 text-zinc-500">
-                <th className="pb-1 font-medium">HSN/SAC</th>
-                <th className="pb-1 text-right font-medium">Taxable Value</th>
-                <th className="pb-1 text-right font-medium">CGST / SGST</th>
-                <th className="pb-1 text-right font-medium">IGST</th>
-                <th className="pb-1 text-right font-medium">Total Tax</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
+          <Table className="w-full text-left tabular-nums text-[11px]">
+            <TableHeader>
+              <TableRow className="border-b border-slate-200 text-zinc-500">
+                <TableHead className="pb-1 font-medium">HSN/SAC</TableHead>
+                <TableHead className="pb-1 text-right font-medium">Taxable Value</TableHead>
+                <TableHead className="pb-1 text-right font-medium">CGST / SGST</TableHead>
+                <TableHead className="pb-1 text-right font-medium">IGST</TableHead>
+                <TableHead className="pb-1 text-right font-medium">Total Tax</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-100">
               {taxLines.map((row, idx) => (
-                <tr key={idx} className="text-zinc-800">
-                  <td className="py-1">HSN / Taxable ({row.ratePercent}%)</td>
-                  <td className="py-1 text-right">{formatInr(row.taxableValue)}</td>
-                  <td className="py-1 text-right">
+                <TableRow key={idx} className="text-zinc-800">
+                  <TableCell className="py-1">HSN / Taxable ({row.ratePercent}%)</TableCell>
+                  <TableCell className="py-1 text-right">{formatInr(row.taxableValue)}</TableCell>
+                  <TableCell className="py-1 text-right">
                     {new Decimal(row.cgst || "0").gt(0)
                       ? `${formatInr(row.cgst)} + ${formatInr(row.sgst)}`
                       : "—"}
-                  </td>
-                  <td className="py-1 text-right">
+                  </TableCell>
+                  <TableCell className="py-1 text-right">
                     {new Decimal(row.igst || "0").gt(0) ? formatInr(row.igst) : "—"}
-                  </td>
-                  <td className="py-1 text-right font-semibold">{formatInr(row.total)}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell className="py-1 text-right font-semibold">{formatInr(row.total)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 
@@ -142,59 +160,72 @@ export function FooterBlocks({
         </div>
 
         {/* Right Column: Bank Details & UPI QR */}
-        <div className="flex items-start justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50/60 p-3">
-          <div className="flex flex-col gap-1 text-[11px]">
-            <span className="font-semibold uppercase tracking-wider text-zinc-700">
-              Bank & Payment Details
-            </span>
-            <div className="mt-1 space-y-0.5 text-zinc-600">
-              <div>
-                <span className="text-zinc-500">Bank:</span>{" "}
-                <strong className="font-medium text-zinc-800">
-                  {bankDetails?.bankName || companyProfile.bankName || "HDFC Bank Ltd"}
-                </strong>
+        {hasPaymentDetails ? (
+          <div className="flex items-start justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50/60 p-3">
+            <div className="flex flex-col gap-1 text-[11px]">
+              <span className="font-semibold uppercase tracking-wider text-zinc-700">
+                Bank & Payment Details
+              </span>
+              <div className="mt-1 space-y-0.5 text-zinc-600">
+                {bankName && (
+                  <div>
+                    <span className="text-zinc-500">Bank:</span>{" "}
+                    <strong className="font-medium text-zinc-800">{bankName}</strong>
+                  </div>
+                )}
+                {accountNumber && (
+                  <div>
+                    <span className="text-zinc-500">A/C No:</span>{" "}
+                    <strong className="font-medium tabular-nums text-zinc-800">{accountNumber}</strong>
+                  </div>
+                )}
+                {ifsc && (
+                  <div>
+                    <span className="text-zinc-500">IFSC:</span>{" "}
+                    <strong className="font-medium tabular-nums text-zinc-800">{ifsc}</strong>
+                  </div>
+                )}
+                {effectiveUpiId && (
+                  <div>
+                    <span className="text-zinc-500">UPI ID:</span>{" "}
+                    <strong className="font-medium tabular-nums text-blue-700">{effectiveUpiId}</strong>
+                  </div>
+                )}
               </div>
-              <div>
-                <span className="text-zinc-500">A/C No:</span>{" "}
-                <strong className="font-mono font-medium text-zinc-800">
-                  {bankDetails?.accountNumber || companyProfile.bankAccountNumber || "50200012345678"}
-                </strong>
-              </div>
-              <div>
-                <span className="text-zinc-500">IFSC:</span>{" "}
-                <strong className="font-mono font-medium text-zinc-800">
-                  {bankDetails?.ifsc || companyProfile.bankIfsc || "HDFC0000123"}
-                </strong>
-              </div>
-              <div>
-                <span className="text-zinc-500">UPI ID:</span>{" "}
-                <strong className="font-mono font-medium text-blue-700">{effectiveUpiId}</strong>
-              </div>
+              <span className="mt-1 text-[10px] text-zinc-500">
+                Instant settlement via any UPI App (GPay / PhonePe / Paytm / BHIM)
+              </span>
             </div>
-            <span className="mt-1 text-[10px] text-zinc-500">
-              Instant settlement via any UPI App (GPay / PhonePe / Paytm / BHIM)
-            </span>
-          </div>
 
-          {/* UPI QR Frame */}
-          <div className="flex flex-col items-center gap-1 shrink-0">
-            <div className="flex size-24 items-center justify-center rounded border border-slate-300 bg-white p-1 shadow-xs">
-              {qrDataUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={qrDataUrl}
-                  alt="UPI QR Code"
-                  className="size-full object-contain"
-                />
-              ) : (
-                <QrCodeIcon className="size-16 text-slate-400" />
-              )}
-            </div>
-            <span className="text-[9px] font-semibold uppercase tracking-tight text-zinc-500">
-              Scan to Pay
+            {/* UPI QR Frame */}
+            {hasUpi && (
+              <div className="flex flex-col items-center gap-1 shrink-0">
+                <div className="flex size-24 items-center justify-center rounded border border-slate-300 bg-white p-1 shadow-xs">
+                  {qrDataUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={qrDataUrl}
+                      alt="UPI QR Code"
+                      className="size-full object-contain"
+                    />
+                  ) : (
+                    <QrCodeIcon className="size-16 text-slate-400" />
+                  )}
+                </div>
+                <span className="text-[9px] font-semibold uppercase tracking-tight text-zinc-500">
+                  Scan to Pay
+                </span>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-slate-200/90 bg-slate-50/40 p-4 text-center text-zinc-400 voucher-no-print">
+            <span className="text-[11px] font-medium text-zinc-600">No bank or UPI details configured</span>
+            <span className="mt-0.5 text-[10px] text-zinc-400">
+              Set up bank details in Business Profile to print settlement information on this document.
             </span>
           </div>
-        </div>
+        )}
       </div>
 
       {/* 3. Bottom Row: Signatory Declaration */}
@@ -205,7 +236,7 @@ export function FooterBlocks({
 
         <div className="flex flex-col items-end gap-6 text-right">
           <span className="text-xs font-semibold text-zinc-800">
-            For {effectiveCompanyName}
+            For {effectiveCompanyName || "Business"}
           </span>
           <div className="h-8" />
           <span className="border-t border-slate-400 pt-1 text-[11px] font-medium text-zinc-700">
