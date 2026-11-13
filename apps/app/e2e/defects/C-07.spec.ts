@@ -26,7 +26,10 @@ test.describe("Defect C-07: Statutory Rule 46 compliance on Paper View", () => {
       await paperRadio.click();
     }
 
-    const paperContent = await page.locator('[data-testid="invoice-paper"], .paper-sheet, body').innerText();
+    const paperContent = await page
+      .locator('[data-testid="invoice-paper"], .paper-sheet, body')
+      .first()
+      .innerText();
 
     // 1. Mandatory title: "TAX INVOICE"
     expect(paperContent).toMatch(/TAX INVOICE/i);

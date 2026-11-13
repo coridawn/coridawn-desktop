@@ -44,6 +44,7 @@ import { ActivityTimelineSection } from "./sections/activity-timeline-section";
 import { verifyFileMagicBytes } from "./sections/notes-attachments-section";
 import { RemindersSection } from "./sections/reminders-section";
 import type {
+  CompanyInvoiceProfile,
   InvoiceStyleConfig,
   LateFeeConfig,
   LayoutTemplateId,
@@ -56,6 +57,7 @@ import type {
 
 export interface SettingsRailProps {
   flow: EntryFlow;
+  companyProfile?: CompanyInvoiceProfile;
   selectedPartyName: string | null;
   styleConfig: InvoiceStyleConfig;
   onStyleConfigChange: (next: InvoiceStyleConfig) => void;
@@ -144,6 +146,7 @@ const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024; // 10 MB
 
 export function SettingsRail({
   flow,
+  companyProfile,
   selectedPartyName,
   styleConfig,
   onStyleConfigChange,
@@ -268,6 +271,13 @@ export function SettingsRail({
     onAttachmentsChange(attachments.filter((a) => a.id !== id));
   };
 
+  const hasBankConfigured = Boolean(
+    companyProfile?.bankAccountNumber ||
+    companyProfile?.bankIfsc ||
+    companyProfile?.bankName,
+  );
+  const hasUpiConfigured = Boolean(companyProfile?.upiId);
+
   const railContent = (
     <ShopifyInspector
       flow={flow}
@@ -288,12 +298,14 @@ export function SettingsRail({
       collectProps={{
         onlinePayment,
         onOnlinePaymentChange,
-        showBankDetails: styleConfig.showBankDetails,
+        showBankDetails: styleConfig.showBankDetails && hasBankConfigured,
         onShowBankDetailsChange: (val) =>
           onStyleConfigChange({ ...styleConfig, showBankDetails: val }),
-        showUpiQr: styleConfig.showUpiQr,
+        showUpiQr: styleConfig.showUpiQr && hasUpiConfigured,
         onShowUpiQrChange: (val) =>
           onStyleConfigChange({ ...styleConfig, showUpiQr: val }),
+        hasBankConfigured,
+        hasUpiConfigured,
         lateFee,
         onLateFeeChange,
         onOpenPaymentsSheet: () => setActiveSheet("payments"),
@@ -316,7 +328,13 @@ export function SettingsRail({
         totalAmount: preview?.total ?? "0.00",
       }}
       styleProps={{
-        styleConfig,
+        styleConfig: {
+          ...styleConfig,
+          showBankDetails: styleConfig.showBankDetails && hasBankConfigured,
+          showUpiQr: styleConfig.showUpiQr && hasUpiConfigured,
+        },
+        hasBankConfigured,
+        hasUpiConfigured,
         onStyleConfigChange,
         onOpenGallery: () => setActiveSheet("style"),
         onOpenEditor: () => setActiveSheet("style"),

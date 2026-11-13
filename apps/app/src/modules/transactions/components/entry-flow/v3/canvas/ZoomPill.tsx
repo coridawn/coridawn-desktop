@@ -69,7 +69,7 @@ export function ZoomPill({
         <TooltipPopup>Zoom out (Ctrl -)</TooltipPopup>
       </Tooltip>
 
-      <span className="w-11 text-center tabular-nums text-[11px] font-semibold tracking-tight text-zinc-700 dark:text-zinc-300">
+      <span data-testid="zoom-level" className="w-11 text-center tabular-nums text-[11px] font-semibold tracking-tight text-zinc-700 dark:text-zinc-300">
         {percent}%
       </span>
 

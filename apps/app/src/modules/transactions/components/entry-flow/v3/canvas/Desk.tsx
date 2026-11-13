@@ -49,9 +49,9 @@ export function Desk({
     }
   }, [onResetZoomRef, fitScale, handleSetScale]);
 
-  // Smart focus zoom: if scale < 0.9 and field is focused, ease to 1.05
+  // Smart focus zoom: disabled to ensure paper opens in Fit mode without cutting off footer
   const { resetSmartZoom } = useSmartFocusZoom({
-    enabled: true,
+    enabled: false,
     currentScale: scale,
     fitScale,
     onScaleChange: (s) => handleSetScale(s, false),

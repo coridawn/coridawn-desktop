@@ -1696,6 +1696,7 @@ export function EntryFlowForm({
         railContent={
           <SettingsRail
             flow={flow}
+            companyProfile={companyProfile}
             selectedPartyName={party?.name ?? null}
             styleConfig={styleConfig}
             onStyleConfigChange={setStyleConfig}

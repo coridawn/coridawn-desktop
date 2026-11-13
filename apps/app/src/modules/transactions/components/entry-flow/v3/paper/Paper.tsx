@@ -47,6 +47,7 @@ export function Paper({
   return (
     <article
       role="document"
+      data-testid="invoice-paper"
       aria-label="Invoice document sheet"
       data-template={definition.id}
       data-accent={accentColor}

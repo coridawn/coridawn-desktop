@@ -250,7 +250,7 @@ export function PartyBlock({
               type="text"
               value={billingAddress}
               onChange={(e) => onBillingAddressChange(e.target.value)}
-              placeholder="Enter billing address…"
+              placeholder="Street address, city, PIN"
               className="h-6 w-full rounded-sm border-0 bg-transparent p-0 text-xs text-paper-foreground placeholder:text-paper-muted focus:bg-paper focus:px-1.5 focus:ring-1 focus:ring-primary"
             />
             {selectedParty.gstin && (

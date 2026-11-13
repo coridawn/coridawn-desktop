@@ -29,6 +29,8 @@ const ACCENT_SWATCHES: readonly {
 export interface StyleTabProps {
   styleConfig: InvoiceStyleConfig;
   onStyleConfigChange: (cfg: InvoiceStyleConfig) => void;
+  hasBankConfigured?: boolean;
+  hasUpiConfigured?: boolean;
   onOpenGallery?: () => void;
   onOpenEditor?: () => void;
   className?: string;
@@ -37,6 +39,8 @@ export interface StyleTabProps {
 export function StyleTab({
   styleConfig,
   onStyleConfigChange,
+  hasBankConfigured = true,
+  hasUpiConfigured = true,
   onOpenGallery,
   onOpenEditor,
   className,
@@ -185,10 +189,12 @@ export function StyleTab({
 
         <SettingRow
           label="Show bank & UPI details"
-          description="Payment instructions on invoice"
+          description={hasBankConfigured ? "Payment instructions on invoice" : "Add bank details in profile first"}
           control={
             <Switch
-              checked={styleConfig.showBankDetails}
+              data-testid="toggle-bank"
+              checked={Boolean(styleConfig.showBankDetails && hasBankConfigured)}
+              disabled={!hasBankConfigured}
               onCheckedChange={(c) =>
                 onStyleConfigChange({
                   ...styleConfig,
@@ -201,10 +207,12 @@ export function StyleTab({
 
         <SettingRow
           label="Show UPI QR code"
-          description="Scan-to-pay QR on document"
+          description={hasUpiConfigured ? "Scan-to-pay QR on document" : "Add UPI ID in profile first"}
           control={
             <Switch
-              checked={styleConfig.showUpiQr}
+              data-testid="toggle-upi"
+              checked={Boolean(styleConfig.showUpiQr && hasUpiConfigured)}
+              disabled={!hasUpiConfigured}
               onCheckedChange={(c) =>
                 onStyleConfigChange({
                   ...styleConfig,

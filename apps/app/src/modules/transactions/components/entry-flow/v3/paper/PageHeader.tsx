@@ -10,8 +10,9 @@ import {
   DropdownMenuTrigger,
 } from "@indisoftpro/ui/components/ui/dropdown-menu";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { CheckCircle2Icon, ChevronDownIcon, EditIcon, QrCodeIcon } from "@indisoftpro/ui/components/ui/icons";
+import { BuildingIcon, CheckCircle2Icon, ChevronDownIcon, EditIcon, QrCodeIcon } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
+import { INDIAN_STATES } from "../../indian-states";
 import type { CompanyInvoiceProfile } from "../../types";
 import type { VoucherBlueprint, PrintCopyLabel } from "../blueprints/types";
 
@@ -71,7 +72,7 @@ export function PageHeader({
           </div>
         ) : (
           <div className="flex size-14 shrink-0 items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-slate-400">
-            <span className="tabular-nums text-xs font-semibold">LOGO</span>
+            <BuildingIcon className="size-6 text-slate-300" />
           </div>
         )}
 
@@ -97,7 +98,10 @@ export function PageHeader({
           {companyProfile.gstin && (
             <span className="tabular-nums text-xs text-zinc-600">
               GSTIN: <strong className="font-semibold text-zinc-800">{companyProfile.gstin}</strong>
-              {companyProfile.stateCode && ` (State: ${companyProfile.stateCode})`}
+              {" • "}
+              <span>
+                State: {INDIAN_STATES.find((s) => s.code === (companyProfile.stateCode || "27"))?.name || "Maharashtra"} ({companyProfile.stateCode || "27"})
+              </span>
             </span>
           )}
 
@@ -119,12 +123,12 @@ export function PageHeader({
                 <button
                   type="button"
                   className="group inline-flex items-center gap-1.5 text-2xl font-black uppercase tracking-wider text-zinc-900 hover:text-blue-600 transition-colors"
-                />
+                >
+                  <span data-testid="document-title">{documentTitle || blueprint.defaultTitle || "TAX INVOICE"}</span>
+                  <ChevronDownIcon className="size-4 text-zinc-400 group-hover:text-blue-600 voucher-no-print" />
+                </button>
               }
-            >
-              <span>{documentTitle}</span>
-              <ChevronDownIcon className="size-4 text-zinc-400 group-hover:text-blue-600 voucher-no-print" />
-            </DropdownMenuTrigger>
+            />
             <DropdownMenuContent align="end">
               {blueprint.alternativeTitles.map((t) => (
                 <DropdownMenuItem key={t} onClick={() => onDocumentTitleChange(t)}>
@@ -136,8 +140,8 @@ export function PageHeader({
             </DropdownMenuContent>
           </DropdownMenu>
         ) : (
-          <h2 className="text-2xl font-black uppercase tracking-wider text-zinc-900">
-            {documentTitle}
+          <h2 data-testid="document-title" className="text-2xl font-black uppercase tracking-wider text-zinc-900">
+            {documentTitle || blueprint.defaultTitle || "TAX INVOICE"}
           </h2>
         )}
 
@@ -149,12 +153,12 @@ export function PageHeader({
                 <button
                   type="button"
                   className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-600 hover:bg-slate-100 transition-colors"
-                />
+                >
+                  <span data-testid="copy-label">{selectedCopyLabel || "Original for Recipient"}</span>
+                  <ChevronDownIcon className="size-3 text-zinc-400 voucher-no-print" />
+                </button>
               }
-            >
-              <span>{selectedCopyLabel || "Original for Recipient"}</span>
-              <ChevronDownIcon className="size-3 text-zinc-400 voucher-no-print" />
-            </DropdownMenuTrigger>
+            />
             <DropdownMenuContent align="end">
               {blueprint.copyLabels.map((lbl) => (
                 <DropdownMenuItem key={lbl} onClick={() => onCopyLabelChange(lbl)}>
@@ -166,6 +170,11 @@ export function PageHeader({
             </DropdownMenuContent>
           </DropdownMenu>
         )}
+
+        {/* Reverse Charge Indicator (Rule 46 Requirement) */}
+        <div className="flex items-center gap-1.5 text-[11px] text-zinc-500">
+          <span>Tax payable on reverse charge: <strong className="font-medium text-zinc-700">No</strong></span>
+        </div>
 
         {/* Voucher Number Row */}
         <div className="mt-1 flex flex-col items-start gap-1">

@@ -46,6 +46,8 @@ export interface CollectTabProps {
   onShowBankDetailsChange?: (val: boolean) => void;
   showUpiQr?: boolean;
   onShowUpiQrChange?: (val: boolean) => void;
+  hasBankConfigured?: boolean;
+  hasUpiConfigured?: boolean;
   lateFee: LateFeeConfig;
   onLateFeeChange: (cfg: LateFeeConfig) => void;
   onOpenPaymentsSheet?: () => void;
@@ -65,6 +67,8 @@ export function CollectTab({
   onShowBankDetailsChange,
   showUpiQr = true,
   onShowUpiQrChange,
+  hasBankConfigured = true,
+  hasUpiConfigured = true,
   lateFee,
   onLateFeeChange,
   onOpenPaymentsSheet,
@@ -338,10 +342,12 @@ export function CollectTab({
 
         <SettingRow
           label="Show bank details"
-          description="Print Account No. & IFSC on invoice"
+          description={hasBankConfigured ? "Print Account No. & IFSC on invoice" : "Add bank details in profile first"}
           control={
             <Switch
-              checked={showBankDetails}
+              data-testid="toggle-bank"
+              checked={Boolean(showBankDetails && hasBankConfigured)}
+              disabled={!hasBankConfigured}
               onCheckedChange={(c) => onShowBankDetailsChange?.(Boolean(c))}
             />
           }
@@ -349,10 +355,12 @@ export function CollectTab({
 
         <SettingRow
           label="Show UPI QR code"
-          description="Print dynamic or UPI scan-to-pay QR"
+          description={hasUpiConfigured ? "Print dynamic or UPI scan-to-pay QR" : "Add UPI ID in profile first"}
           control={
             <Switch
-              checked={showUpiQr}
+              data-testid="toggle-upi"
+              checked={Boolean(showUpiQr && hasUpiConfigured)}
+              disabled={!hasUpiConfigured}
               onCheckedChange={(c) => onShowUpiQrChange?.(Boolean(c))}
             />
           }
