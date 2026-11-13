@@ -17,6 +17,10 @@ import type {
   NewParty,
   OpenBill,
 } from "@indisoftpro/services/transactions";
+import {
+  computeDocument,
+  type DocumentComputedOutput,
+} from "@indisoftpro/services/transactions/document-engine";
 import { type InventoryMasters, quickCreateItemAction } from "@/app/(shell)/vouchers/actions";
 import {
   createPartyAction,
@@ -425,6 +429,7 @@ export function EntryFlowForm({
     }
     return paginateLines(items);
   }, [flow.hasItems, items]);
+
   const [currentPage, setCurrentPage] = useState(1);
   const [styleConfig, setStyleConfig] = useState<InvoiceStyleConfig>(
     DEFAULT_INVOICE_STYLE,
@@ -573,6 +578,62 @@ export function EntryFlowForm({
   const party = allParties.find((a) => a.id === partyAccountId) ?? null;
   const computedDueDate =
     dueDateOverride ?? dueDateFrom(date, party?.creditPeriodDays ?? 30) ?? date;
+
+  const docCalculated = useMemo((): DocumentComputedOutput => {
+    const chargesTotal = charges.reduce((acc, c) => acc + (Number(c.amount) || 0), 0);
+    return computeDocument({
+      documentType: (blueprint.flowId as any) ?? "sale",
+      supplierStateCode: companyProfile.stateCode ?? "27",
+      placeOfSupplyStateCode: placeOfSupplyStateCode || companyProfile.stateCode || "27",
+      customerGstin: party?.gstin ?? null,
+      isReverseCharge: false,
+      documentDiscount: overallDiscount,
+      charges: chargesTotal,
+      tdsRate,
+      tcsRate,
+      roundOffOverride: roundOff !== "0.00" && roundOff !== "" ? roundOff : null,
+      lines: items.map((l) => {
+        const meta = lineMeta[l.key];
+        const matchedTax = taxRates.find((t) => t.id === l.taxRateId);
+        return {
+          key: l.key,
+          itemId: l.stockItemId,
+          description: l.description,
+          hsnSac: meta?.hsnSac || "",
+          qty: l.quantity,
+          unit: meta?.unit || "Nos",
+          rate: l.rate,
+          discountAmt: l.discount,
+          taxRateId: l.taxRateId,
+          taxRatePct: matchedTax?.rate ?? 0,
+          taxRateLabel: matchedTax ? `${matchedTax.rate}% GST` : undefined,
+          accountId: l.accountId,
+        };
+      }),
+      availableTaxRates: taxRates.map((t) => ({ id: t.id, rate: t.rate, label: `${t.rate}%` })),
+      ledgerAccounts: {
+        partyAccountId,
+        partyName: party?.name,
+        salesAccountId: defaultLedger,
+      },
+    });
+  }, [
+    blueprint.flowId,
+    companyProfile.stateCode,
+    placeOfSupplyStateCode,
+    party?.gstin,
+    party?.name,
+    overallDiscount,
+    charges,
+    tdsRate,
+    tcsRate,
+    roundOff,
+    items,
+    lineMeta,
+    taxRates,
+    partyAccountId,
+    defaultLedger,
+  ]);
 
   useEffect(() => {
     if (!flow.settlesBills || !partyAccountId) return;
@@ -1150,7 +1211,8 @@ export function EntryFlowForm({
               setSaveStatus("dirty");
             }}
             preview={preview}
-            totalAmount={preview?.total ?? amount ?? "0.00"}
+            computedTotals={docCalculated.totals}
+            totalAmount={docCalculated.totals.grandTotal || (preview?.total ?? amount ?? "0.00")}
             isAiSuggested={isAiSuggested}
             onAiUndo={() => {
               if (aiUndoSnapshot) {
@@ -1225,7 +1287,8 @@ export function EntryFlowForm({
                 footer={
                   <div className="flex flex-col gap-4 mt-auto">
                     <TotalsStack
-                      subtotal={preview?.tax?.taxableValue ?? "0.00"}
+                      subtotal={docCalculated.totals.taxableAmount}
+                      computedTotals={docCalculated.totals}
                       preview={preview}
                       discount={overallDiscount}
                       onDiscountChange={setOverallDiscount}
@@ -1237,7 +1300,7 @@ export function EntryFlowForm({
                       onTcsRateChange={setTcsRate}
                       roundOff={roundOff}
                       onRoundOffChange={setRoundOff}
-                      total={preview?.total ?? "0.00"}
+                      total={docCalculated.totals.grandTotal}
                     />
                     <FooterBlocks
                       notes={narration}
@@ -1251,9 +1314,10 @@ export function EntryFlowForm({
                         setSaveStatus("dirty");
                       }}
                       companyProfile={companyProfile}
-                      totalAmount={preview?.total ?? "0.00"}
+                      totalAmount={docCalculated.totals.grandTotal || (preview?.total ?? "0.00")}
                       voucherNumber={voucherNumber}
                       preview={preview}
+                      hsnSummary={docCalculated.taxSummaryByHsn}
                       hsnCodes={Object.fromEntries(Object.entries(lineMeta).map(([k, v]) => [k, v.hsnSac || ""]))}
                       paymentLinkUrl={onlinePayment.paymentLinkUrl}
                       onOpenBusinessProfile={() => setBusinessProfileOpen(true)}
@@ -1338,7 +1402,7 @@ export function EntryFlowForm({
                       setTransportDetails(t);
                       setSaveStatus("dirty");
                     }}
-                    amountDue={preview?.total ?? amount ?? "0.00"}
+                    amountDue={docCalculated.totals.grandTotal || (preview?.total ?? amount ?? "0.00")}
                   />
                   <LineTable
                     lines={items}
@@ -1537,8 +1601,8 @@ export function EntryFlowForm({
                       key: lineKey,
                       accountId: lineAccount,
                       description: matchedStock?.name ?? l.description,
-                      quantity: l.quantity,
-                      rate: l.rate,
+                      quantity: l.quantity && Number(l.quantity) > 0 ? l.quantity : "1",
+                      rate: l.rate ? String(l.rate).replace(/\.$/, "") : "0.00",
                       discount: l.discount ?? "0.00",
                       stockItemId: matchedStock?.id ?? null,
                       taxRateId: matchedTax?.id ?? null,
@@ -1583,8 +1647,8 @@ export function EntryFlowForm({
                     key: lineKey,
                     accountId: defaultLedger,
                     description: l.description,
-                    quantity: l.quantity,
-                    rate: l.rate,
+                    quantity: l.quantity && Number(l.quantity) > 0 ? l.quantity : "1",
+                    rate: l.rate ? String(l.rate).replace(/\.$/, "") : "0.00",
                     discount: l.discount,
                     stockItemId: l.stockItemId,
                     taxRateId: l.taxRateId,
@@ -1732,7 +1796,8 @@ export function EntryFlowForm({
                     <div className="flex flex-col gap-4 mt-auto">
                       <div id="section-tax-totals">
                         <TotalsStack
-                          subtotal={preview?.tax?.taxableValue ?? "0.00"}
+                          subtotal={docCalculated.totals.taxableAmount}
+                          computedTotals={docCalculated.totals}
                           preview={preview}
                           discount={overallDiscount}
                           onDiscountChange={setOverallDiscount}
@@ -1744,7 +1809,7 @@ export function EntryFlowForm({
                           onTcsRateChange={setTcsRate}
                           roundOff={roundOff}
                           onRoundOffChange={setRoundOff}
-                          total={preview?.total ?? "0.00"}
+                          total={docCalculated.totals.grandTotal}
                         />
                       </div>
 
@@ -1760,9 +1825,10 @@ export function EntryFlowForm({
                           setSaveStatus("dirty");
                         }}
                         companyProfile={companyProfile}
-                        totalAmount={preview?.total ?? "0.00"}
+                        totalAmount={docCalculated.totals.grandTotal || (preview?.total ?? "0.00")}
                         voucherNumber={voucherNumber}
                         preview={preview}
+                        hsnSummary={docCalculated.taxSummaryByHsn}
                         hsnCodes={Object.fromEntries(Object.entries(lineMeta).map(([k, v]) => [k, v.hsnSac || ""]))}
                         paymentLinkUrl={onlinePayment.paymentLinkUrl}
                         onOpenBusinessProfile={() => setBusinessProfileOpen(true)}
@@ -1773,7 +1839,7 @@ export function EntryFlowForm({
                 }
               >
                 {!pg.isFirst ? (
-                  <div id="section-items" className="flex-1 min-h-0 overflow-hidden">
+                  <div id="section-items" className="flex-1 min-h-[140px] overflow-visible">
                     <LineTable
                       lines={pg.items}
                       onLinesChange={(newSubLines) => {
@@ -1793,7 +1859,7 @@ export function EntryFlowForm({
                     />
                   </div>
                 ) : (
-                  <div className="flex flex-col gap-4 flex-1 min-h-0 overflow-hidden">
+                  <div className="flex flex-col gap-4 flex-1 min-h-0">
                     <div id="section-party" className="flex flex-col gap-4 shrink-0">
                       <PartyBlock
                         blueprint={blueprint}
@@ -1847,7 +1913,7 @@ export function EntryFlowForm({
                         }}
                         creditDays={party?.creditPeriodDays ?? 30}
                         onCreditDaysChange={() => {}}
-                        amountDue={preview?.total ?? "0.00"}
+                        amountDue={docCalculated.totals.grandTotal || (preview?.total ?? "0.00")}
                         reference={reference}
                         onReferenceChange={(r) => {
                           setReference(r);
@@ -1860,7 +1926,7 @@ export function EntryFlowForm({
                       />
                     </div>
 
-                    <div id="section-items" className="flex-1 min-h-0 overflow-hidden">
+                    <div id="section-items" className="flex-1 min-h-[140px] overflow-visible">
                       <LineTable
                         lines={pg.items}
                         onLinesChange={(newLines) => {

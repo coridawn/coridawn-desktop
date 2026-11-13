@@ -17,6 +17,7 @@ import {
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { formatInr } from "../../indian-states";
 import type { CompanyInvoiceProfile } from "../../types";
+import type { ComputedHsnSummary } from "@indisoftpro/services/transactions/document-engine";
 
 export interface FooterBlocksProps {
   notes: string;
@@ -27,6 +28,7 @@ export interface FooterBlocksProps {
   totalAmount: string;
   voucherNumber: string;
   preview: FlowPreview | null;
+  hsnSummary?: ComputedHsnSummary[];
   bankDetails?: {
     bankName?: string;
     accountNumber?: string;
@@ -50,6 +52,7 @@ export function FooterBlocks({
   totalAmount,
   voucherNumber,
   preview,
+  hsnSummary,
   bankDetails,
   hsnCodes,
   paymentLinkUrl,
@@ -105,8 +108,9 @@ export function FooterBlocks({
       .catch(() => setQrDataUrl(null));
   }, [qrTarget]);
 
+  const hasHsnSummary = Boolean(hsnSummary && hsnSummary.length > 0);
   const taxLines = preview?.tax?.lines ?? [];
-  const showHsnTable = taxLines.length > 0;
+  const showHsnTable = hasHsnSummary || taxLines.length > 0;
 
   return (
     <div className={cn("flex flex-col gap-6 pt-4 border-t border-slate-200/90 text-xs", className)}>
@@ -117,7 +121,7 @@ export function FooterBlocks({
             <span>Tax & HSN Summary</span>
             <span className="font-normal lowercase text-zinc-500">Statutory GST breakdown</span>
           </div>
-          <Table className="w-full text-left tabular-nums text-[11px]">
+          <Table data-testid="hsn-summary" className="w-full text-left tabular-nums text-[11px]">
             <TableHeader>
               <TableRow className="border-b border-slate-200 text-zinc-500">
                 <TableHead className="pb-1 font-medium">HSN/SAC</TableHead>
@@ -128,54 +132,93 @@ export function FooterBlocks({
               </TableRow>
             </TableHeader>
             <TableBody className="divide-y divide-slate-100">
-              {taxLines.map((row, idx) => {
-                const code = (hsnCodes && hsnCodes[row.lineId]) || "9983";
-                const lineTax = new Decimal(row.cgst || "0")
-                  .plus(row.sgst || "0")
-                  .plus(row.igst || "0")
-                  .plus(row.cess || "0");
-                return (
-                  <TableRow key={idx} className="text-zinc-800">
-                    <TableCell className="py-1 font-medium">{code} ({row.ratePercent}%)</TableCell>
-                    <TableCell className="py-1 text-right">{formatInr(row.taxableValue)}</TableCell>
-                    <TableCell className="py-1 text-right">
-                      {new Decimal(row.cgst || "0").gt(0)
-                        ? `${formatInr(row.cgst)} + ${formatInr(row.sgst)}`
-                        : "—"}
-                    </TableCell>
-                    <TableCell className="py-1 text-right">
-                      {new Decimal(row.igst || "0").gt(0) ? formatInr(row.igst) : "—"}
-                    </TableCell>
-                    <TableCell className="py-1 text-right font-semibold">{formatInr(lineTax.toFixed(2))}</TableCell>
-                  </TableRow>
-                );
-              })}
+              {hasHsnSummary
+                ? hsnSummary!.map((row, idx) => {
+                    const cgstSgstSum = new Decimal(row.cgstAmount || "0").plus(row.sgstAmount || "0");
+                    return (
+                      <TableRow key={idx} className="text-zinc-800">
+                        <TableCell className="py-1 font-medium">
+                          {row.hsnSac || "—"} ({row.taxRatePct}%)
+                        </TableCell>
+                        <TableCell className="py-1 text-right">{formatInr(row.taxableAmount)}</TableCell>
+                        <TableCell className="py-1 text-right">
+                          {cgstSgstSum.gt(0)
+                            ? `${formatInr(row.cgstAmount)} + ${formatInr(row.sgstAmount)}`
+                            : "—"}
+                        </TableCell>
+                        <TableCell className="py-1 text-right">
+                          {new Decimal(row.igstAmount || "0").gt(0) ? formatInr(row.igstAmount) : "—"}
+                        </TableCell>
+                        <TableCell className="py-1 text-right font-semibold">{formatInr(row.totalTax)}</TableCell>
+                      </TableRow>
+                    );
+                  })
+                : taxLines.map((row, idx) => {
+                    const code = (hsnCodes && hsnCodes[row.lineId]) || "—";
+                    const lineTax = new Decimal(row.cgst || "0")
+                      .plus(row.sgst || "0")
+                      .plus(row.igst || "0")
+                      .plus(row.cess || "0");
+                    return (
+                      <TableRow key={idx} className="text-zinc-800">
+                        <TableCell className="py-1 font-medium">{code} ({row.ratePercent}%)</TableCell>
+                        <TableCell className="py-1 text-right">{formatInr(row.taxableValue)}</TableCell>
+                        <TableCell className="py-1 text-right">
+                          {new Decimal(row.cgst || "0").gt(0)
+                            ? `${formatInr(row.cgst)} + ${formatInr(row.sgst)}`
+                            : "—"}
+                        </TableCell>
+                        <TableCell className="py-1 text-right">
+                          {new Decimal(row.igst || "0").gt(0) ? formatInr(row.igst) : "—"}
+                        </TableCell>
+                        <TableCell className="py-1 text-right font-semibold">{formatInr(lineTax.toFixed(2))}</TableCell>
+                      </TableRow>
+                    );
+                  })}
             </TableBody>
-            {preview?.tax && (
-              <TableFooter className="border-t border-slate-300 font-semibold text-zinc-900">
-                <TableRow>
-                  <TableCell className="py-1">Total</TableCell>
-                  <TableCell className="py-1 text-right">{formatInr(preview.tax.taxableValue)}</TableCell>
-                  <TableCell className="py-1 text-right">
-                    {new Decimal(preview.tax.cgst || "0").gt(0)
+            <TableFooter className="border-t border-slate-300 font-semibold text-zinc-900">
+              <TableRow>
+                <TableCell className="py-1">Total</TableCell>
+                <TableCell className="py-1 text-right">
+                  {formatInr(
+                    hasHsnSummary
+                      ? hsnSummary!.reduce((acc, r) => acc.plus(r.taxableAmount || "0"), new Decimal(0)).toFixed(2)
+                      : preview?.tax?.taxableValue ?? "0.00",
+                  )}
+                </TableCell>
+                <TableCell className="py-1 text-right">
+                  {hasHsnSummary
+                    ? hsnSummary!.reduce((acc, r) => acc.plus(r.cgstAmount || "0"), new Decimal(0)).gt(0)
+                      ? `${formatInr(hsnSummary!.reduce((acc, r) => acc.plus(r.cgstAmount || "0"), new Decimal(0)).toFixed(2))} + ${formatInr(hsnSummary!.reduce((acc, r) => acc.plus(r.sgstAmount || "0"), new Decimal(0)).toFixed(2))}`
+                      : "—"
+                    : preview?.tax && new Decimal(preview.tax.cgst || "0").gt(0)
                       ? `${formatInr(preview.tax.cgst)} + ${formatInr(preview.tax.sgst)}`
                       : "—"}
-                  </TableCell>
-                  <TableCell className="py-1 text-right">
-                    {new Decimal(preview.tax.igst || "0").gt(0) ? formatInr(preview.tax.igst) : "—"}
-                  </TableCell>
-                  <TableCell className="py-1 text-right font-bold">
-                    {formatInr(
-                      new Decimal(preview.tax.cgst || "0")
-                        .plus(preview.tax.sgst || "0")
-                        .plus(preview.tax.igst || "0")
-                        .plus(preview.tax.cess || "0")
-                        .toFixed(2),
-                    )}
-                  </TableCell>
-                </TableRow>
-              </TableFooter>
-            )}
+                </TableCell>
+                <TableCell className="py-1 text-right">
+                  {hasHsnSummary
+                    ? hsnSummary!.reduce((acc, r) => acc.plus(r.igstAmount || "0"), new Decimal(0)).gt(0)
+                      ? formatInr(hsnSummary!.reduce((acc, r) => acc.plus(r.igstAmount || "0"), new Decimal(0)).toFixed(2))
+                      : "—"
+                    : preview?.tax && new Decimal(preview.tax.igst || "0").gt(0)
+                      ? formatInr(preview.tax.igst)
+                      : "—"}
+                </TableCell>
+                <TableCell className="py-1 text-right font-bold">
+                  {formatInr(
+                    hasHsnSummary
+                      ? hsnSummary!.reduce((acc, r) => acc.plus(r.totalTax || "0"), new Decimal(0)).toFixed(2)
+                      : preview?.tax
+                        ? new Decimal(preview.tax.cgst || "0")
+                            .plus(preview.tax.sgst || "0")
+                            .plus(preview.tax.igst || "0")
+                            .plus(preview.tax.cess || "0")
+                            .toFixed(2)
+                        : "0.00",
+                  )}
+                </TableCell>
+              </TableRow>
+            </TableFooter>
           </Table>
         </div>
       )}

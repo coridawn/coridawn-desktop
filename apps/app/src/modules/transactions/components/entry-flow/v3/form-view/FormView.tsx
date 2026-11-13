@@ -40,6 +40,7 @@ import { cn } from "@indisoftpro/ui/lib/utils";
 import { formatInr, INDIAN_STATES } from "../../indian-states";
 import type { VoucherBlueprint } from "../blueprints/types";
 import type { TaxRateOption } from "../../types";
+import type { DocumentComputedOutput } from "@indisoftpro/services/transactions/document-engine";
 
 export interface FormViewProps {
   blueprint: VoucherBlueprint;
@@ -61,6 +62,7 @@ export interface FormViewProps {
   terms: string;
   onTermsChange: (terms: string) => void;
   preview: FlowPreview | null;
+  computedTotals?: DocumentComputedOutput["totals"];
   totalAmount: string;
   paperPreview?: React.ReactNode;
   onSwitchToPaperView?: () => void;
@@ -104,6 +106,7 @@ export function FormView({
   terms,
   onTermsChange,
   preview,
+  computedTotals,
   totalAmount,
   paperPreview,
   onSwitchToPaperView,
@@ -434,8 +437,10 @@ export function FormView({
                       <TableCell className="py-2.5 pr-2">
                         <Input
                           type="number"
-                          min="0"
+                          min="1"
                           step="1"
+                          placeholder="Qty"
+                          aria-label="Quantity"
                           value={line.quantity}
                           onChange={(e) => handleUpdateLine(idx, { quantity: e.target.value })}
                           className="h-8 text-xs tabular-nums"
@@ -446,6 +451,8 @@ export function FormView({
                           type="number"
                           min="0"
                           step="0.01"
+                          placeholder="Rate"
+                          aria-label="Rate"
                           value={line.rate}
                           onChange={(e) => handleUpdateLine(idx, { rate: e.target.value })}
                           className="h-8 text-xs tabular-nums"
@@ -456,8 +463,18 @@ export function FormView({
                           value={line.taxRateId ?? ""}
                           onValueChange={(val) => handleUpdateLine(idx, { taxRateId: val || null })}
                         >
-                          <SelectTrigger className="h-8 text-xs">
-                            <SelectValue placeholder="0%" />
+                          <SelectTrigger
+                            data-testid="tax-rate-select"
+                            aria-label="Tax rate"
+                            className="h-8 text-xs"
+                          >
+                            <SelectValue placeholder="0%">
+                              {(() => {
+                                if (!line.taxRateId) return "0% (Nil)";
+                                const matched = taxRates.find((t) => t.id === line.taxRateId);
+                                return matched ? `${matched.rate}% GST` : "0% (Nil)";
+                              })()}
+                            </SelectValue>
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="">0% (Nil)</SelectItem>
@@ -470,7 +487,12 @@ export function FormView({
                         </Select>
                       </TableCell>
                       <TableCell className="py-2.5 pr-2 text-right tabular-nums font-semibold text-zinc-900 dark:text-zinc-100">
-                        {formatInr(lineAmount(line).toFixed(2))}
+                        {formatInr(
+                          (
+                            (Number(line.quantity || 0) * Number(line.rate || 0)) -
+                            Number(line.discount || 0)
+                          ).toFixed(2),
+                        )}
                       </TableCell>
                       <TableCell className="py-2.5 text-center">
                         <Button
@@ -578,7 +600,7 @@ export function FormView({
             <div className="flex items-center justify-between text-xs py-1 border-b border-slate-100 dark:border-zinc-800/60">
               <span className="text-zinc-600 dark:text-zinc-400">Subtotal</span>
               <span className="tabular-nums font-medium text-zinc-900 dark:text-zinc-100">
-                {formatInr(preview?.tax?.taxableValue ?? totalAmount)}
+                {formatInr(computedTotals?.subtotal ?? computedTotals?.taxableAmount ?? preview?.tax?.taxableValue ?? totalAmount)}
               </span>
             </div>
 
@@ -586,14 +608,15 @@ export function FormView({
               <span>GST Tax (Estimated)</span>
               <span className="tabular-nums font-medium text-zinc-900 dark:text-zinc-100">
                 {formatInr(
-                  preview?.tax
-                    ? (
-                        parseFloat(preview.tax.cgst || "0") +
-                        parseFloat(preview.tax.sgst || "0") +
-                        parseFloat(preview.tax.igst || "0") +
-                        parseFloat(preview.tax.cess || "0")
-                      ).toFixed(2)
-                    : "0.00",
+                  computedTotals?.totalTax ??
+                    (preview?.tax
+                      ? (
+                          parseFloat(preview.tax.cgst || "0") +
+                          parseFloat(preview.tax.sgst || "0") +
+                          parseFloat(preview.tax.igst || "0") +
+                          parseFloat(preview.tax.cess || "0")
+                        ).toFixed(2)
+                      : "0.00"),
                 )}
               </span>
             </div>
@@ -602,7 +625,7 @@ export function FormView({
             <div className="mt-2 flex items-center justify-between border-t-2 border-slate-900 pt-2 text-sm font-bold text-zinc-900 dark:border-zinc-100 dark:text-zinc-100">
               <span>Total Amount Due</span>
               <span className="tabular-nums text-base">
-                {formatInr(preview?.total ?? totalAmount)}
+                {formatInr(computedTotals?.grandTotal ?? preview?.total ?? totalAmount)}
               </span>
             </div>
           </div>

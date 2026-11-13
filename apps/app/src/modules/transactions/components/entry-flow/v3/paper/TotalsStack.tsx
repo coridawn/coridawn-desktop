@@ -8,10 +8,12 @@ import { ChevronDownIcon, PlusIcon, XIcon } from "@indisoftpro/ui/components/ui/
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { formatInr } from "../../indian-states";
 import type { FlowPreview } from "@indisoftpro/services/transactions";
+import type { DocumentComputedOutput } from "@indisoftpro/services/transactions/document-engine";
 
 export interface TotalsStackProps {
   subtotal: string;
   preview: FlowPreview | null;
+  computedTotals?: DocumentComputedOutput["totals"];
   discount: string;
   onDiscountChange: (disc: string) => void;
   charges: Array<{ label: string; amount: string }>;
@@ -29,6 +31,7 @@ export interface TotalsStackProps {
 export function TotalsStack({
   subtotal,
   preview,
+  computedTotals,
   discount,
   onDiscountChange,
   charges,
@@ -48,16 +51,36 @@ export function TotalsStack({
   const [showCharges, setShowCharges] = React.useState(charges.length > 0);
   const [taxExpanded, setTaxExpanded] = React.useState(true);
 
+  const effectiveSubtotal = computedTotals?.subtotal ?? subtotal;
+  const effectiveTotal = computedTotals?.grandTotal ?? total;
+  const effectiveRoundOff = computedTotals?.roundOff ?? _roundOff;
+
   // Compute amount in words
   const words = React.useMemo(() => {
     try {
-      return amountToWordsINR(total || "0");
+      return computedTotals?.amountInWords || amountToWordsINR(effectiveTotal || "0");
     } catch {
       return "Rupees Zero Only";
     }
-  }, [total]);
+  }, [computedTotals?.amountInWords, effectiveTotal]);
 
   const taxRows = React.useMemo(() => {
+    if (computedTotals) {
+      const rows: Array<{ label: string; amount: string }> = [];
+      if (new Decimal(computedTotals.cgstTotal || "0").gt(0)) {
+        rows.push({ label: "CGST", amount: computedTotals.cgstTotal });
+      }
+      if (new Decimal(computedTotals.sgstTotal || "0").gt(0)) {
+        rows.push({ label: "SGST", amount: computedTotals.sgstTotal });
+      }
+      if (new Decimal(computedTotals.igstTotal || "0").gt(0)) {
+        rows.push({ label: "IGST", amount: computedTotals.igstTotal });
+      }
+      if (new Decimal(computedTotals.cessTotal || "0").gt(0)) {
+        rows.push({ label: "Cess", amount: computedTotals.cessTotal });
+      }
+      return rows;
+    }
     if (!preview?.tax) return [];
     const rows: Array<{ label: string; amount: string }> = [];
     if (new Decimal(preview.tax.cgst || "0").gt(0)) {
@@ -73,7 +96,7 @@ export function TotalsStack({
       rows.push({ label: "Cess", amount: preview.tax.cess });
     }
     return rows;
-  }, [preview?.tax]);
+  }, [computedTotals, preview?.tax]);
 
   const taxTotal = taxRows.reduce(
     (acc, t) => acc.plus(t.amount || "0"),
@@ -87,7 +110,7 @@ export function TotalsStack({
         {/* 1. Subtotal */}
         <div className="flex items-center justify-between text-zinc-600">
           <span>Subtotal</span>
-          <span className="tabular-nums font-medium text-zinc-900">{formatInr(subtotal)}</span>
+          <span className="tabular-nums font-medium text-zinc-900">{formatInr(effectiveSubtotal)}</span>
         </div>
 
         {/* 2. Discount row */}
@@ -208,13 +231,13 @@ export function TotalsStack({
         )}
 
         {/* 6b. Round Off Row */}
-        {preview?.tax?.roundOff && !new Decimal(preview.tax.roundOff).isZero() && (
+        {effectiveRoundOff && !new Decimal(effectiveRoundOff).isZero() && (
           <div className="flex items-center justify-between text-zinc-600">
             <span>Round Off</span>
             <span className="tabular-nums font-medium text-zinc-900">
-              {new Decimal(preview.tax.roundOff).gt(0)
-                ? `+${formatInr(preview.tax.roundOff)}`
-                : formatInr(preview.tax.roundOff)}
+              {new Decimal(effectiveRoundOff).gt(0)
+                ? `+${formatInr(effectiveRoundOff)}`
+                : formatInr(effectiveRoundOff)}
             </span>
           </div>
         )}
@@ -222,7 +245,7 @@ export function TotalsStack({
         {/* 7. Total Amount Due */}
         <div className="flex items-baseline justify-between border-t-2 border-slate-900 pt-2 text-base font-bold text-zinc-950">
           <span>Total Amount</span>
-          <span className="tabular-nums text-xl">{formatInr(total)}</span>
+          <span className="tabular-nums text-xl">{formatInr(effectiveTotal)}</span>
         </div>
       </div>
 

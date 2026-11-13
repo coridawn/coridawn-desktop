@@ -40,7 +40,7 @@ export function ReviewPopover({
   className,
 }: ReviewPopoverProps) {
   const blockingCount = issues.filter((i) => i.type === "blocking").length;
-  const isClean = issues.length === 0;
+  const isClean = blockingCount === 0;
 
   const handleFocusIssue = (targetId?: string) => {
     if (!targetId) return;
@@ -60,19 +60,20 @@ export function ReviewPopover({
         render={
           <Button
             type="button"
+            data-testid="review-trigger"
             variant={isClean ? "ghost" : "outline"}
             size="sm"
             className={cn(
               "h-8 gap-1.5 px-2.5 text-xs font-medium rounded-lg transition-colors",
               isClean
-                ? "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400"
+                ? "text-emerald-700 hover:text-emerald-800 dark:text-emerald-400"
                 : "border-slate-200 text-zinc-700 hover:text-zinc-900 hover:bg-slate-50 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-800/60",
               className,
             )}
             aria-label={
               isClean
-                ? "All pre-flight checks passed"
-                : `${issues.length} review items need attention`
+                ? "Ready to post"
+                : `${blockingCount} blocking review item(s) need attention`
             }
           />
         }
@@ -80,17 +81,14 @@ export function ReviewPopover({
         {isClean ? (
           <>
             <CheckCircle2Icon className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-            <span>Ready</span>
+            <span>Ready to post</span>
           </>
         ) : (
           <>
             <span className="relative flex size-2 shrink-0">
               <span className="size-2 rounded-full bg-amber-500" />
             </span>
-            <span>Review</span>
-            <span className="tabular-nums text-xs text-zinc-500 dark:text-zinc-400">
-              ({issues.length})
-            </span>
+            <span>Review ({blockingCount})</span>
           </>
         )}
       </PopoverTrigger>

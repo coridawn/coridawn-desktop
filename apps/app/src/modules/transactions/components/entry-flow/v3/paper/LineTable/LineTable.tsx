@@ -258,68 +258,71 @@ export function LineTable({
   const totalQty = lines.reduce((acc, l) => acc + Number(l.quantity || "0"), 0);
 
   return (
-    <div className={cn("flex flex-col gap-1 w-full", className)}>
-      {/* Table Header: Shared CSS grid, never wrapping, unit/currency in cells (D9) */}
-      <div
-        className={cn(
-          "grid gap-2 border-b border-paper-border pb-2 text-[11px] font-semibold text-paper-muted uppercase tracking-wider select-none items-center",
-          TABLE_GRID_COLS,
-        )}
-      >
-        <div className="text-center">#</div>
-        <div className="text-left whitespace-nowrap">Item & Description</div>
-        <div className="text-left whitespace-nowrap">HSN/SAC</div>
-        <div className="text-right whitespace-nowrap">Qty</div>
-        <div className="text-right whitespace-nowrap">Rate</div>
-        <div className="text-center whitespace-nowrap">Tax %</div>
-        <div className="text-right whitespace-nowrap">Amount</div>
-        <div className="w-11" />
-      </div>
+    <div data-testid="line-items-table" className={cn("flex flex-col gap-1 w-full", className)}>
+      <table className="w-full border-collapse" data-testid="line-items-table-element">
+        <thead>
+          <tr
+            className={cn(
+              "grid gap-2 border-b border-paper-border pb-2 text-[11px] font-semibold text-paper-muted uppercase tracking-wider select-none items-center",
+              TABLE_GRID_COLS,
+            )}
+          >
+            <th className="text-center font-semibold">#</th>
+            <th className="text-left whitespace-nowrap font-semibold">Item &amp; Description</th>
+            <th className="text-left whitespace-nowrap font-semibold">HSN Code</th>
+            <th className="text-right whitespace-nowrap font-semibold">Qty</th>
+            <th className="text-right whitespace-nowrap font-semibold">Rate</th>
+            <th className="text-center whitespace-nowrap font-semibold">Tax %</th>
+            <th className="text-right whitespace-nowrap font-semibold">Amount</th>
+            <th className="w-11" />
+          </tr>
+        </thead>
 
-      {/* Line Items Rows */}
-      <div className="space-y-1.5">
-        {lines.map((line, idx) => {
-          const meta: LineExtraMeta = lineMeta[line.key] ?? {
-            hsnSac: "",
-            unit: "Nos",
-            discountMode: "amount",
-            discountPercent: "0",
-          };
-          const selectedTax = taxRates.find((t) => t.id === line.taxRateId);
-          const lineTotal = computeAmount(line.quantity, line.rate, line.discount);
-          const selectedStockItem = stockItems.find((s) => s.id === line.stockItemId);
+        {/* Line Items Rows */}
+        <tbody className="space-y-1.5 block">
+          {lines.map((line, idx) => {
+            const meta: LineExtraMeta = lineMeta[line.key] ?? {
+              hsnSac: "",
+              unit: "Nos",
+              discountMode: "amount",
+              discountPercent: "0",
+            };
+            const selectedTax = taxRates.find((t) => t.id === line.taxRateId);
+            const lineTotal = computeAmount(line.quantity, line.rate, line.discount);
+            const selectedStockItem = stockItems.find((s) => s.id === line.stockItemId);
 
-          const hasItemError = Boolean(
-            fieldErrors[`lines.${idx}.stockItemId`] ||
-            fieldErrors[`lines.${idx}.accountId`] ||
-            fieldErrors[`lines.${idx}.description`] ||
-            (!line.stockItemId && line.description.trim().length > 0)
-          );
-
-          const searchFilter = (rowSearchFilter[idx] || "").toLowerCase().trim();
-          const filteredItems = stockItems.filter((s) => {
-            if (!searchFilter) return true;
-            return (
-              s.name.toLowerCase().includes(searchFilter) ||
-              (s.hsnSac && s.hsnSac.toLowerCase().includes(searchFilter))
+            const hasItemError = Boolean(
+              fieldErrors[`lines.${idx}.stockItemId`] ||
+              fieldErrors[`lines.${idx}.accountId`] ||
+              fieldErrors[`lines.${idx}.description`] ||
+              (!line.stockItemId && line.description.trim().length > 0)
             );
-          });
 
-          return (
-            <div
-              key={line.key}
-              className={cn(
-                "group relative grid gap-2 items-center rounded-sm py-1.5 transition-colors hover:bg-paper-accent/60",
-                TABLE_GRID_COLS,
-              )}
-            >
-              {/* 1. Row index */}
-              <div className="flex items-center justify-center text-xs text-paper-muted">
-                <span className="tabular-nums lining-nums text-[11px]">{idx + 1}</span>
-              </div>
+            const searchFilter = (rowSearchFilter[idx] || "").toLowerCase().trim();
+            const filteredItems = stockItems.filter((s) => {
+              if (!searchFilter) return true;
+              return (
+                s.name.toLowerCase().includes(searchFilter) ||
+                (s.hsnSac && s.hsnSac.toLowerCase().includes(searchFilter))
+              );
+            });
 
-              {/* 2. Item & Description Combobox Cell */}
-              <div className="flex flex-col gap-0.5 min-w-0">
+            return (
+              <tr
+                key={line.key}
+                data-testid="line-row"
+                className={cn(
+                  "group relative grid gap-2 items-center rounded-sm py-1.5 transition-colors hover:bg-paper-accent/60",
+                  TABLE_GRID_COLS,
+                )}
+              >
+                {/* 1. Row index */}
+                <td className="flex items-center justify-center text-xs text-paper-muted">
+                  <span className="tabular-nums lining-nums text-[11px]">{idx + 1}</span>
+                </td>
+
+                {/* 2. Item & Description Combobox Cell */}
+                <td className="flex flex-col gap-0.5 min-w-0">
                 {selectedStockItem ? (
                   /* Item Already Selected State */
                   <div className="flex items-center justify-between gap-1.5 rounded-md border border-paper-border/80 bg-paper px-2 py-1 min-w-0">
@@ -521,110 +524,115 @@ export function LineTable({
                       "Choose an item from your catalog or add a new one."}
                   </span>
                 )}
-              </div>
+              </td>
 
-              {/* 3. HSN/SAC */}
-              <div>
-                <input
-                  type="text"
-                  value={meta.hsnSac || ""}
-                  onChange={(e) => handleUpdateMeta(line.key, { hsnSac: e.target.value })}
-                  placeholder="HSN/SAC"
-                  className="h-8 w-full rounded-sm border-0 bg-transparent px-2 tabular-nums lining-nums text-xs text-paper-foreground placeholder:text-paper-muted hover:bg-paper-accent/40 focus:bg-paper focus:ring-1 focus:ring-primary outline-hidden"
-                />
-              </div>
+                {/* 3. HSN/SAC */}
+                <td>
+                  <input
+                    type="text"
+                    value={meta.hsnSac || ""}
+                    onChange={(e) => handleUpdateMeta(line.key, { hsnSac: e.target.value })}
+                    placeholder="HSN/SAC"
+                    className="h-8 w-full rounded-sm border-0 bg-transparent px-2 tabular-nums lining-nums text-xs text-paper-foreground placeholder:text-paper-muted hover:bg-paper-accent/40 focus:bg-paper focus:ring-1 focus:ring-primary outline-hidden"
+                  />
+                </td>
 
-              {/* 4. Quantity */}
-              <div>
-                <input
-                  id={`line-${idx}-qty`}
-                  type="text"
-                  value={line.quantity}
-                  onChange={(e) => handleUpdateLine(idx, { quantity: e.target.value })}
-                  className={cn(
-                    "h-8 w-full rounded-sm border-0 bg-transparent px-1.5 text-right tabular-nums lining-nums text-xs text-paper-foreground hover:bg-paper-accent/40 focus:bg-paper focus:ring-1 focus:ring-primary outline-hidden",
-                    fieldErrors[`lines.${idx}.quantity`] && "border border-rose-500 ring-1 ring-rose-500 bg-rose-50/20",
-                  )}
-                  aria-invalid={Boolean(fieldErrors[`lines.${idx}.quantity`])}
-                />
-              </div>
+                {/* 4. Quantity */}
+                <td>
+                  <input
+                    id={`line-${idx}-qty`}
+                    type="text"
+                    placeholder="Qty"
+                    aria-label="Quantity"
+                    value={line.quantity}
+                    onChange={(e) => handleUpdateLine(idx, { quantity: e.target.value })}
+                    className={cn(
+                      "h-8 w-full rounded-sm border-0 bg-transparent px-1.5 text-right tabular-nums lining-nums text-xs text-paper-foreground hover:bg-paper-accent/40 focus:bg-paper focus:ring-1 focus:ring-primary outline-hidden",
+                      fieldErrors[`lines.${idx}.quantity`] && "border border-rose-500 ring-1 ring-rose-500 bg-rose-50/20",
+                    )}
+                    aria-invalid={Boolean(fieldErrors[`lines.${idx}.quantity`])}
+                  />
+                </td>
 
-              {/* 5. Rate (with INR formatting) */}
-              <div className="relative flex items-center">
-                <span className="pointer-events-none absolute left-1 text-[11px] text-paper-muted">₹</span>
-                <input
-                  id={`line-${idx}-rate`}
-                  type="text"
-                  value={line.rate}
-                  onChange={(e) => handleUpdateLine(idx, { rate: e.target.value })}
-                  className={cn(
-                    "h-8 w-full rounded-sm border-0 bg-transparent pl-4 pr-1.5 text-right tabular-nums lining-nums text-xs text-paper-foreground hover:bg-paper-accent/40 focus:bg-paper focus:ring-1 focus:ring-primary outline-hidden",
-                    fieldErrors[`lines.${idx}.rate`] && "border border-rose-500 ring-1 ring-rose-500 bg-rose-50/20",
-                  )}
-                  aria-invalid={Boolean(fieldErrors[`lines.${idx}.rate`])}
-                />
-              </div>
+                {/* 5. Rate (with INR formatting) */}
+                <td className="relative flex items-center">
+                  <span className="pointer-events-none absolute left-1 text-[11px] text-paper-muted">₹</span>
+                  <input
+                    id={`line-${idx}-rate`}
+                    type="text"
+                    placeholder="Rate"
+                    aria-label="Rate"
+                    value={line.rate}
+                    onChange={(e) => handleUpdateLine(idx, { rate: e.target.value })}
+                    className={cn(
+                      "h-8 w-full rounded-sm border-0 bg-transparent pl-4 pr-1.5 text-right tabular-nums lining-nums text-xs text-paper-foreground hover:bg-paper-accent/40 focus:bg-paper focus:ring-1 focus:ring-primary outline-hidden",
+                      fieldErrors[`lines.${idx}.rate`] && "border border-rose-500 ring-1 ring-rose-500 bg-rose-50/20",
+                    )}
+                    aria-invalid={Boolean(fieldErrors[`lines.${idx}.rate`])}
+                  />
+                </td>
 
-              {/* 6. Tax Select */}
-              <div className="flex justify-center">
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <button
-                        id={`line-${idx}-tax`}
-                        type="button"
-                        className="inline-flex h-8 items-center gap-1 rounded-sm px-1.5 text-xs text-paper-foreground hover:bg-paper-accent/50"
-                      />
-                    }
+                {/* 6. Tax Select */}
+                <td className="flex justify-center">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      render={
+                        <button
+                          id={`line-${idx}-tax`}
+                          type="button"
+                          className="inline-flex h-8 items-center gap-1 rounded-sm px-1.5 text-xs text-paper-foreground hover:bg-paper-accent/50"
+                        />
+                      }
+                    >
+                      <span className="tabular-nums lining-nums text-xs font-medium">
+                        {selectedTax ? `${selectedTax.rate}%` : "0%"}
+                      </span>
+                      <ChevronDownIcon className="size-3 text-paper-muted voucher-no-print" />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="center" className="w-36">
+                      {taxRates.map((t) => (
+                        <DropdownMenuItem
+                          key={t.id}
+                          onClick={() => handleUpdateLine(idx, { taxRateId: t.id })}
+                        >
+                          <span className="tabular-nums lining-nums text-xs">{t.label || `${t.rate}%`}</span>
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </td>
+
+                {/* 7. Amount */}
+                <td className="flex items-center justify-end pr-1 text-right">
+                  <span className="tabular-nums lining-nums text-xs font-semibold text-paper-foreground">
+                    {formatInr(lineTotal)}
+                  </span>
+                </td>
+
+                {/* 8. Action Tools (in separate 44px column, never displacing amount) */}
+                <td className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity voucher-no-print pr-1">
+                  <button
+                    type="button"
+                    onClick={() => handleDuplicateLine(idx)}
+                    className="p-1 text-paper-muted hover:text-paper-foreground transition-colors"
+                    title="Duplicate row"
                   >
-                    <span className="tabular-nums lining-nums text-xs font-medium">
-                      {selectedTax ? `${selectedTax.rate}%` : "0%"}
-                    </span>
-                    <ChevronDownIcon className="size-3 text-paper-muted voucher-no-print" />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="center" className="w-36">
-                    {taxRates.map((t) => (
-                      <DropdownMenuItem
-                        key={t.id}
-                        onClick={() => handleUpdateLine(idx, { taxRateId: t.id })}
-                      >
-                        <span className="tabular-nums lining-nums text-xs">{t.label || `${t.rate}%`}</span>
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-
-              {/* 7. Amount */}
-              <div className="flex items-center justify-end pr-1 text-right">
-                <span className="tabular-nums lining-nums text-xs font-semibold text-paper-foreground">
-                  {formatInr(lineTotal)}
-                </span>
-              </div>
-
-              {/* 8. Action Tools (in separate 44px column, never displacing amount) */}
-              <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity voucher-no-print pr-1">
-                <button
-                  type="button"
-                  onClick={() => handleDuplicateLine(idx)}
-                  className="p-1 text-paper-muted hover:text-paper-foreground transition-colors"
-                  title="Duplicate row"
-                >
-                  <CopyIcon className="size-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleRemoveLine(idx)}
-                  className="p-1 text-paper-muted hover:text-rose-600 transition-colors"
-                  title="Delete row"
-                >
-                  <TrashIcon className="size-3.5" />
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+                    <CopyIcon className="size-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveLine(idx)}
+                    className="p-1 text-paper-muted hover:text-rose-600 transition-colors"
+                    title="Delete row"
+                  >
+                    <TrashIcon className="size-3.5" />
+                  </button>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
 
       {/* Dashed "+ Add a line" button row with unit counter on left */}
       <div className="pt-2 flex items-center justify-between voucher-no-print">

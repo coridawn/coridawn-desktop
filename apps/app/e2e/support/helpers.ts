@@ -77,7 +77,7 @@ export async function assertNoLeak(pageOrText: Page | string): Promise<void> {
       : await pageOrText.locator("body").innerText();
 
   const leakRegex =
-    /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|invalid_|path:|Seed the masters|localhost|undefined|NaN|\[object|\bnull\b/i;
+    /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|invalid_|path:|Seed the masters|localhost|\bundefined\b|\bNaN\b|\[object|\bnull\b/i;
 
   const match = text.match(leakRegex);
   expect(match, `Internal leak or raw error found in content: "${match?.[0]}"`).toBeNull();

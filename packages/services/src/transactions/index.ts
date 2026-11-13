@@ -947,3 +947,6 @@ const TIMELINE_LABELS: Record<string, string> = {
   AMEND_VOUCHER: "Amended",
   COMMENT_VOUCHER: "Comment added",
 };
+
+export * from "./document-engine";
+export { ENTRY_FLOWS, FLOW_IDS, type EntryFlow, type FlowId, type FlowLine } from "./flows";
