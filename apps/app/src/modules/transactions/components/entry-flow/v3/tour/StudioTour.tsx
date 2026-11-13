@@ -122,7 +122,7 @@ export function StudioTour({ open: controlledOpen, onOpenChange, className }: St
               )}
             />
           ))}
-          <span className="ml-1 text-[10px] text-zinc-400 font-mono">
+          <span className="ml-1 text-[10px] text-zinc-400 tabular-nums">
             {step + 1}/{TOUR_STEPS.length}
           </span>
         </div>

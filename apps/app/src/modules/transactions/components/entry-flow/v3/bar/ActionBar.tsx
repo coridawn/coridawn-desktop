@@ -117,7 +117,7 @@ export function ActionBar({
               saveStatus === "error" && "bg-rose-500",
             )}
           />
-          <span className="font-mono text-[11px]">{saveStatusText}</span>
+          <span className="tabular-nums text-[11px]">{saveStatusText}</span>
         </div>
       </div>
 

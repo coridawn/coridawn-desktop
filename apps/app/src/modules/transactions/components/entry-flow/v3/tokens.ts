@@ -5,16 +5,15 @@
 
 export const V3_TOKENS = {
   desk: {
-    bgLight: "bg-slate-200",
-    bgDark: "dark:bg-zinc-900",
-    dotGridLight:
-      "radial-gradient(rgba(16, 24, 40, 0.08) 1.2px, transparent 1.2px) 0 0 / 20px 20px",
-    dotGridDark:
-      "radial-gradient(rgba(255, 255, 255, 0.06) 1.2px, transparent 1.2px) 0 0 / 20px 20px",
+    bg: "var(--desk)",
+    dotGrid: "radial-gradient(var(--paper-border) 1px, transparent 1px) 0 0 / 24px 24px",
   },
   paper: {
-    bg: "bg-white dark:bg-zinc-900",
-    border: "border-slate-300 dark:border-zinc-700",
+    bg: "var(--paper)",
+    fg: "var(--paper-foreground)",
+    muted: "var(--paper-muted)",
+    border: "var(--paper-border)",
+    accent: "var(--paper-accent)",
     radius: "2px",
     shadow:
       "0 1px 1px rgba(16, 24, 40, 0.06), 0 6px 12px rgba(16, 24, 40, 0.08), 0 24px 56px rgba(16, 24, 40, 0.18)",
@@ -24,8 +23,8 @@ export const V3_TOKENS = {
     innerMarginMm: 12,
   },
   rail: {
-    cardBg: "bg-white dark:bg-zinc-900",
-    cardBorder: "border-slate-200 dark:border-zinc-800",
+    cardBg: "var(--card)",
+    cardBorder: "var(--border)",
     cardRadius: "12px",
     cardShadow: "0 1px 0 rgba(16, 24, 40, 0.04)",
     cardPadding: "16px",

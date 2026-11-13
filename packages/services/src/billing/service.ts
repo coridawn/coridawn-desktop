@@ -47,8 +47,8 @@ export function createBillingService() {
       plan_display_name: string;
     }>;
 
-    if (rows.length > 0) {
-      const row = rows[0];
+    const row = rows[0];
+    if (row) {
       const now = Date.now();
       const trialEnd = row.trial_ends_at ? new Date(row.trial_ends_at).getTime() : 0;
       const trialDaysLeft = Math.max(0, Math.ceil((trialEnd - now) / (1000 * 60 * 60 * 24)));
@@ -81,7 +81,7 @@ export function createBillingService() {
       SELECT id, name, display_name FROM plan WHERE name IN ('pro', 'growth', 'starter') ORDER BY CASE WHEN name = 'pro' THEN 1 WHEN name = 'growth' THEN 2 ELSE 3 END LIMIT 1
     `) as Array<{ id: string; name: string; display_name: string }>;
 
-    const planRow = proPlan[0] || {
+    const planRow = proPlan[0] ?? {
       id: "5d6c7faf-e983-44e2-8b92-5ad2549ab0aa",
       name: "pro",
       display_name: "Business Pro Plan",
@@ -121,10 +121,10 @@ export function createBillingService() {
     const planRows = (await sql`
       SELECT id, name, display_name FROM plan WHERE name = ${input.planName.toLowerCase()} LIMIT 1
     `) as Array<{ id: string; name: string; display_name: string }>;
-    if (planRows.length === 0) {
+    const planRow = planRows[0];
+    if (!planRow) {
       throw new Error(`Plan ${input.planName} not found.`);
     }
-    const planRow = planRows[0];
 
     const result = await provider.createSubscription(input);
 
@@ -199,7 +199,7 @@ export function createBillingService() {
       invoiceNumber: r.invoice_number,
       amount: r.amount,
       taxAmount: r.tax_amount,
-      status: r.status,
+      status: r.status as "open" | "paid" | "void",
       paidAt: r.paid_at ? new Date(r.paid_at).toISOString() : null,
       periodStart: r.period_start,
       periodEnd: r.period_end,

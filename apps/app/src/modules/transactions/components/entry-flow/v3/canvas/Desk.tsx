@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { cn } from "@indisoftpro/ui/lib/utils";
-import { V3_TOKENS } from "../tokens";
 import { useFitScale } from "./useFitScale";
 import { useSmartFocusZoom } from "./useSmartFocusZoom";
 import { ZoomPill } from "./ZoomPill";
@@ -122,73 +121,89 @@ export function Desk({
   const isOverflowing = scale > fitScale * 1.02;
 
   return (
-    <div
-      ref={deskRef}
-      role="region"
-      aria-label="Document canvas desk"
-      data-desk-root="true"
-      onMouseDown={handleMouseDown}
-      onMouseMove={handleMouseMove}
-      onMouseUp={handleMouseUp}
-      onClick={(e) => {
-        // Clicking on desk background restores fit mode if in smart zoom
-        if (e.target === deskRef.current) {
-          resetSmartZoom();
-        }
-      }}
-      className={cn(
-        "relative flex-1 select-none transition-colors",
-        isOverflowing ? "overflow-auto cursor-grab active:cursor-grabbing" : "overflow-hidden",
-        className,
-      )}
-      style={{
-        backgroundColor: V3_TOKENS.desk.bgLight,
-        backgroundImage: V3_TOKENS.desk.dotGridLight,
-      }}
-    >
-      {/* Paper viewport centering container */}
+    <div className="relative flex flex-col flex-1 h-full w-full overflow-hidden bg-desk text-desk-foreground">
+      {/* Canvas Viewport */}
       <div
-        className={cn(
-          "flex min-h-full min-w-full items-center justify-center p-4 sm:p-6 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
-          isOverflowing ? "m-auto" : "h-full",
-        )}
-      >
-        <div
-          style={
-            {
-              "--paper-scale": scale,
-              zoom: scale,
-            } as React.CSSProperties
+        ref={deskRef}
+        role="region"
+        aria-label="Document canvas desk"
+        data-desk-root="true"
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleMouseMove}
+        onMouseUp={handleMouseUp}
+        onClick={(e) => {
+          // Clicking on desk background restores fit mode if in smart zoom
+          if (e.target === deskRef.current) {
+            resetSmartZoom();
           }
-          className="relative transition-all duration-150 ease-out"
+        }}
+        className={cn(
+          "relative flex-1 select-none transition-colors",
+          isOverflowing ? "overflow-auto cursor-grab active:cursor-grabbing" : "overflow-hidden",
+          className,
+        )}
+        style={{
+          backgroundColor: "var(--desk)",
+          backgroundImage: "radial-gradient(var(--paper-border) 1px, transparent 1px)",
+          backgroundSize: "24px 24px",
+        }}
+      >
+        {/* Paper viewport centering container */}
+        <div
+          className={cn(
+            "flex min-h-full min-w-full items-center justify-center p-6 md:p-8 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            isOverflowing ? "m-auto" : "h-full",
+          )}
         >
-          {children}
+          <div
+            style={
+              {
+                "--paper-scale": scale,
+                zoom: scale,
+              } as React.CSSProperties
+            }
+            className="relative transition-all duration-150 ease-out"
+          >
+            {children}
+          </div>
         </div>
       </div>
 
-      {/* Floating Bottom Left Controls: Zoom & Page Pager */}
-      <div className="absolute bottom-4 left-4 z-30 flex items-center gap-2">
-        <ZoomPill
-          scale={scale}
-          fitScale={fitScale}
-          isFitMode={isFitMode}
-          onSetScale={handleSetScale}
-        />
-        {totalPages > 1 && onPageChange && (
-          <PagePager
-            currentPage={currentPage}
-            totalPages={totalPages}
-            onPageChange={onPageChange}
+      {/* Docked 44px Status Bar Below Desk (D7) */}
+      <footer
+        aria-label="Document canvas status bar"
+        className="h-11 shrink-0 border-t border-slate-200 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/95 px-4 flex items-center justify-between text-xs select-none z-20 voucher-no-print"
+      >
+        {/* Left: Zoom Controls */}
+        <div className="flex items-center gap-2">
+          <ZoomPill
+            scale={scale}
+            fitScale={fitScale}
+            isFitMode={isFitMode}
+            onSetScale={handleSetScale}
           />
-        )}
-      </div>
+        </div>
 
-      {/* Floating Bottom Center: Assistant Trigger */}
-      {assistantTrigger && (
-        <div className="absolute bottom-4 left-1/2 z-30 -translate-x-1/2">
+        {/* Center: Page Pager */}
+        <div className="flex items-center justify-center">
+          {totalPages > 1 && onPageChange ? (
+            <PagePager
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={onPageChange}
+            />
+          ) : (
+            <span className="text-[11px] font-medium text-zinc-400 dark:text-zinc-500 tabular-nums lining-nums">
+              Page 1 of {totalPages} (A4 · 210 × 297 mm)
+            </span>
+          )}
+        </div>
+
+        {/* Right: Assistant Trigger */}
+        <div className="flex items-center gap-2">
           {assistantTrigger}
         </div>
-      )}
+      </footer>
     </div>
   );
 }

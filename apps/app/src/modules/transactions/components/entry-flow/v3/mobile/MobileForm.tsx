@@ -73,7 +73,7 @@ export function MobileForm({
           </div>
           <div className="flex flex-col">
             <span className="font-semibold text-zinc-900">{blueprint.defaultTitle}</span>
-            <span className="font-mono text-[11px] text-zinc-500">{voucherNumber}</span>
+            <span className="tabular-nums text-[11px] text-zinc-500">{voucherNumber}</span>
           </div>
         </div>
 
@@ -111,7 +111,7 @@ export function MobileForm({
               {blueprint.partyLabel}
             </span>
             {selectedParty && (
-              <span className="font-mono text-[11px] text-zinc-500">
+              <span className="tabular-nums text-[11px] text-zinc-500">
                 Bal: {formatInr(selectedParty.balance)}
               </span>
             )}
@@ -133,7 +133,7 @@ export function MobileForm({
             <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
               Items ({items.length})
             </span>
-            <span className="font-mono font-semibold text-zinc-800">
+            <span className="tabular-nums font-semibold text-zinc-800">
               {formatInr(totalAmount)}
             </span>
           </div>
@@ -144,7 +144,7 @@ export function MobileForm({
                 <span className="truncate font-medium text-zinc-700">
                   {item.description || `Item #${idx + 1}`}
                 </span>
-                <span className="font-mono text-zinc-900">
+                <span className="tabular-nums text-zinc-900">
                   {item.quantity} × {formatInr(item.rate)}
                 </span>
               </div>
@@ -162,7 +162,7 @@ export function MobileForm({
       {/* 4. Total Amount Summary Card */}
       <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-4">
         <span className="text-sm font-semibold text-zinc-700">Total Amount</span>
-        <span className="font-mono text-xl font-bold text-zinc-900">
+        <span className="tabular-nums text-xl font-bold text-zinc-900">
           {formatInr(totalAmount)}
         </span>
       </div>
@@ -171,7 +171,7 @@ export function MobileForm({
       <div className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-between gap-3 border-t border-slate-200 bg-white/95 p-3.5 backdrop-blur-md">
         <div className="flex flex-col min-w-0">
           <span className="text-[10px] uppercase tracking-wider text-zinc-400">Total Due</span>
-          <span className="font-mono text-base font-bold text-zinc-900 truncate">
+          <span className="tabular-nums text-base font-bold text-zinc-900 truncate">
             {formatInr(totalAmount)}
           </span>
         </div>

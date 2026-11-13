@@ -154,9 +154,9 @@ export function ReceiptPaper({
                 >
                   <div className="flex flex-col">
                     <span className="font-medium text-zinc-900">{p.name}</span>
-                    {p.gstin && <span className="font-mono text-[10px] text-zinc-500">{p.gstin}</span>}
+                    {p.gstin && <span className="tabular-nums text-[10px] text-zinc-500">{p.gstin}</span>}
                   </div>
-                  <span className="font-mono text-[11px] text-zinc-600">
+                  <span className="tabular-nums text-[11px] text-zinc-600">
                     Bal: {formatInr(p.balance)}
                   </span>
                 </DropdownMenuItem>
@@ -165,7 +165,7 @@ export function ReceiptPaper({
           </DropdownMenu>
           {selectedParty && (
             <span className="text-[11px] text-zinc-500">
-              Current Outstanding Balance: <strong className="font-mono text-zinc-800">{formatInr(selectedParty.balance)}</strong>
+              Current Outstanding Balance: <strong className="tabular-nums text-zinc-800">{formatInr(selectedParty.balance)}</strong>
             </span>
           )}
         </div>
@@ -200,7 +200,7 @@ export function ReceiptPaper({
                   className="flex items-center justify-between py-2 text-xs"
                 >
                   <span className="font-medium text-zinc-900">{c.name}</span>
-                  <span className="font-mono text-[11px] text-zinc-600">
+                  <span className="tabular-nums text-[11px] text-zinc-600">
                     Bal: {formatInr(c.balance)}
                   </span>
                 </DropdownMenuItem>
@@ -209,7 +209,7 @@ export function ReceiptPaper({
           </DropdownMenu>
           {selectedCashAccount && (
             <span className="text-[11px] text-zinc-500">
-              Account Balance: <strong className="font-mono text-zinc-800">{formatInr(selectedCashAccount.balance)}</strong>
+              Account Balance: <strong className="tabular-nums text-zinc-800">{formatInr(selectedCashAccount.balance)}</strong>
             </span>
           )}
         </div>
@@ -228,7 +228,7 @@ export function ReceiptPaper({
               value={amount}
               onChange={(e) => onAmountChange(e.target.value)}
               placeholder="0.00"
-              className="h-10 w-44 rounded-md border border-slate-200 bg-transparent px-2 font-mono text-2xl font-semibold tracking-tight text-zinc-900 focus:border-blue-500 focus:outline-none"
+              className="h-10 w-44 rounded-md border border-slate-200 bg-transparent px-2 tabular-nums text-2xl font-semibold tracking-tight text-zinc-900 focus:border-blue-500 focus:outline-none"
             />
           </div>
         </div>
@@ -240,7 +240,7 @@ export function ReceiptPaper({
               type="text"
               value={formatDisplayDate(date)}
               readOnly
-              className="h-8 w-28 rounded border border-slate-200 bg-slate-50 px-2 font-mono text-xs text-zinc-700"
+              className="h-8 w-28 rounded border border-slate-200 bg-slate-50 px-2 tabular-nums text-xs text-zinc-700"
             />
           </div>
           <div className="flex flex-col gap-1">
@@ -250,7 +250,7 @@ export function ReceiptPaper({
               value={reference}
               onChange={(e) => onReferenceChange(e.target.value)}
               placeholder="e.g. UTR-9823412"
-              className="h-8 w-36 rounded border border-slate-200 bg-white px-2 font-mono text-xs text-zinc-900 focus:border-blue-500 focus:outline-none"
+              className="h-8 w-36 rounded border border-slate-200 bg-white px-2 tabular-nums text-xs text-zinc-900 focus:border-blue-500 focus:outline-none"
             />
           </div>
         </div>
@@ -281,7 +281,7 @@ export function ReceiptPaper({
             </Button>
           </div>
 
-          <table className="w-full text-left font-mono text-[11px]">
+          <table className="w-full text-left tabular-nums text-[11px]">
             <thead>
               <tr className="border-b border-slate-200 text-zinc-500">
                 <th className="pb-1.5 font-medium">Bill #</th>
@@ -308,7 +308,7 @@ export function ReceiptPaper({
                             [bill.billName]: e.target.value,
                           })
                         }
-                        className="h-7 w-24 rounded border border-slate-200 px-1.5 text-right font-mono text-xs text-zinc-900 focus:border-blue-500 focus:outline-none"
+                        className="h-7 w-24 rounded border border-slate-200 px-1.5 text-right tabular-nums text-xs text-zinc-900 focus:border-blue-500 focus:outline-none"
                       />
                     </td>
                   </tr>
@@ -320,7 +320,7 @@ export function ReceiptPaper({
                 <td colSpan={3} className="pt-2 text-right">
                   Total Allocated:
                 </td>
-                <td className="pt-2 text-right font-mono text-blue-600">
+                <td className="pt-2 text-right tabular-nums text-blue-600">
                   {formatInr(totalAllocated.toFixed(2))}
                 </td>
               </tr>

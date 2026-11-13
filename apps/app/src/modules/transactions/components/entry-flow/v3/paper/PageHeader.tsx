@@ -71,7 +71,7 @@ export function PageHeader({
           </div>
         ) : (
           <div className="flex size-14 shrink-0 items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-slate-400">
-            <span className="font-mono text-xs font-semibold">LOGO</span>
+            <span className="tabular-nums text-xs font-semibold">LOGO</span>
           </div>
         )}
 
@@ -95,7 +95,7 @@ export function PageHeader({
           </div>
 
           {companyProfile.gstin && (
-            <span className="font-mono text-xs text-zinc-600">
+            <span className="tabular-nums text-xs text-zinc-600">
               GSTIN: <strong className="font-semibold text-zinc-800">{companyProfile.gstin}</strong>
               {companyProfile.stateCode && ` (State: ${companyProfile.stateCode})`}
             </span>
@@ -182,13 +182,13 @@ export function PageHeader({
                 }
               }}
               onChange={(e) => onVoucherNumberChange(e.target.value)}
-              className="h-6 w-36 rounded border border-blue-500 bg-white px-1.5 font-mono text-xs font-semibold text-zinc-900 shadow-2xs outline-hidden"
+              className="h-6 w-36 rounded border border-blue-500 bg-white px-1.5 tabular-nums text-xs font-semibold text-zinc-900 shadow-2xs outline-hidden"
             />
           ) : (
             <button
               type="button"
               onClick={() => setIsEditingNumber(true)}
-              className="group inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 font-mono text-xs font-semibold text-zinc-900 hover:bg-slate-100 transition-colors"
+              className="group inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 tabular-nums text-xs font-semibold text-zinc-900 hover:bg-slate-100 transition-colors"
               title="Click to edit document number"
             >
               <span>{voucherNumber || "INV/26-27/0001"}</span>
@@ -213,7 +213,7 @@ export function PageHeader({
             ) : (
               <QrCodeIcon className="size-10 text-zinc-600" />
             )}
-            <div className="min-w-0 font-mono text-zinc-600">
+            <div className="min-w-0 tabular-nums text-zinc-600">
               <span className="block truncate font-semibold text-zinc-900">
                 IRN: {irnData.irn}
               </span>

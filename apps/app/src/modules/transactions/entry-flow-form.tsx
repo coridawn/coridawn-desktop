@@ -1001,84 +1001,21 @@ export function EntryFlowForm({
                 pageNumber={pg.pageNumber}
                 totalPages={pg.totalPages}
                 isPosted={Boolean(savedVoucherId)}
-              >
-                {!pg.isFirst ? (
-                  /* Continuation Page */
-                  <div className="flex flex-col gap-6">
-                    <div className="flex items-center justify-between border-b border-slate-200 pb-3 text-xs text-zinc-600">
+                header={
+                  !pg.isFirst ? (
+                    <div className="flex items-center justify-between border-b border-paper-border pb-3 text-xs text-paper-muted">
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-zinc-900">
+                        <span className="font-bold text-paper-foreground">
                           {companyProfile.tradeName || companyProfile.legalName || "Company"}
                         </span>
-                        <span className="text-zinc-400">·</span>
-                        <span className="font-mono">{voucherNumber}</span>
+                        <span className="text-paper-muted">·</span>
+                        <span className="tabular-nums lining-nums">{voucherNumber}</span>
                       </div>
-                      <span className="font-mono text-zinc-500">
+                      <span className="tabular-nums lining-nums text-paper-muted">
                         Page {pg.pageNumber} of {pg.totalPages}
                       </span>
                     </div>
-
-                    <div id="section-items">
-                      <LineTable
-                        lines={pg.items}
-                        onLinesChange={(newSubLines) => {
-                          const next = [...items];
-                          next.splice(pg.startIndex, pg.items.length, ...newSubLines);
-                          setItems(next);
-                          setSaveStatus("dirty");
-                        }}
-                        lineMeta={lineMeta}
-                        onLineMetaChange={setLineMeta}
-                        stockItems={allStockItems}
-                        taxRates={taxRates}
-                        defaultLedgerId={defaultLedger}
-                        defaultTaxRateId={taxRates[0]?.id}
-                      />
-                    </div>
-
-                    {pg.isLast && (
-                      <>
-                        <div id="section-tax-totals">
-                          <TotalsStack
-                            subtotal={preview?.tax?.taxableValue ?? "0.00"}
-                            preview={preview}
-                            discount={overallDiscount}
-                            onDiscountChange={setOverallDiscount}
-                            charges={charges}
-                            onChargesChange={setCharges}
-                            tdsRate={tdsRate}
-                            onTdsRateChange={setTdsRate}
-                            tcsRate={tcsRate}
-                            onTcsRateChange={setTcsRate}
-                            roundOff={roundOff}
-                            onRoundOffChange={setRoundOff}
-                            total={preview?.total ?? "0.00"}
-                          />
-                        </div>
-
-                        <FooterBlocks
-                          notes={narration}
-                          onNotesChange={(v) => {
-                            setNarration(v);
-                            setSaveStatus("dirty");
-                          }}
-                          terms={terms}
-                          onTermsChange={(v) => {
-                            setTerms(v);
-                            setSaveStatus("dirty");
-                          }}
-                          companyProfile={companyProfile}
-                          totalAmount={preview?.total ?? "0.00"}
-                          voucherNumber={voucherNumber}
-                          preview={preview}
-                        />
-                      </>
-                    )}
-                  </div>
-                ) : (
-                  /* Page 1 (Primary Sheet) */
-                  <div className="flex flex-col gap-6 print:gap-4">
-                    {/* 1. Header & Business */}
+                  ) : (
                     <div id="section-header">
                       <PageHeader
                         blueprint={blueprint}
@@ -1095,9 +1032,70 @@ export function EntryFlowForm({
                         onCopyLabelChange={setCopyLabel}
                       />
                     </div>
+                  )
+                }
+                footer={
+                  pg.isLast ? (
+                    <div className="flex flex-col gap-4 mt-auto">
+                      <div id="section-tax-totals">
+                        <TotalsStack
+                          subtotal={preview?.tax?.taxableValue ?? "0.00"}
+                          preview={preview}
+                          discount={overallDiscount}
+                          onDiscountChange={setOverallDiscount}
+                          charges={charges}
+                          onChargesChange={setCharges}
+                          tdsRate={tdsRate}
+                          onTdsRateChange={setTdsRate}
+                          tcsRate={tcsRate}
+                          onTcsRateChange={setTcsRate}
+                          roundOff={roundOff}
+                          onRoundOffChange={setRoundOff}
+                          total={preview?.total ?? "0.00"}
+                        />
+                      </div>
 
-                    {/* 2. Party & Details */}
-                    <div id="section-party" className="flex flex-col gap-4">
+                      <FooterBlocks
+                        notes={narration}
+                        onNotesChange={(v) => {
+                          setNarration(v);
+                          setSaveStatus("dirty");
+                        }}
+                        terms={terms}
+                        onTermsChange={(v) => {
+                          setTerms(v);
+                          setSaveStatus("dirty");
+                        }}
+                        companyProfile={companyProfile}
+                        totalAmount={preview?.total ?? "0.00"}
+                        voucherNumber={voucherNumber}
+                        preview={preview}
+                      />
+                    </div>
+                  ) : null
+                }
+              >
+                {!pg.isFirst ? (
+                  <div id="section-items" className="flex-1 min-h-0 overflow-hidden">
+                    <LineTable
+                      lines={pg.items}
+                      onLinesChange={(newSubLines) => {
+                        const next = [...items];
+                        next.splice(pg.startIndex, pg.items.length, ...newSubLines);
+                        setItems(next);
+                        setSaveStatus("dirty");
+                      }}
+                      lineMeta={lineMeta}
+                      onLineMetaChange={setLineMeta}
+                      stockItems={allStockItems}
+                      taxRates={taxRates}
+                      defaultLedgerId={defaultLedger}
+                      defaultTaxRateId={taxRates[0]?.id}
+                    />
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-4 flex-1 min-h-0 overflow-hidden">
+                    <div id="section-party" className="flex flex-col gap-4 shrink-0">
                       <PartyBlock
                         blueprint={blueprint}
                         parties={allParties}
@@ -1155,8 +1153,7 @@ export function EntryFlowForm({
                       />
                     </div>
 
-                    {/* 3. Line Items Table */}
-                    <div id="section-items">
+                    <div id="section-items" className="flex-1 min-h-0 overflow-hidden">
                       <LineTable
                         lines={pg.items}
                         onLinesChange={(newLines) => {
@@ -1177,46 +1174,6 @@ export function EntryFlowForm({
                         defaultTaxRateId={taxRates[0]?.id}
                       />
                     </div>
-
-                    {/* 4. Totals & Footer (if single page) */}
-                    {pg.isLast && (
-                      <>
-                        <div id="section-tax-totals">
-                          <TotalsStack
-                            subtotal={preview?.tax?.taxableValue ?? "0.00"}
-                            preview={preview}
-                            discount={overallDiscount}
-                            onDiscountChange={setOverallDiscount}
-                            charges={charges}
-                            onChargesChange={setCharges}
-                            tdsRate={tdsRate}
-                            onTdsRateChange={setTdsRate}
-                            tcsRate={tcsRate}
-                            onTcsRateChange={setTcsRate}
-                            roundOff={roundOff}
-                            onRoundOffChange={setRoundOff}
-                            total={preview?.total ?? "0.00"}
-                          />
-                        </div>
-
-                        <FooterBlocks
-                          notes={narration}
-                          onNotesChange={(v) => {
-                            setNarration(v);
-                            setSaveStatus("dirty");
-                          }}
-                          terms={terms}
-                          onTermsChange={(v) => {
-                            setTerms(v);
-                            setSaveStatus("dirty");
-                          }}
-                          companyProfile={companyProfile}
-                          totalAmount={preview?.total ?? "0.00"}
-                          voucherNumber={voucherNumber}
-                          preview={preview}
-                        />
-                      </>
-                    )}
                   </div>
                 )}
               </Paper>
@@ -1394,7 +1351,7 @@ export function EntryFlowForm({
       >
         <div className="flex flex-col min-w-0">
           <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Amount Due</span>
-          <span className="font-mono text-sm font-bold text-foreground">
+          <span className="tabular-nums lining-nums text-sm font-bold text-foreground">
             {formatInr(preview?.total ?? "0.00")}
           </span>
         </div>
@@ -1662,7 +1619,7 @@ function CreatePartyDialog({
                 maxLength={15}
                 onChange={(e) => handleGstinInput(e.target.value)}
                 placeholder="27AABCU9603R1ZM"
-                className="tabular-nums font-mono uppercase text-xs"
+                className="tabular-nums lining-nums uppercase text-xs"
               />
               {gstin.trim() && !gstCheck.valid && (
                 <span className="text-xs text-destructive">

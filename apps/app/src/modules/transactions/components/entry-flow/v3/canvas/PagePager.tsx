@@ -41,7 +41,7 @@ export function PagePager({
         <ChevronLeftIcon className="size-3.5" />
       </Button>
 
-      <span className="px-1 font-mono text-[11px] font-semibold tracking-tight text-zinc-700 dark:text-zinc-300">
+      <span className="px-1 tabular-nums text-[11px] font-semibold tracking-tight text-zinc-700 dark:text-zinc-300">
         Page {currentPage} / {totalPages}
       </span>
 

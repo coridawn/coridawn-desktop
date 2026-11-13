@@ -43,8 +43,9 @@ export type ToolRun = {
   tool: string;
   input: Record<string, unknown>;
   status: "ok" | "failed" | "refused";
-  output?: { blocks?: InsightBlock[]; facts?: unknown[] } | null;
+  output?: unknown;
   error?: string | null;
+  elapsedMs?: number;
 };
 
 export interface AiChatStore {

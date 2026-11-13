@@ -149,7 +149,7 @@ export function DetailsGrid({
                 }
               }}
               placeholder="DD/MM/YYYY"
-              className="w-full bg-transparent font-mono text-xs text-zinc-900 outline-hidden"
+              className="w-full bg-transparent tabular-nums text-xs text-zinc-900 outline-hidden"
             />
             <Popover open={issueCalendarOpen} onOpenChange={setIssueCalendarOpen}>
               <PopoverTrigger
@@ -204,7 +204,7 @@ export function DetailsGrid({
                 }
               }}
               placeholder="DD/MM/YYYY"
-              className="w-full bg-transparent font-mono text-xs text-zinc-900 outline-hidden"
+              className="w-full bg-transparent tabular-nums text-xs text-zinc-900 outline-hidden"
             />
             <Popover open={dueCalendarOpen} onOpenChange={setDueCalendarOpen}>
               <PopoverTrigger
@@ -290,7 +290,7 @@ export function DetailsGrid({
             value={reference}
             onChange={(e) => onReferenceChange(e.target.value)}
             placeholder="e.g. PO-8492"
-            className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-xs text-zinc-900 shadow-2xs hover:border-slate-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+            className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 tabular-nums text-xs text-zinc-900 shadow-2xs hover:border-slate-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
           />
         </div>
 
@@ -299,7 +299,7 @@ export function DetailsGrid({
           <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
             Amount Due
           </span>
-          <span className="font-mono text-2xl font-bold tracking-tight text-zinc-950 sm:text-3xl">
+          <span className="tabular-nums text-2xl font-bold tracking-tight text-zinc-950 sm:text-3xl">
             {formatInr(amountDue)}
           </span>
         </div>
@@ -326,7 +326,7 @@ export function DetailsGrid({
               value={poNumber}
               onChange={(e) => onPoNumberChange(e.target.value)}
               placeholder="PO-0000"
-              className="h-5 w-24 bg-transparent p-0 font-mono text-xs outline-hidden"
+              className="h-5 w-24 bg-transparent p-0 tabular-nums text-xs outline-hidden"
             />
             <button
               type="button"
@@ -364,7 +364,7 @@ export function DetailsGrid({
                 })
               }
               placeholder="Vehicle No (e.g. MH12AB1234)"
-              className="h-6 rounded border border-slate-200 bg-white px-1.5 font-mono text-xs"
+              className="h-6 rounded border border-slate-200 bg-white px-1.5 tabular-nums text-xs"
             />
             <input
               type="text"
@@ -376,7 +376,7 @@ export function DetailsGrid({
                 })
               }
               placeholder="Distance (km)"
-              className="h-6 w-24 rounded border border-slate-200 bg-white px-1.5 font-mono text-xs"
+              className="h-6 w-24 rounded border border-slate-200 bg-white px-1.5 tabular-nums text-xs"
             />
             <button
               type="button"

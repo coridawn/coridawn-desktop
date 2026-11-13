@@ -138,7 +138,7 @@ export class CashfreeBillingProvider implements IBillingProvider {
     };
   }
 
-  async getSubscription(_subscriptionId: string) {
+  async getSubscription(subscriptionId: string) {
     if (!this.appId || !this.secretKey) return null;
     const res = await fetch(`${this.baseUrl}/subscriptions/${encodeURIComponent(subscriptionId)}`, {
       headers: {

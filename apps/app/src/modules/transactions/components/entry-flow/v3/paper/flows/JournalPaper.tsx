@@ -128,7 +128,7 @@ export function JournalPaper({
           <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
             Voucher Date:
           </span>
-          <span className="font-mono text-xs font-medium text-zinc-800">
+          <span className="tabular-nums text-xs font-medium text-zinc-800">
             {formatDisplayDate(date)}
           </span>
         </div>
@@ -209,7 +209,7 @@ export function JournalPaper({
                           className="flex items-center justify-between py-1.5 text-xs"
                         >
                           <span className="font-medium text-zinc-900">{a.name}</span>
-                          <span className="font-mono text-[10px] text-zinc-500">
+                          <span className="tabular-nums text-[10px] text-zinc-500">
                             Bal: {formatInr(a.balance)}
                           </span>
                         </DropdownMenuItem>
@@ -231,7 +231,7 @@ export function JournalPaper({
                       });
                     }}
                     placeholder="0.00"
-                    className="h-8 w-full rounded border-0 bg-transparent px-2 text-right font-mono text-xs text-zinc-900 hover:bg-slate-100/60 focus:bg-white focus:ring-1 focus:ring-blue-500 outline-hidden"
+                    className="h-8 w-full rounded border-0 bg-transparent px-2 text-right tabular-nums text-xs text-zinc-900 hover:bg-slate-100/60 focus:bg-white focus:ring-1 focus:ring-blue-500 outline-hidden"
                   />
                 </div>
 
@@ -248,7 +248,7 @@ export function JournalPaper({
                       });
                     }}
                     placeholder="0.00"
-                    className="h-8 w-full rounded border-0 bg-transparent px-2 text-right font-mono text-xs text-zinc-900 hover:bg-slate-100/60 focus:bg-white focus:ring-1 focus:ring-blue-500 outline-hidden"
+                    className="h-8 w-full rounded border-0 bg-transparent px-2 text-right tabular-nums text-xs text-zinc-900 hover:bg-slate-100/60 focus:bg-white focus:ring-1 focus:ring-blue-500 outline-hidden"
                   />
                 </div>
 
@@ -293,7 +293,7 @@ export function JournalPaper({
         </div>
 
         {/* Totals Summary Row */}
-        <div className="grid grid-cols-12 gap-2 border-t border-slate-200/90 pt-2 font-mono text-xs font-semibold text-zinc-800">
+        <div className="grid grid-cols-12 gap-2 border-t border-slate-200/90 pt-2 tabular-nums text-xs font-semibold text-zinc-800">
           <div className="col-span-7 text-right">Totals:</div>
           <div className="col-span-2 text-right text-blue-700">
             {formatInr(totalDebit.toFixed(2))}

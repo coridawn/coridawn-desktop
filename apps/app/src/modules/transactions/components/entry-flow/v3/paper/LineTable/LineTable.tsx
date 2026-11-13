@@ -247,7 +247,7 @@ export function LineTable({
               {/* Row index + Drag tool */}
               <div className="col-span-1 flex items-center justify-center gap-0.5 text-xs text-zinc-400">
                 <MoreHorizontalIcon className="size-3 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer voucher-no-print" />
-                <span className="font-mono text-[11px]">{idx + 1}</span>
+                <span className="tabular-nums text-[11px]">{idx + 1}</span>
               </div>
 
               {/* Item & Description with auto-growing input and stock lookup */}
@@ -295,7 +295,7 @@ export function LineTable({
                           >
                             <span className="truncate">{s.name}</span>
                             {s.hsnSac && (
-                              <span className="font-mono text-[10px] text-zinc-400">
+                              <span className="tabular-nums text-[10px] text-zinc-400">
                                 {s.hsnSac}
                               </span>
                             )}
@@ -314,7 +314,7 @@ export function LineTable({
                   value={meta.hsnSac || ""}
                   onChange={(e) => handleUpdateMeta(line.key, { hsnSac: e.target.value })}
                   placeholder="HSN/SAC"
-                  className="h-8 w-full rounded border-0 bg-transparent px-2 font-mono text-xs text-zinc-700 placeholder:text-zinc-400 hover:bg-slate-100/60 focus:bg-white focus:ring-1 focus:ring-blue-500 outline-hidden"
+                  className="h-8 w-full rounded border-0 bg-transparent px-2 tabular-nums text-xs text-zinc-700 placeholder:text-zinc-400 hover:bg-slate-100/60 focus:bg-white focus:ring-1 focus:ring-blue-500 outline-hidden"
                 />
               </div>
 
@@ -324,7 +324,7 @@ export function LineTable({
                   type="text"
                   value={line.quantity}
                   onChange={(e) => handleUpdateLine(idx, { quantity: e.target.value })}
-                  className="h-8 w-full rounded border-0 bg-transparent px-1.5 text-right font-mono text-xs text-zinc-900 hover:bg-slate-100/60 focus:bg-white focus:ring-1 focus:ring-blue-500 outline-hidden"
+                  className="h-8 w-full rounded border-0 bg-transparent px-1.5 text-right tabular-nums text-xs text-zinc-900 hover:bg-slate-100/60 focus:bg-white focus:ring-1 focus:ring-blue-500 outline-hidden"
                 />
               </div>
 
@@ -334,7 +334,7 @@ export function LineTable({
                   type="text"
                   value={line.rate}
                   onChange={(e) => handleUpdateLine(idx, { rate: e.target.value })}
-                  className="h-8 w-full rounded border-0 bg-transparent px-2 text-right font-mono text-xs text-zinc-900 hover:bg-slate-100/60 focus:bg-white focus:ring-1 focus:ring-blue-500 outline-hidden"
+                  className="h-8 w-full rounded border-0 bg-transparent px-2 text-right tabular-nums text-xs text-zinc-900 hover:bg-slate-100/60 focus:bg-white focus:ring-1 focus:ring-blue-500 outline-hidden"
                 />
               </div>
 
@@ -349,7 +349,7 @@ export function LineTable({
                       />
                     }
                   >
-                    <span className="font-mono text-xs">
+                    <span className="tabular-nums text-xs">
                       {selectedTax ? `${selectedTax.rate}%` : "0%"}
                     </span>
                     <ChevronDownIcon className="size-3 text-zinc-400 voucher-no-print" />
@@ -360,7 +360,7 @@ export function LineTable({
                         key={t.id}
                         onClick={() => handleUpdateLine(idx, { taxRateId: t.id })}
                       >
-                        <span className="font-mono text-xs">{t.label || `${t.rate}%`}</span>
+                        <span className="tabular-nums text-xs">{t.label || `${t.rate}%`}</span>
                       </DropdownMenuItem>
                     ))}
                   </DropdownMenuContent>
@@ -369,7 +369,7 @@ export function LineTable({
 
               {/* Amount Due Column + Row Action Menu */}
               <div className="col-span-1 flex items-center justify-end gap-1.5 pr-1">
-                <span className="font-mono text-xs font-semibold text-zinc-900">
+                <span className="tabular-nums text-xs font-semibold text-zinc-900">
                   {formatInr(lineTotal)}
                 </span>
 
@@ -413,9 +413,9 @@ export function LineTable({
       {/* Summary Row */}
       <div className="mt-2 grid grid-cols-12 gap-2 border-t border-slate-200/90 pt-2 text-xs font-semibold text-zinc-900">
         <div className="col-span-5 text-right font-medium text-zinc-500">Total Units:</div>
-        <div className="col-span-2 font-mono text-left">{totalQty}</div>
+        <div className="col-span-2 tabular-nums text-left">{totalQty}</div>
         <div className="col-span-3 text-right font-medium text-zinc-500">Subtotal:</div>
-        <div className="col-span-2 text-right font-mono">{formatInr(subtotal.toFixed(2))}</div>
+        <div className="col-span-2 text-right tabular-nums">{formatInr(subtotal.toFixed(2))}</div>
       </div>
     </div>
   );

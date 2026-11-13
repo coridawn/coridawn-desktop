@@ -130,7 +130,7 @@ export function PartyBlock({
                 <div className="flex flex-col gap-0.5 min-w-0">
                   <span className="truncate font-medium text-zinc-900">{p.name}</span>
                   {p.gstin && (
-                    <span className="font-mono text-[10px] text-zinc-500">
+                    <span className="tabular-nums text-[10px] text-zinc-500">
                       GSTIN: {p.gstin}
                     </span>
                   )}
@@ -154,7 +154,7 @@ export function PartyBlock({
               className="h-6 w-full rounded border-0 bg-transparent p-0 text-xs text-zinc-600 placeholder:text-zinc-400 focus:bg-white focus:px-1.5 focus:ring-1 focus:ring-blue-500"
             />
             {selectedParty.gstin && (
-              <div className="flex items-center gap-2 font-mono text-[11px]">
+              <div className="flex items-center gap-2 tabular-nums text-[11px]">
                 <span className="rounded bg-slate-100 px-1.5 py-0.5 text-zinc-700">
                   GSTIN: {selectedParty.gstin}
                 </span>

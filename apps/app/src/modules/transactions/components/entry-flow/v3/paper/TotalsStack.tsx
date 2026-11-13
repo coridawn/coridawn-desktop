@@ -86,7 +86,7 @@ export function TotalsStack({
         {/* 1. Subtotal */}
         <div className="flex items-center justify-between text-zinc-600">
           <span>Subtotal</span>
-          <span className="font-mono font-medium text-zinc-900">{formatInr(subtotal)}</span>
+          <span className="tabular-nums font-medium text-zinc-900">{formatInr(subtotal)}</span>
         </div>
 
         {/* 2. Discount row */}
@@ -109,7 +109,7 @@ export function TotalsStack({
               type="text"
               value={discount}
               onChange={(e) => onDiscountChange(e.target.value)}
-              className="h-6 w-20 rounded border border-slate-200 bg-white px-1.5 text-right font-mono text-xs text-zinc-900"
+              className="h-6 w-20 rounded border border-slate-200 bg-white px-1.5 text-right tabular-nums text-xs text-zinc-900"
             />
           </div>
         )}
@@ -132,7 +132,7 @@ export function TotalsStack({
                   <XIcon className="size-3" />
                 </button>
               </div>
-              <span className="font-mono">{formatInr(c.amount)}</span>
+              <span className="tabular-nums">{formatInr(c.amount)}</span>
             </div>
           ))}
 
@@ -150,7 +150,7 @@ export function TotalsStack({
                   className={cn("size-3 text-zinc-400 transition-transform", taxExpanded && "rotate-180")}
                 />
               </div>
-              <span className="font-mono">{formatInr(taxTotal.toFixed(2))}</span>
+              <span className="tabular-nums">{formatInr(taxTotal.toFixed(2))}</span>
             </button>
 
             {taxExpanded && (
@@ -158,7 +158,7 @@ export function TotalsStack({
                 {taxRows.map((t: { label: string; amount: string }, idx: number) => (
                   <div key={idx} className="flex items-center justify-between">
                     <span>{t.label}</span>
-                    <span className="font-mono text-zinc-800">{formatInr(t.amount)}</span>
+                    <span className="tabular-nums text-zinc-800">{formatInr(t.amount)}</span>
                   </div>
                 ))}
               </div>
@@ -182,7 +182,7 @@ export function TotalsStack({
                 <XIcon className="size-3" />
               </button>
             </div>
-            <span className="font-mono text-rose-600">- {tdsRate}%</span>
+            <span className="tabular-nums text-rose-600">- {tdsRate}%</span>
           </div>
         )}
 
@@ -202,14 +202,14 @@ export function TotalsStack({
                 <XIcon className="size-3" />
               </button>
             </div>
-            <span className="font-mono text-indigo-600">+ {tcsRate}%</span>
+            <span className="tabular-nums text-indigo-600">+ {tcsRate}%</span>
           </div>
         )}
 
         {/* 7. Total Amount Due */}
         <div className="flex items-baseline justify-between border-t-2 border-slate-900 pt-2 text-base font-bold text-zinc-950">
           <span>Total Amount</span>
-          <span className="font-mono text-xl">{formatInr(total)}</span>
+          <span className="tabular-nums text-xl">{formatInr(total)}</span>
         </div>
       </div>
 

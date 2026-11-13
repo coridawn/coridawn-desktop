@@ -123,7 +123,7 @@ export function ContraPaper({
                   className="flex items-center justify-between py-2 text-xs"
                 >
                   <span className="font-medium text-zinc-900">{c.name}</span>
-                  <span className="font-mono text-[11px] text-zinc-600">
+                  <span className="tabular-nums text-[11px] text-zinc-600">
                     {formatInr(c.balance)}
                   </span>
                 </DropdownMenuItem>
@@ -132,7 +132,7 @@ export function ContraPaper({
           </DropdownMenu>
           {fromAccount && (
             <span className="text-[11px] text-zinc-500">
-              Current Balance: <strong className="font-mono text-zinc-800">{formatInr(fromAccount.balance)}</strong>
+              Current Balance: <strong className="tabular-nums text-zinc-800">{formatInr(fromAccount.balance)}</strong>
             </span>
           )}
         </div>
@@ -175,7 +175,7 @@ export function ContraPaper({
                   className="flex items-center justify-between py-2 text-xs"
                 >
                   <span className="font-medium text-zinc-900">{c.name}</span>
-                  <span className="font-mono text-[11px] text-zinc-600">
+                  <span className="tabular-nums text-[11px] text-zinc-600">
                     {formatInr(c.balance)}
                   </span>
                 </DropdownMenuItem>
@@ -184,7 +184,7 @@ export function ContraPaper({
           </DropdownMenu>
           {toAccount && (
             <span className="text-[11px] text-zinc-500">
-              Current Balance: <strong className="font-mono text-zinc-800">{formatInr(toAccount.balance)}</strong>
+              Current Balance: <strong className="tabular-nums text-zinc-800">{formatInr(toAccount.balance)}</strong>
             </span>
           )}
         </div>
@@ -203,7 +203,7 @@ export function ContraPaper({
               value={amount}
               onChange={(e) => onAmountChange(e.target.value)}
               placeholder="0.00"
-              className="h-10 w-44 rounded-md border border-slate-200 bg-transparent px-2 font-mono text-2xl font-semibold tracking-tight text-zinc-900 focus:border-blue-500 focus:outline-none"
+              className="h-10 w-44 rounded-md border border-slate-200 bg-transparent px-2 tabular-nums text-2xl font-semibold tracking-tight text-zinc-900 focus:border-blue-500 focus:outline-none"
             />
           </div>
         </div>
@@ -215,7 +215,7 @@ export function ContraPaper({
               type="text"
               value={formatDisplayDate(date)}
               readOnly
-              className="h-8 w-28 rounded border border-slate-200 bg-slate-50 px-2 font-mono text-xs text-zinc-700"
+              className="h-8 w-28 rounded border border-slate-200 bg-slate-50 px-2 tabular-nums text-xs text-zinc-700"
             />
           </div>
           <div className="flex flex-col gap-1">
@@ -225,7 +225,7 @@ export function ContraPaper({
               value={reference}
               onChange={(e) => onReferenceChange(e.target.value)}
               placeholder="e.g. CHQ-001294"
-              className="h-8 w-36 rounded border border-slate-200 bg-white px-2 font-mono text-xs text-zinc-900 focus:border-blue-500 focus:outline-none"
+              className="h-8 w-36 rounded border border-slate-200 bg-white px-2 tabular-nums text-xs text-zinc-900 focus:border-blue-500 focus:outline-none"
             />
           </div>
         </div>

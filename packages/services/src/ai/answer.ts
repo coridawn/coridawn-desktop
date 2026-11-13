@@ -16,6 +16,7 @@ import {
 import { createAiExecutor, emptyResult, type AiToolResult } from "./executor";
 import { listUserCompanies, type AiCompany } from "./companies";
 import { detectProposedNote } from "./learning";
+import type { ToolRun } from "./chat";
 
 const executor = createAiExecutor();
 const router = new AiProviderRouter();
@@ -48,14 +49,7 @@ export type AskInput = {
 
 export type AskResult = {
   envelope: AnswerEnvelope;
-  runs: Array<{
-    tool: string;
-    input: Record<string, unknown>;
-    status: "ok" | "failed" | "refused";
-    output: { facts: Fact[]; blocks: InsightBlock[]; sources: Source[] } | null;
-    error: string | null;
-    elapsedMs?: number;
-  }>;
+  runs: ToolRun[];
   draft?: { voucherId: string };
   companies?: AiCompany[];
 };
