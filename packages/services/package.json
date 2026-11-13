@@ -17,7 +17,8 @@
     "./gst": "./src/gst/index.ts",
     "./automation": "./src/automation/index.ts",
     "./automation/qstash": "./src/automation/qstash.ts",
-    "./bank": "./src/bank/index.ts"
+    "./bank": "./src/bank/index.ts",
+    "./reminders": "./src/reminders/index.ts"
   },
   "scripts": {
     "lint": "eslint .",

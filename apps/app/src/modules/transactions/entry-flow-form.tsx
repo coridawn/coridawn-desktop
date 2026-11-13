@@ -633,7 +633,10 @@ export function EntryFlowForm({
     setError(null);
     startPost(async () => {
       try {
-        const res = await postFlowAction(flow.id, submission);
+        const res = await postFlowAction(flow.id, {
+          ...submission,
+          reminders,
+        });
         if (!res.ok) {
           setError(res.error);
           return;

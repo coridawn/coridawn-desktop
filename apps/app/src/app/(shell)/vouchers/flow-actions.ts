@@ -27,8 +27,12 @@ import {
   type FlowId,
 } from "@indisoftpro/services/transactions/flows";
 import { reportScope, resolveTenant, type Tenant } from "@/lib/tenant-context";
-import type { CompanyInvoiceProfile } from "@/modules/transactions/components/entry-flow/types";
+import type {
+  CompanyInvoiceProfile,
+  ReminderScheduleState,
+} from "@/modules/transactions/components/entry-flow/types";
 import { validateGstinChecksum } from "@/modules/transactions/components/entry-flow/indian-states";
+import { scheduleVoucherRemindersInTx } from "@indisoftpro/services/reminders";
 import type { ServerActionResult } from "./actions";
 
 const pgSql = createSql();
@@ -186,7 +190,9 @@ export async function previewFlowAction(
 
 export async function postFlowAction(
   flowId: FlowId,
-  submission: FlowSubmission,
+  submission: FlowSubmission & {
+    reminders?: ReminderScheduleState;
+  },
 ): Promise<ServerActionResult<PostedFlow>> {
   const gate = await writeGate();
   if (!gate.ok) return { ok: false, error: gate.error, code: gate.code };
@@ -195,9 +201,48 @@ export async function postFlowAction(
     return { ok: false, error: "Unknown entry type.", code: "BAD_FLOW" };
   }
   try {
+    const posted = await service.postFlow(gate.scope, { ...submission, flow });
+
+    if (submission.reminders && (flow.id === "sale" || flow.id === "purchase")) {
+      await withTenantTx(
+        pgSql,
+        gate.scope.companyId,
+        gate.scope.userId,
+        async (tx) => {
+          let recipientEmail: string | null = null;
+          let recipientPhone: string | null = null;
+          if (submission.partyAccountId) {
+            const partyRows = await tx.execute<{
+              email: string | null;
+              phone: string | null;
+            }>(sql`
+              SELECT email, phone FROM account
+              WHERE id = ${submission.partyAccountId}::uuid
+                AND company_id = ${gate.scope.companyId}::uuid
+              LIMIT 1
+            `);
+            recipientEmail = partyRows[0]?.email ?? null;
+            recipientPhone = partyRows[0]?.phone ?? null;
+          }
+
+          await scheduleVoucherRemindersInTx(tx, gate.scope, {
+            voucherId: posted.voucherId,
+            voucherNumber: posted.voucherNumber,
+            dueDate: submission.dueDate ?? null,
+            enabled: submission.reminders!.enabled,
+            rules: submission.reminders!.rules,
+            recipientEmail,
+            recipientPhone,
+            repeatEveryDays: submission.reminders!.repeatEveryDays ?? null,
+            autoEmailPdfOnPost: submission.reminders!.autoEmailPdfOnPost,
+          });
+        },
+      );
+    }
+
     return {
       ok: true,
-      data: await service.postFlow(gate.scope, { ...submission, flow }),
+      data: posted,
     };
   } catch (err) {
     return {
