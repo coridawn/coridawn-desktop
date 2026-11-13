@@ -4,7 +4,7 @@
 import * as React from "react";
 import Decimal from "decimal.js";
 import type { FlowLine } from "@indisoftpro/services/transactions/flows";
-import type { InventoryMasters } from "@/app/(shell)/vouchers/actions";
+import type { StockItemOption } from "@/app/(shell)/vouchers/actions";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,6 +16,10 @@ import {
   TrashIcon,
   CopyIcon,
   ChevronDownIcon,
+  SearchIcon,
+  PackageIcon,
+  FileTextIcon,
+  XIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { formatInr } from "../../../indian-states";
@@ -27,16 +31,16 @@ export interface LineTableProps {
   onLinesChange: (lines: FlowLine[]) => void;
   lineMeta: Record<string, LineExtraMeta>;
   onLineMetaChange: (meta: Record<string, LineExtraMeta>) => void;
-  stockItems: InventoryMasters["stockItems"];
+  stockItems: StockItemOption[];
   taxRates: TaxRateOption[];
   defaultLedgerId: string;
   defaultTaxRateId?: string | null;
-  onOpenCreateItem?: (initialName?: string) => void;
+  onOpenCreateItem?: (initialName?: string, lineIndex?: number) => void;
   fieldErrors?: Record<string, string>;
   className?: string;
 }
 
-const TABLE_GRID_COLS = "grid-cols-[28px_minmax(180px,1fr)_85px_60px_95px_70px_105px_44px]";
+const TABLE_GRID_COLS = "grid-cols-[28px_minmax(210px,1fr)_90px_65px_100px_75px_110px_44px]";
 
 export function LineTable({
   lines,
@@ -51,6 +55,9 @@ export function LineTable({
   fieldErrors = {},
   className,
 }: LineTableProps) {
+  const [activeDropdownIndex, setActiveDropdownIndex] = React.useState<number | null>(null);
+  const [rowSearchFilter, setRowSearchFilter] = React.useState<Record<number, string>>({});
+
   // Calculate line amount: Qty * Rate - Discount
   const computeAmount = (qty: string, rate: string, disc: string) => {
     try {
@@ -140,27 +147,55 @@ export function LineTable({
     }
   };
 
-  const handleSelectStockItem = (
-    index: number,
-    item: InventoryMasters["stockItems"][number],
-  ) => {
+  const handleSelectStockItem = (index: number, item: StockItemOption) => {
     const targetLine = lines[index];
     if (!targetLine) return;
+
+    // Match tax rate slab if available
+    let matchedTaxRateId = targetLine.taxRateId;
+    if (item.gstRate && taxRates.length > 0) {
+      const parsedGst = Number(item.gstRate);
+      const found = taxRates.find((t) => Number(t.rate) === parsedGst);
+      if (found) {
+        matchedTaxRateId = found.id;
+      }
+    }
+
+    const defaultRate = item.standardSellingPrice || targetLine.rate || "0.00";
+    const lineAccountId = item.incomeAccountId || defaultLedgerId;
 
     handleUpdateLine(index, {
       stockItemId: item.id,
       description: item.name,
-      rate: targetLine.rate || "0.00",
+      rate: defaultRate,
+      accountId: lineAccountId,
+      taxRateId: matchedTaxRateId,
     });
 
     handleUpdateMeta(targetLine.key, {
       hsnSac: item.hsnSac ?? "",
-      unit: item.baseUnit ?? "Nos",
+      unit: item.baseUnit ?? (item.itemType === "service" ? "Hrs" : "Nos"),
+    });
+
+    setActiveDropdownIndex(null);
+  };
+
+  const handleClearSelectedItem = (index: number) => {
+    const targetLine = lines[index];
+    if (!targetLine) return;
+    handleUpdateLine(index, {
+      stockItemId: null,
+      description: "",
+      rate: "0.00",
+    });
+    handleUpdateMeta(targetLine.key, {
+      hsnSac: "",
+      unit: "Nos",
     });
   };
 
   // Excel multi-row paste handler
-  const handlePaste = (e: React.ClipboardEvent, startIndex: number) => {
+  const _handlePaste = (e: React.ClipboardEvent, startIndex: number) => {
     const text = e.clipboardData.getData("text/plain");
     if (!text || (!text.includes("\t") && !text.includes("\n"))) return;
 
@@ -182,21 +217,26 @@ export function LineTable({
       const rate = row[2]?.trim().replace(/[^\d.]/g, "") || "0.00";
       const hsn = row[3]?.trim();
 
+      // Attempt matching pasted name to catalog
+      const matched = stockItems.find(
+        (s) => s.name.toLowerCase() === desc.toLowerCase(),
+      );
+
       const key = `paste-${Date.now()}-${offset}`;
       const lineData: FlowLine = {
         key,
-        accountId: defaultLedgerId,
-        description: desc,
+        accountId: matched?.incomeAccountId || defaultLedgerId,
+        description: matched?.name || desc,
         quantity: qty,
-        rate: Number.isNaN(Number(rate)) ? "0.00" : Number(rate).toFixed(2),
+        rate: matched?.standardSellingPrice || (Number.isNaN(Number(rate)) ? "0.00" : Number(rate).toFixed(2)),
         discount: "0.00",
-        stockItemId: null,
+        stockItemId: matched?.id || null,
         taxRateId: defaultTaxRateId ?? null,
       };
 
       const defaultMeta: LineExtraMeta = {
-        hsnSac: hsn || "",
-        unit: "Nos",
+        hsnSac: matched?.hsnSac || hsn || "",
+        unit: matched?.baseUnit || "Nos",
         discountMode: "amount",
         discountPercent: "0",
       };
@@ -237,7 +277,7 @@ export function LineTable({
       </div>
 
       {/* Line Items Rows */}
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         {lines.map((line, idx) => {
           const meta: LineExtraMeta = lineMeta[line.key] ?? {
             hsnSac: "",
@@ -247,12 +287,29 @@ export function LineTable({
           };
           const selectedTax = taxRates.find((t) => t.id === line.taxRateId);
           const lineTotal = computeAmount(line.quantity, line.rate, line.discount);
+          const selectedStockItem = stockItems.find((s) => s.id === line.stockItemId);
+
+          const hasItemError = Boolean(
+            fieldErrors[`lines.${idx}.stockItemId`] ||
+            fieldErrors[`lines.${idx}.accountId`] ||
+            fieldErrors[`lines.${idx}.description`] ||
+            (!line.stockItemId && line.description.trim().length > 0)
+          );
+
+          const searchFilter = (rowSearchFilter[idx] || "").toLowerCase().trim();
+          const filteredItems = stockItems.filter((s) => {
+            if (!searchFilter) return true;
+            return (
+              s.name.toLowerCase().includes(searchFilter) ||
+              (s.hsnSac && s.hsnSac.toLowerCase().includes(searchFilter))
+            );
+          });
 
           return (
             <div
               key={line.key}
               className={cn(
-                "group relative grid gap-2 items-center rounded-sm py-1 transition-colors hover:bg-paper-accent/60",
+                "group relative grid gap-2 items-center rounded-sm py-1.5 transition-colors hover:bg-paper-accent/60",
                 TABLE_GRID_COLS,
               )}
             >
@@ -261,70 +318,207 @@ export function LineTable({
                 <span className="tabular-nums lining-nums text-[11px]">{idx + 1}</span>
               </div>
 
-              {/* 2. Item & Description */}
+              {/* 2. Item & Description Combobox Cell */}
               <div className="flex flex-col gap-0.5 min-w-0">
-                <div className="flex items-center gap-1 min-w-0">
-                  <input
-                    id={`line-${idx}-item`}
-                    type="text"
-                    value={line.description}
-                    onChange={(e) => handleUpdateLine(idx, { description: e.target.value })}
-                    onPaste={(e) => handlePaste(e, idx)}
-                    placeholder="Item name or description…"
-                    className={cn(
-                      "h-8 w-full rounded-sm border-0 bg-transparent px-2 text-xs font-medium text-paper-foreground placeholder:text-paper-muted hover:bg-paper-accent/40 focus:bg-paper focus:ring-1 focus:ring-primary outline-hidden",
-                      (fieldErrors[`lines.${idx}.accountId`] || fieldErrors[`lines.${idx}.description`]) &&
-                        "border border-rose-500 ring-1 ring-rose-500 bg-rose-50/20 dark:bg-rose-950/20",
-                    )}
-                    aria-invalid={Boolean(fieldErrors[`lines.${idx}.accountId`] || fieldErrors[`lines.${idx}.description`])}
-                  />
-                  {stockItems.length > 0 && (
-                    <DropdownMenu>
+                {selectedStockItem ? (
+                  /* Item Already Selected State */
+                  <div className="flex items-center justify-between gap-1.5 rounded-md border border-paper-border/80 bg-paper px-2 py-1 min-w-0">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      {selectedStockItem.itemType === "stock" ? (
+                        <PackageIcon className="size-3.5 shrink-0 text-emerald-600" />
+                      ) : (
+                        <FileTextIcon className="size-3.5 shrink-0 text-sky-600" />
+                      )}
+                      <div className="flex flex-col min-w-0">
+                        <span className="truncate text-xs font-semibold text-paper-foreground">
+                          {selectedStockItem.name}
+                        </span>
+                        <div className="flex items-center gap-1.5 text-[10px]">
+                          {selectedStockItem.itemType === "stock" ? (
+                            Number(selectedStockItem.currentStock || 0) <= 0 ? (
+                              <span className="font-semibold text-rose-600 dark:text-rose-400">
+                                ⚠️ Low stock (0)
+                              </span>
+                            ) : (
+                              <span className="text-paper-muted">
+                                {selectedStockItem.currentStock} {selectedStockItem.baseUnit || "Nos"} available
+                              </span>
+                            )
+                          ) : (
+                            <span className="font-medium text-sky-600 dark:text-sky-400">
+                              Service
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleClearSelectedItem(idx)}
+                      className="p-1 text-paper-muted hover:text-paper-foreground transition-colors shrink-0 voucher-no-print"
+                      title="Change item"
+                    >
+                      <XIcon className="size-3" />
+                    </button>
+                  </div>
+                ) : (
+                  /* Item Combobox Trigger State */
+                  <div className="relative">
+                    <DropdownMenu
+                      open={activeDropdownIndex === idx}
+                      onOpenChange={(isOpen) => {
+                        setActiveDropdownIndex(isOpen ? idx : null);
+                        if (!isOpen) {
+                          setRowSearchFilter((prev) => ({ ...prev, [idx]: "" }));
+                        }
+                      }}
+                    >
                       <DropdownMenuTrigger
                         render={
                           <button
+                            id={`line-${idx}-item`}
                             type="button"
-                            className="p-1 text-paper-muted hover:text-paper-foreground voucher-no-print shrink-0"
-                            title="Pick from stock items"
+                            className={cn(
+                              "flex h-8 w-full items-center justify-between rounded-md border px-2 text-left text-xs transition-colors",
+                              hasItemError
+                                ? "border-rose-500 bg-rose-50/20 text-rose-900 ring-1 ring-rose-500 dark:bg-rose-950/20 dark:text-rose-200"
+                                : "border-paper-border bg-paper hover:bg-paper-accent/40 text-paper-muted",
+                            )}
+                            aria-invalid={hasItemError}
                           />
                         }
                       >
-                        <ChevronDownIcon className="size-3" />
+                        <div className="flex items-center gap-1.5 truncate">
+                          <SearchIcon className="size-3 shrink-0 text-paper-muted" />
+                          <span className="truncate text-xs">
+                            {line.description.trim() || "Select or add item/service…"}
+                          </span>
+                        </div>
+                        <ChevronDownIcon className="size-3 text-paper-muted shrink-0" />
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="start" className="w-64 max-h-56 overflow-y-auto">
+
+                      <DropdownMenuContent
+                        align="start"
+                        className="w-80 max-h-80 overflow-y-auto p-1 z-50 bg-popover"
+                      >
+                        {/* Search Input */}
+                        <div className="p-1 pb-1.5 border-b border-border/60">
+                          <input
+                            type="text"
+                            value={rowSearchFilter[idx] || ""}
+                            onChange={(e) =>
+                              setRowSearchFilter((prev) => ({
+                                ...prev,
+                                [idx]: e.target.value,
+                              }))
+                            }
+                            placeholder="Type item name, HSN, or add new…"
+                            className="h-8 w-full rounded-md border border-border/80 bg-background px-2.5 text-xs outline-hidden focus:border-primary"
+                            onClick={(e) => e.stopPropagation()}
+                            onKeyDown={(e) => e.stopPropagation()}
+                            autoFocus
+                          />
+                        </div>
+
+                        {/* Quick-add option */}
                         {onOpenCreateItem && (
-                          <>
-                            <DropdownMenuItem
-                              onClick={() => onOpenCreateItem(line.description)}
-                              className="font-medium text-primary focus:bg-primary/10"
-                            >
-                              <PlusIcon className="mr-2 size-3.5" />
-                              <span>Create item inline</span>
-                            </DropdownMenuItem>
-                            <div className="my-1 h-px bg-paper-border" />
-                          </>
-                        )}
-                        {stockItems.map((s) => (
                           <DropdownMenuItem
-                            key={s.id}
-                            onClick={() => handleSelectStockItem(idx, s)}
-                            className="flex items-center justify-between"
+                            onClick={() =>
+                              onOpenCreateItem(rowSearchFilter[idx] || line.description, idx)
+                            }
+                            className="flex items-center gap-2 font-medium text-primary focus:bg-primary/10 my-1"
                           >
-                            <span className="truncate">{s.name}</span>
-                            {s.hsnSac && (
-                              <span className="tabular-nums lining-nums text-[10px] text-paper-muted">
-                                {s.hsnSac}
-                              </span>
-                            )}
+                            <PlusIcon className="size-3.5" />
+                            <span>
+                              {rowSearchFilter[idx]?.trim()
+                                ? `＋ Add "${rowSearchFilter[idx].trim()}" as new item/service`
+                                : "＋ Add new item or service"}
+                            </span>
                           </DropdownMenuItem>
-                        ))}
+                        )}
+
+                        <div className="my-1 h-px bg-border/60" />
+
+                        {/* Item list */}
+                        {filteredItems.length === 0 ? (
+                          <div className="p-3 text-center text-xs text-muted-foreground">
+                            No matching items found.
+                          </div>
+                        ) : (
+                          filteredItems.map((item) => {
+                            const isGoods = item.itemType === "stock";
+                            const isOutOfStock = isGoods && Number(item.currentStock || 0) <= 0;
+
+                            return (
+                              <DropdownMenuItem
+                                key={item.id}
+                                onClick={() => handleSelectStockItem(idx, item)}
+                                className="flex flex-col items-start gap-1 p-2 rounded-md cursor-pointer hover:bg-accent focus:bg-accent"
+                              >
+                                <div className="flex items-center justify-between w-full">
+                                  <div className="flex items-center gap-1.5 min-w-0">
+                                    {isGoods ? (
+                                      <PackageIcon className="size-3 text-emerald-600 shrink-0" />
+                                    ) : (
+                                      <FileTextIcon className="size-3 text-sky-600 shrink-0" />
+                                    )}
+                                    <span className="font-semibold text-xs text-foreground truncate">
+                                      {item.name}
+                                    </span>
+                                  </div>
+                                  <span
+                                    className={cn(
+                                      "px-1.5 py-0.2 rounded text-[10px] font-medium shrink-0",
+                                      isGoods
+                                        ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                                        : "bg-sky-50 text-sky-800 dark:bg-sky-950/40 dark:text-sky-300",
+                                    )}
+                                  >
+                                    {isGoods ? "Goods" : "Service"}
+                                  </span>
+                                </div>
+
+                                <div className="flex items-center justify-between w-full text-[11px] text-muted-foreground">
+                                  <div className="flex items-center gap-2">
+                                    {item.hsnSac && <span>HSN: {item.hsnSac}</span>}
+                                    {item.gstRate && <span>{item.gstRate}% GST</span>}
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    {item.standardSellingPrice && (
+                                      <span className="font-medium text-foreground">
+                                        ₹{item.standardSellingPrice}
+                                      </span>
+                                    )}
+                                    {isGoods && (
+                                      <span
+                                        className={cn(
+                                          "tabular-nums lining-nums",
+                                          isOutOfStock
+                                            ? "text-rose-600 dark:text-rose-400 font-semibold"
+                                            : "text-muted-foreground",
+                                        )}
+                                      >
+                                        {isOutOfStock
+                                          ? "⚠️ 0 stock"
+                                          : `${item.currentStock} ${item.baseUnit || ""}`}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              </DropdownMenuItem>
+                            );
+                          })
+                        )}
                       </DropdownMenuContent>
                     </DropdownMenu>
-                  )}
-                </div>
-                {(fieldErrors[`lines.${idx}.accountId`] || fieldErrors[`lines.${idx}.description`]) && (
+                  </div>
+                )}
+
+                {hasItemError && (
                   <span className="text-[10px] font-medium text-rose-600 dark:text-rose-400 pl-1">
-                    {fieldErrors[`lines.${idx}.accountId`] || fieldErrors[`lines.${idx}.description`] || "Please select an item"}
+                    {fieldErrors[`lines.${idx}.stockItemId`] ||
+                      fieldErrors[`lines.${idx}.accountId`] ||
+                      "Choose an item from your catalog or add a new one."}
                   </span>
                 )}
               </div>

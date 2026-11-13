@@ -374,6 +374,24 @@ export function createTransactionService(deps?: {
   ): CreateVoucherInput {
     const partyName =
       list.find((a) => a.id === submission.partyAccountId)?.name ?? null;
+
+    // Ensure every line carries a valid non-empty accountId from the company's ledger
+    const sanitizedLines = lines.map((l) => {
+      let resolvedAccountId = l.accountId;
+      if (!resolvedAccountId) {
+        const fallback = list.find((a) =>
+          submission.flow.party === "customer"
+            ? a.nature === "income" || a.reservedKey === "sales"
+            : a.nature === "expense" || a.reservedKey === "purchase",
+        );
+        resolvedAccountId = fallback?.id || list[0]?.id || "";
+      }
+      return {
+        ...l,
+        accountId: resolvedAccountId,
+      };
+    });
+
     return {
       companyId: scope.companyId,
       userId: scope.userId,
@@ -383,7 +401,7 @@ export function createTransactionService(deps?: {
       partyName,
       referenceNo: submission.reference || null,
       isInvoice: submission.flow.createsBill,
-      lines,
+      lines: sanitizedLines,
       stockLines: submission.stock.map((s) => ({
         stockItemId: s.stockItemId,
         stockItemName: s.stockItemName,
@@ -512,6 +530,17 @@ export function createTransactionService(deps?: {
     for (const [index, row] of rows.entries()) {
       const source = submission.stock[index];
       if (!source || !row.stock_item_id) continue;
+
+      // Skip services — services do not have physical inventory movements
+      const itemRows = await tx.execute<{ item_type: string | null }>(sql`
+        SELECT item_type FROM stock_item
+        WHERE company_id = ${scope.companyId} AND id = ${row.stock_item_id}::uuid
+        LIMIT 1
+      `);
+      if (itemRows[0]?.item_type === "service") {
+        continue;
+      }
+
       const movement: StockMovement = {
         companyId: scope.companyId,
         stockItemId: row.stock_item_id,
@@ -573,6 +602,26 @@ export function createTransactionService(deps?: {
       const cash = list.find((a) => a.id === submission.cashAccountId);
       if (cash && cash.reservedKey && !CASH_KEYS.includes(cash.reservedKey)) {
         throw new Error(`${cash.name} is not a cash or bank account.`);
+      }
+    }
+    if (flow.hasItems) {
+      if (submission.items.length === 0) {
+        throw new Error("Add at least one line item with quantity > 0.");
+      }
+      for (const [idx, item] of submission.items.entries()) {
+        if (!item.stockItemId) {
+          throw new Error(
+            `Line #${idx + 1} "${item.description || "Untitled"}" must be selected from your items or services catalog.`,
+          );
+        }
+        const qty = new Decimal(item.quantity || "0");
+        if (qty.lte(0)) {
+          throw new Error(`Line #${idx + 1} quantity must be greater than zero.`);
+        }
+        const rate = new Decimal(item.rate || "0");
+        if (rate.lt(0)) {
+          throw new Error(`Line #${idx + 1} rate cannot be negative.`);
+        }
       }
     }
   }

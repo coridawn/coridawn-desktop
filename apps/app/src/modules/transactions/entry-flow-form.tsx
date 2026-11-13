@@ -61,6 +61,8 @@ import { getBlueprint, type PrintCopyLabel } from "./components/entry-flow/v3/bl
 import { PageHeader } from "./components/entry-flow/v3/paper/PageHeader";
 import { PartyBlock } from "./components/entry-flow/v3/paper/PartyBlock";
 import { BusinessProfileDialog } from "./components/entry-flow/v3/dialogs/BusinessProfileDialog";
+import { QuickCreateItemDialog } from "./components/entry-flow/v3/dialogs/QuickCreateItemDialog";
+import type { StockItemOption } from "@/app/(shell)/vouchers/actions";
 import { TemplateGalleryDialog } from "./components/entry-flow/v3/templates/TemplateGalleryDialog";
 import { AccountingImpactSheet } from "./components/entry-flow/v3/sheets/AccountingImpactSheet";
 import { DetailsGrid } from "./components/entry-flow/v3/paper/DetailsGrid";
@@ -188,9 +190,62 @@ export function EntryFlowForm({
     flow.hasItems ? [emptyLine(defaultLedger, "line-1")] : [],
   );
   const [lineMeta, setLineMeta] = useState<Record<string, LineExtraMeta>>({});
-  const [createdStockItems, _setCreatedStockItems] = useState<
+  const [createdStockItems, setCreatedStockItems] = useState<
     InventoryMasters["stockItems"]
   >([]);
+  const [quickItemOpen, setQuickItemOpen] = useState(false);
+  const [quickItemInitialName, setQuickItemInitialName] = useState("");
+  const [activeItemLineIndex, setActiveItemLineIndex] = useState<number | null>(null);
+
+  const handleOpenCreateItem = useCallback((initialName?: string, lineIdx?: number) => {
+    setQuickItemInitialName(initialName ?? "");
+    setActiveItemLineIndex(typeof lineIdx === "number" ? lineIdx : null);
+    setQuickItemOpen(true);
+  }, []);
+
+  const handleItemCreated = useCallback((newItem: StockItemOption) => {
+    setCreatedStockItems((prev) => [...prev, newItem]);
+    if (activeItemLineIndex !== null && activeItemLineIndex >= 0) {
+      const idx = activeItemLineIndex;
+      const targetLine = items[idx];
+      if (targetLine) {
+        const isSales = flow.party === "customer";
+        let matchedTaxRateId = targetLine.taxRateId;
+        if (newItem.gstRate && taxRates.length > 0) {
+          const parsedGst = Number(newItem.gstRate);
+          const found = taxRates.find((t) => Number(t.rate) === parsedGst);
+          if (found) matchedTaxRateId = found.id;
+        }
+        const lineAccountId = isSales
+          ? (newItem.incomeAccountId || defaultLedger)
+          : (newItem.expenseAccountId || defaultLedger);
+
+        const updated = items.map((l, i) =>
+          i === idx
+            ? {
+                ...l,
+                stockItemId: newItem.id,
+                description: newItem.name,
+                rate: (isSales ? newItem.standardSellingPrice : newItem.standardCost) || l.rate || "0.00",
+                accountId: lineAccountId,
+                taxRateId: matchedTaxRateId,
+              }
+            : l,
+        );
+        setItems(updated);
+        setLineMeta((prev) => ({
+          ...prev,
+          [targetLine.key]: {
+            hsnSac: newItem.hsnSac || "",
+            unit: newItem.baseUnit || (newItem.itemType === "service" ? "Hrs" : "Nos"),
+            discountMode: "amount",
+            discountPercent: "0",
+          },
+        }));
+        setSaveStatus("dirty");
+      }
+    }
+  }, [activeItemLineIndex, defaultLedger, flow.party, items, taxRates]);
   const [journal, setJournal] = useState<
     Array<{ accountId: string; debit: string; credit: string }>
   >(() =>
@@ -512,6 +567,7 @@ export function EntryFlowForm({
       .filter((line) => line.stockItemId !== null)
       .map((line) => {
         const item = allStockItems.find((s) => s.id === line.stockItemId);
+        if (item?.itemType === "service") return null;
         return {
           stockItemId: line.stockItemId as string,
           stockItemName: item?.name ?? line.description,
@@ -523,7 +579,8 @@ export function EntryFlowForm({
           amount: lineAmount(line).toFixed(2),
           direction,
         };
-      });
+      })
+      .filter((s): s is NonNullable<typeof s> => s !== null);
     return {
       flow,
       partyAccountId,
@@ -658,7 +715,7 @@ export function EntryFlowForm({
     if (flow.hasItems) {
       return items.some(
         (l) =>
-          l.description.trim().length > 0 &&
+          Boolean(l.stockItemId) &&
           new Decimal(l.quantity || "0").greaterThan(0),
       );
     }
@@ -704,12 +761,12 @@ export function EntryFlowForm({
     }
     if (flow.hasItems) {
       items.forEach((item, idx) => {
-        if (item.description.trim() && !item.accountId) {
+        if (!item.stockItemId) {
           list.push({
-            id: `missing-account-${idx}`,
+            id: `missing-stock-item-${idx}`,
             type: "blocking",
-            title: `Item #${idx + 1} missing ledger`,
-            label: "Choose an item from your catalog or select a ledger.",
+            title: `Item #${idx + 1} not in catalog`,
+            label: "Choose an item from your catalog or click '＋ Add' to create one.",
             fieldId: `line-${idx}-item`,
             targetId: `line-${idx}-item`,
           });
@@ -760,8 +817,8 @@ export function EntryFlowForm({
       }
       if (flow.hasItems) {
         items.forEach((it, idx) => {
-          if (it.description.trim() && !it.accountId) {
-            map[`lines.${idx}.accountId`] = "Choose an item from your catalog or create a new one.";
+          if (!it.stockItemId) {
+            map[`lines.${idx}.stockItemId`] = "Choose an item from your catalog or add a new one.";
           }
         });
       }
@@ -1197,6 +1254,7 @@ export function EntryFlowForm({
                     taxRates={taxRates}
                     defaultLedgerId={defaultLedger}
                     defaultTaxRateId={taxRates[0]?.id}
+                    onOpenCreateItem={handleOpenCreateItem}
                     fieldErrors={fieldErrors}
                   />
                 </div>
@@ -1480,6 +1538,7 @@ export function EntryFlowForm({
                       taxRates={taxRates}
                       defaultLedgerId={defaultLedger}
                       defaultTaxRateId={taxRates[0]?.id}
+                      onOpenCreateItem={handleOpenCreateItem}
                       fieldErrors={fieldErrors}
                     />
                   </div>
@@ -1570,6 +1629,7 @@ export function EntryFlowForm({
                         taxRates={taxRates}
                         defaultLedgerId={defaultLedger}
                         defaultTaxRateId={taxRates[0]?.id}
+                        onOpenCreateItem={handleOpenCreateItem}
                         fieldErrors={fieldErrors}
                       />
                     </div>
@@ -1751,6 +1811,13 @@ export function EntryFlowForm({
           setCompanyProfile(updated);
           setSaveStatus("dirty");
         }}
+      />
+
+      <QuickCreateItemDialog
+        open={quickItemOpen}
+        onOpenChange={setQuickItemOpen}
+        initialName={quickItemInitialName}
+        onItemCreated={handleItemCreated}
       />
 
       <TemplateGalleryDialog

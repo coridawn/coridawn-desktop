@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { and, asc, eq, desc, gte, ilike, lte, or, sql } from "drizzle-orm";
 import { auth } from "@indisoftpro/auth";
-import { createDb, createSql, schema, withTenantTx } from "@indisoftpro/db";
+import { createDb, createSql, ensureCompanyMasters, schema, withTenantTx } from "@indisoftpro/db";
 import {
   createDraftVoucher,
   updateDraftVoucher,
@@ -26,11 +26,19 @@ type VoucherRow = typeof schema.voucher.$inferSelect;
 type VoucherLineRow = typeof schema.voucherLine.$inferSelect;
 type VoucherStockLineRow = typeof schema.voucherStockLine.$inferSelect;
 type BillAllocationRow = typeof schema.billAllocation.$inferSelect;
-type StockItemOption = {
-  id: typeof schema.stockItem.$inferSelect.id;
-  name: typeof schema.stockItem.$inferSelect.name;
-  baseUnit: typeof schema.stockItem.$inferSelect.baseUnit;
-  hsnSac: typeof schema.stockItem.$inferSelect.hsnSac;
+export type StockItemOption = {
+  id: string;
+  name: string;
+  itemType: "stock" | "service";
+  baseUnit: string | null;
+  hsnSac: string | null;
+  gstRate: string | null;
+  standardSellingPrice: string | null;
+  standardCost: string | null;
+  incomeAccountId: string | null;
+  expenseAccountId: string | null;
+  allowNegativeStock: boolean;
+  currentStock: string;
 };
 type GodownOption = { id: string; name: string };
 
@@ -389,15 +397,57 @@ export async function getInventoryMastersAction(): Promise<
 
   try {
     const data = await withTenantTx(dbSql, companyId, userId, async (tx) => {
-      const items = await tx
-        .select({
-          id: schema.stockItem.id,
-          name: schema.stockItem.name,
-          baseUnit: schema.stockItem.baseUnit,
-          hsnSac: schema.stockItem.hsnSac,
-        })
-        .from(schema.stockItem)
-        .where(eq(schema.stockItem.companyId, companyId));
+      const itemRows = await tx.execute<{
+        id: string;
+        name: string;
+        itemType: string;
+        baseUnit: string | null;
+        hsnSac: string | null;
+        gstRate: string | null;
+        standardSellingPrice: string | null;
+        standardCost: string | null;
+        incomeAccountId: string | null;
+        expenseAccountId: string | null;
+        allowNegativeStock: boolean;
+        currentStock: string;
+      }>(sql`
+        SELECT 
+          i.id,
+          i.name,
+          COALESCE(i.item_type, 'stock') AS "itemType",
+          i.base_unit AS "baseUnit",
+          i.hsn_sac AS "hsnSac",
+          COALESCE(i.gst_rate::text, '0.00') AS "gstRate",
+          i.standard_selling_price::text AS "standardSellingPrice",
+          i.standard_cost::text AS "standardCost",
+          i.income_account_id AS "incomeAccountId",
+          i.expense_account_id AS "expenseAccountId",
+          COALESCE(i.allow_negative_stock, false) AS "allowNegativeStock",
+          (
+            COALESCE(i.opening_quantity, 0) + 
+            COALESCE(SUM(CASE WHEN m.direction = 'in' THEN m.quantity WHEN m.direction = 'out' THEN -m.quantity ELSE 0 END), 0)
+          )::text AS "currentStock"
+        FROM stock_item i
+        LEFT JOIN stock_movement m ON m.stock_item_id = i.id AND m.company_id = i.company_id
+        WHERE i.company_id = ${companyId}::uuid AND i.is_active = true
+        GROUP BY i.id
+        ORDER BY i.name
+      `);
+
+      const items: StockItemOption[] = itemRows.map((r) => ({
+        id: r.id,
+        name: r.name,
+        itemType: (r.itemType === "service" ? "service" : "stock") as "stock" | "service",
+        baseUnit: r.baseUnit,
+        hsnSac: r.hsnSac,
+        gstRate: r.gstRate,
+        standardSellingPrice: r.standardSellingPrice,
+        standardCost: r.standardCost,
+        incomeAccountId: r.incomeAccountId,
+        expenseAccountId: r.expenseAccountId,
+        allowNegativeStock: r.allowNegativeStock,
+        currentStock: r.itemType === "service" ? "0.0000" : (r.currentStock || "0.0000"),
+      }));
 
       const godowns = await tx
         .select({
@@ -416,6 +466,174 @@ export async function getInventoryMastersAction(): Promise<
       ok: false,
       error: messageOf(err, "Failed to load inventory masters"),
       code: "INVENTORY_LOAD_FAILED",
+    };
+  }
+}
+
+export interface QuickCreateItemInput {
+  name: string;
+  itemType: "stock" | "service";
+  baseUnit: string;
+  sellingPrice?: string;
+  standardCost?: string;
+  gstRate?: string;
+  hsnSac?: string;
+  openingQuantity?: string;
+}
+
+export async function quickCreateItemAction(
+  input: QuickCreateItemInput,
+): Promise<ServerActionResult<StockItemOption>> {
+  const authRes = await getTenantContext(true);
+  if (!authRes.ok)
+    return { ok: false, error: authRes.error, code: authRes.code };
+  const { companyId, userId } = authRes.ctx;
+
+  const trimmedName = input.name.trim();
+  if (!trimmedName) {
+    return {
+      ok: false,
+      error: "Item name cannot be empty.",
+      code: "INVALID_ITEM_NAME",
+    };
+  }
+
+  try {
+    await ensureCompanyMasters(companyId, { userId });
+  } catch (err) {
+    console.error("[ensureCompanyMasters] lazy setup failed in quickCreateItemAction:", err);
+  }
+
+  try {
+    const newItem = await withTenantTx(dbSql, companyId, userId, async (tx) => {
+      // 1. Resolve or create unit
+      const unitSymbol = (input.baseUnit || (input.itemType === "service" ? "Hrs" : "Nos")).trim();
+      const existingUnits = await tx.execute<{ id: string; name: string }>(sql`
+        SELECT id, name FROM unit
+        WHERE company_id = ${companyId}::uuid
+          AND (lower(btrim(name)) = lower(${unitSymbol}) OR lower(btrim(symbol)) = lower(${unitSymbol}))
+        LIMIT 1
+      `);
+      let unitId = existingUnits[0]?.id;
+      if (!unitId) {
+        const createdUnit = await tx.execute<{ id: string }>(sql`
+          INSERT INTO unit (company_id, name, symbol, is_simple, decimal_places)
+          VALUES (${companyId}::uuid, ${unitSymbol}, ${unitSymbol}, true, 2)
+          RETURNING id
+        `);
+        unitId = createdUnit[0]?.id;
+      }
+
+      // 2. Resolve default sales and purchase ledgers for income/expense
+      const salesAccount = await tx.execute<{ id: string }>(sql`
+        SELECT a.id FROM account a
+        JOIN account_group g ON g.id = a.account_group_id
+        WHERE a.company_id = ${companyId}::uuid
+          AND (g.reserved_key = 'sales_accounts' OR g.nature = 'income' OR lower(btrim(a.name)) = 'sales')
+        ORDER BY CASE WHEN g.reserved_key = 'sales_accounts' THEN 0 WHEN lower(btrim(a.name)) = 'sales' THEN 1 ELSE 2 END
+        LIMIT 1
+      `);
+      const purchaseAccount = await tx.execute<{ id: string }>(sql`
+        SELECT a.id FROM account a
+        JOIN account_group g ON g.id = a.account_group_id
+        WHERE a.company_id = ${companyId}::uuid
+          AND (g.reserved_key = 'purchase_accounts' OR g.nature = 'expense' OR lower(btrim(a.name)) = 'purchase')
+        ORDER BY CASE WHEN g.reserved_key = 'purchase_accounts' THEN 0 WHEN lower(btrim(a.name)) = 'purchase' THEN 1 ELSE 2 END
+        LIMIT 1
+      `);
+
+      const incomeAccountId = salesAccount[0]?.id || null;
+      const expenseAccountId = purchaseAccount[0]?.id || null;
+
+      const openingQty =
+        input.itemType === "stock" && input.openingQuantity
+          ? input.openingQuantity.trim()
+          : "0.0000";
+
+      // 3. Insert stock_item
+      const inserted = await tx.execute<{
+        id: string;
+        name: string;
+        item_type: string;
+        base_unit: string | null;
+        hsn_sac: string | null;
+        gst_rate: string | null;
+        standard_selling_price: string | null;
+        standard_cost: string | null;
+        income_account_id: string | null;
+        expense_account_id: string | null;
+        allow_negative_stock: boolean | null;
+        opening_quantity: string | null;
+      }>(sql`
+        INSERT INTO stock_item (
+          company_id,
+          name,
+          item_type,
+          unit_id,
+          base_unit,
+          standard_selling_price,
+          standard_cost,
+          gst_rate,
+          hsn_sac,
+          opening_quantity,
+          income_account_id,
+          expense_account_id,
+          status,
+          is_active
+        ) VALUES (
+          ${companyId}::uuid,
+          ${trimmedName},
+          ${input.itemType},
+          ${unitId ? sql`${unitId}::uuid` : sql`NULL`},
+          ${unitSymbol},
+          ${input.sellingPrice ? sql`${input.sellingPrice}::numeric` : sql`NULL`},
+          ${input.standardCost ? sql`${input.standardCost}::numeric` : sql`NULL`},
+          ${input.gstRate ? sql`${input.gstRate}::numeric` : sql`'0.00'::numeric`},
+          ${input.hsnSac?.trim() || null},
+          ${openingQty}::numeric,
+          ${incomeAccountId ? sql`${incomeAccountId}::uuid` : sql`NULL`},
+          ${expenseAccountId ? sql`${expenseAccountId}::uuid` : sql`NULL`},
+          'active',
+          true
+        )
+        RETURNING
+          id,
+          name,
+          item_type,
+          base_unit,
+          hsn_sac,
+          gst_rate::text,
+          standard_selling_price::text,
+          standard_cost::text,
+          income_account_id,
+          expense_account_id,
+          allow_negative_stock,
+          opening_quantity::text
+      `);
+
+      const r = inserted[0]!;
+      return {
+        id: r.id,
+        name: r.name,
+        itemType: (r.item_type === "service" ? "service" : "stock") as "stock" | "service",
+        baseUnit: r.base_unit,
+        hsnSac: r.hsn_sac,
+        gstRate: r.gst_rate ?? "0.00",
+        standardSellingPrice: r.standard_selling_price,
+        standardCost: r.standard_cost,
+        incomeAccountId: r.income_account_id,
+        expenseAccountId: r.expense_account_id,
+        allowNegativeStock: r.allow_negative_stock ?? false,
+        currentStock: r.item_type === "service" ? "0.0000" : (r.opening_quantity ?? "0.0000"),
+      };
+    });
+
+    return { ok: true, data: newItem };
+  } catch (err) {
+    return {
+      ok: false,
+      error: messageOf(err, "Failed to create item"),
+      code: "CREATE_ITEM_FAILED",
     };
   }
 }
