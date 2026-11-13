@@ -11,6 +11,7 @@ async function run() {
   ];
 
   const targetFolder = process.argv[2] || "v1-frame";
+  const flowParam = process.argv[3] || "sale";
   const outDir = path.resolve(`docs/voucher-entry/v3/${targetFolder}`);
   fs.mkdirSync(outDir, { recursive: true });
 
@@ -20,13 +21,13 @@ async function run() {
       deviceScaleFactor: 1,
     });
     const page = await context.newPage();
-    console.log(`Capturing ${vp.width}x${vp.height}...`);
-    await page.goto("http://localhost:3000/vouchers/new?flow=sale", {
+    console.log(`Capturing ${vp.width}x${vp.height} (flow=${flowParam})...`);
+    await page.goto(`http://localhost:3000/vouchers/new?flow=${flowParam}`, {
       waitUntil: "load",
       timeout: 15000,
     });
     await page.waitForTimeout(1000);
-    const screenPath = path.join(outDir, vp.name);
+    const screenPath = path.join(outDir, `${flowParam}-${vp.name}`);
     await page.screenshot({ path: screenPath, quality: 90, type: "jpeg" });
     console.log(`Saved ${screenPath}`);
     await context.close();

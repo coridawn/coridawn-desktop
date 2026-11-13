@@ -61,6 +61,10 @@ import { LineTable } from "./components/entry-flow/v3/paper/LineTable/LineTable"
 import { TotalsStack } from "./components/entry-flow/v3/paper/TotalsStack";
 import { FooterBlocks } from "./components/entry-flow/v3/paper/FooterBlocks";
 import { paginateLines } from "./components/entry-flow/v3/paper/paginate";
+import { ReceiptPaper } from "./components/entry-flow/v3/paper/flows/ReceiptPaper";
+import { ContraPaper } from "./components/entry-flow/v3/paper/flows/ContraPaper";
+import { JournalPaper } from "./components/entry-flow/v3/paper/flows/JournalPaper";
+import { MobileForm } from "./components/entry-flow/v3/mobile/MobileForm";
 import { SettingsRail } from "./components/entry-flow/settings-rail";
 import { HeaderSection } from "./components/entry-flow/sections/header-section";
 import { PartySection } from "./components/entry-flow/sections/party-section";
@@ -852,6 +856,26 @@ export function EntryFlowForm({
         currentPage={currentPage}
         totalPages={paginated.pages.length}
         onPageChange={setCurrentPage}
+        mobileFormContent={
+          <MobileForm
+            blueprint={blueprint}
+            voucherNumber={voucherNumber}
+            date={date}
+            parties={allParties}
+            selectedPartyId={partyAccountId}
+            onSelectPartyId={(id) => {
+              setPartyAccountId(id);
+              setSaveStatus("dirty");
+            }}
+            items={items}
+            totalAmount={preview?.total ?? amount ?? "0.00"}
+            onOpenPaperPreview={() => window.print()}
+            onPost={() => handlePost("default")}
+            onSaveDraft={handleSaveDraft}
+            isPosting={isPosting}
+            canPost={!Boolean(postBlockReason)}
+          />
+        }
         railContent={
           <SettingsRail
             flow={flow}
@@ -1133,280 +1157,132 @@ export function EntryFlowForm({
               </Paper>
             ))}
           </div>
+        ) : flow.id === "money-in" || flow.id === "money-out" ? (
+          <Paper templateId={styleConfig.templateId}>
+            <ReceiptPaper
+              blueprint={blueprint}
+              companyProfile={companyProfile}
+              voucherNumber={voucherNumber}
+              onVoucherNumberChange={(v) => {
+                setVoucherNumber(v);
+                setSaveStatus("dirty");
+              }}
+              date={date}
+              onDateChange={(d) => {
+                setDate(d);
+                setSaveStatus("dirty");
+              }}
+              parties={allParties}
+              selectedPartyId={partyAccountId}
+              onSelectPartyId={(id) => {
+                setPartyAccountId(id);
+                setSaveStatus("dirty");
+              }}
+              cashAccounts={cashAccounts}
+              selectedCashAccountId={cashAccountId}
+              onSelectCashAccountId={(id) => {
+                setCashAccountId(id);
+                setSaveStatus("dirty");
+              }}
+              amount={amount}
+              onAmountChange={(amt) => {
+                setAmount(amt);
+                setSaveStatus("dirty");
+              }}
+              reference={reference}
+              onReferenceChange={(r) => {
+                setReference(r);
+                setSaveStatus("dirty");
+              }}
+              openBills={openBills}
+              allocated={allocated}
+              onAllocatedChange={(alloc) => {
+                setAllocated(alloc);
+                setSaveStatus("dirty");
+              }}
+              narration={narration}
+              onNarrationChange={(n) => {
+                setNarration(n);
+                setSaveStatus("dirty");
+              }}
+              selectedCopyLabel={copyLabel}
+              onCopyLabelChange={setCopyLabel}
+            />
+          </Paper>
+        ) : flow.id === "transfer" ? (
+          <Paper templateId={styleConfig.templateId}>
+            <ContraPaper
+              blueprint={blueprint}
+              companyProfile={companyProfile}
+              voucherNumber={voucherNumber}
+              onVoucherNumberChange={(v) => {
+                setVoucherNumber(v);
+                setSaveStatus("dirty");
+              }}
+              date={date}
+              onDateChange={(d) => {
+                setDate(d);
+                setSaveStatus("dirty");
+              }}
+              cashAccounts={cashAccounts}
+              fromAccountId={cashAccountId}
+              onFromAccountIdChange={(id) => {
+                setCashAccountId(id);
+                setSaveStatus("dirty");
+              }}
+              toAccountId={toAccountId}
+              onToAccountIdChange={(id) => {
+                setToAccountId(id);
+                setSaveStatus("dirty");
+              }}
+              amount={amount}
+              onAmountChange={(amt) => {
+                setAmount(amt);
+                setSaveStatus("dirty");
+              }}
+              reference={reference}
+              onReferenceChange={(r) => {
+                setReference(r);
+                setSaveStatus("dirty");
+              }}
+              narration={narration}
+              onNarrationChange={(n) => {
+                setNarration(n);
+                setSaveStatus("dirty");
+              }}
+              selectedCopyLabel={copyLabel}
+              onCopyLabelChange={setCopyLabel}
+            />
+          </Paper>
         ) : (
           <Paper templateId={styleConfig.templateId}>
-            <div className="flex flex-col gap-8 print:gap-6">
-              {/* 1. Header & Business */}
-              <div id="section-header">
-                <HeaderSection
-                  flow={flow}
-                  companyProfile={companyProfile}
-                  onCompanyProfileUpdated={setCompanyProfile}
-                  styleConfig={styleConfig}
-                  documentTitle={documentTitle}
-                  onDocumentTitleChange={setDocumentTitle}
-                  voucherNumber={voucherNumber}
-                  onVoucherNumberChange={(v) => {
-                    setVoucherNumber(v);
-                    setSaveStatus("dirty");
-                  }}
-                  savedVoucherId={savedVoucherId ?? null}
-                  onVoucherNumberStatusChange={(unique) =>
-                    setVoucherNumberUnique(unique)
-                  }
-                />
-              </div>
-
-              {/* 2. Party & Details */}
-              {flow.id !== "transfer" && (
-                <div id="section-party">
-                  <PartySection
-                    flow={flow}
-                    parties={allParties}
-                    partyAccountId={partyAccountId}
-                    onSelectParty={(accountId) => {
-                      setPartyAccountId(accountId);
-                      const chosen = allParties.find((p) => p.id === accountId) ?? null;
-                      if (chosen) {
-                        if (chosen.stateCode) {
-                          setPlaceOfSupplyStateCode(chosen.stateCode);
-                        }
-                        setSupplyCategory(chosen.gstin ? "B2B" : "B2CS");
-                        setDueDateOverride(null);
-                      }
-                      setSaveStatus("dirty");
-                      if (flow.hasItems && accountId) {
-                        suggestNextLineGhostAction({
-                          partyAccountId: accountId,
-                          existingDescriptions: items.map((l) => l.description),
-                          stockItems: allStockItems,
-                          taxRates: taxRates.map((t) => ({ id: t.id, rate: t.rate })),
-                        }).then((res) => {
-                          if (res.ok) {
-                            setGhostSuggestion(res.data);
-                          }
-                        });
-                      }
-                    }}
-                    onOpenCreateParty={(initialName) => {
-                      setNewPartyInitialName(initialName ?? "");
-                      setNewPartyOpen(true);
-                    }}
-                    companyStateCode={companyProfile.stateCode}
-                    placeOfSupplyStateCode={placeOfSupplyStateCode}
-                    onPlaceOfSupplyChange={setPlaceOfSupplyStateCode}
-                    billingAddress={billingAddress}
-                    onBillingAddressChange={setBillingAddress}
-                    shippingAddress={shippingAddress}
-                    onShippingAddressChange={setShippingAddress}
-                    sameAsBilling={sameAsBilling}
-                    onSameAsBillingChange={setSameAsBilling}
-                    date={date}
-                    onDateChange={(d) => {
-                      setDate(d);
-                      setSaveStatus("dirty");
-                    }}
-                    dueDate={computedDueDate}
-                    onDueDateChange={(d) => {
-                      setDueDateOverride(d);
-                      setSaveStatus("dirty");
-                    }}
-                    reference={reference}
-                    onReferenceChange={(r) => {
-                      setReference(r);
-                      setSaveStatus("dirty");
-                    }}
-                    poNumber={poNumber}
-                    onPoNumberChange={setPoNumber}
-                    supplyCategory={supplyCategory}
-                    onSupplyCategoryChange={setSupplyCategory}
-                    taxInclusive={taxInclusive}
-                    onTaxInclusiveChange={(inc: boolean) => {
-                      setTaxInclusive(inc);
-                      setSaveStatus("dirty");
-                    }}
-                    preview={preview}
-                    previewPending={previewPending}
-                    amountPaidNow={effectiveAmountPaidNow}
-                  />
-                </div>
-              )}
-
-              {/* 3. Line Items Table / Journal Lines */}
-              {(flow.hasItems || flow.id === "adjustment") && (
-                <div id="section-items">
-                  <ItemsSection
-                    flow={flow}
-                    items={items}
-                    onItemsChange={(next) => {
-                      setItems(next);
-                      setSaveStatus("dirty");
-                    }}
-                    lineMeta={lineMeta}
-                    onLineMetaChange={setLineMeta}
-                    journal={journal}
-                    onJournalChange={(next) => {
-                      setJournal(next);
-                      setSaveStatus("dirty");
-                    }}
-                    accounts={accounts}
-                    valueLedgers={valueLedgers}
-                    defaultLedger={defaultLedger}
-                    stockItems={allStockItems}
-                    onStockItemCreated={(created: typeof allStockItems[number]) =>
-                      setCreatedStockItems((prev) => [...prev, created])
-                    }
-                    taxRates={taxRates}
-                    preview={preview}
-                    styleConfig={styleConfig}
-                    onStyleConfigChange={setStyleConfig}
-                    ghostSuggestion={ghostSuggestion}
-                    onAcceptGhostSuggestion={() => {
-                      if (!ghostSuggestion) return;
-                      const newKey = `ghost-${Date.now()}`;
-                      const newLine: FlowLine = {
-                        key: newKey,
-                        accountId: defaultLedger,
-                        description: ghostSuggestion.description,
-                        quantity: ghostSuggestion.quantity,
-                        rate: ghostSuggestion.rate,
-                        discount: "0.00",
-                        stockItemId: ghostSuggestion.stockItemId ?? null,
-                        taxRateId: ghostSuggestion.taxRate || null,
-                      };
-                      const nonBlank = items.filter(
-                        (l) => l.description.trim().length > 0 || Number(l.rate) > 0,
-                      );
-                      setItems([...nonBlank, newLine]);
-                      setLineMeta((prev) => ({
-                        ...prev,
-                        [newKey]: {
-                          hsnSac: ghostSuggestion.hsnSac,
-                          unit: ghostSuggestion.unit,
-                          discountMode: "amount",
-                          discountPercent: "0",
-                        },
-                      }));
-                      setGhostSuggestion(null);
-                      setSaveStatus("dirty");
-                      recordAiSuggestionFeedbackAction({
-                        flowId: flow.id,
-                        suggestionKind: "ghost_line",
-                        sentiment: "up",
-                        context: { description: ghostSuggestion.description },
-                      });
-                    }}
-                    onDismissGhostSuggestion={() => {
-                      if (ghostSuggestion) {
-                        recordAiSuggestionFeedbackAction({
-                          flowId: flow.id,
-                          suggestionKind: "ghost_line",
-                          sentiment: "down",
-                          context: { description: ghostSuggestion.description },
-                        });
-                      }
-                      setGhostSuggestion(null);
-                    }}
-                    onOpenAiDescribeModal={() => setAiDescribeOpen(true)}
-                  />
-                </div>
-              )}
-
-              {/* 4. Tax Totals, Expandable GST, Notes, Terms & Footer */}
-              {flow.hasItems && (
-                <div id="section-tax-totals">
-                  <TaxTotalsSection
-                    flow={flow}
-                    items={items}
-                    lineMeta={lineMeta}
-                    taxRates={taxRates}
-                    preview={preview}
-                    previewPending={previewPending}
-                    companyProfile={companyProfile}
-                    companyStateCode={companyProfile.stateCode}
-                    placeOfSupplyStateCode={placeOfSupplyStateCode}
-                    notes={narration}
-                    onNotesChange={(v) => {
-                      setNarration(v);
-                      setSaveStatus("dirty");
-                    }}
-                    terms={terms}
-                    onTermsChange={(v) => {
-                      setTerms(v);
-                      setSaveStatus("dirty");
-                    }}
-                    amountPaidNow={effectiveAmountPaidNow}
-                    onAmountPaidNowChange={(amt) => {
-                      setAmountPaidNow(amt);
-                      setPaidNowEnabled(new Decimal(amt || "0").gt(0));
-                      setSaveStatus("dirty");
-                    }}
-                    cashAccountId={cashAccountId}
-                    onCashAccountIdChange={(id) => {
-                      setCashAccountId(id);
-                      setSaveStatus("dirty");
-                    }}
-                    cashAccounts={cashAccounts}
-                    styleConfig={styleConfig}
-                  />
-                </div>
-              )}
-
-              {/* 5. Direct Payment / Settlement (for non-item flows) */}
-              {!flow.hasItems && flow.id !== "adjustment" && (
-                <div id="section-payment">
-                  <PaymentSection
-                    flow={flow}
-                    cashAccounts={cashAccounts}
-                    cashAccountId={cashAccountId}
-                    onCashAccountChange={(id) => {
-                      setCashAccountId(id);
-                      setSaveStatus("dirty");
-                    }}
-                    toAccountId={toAccountId}
-                    onToAccountChange={(id) => {
-                      setToAccountId(id);
-                      setSaveStatus("dirty");
-                    }}
-                    amount={amount}
-                    onAmountChange={(amt) => {
-                      setAmount(amt);
-                      setSaveStatus("dirty");
-                    }}
-                    settleMode={settleMode}
-                    onSettleModeChange={(mode) => {
-                      setSettleMode(mode);
-                      setSaveStatus("dirty");
-                    }}
-                    openBills={openBills}
-                    allocated={allocated}
-                    onAllocatedChange={(next) => {
-                      setAllocated(next);
-                      setSaveStatus("dirty");
-                    }}
-                    invoiceTotal={preview?.total ?? "0.00"}
-                    paidNowEnabled={paidNowEnabled}
-                    onPaidNowEnabledChange={(enabled) => {
-                      setPaidNowEnabled(enabled);
-                      if (enabled && new Decimal(amountPaidNow || "0").isZero()) {
-                        setAmountPaidNow(preview?.total ?? "0.00");
-                      }
-                      setSaveStatus("dirty");
-                    }}
-                    amountPaidNow={amountPaidNow}
-                    onAmountPaidNowChange={(amt) => {
-                      setAmountPaidNow(amt);
-                      setSaveStatus("dirty");
-                    }}
-                    paymentModeLabel={paymentModeLabel}
-                    onPaymentModeLabelChange={setPaymentModeLabel}
-                    companyProfile={companyProfile}
-                    styleConfig={styleConfig}
-                    voucherNumber={voucherNumber || reference}
-                  />
-                </div>
-              )}
-            </div>
+            <JournalPaper
+              blueprint={blueprint}
+              companyProfile={companyProfile}
+              voucherNumber={voucherNumber}
+              onVoucherNumberChange={(v) => {
+                setVoucherNumber(v);
+                setSaveStatus("dirty");
+              }}
+              date={date}
+              onDateChange={(d) => {
+                setDate(d);
+                setSaveStatus("dirty");
+              }}
+              accounts={accounts}
+              journal={journal}
+              onJournalChange={(j) => {
+                setJournal(j);
+                setSaveStatus("dirty");
+              }}
+              narration={narration}
+              onNarrationChange={(n) => {
+                setNarration(n);
+                setSaveStatus("dirty");
+              }}
+              selectedCopyLabel={copyLabel}
+              onCopyLabelChange={setCopyLabel}
+            />
           </Paper>
         )}
         </EntryStudio>
