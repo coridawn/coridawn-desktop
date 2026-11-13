@@ -1,6 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import Decimal from "decimal.js";
 import {
   formatInr,
@@ -12,6 +14,7 @@ import { parseSpreadsheetLines } from "../components/entry-flow/sections/items-s
 import { allocateOldestFirst } from "../components/entry-flow/sections/payment-section";
 import { verifyFileMagicBytes } from "../components/entry-flow/sections/notes-attachments-section";
 import { verifyCashfreeSignature } from "../../../app/api/vouchers/webhook/cashfree/route";
+import { FLOW_TITLES, getFlowCopy } from "../components/entry-flow/copy";
 import type { OpenBill } from "@indisoftpro/services/transactions";
 import type { TaxRateOption } from "../components/entry-flow/types";
 
@@ -227,6 +230,89 @@ describe("Voucher Entry Studio Unit Tests", () => {
         secret,
       );
       assert.equal(invalid, false);
+    });
+  });
+
+  describe("getFlowCopy plain language dictionary", () => {
+    it("returns correct customer terminology for sale", () => {
+      const copy = getFlowCopy("sale");
+      assert.equal(copy.defaultTitle, "Tax Invoice");
+      assert.equal(copy.partyLabel, "Billed To (Customer)");
+      assert.equal(copy.amountLabel, "Amount Due");
+      assert.equal(copy.booksSummaryParty, "Customer owes you");
+    });
+
+    it("returns correct supplier terminology for purchase", () => {
+      const copy = getFlowCopy("purchase");
+      assert.equal(copy.defaultTitle, "Purchase Bill");
+      assert.equal(copy.partyLabel, "Vendor / Supplier");
+      assert.equal(copy.amountLabel, "Amount Payable");
+      assert.equal(copy.booksSummaryParty, "You owe vendor");
+    });
+
+    it("covers all 8 supported entry flows", () => {
+      const flowIds = [
+        "sale",
+        "purchase",
+        "sale-return",
+        "purchase-return",
+        "money-in",
+        "money-out",
+        "transfer",
+        "adjustment",
+      ] as const;
+
+      for (const flowId of flowIds) {
+        assert.ok(FLOW_TITLES[flowId], `Missing flow copy for ${flowId}`);
+        assert.ok(FLOW_TITLES[flowId].defaultTitle);
+        assert.ok(FLOW_TITLES[flowId].partyLabel);
+      }
+    });
+  });
+
+  describe("Design token hygiene & banned raw controls", () => {
+    function findTsxFiles(dir: string): string[] {
+      const results: string[] = [];
+      const entries = fs.readdirSync(dir, { withFileTypes: true });
+      for (const entry of entries) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          results.push(...findTsxFiles(full));
+        } else if (entry.isFile() && entry.name.endsWith(".tsx")) {
+          results.push(full);
+        }
+      }
+      return results;
+    }
+
+    it("verifies zero banned raw HTML tags in entry-flow components", () => {
+      const entryFlowDir = path.resolve(
+        process.cwd(),
+        "src/modules/transactions/components/entry-flow",
+      );
+      assert.ok(fs.existsSync(entryFlowDir), `Directory not found: ${entryFlowDir}`);
+      const files = findTsxFiles(entryFlowDir);
+      assert.ok(files.length > 5, "Expected entry-flow components to exist");
+
+      const bannedPatterns = [
+        "<input ",
+        "<select ",
+        "<textarea ",
+        "<table ",
+      ];
+
+      const violations: string[] = [];
+
+      for (const file of files) {
+        const code = fs.readFileSync(file, "utf8");
+        for (const pattern of bannedPatterns) {
+          if (code.includes(pattern)) {
+            violations.push(`${path.basename(file)} contains raw tag '${pattern.trim()}'`);
+          }
+        }
+      }
+
+      assert.deepEqual(violations, [], `Found banned raw HTML tags: ${violations.join(", ")}`);
     });
   });
 });

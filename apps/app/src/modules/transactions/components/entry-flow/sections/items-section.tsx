@@ -208,7 +208,7 @@ export function ItemsSection({
   inventoryMasters = { stockItems: [], godowns: [] },
   valueLedgers,
   taxRates,
-  taxInclusive = false,
+  taxInclusive: _taxInclusive = false,
   styleConfig: _styleConfig,
   preview: _preview,
   previewPending: _previewPending,

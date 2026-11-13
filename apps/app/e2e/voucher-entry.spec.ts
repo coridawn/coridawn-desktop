@@ -1,3 +1,4 @@
+import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { createCompany, signInAs } from "./support/qa-session";
 
@@ -21,38 +22,51 @@ async function addCookiesForBothOrigins(page: import("@playwright/test").Page) {
   }
 }
 
-test.describe("Voucher Entry Studio (FreshBooks A4 Sheet & ReUI Overhaul)", () => {
+test.describe("Voucher Entry Studio (FreshBooks A4 Sheet & Polaris Rail Overhaul)", () => {
   test.beforeEach(async ({ page }) => {
     await signInAs(page.context(), { role: "owner", name: "Voucher Lead Engineer" });
     await createCompany(page.context().request);
     await addCookiesForBothOrigins(page);
   });
 
-  test("Flow 1: Loads A4 sheet, accordions, settings rail, and fast keys modal", async ({
+  test("Flow 1: Loads flat A4 sheet, 6 Polaris rail cards, and captures snapshots", async ({
     page,
   }) => {
+    // 1. 1440x900 Standard Desktop
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${app}/vouchers/new?type=sale`, { waitUntil: "networkidle" });
 
-    // Header & Sheet title
-    await expect(page.getByText("Add sale", { exact: false })).toBeVisible();
-    await expect(page.getByText("Header & Business", { exact: false })).toBeVisible();
-    await expect(page.getByText("Party & Details", { exact: false })).toBeVisible();
-    await expect(page.getByText("Line Items", { exact: false })).toBeVisible();
-
-    // Verify FreshBooks-inspired A4 paper container
-    const sheet = page.locator(".entry-sheet-paper");
+    // Verify FreshBooks-inspired flat A4 paper container
+    const sheet = page.locator("article[aria-label='Invoice document sheet']");
     await expect(sheet).toBeVisible();
 
-    // Verify Settings rail on right
-    await expect(page.getByText("Settings", { exact: true })).toBeVisible();
-    await expect(page.getByText("FOR THIS ENTRY", { exact: true })).toBeVisible();
+    // Verify Shopify Polaris rail cards on right
+    await expect(page.getByText("Get Paid", { exact: true })).toBeVisible();
+    await expect(page.getByText("Look & Feel", { exact: true })).toBeVisible();
+    await expect(page.getByText("How this affects your books", { exact: true })).toBeVisible();
 
-    // Open Keyboard Shortcuts cheat sheet
-    await page.getByRole("button", { name: "Keyboard shortcuts" }).click();
-    await expect(page.getByText("Studio Fast Keys")).toBeVisible();
-    await expect(page.getByText("Save draft voucher")).toBeVisible();
-    await page.getByRole("button", { name: "Close" }).click();
+    const afterDir = path.resolve(process.cwd(), "../../docs/voucher-entry/after");
+
+    await page.screenshot({
+      path: path.join(afterDir, "after-1440x900.jpg"),
+      fullPage: true,
+    });
+
+    // 2. 1280x720 Laptop Viewport
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.waitForTimeout(300);
+    await page.screenshot({
+      path: path.join(afterDir, "after-1280x720.jpg"),
+      fullPage: true,
+    });
+
+    // 3. 1920x1080 Large Monitor Viewport
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.waitForTimeout(300);
+    await page.screenshot({
+      path: path.join(afterDir, "after-1920x1080.jpg"),
+      fullPage: true,
+    });
   });
 
   test("Flow 2: Open Templates & Presets dialog, switch layouts and verify persistence", async ({
@@ -62,7 +76,7 @@ test.describe("Voucher Entry Studio (FreshBooks A4 Sheet & ReUI Overhaul)", () =
     await page.goto(`${app}/vouchers/new?type=sale`, { waitUntil: "networkidle" });
 
     // Click Templates button in topbar
-    await page.getByRole("button", { name: "Templates & Presets" }).click();
+    await page.getByRole("button", { name: "Templates" }).click();
     await expect(page.getByText("Templates & Entry Presets")).toBeVisible();
 
     // Switch to Document Layouts tab
@@ -80,16 +94,14 @@ test.describe("Voucher Entry Studio (FreshBooks A4 Sheet & ReUI Overhaul)", () =
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${app}/vouchers/new?type=sale`, { waitUntil: "networkidle" });
 
-    // Look for "+ Add a Line" button
-    const addLineBtn = page.getByRole("button", { name: /Add a Line/i });
+    // Look for "+ Add a line" button
+    const addLineBtn = page.getByRole("button", { name: /Add a line/i });
     if (await addLineBtn.isVisible()) {
       await addLineBtn.click();
     }
 
-    // Check pinned totals footer
-    await expect(page.getByText(/Total \(/i)).toBeVisible();
-
-    // Check Accounting Impact double-entry preview section
-    await expect(page.getByText(/Accounting Impact/i)).toBeVisible();
+    // Verify subtotal and totals stack
+    await expect(page.getByText("Subtotal")).toBeVisible();
+    await expect(page.getByText("Amount Due")).toBeVisible();
   });
 });

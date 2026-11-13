@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
 import {
@@ -536,7 +536,7 @@ export function EntryFlowForm({
   const postInFlightRef = useRef(false);
   const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const handleSaveDraft = () => {
+  const handleSaveDraft = useCallback(() => {
     setError(null);
     setSaveStatus("saving");
     startSaveDraft(async () => {
@@ -559,9 +559,9 @@ export function EntryFlowForm({
         }),
       );
     });
-  };
+  }, [flow.id, savedVoucherId, submission]);
 
-  const handlePost = (
+  const handlePost = useCallback((
     mode: "default" | "send" | "print" | "new" = "default",
   ) => {
     if (postInFlightRef.current || isPosting) return;
@@ -590,7 +590,7 @@ export function EntryFlowForm({
         postInFlightRef.current = false;
       }
     });
-  };
+  }, [flow.id, isPosting, router, submission]);
 
   const hasPartyOrNotRequired =
     flow.party === "none" || Boolean(partyAccountId);

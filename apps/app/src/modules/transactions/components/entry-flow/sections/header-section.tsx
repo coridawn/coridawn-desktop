@@ -119,7 +119,7 @@ export function HeaderSection({
     }, 400);
 
     return () => clearTimeout(timer);
-  }, [voucherNumber, savedVoucherId, onVoucherNumberStatusChange]);
+  }, [voucherNumber, savedVoucherId, onVoucherNumberStatusChange, flow.id]);
 
   // Profile modal state
   const [draftName, setDraftName] = React.useState(companyProfile.legalName);
