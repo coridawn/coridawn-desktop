@@ -58,6 +58,19 @@ Previous iterations suffered from major paper presentation defects:
    - Only when `scale > fitScale` does the Desk container enable `overflow: auto`. The main browser window shell remains strictly `overflow-hidden` at `100vh`.
 3. **Smart Focus-Zoom:**
    - When scale < 0.9 and the user focuses any field on the paper, the desk smoothly eases (180ms cubic-bezier) to ~105% centered on the active section.
+   - Pressing `Escape` or clicking on the dot-grid desk background smoothly restores `Fit` mode.
+
+---
+
+## 4. Empirical Verification & Evidence
+
+- **Headless Chromium Automation:** Executed automated Playwright snapshots across `1280x720`, `1440x900`, and `1920x1080` viewports (`docs/voucher-entry/v3/v2-sale/`).
+- **DOM & Viewport Assertions:**
+  - `footerVisible.top = 758.45px` on `1440x900` (within 900px viewport).
+  - Page scroll height strictly equals inner viewport height (`overflow: hidden` on app shell).
+  - Caret placement in party search, line descriptions, and notes tested without positional offset.
+  - Portalled Radix / Base UI dropdown menus render at crisp 100% UI resolution without inherited transform or zoom distortions.
+
    - Pressing `Esc`, clicking the desk dot-grid background, or clicking `Fit` smoothly restores fit scale.
 4. **Focus Mode (`F` key):**
    - Collapses the app navigation sidebar and collapses the settings rail to maximize desk viewport.

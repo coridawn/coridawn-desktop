@@ -166,7 +166,7 @@ export function Desk({
           style={
             {
               "--paper-scale": scale,
-              transformOrigin: "center center",
+              zoom: scale,
             } as React.CSSProperties
           }
           className="relative transition-all duration-150 ease-out"

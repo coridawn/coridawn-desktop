@@ -53,6 +53,14 @@ import { EntryTopbar, type ReviewIssue } from "./components/entry-flow/entry-top
 import { EntrySheet } from "./components/entry-flow/entry-sheet";
 import { EntryStudio } from "./components/entry-flow/v3/EntryStudio";
 import { Paper } from "./components/entry-flow/v3/paper/Paper";
+import { getBlueprint, type PrintCopyLabel } from "./components/entry-flow/v3/blueprints";
+import { PageHeader } from "./components/entry-flow/v3/paper/PageHeader";
+import { PartyBlock } from "./components/entry-flow/v3/paper/PartyBlock";
+import { DetailsGrid } from "./components/entry-flow/v3/paper/DetailsGrid";
+import { LineTable } from "./components/entry-flow/v3/paper/LineTable/LineTable";
+import { TotalsStack } from "./components/entry-flow/v3/paper/TotalsStack";
+import { FooterBlocks } from "./components/entry-flow/v3/paper/FooterBlocks";
+import { paginateLines } from "./components/entry-flow/v3/paper/paginate";
 import { SettingsRail } from "./components/entry-flow/settings-rail";
 import { HeaderSection } from "./components/entry-flow/sections/header-section";
 import { PartySection } from "./components/entry-flow/sections/party-section";
@@ -239,6 +247,37 @@ export function EntryFlowForm({
     initialCompanyProfile?.defaultTerms ??
       "Payment is due within the agreed credit period.",
   );
+  const [copyLabel, setCopyLabel] = useState<PrintCopyLabel>("Original for Recipient");
+  const [transportDetails, setTransportDetails] = useState<{
+    transporterId?: string;
+    vehicleNo?: string;
+    distanceKm?: string;
+  }>({});
+  const [overallDiscount, setOverallDiscount] = useState("0.00");
+  const [charges, setCharges] = useState<Array<{ label: string; amount: string }>>([]);
+  const [tdsRate, setTdsRate] = useState("0");
+  const [tcsRate, setTcsRate] = useState("0");
+  const [roundOff, setRoundOff] = useState("0.00");
+
+  const blueprint = useMemo(() => getBlueprint(flow.id), [flow.id]);
+  const paginated = useMemo(() => {
+    if (!flow.hasItems) {
+      return {
+        pages: [
+          {
+            pageNumber: 1,
+            totalPages: 1,
+            isFirst: true,
+            isLast: true,
+            items,
+            startIndex: 0,
+          },
+        ],
+      };
+    }
+    return paginateLines(items);
+  }, [flow.hasItems, items]);
+  const [currentPage, setCurrentPage] = useState(1);
   const [styleConfig, setStyleConfig] = useState<InvoiceStyleConfig>(
     DEFAULT_INVOICE_STYLE,
   );
@@ -810,6 +849,9 @@ export function EntryFlowForm({
         onReplayTour={handleReplayTour}
         onPrintPreview={() => window.print()}
         onChangeVoucherType={() => router.push("/vouchers/new")}
+        currentPage={currentPage}
+        totalPages={paginated.pages.length}
+        onPageChange={setCurrentPage}
         railContent={
           <SettingsRail
             flow={flow}
@@ -862,8 +904,238 @@ export function EntryFlowForm({
           </div>
         )}
 
-        <Paper templateId={styleConfig.templateId}>
-          <div className="flex flex-col gap-8 print:gap-6">
+        {flow.hasItems ? (
+          <div className="flex flex-col gap-6">
+            {paginated.pages.map((pg) => (
+              <Paper
+                key={pg.pageNumber}
+                templateId={styleConfig.templateId}
+                pageNumber={pg.pageNumber}
+                totalPages={pg.totalPages}
+              >
+                {!pg.isFirst ? (
+                  /* Continuation Page */
+                  <div className="flex flex-col gap-6">
+                    <div className="flex items-center justify-between border-b border-slate-200 pb-3 text-xs text-zinc-600">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-zinc-900">
+                          {companyProfile.tradeName || companyProfile.legalName || "Company"}
+                        </span>
+                        <span className="text-zinc-400">·</span>
+                        <span className="font-mono">{voucherNumber}</span>
+                      </div>
+                      <span className="font-mono text-zinc-500">
+                        Page {pg.pageNumber} of {pg.totalPages}
+                      </span>
+                    </div>
+
+                    <div id="section-items">
+                      <LineTable
+                        lines={pg.items}
+                        onLinesChange={(newSubLines) => {
+                          const next = [...items];
+                          next.splice(pg.startIndex, pg.items.length, ...newSubLines);
+                          setItems(next);
+                          setSaveStatus("dirty");
+                        }}
+                        lineMeta={lineMeta}
+                        onLineMetaChange={setLineMeta}
+                        stockItems={allStockItems}
+                        taxRates={taxRates}
+                        defaultLedgerId={defaultLedger}
+                        defaultTaxRateId={taxRates[0]?.id}
+                      />
+                    </div>
+
+                    {pg.isLast && (
+                      <>
+                        <div id="section-tax-totals">
+                          <TotalsStack
+                            subtotal={preview?.tax?.taxableValue ?? "0.00"}
+                            preview={preview}
+                            discount={overallDiscount}
+                            onDiscountChange={setOverallDiscount}
+                            charges={charges}
+                            onChargesChange={setCharges}
+                            tdsRate={tdsRate}
+                            onTdsRateChange={setTdsRate}
+                            tcsRate={tcsRate}
+                            onTcsRateChange={setTcsRate}
+                            roundOff={roundOff}
+                            onRoundOffChange={setRoundOff}
+                            total={preview?.total ?? "0.00"}
+                          />
+                        </div>
+
+                        <FooterBlocks
+                          notes={narration}
+                          onNotesChange={(v) => {
+                            setNarration(v);
+                            setSaveStatus("dirty");
+                          }}
+                          terms={terms}
+                          onTermsChange={(v) => {
+                            setTerms(v);
+                            setSaveStatus("dirty");
+                          }}
+                          companyProfile={companyProfile}
+                          totalAmount={preview?.total ?? "0.00"}
+                          voucherNumber={voucherNumber}
+                          preview={preview}
+                        />
+                      </>
+                    )}
+                  </div>
+                ) : (
+                  /* Page 1 (Primary Sheet) */
+                  <div className="flex flex-col gap-6 print:gap-4">
+                    {/* 1. Header & Business */}
+                    <div id="section-header">
+                      <PageHeader
+                        blueprint={blueprint}
+                        companyProfile={companyProfile}
+                        documentTitle={documentTitle}
+                        onDocumentTitleChange={setDocumentTitle}
+                        voucherNumber={voucherNumber}
+                        onVoucherNumberChange={(v) => {
+                          setVoucherNumber(v);
+                          setSaveStatus("dirty");
+                        }}
+                        voucherNumberUnique={voucherNumberUnique}
+                        selectedCopyLabel={copyLabel}
+                        onCopyLabelChange={setCopyLabel}
+                      />
+                    </div>
+
+                    {/* 2. Party & Details */}
+                    <div id="section-party" className="flex flex-col gap-4">
+                      <PartyBlock
+                        blueprint={blueprint}
+                        parties={allParties}
+                        selectedPartyId={partyAccountId}
+                        onSelectPartyId={(accountId) => {
+                          setPartyAccountId(accountId);
+                          const chosen = allParties.find((p) => p.id === accountId) ?? null;
+                          if (chosen) {
+                            if (chosen.stateCode) {
+                              setPlaceOfSupplyStateCode(chosen.stateCode);
+                            }
+                            setSupplyCategory(chosen.gstin ? "B2B" : "B2CS");
+                            setDueDateOverride(null);
+                          }
+                          setSaveStatus("dirty");
+                        }}
+                        onOpenCreateParty={() => {
+                          setNewPartyInitialName("");
+                          setNewPartyOpen(true);
+                        }}
+                        billingAddress={billingAddress}
+                        onBillingAddressChange={setBillingAddress}
+                        shippingAddress={shippingAddress}
+                        onShippingAddressChange={setShippingAddress}
+                        hasShipTo={!sameAsBilling}
+                        onToggleShipTo={(open) => setSameAsBilling(!open)}
+                        placeOfSupplyStateCode={placeOfSupplyStateCode}
+                        onPlaceOfSupplyChange={setPlaceOfSupplyStateCode}
+                        companyStateCode={companyProfile.stateCode ?? "27"}
+                      />
+
+                      <DetailsGrid
+                        issueDate={date}
+                        onIssueDateChange={(d) => {
+                          setDate(d);
+                          setSaveStatus("dirty");
+                        }}
+                        dueDate={computedDueDate}
+                        onDueDateChange={(d) => {
+                          setDueDateOverride(d);
+                          setSaveStatus("dirty");
+                        }}
+                        creditDays={party?.creditPeriodDays ?? 30}
+                        onCreditDaysChange={() => {}}
+                        amountDue={preview?.total ?? "0.00"}
+                        reference={reference}
+                        onReferenceChange={(r) => {
+                          setReference(r);
+                          setSaveStatus("dirty");
+                        }}
+                        poNumber={poNumber}
+                        onPoNumberChange={setPoNumber}
+                        transportDetails={transportDetails}
+                        onTransportDetailsChange={setTransportDetails}
+                      />
+                    </div>
+
+                    {/* 3. Line Items Table */}
+                    <div id="section-items">
+                      <LineTable
+                        lines={pg.items}
+                        onLinesChange={(newLines) => {
+                          if (pg.totalPages === 1) {
+                            setItems(newLines);
+                          } else {
+                            const next = [...items];
+                            next.splice(pg.startIndex, pg.items.length, ...newLines);
+                            setItems(next);
+                          }
+                          setSaveStatus("dirty");
+                        }}
+                        lineMeta={lineMeta}
+                        onLineMetaChange={setLineMeta}
+                        stockItems={allStockItems}
+                        taxRates={taxRates}
+                        defaultLedgerId={defaultLedger}
+                        defaultTaxRateId={taxRates[0]?.id}
+                      />
+                    </div>
+
+                    {/* 4. Totals & Footer (if single page) */}
+                    {pg.isLast && (
+                      <>
+                        <div id="section-tax-totals">
+                          <TotalsStack
+                            subtotal={preview?.tax?.taxableValue ?? "0.00"}
+                            preview={preview}
+                            discount={overallDiscount}
+                            onDiscountChange={setOverallDiscount}
+                            charges={charges}
+                            onChargesChange={setCharges}
+                            tdsRate={tdsRate}
+                            onTdsRateChange={setTdsRate}
+                            tcsRate={tcsRate}
+                            onTcsRateChange={setTcsRate}
+                            roundOff={roundOff}
+                            onRoundOffChange={setRoundOff}
+                            total={preview?.total ?? "0.00"}
+                          />
+                        </div>
+
+                        <FooterBlocks
+                          notes={narration}
+                          onNotesChange={(v) => {
+                            setNarration(v);
+                            setSaveStatus("dirty");
+                          }}
+                          terms={terms}
+                          onTermsChange={(v) => {
+                            setTerms(v);
+                            setSaveStatus("dirty");
+                          }}
+                          companyProfile={companyProfile}
+                          totalAmount={preview?.total ?? "0.00"}
+                          voucherNumber={voucherNumber}
+                          preview={preview}
+                        />
+                      </>
+                    )}
+                  </div>
+                )}
+              </Paper>
+            ))}
+          </div>
+        ) : (
+          <Paper templateId={styleConfig.templateId}>
+            <div className="flex flex-col gap-8 print:gap-6">
               {/* 1. Header & Business */}
               <div id="section-header">
                 <HeaderSection
@@ -1136,6 +1408,7 @@ export function EntryFlowForm({
               )}
             </div>
           </Paper>
+        )}
         </EntryStudio>
 
       {/* Mobile Sticky Bottom Action Bar (<= 768px) */}

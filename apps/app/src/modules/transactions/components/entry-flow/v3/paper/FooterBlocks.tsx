@@ -1,0 +1,218 @@
+"use client";
+
+import * as React from "react";
+import QRCode from "qrcode";
+import Decimal from "decimal.js";
+import type { FlowPreview } from "@indisoftpro/services/transactions";
+import { QrCodeIcon } from "@indisoftpro/ui/components/ui/icons";
+import { cn } from "@indisoftpro/ui/lib/utils";
+import { formatInr } from "../../indian-states";
+import type { CompanyInvoiceProfile } from "../../types";
+
+export interface FooterBlocksProps {
+  notes: string;
+  onNotesChange: (notes: string) => void;
+  terms: string;
+  onTermsChange: (terms: string) => void;
+  companyProfile: CompanyInvoiceProfile;
+  totalAmount: string;
+  voucherNumber: string;
+  preview: FlowPreview | null;
+  bankDetails?: {
+    bankName?: string;
+    accountNumber?: string;
+    ifsc?: string;
+    branch?: string;
+    upiId?: string;
+  } | null;
+  className?: string;
+}
+
+export function FooterBlocks({
+  notes,
+  onNotesChange,
+  terms,
+  onTermsChange,
+  companyProfile,
+  totalAmount,
+  voucherNumber,
+  preview,
+  bankDetails,
+  className,
+}: FooterBlocksProps) {
+  const [qrDataUrl, setQrDataUrl] = React.useState<string | null>(null);
+
+  const effectiveUpiId = bankDetails?.upiId || companyProfile.upiId || "hisab@okaxis";
+  const effectiveCompanyName = companyProfile.tradeName || companyProfile.legalName || "Indisoftpro Enterprise";
+
+  // Generate standard NPCI UPI payload
+  // upi://pay?pa=...&pn=...&am=...&cu=INR&tn=...
+  React.useEffect(() => {
+    const cleanAmount = Number(totalAmount) > 0 ? Number(totalAmount).toFixed(2) : "0.00";
+    const upiPayload = `upi://pay?pa=${encodeURIComponent(
+      effectiveUpiId,
+    )}&pn=${encodeURIComponent(
+      effectiveCompanyName,
+    )}&am=${encodeURIComponent(cleanAmount)}&cu=INR&tn=${encodeURIComponent(
+      `Invoice ${voucherNumber || "Bill"}`,
+    )}`;
+
+    QRCode.toDataURL(upiPayload, {
+      margin: 1,
+      width: 140,
+      color: {
+        dark: "#0f172a",
+        light: "#ffffff",
+      },
+    })
+      .then((url) => setQrDataUrl(url))
+      .catch(() => setQrDataUrl(null));
+  }, [effectiveUpiId, effectiveCompanyName, totalAmount, voucherNumber]);
+
+  const taxLines = preview?.tax?.lines ?? [];
+  const showHsnTable = taxLines.length > 0;
+
+  return (
+    <div className={cn("flex flex-col gap-6 pt-4 border-t border-slate-200/90 text-xs", className)}>
+      {/* 1. HSN / Tax Summary Table (Statutory GST Requirement) */}
+      {showHsnTable && (
+        <div className="rounded border border-slate-200 bg-slate-50/50 p-2.5">
+          <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-zinc-600">
+            <span>Tax & HSN Summary</span>
+            <span className="font-normal lowercase text-zinc-500">Statutory GST breakdown</span>
+          </div>
+          <table className="w-full text-left font-mono text-[11px]">
+            <thead>
+              <tr className="border-b border-slate-200 text-zinc-500">
+                <th className="pb-1 font-medium">HSN/SAC</th>
+                <th className="pb-1 text-right font-medium">Taxable Value</th>
+                <th className="pb-1 text-right font-medium">CGST / SGST</th>
+                <th className="pb-1 text-right font-medium">IGST</th>
+                <th className="pb-1 text-right font-medium">Total Tax</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {taxLines.map((row, idx) => (
+                <tr key={idx} className="text-zinc-800">
+                  <td className="py-1">HSN / Taxable ({row.ratePercent}%)</td>
+                  <td className="py-1 text-right">{formatInr(row.taxableValue)}</td>
+                  <td className="py-1 text-right">
+                    {new Decimal(row.cgst || "0").gt(0)
+                      ? `${formatInr(row.cgst)} + ${formatInr(row.sgst)}`
+                      : "—"}
+                  </td>
+                  <td className="py-1 text-right">
+                    {new Decimal(row.igst || "0").gt(0) ? formatInr(row.igst) : "—"}
+                  </td>
+                  <td className="py-1 text-right font-semibold">{formatInr(row.total)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* 2. Middle Row: Notes & Terms (Left) + Bank Details & UPI QR (Right) */}
+      <div className="grid gap-6 sm:grid-cols-2">
+        {/* Left Column: Notes & Terms */}
+        <div className="flex flex-col gap-4">
+          {/* Notes */}
+          <div className="flex flex-col gap-1">
+            <span className="text-xs font-semibold text-zinc-700">Notes</span>
+            <textarea
+              value={notes}
+              onChange={(e) => onNotesChange(e.target.value)}
+              placeholder="Enter notes (optional)"
+              rows={2}
+              className="w-full resize-none rounded-md border border-slate-200 bg-transparent p-2 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            />
+          </div>
+
+          {/* Terms */}
+          <div className="flex flex-col gap-1">
+            <span className="text-xs font-semibold text-zinc-700">Terms & Conditions</span>
+            <textarea
+              value={terms}
+              onChange={(e) => onTermsChange(e.target.value)}
+              placeholder="Enter terms and conditions. (Pro tip: FreshBooks invoices that include 'please' and 'thanks' get paid faster.)"
+              rows={3}
+              className="w-full resize-none rounded-md border border-slate-200 bg-transparent p-2 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            />
+          </div>
+        </div>
+
+        {/* Right Column: Bank Details & UPI QR */}
+        <div className="flex items-start justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50/60 p-3">
+          <div className="flex flex-col gap-1 text-[11px]">
+            <span className="font-semibold uppercase tracking-wider text-zinc-700">
+              Bank & Payment Details
+            </span>
+            <div className="mt-1 space-y-0.5 text-zinc-600">
+              <div>
+                <span className="text-zinc-500">Bank:</span>{" "}
+                <strong className="font-medium text-zinc-800">
+                  {bankDetails?.bankName || companyProfile.bankName || "HDFC Bank Ltd"}
+                </strong>
+              </div>
+              <div>
+                <span className="text-zinc-500">A/C No:</span>{" "}
+                <strong className="font-mono font-medium text-zinc-800">
+                  {bankDetails?.accountNumber || companyProfile.bankAccountNumber || "50200012345678"}
+                </strong>
+              </div>
+              <div>
+                <span className="text-zinc-500">IFSC:</span>{" "}
+                <strong className="font-mono font-medium text-zinc-800">
+                  {bankDetails?.ifsc || companyProfile.bankIfsc || "HDFC0000123"}
+                </strong>
+              </div>
+              <div>
+                <span className="text-zinc-500">UPI ID:</span>{" "}
+                <strong className="font-mono font-medium text-blue-700">{effectiveUpiId}</strong>
+              </div>
+            </div>
+            <span className="mt-1 text-[10px] text-zinc-500">
+              Instant settlement via any UPI App (GPay / PhonePe / Paytm / BHIM)
+            </span>
+          </div>
+
+          {/* UPI QR Frame */}
+          <div className="flex flex-col items-center gap-1 shrink-0">
+            <div className="flex size-24 items-center justify-center rounded border border-slate-300 bg-white p-1 shadow-xs">
+              {qrDataUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={qrDataUrl}
+                  alt="UPI QR Code"
+                  className="size-full object-contain"
+                />
+              ) : (
+                <QrCodeIcon className="size-16 text-slate-400" />
+              )}
+            </div>
+            <span className="text-[9px] font-semibold uppercase tracking-tight text-zinc-500">
+              Scan to Pay
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* 3. Bottom Row: Signatory Declaration */}
+      <div className="flex items-end justify-between pt-4 border-t border-slate-100">
+        <div className="max-w-xs text-[10px] text-zinc-500">
+          This is a computer generated invoice and does not require physical signature unless specified under special tax jurisdiction.
+        </div>
+
+        <div className="flex flex-col items-end gap-6 text-right">
+          <span className="text-xs font-semibold text-zinc-800">
+            For {effectiveCompanyName}
+          </span>
+          <div className="h-8" />
+          <span className="border-t border-slate-400 pt-1 text-[11px] font-medium text-zinc-700">
+            Authorised Signatory
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
