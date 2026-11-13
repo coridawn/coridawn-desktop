@@ -86,9 +86,9 @@ export function Paper({
         />
       )}
 
-      {/* Posted stamp */}
+      {/* Posted stamp positioned below header to prevent overlapping invoice number */}
       {isPosted && (
-        <div className="pointer-events-none absolute right-8 top-12 z-20 -rotate-12 rounded-lg border-4 border-emerald-600/70 px-4 py-1.5 text-xl font-black uppercase tracking-widest text-emerald-600/70">
+        <div className="pointer-events-none absolute right-12 top-36 z-20 -rotate-12 rounded-lg border-4 border-emerald-600/70 px-4 py-1.5 text-xl font-black uppercase tracking-widest text-emerald-600/70">
           POSTED
         </div>
       )}

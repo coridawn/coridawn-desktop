@@ -501,6 +501,7 @@ export function EntryFlowForm({
     useState<AiGhostSuggestion | null>(null);
   const [anomalies, setAnomalies] = useState<AiAnomalyItem[]>([]);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("clean");
+  const [isVoucherPosted, setIsVoucherPosted] = useState(false);
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const [isSavingDraft, startSaveDraft] = useTransition();
   const [isPosting, startPost] = useTransition();
@@ -706,6 +707,7 @@ export function EntryFlowForm({
       date,
       narration: narration || null,
       reference: reference || voucherNumber,
+      voucherNumber,
       dueDate: computedDueDate,
       creditPeriodDays: party?.creditPeriodDays ?? null,
       taxInclusive,
@@ -1007,8 +1009,12 @@ export function EntryFlowForm({
           }
           return;
         }
+        setSavedVoucherId(res.data.voucherId);
+        setIsVoucherPosted(true);
+        setSaveStatus("saved");
+        setVoucherNumber(res.data.voucherNumber);
+
         if (mode === "send") {
-          setSavedVoucherId(res.data.voucherId);
           setSendDialogOpen(true);
         } else if (mode === "print") {
           window.open(`/vouchers/${res.data.voucherId}/print`, "_blank");
@@ -1017,7 +1023,6 @@ export function EntryFlowForm({
           router.push(`/vouchers/new?type=${flow.id}`);
           router.refresh();
         } else {
-          setSavedVoucherId(res.data.voucherId);
           setPostSuccessData({
             open: true,
             voucherId: res.data.voucherId,
@@ -1160,7 +1165,7 @@ export function EntryFlowForm({
     <div className="flex h-full w-full flex-col overflow-hidden">
       <EntryStudio
         title={flow.label}
-        status={savedVoucherId ? "posted" : "draft"}
+        status={isVoucherPosted ? "posted" : "draft"}
         saveStatus={saveStatus}
         lastSavedAt={lastSavedAt}
         reviewIssues={reviewIssues}
@@ -1275,7 +1280,7 @@ export function EntryFlowForm({
                 density={styleConfig.density}
                 pageNumber={1}
                 totalPages={1}
-                isPosted={Boolean(savedVoucherId)}
+                isPosted={isVoucherPosted}
                 header={
                   <PageHeader
                     blueprint={blueprint}
@@ -1766,7 +1771,7 @@ export function EntryFlowForm({
                 density={styleConfig.density}
                 pageNumber={pg.pageNumber}
                 totalPages={pg.totalPages}
-                isPosted={Boolean(savedVoucherId)}
+                isPosted={isVoucherPosted}
                 header={
                   !pg.isFirst ? (
                     <div className="flex items-center justify-between border-b border-paper-border pb-3 text-xs text-paper-muted">
@@ -1969,7 +1974,7 @@ export function EntryFlowForm({
             templateId={styleConfig.templateId}
             accentColor={styleConfig.accentColor}
             density={styleConfig.density}
-            isPosted={Boolean(savedVoucherId)}
+            isPosted={isVoucherPosted}
           >
             <ReceiptPaper
               blueprint={blueprint}
@@ -2026,7 +2031,7 @@ export function EntryFlowForm({
             templateId={styleConfig.templateId}
             accentColor={styleConfig.accentColor}
             density={styleConfig.density}
-            isPosted={Boolean(savedVoucherId)}
+            isPosted={isVoucherPosted}
           >
             <ContraPaper
               blueprint={blueprint}
@@ -2076,7 +2081,7 @@ export function EntryFlowForm({
             templateId={styleConfig.templateId}
             accentColor={styleConfig.accentColor}
             density={styleConfig.density}
-            isPosted={Boolean(savedVoucherId)}
+            isPosted={isVoucherPosted}
           >
             <JournalPaper
               blueprint={blueprint}

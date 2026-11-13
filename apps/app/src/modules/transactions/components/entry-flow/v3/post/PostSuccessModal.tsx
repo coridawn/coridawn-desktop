@@ -63,25 +63,36 @@ export function PostSuccessModal({
     maximumFractionDigits: 2,
   });
 
+  const effectiveLink =
+    paymentUrl ||
+    (typeof window !== "undefined"
+      ? `${window.location.origin}/vouchers/${voucherId}/print`
+      : "");
+
   const handleCopyLink = () => {
-    if (!paymentUrl) return;
-    navigator.clipboard.writeText(paymentUrl).then(() => {
+    const target = effectiveLink || (typeof window !== "undefined" ? window.location.href : "");
+    if (!target) return;
+    navigator.clipboard.writeText(target).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     });
   };
 
   const whatsAppUrl = React.useMemo(() => {
-    if (!partyPhone) return null;
     const msg = formatWhatsAppReminderText({
       customerName: partyName,
       companyName,
       voucherNumber,
       amountDue: formattedAmount,
-      paymentUrl,
+      paymentUrl: effectiveLink,
     });
-    return getWhatsAppShareUrl(partyPhone, msg);
-  }, [partyPhone, partyName, companyName, voucherNumber, formattedAmount, paymentUrl]);
+    if (partyPhone) {
+      return getWhatsAppShareUrl(partyPhone, msg);
+    }
+    return `https://wa.me/?text=${encodeURIComponent(
+      msg || `Invoice ${voucherNumber} for ₹${formattedAmount} from ${companyName}`,
+    )}`;
+  }, [partyPhone, partyName, companyName, voucherNumber, formattedAmount, effectiveLink]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -100,22 +111,40 @@ export function PostSuccessModal({
 
         <div className="flex flex-col gap-3 py-2">
           {/* Quick WhatsApp Share Action */}
-          {whatsAppUrl && (
-            <a
-              href={whatsAppUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full"
+          <a
+            href={whatsAppUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full"
+          >
+            <Button
+              type="button"
+              className="w-full h-10 gap-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white"
             >
-              <Button
-                type="button"
-                className="w-full h-10 gap-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white"
-              >
-                <MessageSquareIcon className="size-4" />
-                <span>Share via WhatsApp</span>
-              </Button>
-            </a>
-          )}
+              <MessageSquareIcon className="size-4" />
+              <span>Share via WhatsApp</span>
+            </Button>
+          </a>
+
+          {/* Copy Online Payment Link / Document Link */}
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleCopyLink}
+            className="w-full h-10 gap-2 text-xs font-medium"
+          >
+            {copied ? (
+              <>
+                <CheckIcon className="size-4 text-emerald-600" />
+                <span>Link Copied!</span>
+              </>
+            ) : (
+              <>
+                <CopyIcon className="size-4" />
+                <span>Copy Link</span>
+              </>
+            )}
+          </Button>
 
           {/* Send via Email Action */}
           {onSendEmail && (
@@ -127,28 +156,6 @@ export function PostSuccessModal({
             >
               <MailIcon className="size-4 text-blue-600 dark:text-blue-400" />
               <span>Send Invoice via Email</span>
-            </Button>
-          )}
-
-          {/* Copy Payment Link */}
-          {paymentUrl && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleCopyLink}
-              className="w-full h-10 gap-2 text-xs font-medium"
-            >
-              {copied ? (
-                <>
-                  <CheckIcon className="size-4 text-emerald-600" />
-                  <span>Link Copied!</span>
-                </>
-              ) : (
-                <>
-                  <CopyIcon className="size-4" />
-                  <span>Copy Online Payment Link</span>
-                </>
-              )}
             </Button>
           )}
 

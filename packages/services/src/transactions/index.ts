@@ -92,6 +92,7 @@ export interface FlowSubmission {
   narration: string | null;
   /** Invoice or bill reference. Required when the flow raises a bill. */
   reference: string;
+  voucherNumber?: string;
   dueDate: IsoDate | null;
   creditPeriodDays: number | null;
   /** Prices in the lines already include GST. */
@@ -452,6 +453,7 @@ export function createTransactionService(deps?: {
       narration: submission.narration,
       partyName,
       referenceNo: submission.reference || null,
+      voucherNumber: submission.voucherNumber || undefined,
       isInvoice: submission.flow.createsBill,
       lines: sanitizedLines,
       stockLines: submission.stock.map((s) => ({
