@@ -295,6 +295,52 @@ export function EntryFlowForm({
   const [isSavingDraft, startSaveDraft] = useTransition();
   const [isPosting, startPost] = useTransition();
 
+  const [tourStep, setTourStep] = useState<number | null>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const completed = window.localStorage.getItem("indisoftpro:voucher-studio-tour");
+        return completed === "true" ? null : 1;
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  });
+  const [showAdvanced, setShowAdvanced] = useState(false);
+
+  const handleDismissTour = () => {
+    setTourStep(null);
+    try {
+      window.localStorage.setItem("indisoftpro:voucher-studio-tour", "true");
+    } catch {
+      // ignore storage error
+    }
+  };
+
+  const handleNextTourStep = () => {
+    if (!tourStep) return;
+    if (tourStep < 3) {
+      setTourStep(tourStep + 1);
+    } else {
+      handleDismissTour();
+    }
+  };
+
+  const handleReplayTour = () => {
+    setTourStep(1);
+  };
+
+  const handleToggleAdvanced = () => {
+    setShowAdvanced((prev) => {
+      const next = !prev;
+      setStyleConfig((current) => ({
+        ...current,
+        showLedgerColumn: next,
+      }));
+      return next;
+    });
+  };
+
   const allParties = useMemo(
     () => [...parties, ...createdParties],
     [createdParties, parties],
@@ -734,6 +780,9 @@ export function EntryFlowForm({
         onOpenTemplatePicker={() => setTemplatePickerOpen(true)}
         onOpenShortcuts={() => setShortcutsOpen(true)}
         onOpenMobileSettings={() => setMobileSettingsOpen(true)}
+        onReplayTour={handleReplayTour}
+        showAdvanced={showAdvanced}
+        onToggleAdvanced={handleToggleAdvanced}
         onCancel={() => router.push("/vouchers")}
         onSaveDraft={handleSaveDraft}
         onPost={handlePost}
@@ -749,6 +798,54 @@ export function EntryFlowForm({
         postDisabled={Boolean(postBlockReason)}
         postBlockReason={postBlockReason}
       />
+
+      {tourStep !== null && (
+        <aside
+          aria-label="Studio tour banner"
+          className="mx-auto mt-4 w-full max-w-[1440px] px-3 sm:px-6 voucher-no-print"
+        >
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4 text-xs shadow-xs">
+            <div className="flex items-start gap-3">
+              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground font-semibold text-[11px]">
+                {tourStep}
+              </span>
+              <div className="flex flex-col gap-0.5">
+                <span className="font-semibold text-foreground">
+                  {tourStep === 1 && "Step 1: Select your customer or supplier"}
+                  {tourStep === 2 && "Step 2: Add line items with live GST calculation"}
+                  {tourStep === 3 && "Step 3: Review accounting impact & post"}
+                </span>
+                <p className="text-muted-foreground">
+                  {tourStep === 1 &&
+                    "Pick from your address book or type a new name. State and GSTIN are automatically extracted."}
+                  {tourStep === 2 &&
+                    "Enter description, quantity and rate. Use Tab to jump through cells or paste from Excel."}
+                  {tourStep === 3 &&
+                    "The right rail shows how your double-entry books will balance before you commit the transaction."}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={handleDismissTour}
+                className="text-muted-foreground hover:text-foreground"
+              >
+                Skip tour
+              </Button>
+              <Button
+                type="button"
+                size="xs"
+                onClick={handleNextTourStep}
+              >
+                {tourStep === 3 ? "Finish tour" : "Next step →"}
+              </Button>
+            </div>
+          </div>
+        </aside>
+      )}
 
       <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-6 px-3 py-6 sm:px-6 xl:flex-row xl:items-start">
         <div className="min-w-0 flex-1 flex flex-col gap-4">

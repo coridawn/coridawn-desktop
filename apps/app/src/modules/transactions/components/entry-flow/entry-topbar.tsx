@@ -31,6 +31,7 @@ import {
   PrinterIcon,
   SendIcon,
   SlidersIcon,
+  SparklesIcon,
   TrashIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { Kbd } from "@indisoftpro/ui/components/ui/kbd";
@@ -56,6 +57,9 @@ export interface EntryTopbarProps {
   onOpenTemplatePicker: () => void;
   onOpenShortcuts: () => void;
   onOpenMobileSettings: () => void;
+  onReplayTour?: () => void;
+  showAdvanced?: boolean;
+  onToggleAdvanced?: () => void;
   onCancel?: () => void;
   onSaveDraft: () => void;
   onPost: (mode?: "default" | "send" | "print" | "new") => void;
@@ -81,6 +85,9 @@ export function EntryTopbar({
   onOpenTemplatePicker,
   onOpenShortcuts,
   onOpenMobileSettings,
+  onReplayTour,
+  showAdvanced = false,
+  onToggleAdvanced,
   onCancel: _onCancel,
   onSaveDraft,
   onPost,
@@ -259,6 +266,24 @@ export function EntryTopbar({
                 <Kbd>?</Kbd>
               </DropdownMenuShortcut>
             </DropdownMenuItem>
+
+            {onReplayTour && (
+              <DropdownMenuItem onClick={onReplayTour}>
+                <SparklesIcon className="mr-2 size-3.5 text-primary" />
+                <span>Replay guided tour</span>
+              </DropdownMenuItem>
+            )}
+
+            {onToggleAdvanced && (
+              <DropdownMenuItem onClick={onToggleAdvanced}>
+                <SlidersIcon className="mr-2 size-3.5" />
+                <span>
+                  {showAdvanced
+                    ? "Hide advanced accounting fields"
+                    : "Show advanced accounting fields"}
+                </span>
+              </DropdownMenuItem>
+            )}
 
             <DropdownMenuSeparator />
 
