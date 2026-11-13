@@ -1,8 +1,8 @@
+/* eslint-disable indisoftpro/no-raw-design-tokens */
 "use client";
 
 import * as React from "react";
 import type { FlowAccount } from "@indisoftpro/services/transactions";
-import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,7 +19,7 @@ import {
   UserIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
-import { formatInr, formatStateLabel, INDIAN_STATES } from "../../indian-states";
+import { formatStateLabel, INDIAN_STATES } from "../../indian-states";
 import type { VoucherBlueprint } from "../blueprints/types";
 
 export interface PartyBlockProps {

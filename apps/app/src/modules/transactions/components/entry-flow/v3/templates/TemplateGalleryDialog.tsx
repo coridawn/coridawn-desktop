@@ -13,12 +13,9 @@ import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
   SearchIcon,
   CheckIcon,
-  CheckCircle2Icon,
-  SparklesIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { BUILTIN_TEMPLATES } from "./registry";
-import type { TemplateDefinition } from "./schema";
 
 export interface TemplateGalleryDialogProps {
   open: boolean;

@@ -126,14 +126,14 @@ export class CashfreePgProvider implements TenantPaymentProvider {
       throw new Error(`Failed to create Cashfree link: HTTP ${res.status} - ${errText}`);
     }
 
-    const data = (await res.json()) as any;
+    const data = (await res.json()) as Record<string, unknown>;
     return {
-      link_id: data.link_id,
-      link_status: data.link_status || "ACTIVE",
-      link_amount: Number(data.link_amount),
-      link_currency: data.link_currency || "INR",
-      link_url: data.link_url,
-      link_qrcode: data.link_qrcode,
+      link_id: String(data["link_id"] || ""),
+      link_status: (data["link_status"] as CashfreeLinkResponse["link_status"]) || "ACTIVE",
+      link_amount: Number(data["link_amount"] || 0),
+      link_currency: String(data["link_currency"] || "INR"),
+      link_url: String(data["link_url"] || ""),
+      link_qrcode: data["link_qrcode"] ? String(data["link_qrcode"]) : undefined,
     };
   }
 }

@@ -8,7 +8,6 @@ import {
   verifyCashfreeWebhookSignature,
 } from "../payments/crypto";
 import {
-  CashfreePgProvider,
   MockSandboxPaymentProvider,
   setTenantPaymentProvider,
 } from "../payments/provider";

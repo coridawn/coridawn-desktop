@@ -148,10 +148,11 @@ export function PaymentGatewayDialog({
           <div className="flex flex-col gap-1.5">
             <Label className="text-xs font-medium">Gateway Environment</Label>
             <div className="grid grid-cols-2 gap-2">
-              <button
+              <Button
                 type="button"
+                variant="outline"
                 onClick={() => setEnvironment("sandbox")}
-                className={`flex flex-col items-start p-2.5 rounded-lg border text-left transition-colors ${
+                className={`h-auto p-2.5 flex flex-col items-start text-left whitespace-normal rounded-lg border transition-colors ${
                   environment === "sandbox"
                     ? "border-blue-600 bg-blue-50/40 text-blue-950 dark:border-blue-500 dark:bg-blue-950/20 dark:text-blue-200 font-medium"
                     : "border-slate-200 hover:bg-slate-50 dark:border-zinc-800 dark:hover:bg-zinc-800/50 text-zinc-600 dark:text-zinc-400"
@@ -161,11 +162,12 @@ export function PaymentGatewayDialog({
                 <span className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
                   Test UPI &amp; mock payments without real money
                 </span>
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="outline"
                 onClick={() => setEnvironment("production")}
-                className={`flex flex-col items-start p-2.5 rounded-lg border text-left transition-colors ${
+                className={`h-auto p-2.5 flex flex-col items-start text-left whitespace-normal rounded-lg border transition-colors ${
                   environment === "production"
                     ? "border-blue-600 bg-blue-50/40 text-blue-950 dark:border-blue-500 dark:bg-blue-950/20 dark:text-blue-200 font-medium"
                     : "border-slate-200 hover:bg-slate-50 dark:border-zinc-800 dark:hover:bg-zinc-800/50 text-zinc-600 dark:text-zinc-400"
@@ -175,7 +177,7 @@ export function PaymentGatewayDialog({
                 <span className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
                   Live merchant payments from real customers
                 </span>
-              </button>
+              </Button>
             </div>
           </div>
 

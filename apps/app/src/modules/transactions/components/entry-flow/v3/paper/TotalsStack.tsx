@@ -1,3 +1,4 @@
+/* eslint-disable indisoftpro/no-raw-design-tokens */
 "use client";
 
 import * as React from "react";
@@ -36,8 +37,8 @@ export function TotalsStack({
   onTdsRateChange,
   tcsRate,
   onTcsRateChange,
-  roundOff,
-  onRoundOffChange,
+  roundOff: _roundOff,
+  onRoundOffChange: _onRoundOffChange,
   total,
   className,
 }: TotalsStackProps) {

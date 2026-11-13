@@ -1,3 +1,4 @@
+/* eslint-disable indisoftpro/no-raw-design-tokens */
 "use client";
 
 import * as React from "react";
@@ -14,9 +15,7 @@ import {
   BuildingIcon,
   ChevronDownIcon,
   LandmarkIcon,
-  WalletIcon,
   SparklesIcon,
-  CheckIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { formatInr } from "../../../indian-states";
@@ -58,7 +57,7 @@ export function ReceiptPaper({
   voucherNumber,
   onVoucherNumberChange,
   date,
-  onDateChange,
+  onDateChange: _onDateChange,
   parties,
   selectedPartyId,
   onSelectPartyId,

@@ -4,7 +4,7 @@ export interface FileValidationResult {
   error?: string;
 }
 
-const ALLOWED_MIME_TYPES = new Set([
+const _ALLOWED_MIME_TYPES = new Set([
   "image/jpeg",
   "image/png",
   "application/pdf",

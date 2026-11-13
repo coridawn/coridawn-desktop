@@ -431,7 +431,7 @@ describe("AI Voucher Parser: 42 Table-Driven English & Hinglish Tests", () => {
       // In mockContext, INV-0091 exists for Apex Logistics with amount 53100.00
       // 10 pumps @ 4500 = 45000 + 18% GST = 53100
       const prompt = "Sold 10 industrial pumps @ 4500 with 18% GST to Apex Logistics";
-      const res = parseVoucherPrompt(prompt, mockContext);
+      const _res = parseVoucherPrompt(prompt, mockContext);
 
       // Total is checked or amount
       // Let's pass explicit amount to check duplicate check

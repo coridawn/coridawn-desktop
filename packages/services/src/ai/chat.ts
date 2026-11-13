@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { createSql, withTenantTx } from "@indisoftpro/db";
 import type { ReportScope } from "@indisoftpro/contracts";
-import type { AnswerEnvelope, InsightBlock } from "@indisoftpro/ai";
+import type { AnswerEnvelope } from "@indisoftpro/ai";
 
 const client = createSql();
 

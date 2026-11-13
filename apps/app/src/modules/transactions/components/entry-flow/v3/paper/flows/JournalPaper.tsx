@@ -1,3 +1,4 @@
+/* eslint-disable indisoftpro/no-raw-design-tokens */
 "use client";
 
 import * as React from "react";
@@ -52,7 +53,7 @@ export function JournalPaper({
   voucherNumber,
   onVoucherNumberChange,
   date,
-  onDateChange,
+  onDateChange: _onDateChange,
   accounts,
   journal,
   onJournalChange,

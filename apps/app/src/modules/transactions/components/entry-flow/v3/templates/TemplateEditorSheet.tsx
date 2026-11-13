@@ -19,7 +19,6 @@ import {
 } from "@indisoftpro/ui/components/ui/select";
 import { SlidersIcon, CheckIcon } from "@indisoftpro/ui/components/ui/icons";
 import type { TemplateDefinition } from "./schema";
-import { BUILTIN_TEMPLATES } from "./registry";
 
 export interface TemplateEditorSheetProps {
   open: boolean;

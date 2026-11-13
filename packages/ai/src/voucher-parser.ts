@@ -372,7 +372,7 @@ function extractLineItems(
     desc = desc.replace(/\b(?:sold|becha|bought|kharida|with|to|from)\b/gi, "").trim();
 
     // Check if item matches a known master
-    let matchedItem = knownItems?.find(
+    const matchedItem = knownItems?.find(
       (k) =>
         k.name.toLowerCase() === desc.toLowerCase() ||
         k.name.toLowerCase().includes(desc.toLowerCase()) ||

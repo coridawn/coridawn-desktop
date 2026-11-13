@@ -96,7 +96,7 @@ export async function createVoucherPaymentLink(
   ).toISOString();
 
   let paymentUrl = `https://pay.indisoftpro.com/pay/${token}`;
-  let upiUri: string | null = null;
+  const upiUri: string | null = null;
 
   if (config && config.enabled) {
     try {
@@ -235,7 +235,14 @@ export async function reconcileTenantPaymentWebhook(params: {
     throw new Error("Invalid Cashfree webhook signature.");
   }
 
-  let payload: any;
+  let payload: {
+    data?: {
+      link_id?: string;
+      link_status?: string;
+      link_amount?: string | number;
+    };
+    event_time?: string;
+  };
   try {
     payload = JSON.parse(rawBody);
   } catch {

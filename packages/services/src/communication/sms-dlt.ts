@@ -30,7 +30,7 @@ export interface SendSmsResult {
 
 // GSM-7 128 standard character set regex
 const GSM_7_REGEX =
-  /^[A-Za-z0-9\s!@#$%\^&*()\-_+=~`\[\]{}|\\:;"'<>,.?/€\n\r]*$/;
+  /^[A-Za-z0-9\s!@#$%^&*()-_+=~`[\]{}|\\:;"'<>,.?/€\n\r]*$/;
 
 /**
  * Calculates character length, encoding (GSM-7 vs Unicode), and billable SMS segments
@@ -75,7 +75,7 @@ export function renderDltTemplate(
 
   // Replace indexed/named {#var#} placeholders
   rendered = rendered.replace(/\{#var#\}|\{#[a-zA-Z0-9_]+#\}|\{%[a-zA-Z0-9_]+%\}/g, (match) => {
-    const key = match.replace(/^\{[#%]/, "").replace(/[#%\}$]/, "").trim();
+    const key = match.replace(/^\{[#%]/, "").replace(/[#%}]$/, "").trim();
     if (key && key in variables) {
       return variables[key]!;
     }

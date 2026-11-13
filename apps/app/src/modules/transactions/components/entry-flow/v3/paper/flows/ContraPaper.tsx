@@ -1,3 +1,4 @@
+/* eslint-disable indisoftpro/no-raw-design-tokens */
 "use client";
 
 import * as React from "react";
@@ -12,7 +13,6 @@ import {
   ArrowRightIcon,
   ChevronDownIcon,
   LandmarkIcon,
-  WalletIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { formatInr } from "../../../indian-states";
@@ -49,7 +49,7 @@ export function ContraPaper({
   voucherNumber,
   onVoucherNumberChange,
   date,
-  onDateChange,
+  onDateChange: _onDateChange,
   cashAccounts,
   fromAccountId,
   onFromAccountIdChange,

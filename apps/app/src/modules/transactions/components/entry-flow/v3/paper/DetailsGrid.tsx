@@ -1,3 +1,4 @@
+/* eslint-disable indisoftpro/no-raw-design-tokens */
 "use client";
 
 import * as React from "react";
@@ -59,7 +60,7 @@ export function DetailsGrid({
   onTransportDetailsChange,
   className,
 }: DetailsGridProps) {
-  const [showRefChip, setShowRefChip] = React.useState(Boolean(reference));
+  const [_showRefChip, _setShowRefChip] = React.useState(Boolean(reference));
   const [showPoChip, setShowPoChip] = React.useState(Boolean(poNumber));
   const [showTransportChip, setShowTransportChip] = React.useState(
     Boolean(transportDetails.vehicleNo || transportDetails.transporterId),

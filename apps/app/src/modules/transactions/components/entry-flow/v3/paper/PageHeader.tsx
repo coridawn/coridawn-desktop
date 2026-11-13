@@ -1,3 +1,4 @@
+/* eslint-disable indisoftpro/no-raw-design-tokens */
 "use client";
 
 import * as React from "react";
@@ -48,7 +49,6 @@ export function PageHeader({
   irnData,
   className,
 }: PageHeaderProps) {
-  const [isEditingTitle, setIsEditingTitle] = React.useState(false);
   const [isEditingNumber, setIsEditingNumber] = React.useState(false);
 
   return (

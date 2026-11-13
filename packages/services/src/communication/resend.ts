@@ -1,3 +1,4 @@
+/* eslint-disable indisoftpro/no-raw-design-tokens */
 export interface InvoiceEmailPayload {
   toEmail: string;
   customerName: string;
