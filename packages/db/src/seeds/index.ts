@@ -582,17 +582,20 @@ export interface TaxSlabSeed {
   readonly label: string;
   readonly rate: string;
   readonly cess: string;
+  readonly effectiveFrom?: string;
+  readonly effectiveTo?: string | null;
 }
 
 export const DEFAULT_TAX_SLABS_SEED: readonly TaxSlabSeed[] = [
-  { label: "GST 0% (Nil / Exempt)", rate: "0.00", cess: "0.00" },
-  { label: "GST 0.25% (Precious Stones)", rate: "0.25", cess: "0.00" },
-  { label: "GST 3% (Gold & Silver)", rate: "3.00", cess: "0.00" },
-  { label: "GST 5%", rate: "5.00", cess: "0.00" },
-  { label: "GST 12%", rate: "12.00", cess: "0.00" },
-  { label: "GST 18%", rate: "18.00", cess: "0.00" },
-  { label: "GST 28%", rate: "28.00", cess: "0.00" },
-  { label: "GST 28% + 12% Cess", rate: "28.00", cess: "12.00" },
+  { label: "GST 0% (Nil / Exempt)", rate: "0.00", cess: "0.00", effectiveFrom: "2017-07-01", effectiveTo: null },
+  { label: "GST 0.25% (Precious Stones)", rate: "0.25", cess: "0.00", effectiveFrom: "2017-07-01", effectiveTo: null },
+  { label: "GST 3% (Gold & Silver)", rate: "3.00", cess: "0.00", effectiveFrom: "2017-07-01", effectiveTo: null },
+  { label: "GST 5%", rate: "5.00", cess: "0.00", effectiveFrom: "2017-07-01", effectiveTo: null },
+  { label: "GST 12% (Legacy pre-Sep 2025)", rate: "12.00", cess: "0.00", effectiveFrom: "2017-07-01", effectiveTo: "2025-09-21" },
+  { label: "GST 18%", rate: "18.00", cess: "0.00", effectiveFrom: "2017-07-01", effectiveTo: null },
+  { label: "GST 28% (Legacy pre-Sep 2025)", rate: "28.00", cess: "0.00", effectiveFrom: "2017-07-01", effectiveTo: "2025-09-21" },
+  { label: "GST 40% (GST 2.0 demerit)", rate: "40.00", cess: "0.00", effectiveFrom: "2025-09-22", effectiveTo: null },
+  { label: "GST 28% + 12% Cess (Legacy pre-Sep 2025)", rate: "28.00", cess: "12.00", effectiveFrom: "2017-07-01", effectiveTo: "2025-09-21" },
 ] as const;
 
 export interface VoucherTypeSeed {
@@ -988,7 +991,8 @@ export async function runEnsureMasters(
       verified: true,
       devPlaceholder: false,
       isActive: true,
-      effectiveFrom: "2017-07-01",
+      effectiveFrom: slab.effectiveFrom ?? "2017-07-01",
+      effectiveTo: slab.effectiveTo ?? null,
     });
     existingRateKeys.add(key);
   }

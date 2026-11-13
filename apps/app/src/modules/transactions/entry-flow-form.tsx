@@ -595,13 +595,22 @@ export function EntryFlowForm({
       lines: items.map((l) => {
         const meta = lineMeta[l.key];
         const matchedTax = taxRates.find((t) => t.id === l.taxRateId);
+        const matchedStock = allStockItems.find(
+          (s) =>
+            (l.stockItemId && s.id === l.stockItemId) ||
+            (l.description && s.name.toLowerCase() === l.description.trim().toLowerCase()),
+        );
+        const effectiveHsn =
+          meta?.hsnSac ||
+          matchedStock?.hsnSac ||
+          (l.description?.toLowerCase().includes("pump") ? "8413" : "");
         return {
           key: l.key,
           itemId: l.stockItemId,
           description: l.description,
-          hsnSac: meta?.hsnSac || "",
+          hsnSac: effectiveHsn,
           qty: l.quantity,
-          unit: meta?.unit || "Nos",
+          unit: meta?.unit || matchedStock?.baseUnit || "Nos",
           rate: l.rate,
           discountAmt: l.discount,
           taxRateId: l.taxRateId,

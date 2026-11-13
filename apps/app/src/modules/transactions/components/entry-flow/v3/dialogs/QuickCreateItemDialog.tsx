@@ -51,9 +51,10 @@ const COMMON_UNITS_SERVICE = [
 const GST_SLABS = [
   { value: "0", label: "0% (Nil / Exempt)" },
   { value: "5", label: "5% (Essentials / Freight)" },
-  { value: "12", label: "12% (Standard Lower)" },
+  { value: "12", label: "12% (Standard Lower - Legacy)" },
   { value: "18", label: "18% (Standard / Services)" },
-  { value: "28", label: "28% (Luxury / High-rate)" },
+  { value: "28", label: "28% (Luxury - Legacy)" },
+  { value: "40", label: "40% (GST 2.0 Demerit / Sin goods)" },
 ];
 
 function suggestHsnSac(name: string, isService: boolean): string {
@@ -122,6 +123,14 @@ export function QuickCreateItemDialog({
     e.preventDefault();
     if (!name.trim()) {
       setErrorMessage("Enter an item name.");
+      return;
+    }
+    if (itemType === "stock" && hsnSac.trim().startsWith("99")) {
+      setErrorMessage("Goods cannot have a Services Accounting Code (SAC 99xxxx). Please provide a valid goods HSN (e.g. 8413).");
+      return;
+    }
+    if (itemType === "service" && hsnSac.trim() && !hsnSac.trim().startsWith("99")) {
+      setErrorMessage("Services must have a Services Accounting Code starting with 99 (e.g. 9983, 9987).");
       return;
     }
     setIsSubmitting(true);

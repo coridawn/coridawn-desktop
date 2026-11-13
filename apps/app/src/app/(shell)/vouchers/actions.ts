@@ -498,6 +498,32 @@ export async function quickCreateItemAction(
     };
   }
 
+  let resolvedHsnSac = input.hsnSac?.trim() || "";
+  if (!resolvedHsnSac) {
+    if (trimmedName.toLowerCase().includes("pump")) {
+      resolvedHsnSac = input.itemType === "stock" ? "8413" : "9987";
+    }
+  }
+
+  // Statutory Indian GST validation:
+  // - Goods (itemType = 'stock') fall under Chapters 01 through 97 and cannot have SAC (99xxxx)
+  // - Services (itemType = 'service') fall under Chapter 99 (SAC)
+  if (input.itemType === "stock" && resolvedHsnSac && resolvedHsnSac.startsWith("99")) {
+    return {
+      ok: false,
+      error: "Goods cannot have a Services Accounting Code (SAC 99xxxx). Please specify a valid HSN (Chapters 01–97, e.g. 8413 for pumps).",
+      code: "INVALID_HSN_FOR_GOODS",
+    };
+  }
+
+  if (input.itemType === "service" && resolvedHsnSac && !resolvedHsnSac.startsWith("99")) {
+    return {
+      ok: false,
+      error: "Services must have a Services Accounting Code starting with 99 (e.g. 9983 for professional services, 9987 for maintenance).",
+      code: "INVALID_SAC_FOR_SERVICE",
+    };
+  }
+
   try {
     await ensureCompanyMasters(companyId, { userId });
   } catch (err) {
@@ -589,7 +615,7 @@ export async function quickCreateItemAction(
           ${input.sellingPrice ? sql`${input.sellingPrice}::numeric` : sql`NULL`},
           ${input.standardCost ? sql`${input.standardCost}::numeric` : sql`NULL`},
           ${input.gstRate ? sql`${input.gstRate}::numeric` : sql`'0.00'::numeric`},
-          ${input.hsnSac?.trim() || null},
+          ${resolvedHsnSac || null},
           ${openingQty}::numeric,
           ${incomeAccountId ? sql`${incomeAccountId}::uuid` : sql`NULL`},
           ${expenseAccountId ? sql`${expenseAccountId}::uuid` : sql`NULL`},

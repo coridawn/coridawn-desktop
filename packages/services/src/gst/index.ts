@@ -1,6 +1,6 @@
 import Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
-import { createSql, withTenantTx } from "@indisoftpro/db";
+import { createSql, withTenantTx, ensureCompanyMasters } from "@indisoftpro/db";
 import type { ReportScope } from "@indisoftpro/contracts";
 import type { TaxRateRow } from "@indisoftpro/tax";
 import { loadTaxRates } from "./rates";
@@ -92,18 +92,11 @@ const PLACEHOLDER_RATES = [
 
 export function createGstService() {
   async function ensureRates(scope: ReportScope): Promise<void> {
-    await withTenantTx(client, scope.companyId, scope.userId, async (tx) => {
-      const rows = (await tx.execute<{ count: string }>(sql`
-        SELECT COUNT(*)::text AS count FROM tax_rate
-        WHERE company_id = ${scope.companyId}::uuid`)) as { count: string }[];
-      if (Number(rows[0]?.count ?? "0") > 0) return;
-      for (const placeholder of PLACEHOLDER_RATES) {
-        await tx.execute(sql`
-          INSERT INTO tax_rate (company_id, label, rate, source_url, verified, dev_placeholder)
-          VALUES (${scope.companyId}::uuid, ${placeholder.label}, ${placeholder.rate},
-                  'https://cbic-gst.gov.in/', false, true)`);
-      }
-    });
+    try {
+      await ensureCompanyMasters(scope.companyId, { userId: scope.userId });
+    } catch (err) {
+      console.error("[ensureRates] ensureCompanyMasters failed:", err);
+    }
   }
 
   return {
