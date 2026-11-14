@@ -234,9 +234,9 @@ This document describes the canonical UI patterns used across Indisoftpro. Every
 
 - `Input` — text, email, search
 - `NumberField` — stepper with decrement/increment
-- `Combobox` — searchable select with custom items
+- `Combobox` — searchable selection for longer lists or items identified by name/code
 - `Autocomplete` — free-text with suggestions
-- `Select` — native select dropdown
+- `Select` — one choice from a short, fixed list
 - `DatePicker` — custom dd/mm/yyyy (no native input)
 - `Checkbox`, `Switch`, `RadioGroup`, `CheckboxGroup`
 - `Textarea`, `OtpField`
@@ -247,7 +247,31 @@ Do not add per-field height, radius, or text-size classes; use the shared
 component defaults. Reserve `className` overrides for exceptional state or
 layout needs, not routine field sizing.
 
-### 4.3 Drawer (Create/Edit)
+Use the shared `Input`, `Textarea`, `Select`, and `Combobox` components in
+entry forms; do not build searchable menus from dropdown menus or native
+inputs. Keep `DropdownMenu` for commands and actions, not value selection.
+
+### 4.3 Semantic Color Roles
+
+Use semantic tokens for meaning instead of raw palette utilities:
+
+- Page surfaces and text: `background` / `foreground`, `card` /
+  `card-foreground`, and `muted` / `muted-foreground`.
+- Form controls: `input`, `border`, and `focus` for resting and focused
+  states; `destructive` for invalid fields and validation messages.
+- Status: `success`, `warning`, `info`, and `destructive` tokens, with their
+  matching foreground tokens for readable text.
+- Voucher paper: `paper`, `paper-foreground`, `paper-muted`, `paper-border`,
+  and `paper-accent`. These document tokens intentionally remain light in dark
+  mode so the printed-page preview keeps its paper appearance. The voucher
+  sheet scopes shared surface, text, border, and input roles to those paper
+  tokens so shared controls retain readable contrast in the preview.
+
+Do not use a raw palette color to communicate validation, status, focus, or
+surface hierarchy. Raw palette utilities are reserved for categorical
+identity, and must include a matching `dark:` value.
+
+### 4.4 Drawer (Create/Edit)
 
 **Component:** `Drawer` (packages/ui/components/ui/drawer.tsx)
 
@@ -272,14 +296,14 @@ layout needs, not routine field sizing.
 - Full height on mobile, 480px max-width on desktop
 - Focus trap, ESC to close
 
-### 4.4 Dialog (Confirm/Simple)
+### 4.5 Dialog (Confirm/Simple)
 
 **Component:** `Dialog` (packages/ui/components/ui/dialog.tsx)
 
 - Centered modal, `sm:max-w-sm` default
 - `DialogTrigger` with `render={<Button />}`
 
-### 4.5 Sheet (Details)
+### 4.6 Sheet (Details)
 
 **Component:** `Sheet` (packages/ui/components/ui/sheet.tsx)
 

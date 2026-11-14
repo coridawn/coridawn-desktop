@@ -187,18 +187,18 @@ export function CollectTab({
       {/* 1. Payment Status Card */}
       <section
         aria-label="Payment Gateway"
-        className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900/90"
+        className="rounded-xl border border-border bg-surface p-4 shadow-2xs"
       >
-        <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-zinc-800/80">
+        <div className="flex items-center justify-between pb-2 border-b border-border">
           <div className="flex items-center gap-2 min-w-0">
-            <CreditCardIcon className="size-4 text-blue-600 dark:text-blue-400 shrink-0" />
-            <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">
+            <CreditCardIcon className="size-4 text-info-foreground shrink-0" />
+            <h3 className="text-xs font-semibold text-foreground truncate">
               Payment Collection
             </h3>
           </div>
           <Badge
             variant={isPaid ? "success-light" : isConfigured ? "secondary" : "outline"}
-            className="shrink-0 text-[10px]"
+            className="shrink-0 text-caption"
           >
             {isPaid ? "PAID ✓" : isConfigured ? "GATEWAY READY" : "UPI ONLY"}
           </Badge>
@@ -206,11 +206,11 @@ export function CollectTab({
 
         <div className="pt-3 space-y-3">
           {isPaid ? (
-            <div className="flex items-center gap-2 rounded-lg bg-emerald-50/80 p-3 text-emerald-900 border border-emerald-200/70 dark:bg-emerald-950/30 dark:border-emerald-900/60 dark:text-emerald-300">
-              <CheckCircle2Icon className="size-4 text-emerald-600 shrink-0" />
-              <div className="text-[11px]">
+            <div className="flex items-center gap-2 rounded-lg bg-success/10 p-3 text-success-foreground border border-success/20">
+              <CheckCircle2Icon className="size-4 text-success-foreground shrink-0" />
+              <div className="text-caption">
                 <p className="font-semibold">Invoice Paid &amp; Settled</p>
-                <p className="text-emerald-700 dark:text-emerald-400">
+                <p className="text-success-foreground">
                   Payment has been reconciled against this document.
                 </p>
               </div>
@@ -219,16 +219,16 @@ export function CollectTab({
             <>
               {/* Payment Link Section */}
               {activeLink ? (
-                <div className="rounded-lg border border-slate-200/90 bg-slate-50/60 p-3 dark:border-zinc-800 dark:bg-zinc-950/40 space-y-2">
+                <div className="rounded-lg border border-border bg-muted/60 p-3 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-zinc-800 dark:text-zinc-200">
+                    <span className="text-caption font-semibold text-foreground">
                       Payment Link Active
                     </span>
-                    <Badge variant="outline" className="text-[10px] text-blue-600">
+                    <Badge variant="outline" className="text-caption text-info-foreground">
                       ₹{totalAmount}
                     </Badge>
                   </div>
-                  <div className="rounded bg-white px-2 py-1.5 text-[11px] text-zinc-600 border border-slate-200 truncate select-all dark:bg-zinc-900 dark:border-zinc-800 dark:text-zinc-300">
+                  <div className="rounded bg-surface px-2 py-1.5 text-caption text-muted-foreground border border-border truncate select-all">
                     {activeLink}
                   </div>
                   <div className="flex items-center gap-2 pt-1">
@@ -237,11 +237,11 @@ export function CollectTab({
                       variant="outline"
                       size="xs"
                       onClick={handleCopyLink}
-                      className="h-7 flex-1 text-[11px] gap-1"
+                      className="h-7 flex-1 text-caption gap-1"
                     >
                       {copiedLink ? (
                         <>
-                          <CheckIcon className="size-3 text-emerald-600" />
+                          <CheckIcon className="size-3 text-success-foreground" />
                           <span>Copied!</span>
                         </>
                       ) : (
@@ -256,16 +256,16 @@ export function CollectTab({
                       variant="outline"
                       size="xs"
                       onClick={handleShareWhatsApp}
-                      className="h-7 flex-1 text-[11px] gap-1 text-emerald-700 hover:text-emerald-800"
+                      className="h-7 flex-1 text-caption gap-1 text-success-foreground hover:text-success"
                     >
-                      <ShareIcon className="size-3 text-emerald-600" />
+                      <ShareIcon className="size-3 text-success-foreground" />
                       <span>WhatsApp</span>
                     </Button>
                   </div>
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-caption text-muted-foreground">
                     Generate an instant payment link for your customer with UPI QR, Netbanking, and Cards.
                   </p>
                   <Button
@@ -301,9 +301,9 @@ export function CollectTab({
                     setPayAmount(totalAmount || "0.00");
                     setManualPayOpen(true);
                   }}
-                  className="h-7 flex-1 text-[11px] gap-1 font-medium"
+                  className="h-7 flex-1 text-caption gap-1 font-medium"
                 >
-                  <ReceiptIcon className="size-3 text-zinc-500" />
+                  <ReceiptIcon className="size-3 text-muted-foreground" />
                   <span>Mark as Paid...</span>
                 </Button>
 
@@ -313,7 +313,7 @@ export function CollectTab({
                     variant="ghost"
                     size="xs"
                     onClick={onOpenPaymentsSheet}
-                    className="h-7 text-[11px] gap-1 text-muted-foreground hover:text-foreground"
+                    className="h-7 text-caption gap-1 text-muted-foreground hover:text-foreground"
                   >
                     <SlidersIcon className="size-3" />
                     <span>Keys</span>
@@ -324,7 +324,7 @@ export function CollectTab({
           )}
 
           {errorMessage && (
-            <p className="text-[11px] text-rose-600 font-medium">
+            <p className="text-caption text-destructive font-medium">
               {errorMessage}
             </p>
           )}
@@ -334,9 +334,9 @@ export function CollectTab({
       {/* 2. Document Presentation Settings Card */}
       <section
         aria-label="Document payment options"
-        className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900/90"
+        className="rounded-xl border border-border bg-surface p-4 shadow-2xs"
       >
-        <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 pb-2">
+        <h3 className="text-xs font-semibold text-foreground pb-2">
           Print on Document
         </h3>
 
@@ -372,9 +372,9 @@ export function CollectTab({
       {/* 3. Late Fees & Interest Card */}
       <section
         aria-label="Late fee settings"
-        className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900/90"
+        className="rounded-xl border border-border bg-surface p-4 shadow-2xs"
       >
-        <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 pb-2">
+        <h3 className="text-xs font-semibold text-foreground pb-2">
           Late Fees &amp; Interest
         </h3>
 
@@ -396,9 +396,9 @@ export function CollectTab({
         />
 
         {lateFee.enabled && (
-          <div className="mt-2 grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 dark:border-zinc-800/80">
+          <div className="mt-2 grid grid-cols-2 gap-2 pt-2 border-t border-border">
             <div className="flex flex-col gap-1">
-              <label className="text-[11px] font-medium text-zinc-600 dark:text-zinc-400">
+              <label className="text-caption font-medium text-muted-foreground">
                 Rate (% per month)
               </label>
               <Input
@@ -416,7 +416,7 @@ export function CollectTab({
               />
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-[11px] font-medium text-zinc-600 dark:text-zinc-400">
+              <label className="text-caption font-medium text-muted-foreground">
                 Grace period (days)
               </label>
               <Input
@@ -506,13 +506,13 @@ export function CollectTab({
               </div>
 
               {/* TDS Deduction by Customer */}
-              <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 space-y-2 dark:border-zinc-800 dark:bg-zinc-950/40">
+              <div className="rounded-lg border border-border bg-muted/70 p-3 space-y-2">
                 <div className="flex items-center justify-between">
                   <div>
-                    <span className="font-medium text-xs text-zinc-900 dark:text-zinc-100">
+                    <span className="font-medium text-xs text-foreground">
                       TDS Deducted by Customer
                     </span>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-caption text-muted-foreground">
                       Client withheld income tax (Section 194C / 194J)
                     </p>
                   </div>
@@ -523,8 +523,8 @@ export function CollectTab({
                 </div>
 
                 {tdsDeducted && (
-                  <div className="pt-2 border-t border-slate-200 dark:border-zinc-800 flex items-center gap-2">
-                    <span className="text-[11px] text-muted-foreground shrink-0">TDS Rate:</span>
+                  <div className="pt-2 border-t border-border flex items-center gap-2">
+                    <span className="text-caption text-muted-foreground shrink-0">TDS Rate:</span>
                     <div className="flex items-center gap-1">
                       {["0.1", "1", "2", "10"].map((rate) => (
                         <Button
@@ -533,7 +533,7 @@ export function CollectTab({
                           variant={tdsRate === rate ? "default" : "outline"}
                           size="xs"
                           onClick={() => setTdsRate(rate)}
-                          className="h-6 text-[10px] px-2"
+                          className="h-6 text-caption px-2"
                         >
                           {rate}%
                         </Button>

@@ -178,7 +178,7 @@ export function HeaderSection({
                   className="group flex size-full cursor-pointer flex-col items-center justify-center text-muted-foreground/60 hover:text-foreground transition-colors"
                 >
                   <ImageAdd02Icon className="size-5" />
-                  <span className="text-[9px] uppercase tracking-wider font-semibold opacity-70">
+                  <span className="text-caption uppercase tracking-wider font-semibold opacity-70">
                     Logo
                   </span>
                 </div>
@@ -205,12 +205,12 @@ export function HeaderSection({
             </div>
 
             {companyProfile.address ? (
-              <p className="line-clamp-2 max-w-sm text-[11px] leading-tight">
+              <p className="line-clamp-2 max-w-sm text-caption leading-tight">
                 {companyProfile.address}
               </p>
             ) : null}
 
-            <div className="flex items-center gap-2 text-[11px]">
+            <div className="flex items-center gap-2 text-caption">
               {companyProfile.gstin ? (
                 <span>GSTIN: <strong className="font-mono text-foreground">{companyProfile.gstin}</strong></span>
               ) : null}
@@ -225,7 +225,7 @@ export function HeaderSection({
                   variant="link"
                   size="xs"
                   onClick={() => setEditBusinessOpen(true)}
-                  className="h-auto p-0 text-[11px] font-normal text-muted-foreground hover:text-foreground underline print:hidden"
+                  className="h-auto p-0 text-caption font-normal text-muted-foreground hover:text-foreground underline print:hidden"
                 >
                   Add address & GSTIN
                 </Button>
@@ -262,7 +262,7 @@ export function HeaderSection({
             ) : numberError ? (
               <span
                 title={numberError}
-                className="flex items-center gap-1 text-[11px] text-destructive print:hidden"
+                className="flex items-center gap-1 text-caption text-destructive print:hidden"
               >
                 <TriangleAlertIcon className="size-3 shrink-0" />
                 <span className="hidden md:inline truncate max-w-[120px]">{numberError}</span>
@@ -270,7 +270,7 @@ export function HeaderSection({
             ) : (
               <span
                 title="Number is unique"
-                className="flex items-center text-emerald-600 dark:text-emerald-400 print:hidden"
+                className="flex items-center text-success-foreground print:hidden"
               >
                 <CheckCircle2Icon className="size-3.5" />
               </span>

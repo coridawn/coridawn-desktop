@@ -98,13 +98,13 @@ export function PostSuccessModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader className="flex flex-col items-center text-center pb-2">
-          <div className="mb-3 flex size-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400">
+          <div className="mb-3 flex size-14 items-center justify-center rounded-2xl bg-success/10 text-success-foreground">
             <CheckCircle2Icon className="size-8" />
           </div>
-          <DialogTitle className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
+          <DialogTitle className="text-lg font-bold text-foreground">
             Voucher Posted Successfully!
           </DialogTitle>
-          <DialogDescription className="text-xs text-zinc-500">
+          <DialogDescription className="text-xs text-muted-foreground">
             {voucherType.toUpperCase()} • {voucherNumber} • ₹{formattedAmount}
           </DialogDescription>
         </DialogHeader>
@@ -119,7 +119,7 @@ export function PostSuccessModal({
           >
             <Button
               type="button"
-              className="w-full h-10 gap-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white"
+              className="w-full h-10 gap-2 text-xs font-semibold bg-success hover:bg-success/90 text-primary-foreground"
             >
               <MessageSquareIcon className="size-4" />
               <span>Share via WhatsApp</span>
@@ -135,7 +135,7 @@ export function PostSuccessModal({
           >
             {copied ? (
               <>
-                <CheckIcon className="size-4 text-emerald-600" />
+                <CheckIcon className="size-4 text-success-foreground" />
                 <span>Link Copied!</span>
               </>
             ) : (
@@ -154,7 +154,7 @@ export function PostSuccessModal({
               onClick={onSendEmail}
               className="w-full h-10 gap-2 text-xs font-medium"
             >
-              <MailIcon className="size-4 text-blue-600 dark:text-blue-400" />
+              <MailIcon className="size-4 text-info-foreground" />
               <span>Send Invoice via Email</span>
             </Button>
           )}
@@ -178,7 +178,7 @@ export function PostSuccessModal({
               type="button"
               variant="outline"
               onClick={onRecordPayment}
-              className="w-full h-10 gap-2 text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/20"
+              className="w-full h-10 gap-2 text-xs font-medium text-success-foreground hover:bg-success/10"
             >
               <CreditCardIcon className="size-4" />
               <span>Record Payment Received</span>
@@ -199,13 +199,13 @@ export function PostSuccessModal({
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-slate-100 pt-3 dark:border-zinc-800">
+        <div className="flex items-center justify-between border-t border-border pt-3">
           <Button
             type="button"
             variant="ghost"
             size="sm"
             onClick={() => onOpenChange(false)}
-            className="text-xs text-zinc-500"
+            className="text-xs text-muted-foreground"
           >
             Close
           </Button>
@@ -213,7 +213,7 @@ export function PostSuccessModal({
             type="button"
             size="sm"
             onClick={onCreateAnother}
-            className="gap-1.5 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white"
+            className="gap-1.5 text-xs font-semibold bg-info hover:bg-info/90 text-primary-foreground"
           >
             <PlusIcon className="size-3.5" />
             <span>Create Another</span>

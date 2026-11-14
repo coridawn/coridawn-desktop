@@ -55,32 +55,32 @@ const LAYOUT_TEMPLATES: ReadonlyArray<{
   description: string;
 }> = [
   {
-    id: "classic",
-    name: "Classic GST Invoice (A4)",
+    id: "modern-gst-a4",
+    name: "Modern GST A4",
     badge: "Default",
     description:
-      "Full HSN/SAC columns, CGST/SGST/IGST tax breakup table, bank details, and UPI QR.",
+      "FreshBooks-inspired borderless A4 invoice with clean inline fields and HSN summary.",
   },
   {
-    id: "modern",
-    name: "Modern Trade Bill (A4)",
-    badge: "High density",
-    description:
-      "Dense wholesale trade layout for 15+ line items per page with streamlined header.",
-  },
-  {
-    id: "minimal",
-    name: "Minimal Service Invoice (A4)",
-    badge: "Services / SAC",
-    description:
-      "Emphasises SAC service descriptions and milestone notes; hides physical unit column.",
-  },
-  {
-    id: "thermal",
+    id: "thermal-pos-80mm",
     name: "80mm Thermal POS Receipt",
     badge: "Counter POS",
     description:
       "Single-column 80mm roll layout optimised for counter thermal receipt printers.",
+  },
+  {
+    id: "classic-tally-gst",
+    name: "Classic Tally / Statutory GST Grid",
+    badge: "GST Grid",
+    description:
+      "Bordered accounting grid with Seller/Buyer boxes, e-Way metadata, and declarations.",
+  },
+  {
+    id: "minimal-service-proforma",
+    name: "Minimalist Service / Proforma Quote",
+    badge: "Services / SAC",
+    description:
+      "Editorial layout for consulting and agencies with Prepared For and Valid Until.",
   },
 ];
 
@@ -253,7 +253,7 @@ export function TemplatePickerDialog({
 
           {/* Replace vs Merge confirmation bar when current form has lines */}
           {pendingPreset && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs">
               <div className="flex flex-col gap-0.5">
                 <span className="font-semibold text-foreground">
                   Apply preset &ldquo;{pendingPreset.name}&rdquo; to non-empty

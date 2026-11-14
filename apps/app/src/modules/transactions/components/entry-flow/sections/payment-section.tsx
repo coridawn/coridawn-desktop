@@ -18,6 +18,15 @@ import {
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
+  Combobox,
+  ComboboxButton,
+  ComboboxEmpty,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxPopup,
+  ComboboxSearch,
+} from "@indisoftpro/ui/components/ui/combobox";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -37,6 +46,55 @@ import { formatInr, formatIsoToDdMmYyyy } from "../indian-states";
 import type { CompanyInvoiceProfile, InvoiceStyleConfig } from "../types";
 
 export type SettleMode = "invoices" | "on_account" | "advance";
+
+interface CashAccountPickerProps {
+  id: string;
+  accounts: FlowAccount[];
+  value: string;
+  placeholder: string;
+  onValueChange: (id: string) => void;
+}
+
+function CashAccountPicker({
+  id,
+  accounts,
+  value,
+  placeholder,
+  onValueChange,
+}: CashAccountPickerProps) {
+  const selectedAccount = accounts.find((account) => account.id === value) ?? null;
+
+  return (
+    <Combobox
+      items={accounts}
+      value={selectedAccount}
+      onValueChange={(account) => {
+        if (account) onValueChange(account.id);
+      }}
+      itemToStringValue={(account) => account.id}
+      itemToStringLabel={(account) => account.name}
+    >
+      <ComboboxButton id={id} size="default" variant="outline" className="w-full">
+        {selectedAccount?.name ?? placeholder}
+      </ComboboxButton>
+      <ComboboxPopup className="w-72">
+        <ComboboxSearch aria-label="Search cash and bank accounts" />
+        <ComboboxEmpty>No matching accounts found.</ComboboxEmpty>
+        <ComboboxList>
+          {(account) => (
+            <ComboboxItem
+              key={account.id}
+              value={account}
+              description={`Balance: ${formatInr(account.balance)} ${account.balanceType}`}
+            >
+              {account.name}
+            </ComboboxItem>
+          )}
+        </ComboboxList>
+      </ComboboxPopup>
+    </Combobox>
+  );
+}
 
 /**
  * Pure FIFO open-bill auto-allocation helper (oldest bills first) using Decimal.js.
@@ -160,46 +218,26 @@ export function PaymentSection({
             <Label htmlFor="transfer-from-account" className="text-xs">
               Transfer From (Source Cash / Bank)
             </Label>
-            <Select
+            <CashAccountPicker
+              id="transfer-from-account"
+              accounts={cashAccounts}
               value={cashAccountId}
-              onValueChange={(val) => {
-                if (val) onCashAccountChange(val);
-              }}
-            >
-              <SelectTrigger id="transfer-from-account">
-                <SelectValue placeholder="Select source account" />
-              </SelectTrigger>
-              <SelectContent>
-                {cashAccounts.map((acc) => (
-                  <SelectItem key={acc.id} value={acc.id}>
-                    {acc.name} ({formatInr(acc.balance)} {acc.balanceType})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              onValueChange={onCashAccountChange}
+              placeholder="Select source account"
+            />
           </div>
 
           <div className="flex flex-col gap-1">
             <Label htmlFor="transfer-to-account" className="text-xs">
               Transfer To (Destination Cash / Bank)
             </Label>
-            <Select
+            <CashAccountPicker
+              id="transfer-to-account"
+              accounts={cashAccounts}
               value={toAccountId}
-              onValueChange={(val) => {
-                if (val) onToAccountChange(val);
-              }}
-            >
-              <SelectTrigger id="transfer-to-account">
-                <SelectValue placeholder="Select destination account" />
-              </SelectTrigger>
-              <SelectContent>
-                {cashAccounts.map((acc) => (
-                  <SelectItem key={acc.id} value={acc.id}>
-                    {acc.name} ({formatInr(acc.balance)} {acc.balanceType})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              onValueChange={onToAccountChange}
+              placeholder="Select destination account"
+            />
           </div>
 
           <div className="flex flex-col gap-1">
@@ -240,23 +278,13 @@ export function PaymentSection({
             <Label htmlFor="settle-cash-account" className="text-xs">
               {flow.cash === "in" ? "Deposit Into" : "Paid From"} (Cash / Bank)
             </Label>
-            <Select
+            <CashAccountPicker
+              id="settle-cash-account"
+              accounts={cashAccounts}
               value={cashAccountId}
-              onValueChange={(val) => {
-                if (val) onCashAccountChange(val);
-              }}
-            >
-              <SelectTrigger id="settle-cash-account">
-                <SelectValue placeholder="Select account" />
-              </SelectTrigger>
-              <SelectContent>
-                {cashAccounts.map((acc) => (
-                  <SelectItem key={acc.id} value={acc.id}>
-                    {acc.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              onValueChange={onCashAccountChange}
+              placeholder="Select account"
+            />
           </div>
 
           <div className="flex flex-col gap-1">
@@ -305,7 +333,7 @@ export function PaymentSection({
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs">
-                <span className="font-semibold text-zinc-800">
+                <span className="font-semibold text-foreground">
                   Open Bills ({openBills.length})
                 </span>
                 <Badge
@@ -348,16 +376,16 @@ export function PaymentSection({
             </div>
 
             {openBills.length === 0 ? (
-              <div className="rounded-sm border border-dashed border-zinc-200 bg-zinc-50 p-4 text-center text-xs text-zinc-500">
+              <div className="rounded-sm border border-dashed border-border bg-muted p-4 text-center text-xs text-muted-foreground">
                 No open bills found for this party. Switch to{" "}
                 <strong>On Account</strong> or <strong>Advance</strong> above if
                 recording a standalone payment.
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-sm border border-zinc-200">
+              <div className="overflow-x-auto rounded-sm border border-border">
                 <Table>
                   <TableHeader>
-                    <TableRow className="bg-zinc-50 text-xs">
+                    <TableRow className="bg-muted text-xs">
                       <TableHead>Bill #</TableHead>
                       <TableHead>Bill Date</TableHead>
                       <TableHead>Due Date</TableHead>
@@ -427,19 +455,19 @@ export function PaymentSection({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="voucher-no-print flex flex-wrap items-center justify-between gap-3 rounded-sm border border-zinc-200 bg-zinc-50/70 px-3.5 py-2.5">
+      <div className="voucher-no-print flex flex-wrap items-center justify-between gap-3 rounded-sm border border-border bg-muted/70 px-3.5 py-2.5">
         <div className="flex items-center gap-2.5">
-          <WalletIcon className="size-4 text-zinc-600" aria-hidden="true" />
+          <WalletIcon className="size-4 text-muted-foreground" aria-hidden="true" />
           <div className="flex flex-col">
             <Label
               htmlFor="paid-now-toggle"
-              className="text-xs font-semibold text-zinc-800 cursor-pointer"
+              className="text-xs font-semibold text-foreground cursor-pointer"
             >
               {flow.party === "supplier"
                 ? "Record immediate payment against this purchase"
                 : "Record immediate payment received on this invoice"}
             </Label>
-            <span className="text-xs text-zinc-500">
+            <span className="text-xs text-muted-foreground">
               Updates the Amount Due on the printed sheet immediately.
             </span>
           </div>
@@ -460,28 +488,18 @@ export function PaymentSection({
       </div>
 
       {paidNowEnabled && (
-        <div className="voucher-no-print grid gap-3 rounded-sm border border-zinc-200 p-3 sm:grid-cols-3">
+        <div className="voucher-no-print grid gap-3 rounded-sm border border-border p-3 sm:grid-cols-3">
           <div className="flex flex-col gap-1">
             <Label htmlFor="invoice-paid-account" className="text-xs">
               {flow.party === "supplier" ? "Paid From" : "Deposit Into"}
             </Label>
-            <Select
+            <CashAccountPicker
+              id="invoice-paid-account"
+              accounts={cashAccounts}
               value={cashAccountId}
-              onValueChange={(val) => {
-                if (val) onCashAccountChange(val);
-              }}
-            >
-              <SelectTrigger id="invoice-paid-account">
-                <SelectValue placeholder="Choose Cash / Bank" />
-              </SelectTrigger>
-              <SelectContent>
-                {cashAccounts.map((acc) => (
-                  <SelectItem key={acc.id} value={acc.id}>
-                    {acc.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              onValueChange={onCashAccountChange}
+              placeholder="Choose Cash / Bank"
+            />
           </div>
 
           <div className="flex flex-col gap-1">
@@ -533,15 +551,15 @@ export function PaymentSection({
 
       {/* Bank Details & UPI Payment Footer on Sheet */}
       {(styleConfig.showBankDetails || styleConfig.showUpiQr) && (
-        <div className="grid gap-4 rounded-sm border border-zinc-200 bg-zinc-50/50 p-3.5 sm:grid-cols-2">
+        <div className="grid gap-4 rounded-sm border border-border bg-muted/50 p-3.5 sm:grid-cols-2">
           {styleConfig.showBankDetails && (
             <div className="flex items-start gap-2.5 text-xs">
               <LandmarkIcon
-                className="size-4 shrink-0 text-zinc-600 mt-0.5"
+                className="size-4 shrink-0 text-muted-foreground mt-0.5"
                 aria-hidden="true"
               />
-              <div className="flex flex-col gap-0.5 text-zinc-600">
-                <span className="font-semibold text-zinc-800">
+              <div className="flex flex-col gap-0.5 text-muted-foreground">
+                <span className="font-semibold text-foreground">
                   Bank &amp; NEFT / RTGS Details
                 </span>
                 <span>
@@ -563,19 +581,19 @@ export function PaymentSection({
           {styleConfig.showUpiQr && (
             <div className="flex items-start gap-2.5 text-xs">
               <QrCodeIcon
-                className="size-4 shrink-0 text-zinc-600 mt-0.5"
+                className="size-4 shrink-0 text-muted-foreground mt-0.5"
                 aria-hidden="true"
               />
-              <div className="flex flex-col gap-0.5 text-zinc-600">
-                <span className="font-semibold text-zinc-800">
+              <div className="flex flex-col gap-0.5 text-muted-foreground">
+                <span className="font-semibold text-foreground">
                   Instant UPI Payment
                 </span>
                 {upiUri ? (
-                  <span className="font-mono text-zinc-700">
+                  <span className="font-mono text-foreground">
                     UPI ID: {companyProfile.upiId}
                   </span>
                 ) : (
-                  <span className="text-zinc-500">
+                  <span className="text-muted-foreground">
                     Accept UPI QR &amp; Cashfree payment links by enabling
                     Online Payments in the right-hand Settings rail.
                   </span>

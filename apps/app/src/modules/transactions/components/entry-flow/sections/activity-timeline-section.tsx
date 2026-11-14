@@ -51,22 +51,22 @@ export function ActivityTimelineSection({
     const l = label.toLowerCase();
     if (l.includes("post") || l.includes("posted")) {
       return (
-        <CheckCircle2Icon className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+        <CheckCircle2Icon className="size-3.5 text-success-foreground" />
       );
     }
     if (l.includes("pay") || l.includes("payment")) {
       return (
-        <CreditCardIcon className="size-3.5 text-blue-600 dark:text-blue-400" />
+        <CreditCardIcon className="size-3.5 text-info-foreground" />
       );
     }
     if (l.includes("remind") || l.includes("mail")) {
       return (
-        <MailIcon className="size-3.5 text-amber-600 dark:text-amber-400" />
+        <MailIcon className="size-3.5 text-warning-foreground" />
       );
     }
     if (l.includes("ai")) {
       return (
-        <SparklesIcon className="size-3.5 text-violet-600 dark:text-violet-400" />
+        <SparklesIcon className="size-3.5 text-info-foreground" />
       );
     }
     return <FileTextIcon className="size-3.5 text-muted-foreground" />;
@@ -100,7 +100,7 @@ export function ActivityTimelineSection({
       ) : events.length === 0 ? (
         <div className="flex items-center justify-between rounded-lg border border-border/70 bg-card px-4 py-3 text-xs">
           <div className="flex items-center gap-2">
-            <CheckCircle2Icon className="size-4 text-emerald-600" />
+            <CheckCircle2Icon className="size-4 text-success-foreground" />
             <span className="font-medium text-foreground">
               Draft Created &amp; Auto-saved
             </span>
@@ -136,7 +136,7 @@ export function ActivityTimelineSection({
                   )}
                 </div>
               </div>
-              <div className="flex items-center gap-1.5 shrink-0 text-muted-foreground font-mono tabular-nums text-[11px]">
+              <div className="flex items-center gap-1.5 shrink-0 text-muted-foreground font-mono tabular-nums text-caption">
                 <CalendarIcon className="size-3" />
                 <span>{new Date(ev.at).toLocaleString("en-IN")}</span>
               </div>

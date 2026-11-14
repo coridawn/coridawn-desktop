@@ -7,10 +7,11 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@indisoftpro/ui/components/ui/popover";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
   CheckCircle2Icon,
-  TriangleAlertIcon,
   AlertTriangleIcon,
+  CancelCircleIcon,
   ArrowRightIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
@@ -39,12 +40,19 @@ export function ReviewPopover({
   onOpenChange,
   className,
 }: ReviewPopoverProps) {
-  const blockingCount = issues.filter((i) => i.type === "blocking").length;
-  const isClean = blockingCount === 0;
+  const blockingCount = issues.filter((i) => (i.type ?? "blocking") === "blocking").length;
+  const warningCount = issues.filter((i) => i.type === "warning").length;
+  const isClean = blockingCount === 0 && warningCount === 0;
 
-  const handleFocusIssue = (targetId?: string) => {
-    if (!targetId) return;
-    const el = document.getElementById(targetId);
+  const handleFocusIssue = (issue: ReviewIssue) => {
+    if (issue.onFix) {
+      issue.onFix();
+      onOpenChange?.(false);
+      return;
+    }
+    const targetKey = issue.targetId ?? issue.fieldId;
+    if (!targetKey) return;
+    const el = document.getElementById(targetKey);
     if (el) {
       el.scrollIntoView({ behavior: "smooth", block: "center" });
       el.focus();
@@ -52,6 +60,7 @@ export function ReviewPopover({
         el.click();
       }
     }
+    onOpenChange?.(false);
   };
 
   return (
@@ -60,117 +69,117 @@ export function ReviewPopover({
         render={
           <Button
             type="button"
-            data-testid="review-trigger"
-            variant={isClean ? "ghost" : "outline"}
+            variant="outline"
             size="sm"
+            data-testid="review-issues-trigger"
             className={cn(
-              "min-h-[44px] min-w-[44px] gap-1.5 px-3 text-xs font-medium rounded-lg transition-colors sm:min-h-0 sm:min-w-0 sm:h-8",
+              "h-8 gap-1.5 rounded-control px-2.5 text-caption font-medium",
               isClean
-                ? "text-emerald-700 hover:text-emerald-800 dark:text-emerald-400"
-                : "border-slate-200 text-zinc-700 hover:text-zinc-900 hover:bg-slate-50 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-800/60",
+                ? "border-success-border bg-success-soft text-success-foreground hover:bg-success-soft/80"
+                : blockingCount > 0
+                  ? "border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/15"
+                  : "border-warning-border bg-warning-soft text-warning-foreground hover:bg-warning-soft/80",
               className,
             )}
-            aria-label={
-              isClean
-                ? "Ready to post"
-                : `${blockingCount} blocking review item(s) need attention`
-            }
           />
         }
       >
         {isClean ? (
           <>
-            <CheckCircle2Icon className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-            <span>Ready to post</span>
+            <CheckCircle2Icon className="size-3.5 shrink-0" />
+            <span>Ready to Post</span>
+          </>
+        ) : blockingCount > 0 ? (
+          <>
+            <CancelCircleIcon className="size-3.5 shrink-0" />
+            <span className="tabular-nums">
+              {blockingCount} {blockingCount === 1 ? "issue" : "issues"} to fix
+            </span>
           </>
         ) : (
           <>
-            <span className="relative flex size-2 shrink-0">
-              <span className="size-2 rounded-full bg-amber-500" />
+            <AlertTriangleIcon className="size-3.5 shrink-0" />
+            <span className="tabular-nums">
+              {warningCount} {warningCount === 1 ? "warning" : "warnings"}
             </span>
-            <span>Review ({blockingCount})</span>
           </>
         )}
       </PopoverTrigger>
 
-      <PopoverContent
-        align="end"
-        className="w-80 p-0 rounded-xl border border-slate-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-900"
-      >
-        <div className="border-b border-slate-100 px-4 py-3 dark:border-zinc-800">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
-              Pre-post check
-            </span>
-            <span
-              className={cn(
-                "rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider",
-                isClean
-                  ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                  : blockingCount > 0
-                    ? "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300"
-                    : "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
-              )}
-            >
+      <PopoverContent align="end" className="w-80 rounded-popover p-0 shadow-(--p-shadow-popover)">
+        <div className="flex items-center justify-between border-b border-border px-3.5 py-2.5">
+          <div>
+            <p className="text-body font-semibold text-foreground">Pre-Post Checklist</p>
+            <p className="text-caption text-muted-foreground">
               {isClean
-                ? "Ready to post"
-                : `${blockingCount} blocking item${blockingCount === 1 ? "" : "s"}`}
-            </span>
+                ? "All GST and accounting checks pass."
+                : "Resolve required fields before posting to books."}
+            </p>
           </div>
-          <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
-            {isClean
-              ? "All double-entry lines and statutory requirements balance."
-              : "Fix blocking issues before posting to double-entry ledgers."}
-          </p>
+          <Badge
+            variant={isClean ? "success-light" : blockingCount > 0 ? "destructive-light" : "warning-light"}
+            className="text-badge"
+          >
+            {isClean ? "Clear" : `${issues.length}`}
+          </Badge>
         </div>
 
-        <div className="max-h-72 overflow-y-auto p-2">
+        <div className="max-h-72 overflow-y-auto p-2 space-y-1.5">
           {isClean ? (
-            <div className="flex flex-col items-center justify-center gap-1.5 p-6 text-center">
-              <CheckCircle2Icon className="size-8 text-emerald-600" />
-              <span className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
-                Perfect! No issues found
-              </span>
-              <p className="text-[11px] text-zinc-500">
-                Debits equal credits, party details are valid, and statutory tax calculations tie out.
-              </p>
+            <div className="flex items-center gap-2 rounded-control bg-success-soft/60 px-3 py-2.5 text-caption text-success-foreground">
+              <CheckCircle2Icon className="size-4 shrink-0" />
+              <span>Party, line items, GSTIN rules, and totals are ready.</span>
             </div>
           ) : (
-            <ul className="space-y-1">
-              {issues.map((issue) => (
-                <li key={issue.id}>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => {
-                      if (issue.onFix) {
-                        issue.onFix();
-                      } else {
-                        handleFocusIssue(issue.targetId || issue.fieldId);
-                      }
-                    }}
-                    className="flex h-auto w-full items-start justify-start gap-2.5 rounded-lg p-2.5 text-left text-xs font-normal transition-colors hover:bg-slate-50 dark:hover:bg-zinc-800/60"
-                  >
-                    {issue.type === "blocking" ? (
-                      <AlertTriangleIcon className="mt-0.5 size-4 shrink-0 text-rose-600 dark:text-rose-400" />
-                    ) : (
-                      <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <span className="block font-medium text-zinc-900 dark:text-zinc-100">
-                        {issue.title || issue.label}
-                      </span>
-                      {issue.description && (
-                        <span className="block text-[11px] text-zinc-500 dark:text-zinc-400">
-                          {issue.description}
-                        </span>
+            issues.map((issue) => {
+              const isBlocking = (issue.type ?? "blocking") === "blocking";
+              const titleText = issue.title || issue.label || "Check required field";
+              const canJump = Boolean(issue.onFix || issue.targetId || issue.fieldId);
+
+              return (
+                <div
+                  key={issue.id}
+                  data-testid={`review-issue-${issue.id}`}
+                  className={cn(
+                    "flex items-start justify-between gap-2 rounded-control border p-2.5 text-left transition-colors",
+                    isBlocking
+                      ? "border-destructive/30 bg-destructive/5"
+                      : "border-warning-border bg-warning-soft/50",
+                  )}
+                >
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="flex items-center gap-1.5">
+                      {isBlocking ? (
+                        <CancelCircleIcon className="size-3.5 shrink-0 text-destructive" />
+                      ) : (
+                        <AlertTriangleIcon className="size-3.5 shrink-0 text-warning-foreground" />
                       )}
+                      <span className="truncate text-caption font-semibold text-foreground">
+                        {titleText}
+                      </span>
                     </div>
-                    <ArrowRightIcon className="mt-0.5 size-3.5 shrink-0 text-zinc-400" />
-                  </Button>
-                </li>
-              ))}
-            </ul>
+                    {issue.description && (
+                      <p className="text-caption leading-snug text-muted-foreground">
+                        {issue.description}
+                      </p>
+                    )}
+                  </div>
+
+                  {canJump && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      onClick={() => handleFocusIssue(issue)}
+                      className="shrink-0 gap-1 px-2 text-caption font-medium"
+                    >
+                      <span>Fix</span>
+                      <ArrowRightIcon className="size-3" />
+                    </Button>
+                  )}
+                </div>
+              );
+            })
           )}
         </div>
       </PopoverContent>

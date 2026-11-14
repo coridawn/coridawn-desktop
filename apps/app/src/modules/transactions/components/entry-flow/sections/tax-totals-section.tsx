@@ -18,6 +18,15 @@ import {
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
+  Combobox,
+  ComboboxButton,
+  ComboboxEmpty,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxPopup,
+  ComboboxSearch,
+} from "@indisoftpro/ui/components/ui/combobox";
+import {
   Popover,
   PopoverPopup,
   PopoverTrigger,
@@ -212,7 +221,7 @@ export function TaxTotalsSection({
           {/* Notes */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <span className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">
                 Notes
               </span>
               {onDraftAiNotes && (
@@ -221,7 +230,7 @@ export function TaxTotalsSection({
                   variant="ghost"
                   size="xs"
                   onClick={onDraftAiNotes}
-                  className="h-5 gap-1 text-[11px] text-primary hover:text-primary/80 print:hidden"
+                  className="h-5 gap-1 text-caption text-primary hover:text-primary/80 print:hidden"
                 >
                   <SparklesIcon className="size-2.5" />
                   <span>Draft notes ✦</span>
@@ -232,14 +241,14 @@ export function TaxTotalsSection({
               value={notes}
               onChange={(e) => onNotesChange?.(e.target.value)}
               placeholder="Thanks for your business! Add notes or payment instructions…"
-              className="min-h-[70px] resize-none border-0 border-b border-transparent bg-transparent p-1 text-xs placeholder:text-muted-foreground/40 hover:border-border/80 focus-visible:border-primary focus-visible:bg-background/80 rounded-xs shadow-none"
+              className="min-h-[70px] resize-none border-0 border-b border-transparent bg-transparent p-1 text-xs placeholder:text-muted-foreground/40 hover:border-border/80 focus-visible:border-focus focus-visible:bg-background/80 rounded-xs shadow-none"
             />
           </div>
 
           {/* Terms with Insert Terms ▾ dropdown */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <span className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">
                 Terms & Conditions
               </span>
 
@@ -255,7 +264,7 @@ export function TaxTotalsSection({
                   }
                 }}
               >
-                <SelectTrigger className="h-5 border-none p-0 text-[11px] text-muted-foreground hover:text-foreground font-normal print:hidden">
+                <SelectTrigger className="h-5 border-none p-0 text-caption text-muted-foreground hover:text-foreground font-normal print:hidden">
                   <SelectValue placeholder="Insert terms ▾" />
                 </SelectTrigger>
                 <SelectContent>
@@ -272,7 +281,7 @@ export function TaxTotalsSection({
               value={terms}
               onChange={(e) => onTermsChange?.(e.target.value)}
               placeholder="Enter terms and conditions (e.g. Please pay within 30 days)..."
-              className="min-h-[70px] resize-none border-0 border-b border-transparent bg-transparent p-1 text-xs placeholder:text-muted-foreground/40 hover:border-border/80 focus-visible:border-primary focus-visible:bg-background/80 rounded-xs shadow-none"
+              className="min-h-[70px] resize-none border-0 border-b border-transparent bg-transparent p-1 text-xs placeholder:text-muted-foreground/40 hover:border-border/80 focus-visible:border-focus focus-visible:bg-background/80 rounded-xs shadow-none"
             />
           </div>
         </div>
@@ -295,7 +304,7 @@ export function TaxTotalsSection({
                 variant="link"
                 size="xs"
                 onClick={() => setShowDiscount(true)}
-                className="h-auto p-0 text-[11px] text-muted-foreground hover:text-foreground"
+                className="h-auto p-0 text-caption text-muted-foreground hover:text-foreground"
               >
                 ＋ Add a discount
               </Button>
@@ -309,17 +318,18 @@ export function TaxTotalsSection({
                   variant="ghost"
                   size="xs"
                   onClick={() => setShowDiscount(false)}
-                  className="h-4 px-1 text-[10px] text-muted-foreground hover:text-destructive print:hidden"
+                  className="h-4 px-1 text-caption text-muted-foreground hover:text-destructive print:hidden"
                 >
                   ✕
                 </Button>
               </span>
               <Input
+                size="xs"
                 type="text"
                 value={discountValue}
                 onChange={(e) => setDiscountValue(e.target.value)}
                 placeholder="0.00"
-                className="h-6 w-20 px-1 text-right text-xs tabular-nums"
+                className="w-20 text-right tabular-nums"
               />
             </div>
           )}
@@ -348,7 +358,7 @@ export function TaxTotalsSection({
 
             {/* Expanded CGST / SGST or IGST breakdown */}
             {taxBreakdownExpanded && (
-              <div className="space-y-1 pl-4 text-[11px] text-muted-foreground border-l border-border/50">
+              <div className="space-y-1 pl-4 text-caption text-muted-foreground border-l border-border/50">
                 {isInterState ? (
                   <div className="flex justify-between">
                     <span>Output IGST</span>
@@ -398,7 +408,7 @@ export function TaxTotalsSection({
                         type="button"
                         variant="link"
                         size="xs"
-                        className="h-auto p-0 text-[11px] font-normal text-muted-foreground hover:text-foreground print:hidden underline"
+                        className="h-auto p-0 text-caption font-normal text-muted-foreground hover:text-foreground print:hidden underline"
                       >
                         {paidDec.gt(0) ? "Edit" : "＋ Record payment"}
                       </Button>
@@ -409,35 +419,61 @@ export function TaxTotalsSection({
                     <div className="space-y-1">
                       <Label htmlFor="pay-amt">Amount (₹)</Label>
                       <Input
+                        size="sm"
                         id="pay-amt"
                         type="text"
                         value={amountPaidNow}
                         onChange={(e) => onAmountPaidNowChange(e.target.value)}
                         placeholder="0.00"
-                        className="h-8 text-xs"
                       />
                     </div>
 
                     {cashAccounts.length > 0 && onCashAccountIdChange && (
                       <div className="space-y-1">
                         <Label htmlFor="pay-acc">Deposit Account</Label>
-                        <Select
-                          value={cashAccountId ?? ""}
-                          onValueChange={(val: string | null) => {
-                            if (val) onCashAccountIdChange(val);
+                        <Combobox
+                          items={cashAccounts}
+                          value={
+                            cashAccounts.find(
+                              (account) => account.id === cashAccountId,
+                            ) ?? null
+                          }
+                          onValueChange={(account) => {
+                            if (account) onCashAccountIdChange(account.id);
                           }}
+                          itemToStringValue={(account) => account.id}
+                          itemToStringLabel={(account) => account.name}
                         >
-                          <SelectTrigger id="pay-acc" className="h-8 text-xs">
-                            <SelectValue placeholder="Select account" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {cashAccounts.map((a) => (
-                              <SelectItem key={a.id} value={a.id}>
-                                {a.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                          <ComboboxButton
+                            id="pay-acc"
+                            size="sm"
+                            variant="outline"
+                            aria-label="Deposit account"
+                            className="w-full"
+                          >
+                            {cashAccounts.find(
+                              (account) => account.id === cashAccountId,
+                            )?.name ?? "Select account"}
+                          </ComboboxButton>
+                          <ComboboxPopup className="w-72">
+                            <ComboboxSearch
+                              aria-label="Search deposit accounts"
+                              placeholder="Search accounts…"
+                            />
+                            <ComboboxEmpty>No matching accounts found.</ComboboxEmpty>
+                            <ComboboxList>
+                              {(account) => (
+                                <ComboboxItem
+                                  key={account.id}
+                                  value={account}
+                                  description={`Balance: ${formatInr(account.balance)}`}
+                                >
+                                  {account.name}
+                                </ComboboxItem>
+                              )}
+                            </ComboboxList>
+                          </ComboboxPopup>
+                        </Combobox>
                       </div>
                     )}
 
@@ -470,7 +506,7 @@ export function TaxTotalsSection({
           </div>
 
           {/* Amount in words below in small muted text */}
-          <div className="text-right text-[11px] text-muted-foreground pt-1">
+          <div className="text-right text-caption text-muted-foreground pt-1">
             <AmountInWords value={amountDue.isNegative() ? "0.00" : amountDue.toString()} />
           </div>
         </div>
@@ -484,7 +520,7 @@ export function TaxTotalsSection({
             variant="ghost"
             size="xs"
             onClick={() => setShowHsnDisclosure((prev) => !prev)}
-            className="h-7 gap-1 text-[11px] text-muted-foreground hover:text-foreground"
+            className="h-7 gap-1 text-caption text-muted-foreground hover:text-foreground"
           >
             {showHsnDisclosure ? (
               <ChevronDownIcon className="size-3" />
@@ -504,7 +540,7 @@ export function TaxTotalsSection({
           }
         >
           <div className="overflow-x-auto rounded-lg border border-border/60">
-            <Table className="w-full text-[11px]">
+            <Table className="w-full text-caption">
               <TableHeader>
                 <TableRow className="bg-muted/20">
                   <TableHead className="font-medium text-foreground">HSN/SAC</TableHead>
@@ -557,10 +593,10 @@ export function TaxTotalsSection({
       {/* Document Footer: Signature Block & Bank / UPI Details */}
       <div className="mt-8 pt-6 border-t border-border/60 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
         {/* Bank & UPI block */}
-        <div className="flex flex-col gap-1 text-[11px] text-muted-foreground">
+        <div className="flex flex-col gap-1 text-caption text-muted-foreground">
           {styleConfig.showBankDetails && companyProfile?.bankAccountNumber && (
             <div className="space-y-0.5">
-              <span className="font-semibold text-foreground uppercase tracking-wider text-[10px]">
+              <span className="font-semibold text-foreground uppercase tracking-wider text-caption">
                 Bank Details
               </span>
               {companyProfile.bankName && <p>Bank: {companyProfile.bankName}</p>}
@@ -579,7 +615,7 @@ export function TaxTotalsSection({
             <span className="text-xs text-muted-foreground">
               For {companyProfile?.legalName || "Your Company"}
             </span>
-            <div className="border-t border-border/80 pt-1 text-[11px] text-muted-foreground">
+            <div className="border-t border-border/80 pt-1 text-caption text-muted-foreground">
               Authorised Signatory
             </div>
           </div>

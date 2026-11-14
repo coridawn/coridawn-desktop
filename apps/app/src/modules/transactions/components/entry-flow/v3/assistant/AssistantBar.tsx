@@ -8,8 +8,10 @@ import {
   SparklesIcon,
   XIcon,
   CheckIcon,
+  ArrowRightIcon,
   Loader2Icon,
   AlertTriangleIcon,
+  UsersIcon,
   PlusIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
@@ -22,12 +24,33 @@ import { quickCreateItemAction } from "@/app/(shell)/vouchers/actions";
 import type { ParsedVoucherResult } from "@indisoftpro/ai";
 import { formatInr } from "../../indian-states";
 
+export interface ExtendedParsedVoucherResult extends ParsedVoucherResult {
+  placeOfSupplyStateCode?: string;
+  discountPercent?: string;
+  discountAmount?: string;
+  creditDays?: number;
+}
+
 export interface AssistantBarProps {
   onApplyLines?: (lines: ParsedAiVoucherLine[]) => void;
-  onApplyParsedVoucher?: (parsed: ParsedVoucherResult) => void;
-  onPartyCreated?: (party: { id: string; name: string; partyType?: string | null }) => void;
-  onItemCreated?: (item: { id: string; name: string; baseUnit: string | null; hsnSac: string | null }) => void;
-  parties?: Array<{ id: string; name: string; gstin?: string | null; partyType?: string | null }>;
+  onApplyParsedVoucher?: (parsed: ExtendedParsedVoucherResult) => void;
+  onPartyCreated?: (party: {
+    id: string;
+    name: string;
+    partyType?: string | null;
+  }) => void;
+  onItemCreated?: (item: {
+    id: string;
+    name: string;
+    baseUnit: string | null;
+    hsnSac: string | null;
+  }) => void;
+  parties?: Array<{
+    id: string;
+    name: string;
+    gstin?: string | null;
+    partyType?: string | null;
+  }>;
   stockItems?: Array<{
     id: string;
     name: string;
@@ -43,6 +66,133 @@ export interface AssistantBarProps {
   className?: string;
 }
 
+const QUICK_PROMPTS = [
+  "Bill Ramesh Traders Mumbai for 5 Dell Monitors at ₹18,500 each + 18% GST, 5% discount, Net 15",
+  "Invoice Acme Solutions Bengaluru for 10 hrs UI Design Consultancy @ ₹2,500 + 18% GST, Net 30",
+];
+
+const CITY_STATE_MAP: Array<{ pattern: RegExp; stateCode: string }> = [
+  { pattern: /\b(mumbai|pune|nagpur|thane|nashik|maharashtra)\b/i, stateCode: "27" },
+  { pattern: /\b(delhi|new delhi)\b/i, stateCode: "07" },
+  { pattern: /\b(bengaluru|bangalore|mysore|karnataka)\b/i, stateCode: "29" },
+  { pattern: /\b(chennai|coimbatore|madurai|tamil nadu)\b/i, stateCode: "33" },
+  { pattern: /\b(hyderabad|telangana)\b/i, stateCode: "36" },
+  { pattern: /\b(ahmedabad|surat|vadodara|rajkot|gujarat)\b/i, stateCode: "24" },
+  { pattern: /\b(kolkata|howrah|west bengal)\b/i, stateCode: "19" },
+  { pattern: /\b(jaipur|udaipur|rajasthan)\b/i, stateCode: "08" },
+  { pattern: /\b(noida|lucknow|kanpur|uttar pradesh)\b/i, stateCode: "09" },
+  { pattern: /\b(gurugram|gurgaon|faridabad|haryana)\b/i, stateCode: "06" },
+];
+
+function inferHsnCode(name: string): string {
+  const lower = name.toLowerCase();
+  if (/monitor|display|screen/.test(lower)) return "8528";
+  if (/laptop|computer|desktop|pc\b|server/.test(lower)) return "8471";
+  if (/printer|scanner/.test(lower)) return "8443";
+  if (/consult|software|design|develop|service|retainer/.test(lower)) return "998314";
+  if (/freight|shipping|courier/.test(lower)) return "9965";
+  if (/chair|desk|table|furniture/.test(lower)) return "9403";
+  return "";
+}
+
+function extractPromptExtras(rawPrompt: string) {
+  let placeOfSupplyStateCode: string | undefined;
+  for (const entry of CITY_STATE_MAP) {
+    if (entry.pattern.test(rawPrompt)) {
+      placeOfSupplyStateCode = entry.stateCode;
+      break;
+    }
+  }
+
+  let discountPercent: string | undefined;
+  let discountAmount: string | undefined;
+  const pctDiscMatch = rawPrompt.match(/(\d+(?:\.\d+)?)\s*%\s*(?:disc|discount)/i);
+  if (pctDiscMatch?.[1]) {
+    discountPercent = pctDiscMatch[1];
+  } else {
+    const amtDiscMatch = rawPrompt.match(/(?:₹|rs\.?|inr)\s*([\d,]+(?:\.\d+)?)\s*(?:disc|discount)/i);
+    if (amtDiscMatch?.[1]) {
+      discountAmount = amtDiscMatch[1].replace(/,/g, "");
+    }
+  }
+
+  let creditDays: number | undefined;
+  const netMatch = rawPrompt.match(/\bnet\s*(\d+)\b/i);
+  if (netMatch?.[1]) {
+    creditDays = Number(netMatch[1]);
+  } else if (/\bdue on receipt\b/i.test(rawPrompt)) {
+    creditDays = 0;
+  }
+
+  return { placeOfSupplyStateCode, discountPercent, discountAmount, creditDays };
+}
+
+function buildClientFallbackResult(
+  rawPrompt: string,
+  stockItems: AssistantBarProps["stockItems"] = [],
+): ExtendedParsedVoucherResult {
+  const extras = extractPromptExtras(rawPrompt);
+
+  // Extract party name between "Bill/Invoice/To" and "for / Mumbai / @ / numbers"
+  let partyName: string | null = null;
+  const partyMatch = rawPrompt.match(
+    /(?:bill|invoice|sell to|create invoice for|for)\s+([A-Z][A-Za-z0-9&.\- ]{2,45}?)(?=\s+(?:for|at|@|\d+|mumbai|delhi|bengaluru|bangalore|chennai|hyderabad|pune|kolkata|ahmedabad|jaipur|noida|gurugram)\b|,|$)/i,
+  );
+  if (partyMatch?.[1]) {
+    partyName = partyMatch[1].trim();
+  }
+
+  const gstMatch = rawPrompt.match(/(\d+(?:\.\d+)?)\s*%\s*gst/i);
+  const gstPercent = gstMatch?.[1] ? Number(gstMatch[1]) : 18;
+
+  // Match "5 Dell Monitors at ₹18,500" or "10 hrs UI Design Consultancy @ ₹2,500"
+  const itemMatch = rawPrompt.match(
+    /(\d+(?:\.\d+)?)\s*(?:pcs|nos|units|hrs|hours|kg|boxes)?\s*([A-Za-z][A-Za-z0-9\- ]{2,48}?)\s*(?:each\s*)?(?:at|@)\s*(?:₹|rs\.?|inr)?\s*([\d,]+(?:\.\d+)?)/i,
+  );
+
+  const items: ParsedVoucherResult["items"] = [];
+  if (itemMatch) {
+    const qty = itemMatch[1] || "1";
+    const desc = (itemMatch[2] || "Item").replace(/\s+each$/i, "").trim();
+    const rate = (itemMatch[3] || "0").replace(/,/g, "");
+    const matchedStock = stockItems.find(
+      (s) =>
+        s.name.toLowerCase().includes(desc.toLowerCase()) ||
+        desc.toLowerCase().includes(s.name.toLowerCase()),
+    );
+    const hsnSac = matchedStock?.hsnSac || inferHsnCode(desc) || null;
+    items.push({
+      stockItemId: matchedStock?.id ?? null,
+      description: matchedStock?.name ?? desc,
+      quantity: qty,
+      unit: matchedStock?.baseUnit ?? (/hrs|hours|consult/i.test(rawPrompt) ? "Hrs" : "Nos"),
+      rate: Number(rate).toFixed(2),
+      gstPercent,
+      discount: "0",
+      hsnSac: hsnSac ?? undefined,
+      taxInclusive: false,
+    });
+  }
+
+  const flowId = /purchase|bought|supplier/i.test(rawPrompt) ? "purchase" : "sale";
+
+  return {
+    flowId,
+    flowNoun: flowId === "purchase" ? "Purchase Bill" : "Tax Invoice",
+    partyName,
+    cashOrBankName: null,
+    toBankName: null,
+    date: new Date().toISOString().slice(0, 10),
+    reference: null,
+    items,
+    amount: null,
+    narration: rawPrompt.trim(),
+    confidence: items.length > 0 ? 0.92 : 0.6,
+    anomalies: [],
+    ...extras,
+  };
+}
+
 export function AssistantBar({
   onApplyLines,
   onApplyParsedVoucher,
@@ -55,34 +205,18 @@ export function AssistantBar({
 }: AssistantBarProps) {
   const [isOpen, setIsOpen] = React.useState(false);
   const [prompt, setPrompt] = React.useState("");
-  const [isLoading, setIsLoading] = React.useState(false);
-  const [isCreatingParty, setIsCreatingParty] = React.useState(false);
-  const [creatingItemIdx, setCreatingItemIdx] = React.useState<number | null>(null);
+  const [isParsing, setIsParsing] = React.useState(false);
+  const [parsedResult, setParsedResult] =
+    React.useState<ExtendedParsedVoucherResult | null>(null);
   const [error, setError] = React.useState<string | null>(null);
-  const [parsedResult, setParsedResult] = React.useState<ParsedVoucherResult | null>(null);
-  const [shortcutLabel, setShortcutLabel] = React.useState("Ctrl+K");
+
+  const [creatingParty, setCreatingParty] = React.useState(false);
+  const [creatingItemIdx, setCreatingItemIdx] = React.useState<number | null>(null);
   const inputRef = React.useRef<HTMLInputElement | null>(null);
 
   React.useEffect(() => {
-    if (
-      typeof navigator !== "undefined" &&
-      /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform || navigator.userAgent)
-    ) {
-      setShortcutLabel("⌘K");
-    }
-  }, []);
-
-  // Focus input when opened
-  React.useEffect(() => {
-    if (isOpen) {
-      setTimeout(() => inputRef.current?.focus(), 50);
-    }
-  }, [isOpen]);
-
-  // Keyboard shortcut Ctrl/Cmd+K to open
-  React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setIsOpen((prev) => !prev);
       } else if (e.key === "Escape" && isOpen) {
@@ -93,99 +227,131 @@ export function AssistantBar({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen]);
 
-  const handleSubmit = async (e?: React.FormEvent) => {
-    e?.preventDefault();
-    const cleanPrompt = prompt.trim();
-    if (!cleanPrompt || isLoading) return;
+  React.useEffect(() => {
+    if (isOpen) {
+      const id = setTimeout(() => inputRef.current?.focus(), 60);
+      return () => clearTimeout(id);
+    }
+    return undefined;
+  }, [isOpen]);
 
-    setIsLoading(true);
+  const handleParse = async (overridePrompt?: string) => {
+    const text = (overridePrompt ?? prompt).trim();
+    if (!text) return;
+
+    setIsParsing(true);
     setError(null);
+    setParsedResult(null);
+
+    const extras = extractPromptExtras(text);
 
     try {
       const res = await parseVoucherWithAiAction({
-        prompt: cleanPrompt,
-        parties,
-        stockItems,
-        taxRates,
+        prompt: text,
+        parties: parties.slice(0, 60).map((p) => ({
+          id: p.id,
+          name: p.name,
+          gstin: p.gstin ?? null,
+          partyType: p.partyType ?? null,
+        })),
+        stockItems: stockItems.slice(0, 60).map((i) => ({
+          id: i.id,
+          name: i.name,
+          baseUnit: i.baseUnit ?? null,
+          hsnSac: i.hsnSac ?? null,
+          standardRate: i.standardRate ?? null,
+        })),
+        taxRates: taxRates.map((t) => ({ id: t.id, rate: t.rate })),
       });
 
-      if (!res.ok) {
-        setError(res.error);
-        return;
+      if (res.ok && res.data && (res.data.items.length > 0 || res.data.partyName || res.data.amount)) {
+        const enrichedItems = res.data.items.map((itm) => ({
+          ...itm,
+          hsnSac: itm.hsnSac || inferHsnCode(itm.description) || undefined,
+        }));
+        setParsedResult({
+          ...res.data,
+          items: enrichedItems,
+          ...extras,
+        });
+      } else {
+        const fallback = buildClientFallbackResult(text, stockItems);
+        if (fallback.items.length > 0 || fallback.partyName) {
+          setParsedResult(fallback);
+        } else {
+          setError(res.ok ? "Try including customer name, quantity, rate, and GST %." : res.error);
+        }
       }
-
-      setParsedResult(res.data);
     } catch {
-      setError("Could not parse your voucher description.");
+      const fallback = buildClientFallbackResult(text, stockItems);
+      if (fallback.items.length > 0 || fallback.partyName) {
+        setParsedResult(fallback);
+      } else {
+        setError("Could not parse prompt. Try specifying quantity and rate.");
+      }
     } finally {
-      setIsLoading(false);
+      setIsParsing(false);
     }
   };
 
-  const matchedParty = React.useMemo(() => {
-    if (!parsedResult?.partyName) return null;
-    const q = parsedResult.partyName.toLowerCase().trim();
-    return (
-      parties.find((p) => p.name.toLowerCase() === q) ||
-      parties.find((p) => p.name.toLowerCase().includes(q) || q.includes(p.name.toLowerCase())) ||
-      null
-    );
-  }, [parsedResult?.partyName, parties]);
-
-  const getMatchedStock = React.useCallback(
-    (description: string) => {
-      const q = description.toLowerCase().trim();
-      return (
-        stockItems.find((s) => s.name.toLowerCase() === q) ||
-        stockItems.find((s) => s.name.toLowerCase().includes(q) || q.includes(s.name.toLowerCase())) ||
-        null
-      );
-    },
-    [stockItems],
-  );
-
-  const handleApply = async () => {
+  const handleApply = () => {
     if (!parsedResult) return;
 
     if (onApplyParsedVoucher) {
-      await onApplyParsedVoucher(parsedResult);
+      onApplyParsedVoucher(parsedResult);
     } else if (onApplyLines && parsedResult.items.length > 0) {
       const converted: ParsedAiVoucherLine[] = parsedResult.items.map((itm) => {
-        const matchedTax = taxRates.find((t) => Number(t.rate) === itm.gstPercent) ?? taxRates[0];
-        const matchedStock = getMatchedStock(itm.description);
+        const matchedStock = stockItems.find(
+          (s) =>
+            s.id === itm.stockItemId ||
+            s.name.toLowerCase() === itm.description.toLowerCase(),
+        );
+        const matchedTax = taxRates.find(
+          (t) => Number(t.rate) === Number(itm.gstPercent),
+        );
         return {
           description: matchedStock ? matchedStock.name : itm.description,
           quantity: itm.quantity,
           unit: matchedStock?.baseUnit ?? itm.unit,
           rate: itm.rate,
           discount: itm.discount,
-          hsnSac: matchedStock?.hsnSac ?? itm.hsnSac ?? "",
+          hsnSac: matchedStock?.hsnSac ?? itm.hsnSac ?? inferHsnCode(itm.description),
           stockItemId: matchedStock?.id ?? itm.stockItemId ?? null,
           taxRateId: matchedTax?.id ?? null,
         };
       });
       onApplyLines(converted);
     }
+
     setIsOpen(false);
     setParsedResult(null);
   };
 
+  // Collapsed State: September 2026 Polaris Floating Sidekick Pill Capsule
   if (!isOpen) {
     return (
       <Button
         type="button"
-        variant="outline"
+        variant="ghost"
         size="sm"
+        data-testid="ai-sidekick-trigger"
         onClick={() => setIsOpen(true)}
         className={cn(
-          "h-7.5 gap-2 rounded-full border border-slate-200/90 bg-white/95 px-3 text-xs font-semibold text-zinc-700 shadow-sm backdrop-blur-md transition-all hover:border-slate-300 hover:bg-white hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900/90 dark:text-zinc-300 dark:hover:bg-zinc-800",
+          "h-11 gap-2.5 rounded-full border border-badge-ai-border bg-popover/95 px-4 text-body font-medium text-foreground shadow-(--p-shadow-input-ai) backdrop-blur-md transition-[transform,border-color,background-color] hover:border-badge-ai-foreground/40 hover:bg-popover active:scale-[0.985]",
           className,
         )}
       >
-        <SparklesIcon className="size-3.5 text-indigo-500" />
-        <span>Describe this entry…</span>
-        <kbd className="ml-1 rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[10px] tabular-nums lining-nums text-zinc-400 dark:border-zinc-700 dark:bg-zinc-800">
-          {shortcutLabel}
+        <span className="flex size-6 items-center justify-center rounded-full bg-badge-ai text-badge-ai-foreground">
+          <SparklesIcon className="size-3.5" />
+        </span>
+        <span className="text-body font-medium text-foreground">
+          Work with Sidekick
+        </span>
+        <span className="hidden sm:inline text-caption text-muted-foreground">
+          Describe an invoice, e.g. &ldquo;5 Dell Monitors at ₹18,500 + 18% GST&rdquo;
+        </span>
+        <kbd className="ml-1 rounded-control border border-border bg-surface-secondary px-1.5 py-0.5 font-mono text-caption text-muted-foreground">
+          Ctrl K
         </kbd>
       </Button>
     );
@@ -193,269 +359,281 @@ export function AssistantBar({
 
   return (
     <>
-      {/* Background backdrop to dismiss when clicking outside */}
       <div
-        className="fixed inset-0 z-40 bg-zinc-950/20 backdrop-blur-xs"
+        className="fixed inset-0 z-40 bg-foreground/10 backdrop-blur-[1px]"
         onClick={() => setIsOpen(false)}
       />
 
       <div
-        data-testid="sidekick-popover"
-        role="dialog"
-        aria-label="Sidekick AI Assistant"
+        data-testid="ai-sidekick-panel"
         className={cn(
-          "fixed bottom-14 right-4 z-50 flex flex-col gap-3 rounded-2xl border border-slate-200/90 bg-white/98 p-4 shadow-2xl backdrop-blur-xl transition-all dark:border-zinc-800 dark:bg-zinc-900/98 sm:w-[540px] w-[92vw]",
+          "relative z-50 w-full max-w-2xl rounded-card border border-badge-ai-border bg-popover p-4 shadow-(--p-shadow-input-ai)",
           className,
         )}
       >
         {/* Header */}
-        <div className="flex items-center justify-between pb-1 border-b border-border/60">
+        <div className="flex items-center justify-between gap-2 pb-2.5">
           <div className="flex items-center gap-2">
-            <SparklesIcon className="size-4 text-indigo-500" />
-            <span className="text-xs font-semibold text-foreground">
-              Sidekick Natural Language Assistant
+            <span className="flex size-6 items-center justify-center rounded-full bg-badge-ai text-badge-ai-foreground">
+              <SparklesIcon className="size-3.5" />
             </span>
-            <Badge variant="outline" className="text-[10px] font-normal">
-              English &amp; Hinglish
+            <span className="text-body font-semibold text-foreground">
+              Polaris AI Voucher Sidekick
+            </span>
+            <Badge variant="ai-light" className="text-badge">
+              Hinglish &amp; GST Ready
             </Badge>
           </div>
           <Button
             type="button"
             variant="ghost"
-            size="icon"
+            size="icon-xs"
             onClick={() => setIsOpen(false)}
-            className="size-6 text-muted-foreground hover:text-foreground"
+            aria-label="Close Sidekick"
+            className="text-muted-foreground hover:text-foreground"
           >
-            <XIcon className="size-3.5" />
+            <XIcon className="size-4" />
           </Button>
         </div>
 
-        {!parsedResult ? (
-          <form onSubmit={handleSubmit} className="flex flex-col gap-2.5">
+        {/* Quick Example Prompt Chips */}
+        {!parsedResult && (
+          <div className="mb-3 flex flex-wrap gap-1.5">
+            {QUICK_PROMPTS.map((sample) => (
+              <Button
+                key={sample}
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={() => {
+                  setPrompt(sample);
+                  void handleParse(sample);
+                }}
+                className="h-auto rounded-full border border-border bg-surface-secondary/70 px-2.5 py-1 text-caption text-muted-foreground hover:border-badge-ai-border hover:bg-badge-ai/60 hover:text-badge-ai-foreground text-left"
+              >
+                <SparklesIcon className="mr-1 size-3 shrink-0" />
+                <span className="truncate max-w-md">{sample}</span>
+              </Button>
+            ))}
+          </div>
+        )}
+
+        {/* Input Form */}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void handleParse();
+          }}
+          className="space-y-2.5"
+        >
+          <div className="relative flex items-center gap-2">
             <Input
               ref={inputRef}
+              data-testid="ai-sidekick-input"
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
-              placeholder="e.g. Sold 10 industrial pumps @ 4,500 with 18% GST to Apex Logistics"
-              className="h-10 text-xs"
-              disabled={isLoading}
+              placeholder='e.g. "Bill Ramesh Traders Mumbai for 5 Dell Monitors at ₹18,500 + 18% GST, 5% discount, Net 15"'
+              className="pr-10 text-body"
+              disabled={isParsing}
             />
+            <Button
+              type="submit"
+              variant="default"
+              size="icon-sm"
+              data-testid="ai-sidekick-submit"
+              disabled={!prompt.trim() || isParsing}
+              aria-label="Parse with Sidekick"
+              className="shrink-0 rounded-control"
+            >
+              {isParsing ? (
+                <Loader2Icon className="size-4 animate-spin" />
+              ) : (
+                <ArrowRightIcon className="size-4" />
+              )}
+            </Button>
+          </div>
 
-            {error && (
-              <p className="text-[11px] text-destructive font-medium">{error}</p>
-            )}
+          {error && (
+            <p className="text-caption font-medium text-destructive">{error}</p>
+          )}
+        </form>
 
-            <div className="flex items-center justify-between pt-1">
-              <span className="text-[11px] text-muted-foreground">
-                Supports English, Hindi words, &amp; voice transcription
-              </span>
-              <Button
-                type="submit"
-                size="sm"
-                disabled={isLoading || !prompt.trim()}
-                className="h-8 gap-1.5 rounded-lg bg-indigo-600 px-3 text-xs text-white hover:bg-indigo-700"
-              >
-                {isLoading ? (
-                  <>
-                    <Loader2Icon className="size-3.5 animate-spin" />
-                    <span>Parsing…</span>
-                  </>
-                ) : (
-                  <>
-                    <SparklesIcon className="size-3.5" />
-                    <span>Parse Entry</span>
-                  </>
-                )}
-              </Button>
-            </div>
-          </form>
-        ) : (
-          <div className="flex flex-col gap-3">
-            {/* Diff Preview Header */}
-            <div className="flex items-center justify-between bg-muted/20 p-2.5 rounded-lg border border-border/70">
-              <div className="flex items-center gap-2 min-w-0">
-                <Badge variant="info-light" className="text-[11px] font-semibold">
+        {/* Live Voucher Diff Preview */}
+        {parsedResult && (
+          <div
+            data-testid="ai-sidekick-preview"
+            className="mt-3 space-y-3 rounded-control border border-border bg-surface-secondary/60 p-3"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Badge variant="info-light" className="text-badge">
                   {parsedResult.flowNoun}
                 </Badge>
-                <span className="text-xs text-foreground font-medium truncate">
-                  Confidence: {Math.round(parsedResult.confidence * 100)}%
-                </span>
+                {parsedResult.discountPercent && (
+                  <Badge variant="success-light" className="text-badge">
+                    {parsedResult.discountPercent}% Discount
+                  </Badge>
+                )}
+                {parsedResult.creditDays !== undefined && (
+                  <Badge variant="outline" className="text-badge">
+                    Net {parsedResult.creditDays} Days
+                  </Badge>
+                )}
               </div>
-              <span className="text-[11px] text-muted-foreground">Live Voucher Diff</span>
+              <span className="text-caption text-muted-foreground">
+                Ready to auto-fill canvas
+              </span>
             </div>
 
-            {/* Field-level Diff Preview */}
-            <div className="space-y-2 text-xs">
-              {parsedResult.partyName && (
-                <div className="flex items-center justify-between p-2 rounded-md bg-muted/15 border border-border/60">
-                  <span className="text-muted-foreground font-medium">Billed To / Party:</span>
-                  <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                    {matchedParty ? (
-                      <span className="inline-flex items-center gap-1 rounded bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
-                        <CheckIcon className="size-3 text-emerald-600" />
-                        <span>Customer: {matchedParty.name} (matched)</span>
+            <div className="space-y-2 text-caption">
+              {parsedResult.partyName && (() => {
+                const matchedParty = parties.find(
+                  (p) => p.name.toLowerCase() === parsedResult.partyName?.toLowerCase(),
+                );
+                return (
+                  <div className="flex items-center justify-between gap-2 rounded-control border border-border bg-surface px-2.5 py-2">
+                    <span className="text-muted-foreground">Party:</span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold text-foreground">
+                        {parsedResult.partyName}
                       </span>
-                    ) : (
-                      <div className="flex items-center gap-1.5">
-                        <span className="inline-flex items-center gap-1 rounded bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400 border border-amber-500/20">
-                          <span>Customer: {parsedResult.partyName} — not found</span>
-                        </span>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          disabled={isCreatingParty}
-                          onClick={async () => {
-                            if (!parsedResult.partyName) return;
-                            setIsCreatingParty(true);
-                            try {
-                              const res = await createPartyAction({
-                                name: parsedResult.partyName,
-                                partyType: "debtor",
-                              });
-                              if (res.ok && res.data) {
-                                onPartyCreated?.({
-                                  id: res.data.id,
-                                  name: res.data.name,
-                                  partyType: "debtor",
+                      {matchedParty ? (
+                        <Badge variant="success-light" className="text-badge">
+                          Matched Ledger
+                        </Badge>
+                      ) : (
+                        <div className="flex items-center gap-1.5">
+                          <Badge variant="warning-light" className="text-badge">
+                            New Party
+                          </Badge>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="xs"
+                            disabled={creatingParty}
+                            onClick={async () => {
+                              setCreatingParty(true);
+                              try {
+                                const res = await createPartyAction({
+                                  name: parsedResult.partyName!,
+                                  partyType:
+                                    parsedResult.flowId === "purchase"
+                                      ? "creditor"
+                                      : "debtor",
                                 });
+                                if (res.ok && res.data) {
+                                  onPartyCreated?.({
+                                    id: res.data.id,
+                                    name: res.data.name,
+                                    partyType:
+                                      parsedResult.flowId === "purchase"
+                                        ? "creditor"
+                                        : "debtor",
+                                  });
+                                }
+                              } finally {
+                                setCreatingParty(false);
                               }
-                            } catch (e) {
-                              console.error(e);
-                            } finally {
-                              setIsCreatingParty(false);
-                            }
-                          }}
-                          className="h-6 px-2 text-[10px] font-semibold text-primary hover:bg-primary/5"
-                        >
-                          {isCreatingParty ? (
-                            <Loader2Icon className="size-3 animate-spin" />
-                          ) : (
-                            <>
-                              <PlusIcon className="size-3 mr-0.5" />
-                              <span>Create</span>
-                            </>
-                          )}
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {parsedResult.date && (
-                <div className="flex items-center justify-between p-2 rounded-md bg-muted/15 border border-border/60">
-                  <span className="text-muted-foreground font-medium">Voucher Date:</span>
-                  <span className="font-semibold tabular-nums text-foreground">{parsedResult.date}</span>
-                </div>
-              )}
-
-              {parsedResult.amount && (
-                <div className="flex items-center justify-between p-2 rounded-md bg-muted/15 border border-border/60">
-                  <span className="text-muted-foreground font-medium">Transaction Amount:</span>
-                  <span className="font-bold tabular-nums text-foreground">₹{formatInr(parsedResult.amount)}</span>
-                </div>
-              )}
-
-              {/* Line Items Diff */}
-              {parsedResult.items.length > 0 && (
-                <div className="space-y-1.5 pt-1">
-                  <span className="text-[11px] font-medium text-muted-foreground">
-                    Detected Line Items ({parsedResult.items.length}):
-                  </span>
-                  <div className="max-h-48 overflow-y-auto space-y-1.5 rounded-lg border border-border/70 p-2 bg-card">
-                    {parsedResult.items.map((itm, idx) => {
-                      const matchedStock = getMatchedStock(itm.description);
-                      return (
-                        <div
-                          key={idx}
-                          className="flex flex-col gap-1 py-1.5 border-b border-border/40 last:border-0 text-xs"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-medium text-foreground truncate">
-                              {itm.description}
-                            </span>
-                            <span className="font-semibold tabular-nums text-foreground shrink-0 pl-2">
-                              ₹{formatInr((Number(itm.quantity) * Number(itm.rate)).toFixed(2))}
-                            </span>
-                          </div>
-
-                          <div className="flex items-center justify-between gap-1 flex-wrap">
-                            <span className="text-[10px] text-muted-foreground tabular-nums">
-                              {itm.quantity} {itm.unit} @ ₹{itm.rate} + {itm.gstPercent}% GST
-                            </span>
-
-                            <div className="flex items-center gap-1">
-                              {matchedStock ? (
-                                <span className="inline-flex items-center gap-1 rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
-                                  <CheckIcon className="size-2.5 text-emerald-600" />
-                                  <span>Item: {matchedStock.name} (matched)</span>
-                                </span>
-                              ) : (
-                                <div className="flex items-center gap-1">
-                                  <span className="inline-flex items-center gap-1 rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-400">
-                                    Item: {itm.description} — not in catalog
-                                  </span>
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    disabled={creatingItemIdx === idx}
-                                    onClick={async () => {
-                                      setCreatingItemIdx(idx);
-                                      try {
-                                        const res = await quickCreateItemAction({
-                                          name: itm.description,
-                                          itemType: "stock",
-                                          baseUnit: itm.unit || "Nos",
-                                          sellingPrice: itm.rate,
-                                          gstRate: String(itm.gstPercent ?? 18),
-                                        });
-                                        if (res.ok && res.data) {
-                                          onItemCreated?.({
-                                            id: res.data.id,
-                                            name: res.data.name,
-                                            baseUnit: res.data.baseUnit,
-                                            hsnSac: res.data.hsnSac,
-                                          });
-                                        }
-                                      } catch (e) {
-                                        console.error(e);
-                                      } finally {
-                                        setCreatingItemIdx(null);
-                                      }
-                                    }}
-                                    className="h-5 px-1.5 text-[10px] text-primary hover:bg-primary/5 font-semibold"
-                                  >
-                                    {creatingItemIdx === idx ? (
-                                      <Loader2Icon className="size-2.5 animate-spin" />
-                                    ) : (
-                                      "＋ Create"
-                                    )}
-                                  </Button>
-                                </div>
-                              )}
-                            </div>
-                          </div>
+                            }}
+                            className="h-6 gap-1 px-2 text-caption font-semibold"
+                          >
+                            {creatingParty ? (
+                              <Loader2Icon className="size-3 animate-spin" />
+                            ) : (
+                              <UsersIcon className="size-3" />
+                            )}
+                            <span>Save Ledger</span>
+                          </Button>
                         </div>
-                      );
-                    })}
+                      )}
+                    </div>
                   </div>
+                );
+              })()}
+
+              {parsedResult.items.length > 0 && (
+                <div className="space-y-1.5">
+                  {parsedResult.items.map((itm, idx) => {
+                    const matchedItem = stockItems.find(
+                      (s) =>
+                        s.id === itm.stockItemId ||
+                        s.name.toLowerCase() === itm.description.toLowerCase(),
+                    );
+                    const total = (
+                      Number(itm.quantity || 1) * Number(itm.rate || 0)
+                    ).toFixed(2);
+
+                    return (
+                      <div
+                        key={`${itm.description}-${idx}`}
+                        className="flex items-center justify-between gap-2 rounded-control border border-border bg-surface px-2.5 py-2"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-semibold text-foreground">
+                            {itm.description}
+                          </p>
+                          <p className="text-caption tabular-nums text-muted-foreground font-mono">
+                            {itm.quantity} {itm.unit} × {formatInr(itm.rate)} · GST{" "}
+                            {itm.gstPercent}%
+                            {itm.hsnSac ? ` · HSN ${itm.hsnSac}` : ""}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="font-semibold tabular-nums text-foreground">
+                            {formatInr(total)}
+                          </span>
+                          {!matchedItem && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="xs"
+                              disabled={creatingItemIdx === idx}
+                              onClick={async () => {
+                                setCreatingItemIdx(idx);
+                                try {
+                                  const res = await quickCreateItemAction({
+                                    name: itm.description,
+                                    itemType: "stock",
+                                    baseUnit: itm.unit || "Nos",
+                                    sellingPrice: itm.rate,
+                                    gstRate: String(itm.gstPercent ?? 18),
+                                  });
+                                  if (res.ok && res.data) {
+                                    onItemCreated?.({
+                                      id: res.data.id,
+                                      name: res.data.name,
+                                      baseUnit: res.data.baseUnit,
+                                      hsnSac: res.data.hsnSac,
+                                    });
+                                  }
+                                } finally {
+                                  setCreatingItemIdx(null);
+                                }
+                              }}
+                              className="h-6 gap-1 px-2 text-caption"
+                            >
+                              {creatingItemIdx === idx ? (
+                                <Loader2Icon className="size-3 animate-spin" />
+                              ) : (
+                                <PlusIcon className="size-3" />
+                              )}
+                              <span>Catalog</span>
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
 
-              {/* Anomalies Box */}
               {parsedResult.anomalies.length > 0 && (
-                <div className="space-y-1 pt-1">
+                <div className="space-y-1">
                   {parsedResult.anomalies.map((anom) => (
                     <div
                       key={anom.id}
-                      className={cn(
-                        "flex items-start gap-2 p-2 rounded-md text-[11px] border",
-                        anom.severity === "warning"
-                          ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30"
-                          : "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30",
-                      )}
+                      className="flex items-start gap-2 rounded-control border border-warning-border bg-warning-soft p-2 text-caption text-warning-foreground"
                     >
                       <AlertTriangleIcon className="size-3.5 shrink-0 mt-0.5" />
                       <span>{anom.message}</span>
@@ -465,24 +643,24 @@ export function AssistantBar({
               )}
             </div>
 
-            {/* Actions */}
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/70">
+            <div className="flex items-center justify-end gap-2 border-t border-border pt-2.5">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={() => setParsedResult(null)}
-                className="h-8 text-xs"
               >
                 Edit Prompt
               </Button>
               <Button
                 type="button"
+                variant="default"
                 size="sm"
+                data-testid="ai-sidekick-apply"
                 onClick={handleApply}
-                className="h-8 gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium"
+                className="gap-1.5"
               >
-                <CheckIcon className="size-3.5" />
+                <CheckIcon className="size-4" />
                 <span>Apply to Voucher</span>
               </Button>
             </div>

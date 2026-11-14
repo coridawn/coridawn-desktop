@@ -77,14 +77,14 @@ export function StudioTour({ open: controlledOpen, onOpenChange, className }: St
       role="dialog"
       aria-label="Studio tour guide"
       className={cn(
-        "fixed bottom-20 left-6 z-50 w-80 rounded-2xl border border-slate-200/90 bg-white/98 p-4 shadow-xl backdrop-blur-xl dark:border-zinc-800 dark:bg-zinc-900/98 animate-in fade-in slide-in-from-bottom-4 duration-200",
+        "fixed bottom-20 left-6 z-50 w-80 rounded-2xl border border-border bg-surface/98 p-4 shadow-xl backdrop-blur-xl animate-in fade-in slide-in-from-bottom-4 duration-200",
         className,
       )}
     >
       <div className="flex items-center justify-between pb-1">
-        <div className="flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400">
+        <div className="flex items-center gap-1.5 text-info-foreground">
           <SparklesIcon className="size-3.5" />
-          <span className="text-[11px] font-semibold uppercase tracking-wider">
+          <span className="text-caption font-semibold uppercase tracking-wider">
             Quick Studio Guide
           </span>
         </div>
@@ -93,7 +93,7 @@ export function StudioTour({ open: controlledOpen, onOpenChange, className }: St
           variant="ghost"
           size="icon"
           onClick={handleClose}
-          className="size-5 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
+          className="size-5 text-muted-foreground hover:text-foreground"
           aria-label="Close tour"
         >
           <XIcon className="size-3" />
@@ -101,15 +101,15 @@ export function StudioTour({ open: controlledOpen, onOpenChange, className }: St
       </div>
 
       <div className="mt-2 flex flex-col gap-1">
-        <h3 className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
+        <h3 className="text-xs font-bold text-foreground">
           {current.title}
         </h3>
-        <p className="text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
+        <p className="text-caption leading-relaxed text-muted-foreground">
           {current.description}
         </p>
       </div>
 
-      <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-2.5 dark:border-zinc-800">
+      <div className="mt-4 flex items-center justify-between border-t border-border pt-2.5">
         <div className="flex items-center gap-1">
           {TOUR_STEPS.map((_, idx) => (
             <span
@@ -117,12 +117,12 @@ export function StudioTour({ open: controlledOpen, onOpenChange, className }: St
               className={cn(
                 "size-1.5 rounded-full transition-colors",
                 idx === step
-                  ? "bg-indigo-600 dark:bg-indigo-400"
-                  : "bg-slate-200 dark:bg-zinc-700",
+                  ? "bg-info"
+                  : "bg-muted",
               )}
             />
           ))}
-          <span className="ml-1 text-[10px] text-zinc-400 tabular-nums">
+          <span className="ml-1 text-caption text-muted-foreground tabular-nums">
             {step + 1}/{TOUR_STEPS.length}
           </span>
         </div>
@@ -134,7 +134,7 @@ export function StudioTour({ open: controlledOpen, onOpenChange, className }: St
               variant="ghost"
               size="sm"
               onClick={handlePrev}
-              className="h-7 px-2 text-[11px]"
+              className="h-7 px-2 text-caption"
             >
               <ChevronLeftIcon className="size-3" />
             </Button>
@@ -143,7 +143,7 @@ export function StudioTour({ open: controlledOpen, onOpenChange, className }: St
             type="button"
             size="sm"
             onClick={handleNext}
-            className="h-7 gap-1 px-2.5 text-[11px] font-semibold bg-indigo-600 hover:bg-indigo-700 text-white"
+            className="h-7 gap-1 px-2.5 text-caption font-semibold bg-info hover:bg-info/90 text-primary-foreground"
           >
             <span>{step === TOUR_STEPS.length - 1 ? "Finish" : "Next"}</span>
             {step < TOUR_STEPS.length - 1 && <ChevronRightIcon className="size-3" />}

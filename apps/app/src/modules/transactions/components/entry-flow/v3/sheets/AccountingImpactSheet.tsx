@@ -194,7 +194,7 @@ export function AccountingImpactSheet({
         <SheetHeader className="px-6 py-4 border-b border-border bg-muted/20 shrink-0">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-info/10 text-info-foreground">
                 <ScaleIcon className="size-5" />
               </div>
               <div className="min-w-0">
@@ -202,7 +202,7 @@ export function AccountingImpactSheet({
                   <SheetTitle className="text-base font-semibold truncate">
                     Accounting &amp; Ledger Impact
                   </SheetTitle>
-                  <Badge variant="outline" className="text-[10px] capitalize font-medium">
+                  <Badge variant="outline" className="text-caption capitalize font-medium">
                     {flow.noun}
                   </Badge>
                 </div>
@@ -269,15 +269,15 @@ export function AccountingImpactSheet({
               {/* Executive Summary Metrics */}
               <div className="grid grid-cols-3 gap-3">
                 <div className="rounded-xl border border-border bg-muted/15 p-3.5 flex flex-col gap-1">
-                  <span className="text-[11px] text-muted-foreground font-medium">Total Value</span>
+                  <span className="text-caption text-muted-foreground font-medium">Total Value</span>
                   <span className="text-base font-semibold tabular-nums text-foreground">
                     ₹{formatInr(totalValue)}
                   </span>
-                  <span className="text-[10px] text-muted-foreground">Voucher gross amount</span>
+                  <span className="text-caption text-muted-foreground">Voucher gross amount</span>
                 </div>
 
                 <div className="rounded-xl border border-border bg-muted/15 p-3.5 flex flex-col gap-1">
-                  <span className="text-[11px] text-muted-foreground font-medium">Cash Flow Effect</span>
+                  <span className="text-caption text-muted-foreground font-medium">Cash Flow Effect</span>
                   <span className="text-base font-semibold tabular-nums text-foreground">
                     {flow.cash === "in"
                       ? `+₹${formatInr(totalValue)}`
@@ -285,17 +285,17 @@ export function AccountingImpactSheet({
                         ? `-₹${formatInr(totalValue)}`
                         : "₹0.00"}
                   </span>
-                  <span className="text-[10px] text-muted-foreground">
+                  <span className="text-caption text-muted-foreground">
                     {flow.cash === "none" ? "Accrual / credit (non-cash)" : "Immediate liquid funds"}
                   </span>
                 </div>
 
                 <div className="rounded-xl border border-border bg-muted/15 p-3.5 flex flex-col gap-1">
-                  <span className="text-[11px] text-muted-foreground font-medium">Working Capital</span>
-                  <span className="text-base font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                  <span className="text-caption text-muted-foreground font-medium">Working Capital</span>
+                  <span className="text-base font-semibold tabular-nums text-success-foreground">
                     +{formatInr(taxableValue)}
                   </span>
-                  <span className="text-[10px] text-muted-foreground">Net operating contribution</span>
+                  <span className="text-caption text-muted-foreground">Net operating contribution</span>
                 </div>
               </div>
 
@@ -310,14 +310,14 @@ export function AccountingImpactSheet({
                   <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-2xs">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-info/10 text-info-foreground">
                           <TrendingUpIcon className="size-4" />
                         </div>
                         <div className="min-w-0">
                           <h5 className="text-xs font-semibold text-foreground truncate">
                             {selectedPartyName || (flow.party === "customer" ? "Customer Account" : "Supplier Account")}
                           </h5>
-                          <span className="text-[11px] text-muted-foreground">
+                          <span className="text-caption text-muted-foreground">
                             {flow.party === "customer" ? "Current Assets · Sundry Debtors" : "Current Liabilities · Sundry Creditors"}
                           </span>
                         </div>
@@ -340,13 +340,13 @@ export function AccountingImpactSheet({
                     </p>
 
                     <div className="pt-2 border-t border-border flex items-center justify-between">
-                      <span className="text-[11px] text-muted-foreground font-medium">
+                      <span className="text-caption text-muted-foreground font-medium">
                         Accounting Principle:
                       </span>
                       <Popover>
                         <PopoverTrigger
                           render={
-                            <Button variant="ghost" size="xs" className="h-6 text-[11px] gap-1 text-primary">
+                            <Button variant="ghost" size="xs" className="h-6 text-caption gap-1 text-primary">
                               <HelpCircleIcon className="size-3" />
                               <span>Why? ({flow.party === "customer" ? "AS 1 / Ind AS 115" : "Matching Principle"})</span>
                             </Button>
@@ -356,7 +356,7 @@ export function AccountingImpactSheet({
                           <div className="font-semibold text-foreground">
                             {flow.party === "customer" ? RATIONALE_MAP.debtor?.standard : RATIONALE_MAP.creditor?.standard}
                           </div>
-                          <div className="text-[11px] text-muted-foreground">
+                          <div className="text-caption text-muted-foreground">
                             {flow.party === "customer" ? RATIONALE_MAP.debtor?.citation : RATIONALE_MAP.creditor?.citation}
                           </div>
                           <p className="text-xs text-foreground/90 leading-normal pt-1 border-t border-border">
@@ -372,14 +372,14 @@ export function AccountingImpactSheet({
                 <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-2xs">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                      <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-success/10 text-success-foreground">
                         <TrendingDownIcon className="size-4" />
                       </div>
                       <div className="min-w-0">
                         <h5 className="text-xs font-semibold text-foreground truncate">
                           {flow.voucherType === "sales" ? "Sales Revenue Account" : "Purchase / Direct Expense Account"}
                         </h5>
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-caption text-muted-foreground">
                           {flow.voucherType === "sales" ? "Profit & Loss · Operating Incomes" : "Profit & Loss · Direct Expenses"}
                         </span>
                       </div>
@@ -402,13 +402,13 @@ export function AccountingImpactSheet({
                   </p>
 
                   <div className="pt-2 border-t border-border flex items-center justify-between">
-                    <span className="text-[11px] text-muted-foreground font-medium">
+                    <span className="text-caption text-muted-foreground font-medium">
                       Accounting Principle:
                     </span>
                     <Popover>
                       <PopoverTrigger
                         render={
-                          <Button variant="ghost" size="xs" className="h-6 text-[11px] gap-1 text-primary">
+                          <Button variant="ghost" size="xs" className="h-6 text-caption gap-1 text-primary">
                             <HelpCircleIcon className="size-3" />
                             <span>Why? ({flow.voucherType === "sales" ? "AS 9 / Ind AS 115" : "Matching Principle"})</span>
                           </Button>
@@ -418,7 +418,7 @@ export function AccountingImpactSheet({
                         <div className="font-semibold text-foreground">
                           {flow.voucherType === "sales" ? RATIONALE_MAP.revenue?.standard : RATIONALE_MAP.expense?.standard}
                         </div>
-                        <div className="text-[11px] text-muted-foreground">
+                        <div className="text-caption text-muted-foreground">
                           {flow.voucherType === "sales" ? RATIONALE_MAP.revenue?.citation : RATIONALE_MAP.expense?.citation}
                         </div>
                         <p className="text-xs text-foreground/90 leading-normal pt-1 border-t border-border">
@@ -434,14 +434,14 @@ export function AccountingImpactSheet({
                   <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-2xs">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300">
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-warning/10 text-warning-foreground">
                           <ScaleIcon className="size-4" />
                         </div>
                         <div className="min-w-0">
                           <h5 className="text-xs font-semibold text-foreground truncate">
                             {flow.voucherType === "sales" ? "Duties & Taxes · Output GST" : "Current Assets · Input Tax Credit (ITC)"}
                           </h5>
-                          <span className="text-[11px] text-muted-foreground">
+                          <span className="text-caption text-muted-foreground">
                             CGST · SGST · IGST Statutory Allocation
                           </span>
                         </div>
@@ -464,13 +464,13 @@ export function AccountingImpactSheet({
                     </p>
 
                     <div className="pt-2 border-t border-border flex items-center justify-between">
-                      <span className="text-[11px] text-muted-foreground font-medium">
+                      <span className="text-caption text-muted-foreground font-medium">
                         Statutory Mandate:
                       </span>
                       <Popover>
                         <PopoverTrigger
                           render={
-                            <Button variant="ghost" size="xs" className="h-6 text-[11px] gap-1 text-primary">
+                            <Button variant="ghost" size="xs" className="h-6 text-caption gap-1 text-primary">
                               <HelpCircleIcon className="size-3" />
                               <span>Why? ({flow.voucherType === "sales" ? "CGST Sec 9" : "CGST Sec 16"})</span>
                             </Button>
@@ -480,7 +480,7 @@ export function AccountingImpactSheet({
                           <div className="font-semibold text-foreground">
                             {flow.voucherType === "sales" ? RATIONALE_MAP.gst_output?.standard : RATIONALE_MAP.gst_input?.standard}
                           </div>
-                          <div className="text-[11px] text-muted-foreground">
+                          <div className="text-caption text-muted-foreground">
                             {flow.voucherType === "sales" ? RATIONALE_MAP.gst_output?.citation : RATIONALE_MAP.gst_input?.citation}
                           </div>
                           <p className="text-xs text-foreground/90 leading-normal pt-1 border-t border-border">
@@ -521,12 +521,12 @@ export function AccountingImpactSheet({
                             <span className="flex items-center gap-1.5">
                               {!line.isDebit && <span className="text-muted-foreground font-normal">To</span>}
                               <span>{line.name}</span>
-                              <Badge variant={line.isDebit ? "info-light" : "secondary"} className="text-[10px] py-0 px-1.5">
+                              <Badge variant={line.isDebit ? "info-light" : "secondary"} className="text-caption py-0 px-1.5">
                                 {line.isDebit ? "Dr" : "Cr"}
                               </Badge>
                             </span>
                             {line.narration && (
-                              <span className="text-[11px] text-muted-foreground italic pl-2">
+                              <span className="text-caption text-muted-foreground italic pl-2">
                                 ({line.narration})
                               </span>
                             )}
@@ -551,12 +551,12 @@ export function AccountingImpactSheet({
                   <div className="flex items-center gap-2">
                     <span>Journal Total:</span>
                     {isBalanced ? (
-                      <Badge variant="success-light" className="gap-1 text-[11px]">
+                      <Badge variant="success-light" className="gap-1 text-caption">
                         <CheckIcon className="size-3" />
                         <span>Balanced (Dr = Cr)</span>
                       </Badge>
                     ) : (
-                      <Badge variant="destructive" className="gap-1 text-[11px]">
+                      <Badge variant="destructive" className="gap-1 text-caption">
                         <AlertTriangleIcon className="size-3" />
                         <span>Unbalanced: Diff ₹{formatInr(diff)}</span>
                       </Badge>
@@ -591,18 +591,18 @@ export function AccountingImpactSheet({
                   <h4 className="text-xs font-semibold text-foreground uppercase tracking-wider">
                     Balance Sheet Impact (Schedule III)
                   </h4>
-                  <Badge variant="outline" className="text-[10px]">Position Statement</Badge>
+                  <Badge variant="outline" className="text-caption">Position Statement</Badge>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4 text-xs">
                   {/* Assets Side */}
                   <div className="space-y-2 border-r border-border pr-3">
-                    <span className="font-semibold text-foreground text-[11px] block pb-1 border-b border-border/60">
+                    <span className="font-semibold text-foreground text-caption block pb-1 border-b border-border/60">
                       Assets
                     </span>
                     <div className="flex items-center justify-between text-muted-foreground">
                       <span>Trade Receivables (Debtors)</span>
-                      <span className="tabular-nums font-medium text-emerald-600 dark:text-emerald-400">
+                      <span className="tabular-nums font-medium text-success-foreground">
                         {flow.party === "customer" ? `+₹${formatInr(totalValue)}` : "—"}
                       </span>
                     </div>
@@ -618,7 +618,7 @@ export function AccountingImpactSheet({
                     </div>
                     <div className="flex items-center justify-between text-muted-foreground">
                       <span>Input Tax Credit (ITC Asset)</span>
-                      <span className="tabular-nums font-medium text-emerald-600 dark:text-emerald-400">
+                      <span className="tabular-nums font-medium text-success-foreground">
                         {flow.voucherType === "purchase" && Number(taxSum) > 0 ? `+₹${formatInr(taxSum)}` : "—"}
                       </span>
                     </div>
@@ -626,18 +626,18 @@ export function AccountingImpactSheet({
 
                   {/* Liabilities Side */}
                   <div className="space-y-2 pl-1">
-                    <span className="font-semibold text-foreground text-[11px] block pb-1 border-b border-border/60">
+                    <span className="font-semibold text-foreground text-caption block pb-1 border-b border-border/60">
                       Liabilities &amp; Equity
                     </span>
                     <div className="flex items-center justify-between text-muted-foreground">
                       <span>Duties &amp; Taxes (GST Liability)</span>
-                      <span className="tabular-nums font-medium text-amber-600 dark:text-amber-400">
+                      <span className="tabular-nums font-medium text-warning-foreground">
                         {flow.voucherType === "sales" && Number(taxSum) > 0 ? `+₹${formatInr(taxSum)}` : "—"}
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-muted-foreground">
                       <span>Trade Payables (Creditors)</span>
-                      <span className="tabular-nums font-medium text-amber-600 dark:text-amber-400">
+                      <span className="tabular-nums font-medium text-warning-foreground">
                         {flow.party === "supplier" ? `+₹${formatInr(totalValue)}` : "—"}
                       </span>
                     </div>
@@ -661,19 +661,19 @@ export function AccountingImpactSheet({
                   <h4 className="text-xs font-semibold text-foreground uppercase tracking-wider">
                     Profit &amp; Loss Statement Impact
                   </h4>
-                  <Badge variant="outline" className="text-[10px]">Income Statement</Badge>
+                  <Badge variant="outline" className="text-caption">Income Statement</Badge>
                 </div>
 
                 <div className="space-y-2 text-xs">
                   <div className="flex items-center justify-between text-muted-foreground">
                     <span>Revenue from Operations (Gross Sales)</span>
-                    <span className="tabular-nums font-semibold text-emerald-600 dark:text-emerald-400">
+                    <span className="tabular-nums font-semibold text-success-foreground">
                       {flow.voucherType === "sales" ? `+₹${formatInr(taxableValue)}` : "₹0.00"}
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-muted-foreground">
                     <span>Cost of Materials Consumed / Procurement</span>
-                    <span className="tabular-nums font-semibold text-rose-600 dark:text-rose-400">
+                    <span className="tabular-nums font-semibold text-destructive">
                       {flow.voucherType === "purchase" ? `-₹${formatInr(taxableValue)}` : "₹0.00"}
                     </span>
                   </div>

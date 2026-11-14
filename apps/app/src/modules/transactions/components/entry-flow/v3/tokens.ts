@@ -6,7 +6,8 @@
 export const V3_TOKENS = {
   desk: {
     bg: "var(--desk)",
-    dotGrid: "radial-gradient(var(--paper-border) 1px, transparent 1px) 0 0 / 24px 24px",
+    dotGrid:
+      "radial-gradient(var(--paper-border) 1px, transparent 1px) 0 0 / 24px 24px",
   },
   paper: {
     bg: "var(--paper)",
@@ -15,10 +16,10 @@ export const V3_TOKENS = {
     border: "var(--paper-border)",
     accent: "var(--paper-accent)",
     radius: "2px",
-    shadow:
-      "0 1px 1px rgba(16, 24, 40, 0.06), 0 6px 12px rgba(16, 24, 40, 0.08), 0 24px 56px rgba(16, 24, 40, 0.18)",
+    shadow: "var(--p-shadow-paper)",
     a4WidthPx: 794,
     a4HeightPx: 1123,
+    thermalWidthPx: 380,
     aspectRatio: "210 / 297",
     innerMarginMm: 12,
   },
@@ -26,7 +27,7 @@ export const V3_TOKENS = {
     cardBg: "var(--card)",
     cardBorder: "var(--border)",
     cardRadius: "12px",
-    cardShadow: "0 1px 0 rgba(16, 24, 40, 0.04)",
+    cardShadow: "var(--p-shadow-card)",
     cardPadding: "16px",
     headerHeight: "48px",
     settingRowHeight: "56px",
@@ -34,14 +35,46 @@ export const V3_TOKENS = {
     collapsedWidth: 56,
   },
   statusPills: {
-    draft: { bg: "bg-zinc-500", text: "text-white", label: "Draft" },
-    posted: { bg: "bg-blue-600", text: "text-white", label: "Posted" },
-    sent: { bg: "bg-indigo-600", text: "text-white", label: "Sent" },
-    viewed: { bg: "bg-teal-600", text: "text-white", label: "Viewed" },
-    partially_paid: { bg: "bg-amber-600", text: "text-white", label: "Partially paid" },
-    paid: { bg: "bg-emerald-600", text: "text-white", label: "Paid" },
-    overdue: { bg: "bg-rose-600", text: "text-white", label: "Overdue" },
-    cancelled: { bg: "bg-zinc-400", text: "text-white", label: "Cancelled" },
+    draft: {
+      bg: "bg-surface-secondary border border-border",
+      text: "text-foreground",
+      label: "Draft",
+    },
+    posted: {
+      bg: "bg-info border border-info",
+      text: "text-primary-foreground",
+      label: "Posted",
+    },
+    sent: {
+      bg: "bg-badge-ai border border-badge-ai-border",
+      text: "text-badge-ai-foreground",
+      label: "Sent",
+    },
+    viewed: {
+      bg: "bg-info-soft border border-info-border",
+      text: "text-info-foreground",
+      label: "Viewed",
+    },
+    partially_paid: {
+      bg: "bg-warning-soft border border-warning-border",
+      text: "text-warning-foreground",
+      label: "Partially paid",
+    },
+    paid: {
+      bg: "bg-success-soft border border-success-border",
+      text: "text-success-foreground",
+      label: "Paid",
+    },
+    overdue: {
+      bg: "bg-destructive/15 border border-destructive/30",
+      text: "text-destructive",
+      label: "Overdue",
+    },
+    cancelled: {
+      bg: "bg-muted border border-border",
+      text: "text-muted-foreground",
+      label: "Cancelled",
+    },
   },
 } as const;
 

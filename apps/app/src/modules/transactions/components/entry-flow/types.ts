@@ -16,7 +16,21 @@ export interface TaxRateOption {
 
 export type SupplyCategory = "B2B" | "B2CS" | "B2CL" | "SEZ" | "EXP" | "DEEMED" | "NIL";
 
-export type LayoutTemplateId = "classic" | "modern" | "minimal" | "thermal";
+export type CanonicalTemplateId =
+  | "modern-gst-a4"
+  | "thermal-pos-80mm"
+  | "classic-tally-gst"
+  | "minimal-service-proforma";
+
+export type LayoutTemplateId =
+  | CanonicalTemplateId
+  | "classic"
+  | "modern"
+  | "minimal"
+  | "thermal"
+  | "thermal80"
+  | "detailed"
+  | "retail";
 
 export interface InvoiceStyleConfig {
   templateId: LayoutTemplateId;
@@ -37,7 +51,7 @@ export interface InvoiceStyleConfig {
 }
 
 export const DEFAULT_INVOICE_STYLE: InvoiceStyleConfig = {
-  templateId: "classic",
+  templateId: "modern-gst-a4",
   accentColor: "slate",
   fontScale: "default",
   logoPosition: "left",

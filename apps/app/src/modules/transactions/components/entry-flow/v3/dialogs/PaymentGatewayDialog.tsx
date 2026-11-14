@@ -173,14 +173,14 @@ export function PaymentGatewayDialog({
         <DialogHeader className="pr-10">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-2.5">
-              <div className="flex size-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400">
+              <div className="flex size-9 items-center justify-center rounded-lg bg-info/10 text-info-foreground">
                 <CreditCardIcon className="size-4.5" />
               </div>
               <div>
                 <DialogTitle className="text-base font-semibold">
                   Cashfree Payment Gateway (BYO Keys)
                 </DialogTitle>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-caption text-muted-foreground">
                   Direct merchant collections via UPI, Credit/Debit cards &amp; Netbanking
                 </p>
               </div>
@@ -195,7 +195,7 @@ export function PaymentGatewayDialog({
                   ? "secondary"
                   : "outline"
               }
-              className="shrink-0 text-[11px] px-2 py-0.5"
+              className="shrink-0 text-caption px-2 py-0.5"
             >
               {verifiedStatus === "live_verified"
                 ? `Live verified · ${new Date(verifiedAt!).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
@@ -208,13 +208,13 @@ export function PaymentGatewayDialog({
 
         <div className="flex flex-col gap-4 py-3 text-xs">
           {/* Regulatory Trust Callout */}
-          <div className="flex items-start gap-2.5 rounded-lg border border-emerald-200/80 bg-emerald-50/50 p-3 text-emerald-950 dark:border-emerald-900/60 dark:bg-emerald-950/20 dark:text-emerald-300">
-            <LockIcon className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
-            <div className="text-[11px] leading-relaxed">
-              <p className="font-semibold text-emerald-900 dark:text-emerald-200">
+          <div className="flex items-start gap-2.5 rounded-lg border border-success/20 bg-success/10 p-3 text-success-foreground">
+            <LockIcon className="size-4 shrink-0 text-success-foreground mt-0.5" />
+            <div className="text-caption leading-relaxed">
+              <p className="font-semibold text-success-foreground">
                 Direct Merchant Settlement (RBI DPSS.CO.PD.No.1810)
               </p>
-              <p className="mt-0.5 text-emerald-800/80 dark:text-emerald-400/90">
+              <p className="mt-0.5 text-success-foreground">
                 Customer funds flow directly into your verified bank account. Indisoftpro charges 0% platform fee and never pools merchant funds.
               </p>
             </div>
@@ -234,12 +234,12 @@ export function PaymentGatewayDialog({
                 }}
                 className={`h-auto p-2.5 flex flex-col items-start text-left whitespace-normal rounded-lg border transition-colors ${
                   environment === "sandbox"
-                    ? "border-blue-600 bg-blue-50/40 text-blue-950 dark:border-blue-500 dark:bg-blue-950/20 dark:text-blue-200 font-medium"
-                    : "border-slate-200 hover:bg-slate-50 dark:border-zinc-800 dark:hover:bg-zinc-800/50 text-zinc-600 dark:text-zinc-400"
+                    ? "border-info bg-info/10 text-info-foreground font-medium"
+                    : "border-border hover:bg-muted text-muted-foreground"
                 }`}
               >
                 <span className="text-xs font-semibold">Sandbox (Test Mode)</span>
-                <span className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                <span className="text-caption text-muted-foreground mt-0.5">
                   Test UPI &amp; mock payments without real money
                 </span>
               </Button>
@@ -253,12 +253,12 @@ export function PaymentGatewayDialog({
                 }}
                 className={`h-auto p-2.5 flex flex-col items-start text-left whitespace-normal rounded-lg border transition-colors ${
                   environment === "production"
-                    ? "border-blue-600 bg-blue-50/40 text-blue-950 dark:border-blue-500 dark:bg-blue-950/20 dark:text-blue-200 font-medium"
-                    : "border-slate-200 hover:bg-slate-50 dark:border-zinc-800 dark:hover:bg-zinc-800/50 text-zinc-600 dark:text-zinc-400"
+                    ? "border-info bg-info/10 text-info-foreground font-medium"
+                    : "border-border hover:bg-muted text-muted-foreground"
                 }`}
               >
                 <span className="text-xs font-semibold">Production (Live Collections)</span>
-                <span className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                <span className="text-caption text-muted-foreground mt-0.5">
                   Live merchant payments from real customers
                 </span>
               </Button>
@@ -285,10 +285,10 @@ export function PaymentGatewayDialog({
                   setTestResult(null);
                 }}
                 placeholder="e.g. CF123456... or TEST..."
-                className={`h-8.5 text-xs tabular-nums ${isAppIdEmail ? "border-rose-500 focus-visible:ring-rose-500" : ""}`}
+                className={`h-8.5 text-xs tabular-nums ${isAppIdEmail ? "border-destructive focus-visible:ring-destructive" : ""}`}
               />
               {isAppIdEmail && (
-                <p className="text-[11px] text-rose-600 font-medium mt-0.5">
+                <p className="text-caption text-destructive font-medium mt-0.5">
                   ⚠️ App ID cannot be an email address. Enter your Cashfree Client ID from the Cashfree Merchant Dashboard.
                 </p>
               )}
@@ -318,7 +318,7 @@ export function PaymentGatewayDialog({
           </div>
 
           {/* Test Connection Button & Status */}
-          <div className="flex items-center justify-between rounded-lg bg-slate-50 p-3 border border-slate-200/80 dark:bg-zinc-800/60 dark:border-zinc-700/80">
+          <div className="flex items-center justify-between rounded-lg bg-muted p-3 border border-border">
             <div className="flex flex-col gap-1 w-full">
               <div className="flex items-center gap-2">
                 <Button
@@ -340,26 +340,26 @@ export function PaymentGatewayDialog({
                 </Button>
                 {testResult && (
                   <span
-                    className={`text-[11px] font-medium ${
+                    className={`text-caption font-medium ${
                       testResult.ok
-                        ? "text-emerald-600 dark:text-emerald-400"
-                        : "text-rose-600 dark:text-rose-400"
+                        ? "text-success-foreground"
+                        : "text-destructive"
                     }`}
                   >
                     {testResult.message}
                   </span>
                 )}
               </div>
-              <p className="text-[10px] text-muted-foreground">
+              <p className="text-caption text-muted-foreground">
                 Performs an authenticated ping to the Cashfree {environment} endpoint to verify your API credentials.
               </p>
             </div>
           </div>
 
           {/* Webhook Configuration & Localhost Warning */}
-          <div className="rounded-lg border border-slate-200/90 p-3 dark:border-zinc-800 space-y-2">
+          <div className="rounded-lg border border-border p-3 space-y-2">
             <div className="flex items-center justify-between">
-              <Label className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+              <Label className="text-xs font-semibold text-foreground">
                 Webhook Notification URL
               </Label>
               <Button
@@ -367,11 +367,11 @@ export function PaymentGatewayDialog({
                 variant="ghost"
                 size="xs"
                 onClick={handleCopyWebhook}
-                className="h-6 text-[11px] gap-1"
+                className="h-6 text-caption gap-1"
               >
                 {copiedWebhook ? (
                   <>
-                    <CheckIcon className="size-3 text-emerald-600" />
+                    <CheckIcon className="size-3 text-success-foreground" />
                     <span>Copied!</span>
                   </>
                 ) : (
@@ -382,31 +382,31 @@ export function PaymentGatewayDialog({
                 )}
               </Button>
             </div>
-            <p className="text-[11px] text-zinc-500">
+            <p className="text-caption text-muted-foreground">
               Register this URL in Cashfree Merchant Dashboard &gt; Developers &gt; Webhooks for automated invoice reconciliation.
             </p>
-            <div className="rounded bg-slate-100/80 px-2 py-1.5 text-[11px] text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 tabular-nums break-all select-all">
+            <div className="rounded bg-muted/80 px-2 py-1.5 text-caption text-foreground tabular-nums break-all select-all">
               {webhookUrl}
             </div>
 
             {/* Localhost Warning Callout */}
             {isLocalhost && (
-              <div className="rounded-md border border-amber-300/80 bg-amber-50/70 p-2.5 text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/20 dark:text-amber-200">
-                <div className="flex items-center gap-1.5 font-semibold text-xs text-amber-900 dark:text-amber-300">
-                  <AlertTriangleIcon className="size-3.5 shrink-0 text-amber-600" />
+              <div className="rounded-md border border-warning/20 bg-warning/10 p-2.5 text-warning-foreground">
+                <div className="flex items-center gap-1.5 font-semibold text-xs text-warning-foreground">
+                  <AlertTriangleIcon className="size-3.5 shrink-0 text-warning-foreground" />
                   <span>Cashfree can&apos;t reach localhost</span>
                 </div>
-                <p className="mt-1 text-[11px] text-amber-800/90 dark:text-amber-400">
+                <p className="mt-1 text-caption text-warning-foreground">
                   Use a tunnel (cloudflared / ngrok) or deploy to test live webhooks:
                 </p>
-                <div className="mt-1.5 flex items-center justify-between gap-2 rounded bg-amber-100/70 px-2 py-1 text-[11px] tabular-nums text-amber-950 dark:bg-amber-900/40 dark:text-amber-200">
+                <div className="mt-1.5 flex items-center justify-between gap-2 rounded bg-warning/20 px-2 py-1 text-caption tabular-nums text-warning-foreground">
                   <span className="truncate">cloudflared tunnel --url http://localhost:3000</span>
                   <Button
                     type="button"
                     variant="ghost"
                     size="xs"
                     onClick={handleCopyTunnel}
-                    className="h-6 shrink-0 text-amber-700 hover:text-amber-900 dark:text-amber-300 text-[10px] font-sans font-medium flex items-center gap-1 px-1.5"
+                    className="h-6 shrink-0 text-warning-foreground hover:text-warning text-caption font-sans font-medium flex items-center gap-1 px-1.5"
                   >
                     {copiedTunnel ? <CheckIcon className="size-3" /> : <TerminalIcon className="size-3" />}
                     <span>{copiedTunnel ? "Copied" : "Copy"}</span>

@@ -338,11 +338,13 @@ function extractLineItems(
   // Look for tax-inclusive phrasing
   const isTaxInclusive = /\b(?:including\s+gst|inclusive|gst\s+included|with\s+gst\s+included)\b/i.test(text);
 
-  // Look for discount phrasing (e.g. "5% discount", "discount 10%", "flat 500 off")
+  // Flat amount line-level discount phrasing only (percentage invoice discounts are handled separately)
   let discountStr = "0.00";
-  const discMatch = text.match(/(\d+(?:\.\d+)?)\s*%\s*(?:discount|off)/i) || text.match(/(?:discount|off)\s*(\d+(?:\.\d+)?)\s*%/i);
-  if (discMatch && discMatch[1]) {
-    discountStr = discMatch[1];
+  const flatDiscMatch = text.match(
+    /(?:flat|rs\.?|₹)\s*(\d+(?:\.\d+)?)\s*(?:disc|discount|off)\b/i,
+  );
+  if (flatDiscMatch && flatDiscMatch[1]) {
+    discountStr = new Decimal(flatDiscMatch[1]).toFixed(2);
   }
 
   // GST rate extraction: "18% gst", "12% tax", "5% gst"

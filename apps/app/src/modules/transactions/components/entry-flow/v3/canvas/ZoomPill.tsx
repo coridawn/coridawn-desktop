@@ -46,7 +46,7 @@ export function ZoomPill({
       role="toolbar"
       aria-label="Document zoom controls"
       className={cn(
-        "flex items-center gap-1 rounded-full border border-slate-300/80 bg-white/95 px-2 py-1 shadow-md backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-900/95 voucher-no-print",
+        "flex items-center gap-1 rounded-full border border-border bg-surface/95 px-2 py-1 shadow-md backdrop-blur-md voucher-no-print",
         className,
       )}
     >
@@ -57,7 +57,7 @@ export function ZoomPill({
               type="button"
               variant="ghost"
               size="icon"
-              className="size-6 rounded-full text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+              className="size-6 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
               onClick={zoomOut}
               disabled={scale <= 0.35}
               aria-label="Zoom out"
@@ -69,7 +69,7 @@ export function ZoomPill({
         <TooltipPopup>Zoom out (Ctrl -)</TooltipPopup>
       </Tooltip>
 
-      <span data-testid="zoom-level" className="w-11 text-center tabular-nums text-[11px] font-semibold tracking-tight text-zinc-700 dark:text-zinc-300">
+      <span data-testid="zoom-level" className="w-11 text-center tabular-nums text-caption font-semibold tracking-tight text-foreground">
         {percent}%
       </span>
 
@@ -80,7 +80,7 @@ export function ZoomPill({
               type="button"
               variant="ghost"
               size="icon"
-              className="size-6 rounded-full text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+              className="size-6 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
               onClick={zoomIn}
               disabled={scale >= 2.5}
               aria-label="Zoom in"
@@ -92,7 +92,7 @@ export function ZoomPill({
         <TooltipPopup>Zoom in (Ctrl +)</TooltipPopup>
       </Tooltip>
 
-      <div className="mx-1 h-3.5 w-px bg-slate-200 dark:bg-zinc-800" />
+      <div className="mx-1 h-3.5 w-px bg-border" />
 
       <Tooltip>
         <TooltipTrigger
@@ -102,10 +102,10 @@ export function ZoomPill({
               variant={isFitMode ? "secondary" : "ghost"}
               size="xs"
               className={cn(
-                "h-6 rounded-full px-2 text-[11px] font-medium",
+                "h-6 rounded-full px-2 text-caption font-medium",
                 isFitMode
-                  ? "bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900"
-                  : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800",
+                  ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                  : "text-muted-foreground hover:bg-muted",
               )}
               onClick={setFit}
             >
@@ -124,10 +124,10 @@ export function ZoomPill({
               variant={!isFitMode && percent === 100 ? "secondary" : "ghost"}
               size="xs"
               className={cn(
-                "h-6 rounded-full px-2 text-[11px] font-medium",
+                "h-6 rounded-full px-2 text-caption font-medium",
                 !isFitMode && percent === 100
-                  ? "bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900"
-                  : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800",
+                  ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                  : "text-muted-foreground hover:bg-muted",
               )}
               onClick={set100}
             >

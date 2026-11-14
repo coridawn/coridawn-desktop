@@ -30,7 +30,19 @@ export type TemplateColumn = z.infer<typeof TemplateColumnSchema>;
 
 export const TemplateDefinitionSchema = z.object({
   version: z.literal(1),
-  id: z.enum(["classic", "detailed", "modern", "minimal", "retail", "thermal80"]),
+  id: z.enum([
+    "modern-gst-a4",
+    "thermal-pos-80mm",
+    "classic-tally-gst",
+    "minimal-service-proforma",
+    "classic",
+    "detailed",
+    "modern",
+    "minimal",
+    "retail",
+    "thermal80",
+    "thermal",
+  ]),
   name: z.string().min(1),
   category: z.enum(["gst", "trade", "service", "pos"]),
   description: z.string(),

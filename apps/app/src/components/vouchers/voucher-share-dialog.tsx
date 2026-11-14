@@ -217,7 +217,7 @@ export function VoucherShareDialog({
               <Input readOnly value={shareUrl} className="text-xs" />
               <Button size="icon" variant="outline" onClick={handleCopy}>
                 {copied ? (
-                  <Tick02Icon aria-hidden className="size-4 text-emerald-600" />
+                  <Tick02Icon aria-hidden className="size-4 text-success-foreground" />
                 ) : (
                   <CopyIcon aria-hidden className="size-4" />
                 )}

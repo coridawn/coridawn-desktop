@@ -107,6 +107,7 @@ export function DatePicker({
       className={cn("inline-flex items-center gap-1", className)}
     >
       <Input
+        size="sm"
         id={id}
         type="text"
         value={text}
@@ -124,7 +125,7 @@ export function DatePicker({
             }
           }
         }}
-        className="h-8 w-28 px-2 text-xs tabular-nums rounded-md border-border/80 bg-background"
+        className="w-28 tabular-nums border-border/80 bg-background"
       />
 
       <Popover open={open} onOpenChange={setOpen}>
@@ -152,7 +153,7 @@ export function DatePicker({
                   variant="secondary"
                   size="xs"
                   onClick={() => handlePresetClick(preset)}
-                  className="h-6 px-2 text-[11px]"
+                  className="h-6 px-2 text-caption"
                 >
                   {preset.label}
                 </Button>

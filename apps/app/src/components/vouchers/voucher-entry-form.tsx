@@ -508,7 +508,7 @@ export function VoucherEntryForm({
           {isOptional && (
             <Badge
               variant="outline"
-              className="bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20"
+              className="bg-warning/10 text-warning-foreground border-warning/20"
             >
               Optional Voucher
             </Badge>
@@ -517,7 +517,7 @@ export function VoucherEntryForm({
           {isPostDated && (
             <Badge
               variant="outline"
-              className="bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20"
+              className="bg-info/10 text-info-foreground border-info/20"
             >
               Post-Dated
             </Badge>
@@ -562,7 +562,7 @@ export function VoucherEntryForm({
           className={`p-3 text-xs border-b flex items-center gap-2 ${
             feedback.type === "error"
               ? "bg-destructive/10 text-destructive border-destructive/20"
-              : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20"
+              : "bg-success/10 text-success-foreground border-success/20"
           }`}
         >
           {feedback.type === "error" ? (
@@ -806,15 +806,15 @@ export function VoucherEntryForm({
                     <span>Add Line</span>
                   </Button>
                 </TableCell>
-                <TableCell className="py-2.5 px-3 text-right tabular-nums text-emerald-600 dark:text-emerald-400">
+                <TableCell className="py-2.5 px-3 text-right tabular-nums text-success-foreground">
                   ₹{totalDebit.toFixed(2)}
                 </TableCell>
-                <TableCell className="py-2.5 px-3 text-right tabular-nums text-blue-600 dark:text-blue-400">
+                <TableCell className="py-2.5 px-3 text-right tabular-nums text-info-foreground">
                   ₹{totalCredit.toFixed(2)}
                 </TableCell>
                 <TableCell colSpan={2} className="py-2.5 px-3 text-right">
                   {isBalanced ? (
-                    <span className="inline-flex items-center gap-1 text-emerald-600 font-medium">
+                    <span className="inline-flex items-center gap-1 text-success-foreground font-medium">
                       <CheckIcon className="size-3.5" /> Balanced
                     </span>
                   ) : (

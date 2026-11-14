@@ -29,6 +29,16 @@ import {
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
+  Combobox,
+  ComboboxActionRow,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxPopup,
+  ComboboxSeparator,
+} from "@indisoftpro/ui/components/ui/combobox";
+import {
   Popover,
   PopoverPopup,
   PopoverTrigger,
@@ -221,6 +231,7 @@ export function ItemsSection({
   const [pasteModalOpen, setPasteModalOpen] = React.useState(false);
   const [pasteText, setPasteText] = React.useState("");
   const [draggedIdx, setDraggedIdx] = React.useState<number | null>(null);
+  const [itemPickerIndex, setItemPickerIndex] = React.useState<number | null>(null);
 
   // Quick item creation modal state
   const [createItemModalOpen, setCreateItemModalOpen] = React.useState(false);
@@ -277,7 +288,7 @@ export function ItemsSection({
   };
 
   const handleAddLine = () => {
-    const nextKey = `line-${effectiveLines.length + 1}-${Date.now()}`;
+    const nextKey = `line-${effectiveLines.length + 1}-${crypto.randomUUID()}`;
     const next = [...effectiveLines, emptyLine(defaultAccountId, nextKey)];
     onItemsChange(next);
     onItemsMarkDirty?.();
@@ -285,7 +296,7 @@ export function ItemsSection({
 
   const handleDeleteLine = (index: number) => {
     if (effectiveLines.length <= 1) {
-      onItemsChange([emptyLine(defaultAccountId, `line-reset-${Date.now()}`)]);
+      onItemsChange([emptyLine(defaultAccountId, `line-reset-${crypto.randomUUID()}`)]);
     } else {
       const next = effectiveLines.filter((_, i) => i !== index);
       onItemsChange(next);
@@ -336,7 +347,7 @@ export function ItemsSection({
   const handleCreateInlineItem = () => {
     if (!newItemName.trim()) return;
     const next = [...effectiveLines];
-    const key = `line-${Date.now()}`;
+    const key = `line-${crypto.randomUUID()}`;
     next.push({
       key,
       accountId: defaultAccountId,
@@ -435,80 +446,85 @@ export function ItemsSection({
                   {/* Col 1: Item Combobox / Description */}
                   <TableCell className="p-2">
                     <div className="flex flex-col gap-0.5 min-w-0">
-                      <Popover>
-                        <PopoverTrigger
-                          render={
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              className="h-auto p-0 justify-start text-left font-medium text-xs text-foreground hover:bg-transparent rounded-xs"
-                            >
-                              <span className="truncate max-w-[280px]">
-                                {line.description || "Search or add an item…"}
-                              </span>
-                            </Button>
+                      <Combobox
+                        open={itemPickerIndex === idx}
+                        onOpenChange={(open) =>
+                          setItemPickerIndex(open ? idx : null)
+                        }
+                        items={stockItemOptions}
+                        value={
+                          stockItemOptions.find(
+                            (stockItem) => stockItem.id === line.stockItemId,
+                          ) ?? null
+                        }
+                        inputValue={line.description}
+                        onInputValueChange={(inputValue) => {
+                          const query = inputValue.toLowerCase();
+                          const matched = stockItemOptions.find(
+                            (stockItem) =>
+                              stockItem.name.toLowerCase() === query ||
+                              `${stockItem.name} ${stockItem.hsnSac ?? ""}`
+                                .trim()
+                                .toLowerCase() === query,
+                          );
+                          if (matched) {
+                            handleSelectStockItem(idx, matched);
+                          } else {
+                            handleUpdateLine(idx, {
+                              description: inputValue,
+                              stockItemId: null,
+                            });
                           }
+                        }}
+                        onValueChange={(stockItem) => {
+                          if (stockItem) handleSelectStockItem(idx, stockItem);
+                        }}
+                        itemToStringValue={(stockItem) => stockItem.id}
+                        itemToStringLabel={(stockItem) =>
+                          `${stockItem.name} ${stockItem.hsnSac ?? ""}`.trim()
+                        }
+                      >
+                        <ComboboxInput
+                          size="sm"
+                          aria-label={`Item description for line ${idx + 1}`}
+                          placeholder="Search or type an item…"
                         />
-                        <PopoverPopup align="start" className="w-80 p-2 shadow-md">
-                          <div className="space-y-2">
-                            <Input
-                              type="text"
-                              value={line.description}
-                              onChange={(e) =>
-                                handleUpdateLine(idx, { description: e.target.value })
-                              }
-                              placeholder="Type item description…"
-                              className="h-8 text-xs"
-                              autoFocus
-                            />
-
-                            <div className="max-h-48 overflow-y-auto space-y-1">
-                              {stockItemOptions
-                                .filter(
-                                  (s) =>
-                                    !line.description.trim() ||
-                                    s.name
-                                      .toLowerCase()
-                                      .includes(line.description.toLowerCase()),
-                                )
-                                .slice(0, 6)
-                                .map((s) => (
-                                  <Button
-                                    key={s.id}
-                                    type="button"
-                                    variant="ghost"
-                                    onClick={() => handleSelectStockItem(idx, s)}
-                                    className="w-full justify-between h-7 px-2 text-xs font-normal"
-                                  >
-                                    <span className="truncate">{s.name}</span>
-                                    <span className="text-[11px] text-muted-foreground font-mono">
-                                      {formatInr(s.sellingPrice ?? "0")}
-                                    </span>
-                                  </Button>
-                                ))}
-                            </div>
-
-                            <div className="border-t border-border/50 pt-1.5">
-                              <Button
-                                type="button"
-                                variant="secondary"
-                                size="xs"
-                                onClick={() => {
-                                  setNewItemName(line.description);
-                                  setCreateItemModalOpen(true);
-                                }}
-                                className="w-full h-7 gap-1 text-[11px]"
+                        <ComboboxPopup align="start" className="w-80">
+                          <ComboboxEmpty>No matching items found.</ComboboxEmpty>
+                          <ComboboxList>
+                            {(stockItem) => (
+                              <ComboboxItem
+                                key={stockItem.id}
+                                value={stockItem}
+                                description={[
+                                  stockItem.hsnSac
+                                    ? `HSN ${stockItem.hsnSac}`
+                                    : null,
+                                  `Rate: ${formatInr(stockItem.sellingPrice ?? "0")}`,
+                                ]
+                                  .filter(Boolean)
+                                  .join(" · ")}
                               >
-                                <PlusIcon className="size-3" />
-                                <span>Create item in catalogue</span>
-                              </Button>
-                            </div>
-                          </div>
-                        </PopoverPopup>
-                      </Popover>
+                                {stockItem.name}
+                              </ComboboxItem>
+                            )}
+                          </ComboboxList>
+                          <ComboboxSeparator />
+                          <ComboboxActionRow
+                            icon={<PlusIcon className="size-3.5" />}
+                            onClick={() => {
+                              setItemPickerIndex(null);
+                              setNewItemName(line.description);
+                              setCreateItemModalOpen(true);
+                            }}
+                          >
+                            Create item in catalogue
+                          </ComboboxActionRow>
+                        </ComboboxPopup>
+                      </Combobox>
 
                       {meta.hsnSac && (
-                        <span className="text-[10px] font-mono text-muted-foreground/70">
+                        <span className="text-caption font-mono text-muted-foreground/70">
                           HSN: {meta.hsnSac}
                         </span>
                       )}
@@ -519,15 +535,16 @@ export function ItemsSection({
                   <TableCell className="p-2 text-right">
                     <div className="inline-flex items-center justify-end gap-1">
                       <Input
+                        size="xs"
                         type="text"
                         value={line.quantity}
                         onChange={(e) =>
                           handleUpdateLine(idx, { quantity: e.target.value })
                         }
-                        className="h-7 w-14 px-1 text-right text-xs tabular-nums"
+                        className="w-14 text-right tabular-nums"
                       />
                       {meta.unit && (
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-caption text-muted-foreground">
                           {meta.unit}
                         </span>
                       )}
@@ -537,12 +554,13 @@ export function ItemsSection({
                   {/* Col 3: Rate */}
                   <TableCell className="p-2 text-right">
                     <Input
+                      size="xs"
                       type="text"
                       value={line.rate}
                       onChange={(e) =>
                         handleUpdateLine(idx, { rate: e.target.value })
                       }
-                      className="h-7 w-20 px-1 text-right text-xs tabular-nums ml-auto"
+                      className="ml-auto w-20 text-right tabular-nums"
                     />
                   </TableCell>
 
@@ -554,7 +572,10 @@ export function ItemsSection({
                         handleUpdateLine(idx, { taxRateId: val })
                       }
                     >
-                      <SelectTrigger className="h-7 w-18 px-1 text-xs justify-center mx-auto">
+                      <SelectTrigger
+                        size="xs"
+                        className="mx-auto w-18 justify-center"
+                      >
                         <SelectValue placeholder="Tax" />
                       </SelectTrigger>
                       <SelectContent>
@@ -595,39 +616,39 @@ export function ItemsSection({
                           <div className="space-y-1">
                             <Label htmlFor={`hsn-${line.key}`}>HSN / SAC</Label>
                             <Input
+                              size="xs"
                               id={`hsn-${line.key}`}
                               value={meta.hsnSac}
                               onChange={(e) =>
                                 handleUpdateMeta(line.key, { hsnSac: e.target.value })
                               }
                               placeholder="e.g. 998311"
-                              className="h-7 text-xs"
                             />
                           </div>
 
                           <div className="space-y-1">
                             <Label htmlFor={`unit-${line.key}`}>Unit of Measure</Label>
                             <Input
+                              size="xs"
                               id={`unit-${line.key}`}
                               value={meta.unit}
                               onChange={(e) =>
                                 handleUpdateMeta(line.key, { unit: e.target.value })
                               }
                               placeholder="Nos, Kg, Box"
-                              className="h-7 text-xs"
                             />
                           </div>
 
                           <div className="space-y-1">
                             <Label htmlFor={`disc-${line.key}`}>Line Discount (₹)</Label>
                             <Input
+                              size="xs"
                               id={`disc-${line.key}`}
                               value={line.discount}
                               onChange={(e) =>
                                 handleUpdateLine(idx, { discount: e.target.value })
                               }
                               placeholder="0.00"
-                              className="h-7 text-xs"
                             />
                           </div>
                         </PopoverPopup>
@@ -670,7 +691,7 @@ export function ItemsSection({
                       type="button"
                       size="xs"
                       onClick={onAcceptGhostSuggestion}
-                      className="h-6 px-2 text-[11px]"
+                      className="h-6 px-2 text-caption"
                     >
                       Tab to add
                     </Button>
@@ -679,7 +700,7 @@ export function ItemsSection({
                       variant="ghost"
                       size="xs"
                       onClick={onDismissGhostSuggestion}
-                      className="h-6 px-1.5 text-[11px]"
+                      className="h-6 px-1.5 text-caption"
                     >
                       Dismiss
                     </Button>
@@ -709,7 +730,7 @@ export function ItemsSection({
             variant="ghost"
             size="xs"
             onClick={() => setPasteModalOpen(true)}
-            className="h-7 gap-1 text-[11px] text-muted-foreground hover:text-foreground"
+            className="h-7 gap-1 text-caption text-muted-foreground hover:text-foreground"
           >
             <PasteIcon className="size-3" />
             <span>Paste from spreadsheet</span>
@@ -721,7 +742,7 @@ export function ItemsSection({
               variant="ghost"
               size="xs"
               onClick={onOpenAiDescribe}
-              className="h-7 gap-1 text-[11px] text-primary hover:text-primary/80"
+              className="h-7 gap-1 text-caption text-primary hover:text-primary/80"
             >
               <SparklesIcon className="size-3" />
               <span>Describe with AI ✦</span>

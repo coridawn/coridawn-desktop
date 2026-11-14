@@ -1,30 +1,47 @@
-/* eslint-disable indisoftpro/no-raw-design-tokens */
 "use client";
 
 import * as React from "react";
 import Decimal from "decimal.js";
 import type { FlowLine } from "@indisoftpro/services/transactions/flows";
 import type { StockItemOption } from "@/app/(shell)/vouchers/actions";
+import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@indisoftpro/ui/components/ui/dropdown-menu";
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@indisoftpro/ui/components/ui/popover";
+import { Input } from "@indisoftpro/ui/components/ui/input";
 import {
-  PlusIcon,
-  TrashIcon,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@indisoftpro/ui/components/ui/table";
+import {
   CopyIcon,
-  ChevronDownIcon,
-  SearchIcon,
-  PackageIcon,
   FileTextIcon,
+  PackageIcon,
+  PlusIcon,
+  SearchIcon,
+  SparklesIcon,
+  TrashIcon,
   XIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
+import {
+  DocumentDashedAddButton,
+  InlineCurrencyInput,
+  InlineNumberInput,
+  InlineSelect,
+  InlineTextField,
+  type InlineSelectOption,
+} from "@/components/voucher/inline-fields";
 import { formatInr } from "../../../indian-states";
 import type { TaxRateOption } from "../../../types";
 import type { LineExtraMeta } from "../../../sections/items-section";
+import { normalizeTemplateId } from "../../templates/registry";
 
 export interface LineTableProps {
   lines: FlowLine[];
@@ -37,10 +54,62 @@ export interface LineTableProps {
   defaultTaxRateId?: string | null;
   onOpenCreateItem?: (initialName?: string, lineIndex?: number) => void;
   fieldErrors?: Record<string, string>;
+  templateId?: string;
+  aiFilledLines?: boolean;
   className?: string;
 }
 
-const TABLE_GRID_COLS = "grid-cols-[28px_minmax(210px,1fr)_90px_65px_100px_75px_110px_44px]";
+interface HsnAiSuggestion {
+  hsnSac: string;
+  gstPercent: number;
+  category: string;
+}
+
+function suggestHsnAndGstForDescription(desc: string): HsnAiSuggestion | null {
+  const lower = desc.trim().toLowerCase();
+  if (!lower || lower.length < 3) return null;
+
+  if (/monitor|display|screen|tv|led\b|lcd\b/.test(lower)) {
+    return { hsnSac: "8528", gstPercent: 18, category: "Monitors & Displays" };
+  }
+  if (/laptop|notebook|desktop|computer|macbook|pc\b|server|workstation/.test(lower)) {
+    return { hsnSac: "8471", gstPercent: 18, category: "Computing Hardware" };
+  }
+  if (/printer|scanner|toner|cartridge/.test(lower)) {
+    return { hsnSac: "8443", gstPercent: 18, category: "Printers & Peripherals" };
+  }
+  if (/keyboard|mouse|usb|cable|charger|adapter|dock|router|switch/.test(lower)) {
+    return { hsnSac: "8517", gstPercent: 18, category: "IT Accessories" };
+  }
+  if (/consult|software|design|develop|retainer|audit|advisory|service|saas|support|maintenance|seo|marketing/.test(lower)) {
+    return { hsnSac: "998314", gstPercent: 18, category: "IT & Business Services" };
+  }
+  if (/freight|shipping|delivery|courier|transport|logistics/.test(lower)) {
+    return { hsnSac: "9965", gstPercent: 18, category: "Transport & Logistics" };
+  }
+  if (/furniture|chair|desk|table|cabinet/.test(lower)) {
+    return { hsnSac: "9403", gstPercent: 18, category: "Office Furniture" };
+  }
+  if (/stationery|paper|register|notebook paper|book|envelope/.test(lower)) {
+    return { hsnSac: "4820", gstPercent: 12, category: "Paper & Stationery" };
+  }
+  if (/garment|shirt|apparel|textile|fabric|cloth/.test(lower)) {
+    return { hsnSac: "6205", gstPercent: 12, category: "Apparel & Textiles" };
+  }
+  return null;
+}
+
+function computeLineAmount(qty: string, rate: string, disc: string): string {
+  try {
+    const q = new Decimal(qty || "0");
+    const r = new Decimal(rate || "0");
+    const d = new Decimal(disc || "0");
+    const net = q.times(r).minus(d);
+    return (net.lt(0) ? new Decimal(0) : net).toFixed(2);
+  } catch {
+    return "0.00";
+  }
+}
 
 export function LineTable({
   lines,
@@ -53,22 +122,27 @@ export function LineTable({
   defaultTaxRateId,
   onOpenCreateItem,
   fieldErrors = {},
+  templateId = "modern-gst-a4",
+  aiFilledLines = false,
   className,
 }: LineTableProps) {
-  const [activeDropdownIndex, setActiveDropdownIndex] = React.useState<number | null>(null);
-  const [rowSearchFilter, setRowSearchFilter] = React.useState<Record<number, string>>({});
+  const canonicalTemplate = normalizeTemplateId(templateId);
+  const isThermal = canonicalTemplate === "thermal-pos-80mm";
+  const isClassic = canonicalTemplate === "classic-tally-gst";
+  const isMinimal = canonicalTemplate === "minimal-service-proforma";
 
-  // Calculate line amount: Qty * Rate - Discount
-  const computeAmount = (qty: string, rate: string, disc: string) => {
-    try {
-      const q = new Decimal(qty || "0");
-      const r = new Decimal(rate || "0");
-      const d = new Decimal(disc || "0");
-      return q.times(r).minus(d).toFixed(2);
-    } catch {
-      return "0.00";
-    }
-  };
+  const [openCatalogIdx, setOpenCatalogIdx] = React.useState<number | null>(null);
+  const [catalogSearch, setCatalogSearch] = React.useState("");
+
+  const taxOptions: InlineSelectOption[] = React.useMemo(
+    () =>
+      taxRates.map((tr) => ({
+        value: tr.id,
+        label: tr.label || `${tr.rate}%`,
+        hint: Number(tr.rate) === 0 ? "Exempt / Nil" : `GST ${tr.rate}%`,
+      })),
+    [taxRates],
+  );
 
   const handleUpdateLine = (index: number, patch: Partial<FlowLine>) => {
     const updated = lines.map((l, i) => (i === index ? { ...l, ...patch } : l));
@@ -92,7 +166,7 @@ export function LineTable({
   };
 
   const handleAddLine = () => {
-    const newKey = `line-${Date.now()}`;
+    const newKey = `line-${crypto.randomUUID()}`;
     const newLine: FlowLine = {
       key: newKey,
       accountId: defaultLedgerId,
@@ -108,35 +182,29 @@ export function LineTable({
 
   const handleRemoveLine = (index: number) => {
     if (lines.length <= 1) {
-      // Keep at least one empty line
       onLinesChange([
         {
-          key: `line-${Date.now()}`,
+          key: `line-${crypto.randomUUID()}`,
           accountId: defaultLedgerId,
           description: "",
           quantity: "1",
           rate: "0.00",
           discount: "0.00",
           stockItemId: null,
-          taxRateId: defaultTaxRateId ?? null,
+          taxRateId: defaultTaxRateId ?? (taxRates[0]?.id ?? null),
         },
       ]);
       return;
     }
-    const updated = lines.filter((_, i) => i !== index);
-    onLinesChange(updated);
+    onLinesChange(lines.filter((_, i) => i !== index));
   };
 
   const handleDuplicateLine = (index: number) => {
     const target = lines[index];
     if (!target) return;
-    const newKey = `line-${Date.now()}`;
-    const copy: FlowLine = {
-      ...target,
-      key: newKey,
-    };
+    const newKey = `line-${crypto.randomUUID()}`;
     const updated = [...lines];
-    updated.splice(index + 1, 0, copy);
+    updated.splice(index + 1, 0, { ...target, key: newKey });
     onLinesChange(updated);
 
     if (lineMeta[target.key]) {
@@ -151,24 +219,18 @@ export function LineTable({
     const targetLine = lines[index];
     if (!targetLine) return;
 
-    // Match tax rate slab if available
     let matchedTaxRateId = targetLine.taxRateId;
     if (item.gstRate && taxRates.length > 0) {
       const parsedGst = Number(item.gstRate);
       const found = taxRates.find((t) => Number(t.rate) === parsedGst);
-      if (found) {
-        matchedTaxRateId = found.id;
-      }
+      if (found) matchedTaxRateId = found.id;
     }
-
-    const defaultRate = item.standardSellingPrice || targetLine.rate || "0.00";
-    const lineAccountId = item.incomeAccountId || defaultLedgerId;
 
     handleUpdateLine(index, {
       stockItemId: item.id,
       description: item.name,
-      rate: defaultRate,
-      accountId: lineAccountId,
+      rate: item.standardSellingPrice || targetLine.rate || "0.00",
+      accountId: item.incomeAccountId || defaultLedgerId,
       taxRateId: matchedTaxRateId,
     });
 
@@ -177,10 +239,11 @@ export function LineTable({
       unit: item.baseUnit ?? (item.itemType === "service" ? "Hrs" : "Nos"),
     });
 
-    setActiveDropdownIndex(null);
+    setOpenCatalogIdx(null);
+    setCatalogSearch("");
   };
 
-  const handleClearSelectedItem = (index: number) => {
+  const handleClearStockItem = (index: number) => {
     const targetLine = lines[index];
     if (!targetLine) return;
     handleUpdateLine(index, {
@@ -194,462 +257,520 @@ export function LineTable({
     });
   };
 
-  // Excel multi-row paste handler
-  const _handlePaste = (e: React.ClipboardEvent, startIndex: number) => {
-    const text = e.clipboardData.getData("text/plain");
-    if (!text || (!text.includes("\t") && !text.includes("\n"))) return;
-
-    e.preventDefault();
-    const rows = text
-      .split(/\r?\n/)
-      .map((r) => r.split("\t"))
-      .filter((cols) => cols.some((c) => c.trim().length > 0));
-
-    if (rows.length === 0) return;
-
-    const newLines = [...lines];
-    const newMeta = { ...lineMeta };
-
-    rows.forEach((row, offset) => {
-      const targetIdx = startIndex + offset;
-      const desc = row[0]?.trim() || "";
-      const qty = row[1]?.trim().replace(/[^\d.]/g, "") || "1";
-      const rate = row[2]?.trim().replace(/[^\d.]/g, "") || "0.00";
-      const hsn = row[3]?.trim();
-
-      // Attempt matching pasted name to catalog
-      const matched = stockItems.find(
-        (s) => s.name.toLowerCase() === desc.toLowerCase(),
-      );
-
-      const key = `paste-${Date.now()}-${offset}`;
-      const lineData: FlowLine = {
-        key,
-        accountId: matched?.incomeAccountId || defaultLedgerId,
-        description: matched?.name || desc,
-        quantity: qty,
-        rate: matched?.standardSellingPrice || (Number.isNaN(Number(rate)) ? "0.00" : Number(rate).toFixed(2)),
-        discount: "0.00",
-        stockItemId: matched?.id || null,
-        taxRateId: defaultTaxRateId ?? null,
-      };
-
-      const defaultMeta: LineExtraMeta = {
-        hsnSac: matched?.hsnSac || hsn || "",
-        unit: matched?.baseUnit || "Nos",
-        discountMode: "amount",
-        discountPercent: "0",
-      };
-
-      if (targetIdx < newLines.length) {
-        newLines[targetIdx] = { ...lineData, key: newLines[targetIdx]!.key };
-        newMeta[newLines[targetIdx]!.key] = defaultMeta;
-      } else {
-        newLines.push(lineData);
-        newMeta[key] = defaultMeta;
-      }
-    });
-
-    onLinesChange(newLines);
-    onLineMetaChange(newMeta);
+  const handleApplyAiHsnSuggestion = (
+    index: number,
+    line: FlowLine,
+    suggestion: HsnAiSuggestion,
+  ) => {
+    handleUpdateMeta(line.key, { hsnSac: suggestion.hsnSac });
+    const matchedTax = taxRates.find(
+      (t) => Math.abs(Number(t.rate) - suggestion.gstPercent) < 0.01,
+    );
+    if (matchedTax) {
+      handleUpdateLine(index, { taxRateId: matchedTax.id });
+    }
   };
 
-  // Total units for bottom counter
-  const totalQty = lines.reduce((acc, l) => acc + Number(l.quantity || "0"), 0);
+  const totalQty = lines.reduce((acc, l) => acc + (Number(l.quantity) || 0), 0);
 
-  return (
-    <div data-testid="line-items-table" className={cn("flex flex-col gap-1 w-full", className)}>
-      <table className="w-full border-collapse" data-testid="line-items-table-element">
-        <thead>
-          <tr
-            className={cn(
-              "grid gap-2 border-b border-paper-border pb-2 text-[11px] font-semibold text-paper-muted uppercase tracking-wider select-none items-center",
-              TABLE_GRID_COLS,
-            )}
-          >
-            <th className="text-center font-semibold">#</th>
-            <th className="text-left whitespace-nowrap font-semibold">Item &amp; Description</th>
-            <th className="text-left whitespace-nowrap font-semibold">HSN Code</th>
-            <th className="text-right whitespace-nowrap font-semibold">Qty</th>
-            <th className="text-right whitespace-nowrap font-semibold">Rate</th>
-            <th className="text-center whitespace-nowrap font-semibold">Tax %</th>
-            <th className="text-right whitespace-nowrap font-semibold">Amount</th>
-            <th className="w-11" />
-          </tr>
-        </thead>
+  // 1. 80mm Thermal POS Condensed 2-Line Rows
+  if (isThermal) {
+    return (
+      <section
+        data-testid="line-items-table"
+        data-template-lines="thermal-pos-80mm"
+        className={cn("flex flex-col gap-2 font-mono text-caption", className)}
+      >
+        <div className="flex items-center justify-between border-b border-dashed border-paper-border pb-1 text-caption font-bold uppercase text-paper-muted">
+          <span>Item (Qty × Rate)</span>
+          <span>Amt</span>
+        </div>
 
-        {/* Line Items Rows */}
-        <tbody className="space-y-1.5 block">
+        <div className="divide-y divide-dashed divide-paper-border">
           {lines.map((line, idx) => {
-            const meta: LineExtraMeta = lineMeta[line.key] ?? {
-              hsnSac: "",
-              unit: "Nos",
-              discountMode: "amount",
-              discountPercent: "0",
-            };
+            const meta = lineMeta[line.key] ?? { hsnSac: "", unit: "Nos" };
             const selectedTax = taxRates.find((t) => t.id === line.taxRateId);
-            const lineTotal = computeAmount(line.quantity, line.rate, line.discount);
-            const selectedStockItem = stockItems.find((s) => s.id === line.stockItemId);
-
-            const hasItemError = Boolean(
-              fieldErrors[`lines.${idx}.stockItemId`] ||
-              fieldErrors[`lines.${idx}.accountId`] ||
-              fieldErrors[`lines.${idx}.description`] ||
-              (!line.stockItemId && line.description.trim().length > 0)
-            );
-
-            const searchFilter = (rowSearchFilter[idx] || "").toLowerCase().trim();
-            const filteredItems = stockItems.filter((s) => {
-              if (!searchFilter) return true;
-              return (
-                s.name.toLowerCase().includes(searchFilter) ||
-                (s.hsnSac && s.hsnSac.toLowerCase().includes(searchFilter))
-              );
-            });
+            const lineTotal = computeLineAmount(line.quantity, line.rate, line.discount);
 
             return (
-              <tr
+              <div
                 key={line.key}
                 data-testid="line-row"
-                className={cn(
-                  "group relative grid gap-2 items-center rounded-sm py-1.5 transition-colors hover:bg-paper-accent/60",
-                  TABLE_GRID_COLS,
-                )}
+                className="group py-2 space-y-1"
               >
-                {/* 1. Row index */}
-                <td className="flex items-center justify-center text-xs text-paper-muted">
-                  <span className="tabular-nums lining-nums text-[11px]">{idx + 1}</span>
-                </td>
-
-                {/* 2. Item & Description Combobox Cell */}
-                <td className="flex flex-col gap-0.5 min-w-0">
-                {selectedStockItem ? (
-                  /* Item Already Selected State */
-                  <div className="flex items-center justify-between gap-1.5 rounded-md border border-paper-border/80 bg-paper px-2 py-1 min-w-0">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      {selectedStockItem.itemType === "stock" ? (
-                        <PackageIcon className="size-3.5 shrink-0 text-emerald-600" />
-                      ) : (
-                        <FileTextIcon className="size-3.5 shrink-0 text-sky-600" />
-                      )}
-                      <div className="flex flex-col min-w-0">
-                        <span className="truncate text-xs font-semibold text-paper-foreground">
-                          {selectedStockItem.name}
-                        </span>
-                        <div className="flex items-center gap-1.5 text-[10px]">
-                          {selectedStockItem.itemType === "stock" ? (
-                            Number(selectedStockItem.currentStock || 0) <= 0 ? (
-                              <span className="font-semibold text-rose-600 dark:text-rose-400">
-                                ⚠️ Low stock (0)
-                              </span>
-                            ) : (
-                              <span className="text-paper-muted">
-                                {selectedStockItem.currentStock} {selectedStockItem.baseUnit || "Nos"} available
-                              </span>
-                            )
-                          ) : (
-                            <span className="font-medium text-sky-600 dark:text-sky-400">
-                              Service
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleClearSelectedItem(idx)}
-                      className="p-1 text-paper-muted hover:text-paper-foreground transition-colors shrink-0 voucher-no-print"
-                      title="Change item"
-                    >
-                      <XIcon className="size-3" />
-                    </button>
-                  </div>
-                ) : (
-                  /* Item Combobox Trigger State */
-                  <div className="relative">
-                    <DropdownMenu
-                      open={activeDropdownIndex === idx}
-                      onOpenChange={(isOpen) => {
-                        setActiveDropdownIndex(isOpen ? idx : null);
-                        if (!isOpen) {
-                          setRowSearchFilter((prev) => ({ ...prev, [idx]: "" }));
-                        }
-                      }}
-                    >
-                      <DropdownMenuTrigger
-                        render={
-                          <button
-                            id={`line-${idx}-item`}
-                            type="button"
-                            className={cn(
-                              "flex h-8 w-full items-center justify-between rounded-md border px-2 text-left text-xs transition-colors",
-                              hasItemError
-                                ? "border-rose-500 bg-rose-50/20 text-rose-900 ring-1 ring-rose-500 dark:bg-rose-950/20 dark:text-rose-200"
-                                : "border-paper-border bg-paper hover:bg-paper-accent/40 text-paper-muted",
-                            )}
-                            aria-invalid={hasItemError}
-                          />
-                        }
-                      >
-                        <div className="flex items-center gap-1.5 truncate">
-                          <SearchIcon className="size-3 shrink-0 text-paper-muted" />
-                          <span className="truncate text-xs">
-                            {line.description.trim() || "Select or add item/service…"}
-                          </span>
-                        </div>
-                        <ChevronDownIcon className="size-3 text-paper-muted shrink-0" />
-                      </DropdownMenuTrigger>
-
-                      <DropdownMenuContent
-                        align="start"
-                        className="w-80 max-h-80 overflow-y-auto p-1 z-50 bg-popover"
-                      >
-                        {/* Search Input */}
-                        <div className="p-1 pb-1.5 border-b border-border/60">
-                          <input
-                            type="text"
-                            value={rowSearchFilter[idx] || ""}
-                            onChange={(e) =>
-                              setRowSearchFilter((prev) => ({
-                                ...prev,
-                                [idx]: e.target.value,
-                              }))
-                            }
-                            placeholder="Type item name, HSN, or add new…"
-                            className="h-8 w-full rounded-md border border-border/80 bg-background px-2.5 text-xs outline-hidden focus:border-primary"
-                            onClick={(e) => e.stopPropagation()}
-                            onKeyDown={(e) => e.stopPropagation()}
-                            autoFocus
-                          />
-                        </div>
-
-                        {/* Quick-add option */}
-                        {onOpenCreateItem && (
-                          <DropdownMenuItem
-                            onClick={() =>
-                              onOpenCreateItem(rowSearchFilter[idx] || line.description, idx)
-                            }
-                            className="flex items-center gap-2 font-medium text-primary focus:bg-primary/10 my-1"
-                          >
-                            <PlusIcon className="size-3.5" />
-                            <span>
-                              {rowSearchFilter[idx]?.trim()
-                                ? `＋ Add "${rowSearchFilter[idx].trim()}" as new item/service`
-                                : "＋ Add new item or service"}
-                            </span>
-                          </DropdownMenuItem>
-                        )}
-
-                        <div className="my-1 h-px bg-border/60" />
-
-                        {/* Item list */}
-                        {filteredItems.length === 0 ? (
-                          <div className="p-3 text-center text-xs text-muted-foreground">
-                            No matching items found.
-                          </div>
-                        ) : (
-                          filteredItems.map((item) => {
-                            const isGoods = item.itemType === "stock";
-                            const isOutOfStock = isGoods && Number(item.currentStock || 0) <= 0;
-
-                            return (
-                              <DropdownMenuItem
-                                key={item.id}
-                                onClick={() => handleSelectStockItem(idx, item)}
-                                className="flex flex-col items-start gap-1 p-2 rounded-md cursor-pointer hover:bg-accent focus:bg-accent"
-                              >
-                                <div className="flex items-center justify-between w-full">
-                                  <div className="flex items-center gap-1.5 min-w-0">
-                                    {isGoods ? (
-                                      <PackageIcon className="size-3 text-emerald-600 shrink-0" />
-                                    ) : (
-                                      <FileTextIcon className="size-3 text-sky-600 shrink-0" />
-                                    )}
-                                    <span className="font-semibold text-xs text-foreground truncate">
-                                      {item.name}
-                                    </span>
-                                  </div>
-                                  <span
-                                    className={cn(
-                                      "px-1.5 py-0.2 rounded text-[10px] font-medium shrink-0",
-                                      isGoods
-                                        ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
-                                        : "bg-sky-50 text-sky-800 dark:bg-sky-950/40 dark:text-sky-300",
-                                    )}
-                                  >
-                                    {isGoods ? "Goods" : "Service"}
-                                  </span>
-                                </div>
-
-                                <div className="flex items-center justify-between w-full text-[11px] text-muted-foreground">
-                                  <div className="flex items-center gap-2">
-                                    {item.hsnSac && <span>HSN: {item.hsnSac}</span>}
-                                    {item.gstRate && <span>{item.gstRate}% GST</span>}
-                                  </div>
-                                  <div className="flex items-center gap-2">
-                                    {item.standardSellingPrice && (
-                                      <span className="font-medium text-foreground">
-                                        ₹{item.standardSellingPrice}
-                                      </span>
-                                    )}
-                                    {isGoods && (
-                                      <span
-                                        className={cn(
-                                          "tabular-nums lining-nums",
-                                          isOutOfStock
-                                            ? "text-rose-600 dark:text-rose-400 font-semibold"
-                                            : "text-muted-foreground",
-                                        )}
-                                      >
-                                        {isOutOfStock
-                                          ? "⚠️ 0 stock"
-                                          : `${item.currentStock} ${item.baseUnit || ""}`}
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
-                              </DropdownMenuItem>
-                            );
-                          })
-                        )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                )}
-
-                {hasItemError && (
-                  <span className="text-[10px] font-medium text-rose-600 dark:text-rose-400 pl-1">
-                    {fieldErrors[`lines.${idx}.stockItemId`] ||
-                      fieldErrors[`lines.${idx}.accountId`] ||
-                      "Choose an item from your catalog or add a new one."}
-                  </span>
-                )}
-              </td>
-
-                {/* 3. HSN/SAC */}
-                <td>
-                  <input
-                    type="text"
-                    value={meta.hsnSac || ""}
-                    onChange={(e) => handleUpdateMeta(line.key, { hsnSac: e.target.value })}
-                    placeholder="HSN/SAC"
-                    className="h-8 w-full rounded-sm border-0 bg-transparent px-2 tabular-nums lining-nums text-xs text-paper-foreground placeholder:text-paper-muted hover:bg-paper-accent/40 focus:bg-paper focus:ring-1 focus:ring-primary outline-hidden"
+                <div className="flex items-center justify-between gap-2">
+                  <InlineTextField
+                    id={`line-${idx}-desc`}
+                    ariaLabel={`Line ${idx + 1} item description`}
+                    value={line.description}
+                    placeholder="Item name..."
+                    onChange={(val) => handleUpdateLine(idx, { description: val })}
+                    valueClassName="font-semibold text-paper-foreground"
                   />
-                </td>
-
-                {/* 4. Quantity */}
-                <td>
-                  <input
-                    id={`line-${idx}-qty`}
-                    type="text"
-                    placeholder="Qty"
-                    aria-label="Quantity"
-                    value={line.quantity}
-                    onChange={(e) => handleUpdateLine(idx, { quantity: e.target.value })}
-                    className={cn(
-                      "h-8 w-full rounded-sm border-0 bg-transparent px-1.5 text-right tabular-nums lining-nums text-xs text-paper-foreground hover:bg-paper-accent/40 focus:bg-paper focus:ring-1 focus:ring-primary outline-hidden",
-                      fieldErrors[`lines.${idx}.quantity`] && "border border-rose-500 ring-1 ring-rose-500 bg-rose-50/20",
-                    )}
-                    aria-invalid={Boolean(fieldErrors[`lines.${idx}.quantity`])}
-                  />
-                </td>
-
-                {/* 5. Rate (with INR formatting) */}
-                <td className="relative flex items-center">
-                  <span className="pointer-events-none absolute left-1 text-[11px] text-paper-muted">₹</span>
-                  <input
-                    id={`line-${idx}-rate`}
-                    type="text"
-                    placeholder="Rate"
-                    aria-label="Rate"
-                    value={line.rate}
-                    onChange={(e) => handleUpdateLine(idx, { rate: e.target.value })}
-                    className={cn(
-                      "h-8 w-full rounded-sm border-0 bg-transparent pl-4 pr-1.5 text-right tabular-nums lining-nums text-xs text-paper-foreground hover:bg-paper-accent/40 focus:bg-paper focus:ring-1 focus:ring-primary outline-hidden",
-                      fieldErrors[`lines.${idx}.rate`] && "border border-rose-500 ring-1 ring-rose-500 bg-rose-50/20",
-                    )}
-                    aria-invalid={Boolean(fieldErrors[`lines.${idx}.rate`])}
-                  />
-                </td>
-
-                {/* 6. Tax Select */}
-                <td className="flex justify-center">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      render={
-                        <button
-                          id={`line-${idx}-tax`}
-                          type="button"
-                          className="inline-flex h-8 items-center gap-1 rounded-sm px-1.5 text-xs text-paper-foreground hover:bg-paper-accent/50"
-                        />
-                      }
-                    >
-                      <span className="tabular-nums lining-nums text-xs font-medium">
-                        {selectedTax ? `${selectedTax.rate}%` : "0%"}
-                      </span>
-                      <ChevronDownIcon className="size-3 text-paper-muted voucher-no-print" />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="center" className="w-36">
-                      {taxRates.map((t) => (
-                        <DropdownMenuItem
-                          key={t.id}
-                          onClick={() => handleUpdateLine(idx, { taxRateId: t.id })}
-                        >
-                          <span className="tabular-nums lining-nums text-xs">{t.label || `${t.rate}%`}</span>
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </td>
-
-                {/* 7. Amount */}
-                <td className="flex items-center justify-end pr-1 text-right">
-                  <span className="tabular-nums lining-nums text-xs font-semibold text-paper-foreground">
-                    {formatInr(lineTotal)}
-                  </span>
-                </td>
-
-                {/* 8. Action Tools (in separate 44px column, never displacing amount) */}
-                <td className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity voucher-no-print pr-1">
-                  <button
+                  <Button
                     type="button"
-                    onClick={() => handleDuplicateLine(idx)}
-                    className="p-1 text-paper-muted hover:text-paper-foreground transition-colors"
-                    title="Duplicate row"
-                  >
-                    <CopyIcon className="size-3.5" />
-                  </button>
-                  <button
-                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
                     onClick={() => handleRemoveLine(idx)}
-                    className="p-1 text-paper-muted hover:text-rose-600 transition-colors"
-                    title="Delete row"
+                    aria-label="Remove line"
+                    className="opacity-0 group-hover:opacity-100 text-paper-muted hover:text-destructive voucher-no-print"
                   >
-                    <TrashIcon className="size-3.5" />
-                  </button>
-                </td>
-              </tr>
+                    <TrashIcon className="size-3" />
+                  </Button>
+                </div>
+
+                <div className="flex flex-col gap-1 tabular-nums text-paper-muted">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1 whitespace-nowrap">
+                      <InlineNumberInput
+                        ariaLabel={`Line ${idx + 1} quantity`}
+                        value={line.quantity}
+                        onChange={(val) => handleUpdateLine(idx, { quantity: val })}
+                        align="left"
+                        valueClassName="font-mono text-caption"
+                      />
+                      <span className="whitespace-nowrap">{meta.unit || "Nos"} ×</span>
+                      <InlineCurrencyInput
+                        ariaLabel={`Line ${idx + 1} rate`}
+                        value={line.rate}
+                        onChange={(val) => handleUpdateLine(idx, { rate: val })}
+                        align="left"
+                        valueClassName="font-mono text-caption"
+                      />
+                    </div>
+                    <span className="shrink-0 whitespace-nowrap font-bold text-paper-foreground">
+                      {formatInr(lineTotal)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-caption text-paper-muted">
+                    <span>
+                      GST{" "}
+                      {selectedTax
+                        ? `${Number(selectedTax.rate).toString()}%`
+                        : "0%"}
+                    </span>
+                  </div>
+                </div>
+              </div>
             );
           })}
-        </tbody>
-      </table>
+        </div>
 
-      {/* Dashed "+ Add a line" button row with unit counter on left */}
-      <div className="pt-2 flex items-center justify-between voucher-no-print">
-        <button
-          id="add-line-button"
-          type="button"
+        <DocumentDashedAddButton
+          label="+ Add Line"
           onClick={handleAddLine}
-          className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-dashed border-paper-border bg-paper-accent/40 px-4 text-xs font-medium text-paper-foreground hover:border-paper-border hover:bg-paper-accent hover:text-primary transition-colors"
-        >
-          <PlusIcon className="size-3.5" />
-          <span>Add a line</span>
-        </button>
+          className="h-9 text-caption"
+        />
+      </section>
+    );
+  }
 
-        <span className="text-[11px] text-paper-muted tabular-nums lining-nums">
-          {lines.length} line(s) · {totalQty} total units
-        </span>
+  // 2. Modern FreshBooks A4 / Classic Tally Statutory GST / Minimal Service Proforma
+  return (
+    <section
+      data-testid="line-items-table"
+      data-template-lines={canonicalTemplate}
+      className={cn("flex flex-col gap-3 w-full", className)}
+    >
+      <div
+        className={cn(
+          isClassic
+            ? "border border-paper-foreground"
+            : "border-t-2 border-paper-foreground/80",
+        )}
+      >
+        <Table data-testid="line-items-table-element" className="w-full border-collapse">
+          <TableHeader>
+            <TableRow
+              className={cn(
+                "hover:bg-transparent",
+                isClassic
+                  ? "border-b border-paper-foreground bg-paper-accent/70 divide-x divide-paper-foreground"
+                  : "border-b border-paper-border",
+              )}
+            >
+              <TableHead className="w-10 text-center text-th text-paper-muted">
+                #
+              </TableHead>
+              <TableHead className="text-left text-th text-paper-muted">
+                {isMinimal ? "Deliverable & Scope" : "Item & Description"}
+              </TableHead>
+              {!isMinimal && (
+                <TableHead className="w-24 whitespace-nowrap text-left text-th text-paper-muted">
+                  HSN / SAC
+                </TableHead>
+              )}
+              <TableHead className="w-24 text-right text-th text-paper-muted">
+                {isMinimal ? "Qty / Hrs" : "Qty"}
+              </TableHead>
+              <TableHead className="w-28 text-right text-th text-paper-muted">
+                Rate
+              </TableHead>
+              <TableHead className="w-24 text-center text-th text-paper-muted">
+                GST %
+              </TableHead>
+              <TableHead className="w-32 text-right text-th text-paper-muted">
+                Amount
+              </TableHead>
+              <TableHead className="w-16 text-right text-th text-paper-muted voucher-no-print" />
+            </TableRow>
+          </TableHeader>
+
+          <TableBody>
+            {lines.map((line, idx) => {
+              const meta: LineExtraMeta = lineMeta[line.key] ?? {
+                hsnSac: "",
+                unit: isMinimal ? "Hrs" : "Nos",
+                discountMode: "amount",
+                discountPercent: "0",
+              };
+
+              const selectedItem = stockItems.find((s) => s.id === line.stockItemId);
+              const lineTotal = computeLineAmount(line.quantity, line.rate, line.discount);
+
+              const hasRowError = Boolean(
+                fieldErrors[`lines.${idx}.stockItemId`] ||
+                  fieldErrors[`lines.${idx}.accountId`] ||
+                  fieldErrors[`lines.${idx}.description`],
+              );
+
+              const hsnSuggestion =
+                !meta.hsnSac && line.description
+                  ? suggestHsnAndGstForDescription(line.description)
+                  : null;
+
+              const query = catalogSearch.toLowerCase().trim();
+              const filteredItems = stockItems.filter((item) => {
+                if (!query) return true;
+                return (
+                  item.name.toLowerCase().includes(query) ||
+                  (item.hsnSac && item.hsnSac.toLowerCase().includes(query))
+                );
+              });
+
+              return (
+                <TableRow
+                  key={line.key}
+                  data-testid="line-row"
+                  className={cn(
+                    "group transition-colors hover:bg-paper-accent/50",
+                    isClassic
+                      ? "border-b border-paper-foreground divide-x divide-paper-foreground"
+                      : "border-b border-paper-border/70",
+                    hasRowError && "bg-destructive/5",
+                    aiFilledLines && idx === 0 && "bg-badge-ai/20",
+                  )}
+                >
+                  {/* 1. Row Index */}
+                  <TableCell className="align-top py-3 text-center text-table tabular-nums text-paper-muted">
+                    {idx + 1}
+                  </TableCell>
+
+                  {/* 2. Item & Description */}
+                  <TableCell className="align-top py-2.5 min-w-[220px]">
+                    <div className="flex flex-col gap-1">
+                      <div className="flex items-start justify-between gap-2">
+                        {selectedItem ? (
+                          <div className="flex flex-1 items-center justify-between gap-2 min-w-0">
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                {selectedItem.itemType === "stock" ? (
+                                  <PackageIcon className="size-3.5 shrink-0 text-success-foreground" />
+                                ) : (
+                                  <FileTextIcon className="size-3.5 shrink-0 text-info-foreground" />
+                                )}
+                                <span className="truncate text-table font-semibold text-paper-foreground">
+                                  {selectedItem.name}
+                                </span>
+                              </div>
+                              <p className="mt-0.5 text-caption text-paper-muted">
+                                {selectedItem.itemType === "stock"
+                                  ? `${(() => {
+                                      try {
+                                        const d = new Decimal(selectedItem.currentStock ?? 0);
+                                        return d.isInteger()
+                                          ? d.toString()
+                                          : d.toDecimalPlaces(2).toString();
+                                      } catch {
+                                        return "0";
+                                      }
+                                    })()} ${selectedItem.baseUnit || "Nos"} in stock`
+                                  : "Service Item"}
+                              </p>
+                            </div>
+
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-xs"
+                              onClick={() => handleClearStockItem(idx)}
+                              aria-label="Clear selected catalog item"
+                              className="opacity-0 group-hover:opacity-100 text-paper-muted hover:text-paper-foreground voucher-no-print"
+                            >
+                              <XIcon className="size-3" />
+                            </Button>
+                          </div>
+                        ) : (
+                          <div className="flex flex-1 items-center gap-1.5 min-w-0">
+                            <InlineTextField
+                              id={`line-${idx}-desc`}
+                              ariaLabel={`Line ${idx + 1} item or description`}
+                              value={line.description}
+                              placeholder="Select item or type description..."
+                              onChange={(val) => handleUpdateLine(idx, { description: val })}
+                              valueClassName="font-semibold text-table text-paper-foreground"
+                              aiFilled={aiFilledLines && Boolean(line.description)}
+                              invalid={hasRowError}
+                            />
+
+                            {/* Catalog Search Popover Trigger */}
+                            <Popover
+                              open={openCatalogIdx === idx}
+                              onOpenChange={(open) => {
+                                setOpenCatalogIdx(open ? idx : null);
+                                if (!open) setCatalogSearch("");
+                              }}
+                            >
+                              <PopoverTrigger
+                                render={
+                                  <Button
+                                    type="button"
+                                    id={`line-${idx}-item`}
+                                    variant="ghost"
+                                    size="icon-xs"
+                                    aria-label="Browse item catalog"
+                                    className="shrink-0 text-paper-muted hover:bg-paper-accent hover:text-paper-foreground voucher-no-print"
+                                  />
+                                }
+                              >
+                                <SearchIcon className="size-3.5" />
+                              </PopoverTrigger>
+                              <PopoverContent
+                                align="start"
+                                className="w-80 rounded-popover p-0 shadow-(--p-shadow-popover)"
+                              >
+                                <div className="border-b border-border p-2">
+                                  <Input
+                                    value={catalogSearch}
+                                    onChange={(e) => setCatalogSearch(e.target.value)}
+                                    placeholder="Search catalog by name or HSN..."
+                                    size="xs"
+                                    autoFocus
+                                  />
+                                </div>
+                                <div className="max-h-60 overflow-y-auto p-1.5 space-y-0.5">
+                                  {filteredItems.map((item) => (
+                                    <Button
+                                      key={item.id}
+                                      type="button"
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => handleSelectStockItem(idx, item)}
+                                      className="h-auto w-full justify-between px-2.5 py-2 text-left"
+                                    >
+                                      <div className="min-w-0 flex-1 pr-2">
+                                        <p className="truncate text-caption font-semibold text-foreground">
+                                          {item.name}
+                                        </p>
+                                        <p className="text-caption text-muted-foreground font-mono">
+                                          {item.hsnSac ? `HSN ${item.hsnSac}` : "No HSN"} ·{" "}
+                                          {item.gstRate ? `${item.gstRate}% GST` : "Taxable"}
+                                        </p>
+                                      </div>
+                                      <span className="shrink-0 font-medium tabular-nums text-caption text-foreground">
+                                        {item.standardSellingPrice
+                                          ? formatInr(item.standardSellingPrice)
+                                          : "—"}
+                                      </span>
+                                    </Button>
+                                  ))}
+                                  {filteredItems.length === 0 && (
+                                    <p className="px-3 py-3 text-center text-caption text-muted-foreground">
+                                      No catalog items match &ldquo;{catalogSearch}&rdquo;
+                                    </p>
+                                  )}
+                                </div>
+                                {onOpenCreateItem && (
+                                  <div className="border-t border-border p-1.5">
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => {
+                                        setOpenCatalogIdx(null);
+                                        onOpenCreateItem(
+                                          catalogSearch || line.description,
+                                          idx,
+                                        );
+                                      }}
+                                      className="w-full justify-start gap-1.5 text-caption font-semibold text-info-foreground hover:bg-info-soft/60"
+                                    >
+                                      <PlusIcon className="size-3.5" />
+                                      <span>
+                                        {catalogSearch.trim()
+                                          ? `Create "${catalogSearch.trim()}"`
+                                          : "Create new item or service"}
+                                      </span>
+                                    </Button>
+                                  </div>
+                                )}
+                              </PopoverContent>
+                            </Popover>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Inline Polaris AI HSN + GST Suggestion Pill */}
+                      {hsnSuggestion && (
+                        <div className="pt-0.5 voucher-no-print">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="xs"
+                            onClick={() =>
+                              handleApplyAiHsnSuggestion(idx, line, hsnSuggestion)
+                            }
+                            className="h-6 gap-1 rounded-full border border-badge-ai-border bg-badge-ai px-2.5 text-badge font-medium text-badge-ai-foreground hover:bg-badge-ai/80"
+                          >
+                            <SparklesIcon className="size-3" />
+                            <span>
+                              AI Suggest: HSN {hsnSuggestion.hsnSac} · {hsnSuggestion.gstPercent}% GST
+                            </span>
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  </TableCell>
+
+                  {/* 3. HSN / SAC */}
+                  {!isMinimal && (
+                    <TableCell className="align-top py-2.5">
+                      <InlineTextField
+                        ariaLabel={`Line ${idx + 1} HSN or SAC code`}
+                        value={meta.hsnSac || ""}
+                        placeholder="HSN"
+                        onChange={(val) => handleUpdateMeta(line.key, { hsnSac: val })}
+                        noWrap
+                        showEditIcon={false}
+                        valueClassName="font-mono text-caption tabular-nums text-paper-muted whitespace-nowrap"
+                        inputClassName="font-mono"
+                      />
+                    </TableCell>
+                  )}
+
+                  {/* 4. Quantity + Unit */}
+                  <TableCell className="align-top py-2.5 text-right">
+                    <div className="flex flex-col items-end gap-0.5">
+                      <InlineNumberInput
+                        id={`line-${idx}-qty`}
+                        ariaLabel={`Line ${idx + 1} quantity`}
+                        value={line.quantity}
+                        onChange={(val) => handleUpdateLine(idx, { quantity: val })}
+                        align="right"
+                        fullWidth
+                        valueClassName="text-table font-medium tabular-nums"
+                        aiFilled={aiFilledLines}
+                      />
+                      <span className="px-2 text-caption text-paper-muted">
+                        {meta.unit || (isMinimal ? "Hrs" : "Nos")}
+                      </span>
+                    </div>
+                  </TableCell>
+
+                  {/* 5. Rate */}
+                  <TableCell className="align-top py-2.5 text-right">
+                    <InlineCurrencyInput
+                      id={`line-${idx}-rate`}
+                      ariaLabel={`Line ${idx + 1} unit rate`}
+                      value={line.rate}
+                      onChange={(val) => handleUpdateLine(idx, { rate: val })}
+                      align="right"
+                      fullWidth
+                      valueClassName="text-table font-medium tabular-nums"
+                      aiFilled={aiFilledLines}
+                    />
+                  </TableCell>
+
+                  {/* 6. Tax % */}
+                  <TableCell className="align-top py-2.5 text-center">
+                    <InlineSelect
+                      id={`line-${idx}-tax`}
+                      ariaLabel={`Line ${idx + 1} GST rate`}
+                      value={line.taxRateId || ""}
+                      placeholder="GST %"
+                      options={taxOptions}
+                      onChange={(val: string) => handleUpdateLine(idx, { taxRateId: val || null })}
+                      valueClassName="text-table font-medium tabular-nums justify-center"
+                      popoverWidthClass="w-40"
+                    />
+                  </TableCell>
+
+                  {/* 7. Computed Line Total */}
+                  <TableCell className="align-top py-3 text-right">
+                    <span
+                      data-testid={`line-${idx}-amount`}
+                      className="text-table font-semibold tabular-nums text-paper-foreground"
+                    >
+                      {formatInr(lineTotal)}
+                    </span>
+                  </TableCell>
+
+                  {/* 8. Hover-Revealed Row Actions */}
+                  <TableCell className="align-top py-2.5 text-right voucher-no-print">
+                    <div className="flex items-center justify-end gap-0.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-within:opacity-100">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        onClick={() => handleDuplicateLine(idx)}
+                        aria-label={`Duplicate line ${idx + 1}`}
+                        className="text-paper-muted hover:text-paper-foreground"
+                      >
+                        <CopyIcon className="size-3.5" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        onClick={() => handleRemoveLine(idx)}
+                        aria-label={`Delete line ${idx + 1}`}
+                        className="text-paper-muted hover:text-destructive"
+                      >
+                        <TrashIcon className="size-3.5" />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+
+            {/* Classic Tally Total Quantity Summary Row */}
+            {isClassic && (
+              <TableRow className="border-b border-paper-foreground bg-paper-accent/50 divide-x divide-paper-foreground hover:bg-paper-accent/50">
+                <TableCell />
+                <TableCell className="py-2 text-caption font-bold text-paper-foreground">
+                  Total Quantity
+                </TableCell>
+                {!isMinimal && <TableCell />}
+                <TableCell className="py-2 text-right text-table font-bold tabular-nums text-paper-foreground">
+                  {totalQty}
+                </TableCell>
+                <TableCell />
+                <TableCell />
+                <TableCell />
+                <TableCell className="voucher-no-print" />
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
       </div>
-    </div>
+
+      {/* FreshBooks Dashed Full-Width Add Line Button */}
+      <DocumentDashedAddButton
+        id="add-line-button"
+        label="+ Add a Line"
+        onClick={handleAddLine}
+      />
+    </section>
   );
 }

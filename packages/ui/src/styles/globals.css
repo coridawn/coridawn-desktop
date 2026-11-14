@@ -1,9 +1,11 @@
 /*
  * Indisoftpro UI design system — Tailwind CSS v4.
  * Palette values and semantic tokens adhere to the September 2026 Shopify Admin redesign.
- * Theme namespaces intentionally override Tailwind's stock tokens so existing
- * utilities (bg-red-500, text-slate-600, rounded-lg, text-sm, etc.)
- * resolve to this design system without a separate tailwind.config file.
+ * Use semantic color utilities for interface meaning: background/foreground,
+ * card/muted surfaces, border/input/focus controls, and success/warning/info/
+ * destructive state pairs. The paper-* tokens are scoped to voucher previews
+ * and intentionally stay light in dark mode. Raw palette utilities are
+ * reserved for categorical identity such as charts and user-selected colors.
  */
 @import "tailwindcss";
 
@@ -519,6 +521,7 @@
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
   --color-surface-secondary: var(--surface-secondary);
+  --color-surface-hover: var(--surface-hover);
   --color-surface-subdued: var(--surface-subdued);
   --color-frame-bg: var(--frame-bg);
   --color-frame-text: var(--frame-text);
@@ -1284,6 +1287,7 @@
   --frame-text: #1a1a1a;
   --page-bg: #ffffff;
   --surface: #ffffff;
+  --surface-hover: var(--surface-secondary);
 
   /* Voucher Entry Studio & Paper Canvas Tokens (authentic warm off-white document sheet) */
   --paper: #fcfbf9;
@@ -1561,6 +1565,21 @@
 
 /* Component-layer styles remain overridable by utility classes. */
 @layer components {
+  .voucher-a4-sheet {
+    --background: var(--paper);
+    --foreground: var(--paper-foreground);
+    --surface: var(--paper);
+    --surface-hover: var(--paper-accent);
+    --surface-secondary: var(--paper-accent);
+    --surface-subdued: var(--paper-accent);
+    --card: var(--paper);
+    --card-foreground: var(--paper-foreground);
+    --muted: var(--paper-accent);
+    --muted-foreground: var(--paper-muted);
+    --border: var(--paper-border);
+    --input: var(--paper-border);
+  }
+
   /* U2 Type Scale Utilities strictly adhering to Workstream A specification */
   .text-display {
     font-size: 2.25rem; /* 36px */

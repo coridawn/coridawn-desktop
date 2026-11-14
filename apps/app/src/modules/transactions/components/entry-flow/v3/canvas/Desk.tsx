@@ -2,20 +2,33 @@
 
 import * as React from "react";
 import { cn } from "@indisoftpro/ui/lib/utils";
+import { Button } from "@indisoftpro/ui/components/ui/button";
+import {
+  MinusIcon,
+  PlusIcon,
+  ViewIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+} from "@indisoftpro/ui/components/ui/icons";
 import { useFitScale } from "./useFitScale";
-import { useSmartFocusZoom } from "./useSmartFocusZoom";
-import { ZoomPill } from "./ZoomPill";
-import { PagePager } from "./PagePager";
+import { V3_TOKENS } from "../tokens";
+import { normalizeTemplateId } from "../templates/registry";
 
-interface DeskProps {
+export interface DeskProps {
   children: React.ReactNode;
   currentPage?: number;
   totalPages?: number;
   onPageChange?: (page: number) => void;
   assistantTrigger?: React.ReactNode;
+  templateId?: string;
+  paperWidthPx?: number;
   className?: string;
   onResetZoomRef?: React.MutableRefObject<(() => void) | null>;
 }
+
+const ZOOM_MIN = 0.5;
+const ZOOM_MAX = 1.5;
+const ZOOM_STEP = 0.1;
 
 export function Desk({
   children,
@@ -23,185 +36,157 @@ export function Desk({
   totalPages = 1,
   onPageChange,
   assistantTrigger,
+  templateId = "modern-gst-a4",
+  paperWidthPx,
   className,
   onResetZoomRef,
 }: DeskProps) {
   const deskRef = React.useRef<HTMLDivElement | null>(null);
-  const fitScale = useFitScale(deskRef, 32);
+  const canonicalTemplate = normalizeTemplateId(templateId);
+  const isThermal = canonicalTemplate === "thermal-pos-80mm";
+  const targetWidthPx =
+    paperWidthPx ??
+    (isThermal ? V3_TOKENS.paper.thermalWidthPx : V3_TOKENS.paper.a4WidthPx);
 
+  const fitScale = useFitScale(deskRef, 32, targetWidthPx);
   const [manualScale, setManualScale] = React.useState<number | null>(null);
   const [isFitMode, setIsFitMode] = React.useState(true);
 
   const scale = isFitMode ? fitScale : (manualScale ?? fitScale);
 
-  const handleSetScale = React.useCallback(
-    (nextScale: number, isFit: boolean) => {
-      setIsFitMode(isFit);
-      setManualScale(nextScale);
-    },
-    [],
-  );
+  const handleSetScale = React.useCallback((nextScale: number, fit: boolean) => {
+    setIsFitMode(fit);
+    setManualScale(nextScale);
+  }, []);
 
-  // Expose a reset zoom callback to parent if needed
   React.useEffect(() => {
-    if (onResetZoomRef) {
-      onResetZoomRef.current = () => handleSetScale(fitScale, true);
-    }
-  }, [onResetZoomRef, fitScale, handleSetScale]);
+    if (!onResetZoomRef) return;
+    onResetZoomRef.current = () => handleSetScale(fitScale, true);
+  }, [onResetZoomRef, handleSetScale, fitScale]);
 
-  // Smart focus zoom: disabled to ensure paper opens in Fit mode without cutting off footer
-  const { resetSmartZoom } = useSmartFocusZoom({
-    enabled: false,
-    currentScale: scale,
-    fitScale,
-    onScaleChange: (s) => handleSetScale(s, false),
-    deskRef,
-  });
-
-  // Keyboard zoom controls (Ctrl +, Ctrl -, Ctrl 0, Ctrl 1)
-  React.useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey)) return;
-
-      if (e.key === "=" || e.key === "+") {
-        e.preventDefault();
-        setIsFitMode(false);
-        setManualScale((prev) => Math.min(2.5, Number(((prev ?? fitScale) + 0.1).toFixed(2))));
-      } else if (e.key === "-" || e.key === "_") {
-        e.preventDefault();
-        setIsFitMode(false);
-        setManualScale((prev) => Math.max(0.35, Number(((prev ?? fitScale) - 0.1).toFixed(2))));
-      } else if (e.key === "0") {
-        e.preventDefault();
-        setIsFitMode(true);
-        setManualScale(fitScale);
-      } else if (e.key === "1") {
-        e.preventDefault();
-        setIsFitMode(false);
-        setManualScale(1.0);
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [fitScale]);
-
-  // Space-drag panning when zoomed in
-  const isDraggingRef = React.useRef(false);
-  const dragStartRef = React.useRef({ x: 0, y: 0, scrollLeft: 0, scrollTop: 0 });
-
-  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.button === 1 || (e.button === 0 && e.altKey)) {
-      // Middle click or Alt+click pan
-      const el = deskRef.current;
-      if (!el) return;
-      isDraggingRef.current = true;
-      dragStartRef.current = {
-        x: e.clientX,
-        y: e.clientY,
-        scrollLeft: el.scrollLeft,
-        scrollTop: el.scrollTop,
-      };
-      e.preventDefault();
-    }
+  const handleZoomOut = () => {
+    const next = Math.max(ZOOM_MIN, Math.round((scale - ZOOM_STEP) * 100) / 100);
+    handleSetScale(next, false);
   };
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!isDraggingRef.current || !deskRef.current) return;
-    const dx = e.clientX - dragStartRef.current.x;
-    const dy = e.clientY - dragStartRef.current.y;
-    deskRef.current.scrollLeft = dragStartRef.current.scrollLeft - dx;
-    deskRef.current.scrollTop = dragStartRef.current.scrollTop - dy;
+  const handleZoomIn = () => {
+    const next = Math.min(ZOOM_MAX, Math.round((scale + ZOOM_STEP) * 100) / 100);
+    handleSetScale(next, false);
   };
 
-  const handleMouseUp = () => {
-    isDraggingRef.current = false;
+  const handleFit = () => {
+    handleSetScale(fitScale, true);
   };
 
-  const isOverflowing = scale > fitScale * 1.02;
+  const paperLabel = isThermal ? "80mm Thermal Roll · 380px" : "A4 · 210 × 297 mm";
 
   return (
-    <div className="relative flex flex-col flex-1 h-full w-full overflow-hidden bg-desk text-desk-foreground">
-      {/* Canvas Viewport */}
+    <div
+      data-testid="voucher-desk"
+      className={cn(
+        "relative flex h-full w-full flex-col overflow-hidden bg-desk print:overflow-visible print:bg-paper",
+        className,
+      )}
+    >
+      {/* Dot-grid background + Scrollable Paper Viewport */}
       <div
         ref={deskRef}
-        role="region"
-        aria-label="Document canvas desk"
-        data-desk-root="true"
-        onMouseDown={handleMouseDown}
-        onMouseMove={handleMouseMove}
-        onMouseUp={handleMouseUp}
-        onClick={(e) => {
-          // Clicking on desk background restores fit mode if in smart zoom
-          if (e.target === deskRef.current) {
-            resetSmartZoom();
-          }
-        }}
-        className={cn(
-          "relative flex-1 select-none transition-colors",
-          isOverflowing ? "overflow-auto cursor-grab active:cursor-grabbing" : "overflow-hidden",
-          className,
-        )}
-        style={{
-          backgroundColor: "var(--desk)",
-          backgroundImage: "radial-gradient(var(--paper-border) 1px, transparent 1px)",
-          backgroundSize: "24px 24px",
-        }}
+        className="relative flex-1 overflow-y-auto overflow-x-hidden flex justify-center py-6 px-4 sm:px-8 print:overflow-visible print:p-0 print:block"
+        style={{ backgroundImage: V3_TOKENS.desk.dotGrid }}
       >
-        {/* Paper viewport centering container */}
         <div
-          className={cn(
-            "flex min-h-full min-w-full items-center justify-center p-6 md:p-8 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
-            isOverflowing ? "m-auto" : "h-full",
-          )}
+          data-testid="voucher-desk-paper-stage"
+          className="min-w-0 flex flex-col items-center pb-28 print:pb-0"
+          style={{ zoom: scale }}
         >
-          <div
-            style={
-              {
-                "--paper-scale": scale,
-                zoom: scale,
-              } as React.CSSProperties
-            }
-            className="relative transition-all duration-150 ease-out"
-          >
-            {children}
-          </div>
+          {children}
         </div>
       </div>
 
-      {/* Docked 44px Status Bar Below Desk (D7) */}
-      <footer
-        aria-label="Document canvas status bar"
-        className="h-11 shrink-0 border-t border-slate-200 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/95 px-4 flex items-center justify-between text-xs select-none z-20 voucher-no-print"
-      >
-        {/* Left: Zoom Controls */}
-        <div className="flex items-center gap-2">
-          <ZoomPill
-            scale={scale}
-            fitScale={fitScale}
-            isFitMode={isFitMode}
-            onSetScale={handleSetScale}
-          />
+      {/* Floating September 2026 Polaris AI Sidekick capsule anchored centered above footer */}
+      {assistantTrigger && (
+        <div
+          data-testid="floating-ai-sidekick-dock"
+          className="pointer-events-none absolute inset-x-0 bottom-12 z-30 flex justify-center px-4 print:hidden"
+        >
+          <div className="pointer-events-auto flex w-full max-w-2xl justify-center">
+            {assistantTrigger}
+          </div>
         </div>
+      )}
 
-        {/* Center: Page Pager */}
-        <div className="flex items-center justify-center">
-          {totalPages > 1 && onPageChange ? (
-            <PagePager
-              currentPage={currentPage}
-              totalPages={totalPages}
-              onPageChange={onPageChange}
-            />
-          ) : (
-            <span className="text-[11px] font-medium text-zinc-400 dark:text-zinc-500 tabular-nums lining-nums">
-              Page 1 of {totalPages} (A4 · 210 × 297 mm)
-            </span>
+      {/* Slim Bottom Canvas Status & Zoom Bar */}
+      <footer className="relative z-20 flex h-9 shrink-0 items-center justify-between border-t border-border/80 bg-card/95 px-4 text-caption text-muted-foreground backdrop-blur-sm print:hidden">
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="font-medium text-foreground/80 truncate">{paperLabel}</span>
+
+          {totalPages > 1 && onPageChange && (
+            <div className="flex items-center gap-1 border-l border-border pl-3">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                onClick={() => onPageChange(Math.max(1, currentPage - 1))}
+                disabled={currentPage <= 1}
+                aria-label="Previous page"
+              >
+                <ChevronLeftIcon className="size-3.5" />
+              </Button>
+              <span className="tabular-nums text-caption font-medium">
+                Page {currentPage} of {totalPages}
+              </span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
+                disabled={currentPage >= totalPages}
+                aria-label="Next page"
+              >
+                <ChevronRightIcon className="size-3.5" />
+              </Button>
+            </div>
           )}
         </div>
 
-        {/* Right: Assistant Trigger */}
-        <div className="flex items-center gap-2">
-          {assistantTrigger}
+        <div className="flex items-center gap-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            onClick={handleZoomOut}
+            disabled={scale <= ZOOM_MIN}
+            aria-label="Zoom out"
+          >
+            <MinusIcon className="size-3.5" />
+          </Button>
+          <span
+            data-testid="desk-zoom-readout"
+            className="min-w-12 text-center font-medium text-foreground tabular-nums text-caption"
+          >
+            {Math.round(scale * 100)}%
+          </span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            onClick={handleZoomIn}
+            disabled={scale >= ZOOM_MAX}
+            aria-label="Zoom in"
+          >
+            <PlusIcon className="size-3.5" />
+          </Button>
+          <Button
+            type="button"
+            variant={isFitMode ? "secondary" : "ghost"}
+            size="xs"
+            onClick={handleFit}
+            className="ml-1 gap-1 px-2 text-caption"
+            aria-label="Fit paper width"
+          >
+            <ViewIcon className="size-3" />
+            <span>Fit</span>
+          </Button>
         </div>
       </footer>
     </div>

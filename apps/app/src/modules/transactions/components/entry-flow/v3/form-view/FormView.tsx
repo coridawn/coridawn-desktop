@@ -8,6 +8,16 @@ import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
 import {
+  Combobox,
+  ComboboxButton,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxPopup,
+  ComboboxSearch,
+} from "@indisoftpro/ui/components/ui/combobox";
+import {
   BuildingIcon,
   ChevronRightIcon,
   EyeIcon,
@@ -36,6 +46,7 @@ import {
 } from "@indisoftpro/ui/components/ui/select";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { formatInr, INDIAN_STATES } from "../../indian-states";
+import { DatePicker } from "../../date-picker";
 import type { VoucherBlueprint } from "../blueprints/types";
 import type { TaxRateOption } from "../../types";
 import type { DocumentComputedOutput } from "@indisoftpro/services/transactions/document-engine";
@@ -133,8 +144,9 @@ export function FormView({
 
   const handleAddLine = () => {
     const defaultTaxRate = taxRates.find((t) => t.rate === "18.00") ?? taxRates[0];
+    // Generate keys on user actions so newly inserted draft lines remain distinct.
     const newLine: FlowLine = {
-      key: `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      key: `item-${crypto.randomUUID()}`,
       accountId: selectedPartyId || "",
       description: "",
       quantity: "1",
@@ -150,7 +162,7 @@ export function FormView({
     if (lines.length <= 1) {
       onLinesChange([
         {
-          key: `item-${Date.now()}`,
+          key: `item-${crypto.randomUUID()}`,
           accountId: selectedPartyId || "",
           description: "",
           quantity: "1",
@@ -169,7 +181,7 @@ export function FormView({
     <div
       data-form-view="true"
       className={cn(
-        "flex h-full w-full overflow-hidden bg-slate-100 dark:bg-zinc-950 p-4 sm:p-6 gap-6",
+        "flex h-full w-full overflow-hidden bg-muted p-4 sm:p-6 gap-6",
         className,
       )}
     >
@@ -177,16 +189,16 @@ export function FormView({
       <div className="flex-1 overflow-y-auto space-y-6 max-w-4xl pr-1">
         {/* AI Suggested Banner with Undo and Accept */}
         {isAiSuggested && (
-          <div className="flex items-center justify-between rounded-xl border border-indigo-200 bg-indigo-50/90 p-3.5 text-xs text-indigo-950 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-200 shadow-2xs">
+          <div className="flex items-center justify-between rounded-xl border border-info/20 bg-info/10 p-3.5 text-xs text-info-foreground shadow-2xs">
             <div className="flex items-center gap-2.5">
-              <div className="flex size-7 items-center justify-center rounded-lg bg-indigo-100 text-indigo-600 dark:bg-indigo-900/60 dark:text-indigo-400">
+              <div className="flex size-7 items-center justify-center rounded-lg bg-info/10 text-info-foreground">
                 <SparklesIcon className="size-4" />
               </div>
               <div className="flex flex-col">
-                <span className="font-semibold text-xs text-indigo-900 dark:text-indigo-100">
+                <span className="font-semibold text-xs text-info-foreground">
                   Suggested by AI — review
                 </span>
-                <span className="text-[11px] text-indigo-700/80 dark:text-indigo-300/80">
+                <span className="text-caption text-info-foreground">
                   Customer, items, and tax rates were filled from your description.
                 </span>
               </div>
@@ -198,7 +210,7 @@ export function FormView({
                   variant="ghost"
                   size="xs"
                   onClick={onAiUndo}
-                  className="h-7 text-[11px] text-indigo-700 hover:text-indigo-900 hover:bg-indigo-100 dark:text-indigo-300"
+                  className="h-7 text-caption text-info-foreground hover:text-info hover:bg-info/10"
                 >
                   <UndoIcon className="size-3 mr-1" />
                   <span>Undo</span>
@@ -209,7 +221,7 @@ export function FormView({
                   type="button"
                   size="xs"
                   onClick={onAiAccept}
-                  className="h-7 bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-medium px-3 rounded-lg"
+                  className="h-7 bg-info hover:bg-info/90 text-primary-foreground text-caption font-medium px-3 rounded-lg"
                 >
                   Accept
                 </Button>
@@ -220,9 +232,9 @@ export function FormView({
 
         {/* Smart Defaults: Repeat Previous Invoice Banner */}
         {lastVoucherPrompt && !isAiSuggested && (
-          <div className="flex items-center justify-between rounded-xl border border-blue-200/90 bg-blue-50/60 p-3 text-xs text-blue-950 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-200 shadow-2xs">
+          <div className="flex items-center justify-between rounded-xl border border-info/20 bg-info/10 p-3 text-xs text-info-foreground shadow-2xs">
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-medium">
+              <span className="text-caption font-medium">
                 Repeat items from previous invoice ({lastVoucherPrompt.voucherNumber}) for {selectedParty?.name}?
               </span>
             </div>
@@ -232,7 +244,7 @@ export function FormView({
                 variant="outline"
                 size="xs"
                 onClick={onApplyLastVoucher}
-                className="h-7 text-[11px] font-semibold text-blue-700 border-blue-300 bg-white hover:bg-blue-50 dark:bg-zinc-900 dark:border-blue-800 dark:text-blue-300"
+                className="h-7 text-caption font-semibold text-info-foreground border-info/30 bg-surface hover:bg-info/10"
               >
                 Same as last time
               </Button>
@@ -243,18 +255,18 @@ export function FormView({
         {/* Card 1: Document Info & Customer Card (Step 1) */}
         <section
           aria-label="Document and Party Information"
-          className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900/90"
+          className="rounded-xl border border-border bg-surface p-5 shadow-2xs"
         >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 dark:border-zinc-800 gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border gap-3">
             <div className="flex items-center gap-2.5">
-              <span className="flex size-6 items-center justify-center rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300 text-xs font-bold">
+              <span className="flex size-6 items-center justify-center rounded-full bg-info/10 text-info-foreground text-xs font-bold">
                 1
               </span>
               <div className="flex flex-col">
-                <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                <h2 className="text-sm font-semibold text-foreground">
                   Who are you billing?
                 </h2>
-                <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                <span className="text-caption text-muted-foreground">
                   Select customer or issue a walk-in cash invoice
                 </span>
               </div>
@@ -270,23 +282,22 @@ export function FormView({
                   onClick={onOpenBusinessProfile}
                   className="h-8 text-xs gap-1.5"
                 >
-                  <BuildingIcon className="size-3.5 text-zinc-500" />
+                  <BuildingIcon className="size-3.5 text-muted-foreground" />
                   <span>Edit Profile</span>
                 </Button>
               )}
 
               {/* Date input */}
               <div className="flex items-center gap-2">
-                <label htmlFor="invoice-date-input" className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                <label htmlFor="invoice-date-input" className="text-xs font-medium text-muted-foreground">
                   Invoice Date:
                 </label>
-                <Input
+                <DatePicker
                   id="invoice-date-input"
                   aria-label="Invoice date"
-                  type="date"
                   value={date}
-                  onChange={(e) => onDateChange(e.target.value)}
-                  className="h-8 w-36 text-xs tabular-nums"
+                  onChange={onDateChange}
+                  className="w-36"
                 />
               </div>
             </div>
@@ -296,7 +307,7 @@ export function FormView({
           {blueprint.partyRole !== "none" && (
             <div className="mt-4 space-y-3">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+                <label className="text-xs font-semibold text-foreground">
                   {blueprint.partyLabel}
                 </label>
                 <div className="flex items-center gap-2">
@@ -305,13 +316,13 @@ export function FormView({
                     variant="outline"
                     size="xs"
                     onClick={() => onSelectPartyId("")}
-                    className="h-6 text-[11px] gap-1 text-blue-600 dark:text-blue-400"
+                    className="h-6 text-caption gap-1 text-info-foreground"
                   >
                     <UserIcon className="size-3" />
                     <span>Walk-in / Cash (B2C)</span>
                   </Button>
                   {selectedParty && (
-                    <span className="tabular-nums text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                    <span className="tabular-nums text-xs font-medium text-muted-foreground">
                       Balance: {formatInr(selectedParty.balance)}
                     </span>
                   )}
@@ -320,36 +331,66 @@ export function FormView({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {/* Party selector */}
-                <Select
-                  value={selectedPartyId}
-                  onValueChange={(val) => onSelectPartyId(val ?? "")}
+                <Combobox
+                  items={parties}
+                  value={selectedParty ?? null}
+                  onValueChange={(party) => {
+                    if (party) onSelectPartyId(party.id);
+                  }}
+                  itemToStringValue={(party) => party.id}
+                  itemToStringLabel={(party) =>
+                    `${party.name} ${party.gstin ?? ""}`.trim()
+                  }
                 >
-                  <SelectTrigger className="w-full h-9 text-xs" aria-label={blueprint.partyLabel || "Customer"}>
-                    <SelectValue placeholder={`Select or search ${blueprint.partyLabel.toLowerCase()}...`}>
-                      {selectedParty ? selectedParty.name : undefined}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">Walk-in / Cash customer (B2C)</SelectItem>
-                    {parties.map((p) => (
-                      <SelectItem key={p.id} value={p.id}>
-                        {p.name} {p.gstin ? `(${p.gstin})` : ""}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  <ComboboxButton
+                    size="sm"
+                    variant="outline"
+                    aria-label={blueprint.partyLabel || "Customer"}
+                    className="w-full"
+                  >
+                    {selectedParty?.name ??
+                      `Select ${blueprint.partyLabel.toLowerCase()}...`}
+                  </ComboboxButton>
+                  <ComboboxPopup className="w-80">
+                    <ComboboxSearch
+                      aria-label={`Search ${blueprint.partyLabel.toLowerCase()}`}
+                      placeholder={`Search ${blueprint.partyLabel.toLowerCase()}…`}
+                    />
+                    <ComboboxEmpty>No matching parties found.</ComboboxEmpty>
+                    <ComboboxList>
+                      {(party) => (
+                        <ComboboxItem
+                          key={party.id}
+                          value={party}
+                          description={[
+                            party.gstin,
+                            `Balance: ${formatInr(party.balance)}`,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        >
+                          {party.name}
+                        </ComboboxItem>
+                      )}
+                    </ComboboxList>
+                  </ComboboxPopup>
+                </Combobox>
 
                 {/* Place of Supply selector with inline hint */}
                 <div className="flex flex-col gap-1">
                   <div data-testid="pos-select" className="flex items-center gap-2">
-                    <label className="text-xs font-medium text-zinc-500 shrink-0">PoS:</label>
+                    <label className="text-xs font-medium text-muted-foreground shrink-0">PoS:</label>
                     <Select
                       value={placeOfSupplyStateCode || companyStateCode}
                       onValueChange={(val) => {
                         if (val) onPlaceOfSupplyChange(val);
                       }}
                     >
-                      <SelectTrigger className="w-full h-9 text-xs" aria-label="Place of Supply">
+                      <SelectTrigger
+                        size="sm"
+                        className="w-full"
+                        aria-label="Place of Supply"
+                      >
                         <SelectValue placeholder="Place of Supply">
                           {(() => {
                             const code = placeOfSupplyStateCode || companyStateCode;
@@ -367,7 +408,7 @@ export function FormView({
                       </SelectContent>
                     </Select>
                   </div>
-                  <span className="text-[10px] text-muted-foreground">
+                  <span className="text-caption text-muted-foreground">
                     This decides if GST splits into CGST+SGST or IGST.
                   </span>
                 </div>
@@ -380,41 +421,32 @@ export function FormView({
         {blueprint.hasItems && (
           <section
             aria-label="Line items"
-            className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900/90"
+            className="rounded-xl border border-border bg-surface p-5 shadow-2xs"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
+            <div className="flex items-center justify-between pb-3 border-b border-border">
               <div className="flex items-center gap-2">
-                <span className="flex size-6 items-center justify-center rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300 text-xs font-bold">
+                <span className="flex size-6 items-center justify-center rounded-full bg-info/10 text-info-foreground text-xs font-bold">
                   2
                 </span>
                 <div className="flex flex-col">
-                  <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                  <h3 className="text-xs font-semibold text-foreground">
                     What did you sell?
                   </h3>
-                  <span className="text-[10px] text-zinc-500 dark:text-zinc-400">
+                  <span className="text-caption text-muted-foreground">
                     Choose from inventory/service catalog or enter item details
                   </span>
                 </div>
               </div>
-              <span className="tabular-nums text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+              <span className="tabular-nums text-xs font-semibold text-foreground">
                 Taxable: {formatInr(preview?.tax?.taxableValue ?? totalAmount)}
               </span>
             </div>
-
-            {/* Datalist for autocomplete */}
-            <datalist id="stock-items-catalog">
-              {stockItems.map((s) => (
-                <option key={s.id} value={s.name}>
-                  {s.name} • {s.itemType === "service" ? "Service" : "Goods"} • {s.hsnSac ? `HSN ${s.hsnSac}` : ""} • ₹{s.standardSellingPrice || "0.00"} • {s.gstRate}% GST
-                </option>
-              ))}
-            </datalist>
 
             {/* Table */}
             <div className="mt-3 overflow-x-auto">
               <Table className="w-full text-xs text-left">
                 <TableHeader>
-                  <TableRow className="border-b border-slate-100 text-[11px] font-semibold text-zinc-400 dark:border-zinc-800">
+                  <TableRow className="border-b border-border text-caption font-semibold text-muted-foreground">
                     <TableHead className="pb-2 w-8">#</TableHead>
                     <TableHead className="pb-2 min-w-[200px]">Description</TableHead>
                     <TableHead className="pb-2 w-20">Qty</TableHead>
@@ -424,40 +456,108 @@ export function FormView({
                     <TableHead className="pb-2 w-10 text-center"></TableHead>
                   </TableRow>
                 </TableHeader>
-                <TableBody className="divide-y divide-slate-100 dark:divide-zinc-800/60">
+                <TableBody className="divide-y divide-border">
                   {lines.map((line, idx) => (
-                    <TableRow key={line.key || idx} className="hover:bg-slate-50/50 dark:hover:bg-zinc-800/30">
-                      <TableCell className="py-2.5 text-zinc-400 font-medium">{idx + 1}</TableCell>
+                    <TableRow key={line.key || idx} className="hover:bg-muted/50">
+                      <TableCell className="py-2.5 text-muted-foreground font-medium">{idx + 1}</TableCell>
                       <TableCell className="py-2.5 pr-2">
-                        <Input
-                          type="text"
-                          aria-label="Item description"
-                          placeholder="Search catalog or type item..."
-                          value={line.description}
-                          list="stock-items-catalog"
-                          onChange={(e) => {
-                            const val = e.target.value;
+                        <Combobox
+                          items={stockItems}
+                          value={
+                            stockItems.find((item) => item.id === line.stockItemId) ??
+                            null
+                          }
+                          inputValue={line.description}
+                          onInputValueChange={(inputValue) => {
                             const matched = stockItems.find(
-                              (s) => s.name.toLowerCase() === val.toLowerCase(),
+                              (item) => {
+                                const query = inputValue.toLowerCase();
+                                return (
+                                  item.name.toLowerCase() === query ||
+                                  `${item.name} ${item.hsnSac ?? ""}`
+                                    .trim()
+                                    .toLowerCase() === query
+                                );
+                              },
                             );
                             if (matched) {
                               let matchedTaxRateId = line.taxRateId;
                               if (matched.gstRate && taxRates.length > 0) {
-                                const found = taxRates.find((t) => Number(t.rate) === Number(matched.gstRate));
+                                const found = taxRates.find(
+                                  (taxRate) =>
+                                    Number(taxRate.rate) === Number(matched.gstRate),
+                                );
                                 if (found) matchedTaxRateId = found.id;
                               }
                               handleUpdateLine(idx, {
                                 description: matched.name,
                                 stockItemId: matched.id,
-                                rate: matched.standardSellingPrice || line.rate || "0.00",
+                                rate:
+                                  matched.standardSellingPrice ||
+                                  line.rate ||
+                                  "0.00",
                                 taxRateId: matchedTaxRateId,
                               });
                             } else {
-                              handleUpdateLine(idx, { description: val });
+                              handleUpdateLine(idx, {
+                                description: inputValue,
+                                stockItemId: null,
+                              });
                             }
                           }}
-                          className="h-8 text-xs"
-                        />
+                          onValueChange={(item) => {
+                            if (!item) return;
+                            let matchedTaxRateId = line.taxRateId;
+                            if (item.gstRate && taxRates.length > 0) {
+                              const found = taxRates.find(
+                                (taxRate) =>
+                                  Number(taxRate.rate) === Number(item.gstRate),
+                              );
+                              if (found) matchedTaxRateId = found.id;
+                            }
+                            handleUpdateLine(idx, {
+                              description: item.name,
+                              stockItemId: item.id,
+                              rate:
+                                item.standardSellingPrice ||
+                                line.rate ||
+                                "0.00",
+                              taxRateId: matchedTaxRateId,
+                            });
+                          }}
+                          itemToStringValue={(item) => item.id}
+                          itemToStringLabel={(item) =>
+                            `${item.name} ${item.hsnSac ?? ""}`.trim()
+                          }
+                        >
+                          <ComboboxInput
+                            size="xs"
+                            aria-label="Item description"
+                            placeholder="Search catalog or type item..."
+                            className="w-full"
+                          />
+                          <ComboboxPopup className="w-96">
+                            <ComboboxEmpty>No matching catalog items.</ComboboxEmpty>
+                            <ComboboxList>
+                              {(item) => (
+                                <ComboboxItem
+                                  key={item.id}
+                                  value={item}
+                                  description={[
+                                    item.itemType === "service" ? "Service" : "Goods",
+                                    item.hsnSac ? `HSN ${item.hsnSac}` : null,
+                                    `Rate: ₹${item.standardSellingPrice || "0.00"}`,
+                                    `${item.gstRate}% GST`,
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" · ")}
+                                >
+                                  {item.name}
+                                </ComboboxItem>
+                              )}
+                            </ComboboxList>
+                          </ComboboxPopup>
+                        </Combobox>
                       </TableCell>
                       <TableCell className="py-2.5 pr-2">
                         <Input
@@ -468,7 +568,8 @@ export function FormView({
                           aria-label="Quantity"
                           value={line.quantity}
                           onChange={(e) => handleUpdateLine(idx, { quantity: e.target.value })}
-                          className="h-8 text-xs tabular-nums"
+                          size="sm"
+                          className="tabular-nums"
                         />
                       </TableCell>
                       <TableCell className="py-2.5 pr-2">
@@ -480,7 +581,8 @@ export function FormView({
                           aria-label="Rate"
                           value={line.rate}
                           onChange={(e) => handleUpdateLine(idx, { rate: e.target.value })}
-                          className="h-8 text-xs tabular-nums"
+                          size="sm"
+                          className="tabular-nums"
                         />
                       </TableCell>
                       <TableCell className="py-2.5 pr-2">
@@ -490,8 +592,8 @@ export function FormView({
                         >
                           <SelectTrigger
                             data-testid="tax-rate-select"
+                            size="sm"
                             aria-label="Tax rate"
-                            className="h-8 text-xs"
                           >
                             <SelectValue placeholder="0%">
                               {(() => {
@@ -511,7 +613,7 @@ export function FormView({
                           </SelectContent>
                         </Select>
                       </TableCell>
-                      <TableCell className="py-2.5 pr-2 text-right tabular-nums font-semibold text-zinc-900 dark:text-zinc-100">
+                      <TableCell className="py-2.5 pr-2 text-right tabular-nums font-semibold text-foreground">
                         {formatInr(
                           (
                             (Number(line.quantity || 0) * Number(line.rate || 0)) -
@@ -525,7 +627,7 @@ export function FormView({
                           variant="ghost"
                           size="icon"
                           onClick={() => handleRemoveLine(idx)}
-                          className="size-7 text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400"
+                          className="size-7 text-muted-foreground hover:text-destructive"
                           aria-label={`Remove row ${idx + 1}`}
                         >
                           <TrashIcon className="size-3.5" />
@@ -538,13 +640,13 @@ export function FormView({
             </div>
 
             {/* Fast Add Line button */}
-            <div className="mt-3 pt-2 border-t border-slate-100 dark:border-zinc-800">
+            <div className="mt-3 pt-2 border-t border-border">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={handleAddLine}
-                className="h-8 text-xs gap-1.5 text-blue-600 hover:text-blue-700 dark:text-blue-400"
+                className="h-8 text-xs gap-1.5 text-info-foreground hover:text-info"
               >
                 <PlusIcon className="size-3.5" />
                 <span>Add Line Item</span>
@@ -556,18 +658,18 @@ export function FormView({
         {/* Card 3: Charges, Taxes & Totals Card (Step 3) */}
         <section
           aria-label="Charges and taxes"
-          className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900/90"
+          className="rounded-xl border border-border bg-surface p-5 shadow-2xs"
         >
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
+          <div className="flex items-center justify-between pb-3 border-b border-border">
             <div className="flex items-center gap-2">
-              <span className="flex size-6 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300 text-xs font-bold">
+              <span className="flex size-6 items-center justify-center rounded-full bg-success/10 text-success-foreground text-xs font-bold">
                 3
               </span>
               <div className="flex flex-col">
-                <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                <h3 className="text-xs font-semibold text-foreground">
                   Review &amp; Totals
                 </h3>
-                <span className="text-[10px] text-zinc-500 dark:text-zinc-400">
+                <span className="text-caption text-muted-foreground">
                   Verify GST calculation and finalize document
                 </span>
               </div>
@@ -577,7 +679,7 @@ export function FormView({
               variant="ghost"
               size="xs"
               onClick={() => setShowAccountingView((prev) => !prev)}
-              className="text-[11px] text-zinc-500 hover:text-zinc-900 dark:text-zinc-400"
+              className="text-caption text-muted-foreground hover:text-foreground"
             >
               {showAccountingView ? "Hide accounting view" : "Show accounting view"}
             </Button>
@@ -585,12 +687,12 @@ export function FormView({
 
           {/* Optional Accounting View */}
           {showAccountingView && (
-            <div className="mt-3 p-3 rounded-lg bg-slate-50 dark:bg-zinc-850 border border-slate-200 dark:border-zinc-800 text-xs space-y-2">
+            <div className="mt-3 p-3 rounded-lg bg-muted border border-border text-xs space-y-2">
               <div className="flex items-center justify-between font-semibold text-foreground border-b border-border/50 pb-1">
                 <span>Accounting Ledger Postings (Double Entry)</span>
-                <Badge variant="outline" className="text-[10px]">Auto-balanced</Badge>
+                <Badge variant="outline" className="text-caption">Auto-balanced</Badge>
               </div>
-              <div className="space-y-1 text-[11px] text-muted-foreground tabular-nums">
+              <div className="space-y-1 text-caption text-muted-foreground tabular-nums">
                 <div className="flex justify-between">
                   <span>Debit: {selectedParty?.name || "Cash / Sundry Debtors"}</span>
                   <span className="font-medium text-foreground">₹{formatInr(totalAmount)}</span>
@@ -622,16 +724,16 @@ export function FormView({
           )}
 
           <div className="mt-3 flex flex-col gap-2 max-w-sm ml-auto">
-            <div className="flex items-center justify-between text-xs py-1 border-b border-slate-100 dark:border-zinc-800/60">
-              <span className="text-zinc-600 dark:text-zinc-400">Subtotal</span>
-              <span className="tabular-nums font-medium text-zinc-900 dark:text-zinc-100">
+            <div className="flex items-center justify-between text-xs py-1 border-b border-border">
+              <span className="text-muted-foreground">Subtotal</span>
+              <span className="tabular-nums font-medium text-foreground">
                 {formatInr(computedTotals?.subtotal ?? computedTotals?.taxableAmount ?? preview?.tax?.taxableValue ?? totalAmount)}
               </span>
             </div>
 
-            <div className="flex items-center justify-between text-xs py-0.5 text-zinc-600 dark:text-zinc-400">
+            <div className="flex items-center justify-between text-xs py-0.5 text-muted-foreground">
               <span>GST Tax (Estimated)</span>
-              <span className="tabular-nums font-medium text-zinc-900 dark:text-zinc-100">
+              <span className="tabular-nums font-medium text-foreground">
                 {formatInr(
                   computedTotals?.totalTax ??
                     (preview?.tax
@@ -647,7 +749,7 @@ export function FormView({
             </div>
 
             {/* Final Amount Due */}
-            <div className="mt-2 flex items-center justify-between border-t-2 border-slate-900 pt-2 text-sm font-bold text-zinc-900 dark:border-zinc-100 dark:text-zinc-100">
+            <div className="mt-2 flex items-center justify-between border-t-2 border-foreground pt-2 text-sm font-bold text-foreground">
               <span>Total Amount Due</span>
               <span className="tabular-nums text-base">
                 {formatInr(computedTotals?.grandTotal ?? preview?.total ?? totalAmount)}
@@ -659,15 +761,15 @@ export function FormView({
         {/* Card 4: Notes & Terms Card */}
         <section
           aria-label="Notes and terms"
-          className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900/90"
+          className="rounded-xl border border-border bg-surface p-5 shadow-2xs"
         >
-          <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 pb-3 border-b border-slate-100 dark:border-zinc-800">
+          <h3 className="text-xs font-semibold text-foreground pb-3 border-b border-border">
             Notes &amp; Terms
           </h3>
 
           <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+              <label className="text-xs font-medium text-foreground">
                 Customer Notes
               </label>
               <Textarea
@@ -680,7 +782,7 @@ export function FormView({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+              <label className="text-xs font-medium text-foreground">
                 Terms &amp; Conditions
               </label>
               <Textarea
@@ -699,7 +801,7 @@ export function FormView({
       {paperPreview && (
         <div
           className={cn(
-            "hidden 2xl:flex flex-col border border-slate-200/90 bg-white rounded-xl shadow-2xs transition-all duration-200 dark:border-zinc-800 dark:bg-zinc-900/90 overflow-hidden shrink-0",
+            "hidden 2xl:flex flex-col border border-border bg-surface rounded-xl shadow-2xs transition-transform duration-200 overflow-hidden shrink-0",
             previewCollapsed ? "w-12 items-center py-4" : "w-[440px] xl:w-[480px]",
           )}
         >
@@ -710,22 +812,22 @@ export function FormView({
                 variant="ghost"
                 size="icon"
                 onClick={() => setPreviewCollapsed(false)}
-                className="size-8 text-zinc-500 hover:text-zinc-900"
+                className="size-8 text-muted-foreground hover:text-foreground"
                 aria-label="Expand document preview"
               >
                 <ViewIcon className="size-4" />
               </Button>
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 rotate-90 mt-8 whitespace-nowrap">
+              <span className="text-caption font-semibold uppercase tracking-wider text-muted-foreground rotate-90 mt-8 whitespace-nowrap">
                 Live Preview
               </span>
             </div>
           ) : (
             <>
               {/* Preview Header */}
-              <div className="flex items-center justify-between border-b border-slate-100 p-3 dark:border-zinc-800 shrink-0">
+              <div className="flex items-center justify-between border-b border-border p-3 shrink-0">
                 <div className="flex items-center gap-2">
-                  <EyeIcon className="size-3.5 text-zinc-500" />
-                  <span className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+                  <EyeIcon className="size-3.5 text-muted-foreground" />
+                  <span className="text-xs font-semibold text-foreground">
                     Live Document Preview
                   </span>
                 </div>
@@ -736,7 +838,7 @@ export function FormView({
                       variant="ghost"
                       size="xs"
                       onClick={onSwitchToPaperView}
-                      className="h-6 text-[11px] text-blue-600 hover:text-blue-700"
+                      className="h-6 text-caption text-info-foreground hover:text-info"
                     >
                       Full Paper View →
                     </Button>
@@ -746,7 +848,7 @@ export function FormView({
                     variant="ghost"
                     size="icon"
                     onClick={() => setPreviewCollapsed(true)}
-                    className="size-6 text-zinc-400 hover:text-zinc-700"
+                    className="size-6 text-muted-foreground hover:text-foreground"
                     aria-label="Collapse preview"
                   >
                     <ChevronRightIcon className="size-3.5" />
@@ -755,7 +857,7 @@ export function FormView({
               </div>
 
               {/* Scaled Preview Canvas */}
-              <div className="flex-1 overflow-y-auto overflow-x-hidden p-3 bg-slate-100/60 dark:bg-zinc-950/60 flex justify-center">
+              <div className="flex-1 overflow-y-auto overflow-x-hidden p-3 bg-muted/60 flex justify-center">
                 <div className="scale-[0.52] xl:scale-[0.56] origin-top shadow-md pointer-events-none select-none">
                   {paperPreview}
                 </div>

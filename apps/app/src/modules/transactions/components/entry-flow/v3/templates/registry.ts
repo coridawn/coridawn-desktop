@@ -1,4 +1,7 @@
 import type { TemplateDefinition, PaperSpec } from "./schema";
+import type { CanonicalTemplateId } from "../../types";
+
+export type { CanonicalTemplateId };
 
 export const A4_PAPER_SPEC: PaperSpec = {
   size: "A4",
@@ -15,18 +18,19 @@ export const THERMAL_80_PAPER_SPEC: PaperSpec = {
   orientation: "portrait",
   widthMm: 80,
   heightMm: null, // continuous roll
-  widthPx: 302, // 80mm at ~96 DPI
+  widthPx: 380,
   heightPx: null,
   marginsMm: { top: 4, right: 4, bottom: 4, left: 4 },
 };
 
-export const BUILTIN_TEMPLATES: Record<string, TemplateDefinition> = {
-  classic: {
+export const BUILTIN_TEMPLATES: Record<CanonicalTemplateId, TemplateDefinition> = {
+  "modern-gst-a4": {
     version: 1,
-    id: "classic",
-    name: "Classic GST Invoice",
+    id: "modern-gst-a4",
+    name: "Modern GST A4",
     category: "gst",
-    description: "Standard Indian GST Tax Invoice with HSN/SAC, CGST/SGST/IGST tax breakdown, bank details, and UPI QR.",
+    description:
+      "FreshBooks-inspired borderless A4 GST invoice with 2-tier header, 4-column metadata strip, clean inline line table, and HSN summary.",
     paperSpec: A4_PAPER_SPEC,
     headerVariant: "logoLeft",
     partyLayout: "twoColumn",
@@ -35,11 +39,11 @@ export const BUILTIN_TEMPLATES: Record<string, TemplateDefinition> = {
     columns: [
       { id: "index", label: "#", visible: true, width: "28px", align: "center" },
       { id: "description", label: "Item & Description", visible: true, align: "left" },
-      { id: "hsn", label: "HSN/SAC", visible: true, width: "85px", align: "left" },
-      { id: "quantity", label: "Qty", visible: true, width: "60px", align: "right" },
-      { id: "rate", label: "Rate", visible: true, width: "95px", align: "right" },
-      { id: "tax", label: "Tax", visible: true, width: "70px", align: "center" },
-      { id: "amount", label: "Amount", visible: true, width: "105px", align: "right" },
+      { id: "hsn", label: "HSN/SAC", visible: true, width: "88px", align: "left" },
+      { id: "quantity", label: "Qty", visible: true, width: "68px", align: "right" },
+      { id: "rate", label: "Rate", visible: true, width: "104px", align: "right" },
+      { id: "tax", label: "GST %", visible: true, width: "76px", align: "center" },
+      { id: "amount", label: "Line Total", visible: true, width: "112px", align: "right" },
     ],
     showHsnSummary: true,
     showBankDetails: true,
@@ -49,124 +53,13 @@ export const BUILTIN_TEMPLATES: Record<string, TemplateDefinition> = {
     showNotes: true,
     accentToken: "default",
   },
-  detailed: {
+  "thermal-pos-80mm": {
     version: 1,
-    id: "detailed",
-    name: "Detailed Statutory GST",
-    category: "gst",
-    description: "Comprehensive multi-column tax breakdown with separate taxable value, CGST, and SGST columns.",
-    paperSpec: A4_PAPER_SPEC,
-    headerVariant: "compact",
-    partyLayout: "twoColumn",
-    tableStyle: "grid",
-    density: "compact",
-    columns: [
-      { id: "index", label: "#", visible: true, width: "24px", align: "center" },
-      { id: "description", label: "Item & Description", visible: true, align: "left" },
-      { id: "hsn", label: "HSN", visible: true, width: "75px", align: "left" },
-      { id: "quantity", label: "Qty", visible: true, width: "55px", align: "right" },
-      { id: "rate", label: "Rate", visible: true, width: "85px", align: "right" },
-      { id: "taxableValue", label: "Taxable", visible: true, width: "90px", align: "right" },
-      { id: "cgst", label: "CGST", visible: true, width: "75px", align: "right" },
-      { id: "sgst", label: "SGST", visible: true, width: "75px", align: "right" },
-      { id: "amount", label: "Total", visible: true, width: "95px", align: "right" },
-    ],
-    showHsnSummary: true,
-    showBankDetails: true,
-    showUpiQr: true,
-    showSignature: true,
-    showTerms: true,
-    showNotes: true,
-    accentToken: "indigo",
-  },
-  modern: {
-    version: 1,
-    id: "modern",
-    name: "Modern Trade Bill",
-    category: "trade",
-    description: "High-contrast card-style layout with sleek borders and high-density typography for wholesale trade.",
-    paperSpec: A4_PAPER_SPEC,
-    headerVariant: "logoRight",
-    partyLayout: "twoColumn",
-    tableStyle: "zebra",
-    density: "comfortable",
-    columns: [
-      { id: "index", label: "#", visible: true, width: "28px", align: "center" },
-      { id: "description", label: "Item & Description", visible: true, align: "left" },
-      { id: "hsn", label: "HSN/SAC", visible: true, width: "85px", align: "left" },
-      { id: "quantity", label: "Qty", visible: true, width: "60px", align: "right" },
-      { id: "rate", label: "Rate", visible: true, width: "95px", align: "right" },
-      { id: "tax", label: "Tax", visible: true, width: "70px", align: "center" },
-      { id: "amount", label: "Amount", visible: true, width: "105px", align: "right" },
-    ],
-    showHsnSummary: true,
-    showBankDetails: true,
-    showUpiQr: true,
-    showSignature: true,
-    showTerms: true,
-    showNotes: true,
-    accentToken: "blue",
-  },
-  minimal: {
-    version: 1,
-    id: "minimal",
-    name: "Minimal Service SAC",
-    category: "service",
-    description: "Clean minimalist layout tailored for IT, consulting, and professional service SAC billing.",
-    paperSpec: A4_PAPER_SPEC,
-    headerVariant: "minimal",
-    partyLayout: "inline",
-    tableStyle: "lines",
-    density: "spacious",
-    columns: [
-      { id: "index", label: "#", visible: true, width: "28px", align: "center" },
-      { id: "description", label: "Services Rendered", visible: true, align: "left" },
-      { id: "hsn", label: "SAC Code", visible: true, width: "90px", align: "left" },
-      { id: "quantity", label: "Hours/Units", visible: true, width: "80px", align: "right" },
-      { id: "rate", label: "Rate", visible: true, width: "100px", align: "right" },
-      { id: "amount", label: "Total (₹)", visible: true, width: "110px", align: "right" },
-    ],
-    showHsnSummary: false,
-    showBankDetails: true,
-    showUpiQr: true,
-    showSignature: true,
-    showTerms: true,
-    showNotes: true,
-    accentToken: "slate",
-  },
-  retail: {
-    version: 1,
-    id: "retail",
-    name: "Retail B2C Cash Bill",
+    id: "thermal-pos-80mm",
+    name: "80mm Thermal POS Receipt",
     category: "pos",
-    description: "Designed for retail sales with Walk-in customer block, simplified tax summary, and instant UPI QR.",
-    paperSpec: A4_PAPER_SPEC,
-    headerVariant: "logoCenter",
-    partyLayout: "minimal",
-    tableStyle: "grid",
-    density: "compact",
-    columns: [
-      { id: "index", label: "#", visible: true, width: "28px", align: "center" },
-      { id: "description", label: "Item Description", visible: true, align: "left" },
-      { id: "quantity", label: "Qty", visible: true, width: "60px", align: "right" },
-      { id: "rate", label: "Price", visible: true, width: "95px", align: "right" },
-      { id: "tax", label: "GST", visible: true, width: "65px", align: "center" },
-      { id: "amount", label: "Amount", visible: true, width: "105px", align: "right" },
-    ],
-    showHsnSummary: false,
-    showBankDetails: false,
-    showUpiQr: true,
-    showSignature: false,
-    showTerms: true,
-    showNotes: false,
-    accentToken: "emerald",
-  },
-  thermal80: {
-    version: 1,
-    id: "thermal80",
-    name: "80mm POS Thermal Receipt",
-    category: "pos",
-    description: "Continuous 80mm roll format optimized for thermal POS receipt printers and counter checkout.",
+    description:
+      "Condensed 80mm continuous roll receipt with monospace tabular alignment, dashed dividers, 2-line items, and scan-to-pay UPI QR.",
     paperSpec: THERMAL_80_PAPER_SPEC,
     headerVariant: "compact",
     partyLayout: "minimal",
@@ -174,9 +67,9 @@ export const BUILTIN_TEMPLATES: Record<string, TemplateDefinition> = {
     density: "compact",
     columns: [
       { id: "description", label: "Item", visible: true, align: "left" },
-      { id: "quantity", label: "Qty", visible: true, width: "40px", align: "right" },
-      { id: "rate", label: "Rate", visible: true, width: "60px", align: "right" },
-      { id: "amount", label: "Total", visible: true, width: "70px", align: "right" },
+      { id: "quantity", label: "Qty", visible: true, width: "44px", align: "right" },
+      { id: "rate", label: "Rate", visible: true, width: "68px", align: "right" },
+      { id: "amount", label: "Total", visible: true, width: "76px", align: "right" },
     ],
     showHsnSummary: false,
     showBankDetails: false,
@@ -186,11 +79,87 @@ export const BUILTIN_TEMPLATES: Record<string, TemplateDefinition> = {
     showNotes: true,
     accentToken: "default",
   },
+  "classic-tally-gst": {
+    version: 1,
+    id: "classic-tally-gst",
+    name: "Classic Tally / Statutory GST Grid",
+    category: "gst",
+    description:
+      "Traditional bordered Indian accounting grid with split Seller/Buyer/Consignee boxes, e-Way & vehicle metadata, vertical column borders, and declaration.",
+    paperSpec: A4_PAPER_SPEC,
+    headerVariant: "compact",
+    partyLayout: "twoColumn",
+    tableStyle: "grid",
+    density: "compact",
+    columns: [
+      { id: "index", label: "Sl", visible: true, width: "28px", align: "center" },
+      { id: "description", label: "Description of Goods / Services", visible: true, align: "left" },
+      { id: "hsn", label: "HSN/SAC", visible: true, width: "84px", align: "left" },
+      { id: "quantity", label: "Qty", visible: true, width: "64px", align: "right" },
+      { id: "rate", label: "Rate", visible: true, width: "96px", align: "right" },
+      { id: "tax", label: "GST %", visible: true, width: "72px", align: "center" },
+      { id: "amount", label: "Amount (₹)", visible: true, width: "110px", align: "right" },
+    ],
+    showHsnSummary: true,
+    showBankDetails: true,
+    showUpiQr: true,
+    showSignature: true,
+    showTerms: true,
+    showNotes: true,
+    accentToken: "indigo",
+  },
+  "minimal-service-proforma": {
+    version: 1,
+    id: "minimal-service-proforma",
+    name: "Minimalist Service / Proforma Quote",
+    category: "service",
+    description:
+      "Editorial layout for agencies, consultants, and service quotes — emphasizes Prepared For, Valid Until, scope rows, and deposit milestones.",
+    paperSpec: A4_PAPER_SPEC,
+    headerVariant: "minimal",
+    partyLayout: "inline",
+    tableStyle: "lines",
+    density: "spacious",
+    columns: [
+      { id: "index", label: "#", visible: true, width: "28px", align: "center" },
+      { id: "description", label: "Service Scope & Deliverables", visible: true, align: "left" },
+      { id: "quantity", label: "Units / Hrs", visible: true, width: "78px", align: "right" },
+      { id: "rate", label: "Fee / Rate", visible: true, width: "108px", align: "right" },
+      { id: "tax", label: "GST %", visible: true, width: "72px", align: "center" },
+      { id: "amount", label: "Total (₹)", visible: true, width: "114px", align: "right" },
+    ],
+    showHsnSummary: false,
+    showBankDetails: true,
+    showUpiQr: true,
+    showSignature: true,
+    showTerms: true,
+    showNotes: true,
+    accentToken: "slate",
+  },
 };
 
-export function getTemplateDefinition(templateId?: string): TemplateDefinition {
-  if (templateId && templateId in BUILTIN_TEMPLATES) {
-    return BUILTIN_TEMPLATES[templateId]!;
+export function normalizeTemplateId(templateId?: string): CanonicalTemplateId {
+  switch (templateId) {
+    case "thermal-pos-80mm":
+    case "thermal80":
+    case "thermal":
+    case "retail":
+      return "thermal-pos-80mm";
+    case "classic-tally-gst":
+    case "classic":
+    case "detailed":
+      return "classic-tally-gst";
+    case "minimal-service-proforma":
+    case "minimal":
+      return "minimal-service-proforma";
+    case "modern-gst-a4":
+    case "modern":
+    default:
+      return "modern-gst-a4";
   }
-  return BUILTIN_TEMPLATES.classic!;
+}
+
+export function getTemplateDefinition(templateId?: string): TemplateDefinition {
+  const canonical = normalizeTemplateId(templateId);
+  return BUILTIN_TEMPLATES[canonical];
 }

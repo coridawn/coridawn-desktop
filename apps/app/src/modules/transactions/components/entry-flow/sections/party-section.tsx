@@ -5,18 +5,21 @@ import type { FlowAccount } from "@indisoftpro/services/transactions";
 import type { EntryFlow } from "@indisoftpro/services/transactions/flows";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
-  CheckIcon,
-  ChevronDownIcon,
   PlusIcon,
-  SearchIcon,
   UserIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import {
-  Popover,
-  PopoverPopup,
-  PopoverTrigger,
-} from "@indisoftpro/ui/components/ui/popover";
+  Combobox,
+  ComboboxActionRow,
+  ComboboxButton,
+  ComboboxEmpty,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxPopup,
+  ComboboxSearch,
+  ComboboxSeparator,
+} from "@indisoftpro/ui/components/ui/combobox";
 import {
   Select,
   SelectContent,
@@ -109,14 +112,6 @@ export function PartySection({
     [parties, partyAccountId],
   );
 
-  const filteredParties = React.useMemo(() => {
-    if (!searchQuery.trim()) return parties.slice(0, 8);
-    const q = searchQuery.toLowerCase();
-    return parties
-      .filter((p) => p.name.toLowerCase().includes(q) || (p.gstin && p.gstin.toLowerCase().includes(q)))
-      .slice(0, 8);
-  }, [parties, searchQuery]);
-
   // Derived supply relationship
   const isInterState = Boolean(
     companyStateCode && placeOfSupplyStateCode && companyStateCode !== placeOfSupplyStateCode,
@@ -130,128 +125,117 @@ export function PartySection({
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {/* Col 1: Billed To / Party Combobox */}
         <div className="flex flex-col gap-1.5 min-w-0">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <span className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">
             {flow.party === "supplier" ? "Billed From" : "Billed To"}
           </span>
 
-          {selectedParty ? (
-            <div className="flex flex-col gap-1">
-              <div className="flex items-center justify-between gap-1">
-                <span className="text-sm font-semibold text-foreground truncate">
-                  {selectedParty.name}
-                </span>
-                <Button
-                  type="button"
-                  variant="link"
-                  size="xs"
-                  onClick={() => setComboboxOpen(true)}
-                  className="h-auto p-0 text-[11px] font-normal text-muted-foreground hover:text-foreground print:hidden"
-                >
-                  Change
-                </Button>
-              </div>
-
-              {selectedParty.gstin && (
-                <span className="text-[11px] font-mono text-muted-foreground">
-                  GSTIN: {selectedParty.gstin}
-                </span>
-              )}
-
-              {billingAddress ? (
-                <p className="line-clamp-2 text-[11px] text-muted-foreground leading-tight">
-                  {billingAddress}
-                </p>
-              ) : (
-                <Button
-                  type="button"
-                  variant="link"
-                  size="xs"
-                  onClick={() => onBillingAddressChange(billingAddress || " ")}
-                  className="h-auto p-0 justify-start text-[11px] font-normal text-muted-foreground hover:text-foreground print:hidden"
-                >
-                  ＋ Add address
-                </Button>
-              )}
-            </div>
-          ) : (
-            <Popover open={comboboxOpen} onOpenChange={setComboboxOpen}>
-              <PopoverTrigger
-                render={
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-9 w-full justify-between px-2.5 text-xs text-muted-foreground hover:text-foreground font-normal rounded-md border-border/80"
-                  >
-                    <span className="flex items-center gap-1.5 truncate">
-                      <UserIcon className="size-3.5 shrink-0" />
-                      <span>Choose {partyRoleLabel.toLowerCase()}…</span>
-                    </span>
-                    <ChevronDownIcon className="size-3.5 shrink-0 opacity-50" />
-                  </Button>
-                }
-              />
-              <PopoverPopup align="start" className="w-72 p-2 shadow-md">
-                <div className="relative mb-2">
-                  <SearchIcon className="absolute left-2.5 top-2.5 size-3.5 text-muted-foreground" />
-                  <Input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder={`Search ${partyRoleLabel.toLowerCase()}…`}
-                    className="h-8 pl-8 text-xs"
-                    autoFocus
-                  />
-                </div>
-
-                <div className="max-h-56 overflow-y-auto space-y-1">
-                  {filteredParties.map((p) => (
-                    <Button
-                      key={p.id}
-                      type="button"
-                      variant="ghost"
-                      onClick={() => {
-                        onSelectParty(p.id);
-                        setComboboxOpen(false);
-                      }}
-                      className="w-full justify-start text-xs font-normal h-8 px-2"
-                    >
-                      <span className="truncate flex-1 text-left">{p.name}</span>
-                      {p.id === partyAccountId && (
-                        <CheckIcon className="size-3.5 text-primary shrink-0 ml-1" />
-                      )}
-                    </Button>
-                  ))}
-
-                  {filteredParties.length === 0 && (
-                    <div className="p-2 text-center text-xs text-muted-foreground">
-                      No matching {partyRoleLabel.toLowerCase()} found.
-                    </div>
-                  )}
-                </div>
-
-                <div className="mt-2 border-t border-border/50 pt-2">
-                  <Button
-                    type="button"
-                    variant="secondary"
+          <Combobox
+            open={comboboxOpen}
+            onOpenChange={setComboboxOpen}
+            inputValue={searchQuery}
+            onInputValueChange={setSearchQuery}
+            items={parties}
+            value={selectedParty}
+            onValueChange={(party) => {
+              if (party) {
+                onSelectParty(party.id);
+                setSearchQuery("");
+                setComboboxOpen(false);
+              }
+            }}
+            itemToStringValue={(party) => party.id}
+            itemToStringLabel={(party) =>
+              `${party.name} ${party.gstin ?? ""}`.trim()
+            }
+          >
+            {selectedParty ? (
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="truncate text-sm font-semibold text-foreground">
+                    {selectedParty.name}
+                  </span>
+                  <ComboboxButton
                     size="xs"
-                    onClick={() => {
-                      setComboboxOpen(false);
-                      onOpenCreateParty(searchQuery);
-                    }}
-                    className="w-full h-7 gap-1 text-[11px]"
+                    variant="ghost"
+                    aria-label={`Change ${partyRoleLabel.toLowerCase()}`}
+                    className="text-caption font-normal text-muted-foreground hover:text-foreground print:hidden"
                   >
-                    <PlusIcon className="size-3" />
-                    <span>Create new {partyRoleLabel.toLowerCase()}</span>
-                  </Button>
+                    Change
+                  </ComboboxButton>
                 </div>
-              </PopoverPopup>
-            </Popover>
-          )}
+
+                {selectedParty.gstin && (
+                  <span className="font-mono text-caption text-muted-foreground">
+                    GSTIN: {selectedParty.gstin}
+                  </span>
+                )}
+
+                {billingAddress ? (
+                  <p className="line-clamp-2 text-caption leading-tight text-muted-foreground">
+                    {billingAddress}
+                  </p>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="xs"
+                    onClick={() => onBillingAddressChange(billingAddress || " ")}
+                    className="justify-start text-caption font-normal text-muted-foreground hover:text-foreground print:hidden"
+                  >
+                    ＋ Add address
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <ComboboxButton
+                size="sm"
+                variant="outline"
+                aria-label={`Choose ${partyRoleLabel.toLowerCase()}`}
+                className="w-full border-border/80 font-normal text-muted-foreground hover:text-foreground"
+              >
+                <span className="flex items-center gap-1.5 truncate">
+                  <UserIcon className="size-3.5 shrink-0" />
+                  <span>Choose {partyRoleLabel.toLowerCase()}…</span>
+                </span>
+              </ComboboxButton>
+            )}
+            <ComboboxPopup className="w-72">
+              <ComboboxSearch
+                aria-label={`Search ${partyRoleLabel.toLowerCase()}`}
+                placeholder={`Search ${partyRoleLabel.toLowerCase()}…`}
+              />
+              <ComboboxEmpty>
+                No matching {partyRoleLabel.toLowerCase()} found.
+              </ComboboxEmpty>
+              <ComboboxList>
+                {(party) => (
+                  <ComboboxItem
+                    key={party.id}
+                    value={party}
+                    description={party.gstin || undefined}
+                  >
+                    {party.name}
+                  </ComboboxItem>
+                )}
+              </ComboboxList>
+              <ComboboxSeparator />
+              <ComboboxActionRow
+                icon={<PlusIcon className="size-3.5" />}
+                onClick={() => {
+                  setComboboxOpen(false);
+                  onOpenCreateParty(searchQuery);
+                  setSearchQuery("");
+                }}
+              >
+                Create new {partyRoleLabel.toLowerCase()}
+              </ComboboxActionRow>
+            </ComboboxPopup>
+          </Combobox>
         </div>
 
         {/* Col 2: Date of Issue */}
         <div className="flex flex-col gap-1.5">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <span className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">
             Date of Issue
           </span>
           <DatePicker
@@ -265,7 +249,7 @@ export function PartySection({
         {/* Col 3: Due Date + Inline Term Preset */}
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <span className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">
               Due Date
             </span>
 
@@ -281,7 +265,11 @@ export function PartySection({
                 }
               }}
             >
-              <SelectTrigger className="h-4 border-none p-0 text-[11px] text-muted-foreground hover:text-foreground font-normal print:hidden">
+              <SelectTrigger
+                size="xs"
+                variant="ghost"
+                className="text-muted-foreground hover:text-foreground print:hidden"
+              >
                 <SelectValue placeholder="Net 30 ▾" />
               </SelectTrigger>
               <SelectContent>
@@ -305,7 +293,7 @@ export function PartySection({
 
         {/* Col 4: Amount Due (Large right-aligned callout) */}
         <div className="flex flex-col sm:items-end justify-start sm:text-right">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <span className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">
             Amount Due (INR)
           </span>
           <span className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground tabular-nums mt-0.5">
@@ -315,7 +303,7 @@ export function PartySection({
       </div>
 
       {/* Row 2: Progressive disclosure chips & Derived Supply Line */}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-[11px] text-muted-foreground pt-3 border-t border-border/40">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-caption text-muted-foreground pt-3 border-t border-border/40">
         {/* Derived supply line */}
         <div className="flex items-center gap-2">
           <span>Supply:</span>
@@ -329,7 +317,7 @@ export function PartySection({
             variant="link"
             size="xs"
             onClick={() => setShowChangeSupply((prev) => !prev)}
-            className="h-auto p-0 text-[11px] font-normal text-muted-foreground hover:text-foreground print:hidden underline"
+            className="h-auto p-0 text-caption font-normal text-muted-foreground hover:text-foreground print:hidden underline"
           >
             {showChangeSupply ? "Done" : "Change"}
           </Button>
@@ -341,7 +329,7 @@ export function PartySection({
                 if (val) onPlaceOfSupplyChange(val);
               }}
             >
-              <SelectTrigger className="h-6 w-44 text-[11px] print:hidden">
+              <SelectTrigger size="sm" className="w-44 print:hidden">
                 <SelectValue placeholder="Select state" />
               </SelectTrigger>
               <SelectContent className="max-h-48">
@@ -363,7 +351,7 @@ export function PartySection({
               variant="outline"
               size="xs"
               onClick={() => setShowReference(true)}
-              className="h-6 gap-1 rounded-full px-2 text-[11px] text-muted-foreground hover:text-foreground"
+              className="h-6 gap-1 rounded-full px-2 text-caption text-muted-foreground hover:text-foreground"
             >
               <PlusIcon className="size-2.5" />
               <span>Reference</span>
@@ -376,7 +364,7 @@ export function PartySection({
               variant="outline"
               size="xs"
               onClick={() => setShowPoNumber(true)}
-              className="h-6 gap-1 rounded-full px-2 text-[11px] text-muted-foreground hover:text-foreground"
+              className="h-6 gap-1 rounded-full px-2 text-caption text-muted-foreground hover:text-foreground"
             >
               <PlusIcon className="size-2.5" />
               <span>PO number</span>
@@ -389,7 +377,7 @@ export function PartySection({
               variant="outline"
               size="xs"
               onClick={() => setShowShipping(true)}
-              className="h-6 gap-1 rounded-full px-2 text-[11px] text-muted-foreground hover:text-foreground"
+              className="h-6 gap-1 rounded-full px-2 text-caption text-muted-foreground hover:text-foreground"
             >
               <PlusIcon className="size-2.5" />
               <span>Shipping address</span>
@@ -403,38 +391,39 @@ export function PartySection({
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 pt-2">
           {showReference && (
             <div className="flex flex-col gap-1">
-              <span className="text-[11px] text-muted-foreground font-medium">Reference</span>
+              <span className="text-caption text-muted-foreground font-medium">Reference</span>
               <Input
+                size="xs"
                 type="text"
                 value={reference}
                 onChange={(e) => onReferenceChange(e.target.value)}
                 placeholder="e.g. Contract #98"
-                className="h-7 text-xs"
               />
             </div>
           )}
 
           {showPoNumber && onPoNumberChange && (
             <div className="flex flex-col gap-1">
-              <span className="text-[11px] text-muted-foreground font-medium">PO Number</span>
+              <span className="text-caption text-muted-foreground font-medium">PO Number</span>
               <Input
+                size="xs"
                 type="text"
                 value={poNumber}
                 onChange={(e) => onPoNumberChange(e.target.value)}
                 placeholder="e.g. PO-2026-001"
-                className="h-7 text-xs"
               />
             </div>
           )}
 
           {showShipping && (
             <div className="flex flex-col gap-1 sm:col-span-1">
-              <span className="text-[11px] text-muted-foreground font-medium">Shipping Address</span>
+              <span className="text-caption text-muted-foreground font-medium">Shipping Address</span>
               <Textarea
                 value={shippingAddress}
                 onChange={(e) => onShippingAddressChange(e.target.value)}
                 placeholder="Delivery warehouse..."
-                className="h-12 text-xs resize-none"
+                size="sm"
+                className="resize-none"
               />
             </div>
           )}

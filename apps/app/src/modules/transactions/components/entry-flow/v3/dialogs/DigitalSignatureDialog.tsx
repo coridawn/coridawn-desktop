@@ -1,4 +1,3 @@
-/* eslint-disable indisoftpro/no-raw-design-tokens */
 "use client";
 
 import * as React from "react";
@@ -44,13 +43,23 @@ export function DigitalSignatureDialog({
     profile.signatoryName || profile.legalName || "",
   );
   const [designation, setDesignation] = React.useState("Authorised Signatory");
-  const [inkColor, setInkColor] = React.useState<"#0f172a" | "#1d4ed8">("#1d4ed8");
+  const [inkColor, setInkColor] = React.useState<"slate" | "navy">("navy");
   const [typedFont, setTypedFont] = React.useState<"script" | "formal" | "handwriting">("script");
   const [signaturePreview, setSignaturePreview] = React.useState<string | null>(
     profile.signatoryImageUrl || null,
   );
   const [isSaving, setIsSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+
+  const resolveCanvasInk = React.useCallback((tone: "slate" | "navy"): string => {
+    if (typeof window === "undefined") return "currentColor";
+    const probe = document.createElement("span");
+    probe.className = tone === "navy" ? "text-info-foreground" : "text-foreground";
+    document.body.appendChild(probe);
+    const resolved = window.getComputedStyle(probe).color || "currentColor";
+    probe.remove();
+    return resolved;
+  }, []);
 
   // Canvas drawing state
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
@@ -73,13 +82,13 @@ export function DigitalSignatureDialog({
       const canvas = canvasRef.current;
       const ctx = canvas.getContext("2d");
       if (ctx) {
-        ctx.strokeStyle = inkColor;
+        ctx.strokeStyle = resolveCanvasInk(inkColor);
         ctx.lineWidth = 2.5;
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
       }
     }
-  }, [open, activeTab, inkColor]);
+  }, [open, activeTab, inkColor, resolveCanvasInk]);
 
   const startDrawing = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
@@ -140,7 +149,7 @@ export function DigitalSignatureDialog({
     if (!ctx) return;
 
     ctx.clearRect(0, 0, offscreen.width, offscreen.height);
-    ctx.fillStyle = inkColor;
+    ctx.fillStyle = resolveCanvasInk(inkColor);
 
     if (typedFont === "script") {
       ctx.font = "italic 36px 'Brush Script MT', 'Segoe Script', cursive, sans-serif";
@@ -154,7 +163,7 @@ export function DigitalSignatureDialog({
     ctx.textBaseline = "middle";
     ctx.fillText(signatoryName.trim(), offscreen.width / 2, offscreen.height / 2);
     setSignaturePreview(offscreen.toDataURL("image/png"));
-  }, [signatoryName, inkColor, typedFont]);
+  }, [signatoryName, inkColor, typedFont, resolveCanvasInk]);
 
   React.useEffect(() => {
     if (activeTab === "type") {
@@ -282,7 +291,7 @@ export function DigitalSignatureDialog({
       <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <div className="flex items-center gap-2">
-            <div className="flex size-9 items-center justify-center rounded-lg border border-border/80 bg-blue-50 text-blue-600">
+            <div className="flex size-9 items-center justify-center rounded-lg border border-border/80 bg-info/10 text-info-foreground">
               <EditIcon className="size-4.5" />
             </div>
             <div>
@@ -296,67 +305,83 @@ export function DigitalSignatureDialog({
 
         <div className="space-y-4 py-2">
           {error && (
-            <div className="rounded-md border border-rose-200 bg-rose-50 p-2 text-xs text-rose-700">
+            <div className="rounded-md border border-destructive/20 bg-destructive/10 p-2 text-xs text-destructive">
               {error}
             </div>
           )}
 
           {/* Mode Tabs */}
-          <div className="grid grid-cols-3 gap-1 rounded-lg border border-slate-200 bg-slate-100 p-1 text-xs">
-            <button
+          <div className="grid grid-cols-3 gap-1 rounded-lg border border-border bg-muted p-1 text-caption">
+            <Button
               type="button"
+              variant="ghost"
+              size="xs"
               onClick={() => setActiveTab("draw")}
               className={cn(
-                "flex items-center justify-center gap-1.5 rounded-md py-1.5 font-medium transition-colors",
-                activeTab === "draw" ? "bg-white text-zinc-900 shadow-2xs" : "text-zinc-600 hover:text-zinc-900",
+                "flex h-7 items-center justify-center gap-1.5 rounded-md font-medium",
+                activeTab === "draw"
+                  ? "bg-surface text-foreground shadow-2xs hover:bg-surface"
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
               <EditIcon className="size-3.5" />
               <span>Draw</span>
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="ghost"
+              size="xs"
               onClick={() => setActiveTab("type")}
               className={cn(
-                "flex items-center justify-center gap-1.5 rounded-md py-1.5 font-medium transition-colors",
-                activeTab === "type" ? "bg-white text-zinc-900 shadow-2xs" : "text-zinc-600 hover:text-zinc-900",
+                "flex h-7 items-center justify-center gap-1.5 rounded-md font-medium",
+                activeTab === "type"
+                  ? "bg-surface text-foreground shadow-2xs hover:bg-surface"
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
               <FileTextIcon className="size-3.5" />
               <span>Type</span>
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="ghost"
+              size="xs"
               onClick={() => setActiveTab("upload")}
               className={cn(
-                "flex items-center justify-center gap-1.5 rounded-md py-1.5 font-medium transition-colors",
-                activeTab === "upload" ? "bg-white text-zinc-900 shadow-2xs" : "text-zinc-600 hover:text-zinc-900",
+                "flex h-7 items-center justify-center gap-1.5 rounded-md font-medium",
+                activeTab === "upload"
+                  ? "bg-surface text-foreground shadow-2xs hover:bg-surface"
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
               <UploadIcon className="size-3.5" />
               <span>Upload</span>
-            </button>
+            </Button>
           </div>
 
           {/* Color & Font Customization Toolbar */}
-          <div className="flex items-center justify-between text-xs text-zinc-600">
+          <div className="flex items-center justify-between text-caption text-muted-foreground">
             <span className="font-medium">Ink Colour:</span>
             <div className="flex items-center gap-2">
-              <button
+              <Button
                 type="button"
-                onClick={() => setInkColor("#1d4ed8")}
+                variant="ghost"
+                size="icon-xs"
+                onClick={() => setInkColor("navy")}
                 className={cn(
-                  "flex size-6 items-center justify-center rounded-full bg-blue-700 ring-offset-1 transition-all",
-                  inkColor === "#1d4ed8" && "ring-2 ring-blue-500",
+                  "flex size-6 items-center justify-center rounded-full bg-info-foreground p-0 ring-offset-1 hover:bg-info-foreground",
+                  inkColor === "navy" && "ring-2 ring-focus",
                 )}
                 title="Navy Blue Ink"
               />
-              <button
+              <Button
                 type="button"
-                onClick={() => setInkColor("#0f172a")}
+                variant="ghost"
+                size="icon-xs"
+                onClick={() => setInkColor("slate")}
                 className={cn(
-                  "flex size-6 items-center justify-center rounded-full bg-slate-900 ring-offset-1 transition-all",
-                  inkColor === "#0f172a" && "ring-2 ring-slate-900",
+                  "flex size-6 items-center justify-center rounded-full bg-foreground p-0 ring-offset-1 hover:bg-foreground",
+                  inkColor === "slate" && "ring-2 ring-focus",
                 )}
                 title="Black Ink"
               />
@@ -366,7 +391,7 @@ export function DigitalSignatureDialog({
           {/* Tab 1: Draw on Canvas */}
           {activeTab === "draw" && (
             <div className="space-y-2">
-              <div className="relative rounded-lg border border-slate-300 bg-white shadow-inner">
+              <div className="relative rounded-lg border border-border bg-surface shadow-inner">
                 <canvas
                   ref={canvasRef}
                   width={380}
@@ -381,20 +406,22 @@ export function DigitalSignatureDialog({
                   className="w-full h-32 cursor-crosshair touch-none"
                 />
                 {!hasDrawn && !signaturePreview && (
-                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-xs text-zinc-400">
+                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-caption text-muted-foreground">
                     Sign with your mouse or stylus here
                   </div>
                 )}
               </div>
               <div className="flex justify-end">
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="xs"
                   onClick={clearCanvas}
-                  className="inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-zinc-800"
+                  className="inline-flex h-6 items-center gap-1 px-2 text-caption text-muted-foreground hover:text-foreground"
                 >
                   <TrashIcon className="size-3" />
                   <span>Clear pad</span>
-                </button>
+                </Button>
               </div>
             </div>
           )}
@@ -405,16 +432,16 @@ export function DigitalSignatureDialog({
               <div className="space-y-1">
                 <Label htmlFor="sig-type-name" className="text-xs font-medium">Name</Label>
                 <Input
+                  size="sm"
                   id="sig-type-name"
                   value={signatoryName}
                   onChange={(e) => setSignatoryName(e.target.value)}
                   placeholder="Enter full name"
-                  className="h-8.5 text-xs"
                 />
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-xs text-zinc-500">Style:</span>
+                <span className="text-xs text-muted-foreground">Style:</span>
                 {(["script", "formal", "handwriting"] as const).map((f) => (
                   <Button
                     key={f}
@@ -422,7 +449,7 @@ export function DigitalSignatureDialog({
                     size="xs"
                     variant={typedFont === f ? "default" : "outline"}
                     onClick={() => setTypedFont(f)}
-                    className="capitalize text-[11px] h-7"
+                    className="capitalize text-caption h-7"
                   >
                     {f}
                   </Button>
@@ -431,7 +458,7 @@ export function DigitalSignatureDialog({
 
               {/* Rendered Preview Canvas */}
               {signaturePreview && (
-                <div className="flex h-24 items-center justify-center rounded-lg border border-slate-200 bg-white p-2 shadow-2xs">
+                <div className="flex h-24 items-center justify-center rounded-lg border border-border bg-surface p-2 shadow-2xs">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={signaturePreview}
@@ -446,13 +473,13 @@ export function DigitalSignatureDialog({
           {/* Tab 3: Upload Image */}
           {activeTab === "upload" && (
             <div className="space-y-3">
-              <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-slate-50/50 p-4 text-center hover:bg-slate-50 transition-colors">
-                <UploadIcon className="size-6 text-slate-400 mb-1" />
-                <Label htmlFor="sig-file" className="cursor-pointer text-xs font-semibold text-blue-600 hover:underline">
+              <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted/50 p-4 text-center hover:bg-muted transition-colors">
+                <UploadIcon className="size-6 text-muted-foreground mb-1" />
+                <Label htmlFor="sig-file" className="cursor-pointer text-xs font-semibold text-info-foreground hover:underline">
                   Choose signature image file
                 </Label>
-                <span className="text-[10px] text-zinc-400 mt-0.5">PNG, JPG, or SVG (white background auto-removed)</span>
-                <input
+                <span className="text-caption text-muted-foreground mt-0.5">PNG, JPG, or SVG (white background auto-removed)</span>
+                <Input
                   id="sig-file"
                   type="file"
                   accept="image/png,image/jpeg,image/svg+xml"
@@ -462,7 +489,7 @@ export function DigitalSignatureDialog({
               </div>
 
               {signaturePreview && (
-                <div className="flex h-24 items-center justify-center rounded-lg border border-slate-200 bg-white p-2 shadow-2xs">
+                <div className="flex h-24 items-center justify-center rounded-lg border border-border bg-surface p-2 shadow-2xs">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={signaturePreview}
@@ -475,31 +502,31 @@ export function DigitalSignatureDialog({
           )}
 
           {/* Signatory Name & Designation Fields */}
-          <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-200">
+          <div className="grid grid-cols-2 gap-3 pt-2 border-t border-border">
             <div className="space-y-1">
               <Label htmlFor="sig-name" className="text-xs font-medium">Signatory Name</Label>
               <Input
+                size="sm"
                 id="sig-name"
                 value={signatoryName}
                 onChange={(e) => setSignatoryName(e.target.value)}
                 placeholder="e.g. Rajesh Sharma"
-                className="h-8 text-xs"
               />
             </div>
             <div className="space-y-1">
               <Label htmlFor="sig-desig" className="text-xs font-medium">Designation</Label>
               <Input
+                size="sm"
                 id="sig-desig"
                 value={designation}
                 onChange={(e) => setDesignation(e.target.value)}
                 placeholder="Authorised Signatory"
-                className="h-8 text-xs"
               />
             </div>
           </div>
         </div>
 
-        <DialogFooter className="pt-2 border-t border-slate-200 flex items-center justify-between sm:justify-between">
+        <DialogFooter className="pt-2 border-t border-border flex items-center justify-between sm:justify-between">
           {profile.signatoryImageUrl ? (
             <Button
               type="button"
@@ -507,7 +534,7 @@ export function DigitalSignatureDialog({
               size="sm"
               onClick={handleRemoveSignature}
               disabled={isSaving}
-              className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
             >
               Remove
             </Button>

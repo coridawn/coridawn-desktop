@@ -1,4 +1,3 @@
-/* eslint-disable indisoftpro/no-raw-design-tokens */
 "use client";
 
 import * as React from "react";
@@ -168,9 +167,9 @@ export function QuickCreateItemDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base font-semibold">
             {itemType === "stock" ? (
-              <PackageIcon className="size-4 text-emerald-600" />
+              <PackageIcon className="size-4 text-success-foreground" />
             ) : (
-              <FileTextIcon className="size-4 text-sky-600" />
+              <FileTextIcon className="size-4 text-info-foreground" />
             )}
             <span>Add to catalog</span>
           </DialogTitle>
@@ -179,32 +178,36 @@ export function QuickCreateItemDialog({
         <form onSubmit={handleSubmit} className="space-y-4 pt-1">
           {/* Type Toggle: Goods vs Service */}
           <div className="flex rounded-lg border border-border/70 p-1 bg-muted/40">
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="xs"
               onClick={() => handleTypeChange("stock")}
               className={cn(
-                "flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold rounded-md transition-colors",
+                "flex-1 h-7 flex items-center justify-center gap-1.5 text-caption font-semibold rounded-md",
                 itemType === "stock"
-                  ? "bg-background text-foreground shadow-xs"
+                  ? "bg-background text-foreground shadow-xs hover:bg-background"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
-              <PackageIcon className="size-3.5 text-emerald-600" />
+              <PackageIcon className="size-3.5 text-success-foreground" />
               <span>Goods (Physical stock)</span>
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="ghost"
+              size="xs"
               onClick={() => handleTypeChange("service")}
               className={cn(
-                "flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold rounded-md transition-colors",
+                "flex-1 h-7 flex items-center justify-center gap-1.5 text-caption font-semibold rounded-md",
                 itemType === "service"
-                  ? "bg-background text-foreground shadow-xs"
+                  ? "bg-background text-foreground shadow-xs hover:bg-background"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
-              <FileTextIcon className="size-3.5 text-sky-600" />
+              <FileTextIcon className="size-3.5 text-info-foreground" />
               <span>Service (No stock count)</span>
-            </button>
+            </Button>
           </div>
 
           {/* Item Name */}
@@ -251,8 +254,8 @@ export function QuickCreateItemDialog({
                   {itemType === "stock" ? "HSN Code" : "SAC Code"}
                 </Label>
                 {name.trim() && (
-                  <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
-                    <SparklesIcon className="size-2.5 text-amber-500" />
+                  <span className="flex items-center gap-1 text-caption text-muted-foreground">
+                    <SparklesIcon className="size-2.5 text-warning-foreground" />
                     <span>Auto-suggested</span>
                   </span>
                 )}
@@ -323,7 +326,7 @@ export function QuickCreateItemDialog({
               <span className="text-xs font-semibold text-foreground">Opening stock (optional)</span>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <Label htmlFor="item-opening-qty" className="text-[11px] text-muted-foreground">
+                  <Label htmlFor="item-opening-qty" className="text-caption text-muted-foreground">
                     Opening quantity
                   </Label>
                   <Input
@@ -336,7 +339,7 @@ export function QuickCreateItemDialog({
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-[11px] text-muted-foreground">Current available</Label>
+                  <Label className="text-caption text-muted-foreground">Current available</Label>
                   <div className="flex h-8 items-center px-2.5 text-xs text-muted-foreground bg-background rounded-md border border-border/60">
                     {openingQuantity.trim() ? `${openingQuantity} ${unit}` : `0 ${unit}`}
                   </div>
@@ -346,7 +349,7 @@ export function QuickCreateItemDialog({
           )}
 
           {errorMessage && (
-            <p className="rounded-md bg-rose-50 p-2 text-xs font-medium text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+            <p className="rounded-md bg-destructive/10 p-2 text-xs font-medium text-destructive">
               {errorMessage}
             </p>
           )}

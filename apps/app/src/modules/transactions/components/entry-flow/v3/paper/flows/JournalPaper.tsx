@@ -1,4 +1,3 @@
-/* eslint-disable indisoftpro/no-raw-design-tokens */
 "use client";
 
 import * as React from "react";
@@ -6,13 +5,17 @@ import Decimal from "decimal.js";
 import type { FlowAccount } from "@indisoftpro/services/transactions";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@indisoftpro/ui/components/ui/dropdown-menu";
+  Combobox,
+  ComboboxEmpty,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxPopup,
+  ComboboxButton,
+  ComboboxSearch,
+} from "@indisoftpro/ui/components/ui/combobox";
+import { Input } from "@indisoftpro/ui/components/ui/input";
+import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
 import {
-  ChevronDownIcon,
   PlusIcon,
   TrashIcon,
   CheckCircle2Icon,
@@ -110,7 +113,7 @@ export function JournalPaper({
   };
 
   return (
-    <div className={cn("flex flex-col gap-6 text-xs text-zinc-900", className)}>
+    <div className={cn("flex flex-col gap-6 text-xs text-paper-foreground", className)}>
       {/* 1. Header with Business details + Title + Series Number */}
       <PageHeader
         blueprint={blueprint}
@@ -124,24 +127,24 @@ export function JournalPaper({
       />
 
       {/* 2. Date & Balance Summary Ribbon */}
-      <div className="flex items-center justify-between rounded-lg border border-slate-200/90 bg-slate-50/60 p-3">
+      <div className="flex items-center justify-between rounded-lg border border-paper-border/90 bg-paper-accent/60 p-3">
         <div className="flex items-center gap-3">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+          <span className="text-caption font-semibold uppercase tracking-wider text-paper-muted">
             Voucher Date:
           </span>
-          <span className="tabular-nums text-xs font-medium text-zinc-800">
+          <span className="tabular-nums text-xs font-medium text-paper-foreground">
             {formatDisplayDate(date)}
           </span>
         </div>
 
         {/* Live Double-entry Status Badge */}
         {isBalanced ? (
-          <div className="flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-medium text-emerald-700">
+          <div className="flex items-center gap-1.5 rounded-full bg-success/10 border border-success/20 px-3 py-1 text-xs font-medium text-success-foreground">
             <CheckCircle2Icon className="size-3.5" />
             <span>Balanced (Total: {formatInr(totalDebit.toFixed(2))})</span>
           </div>
         ) : (
-          <div className="flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-xs font-medium text-amber-700">
+          <div className="flex items-center gap-1.5 rounded-full bg-warning/10 border border-warning/20 px-3 py-1 text-xs font-medium text-warning-foreground">
             <AlertTriangleIcon className="size-3.5" />
             <span>
               Unbalanced: Difference of {formatInr(diff.toFixed(2))}
@@ -151,9 +154,9 @@ export function JournalPaper({
       </div>
 
       {/* 3. Monday-grade Double-Entry Grid */}
-      <div className="flex flex-col gap-1 w-full rounded-lg border border-slate-200 bg-white p-3 shadow-xs">
+      <div className="flex flex-col gap-1 w-full rounded-lg border border-paper-border bg-paper p-3 shadow-xs">
         {/* Header */}
-        <div className="grid grid-cols-12 gap-2 border-b border-slate-200/90 pb-2 text-[11px] font-medium text-zinc-500 uppercase tracking-wider select-none">
+        <div className="grid grid-cols-12 gap-2 border-b border-paper-border/90 pb-2 text-caption font-medium text-paper-muted uppercase tracking-wider select-none">
           <div className="col-span-1 text-center">Type</div>
           <div className="col-span-6 text-left">Ledger Account</div>
           <div className="col-span-2 text-right">Debit (₹)</div>
@@ -170,16 +173,16 @@ export function JournalPaper({
             return (
               <div
                 key={idx}
-                className="group grid grid-cols-12 gap-2 items-center rounded-md py-1.5 transition-colors hover:bg-slate-50/70"
+                className="group grid grid-cols-12 gap-2 items-center rounded-md py-1.5 transition-colors hover:bg-paper-accent/70"
               >
                 {/* Dr / Cr Pill */}
                 <div className="col-span-1 flex justify-center">
                   <span
                     className={cn(
-                      "rounded px-1.5 py-0.5 text-[10px] font-bold uppercase",
+                      "rounded px-1.5 py-0.5 text-caption font-bold uppercase",
                       isDr
-                        ? "bg-blue-100 text-blue-700"
-                        : "bg-emerald-100 text-emerald-700",
+                        ? "bg-info/10 text-foreground"
+                        : "bg-success/10 text-foreground",
                     )}
                   >
                     {isDr ? "Dr" : "Cr"}
@@ -188,40 +191,51 @@ export function JournalPaper({
 
                 {/* Account Picker */}
                 <div className="col-span-6">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      render={
-                        <button
-                          type="button"
-                          className="flex h-8 w-full items-center justify-between rounded border border-transparent px-2 text-left text-xs font-medium hover:bg-slate-100/70"
-                        />
+                  <Combobox
+                    items={accounts}
+                    value={currentAcc ?? null}
+                    onValueChange={(account) => {
+                      if (account) {
+                        handleUpdateLine(idx, { accountId: account.id });
                       }
+                    }}
+                    itemToStringValue={(account) => account.id}
+                    itemToStringLabel={(account) => account.name}
+                  >
+                    <ComboboxButton
+                      size="sm"
+                      variant="ghost"
+                      aria-label={`Ledger account for line ${idx + 1}`}
+                      className="w-full font-medium"
                     >
-                      <span className="truncate text-zinc-800">
+                      <span className="truncate text-paper-foreground">
                         {currentAcc ? currentAcc.name : "Select account..."}
                       </span>
-                      <ChevronDownIcon className="size-3 text-zinc-400 voucher-no-print" />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent className="max-h-60 w-72 overflow-y-auto">
-                      {accounts.map((a) => (
-                        <DropdownMenuItem
-                          key={a.id}
-                          onClick={() => handleUpdateLine(idx, { accountId: a.id })}
-                          className="flex items-center justify-between py-1.5 text-xs"
-                        >
-                          <span className="font-medium text-zinc-900">{a.name}</span>
-                          <span className="tabular-nums text-[10px] text-zinc-500">
-                            Balance: {formatInr(a.balance)}
-                          </span>
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                    </ComboboxButton>
+                    <ComboboxPopup className="w-72">
+                      <ComboboxSearch
+                        aria-label={`Search ledger accounts for line ${idx + 1}`}
+                        placeholder="Search accounts…"
+                      />
+                      <ComboboxEmpty>No accounts found.</ComboboxEmpty>
+                      <ComboboxList>
+                        {(account) => (
+                          <ComboboxItem
+                            key={account.id}
+                            value={account}
+                            description={`Balance: ${formatInr(account.balance)}`}
+                          >
+                            {account.name}
+                          </ComboboxItem>
+                        )}
+                      </ComboboxList>
+                    </ComboboxPopup>
+                  </Combobox>
                 </div>
 
                 {/* Debit Input */}
                 <div className="col-span-2">
-                  <input
+                  <Input
                     type="text"
                     value={line.debit}
                     onChange={(e) => {
@@ -232,13 +246,15 @@ export function JournalPaper({
                       });
                     }}
                     placeholder="0.00"
-                    className="h-8 w-full rounded border-0 bg-transparent px-2 text-right tabular-nums text-xs text-zinc-900 hover:bg-slate-100/60 focus:bg-white focus:ring-1 focus:ring-blue-500 outline-hidden"
+                    size="sm"
+                    variant="ghost"
+                    className="w-full text-right tabular-nums text-paper-foreground hover:bg-paper-accent/60 focus-within:bg-paper"
                   />
                 </div>
 
                 {/* Credit Input */}
                 <div className="col-span-2">
-                  <input
+                  <Input
                     type="text"
                     value={line.credit}
                     onChange={(e) => {
@@ -249,20 +265,15 @@ export function JournalPaper({
                       });
                     }}
                     placeholder="0.00"
-                    className="h-8 w-full rounded border-0 bg-transparent px-2 text-right tabular-nums text-xs text-zinc-900 hover:bg-slate-100/60 focus:bg-white focus:ring-1 focus:ring-blue-500 outline-hidden"
+                    size="sm"
+                    variant="ghost"
+                    className="w-full text-right tabular-nums text-paper-foreground hover:bg-paper-accent/60 focus-within:bg-paper"
                   />
                 </div>
 
                 {/* Trash */}
                 <div className="col-span-1 flex justify-center">
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveLine(idx)}
-                    disabled={journal.length <= 2}
-                    className="p-1 text-zinc-300 opacity-0 group-hover:opacity-100 hover:text-rose-600 disabled:opacity-0 voucher-no-print"
-                  >
-                    <TrashIcon className="size-3.5" />
-                  </button>
+                  <Button type="button" variant="ghost" size="icon-xs" onClick={() => handleRemoveLine(idx)} disabled={journal.length <= 2} className="h-6 w-6 p-0 text-paper-muted opacity-0 group-hover:opacity-100 hover:text-destructive disabled:opacity-0 voucher-no-print"><TrashIcon className="size-3.5" /></Button>
                 </div>
               </div>
             );
@@ -270,13 +281,13 @@ export function JournalPaper({
         </div>
 
         {/* Add Row Button */}
-        <div className="mt-2 flex items-center gap-2 border-t border-slate-100 pt-2 voucher-no-print">
+        <div className="mt-2 flex items-center gap-2 border-t border-paper-border pt-2 voucher-no-print">
           <Button
             type="button"
             variant="ghost"
             size="sm"
             onClick={() => handleAddRow("dr")}
-            className="h-7 gap-1 text-[11px] text-blue-600 hover:text-blue-700"
+            className="h-7 gap-1 text-caption text-info-foreground hover:text-info"
           >
             <PlusIcon className="size-3" />
             <span>＋ Add Debit (Dr) line</span>
@@ -286,7 +297,7 @@ export function JournalPaper({
             variant="ghost"
             size="sm"
             onClick={() => handleAddRow("cr")}
-            className="h-7 gap-1 text-[11px] text-emerald-600 hover:text-emerald-700"
+            className="h-7 gap-1 text-caption text-success-foreground hover:text-success"
           >
             <PlusIcon className="size-3" />
             <span>＋ Add Credit (Cr) line</span>
@@ -294,12 +305,12 @@ export function JournalPaper({
         </div>
 
         {/* Totals Summary Row */}
-        <div className="grid grid-cols-12 gap-2 border-t border-slate-200/90 pt-2 tabular-nums text-xs font-semibold text-zinc-800">
+        <div className="grid grid-cols-12 gap-2 border-t border-paper-border/90 pt-2 tabular-nums text-xs font-semibold text-paper-foreground">
           <div className="col-span-7 text-right">Totals:</div>
-          <div className="col-span-2 text-right text-blue-700">
+          <div className="col-span-2 text-right text-info-foreground">
             {formatInr(totalDebit.toFixed(2))}
           </div>
-          <div className="col-span-2 text-right text-emerald-700">
+          <div className="col-span-2 text-right text-success-foreground">
             {formatInr(totalCredit.toFixed(2))}
           </div>
           <div className="col-span-1" />
@@ -307,24 +318,25 @@ export function JournalPaper({
       </div>
 
       {/* 4. Narration & Auditor Signatory */}
-      <div className="flex flex-col gap-4 border-t border-slate-200 pt-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-4 border-t border-paper-border pt-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-1 w-full max-w-sm">
-          <span className="text-[11px] font-semibold text-zinc-600">Narration / Being...</span>
-          <textarea
+          <span className="text-caption font-semibold text-paper-muted">Narration / Being...</span>
+          <Textarea
             value={narration}
             onChange={(e) => onNarrationChange(e.target.value)}
             placeholder="Being rectification of entry / depreciation entry..."
             rows={2}
-            className="w-full resize-none rounded-md border border-slate-200 bg-transparent p-2 text-xs text-zinc-900 focus:border-blue-500 focus:outline-none"
+            size="sm"
+            className="w-full border-paper-border bg-paper text-paper-foreground [&_textarea]:resize-none"
           />
         </div>
 
         <div className="flex flex-col items-end gap-6 text-right">
-          <span className="text-xs font-semibold text-zinc-800">
+          <span className="text-xs font-semibold text-paper-foreground">
             For {companyProfile.tradeName || companyProfile.legalName || "Indisoftpro Enterprise"}
           </span>
           <div className="h-6" />
-          <span className="border-t border-slate-400 pt-1 text-[11px] font-medium text-zinc-600">
+          <span className="border-t border-paper-border pt-1 text-caption font-medium text-paper-muted">
             Auditor / Authorised Signatory
           </span>
         </div>

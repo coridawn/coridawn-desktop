@@ -1,4 +1,3 @@
-/* eslint-disable indisoftpro/no-raw-design-tokens */
 "use client";
 
 import * as React from "react";
@@ -6,14 +5,27 @@ import Decimal from "decimal.js";
 import type { FlowAccount, OpenBill } from "@indisoftpro/services/transactions";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@indisoftpro/ui/components/ui/dropdown-menu";
+  Combobox,
+  ComboboxButton,
+  ComboboxEmpty,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxPopup,
+  ComboboxSearch,
+} from "@indisoftpro/ui/components/ui/combobox";
+import { Input } from "@indisoftpro/ui/components/ui/input";
+import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@indisoftpro/ui/components/ui/table";
 import {
   BuildingIcon,
-  ChevronDownIcon,
   LandmarkIcon,
   SparklesIcon,
 } from "@indisoftpro/ui/components/ui/icons";
@@ -102,7 +114,7 @@ export function ReceiptPaper({
   );
 
   return (
-    <div className={cn("flex flex-col gap-6 text-xs text-zinc-900", className)}>
+    <div className={cn("flex flex-col gap-6 text-xs text-paper-foreground", className)}>
       {/* 1. Header with Business details + Title + Series Number */}
       <PageHeader
         blueprint={blueprint}
@@ -116,140 +128,165 @@ export function ReceiptPaper({
       />
 
       {/* 2. Primary Transaction Strip: Party & Bank Account Selection */}
-      <div className="grid gap-4 sm:grid-cols-2 rounded-lg border border-slate-200/90 bg-slate-50/50 p-3.5">
+      <div className="grid gap-4 sm:grid-cols-2 rounded-lg border border-paper-border/90 bg-paper-accent/50 p-3.5">
         {/* Left: Party */}
         <div className="flex flex-col gap-1.5">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+          <span className="text-caption font-semibold uppercase tracking-wider text-paper-muted">
             {blueprint.partyLabel}
           </span>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <button
-                  type="button"
-                  className={cn(
-                    "flex h-9 w-full items-center justify-between rounded-lg border px-3 text-left text-xs transition-colors",
-                    selectedParty
-                      ? "border-slate-200 bg-white hover:bg-slate-50"
-                      : "border-blue-300 bg-blue-50/40 text-blue-800",
-                  )}
-                />
-              }
+          <Combobox
+            items={parties}
+            value={selectedParty ?? null}
+            onValueChange={(party) => {
+              if (party) onSelectPartyId(party.id);
+            }}
+            itemToStringValue={(party) => party.id}
+            itemToStringLabel={(party) =>
+              `${party.name} ${party.gstin ?? ""}`.trim()
+            }
+          >
+            <ComboboxButton
+              size="sm"
+              variant="outline"
+              aria-label={blueprint.partyLabel || "Party"}
+              className={cn(
+                "w-full",
+                selectedParty
+                  ? "border-paper-border bg-paper hover:bg-paper-accent"
+                  : "border-info bg-info/10 text-info-foreground",
+              )}
             >
               <div className="flex items-center gap-2 truncate">
-                <BuildingIcon className="size-3.5 text-zinc-400" />
+                <BuildingIcon className="size-3.5 text-paper-muted" />
                 <span className="truncate font-medium">
                   {selectedParty ? selectedParty.name : `Select ${blueprint.partyLabel.toLowerCase()}...`}
                 </span>
               </div>
-              <ChevronDownIcon className="size-3 text-zinc-400" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className="max-h-60 w-72 overflow-y-auto">
-              {parties.map((p) => (
-                <DropdownMenuItem
-                  key={p.id}
-                  onClick={() => onSelectPartyId(p.id)}
-                  className="flex items-center justify-between py-2 text-xs"
-                >
-                  <div className="flex flex-col">
-                    <span className="font-medium text-zinc-900">{p.name}</span>
-                    {p.gstin && <span className="tabular-nums text-[10px] text-zinc-500">{p.gstin}</span>}
-                  </div>
-                  <span className="tabular-nums text-[11px] text-zinc-600">
-                    Balance: {formatInr(p.balance)}
-                  </span>
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+            </ComboboxButton>
+            <ComboboxPopup className="w-72">
+              <ComboboxSearch
+                aria-label={`Search ${blueprint.partyLabel.toLowerCase()}`}
+                placeholder={`Search ${blueprint.partyLabel.toLowerCase()}…`}
+              />
+              <ComboboxEmpty>No matching parties found.</ComboboxEmpty>
+              <ComboboxList>
+                {(party) => (
+                  <ComboboxItem
+                    key={party.id}
+                    value={party}
+                    description={[
+                      party.gstin,
+                      `Balance: ${formatInr(party.balance)}`,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  >
+                    {party.name}
+                  </ComboboxItem>
+                )}
+              </ComboboxList>
+            </ComboboxPopup>
+          </Combobox>
           {selectedParty && (
-            <span className="text-[11px] text-zinc-500">
-              Current Outstanding Balance: <strong className="tabular-nums text-zinc-800">{formatInr(selectedParty.balance)}</strong>
+            <span className="text-caption text-paper-muted">
+              Current Outstanding Balance: <strong className="tabular-nums text-paper-foreground">{formatInr(selectedParty.balance)}</strong>
             </span>
           )}
         </div>
 
         {/* Right: Deposit To / Paid From Bank Account */}
         <div className="flex flex-col gap-1.5">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+          <span className="text-caption font-semibold uppercase tracking-wider text-paper-muted">
             {isReceipt ? "Deposit To (Bank / Cash)" : "Paid From (Bank / Cash)"}
           </span>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <button
-                  type="button"
-                  className="flex h-9 w-full items-center justify-between rounded-lg border border-slate-200 bg-white px-3 text-left text-xs hover:bg-slate-50"
-                >
-                  <div className="flex items-center gap-2 truncate">
-                    <LandmarkIcon className="size-3.5 text-zinc-400" />
-                    <span className="truncate font-medium">
-                      {selectedCashAccount ? selectedCashAccount.name : "Select account..."}
-                    </span>
-                  </div>
-                  <ChevronDownIcon className="size-3 text-zinc-400" />
-                </button>
-              }
-            />
-            <DropdownMenuContent className="max-h-60 w-72 overflow-y-auto">
-              {cashAccounts.map((c) => (
-                <DropdownMenuItem
-                  key={c.id}
-                  onClick={() => onSelectCashAccountId(c.id)}
-                  className="flex items-center justify-between py-2 text-xs"
-                >
-                  <span className="font-medium text-zinc-900">{c.name}</span>
-                  <span className="tabular-nums text-[11px] text-zinc-600">
-                    Balance: {formatInr(c.balance)}
-                  </span>
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <Combobox
+            items={cashAccounts}
+            value={selectedCashAccount ?? null}
+            onValueChange={(account) => {
+              if (account) onSelectCashAccountId(account.id);
+            }}
+            itemToStringValue={(account) => account.id}
+            itemToStringLabel={(account) => account.name}
+          >
+            <ComboboxButton
+              size="sm"
+              variant="outline"
+              aria-label={isReceipt ? "Deposit to account" : "Pay from account"}
+              className="w-full border-paper-border bg-paper"
+            >
+              <div className="flex items-center gap-2 truncate">
+                <LandmarkIcon className="size-3.5 text-paper-muted" />
+                <span className="truncate font-medium">
+                  {selectedCashAccount ? selectedCashAccount.name : "Select account..."}
+                </span>
+              </div>
+            </ComboboxButton>
+            <ComboboxPopup className="w-72">
+              <ComboboxSearch
+                aria-label="Search accounts"
+                placeholder="Search accounts…"
+              />
+              <ComboboxEmpty>No matching accounts found.</ComboboxEmpty>
+              <ComboboxList>
+                {(account) => (
+                  <ComboboxItem
+                    key={account.id}
+                    value={account}
+                    description={`Balance: ${formatInr(account.balance)}`}
+                  >
+                    {account.name}
+                  </ComboboxItem>
+                )}
+              </ComboboxList>
+            </ComboboxPopup>
+          </Combobox>
           {selectedCashAccount && (
-            <span className="text-[11px] text-zinc-500">
-              Account Balance: <strong className="tabular-nums text-zinc-800">{formatInr(selectedCashAccount.balance)}</strong>
+            <span className="text-caption text-paper-muted">
+              Account Balance: <strong className="tabular-nums text-paper-foreground">{formatInr(selectedCashAccount.balance)}</strong>
             </span>
           )}
         </div>
       </div>
 
       {/* 3. Massive Amount & Reference Card */}
-      <div className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between shadow-xs">
+      <div className="flex flex-col gap-4 rounded-lg border border-paper-border bg-paper p-4 sm:flex-row sm:items-center sm:justify-between shadow-xs">
         <div className="flex flex-col gap-1">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+          <span className="text-caption font-semibold uppercase tracking-wider text-paper-muted">
             {isReceipt ? "Amount Received" : "Amount Paid"}
           </span>
           <div className="flex items-center gap-2">
-            <span className="text-2xl font-light text-zinc-400">₹</span>
-            <input
+            <span className="text-2xl font-light text-paper-muted">₹</span>
+            <Input
               type="text"
               value={amount}
               onChange={(e) => onAmountChange(e.target.value)}
               placeholder="0.00"
-              className="h-10 w-44 rounded-md border border-slate-200 bg-transparent px-2 tabular-nums text-2xl font-semibold tracking-tight text-zinc-900 focus:border-blue-500 focus:outline-none"
+              size="lg"
+              className="w-44 tabular-nums font-semibold tracking-tight text-paper-foreground [&_input]:text-2xl"
             />
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-4 text-xs">
           <div className="flex flex-col gap-1">
-            <span className="text-[11px] font-medium text-zinc-500">Payment Date</span>
-            <input
+            <span className="text-caption font-medium text-paper-muted">Payment Date</span>
+            <Input
               type="text"
               value={formatDisplayDate(date)}
               readOnly
-              className="h-8 w-28 rounded border border-slate-200 bg-slate-50 px-2 tabular-nums text-xs text-zinc-700"
+              size="sm"
+              className="w-28 border-paper-border bg-paper-accent tabular-nums text-paper-foreground"
             />
           </div>
           <div className="flex flex-col gap-1">
-            <span className="text-[11px] font-medium text-zinc-500">Ref / Cheque / UTR #</span>
-            <input
+            <span className="text-caption font-medium text-paper-muted">Ref / Cheque / UTR #</span>
+            <Input
               type="text"
               value={reference}
               onChange={(e) => onReferenceChange(e.target.value)}
               placeholder="e.g. UTR-9823412"
-              className="h-8 w-36 rounded border border-slate-200 bg-white px-2 tabular-nums text-xs text-zinc-900 focus:border-blue-500 focus:outline-none"
+              size="sm"
+              className="w-36 tabular-nums text-paper-foreground"
             />
           </div>
         </div>
@@ -257,13 +294,13 @@ export function ReceiptPaper({
 
       {/* 4. Open Bills Settlement Section */}
       {openBills.length > 0 && (
-        <div className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-3.5 shadow-xs">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+        <div className="flex flex-col gap-2 rounded-lg border border-paper-border bg-paper p-3.5 shadow-xs">
+          <div className="flex items-center justify-between border-b border-paper-border pb-2">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-zinc-800">
+              <span className="text-xs font-semibold text-paper-foreground">
                 Pending Bills Settlement
               </span>
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-zinc-600">
+              <span className="rounded-full bg-paper-accent px-2 py-0.5 text-caption font-medium text-paper-muted">
                 {openBills.length} open {openBills.length === 1 ? "bill" : "bills"}
               </span>
             </div>
@@ -273,32 +310,46 @@ export function ReceiptPaper({
               variant="outline"
               size="sm"
               onClick={handleAutoAllocate}
-              className="h-7 gap-1 text-[11px] text-blue-600 hover:text-blue-700"
+              className="h-7 gap-1 text-caption text-info-foreground hover:text-info"
             >
               <SparklesIcon className="size-3" />
               <span>Auto-allocate (Oldest First)</span>
             </Button>
           </div>
 
-          <table className="w-full text-left tabular-nums text-[11px]">
-            <thead>
-              <tr className="border-b border-slate-200 text-zinc-500">
-                <th className="pb-1.5 font-medium">Bill #</th>
-                <th className="pb-1.5 font-medium">Date</th>
-                <th className="pb-1.5 text-right font-medium">Outstanding</th>
-                <th className="pb-1.5 text-right font-medium">Settlement (₹)</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
+          <Table className="text-left text-caption tabular-nums">
+            <TableHeader>
+              <TableRow className="border-b border-paper-border text-paper-muted">
+                <TableHead className="h-auto p-0 pb-1.5 font-medium normal-case tracking-normal text-paper-muted">
+                  Bill #
+                </TableHead>
+                <TableHead className="h-auto p-0 pb-1.5 font-medium normal-case tracking-normal text-paper-muted">
+                  Date
+                </TableHead>
+                <TableHead className="h-auto p-0 pb-1.5 text-right font-medium normal-case tracking-normal text-paper-muted">
+                  Outstanding
+                </TableHead>
+                <TableHead className="h-auto p-0 pb-1.5 text-right font-medium normal-case tracking-normal text-paper-muted">
+                  Settlement (₹)
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-paper-border">
               {openBills.map((bill) => {
                 const allocVal = allocated[bill.billName] || "0.00";
                 return (
-                  <tr key={bill.billName} className="hover:bg-slate-50/50">
-                    <td className="py-2 font-medium text-zinc-800">{bill.billName}</td>
-                    <td className="py-2 text-zinc-500">{formatDisplayDate(bill.voucherDate)}</td>
-                    <td className="py-2 text-right text-zinc-700">{formatInr(bill.outstanding)}</td>
-                    <td className="py-2 text-right">
-                      <input
+                  <TableRow key={bill.billName} className="hover:bg-paper-accent/50">
+                    <TableCell className="p-0 py-2 font-medium text-paper-foreground">
+                      {bill.billName}
+                    </TableCell>
+                    <TableCell className="p-0 py-2 text-paper-muted">
+                      {formatDisplayDate(bill.voucherDate)}
+                    </TableCell>
+                    <TableCell className="p-0 py-2 text-right text-paper-foreground">
+                      {formatInr(bill.outstanding)}
+                    </TableCell>
+                    <TableCell className="p-0 py-2 text-right">
+                      <Input
                         type="text"
                         value={allocVal}
                         onChange={(e) =>
@@ -307,46 +358,48 @@ export function ReceiptPaper({
                             [bill.billName]: e.target.value,
                           })
                         }
-                        className="h-7 w-24 rounded border border-slate-200 px-1.5 text-right tabular-nums text-xs text-zinc-900 focus:border-blue-500 focus:outline-none"
+                        size="xs"
+                        className="w-24 text-right tabular-nums text-paper-foreground"
                       />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-            <tfoot>
-              <tr className="border-t border-slate-200 text-xs font-semibold text-zinc-800">
-                <td colSpan={3} className="pt-2 text-right">
+            </TableBody>
+            <TableFooter className="border-t border-paper-border bg-transparent">
+              <TableRow className="text-xs font-semibold text-paper-foreground">
+                <TableCell colSpan={3} className="p-0 pt-2 text-right">
                   Total Allocated:
-                </td>
-                <td className="pt-2 text-right tabular-nums text-blue-600">
+                </TableCell>
+                <TableCell className="p-0 pt-2 text-right tabular-nums text-info-foreground">
                   {formatInr(totalAllocated.toFixed(2))}
-                </td>
-              </tr>
-            </tfoot>
-          </table>
+                </TableCell>
+              </TableRow>
+            </TableFooter>
+          </Table>
         </div>
       )}
 
       {/* 5. Notes & Authorized Signatory */}
-      <div className="flex flex-col gap-4 border-t border-slate-200 pt-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-4 border-t border-paper-border pt-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-1 w-full max-w-sm">
-          <span className="text-[11px] font-semibold text-zinc-600">Narration / Notes</span>
-          <textarea
+          <span className="text-caption font-semibold text-paper-muted">Narration / Notes</span>
+          <Textarea
             value={narration}
             onChange={(e) => onNarrationChange(e.target.value)}
             placeholder="Enter payment notes or narration..."
             rows={2}
-            className="w-full resize-none rounded-md border border-slate-200 bg-transparent p-2 text-xs text-zinc-900 focus:border-blue-500 focus:outline-none"
+            size="sm"
+            className="w-full border-paper-border bg-paper text-paper-foreground [&_textarea]:resize-none"
           />
         </div>
 
         <div className="flex flex-col items-end gap-6 text-right">
-          <span className="text-xs font-semibold text-zinc-800">
+          <span className="text-xs font-semibold text-paper-foreground">
             For {companyProfile.tradeName || companyProfile.legalName || "Indisoftpro Enterprise"}
           </span>
           <div className="h-6" />
-          <span className="border-t border-slate-400 pt-1 text-[11px] font-medium text-zinc-600">
+          <span className="border-t border-paper-border pt-1 text-caption font-medium text-paper-muted">
             Authorised Signatory / Cashier
           </span>
         </div>

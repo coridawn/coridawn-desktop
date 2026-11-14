@@ -60,8 +60,8 @@ export const InlineEditable = React.forwardRef<HTMLInputElement, InlineEditableP
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onKeyDown}
           className={cn(
-            "h-auto border-0 border-b border-transparent bg-transparent px-1 py-0.5 text-inherit font-inherit shadow-none transition-all placeholder:text-muted-foreground/40",
-            "hover:border-border/80 focus-visible:border-primary focus-visible:bg-background/80 focus-visible:ring-1 focus-visible:ring-ring rounded-xs",
+            "h-auto border-0 border-b border-transparent bg-transparent px-1 py-0.5 text-inherit font-inherit shadow-none transition-colors placeholder:text-muted-foreground/40",
+            "hover:border-border/80 focus-visible:border-focus focus-visible:bg-background/80 focus-visible:ring-1 focus-visible:ring-focus rounded-xs",
             readOnly && "cursor-default border-transparent hover:border-transparent focus-visible:ring-0",
             disabled && "cursor-not-allowed opacity-50",
             inputClassName,

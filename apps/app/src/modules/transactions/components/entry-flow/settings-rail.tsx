@@ -3,19 +3,7 @@
 import * as React from "react";
 import type { FlowAccount, FlowPreview } from "@indisoftpro/services/transactions";
 import type { EntryFlow } from "@indisoftpro/services/transactions/flows";
-import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
-import {
-  AlarmClockIcon,
-  CreditCardIcon,
-  FileTextIcon,
-  IndianRupeeIcon,
-  PaletteIcon,
-  PaperclipIcon,
-  TrashIcon,
-  UploadIcon,
-} from "@indisoftpro/ui/components/ui/icons";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
@@ -36,12 +24,8 @@ import {
 } from "@indisoftpro/ui/components/ui/sheet";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { cn } from "@indisoftpro/ui/lib/utils";
-import { RailCard, SettingRow } from "./v3/rail/RailCard";
 import { ShopifyInspector } from "./v3/inspector/ShopifyInspector";
 import { PaymentGatewayDialog } from "./v3/dialogs/PaymentGatewayDialog";
-import { AccountingImpactSection } from "./sections/accounting-impact-section";
-import { ActivityTimelineSection } from "./sections/activity-timeline-section";
-import { verifyFileMagicBytes } from "./sections/notes-attachments-section";
 import { RemindersSection } from "./sections/reminders-section";
 import type {
   CompanyInvoiceProfile,
@@ -84,6 +68,13 @@ export interface SettingsRailProps {
   onSupplyCategoryChange?: (category: string) => void;
   copyLabel?: string;
   onCopyLabelChange?: (label: string) => void;
+  reverseCharge?: boolean;
+  onReverseChargeChange?: (val: boolean) => void;
+  taxInclusive?: boolean;
+  onTaxInclusiveChange?: (val: boolean) => void;
+  autoRoundOff?: boolean;
+  onAutoRoundOffChange?: (val: boolean) => void;
+  onOpenTemplatesGallery?: () => void;
   lastSavedAt?: string | null;
   voucherNumber?: string;
   partyAccountId?: string;
@@ -109,40 +100,38 @@ const LAYOUT_TEMPLATES: readonly {
   desc: string;
 }[] = [
   {
-    id: "classic",
-    name: "Classic GST",
-    desc: "Full bordered GST tax invoice with HSN summary & signatory block.",
+    id: "modern-gst-a4",
+    name: "Modern GST A4",
+    desc: "FreshBooks-inspired borderless A4 GST invoice with clean hierarchy and HSN summary.",
   },
   {
-    id: "modern",
-    name: "Modern Studio",
-    desc: "Clean editorial hierarchy with bold Amount Due callout.",
+    id: "thermal-pos-80mm",
+    name: "80mm Thermal POS Receipt",
+    desc: "Condensed 80mm receipt roll format with monospace figures and UPI QR.",
   },
   {
-    id: "minimal",
-    name: "Minimal Paper",
-    desc: "Borderless whitespace-led layout for consulting & services.",
+    id: "classic-tally-gst",
+    name: "Classic Tally / Statutory GST Grid",
+    desc: "Full bordered Indian GST grid with Seller/Buyer boxes and statutory declaration.",
   },
   {
-    id: "thermal",
-    name: "Compact 80mm Thermal",
-    desc: "Receipt roll format with tabular figures for 80mm POS printers.",
+    id: "minimal-service-proforma",
+    name: "Minimalist Service / Proforma Quote",
+    desc: "Airy layout tailored for consulting, agencies, and service quotes.",
   },
 ] as const;
 
 const ACCENT_SWATCHES: readonly {
   id: InvoiceStyleConfig["accentColor"];
   name: string;
-  bgClass: string;
+  color: string;
 }[] = [
-  { id: "slate", name: "Slate", bgClass: "bg-slate-700" },
-  { id: "blue", name: "Blue", bgClass: "bg-blue-600" },
-  { id: "emerald", name: "Emerald", bgClass: "bg-emerald-600" },
-  { id: "indigo", name: "Indigo", bgClass: "bg-indigo-600" },
-  { id: "amber", name: "Amber", bgClass: "bg-amber-600" },
+  { id: "slate", name: "Slate", color: "var(--color-slate-900)" },
+  { id: "blue", name: "Blue", color: "var(--color-blue-600)" },
+  { id: "emerald", name: "Emerald", color: "var(--color-emerald-600)" },
+  { id: "indigo", name: "Indigo", color: "var(--color-indigo-600)" },
+  { id: "amber", name: "Amber", color: "var(--color-amber-600)" },
 ] as const;
-
-const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024; // 10 MB
 
 export function SettingsRail({
   flow,
@@ -159,117 +148,28 @@ export function SettingsRail({
   onRemindersChange,
   lateFee,
   onLateFeeChange,
-  attachPdfToEmails,
-  onAttachPdfToEmailsChange,
   attachments = [],
   onAttachmentsChange,
-  attachmentCount = 0,
   onJumpToSection,
   preview,
-  previewPending = false,
-  accounts = [],
   savedVoucherId = null,
-  lastSavedAt = null,
   voucherNumber = "",
   partyAccountId = "",
   supplyCategory = "B2B",
   onSupplyCategoryChange,
   copyLabel = "Original for Recipient",
   onCopyLabelChange,
+  reverseCharge = false,
+  onReverseChargeChange,
+  taxInclusive = false,
+  onTaxInclusiveChange,
+  autoRoundOff = true,
+  onAutoRoundOffChange,
+  onOpenTemplatesGallery,
   mobileOpen,
   onMobileOpenChange,
 }: SettingsRailProps) {
   const [activeSheet, setActiveSheet] = React.useState<ActiveConfigSheet>(null);
-
-  // Card toggle state
-  const [openCards, setOpenCards] = React.useState<Record<string, boolean>>({
-    "get-paid": true,
-    reminders: true,
-    style: false,
-    attachments: false,
-    books: true,
-    history: false,
-  });
-
-  const toggleCard = (cardId: string) => {
-    setOpenCards((prev) => ({ ...prev, [cardId]: !prev[cardId] }));
-  };
-
-  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
-  const [uploadError, setUploadError] = React.useState<string | null>(null);
-
-  const activeRemindersCount = reminders.rules.filter((r) => r.enabled).length;
-  const templateMeta =
-    LAYOUT_TEMPLATES.find((t) => t.id === styleConfig.templateId) ??
-    LAYOUT_TEMPLATES[0]!;
-
-  const totalAttachments = attachments.length > 0 ? attachments.length : attachmentCount;
-
-  // File upload processing with magic bytes check
-  const handleFiles = async (files: FileList | null) => {
-    if (!files || files.length === 0 || !onAttachmentsChange) return;
-    setUploadError(null);
-
-    const added: VoucherAttachmentItem[] = [];
-
-    for (const file of Array.from(files)) {
-      if (file.size > MAX_ATTACHMENT_BYTES) {
-        setUploadError(
-          `File "${file.name}" exceeds the 10 MB limit (${(file.size / (1024 * 1024)).toFixed(1)} MB).`,
-        );
-        continue;
-      }
-
-      const buffer = await file.arrayBuffer();
-      const head = new Uint8Array(buffer.slice(0, 16));
-      const check = verifyFileMagicBytes(head);
-
-      if (!check.valid || !check.detectedMime) {
-        setUploadError(
-          `File "${file.name}" was rejected: unsupported file signature (only genuine PDF, PNG, JPG, and WEBP are allowed).`,
-        );
-        continue;
-      }
-
-      const dataUrl = await new Promise<string>((resolve) => {
-        const reader = new FileReader();
-        reader.onload = () =>
-          resolve(typeof reader.result === "string" ? reader.result : "");
-        reader.readAsDataURL(file);
-      });
-
-      added.push({
-        id: `att-${attachments.length + added.length + 1}-${Math.floor(performance.now())}`,
-        name: file.name,
-        mimeType: check.detectedMime,
-        sizeBytes: file.size,
-        dataUrl,
-        uploadedAt: new Date().toISOString(),
-      });
-    }
-
-    if (added.length > 0) {
-      onAttachmentsChange([...attachments, ...added]);
-    }
-  };
-
-  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (e.dataTransfer.files) {
-      handleFiles(e.dataTransfer.files);
-    }
-  };
-
-  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-  };
-
-  const handleRemoveAttachment = (id: string) => {
-    if (!onAttachmentsChange) return;
-    onAttachmentsChange(attachments.filter((a) => a.id !== id));
-  };
 
   const hasBankConfigured = Boolean(
     companyProfile?.bankAccountNumber ||
@@ -289,9 +189,12 @@ export function SettingsRail({
         onCopyLabelChange,
         supplyCategory,
         onSupplyCategoryChange,
-        reverseCharge: false,
-        taxInclusive: false,
-        roundOff: true,
+        reverseCharge,
+        onReverseChargeChange,
+        taxInclusive,
+        onTaxInclusiveChange,
+        roundOff: autoRoundOff,
+        onRoundOffChange: onAutoRoundOffChange,
         attachments,
         onAttachmentsChange,
       }}
@@ -336,7 +239,7 @@ export function SettingsRail({
         hasBankConfigured,
         hasUpiConfigured,
         onStyleConfigChange,
-        onOpenGallery: () => setActiveSheet("style"),
+        onOpenGallery: onOpenTemplatesGallery ?? (() => setActiveSheet("style")),
         onOpenEditor: () => setActiveSheet("style"),
       }}
     />
@@ -446,7 +349,7 @@ export function SettingsRail({
                       <span className="text-xs font-semibold">
                         {tmpl.name}
                       </span>
-                      <span className="text-[10px] text-muted-foreground leading-tight">
+                      <span className="text-caption text-muted-foreground leading-tight">
                         {tmpl.desc}
                       </span>
                     </Button>
@@ -479,7 +382,8 @@ export function SettingsRail({
                     )}
                   >
                     <span
-                      className={cn("size-3.5 rounded-full border border-black/20", swatch.bgClass)}
+                      className="size-3.5 rounded-full border border-border"
+                      style={{ backgroundColor: swatch.color }}
                     />
                     <span>{swatch.name}</span>
                   </Button>

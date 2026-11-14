@@ -25,7 +25,7 @@ export function PagePager({
       role="navigation"
       aria-label="Document pages"
       className={cn(
-        "flex items-center gap-1 rounded-full border border-slate-300/80 bg-white/95 px-2 py-1 shadow-md backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-900/95 voucher-no-print",
+        "flex items-center gap-1 rounded-full border border-border bg-surface/95 px-2 py-1 shadow-md backdrop-blur-md voucher-no-print",
         className,
       )}
     >
@@ -33,7 +33,7 @@ export function PagePager({
         type="button"
         variant="ghost"
         size="icon"
-        className="size-6 rounded-full text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800"
+        className="size-6 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
         onClick={() => onPageChange(Math.max(1, currentPage - 1))}
         disabled={currentPage <= 1}
         aria-label="Previous page"
@@ -41,7 +41,7 @@ export function PagePager({
         <ChevronLeftIcon className="size-3.5" />
       </Button>
 
-      <span className="px-1 tabular-nums text-[11px] font-semibold tracking-tight text-zinc-700 dark:text-zinc-300">
+      <span className="px-1 tabular-nums text-caption font-semibold tracking-tight text-foreground">
         Page {currentPage} / {totalPages}
       </span>
 
@@ -49,7 +49,7 @@ export function PagePager({
         type="button"
         variant="ghost"
         size="icon"
-        className="size-6 rounded-full text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800"
+        className="size-6 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
         onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
         disabled={currentPage >= totalPages}
         aria-label="Next page"

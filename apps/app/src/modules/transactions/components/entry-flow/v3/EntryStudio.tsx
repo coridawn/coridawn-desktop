@@ -14,6 +14,7 @@ export interface EntryStudioProps extends Omit<ActionBarProps, "className"> {
   currentPage?: number;
   totalPages?: number;
   onPageChange?: (page: number) => void;
+  templateId?: string;
   assistantTrigger?: React.ReactNode;
   isMobileStacked?: boolean;
   mobileFormContent?: React.ReactNode;
@@ -45,6 +46,7 @@ export function EntryStudio({
   currentPage = 1,
   totalPages = 1,
   onPageChange,
+  templateId = "modern-gst-a4",
   assistantTrigger,
   isMobileStacked: _isMobileStacked = false,
   mobileFormContent,
@@ -81,7 +83,7 @@ export function EntryStudio({
     <div
       data-studio-frame="v3"
       className={cn(
-        "flex h-full w-full flex-col overflow-hidden bg-slate-100 dark:bg-zinc-950",
+        "flex h-full w-full flex-col overflow-hidden bg-background",
         className,
       )}
     >
@@ -115,7 +117,7 @@ export function EntryStudio({
       <div className="relative flex flex-1 overflow-hidden">
         {/* Mobile View (< 768px): Stacked Cards Form */}
         {mobileFormContent && (
-          <div className="flex md:hidden flex-1 flex-col overflow-y-auto overflow-x-hidden w-full bg-slate-100 dark:bg-zinc-950">
+          <div className="flex md:hidden flex-1 flex-col overflow-y-auto overflow-x-hidden w-full bg-background">
             {React.isValidElement(mobileFormContent)
               ? React.cloneElement(
                   mobileFormContent as React.ReactElement<{ onOpenSettings?: () => void }>,
@@ -131,8 +133,10 @@ export function EntryStudio({
             <>
               {formViewContent}
               {assistantTrigger && (
-                <div className="absolute bottom-4 right-6 z-30 voucher-no-print">
-                  {assistantTrigger}
+                <div className="pointer-events-none absolute inset-x-0 bottom-4 z-30 flex justify-center px-4 voucher-no-print">
+                  <div className="pointer-events-auto flex w-full max-w-2xl justify-center">
+                    {assistantTrigger}
+                  </div>
                 </div>
               )}
             </>
@@ -141,6 +145,7 @@ export function EntryStudio({
               currentPage={currentPage}
               totalPages={totalPages}
               onPageChange={onPageChange}
+              templateId={templateId}
               assistantTrigger={assistantTrigger}
             >
               {children}
@@ -154,7 +159,7 @@ export function EntryStudio({
             data-testid="settings-rail"
             aria-label="Document settings inspector"
             className={cn(
-              "hidden xl:flex shrink-0 flex-col border-l border-slate-200/90 bg-slate-50/70 transition-all duration-200 dark:border-zinc-800 dark:bg-zinc-950/70 voucher-no-print",
+              "hidden xl:flex shrink-0 flex-col border-l border-border bg-muted/70 transition-colors duration-200 voucher-no-print",
               railCollapsed ? "w-14 items-center py-3" : "w-[360px] overflow-hidden",
             )}
           >
@@ -164,7 +169,7 @@ export function EntryStudio({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="size-8 rounded-lg text-zinc-500 hover:text-zinc-900 dark:text-zinc-400"
+                  className="size-8 rounded-lg text-muted-foreground hover:text-foreground"
                   onClick={() => setRailCollapsed(false)}
                   aria-label="Expand settings rail"
                 >
@@ -173,15 +178,15 @@ export function EntryStudio({
               </div>
             ) : (
               <div className="flex h-full w-full flex-col overflow-hidden">
-                <div className="flex items-center justify-between border-b border-slate-200/80 px-4 py-2 dark:border-zinc-800">
-                  <span className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
+                <div className="flex items-center justify-between border-b border-border px-4 py-2">
+                  <span className="text-caption font-semibold text-muted-foreground">
                     Inspector &amp; Settings
                   </span>
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon"
-                    className="size-6 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
+                    className="size-6 text-muted-foreground hover:text-foreground"
                     onClick={() => setRailCollapsed(true)}
                     aria-label="Collapse rail to icon strip"
                   >
@@ -208,7 +213,7 @@ export function EntryStudio({
             variant="outline"
             size="sm"
             onClick={() => setMobileRailOpen(true)}
-            className="h-8 gap-1.5 rounded-full bg-white/90 px-3 text-xs shadow-sm backdrop-blur-md dark:bg-zinc-900/90"
+            className="h-8 gap-1.5 rounded-full bg-surface/90 px-3 text-xs shadow-sm backdrop-blur-md"
           >
             <SlidersIcon className="size-3.5" />
             <span>Settings</span>

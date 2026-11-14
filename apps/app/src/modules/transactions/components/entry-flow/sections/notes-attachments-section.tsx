@@ -169,7 +169,7 @@ export function NotesAttachmentsSection({
           <div className="flex items-center justify-between gap-2">
             <Label
               htmlFor="voucher-notes-textarea"
-              className="text-xs font-semibold uppercase tracking-wider text-zinc-600"
+              className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
             >
               Notes / Narration
             </Label>
@@ -219,7 +219,7 @@ export function NotesAttachmentsSection({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Label
               htmlFor="voucher-terms-textarea"
-              className="text-xs font-semibold uppercase tracking-wider text-zinc-600"
+              className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
             >
               Terms &amp; Conditions
             </Label>
@@ -254,19 +254,19 @@ export function NotesAttachmentsSection({
           <div className="flex items-center justify-between">
             <Label
               htmlFor="voucher-attachment-input"
-              className="text-xs font-semibold uppercase tracking-wider text-zinc-600 flex items-center gap-1.5"
+              className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5"
             >
               <PaperclipIcon className="size-3.5" aria-hidden="true" />
               <span>Attachments ({attachments.length})</span>
             </Label>
-            <span className="text-xs text-zinc-500">
+            <span className="text-xs text-muted-foreground">
               PDF, PNG, JPG, WEBP up to 10 MB (verified by file signature)
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 rounded-sm border border-dashed border-zinc-300 bg-zinc-50/50 p-3">
+          <div className="flex flex-wrap items-center gap-2 rounded-sm border border-dashed border-border bg-muted/50 p-3">
             <UploadIcon
-              className="size-4 text-zinc-500 shrink-0"
+              className="size-4 text-muted-foreground shrink-0"
               aria-hidden="true"
             />
             <Input
@@ -277,7 +277,7 @@ export function NotesAttachmentsSection({
               onChange={handleFileSelect}
               className="max-w-xs text-xs"
             />
-            <span className="text-xs text-zinc-500">
+            <span className="text-xs text-muted-foreground">
               <PlusIcon className="inline size-3" aria-hidden="true" /> Add
               supporting PO, e-Way bill, or receipt
             </span>
@@ -301,13 +301,13 @@ export function NotesAttachmentsSection({
               {attachments.map((att) => (
                 <li
                   key={att.id}
-                  className="flex items-center justify-between gap-2 rounded-sm border border-zinc-200 bg-white px-2.5 py-1.5 text-xs"
+                  className="flex items-center justify-between gap-2 rounded-sm border border-border bg-surface px-2.5 py-1.5 text-xs"
                 >
                   <div className="flex flex-col min-w-0">
-                    <span className="font-medium text-zinc-800 truncate">
+                    <span className="font-medium text-foreground truncate">
                       {att.name}
                     </span>
-                    <div className="flex items-center gap-1.5 text-zinc-500">
+                    <div className="flex items-center gap-1.5 text-muted-foreground">
                       <Badge variant="outline">{att.mimeType}</Badge>
                       <span className="tabular-nums">
                         {(att.sizeBytes / 1024).toFixed(1)} KB
@@ -335,12 +335,12 @@ export function NotesAttachmentsSection({
 
         {/* Authorised Signatory Block on Sheet */}
         {styleConfig.showSignatureBlock && (
-          <div className="flex flex-col items-end justify-end gap-6 rounded-sm border border-zinc-200 bg-zinc-50/40 p-4 text-right lg:col-span-5">
-            <span className="text-xs font-semibold text-zinc-700">
+          <div className="flex flex-col items-end justify-end gap-6 rounded-sm border border-border bg-muted/40 p-4 text-right lg:col-span-5">
+            <span className="text-xs font-semibold text-foreground">
               For {companyProfile.legalName || "Your Business"}
             </span>
-            <div className="w-40 border-b border-dashed border-zinc-400 pt-4" />
-            <span className="text-xs text-zinc-500">
+            <div className="w-40 border-b border-dashed border-border-strong pt-4" />
+            <span className="text-xs text-muted-foreground">
               {companyProfile.signatoryName
                 ? `${companyProfile.signatoryName} · Authorised Signatory`
                 : "Authorised Signatory"}

@@ -326,7 +326,7 @@ export function SendVoucherDialog({
                   {copied ? (
                     <>
                       <CheckCircle2Icon
-                        className="size-3.5 text-emerald-600"
+                        className="size-3.5 text-success-foreground"
                         aria-hidden="true"
                       />
                       <span>Copied!</span>

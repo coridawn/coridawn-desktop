@@ -28,6 +28,7 @@ export const buttonVariants = cva(
         sm: "h-7 gap-1.5 px-3 text-xs",
         xl: "h-11 px-6 text-sm font-semibold [&_svg:not([class*='size-'])]:size-5",
         xs: "h-7 gap-1 px-2.5 text-xs [&_svg:not([class*='size-'])]:size-3.5",
+        selector: "px-2 py-0.5 rounded-lg",
       },
       variant: {
         default:
@@ -49,6 +50,8 @@ export const buttonVariants = cva(
           "border-destructive/40 bg-card text-destructive hover:bg-destructive/8 data-pressed:bg-destructive/12 *:data-[slot=button-loading-indicator]:text-destructive",
         ghost:
           "border-transparent bg-transparent text-foreground hover:bg-surface-secondary data-pressed:bg-surface-secondary *:data-[slot=button-loading-indicator]:text-foreground",
+        "ghost-2":
+          "border-transparent bg-transparent text-foreground hover:bg-muted *:data-[slot=button-loading-indicator]:text-foreground",
         link: "border-transparent bg-transparent text-foreground underline underline-offset-4 hover:opacity-80 *:data-[slot=button-loading-indicator]:text-foreground",
         outline:
           "border-border bg-card text-foreground shadow-(--p-shadow-button) hover:bg-surface-secondary data-pressed:bg-surface-secondary *:data-[slot=button-loading-indicator]:text-foreground",

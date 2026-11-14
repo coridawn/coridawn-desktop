@@ -74,6 +74,7 @@ export function MobileForm({
       return;
     }
     if (onLinesChange) {
+      // Generate keys on user actions so newly inserted draft lines remain distinct.
       const newLine: FlowLine = {
         key: `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         accountId: selectedPartyId || "",
@@ -91,14 +92,14 @@ export function MobileForm({
   return (
     <div className={cn("flex flex-col gap-3 p-3 pb-24 text-xs", className)}>
       {/* 1. Header Card: Voucher Type & Document Series */}
-      <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+      <div className="flex items-center justify-between rounded-xl border border-border bg-surface p-3.5 shadow-2xs">
         <div className="flex items-center gap-2">
-          <div className="flex size-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+          <div className="flex size-8 items-center justify-center rounded-lg bg-info/10 text-info-foreground">
             <FileTextIcon className="size-4" />
           </div>
           <div className="flex flex-col">
-            <span className="font-semibold text-zinc-900">{blueprint.defaultTitle}</span>
-            <span className="tabular-nums text-[11px] text-zinc-500">{voucherNumber}</span>
+            <span className="font-semibold text-foreground">{blueprint.defaultTitle}</span>
+            <span className="tabular-nums text-caption text-muted-foreground">{voucherNumber}</span>
           </div>
         </div>
 
@@ -109,7 +110,7 @@ export function MobileForm({
               variant="outline"
               size="sm"
               onClick={onOpenSettings}
-              className="h-8 gap-1 text-xs text-zinc-700"
+              className="h-8 gap-1 text-xs text-foreground"
             >
               <SlidersIcon className="size-3.5" />
               <span>Settings</span>
@@ -120,7 +121,7 @@ export function MobileForm({
             variant="outline"
             size="sm"
             onClick={handlePreviewClick}
-            className="h-8 gap-1.5 text-xs text-blue-600"
+            className="h-8 gap-1.5 text-xs text-info-foreground"
           >
             <EyeIcon className="size-3.5" />
             <span>Preview</span>
@@ -130,21 +131,21 @@ export function MobileForm({
 
       {/* 2. Party Card */}
       {blueprint.partyRole !== "none" && (
-        <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+        <div className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-3.5 shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+            <span className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">
               {blueprint.partyLabel}
             </span>
             {selectedParty && (
-              <span className="tabular-nums text-[11px] text-zinc-500">
+              <span className="tabular-nums text-caption text-muted-foreground">
                 Balance: {formatInr(selectedParty.balance)}
               </span>
             )}
           </div>
 
-          <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5">
-            <BuildingIcon className="size-4 text-zinc-400" />
-            <span className="font-medium text-zinc-800">
+          <div className="flex items-center gap-2 rounded-lg border border-border bg-muted p-2.5">
+            <BuildingIcon className="size-4 text-muted-foreground" />
+            <span className="font-medium text-foreground">
               {selectedParty ? selectedParty.name : `Select ${blueprint.partyLabel.toLowerCase()}...`}
             </span>
           </div>
@@ -153,31 +154,31 @@ export function MobileForm({
 
       {/* 3. Items Summary & Entry Card */}
       {blueprint.hasItems && (
-        <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+        <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-3.5 shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+            <span className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">
               Items ({items.length})
             </span>
-            <span className="tabular-nums font-semibold text-zinc-800">
+            <span className="tabular-nums font-semibold text-foreground">
               {formatInr(totalAmount)}
             </span>
           </div>
 
           {items.length > 0 && (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-border">
               {items.map((item, idx) => {
                 const lineAmount = (Number(item.quantity || "1") * Number(item.rate || "0")).toFixed(2);
                 return (
                   <div key={item.key || idx} className="flex flex-col gap-1 py-2 text-xs">
                     <div className="flex items-center justify-between">
-                      <span className="truncate font-medium text-zinc-800">
+                      <span className="truncate font-medium text-foreground">
                         {item.description || (item.accountId ? "Stock Item" : `Item #${idx + 1}`)}
                       </span>
-                      <span className="tabular-nums font-semibold text-zinc-900">
+                      <span className="tabular-nums font-semibold text-foreground">
                         {formatInr(lineAmount)}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between text-[11px] text-zinc-500">
+                    <div className="flex items-center justify-between text-caption text-muted-foreground">
                       <span>
                         {item.quantity} × {formatInr(item.rate)}
                       </span>
@@ -190,7 +191,7 @@ export function MobileForm({
                             const updated = items.filter((_, i) => i !== idx);
                             onLinesChange(updated);
                           }}
-                          className="text-red-500 hover:text-red-700 text-[11px] h-6 p-1 font-medium hover:bg-red-50 dark:hover:bg-red-950/30"
+                          className="text-destructive hover:text-destructive text-caption h-6 p-1 font-medium hover:bg-destructive/10"
                           aria-label={`Remove item ${idx + 1}`}
                         >
                           Remove
@@ -208,7 +209,7 @@ export function MobileForm({
             type="button"
             variant="outline"
             onClick={handleAddItem}
-            className="h-11 min-h-[44px] w-full gap-2 border-dashed border-slate-300 text-xs font-semibold text-blue-600 dark:border-zinc-700 dark:text-blue-400"
+            className="h-11 min-h-[44px] w-full gap-2 border-dashed border-border text-xs font-semibold text-info-foreground"
           >
             <PlusIcon className="size-4" />
             <span>Add Item</span>
@@ -217,18 +218,18 @@ export function MobileForm({
       )}
 
       {/* 4. Total Amount Summary Card */}
-      <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-4">
-        <span className="text-sm font-semibold text-zinc-700">Total Amount</span>
-        <span className="tabular-nums text-xl font-bold text-zinc-900">
+      <div className="flex items-center justify-between rounded-xl border border-border bg-muted p-4">
+        <span className="text-sm font-semibold text-foreground">Total Amount</span>
+        <span className="tabular-nums text-xl font-bold text-foreground">
           {formatInr(totalAmount)}
         </span>
       </div>
 
       {/* 5. Mobile Sticky Bottom Action Bar (44px min tap target) */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-between gap-3 border-t border-slate-200 bg-white/95 p-3.5 backdrop-blur-md">
+      <div className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-between gap-3 border-t border-border bg-surface/95 p-3.5 backdrop-blur-md">
         <div className="flex flex-col min-w-0">
-          <span className="text-[10px] uppercase tracking-wider text-zinc-400">Total Due</span>
-          <span className="tabular-nums text-base font-bold text-zinc-900 truncate">
+          <span className="text-caption uppercase tracking-wider text-muted-foreground">Total Due</span>
+          <span className="tabular-nums text-base font-bold text-foreground truncate">
             {formatInr(totalAmount)}
           </span>
         </div>
@@ -249,7 +250,7 @@ export function MobileForm({
             size="sm"
             onClick={onPost}
             disabled={!canPost || isPosting}
-            className="h-11 min-h-[44px] min-w-[88px] px-5 bg-blue-600 text-white hover:bg-blue-700 text-xs font-semibold"
+            className="h-11 min-h-[44px] min-w-[88px] px-5 bg-info text-primary-foreground hover:bg-info/90 text-xs font-semibold"
           >
             {isPosting ? "Posting..." : "Post"}
           </Button>
@@ -265,7 +266,7 @@ export function MobileForm({
                 {blueprint.defaultTitle} Preview
               </DialogTitle>
             </DialogHeader>
-            <div className="py-4 flex justify-center bg-slate-100 dark:bg-zinc-900 rounded-lg p-2 overflow-x-auto">
+            <div className="py-4 flex justify-center bg-muted rounded-lg p-2 overflow-x-auto">
               <div className="scale-[0.6] sm:scale-75 origin-top">
                 {paperPreview}
               </div>

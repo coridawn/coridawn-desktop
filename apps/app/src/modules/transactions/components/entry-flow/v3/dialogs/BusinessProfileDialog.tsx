@@ -10,6 +10,7 @@ import {
 } from "@indisoftpro/ui/components/ui/dialog";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
+import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
   Select,
@@ -247,7 +248,7 @@ export function BusinessProfileDialog({
                 </div>
                 <div className="space-y-0.5">
                   <span className="text-xs font-medium text-foreground">Company Brand Logo</span>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-caption text-muted-foreground">
                     Upload your square or landscape logo to print at the top of tax invoices. (PNG, SVG, or JPG up to 2MB)
                   </p>
                 </div>
@@ -257,11 +258,11 @@ export function BusinessProfileDialog({
                 <div className="space-y-1">
                   <Label htmlFor="bp-legal-name" className="text-xs font-medium">Legal Name *</Label>
                   <Input
+                    size="sm"
                     id="bp-legal-name"
                     value={legalName}
                     onChange={(e) => setLegalName(e.target.value)}
                     placeholder="e.g. Indisoftpro Technologies Pvt Ltd"
-                    className="h-8.5 text-xs"
                     required
                   />
                 </div>
@@ -269,11 +270,11 @@ export function BusinessProfileDialog({
                 <div className="space-y-1">
                   <Label htmlFor="bp-trade-name" className="text-xs font-medium">Trade / Brand Name</Label>
                   <Input
+                    size="sm"
                     id="bp-trade-name"
                     value={tradeName}
                     onChange={(e) => setTradeName(e.target.value)}
                     placeholder="e.g. Indisoftpro Solutions"
-                    className="h-8.5 text-xs"
                   />
                 </div>
               </div>
@@ -282,19 +283,20 @@ export function BusinessProfileDialog({
                 <div className="space-y-1">
                   <Label htmlFor="bp-gstin" className="text-xs font-medium">GSTIN</Label>
                   <Input
+                    size="sm"
                     id="bp-gstin"
                     value={gstin}
                     maxLength={15}
                     onChange={(e) => handleGstinChange(e.target.value)}
                     placeholder="27AABCU9603R1ZM"
-                    className="h-8.5 text-xs tabular-nums lining-nums uppercase"
+                    className="tabular-nums lining-nums uppercase"
                   />
                 </div>
 
                 <div className="space-y-1">
                   <Label htmlFor="bp-state" className="text-xs font-medium">State / Place of Supply</Label>
                   <Select value={stateCode} onValueChange={(val) => setStateCode(val ?? "27")}>
-                    <SelectTrigger id="bp-state" className="h-8.5 text-xs">
+                    <SelectTrigger id="bp-state" size="sm">
                       <SelectValue placeholder="Select state">
                         {(() => {
                           const matched = INDIAN_STATES.find((s: { code: string; name: string }) => s.code === stateCode);
@@ -304,7 +306,7 @@ export function BusinessProfileDialog({
                     </SelectTrigger>
                     <SelectContent className="max-h-56">
                       {INDIAN_STATES.map((s: { code: string; name: string }) => (
-                        <SelectItem key={s.code} value={s.code} className="text-xs">
+                        <SelectItem key={s.code} value={s.code}>
                           {s.code} — {s.name}
                         </SelectItem>
                       ))}
@@ -315,12 +317,13 @@ export function BusinessProfileDialog({
                 <div className="space-y-1">
                   <Label htmlFor="bp-pan" className="text-xs font-medium">PAN</Label>
                   <Input
+                    size="sm"
                     id="bp-pan"
                     value={pan}
                     maxLength={10}
                     onChange={(e) => setPan(e.target.value.toUpperCase())}
                     placeholder="AABCU9603R"
-                    className="h-8.5 text-xs tabular-nums lining-nums uppercase"
+                    className="tabular-nums lining-nums uppercase"
                   />
                 </div>
               </div>
@@ -328,11 +331,11 @@ export function BusinessProfileDialog({
               <div className="space-y-1">
                 <Label htmlFor="bp-address" className="text-xs font-medium">Registered Office Address</Label>
                 <Input
+                  size="sm"
                   id="bp-address"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   placeholder="Building, street, area, city, PIN code…"
-                  className="h-8.5 text-xs"
                 />
               </div>
 
@@ -340,23 +343,24 @@ export function BusinessProfileDialog({
                 <div className="space-y-1">
                   <Label htmlFor="bp-phone" className="text-xs font-medium">Contact Phone</Label>
                   <Input
+                    size="sm"
                     id="bp-phone"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+91 98765 43210"
-                    className="h-8.5 text-xs tabular-nums lining-nums"
+                    className="tabular-nums lining-nums"
                   />
                 </div>
 
                 <div className="space-y-1">
                   <Label htmlFor="bp-email" className="text-xs font-medium">Invoice / Billing Email</Label>
                   <Input
+                    size="sm"
                     id="bp-email"
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="billing@company.com"
-                    className="h-8.5 text-xs"
                   />
                 </div>
               </div>
@@ -373,22 +377,23 @@ export function BusinessProfileDialog({
                 <div className="space-y-1">
                   <Label htmlFor="bp-bank-name" className="text-xs font-medium">Bank Name</Label>
                   <Input
+                    size="sm"
                     id="bp-bank-name"
                     value={bankName}
                     onChange={(e) => setBankName(e.target.value)}
                     placeholder="Bank Name"
-                    className="h-8.5 text-xs"
                   />
                 </div>
 
                 <div className="space-y-1">
                   <Label htmlFor="bp-account-num" className="text-xs font-medium">Account Number</Label>
                   <Input
+                    size="sm"
                     id="bp-account-num"
                     value={bankAccountNumber}
                     onChange={(e) => setBankAccountNumber(e.target.value)}
                     placeholder="Account Number"
-                    className="h-8.5 text-xs tabular-nums lining-nums"
+                    className="tabular-nums lining-nums"
                   />
                 </div>
               </div>
@@ -397,37 +402,39 @@ export function BusinessProfileDialog({
                 <div className="space-y-1">
                   <Label htmlFor="bp-ifsc" className="text-xs font-medium">IFSC Code</Label>
                   <Input
+                    size="sm"
                     id="bp-ifsc"
                     value={bankIfsc}
                     maxLength={11}
                     onChange={(e) => handleIfscChange(e.target.value)}
                     placeholder="SBIN0000001"
-                    className="h-8.5 text-xs tabular-nums lining-nums uppercase"
+                    className="tabular-nums lining-nums uppercase"
                   />
                 </div>
 
                 <div className="space-y-1">
                   <Label htmlFor="bp-branch" className="text-xs font-medium">Branch Name</Label>
                   <Input
+                    size="sm"
                     id="bp-branch"
                     value={bankBranch}
                     onChange={(e) => setBankBranch(e.target.value)}
                     placeholder="Branch Name, City"
-                    className="h-8.5 text-xs"
                   />
                 </div>
 
                 <div className="space-y-1">
                   <div className="flex items-center gap-1">
-                    <QrCodeIcon className="size-3 text-blue-600" />
+                    <QrCodeIcon className="size-3 text-info-foreground" />
                     <Label htmlFor="bp-upi" className="text-xs font-medium">UPI VPA (QR Code)</Label>
                   </div>
                   <Input
+                    size="sm"
                     id="bp-upi"
                     value={upiId}
                     onChange={(e) => setUpiId(e.target.value.toLowerCase().trim())}
                     placeholder="business@upi / vpa"
-                    className="h-8.5 text-xs tabular-nums"
+                    className="tabular-nums"
                   />
                 </div>
               </div>
@@ -446,7 +453,7 @@ export function BusinessProfileDialog({
                   variant="outline"
                   size="xs"
                   onClick={() => setSignatureModalOpen(true)}
-                  className="gap-1 text-xs h-7 text-blue-600 hover:text-blue-700"
+                  className="gap-1 text-xs h-7 text-info-foreground hover:text-info"
                 >
                   <EditIcon className="size-3" />
                   <span>{signatoryImageUrl ? "Change Signature" : "＋ Add Signature"}</span>
@@ -457,38 +464,38 @@ export function BusinessProfileDialog({
                 <div className="space-y-1">
                   <Label htmlFor="bp-signatory-name" className="text-xs font-medium">Signatory Name</Label>
                   <Input
+                    size="sm"
                     id="bp-signatory-name"
                     value={signatoryName}
                     onChange={(e) => setSignatoryName(e.target.value)}
                     placeholder="Name appearing under Authorised Signatory"
-                    className="h-8.5 text-xs"
                   />
                 </div>
 
                 <div className="space-y-1">
                   <Label htmlFor="bp-signatory-designation" className="text-xs font-medium">Signatory Designation</Label>
                   <Input
+                    size="sm"
                     id="bp-signatory-designation"
                     defaultValue="Authorised Signatory"
                     placeholder="e.g. Partner, Director, Authorised Signatory"
-                    className="h-8.5 text-xs"
                   />
                 </div>
               </div>
 
               <div className="pt-1">
                 {signatoryImageUrl ? (
-                  <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50/70 p-2">
+                  <div className="flex items-center gap-3 rounded-lg border border-border bg-muted/70 p-2">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={signatoryImageUrl}
                       alt="Current Signature"
-                      className="h-10 max-w-[120px] object-contain bg-white rounded p-0.5 border"
+                      className="h-10 max-w-[120px] object-contain bg-surface rounded p-0.5 border"
                     />
-                    <span className="text-[11px] text-zinc-500">Signature active on documents</span>
+                    <span className="text-caption text-muted-foreground">Signature active on documents</span>
                   </div>
                 ) : (
-                  <span className="text-[11px] text-zinc-400 italic">No signature image attached yet</span>
+                  <span className="text-caption text-muted-foreground italic">No signature image attached yet</span>
                 )}
               </div>
             </div>
@@ -502,23 +509,25 @@ export function BusinessProfileDialog({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <Label htmlFor="bp-terms" className="text-xs font-medium">Default Terms & Conditions</Label>
-                  <textarea
+                  <Textarea
                     id="bp-terms"
                     rows={2}
                     value={defaultTerms}
                     onChange={(e) => setDefaultTerms(e.target.value)}
-                    className="w-full resize-none rounded-md border border-input bg-transparent p-2 text-xs text-foreground focus:border-blue-500 focus:outline-hidden focus:ring-1 focus:ring-blue-500"
+                    size="sm"
+                    className="w-full [&_textarea]:resize-none"
                   />
                 </div>
 
                 <div className="space-y-1">
                   <Label htmlFor="bp-notes" className="text-xs font-medium">Default Notes / Footnote</Label>
-                  <textarea
+                  <Textarea
                     id="bp-notes"
                     rows={2}
                     value={defaultNotes}
                     onChange={(e) => setDefaultNotes(e.target.value)}
-                    className="w-full resize-none rounded-md border border-input bg-transparent p-2 text-xs text-foreground focus:border-blue-500 focus:outline-hidden focus:ring-1 focus:ring-blue-500"
+                    size="sm"
+                    className="w-full [&_textarea]:resize-none"
                   />
                 </div>
               </div>

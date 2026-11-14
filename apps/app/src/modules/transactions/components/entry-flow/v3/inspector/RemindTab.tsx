@@ -36,12 +36,12 @@ export function RemindTab({
       {/* 1. Automated Customer Reminders Card */}
       <section
         aria-label="Customer Reminders"
-        className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900/90"
+        className="rounded-xl border border-border bg-surface p-4 shadow-2xs"
       >
-        <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-zinc-800/80">
+        <div className="flex items-center justify-between pb-2 border-b border-border">
           <div className="flex items-center gap-2">
-            <AlarmClockIcon className="size-4 text-blue-600 dark:text-blue-400" />
-            <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+            <AlarmClockIcon className="size-4 text-info-foreground" />
+            <h3 className="text-xs font-semibold text-foreground">
               Customer Reminders
             </h3>
           </div>
@@ -71,55 +71,55 @@ export function RemindTab({
 
         {/* Visual Timeline (§6.1) */}
         {reminders.enabled && (
-          <div className="mt-3 flex flex-col gap-2 rounded-lg bg-slate-50/70 p-3 dark:bg-zinc-950/40">
-            <span className="text-[11px] font-semibold text-zinc-700 dark:text-zinc-300">
+          <div className="mt-3 flex flex-col gap-2 rounded-lg bg-muted/70 p-3">
+            <span className="text-caption font-semibold text-foreground">
               Schedule Timeline
             </span>
 
             <div className="space-y-2 pt-1">
-              <div className="flex items-center justify-between text-[11px]">
-                <div className="flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400">
-                  <span className="size-1.5 rounded-full bg-blue-500" />
+              <div className="flex items-center justify-between text-caption">
+                <div className="flex items-center gap-1.5 text-muted-foreground">
+                  <span className="size-1.5 rounded-full bg-info" />
                   <span>3 days before due date</span>
                 </div>
                 <div className="flex items-center gap-1">
-                  <span className="rounded bg-blue-100 px-1 py-0.5 text-[10px] font-medium text-blue-800 dark:bg-blue-950 dark:text-blue-300">
+                  <span className="rounded bg-info/10 px-1 py-0.5 text-caption font-medium text-info-foreground">
                     Email
                   </span>
-                  <span className="rounded bg-emerald-100 px-1 py-0.5 text-[10px] font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                  <span className="rounded bg-success/10 px-1 py-0.5 text-caption font-medium text-success-foreground">
                     WhatsApp
                   </span>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between text-[11px]">
-                <div className="flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400">
-                  <span className="size-1.5 rounded-full bg-amber-500" />
+              <div className="flex items-center justify-between text-caption">
+                <div className="flex items-center gap-1.5 text-muted-foreground">
+                  <span className="size-1.5 rounded-full bg-warning" />
                   <span>On due date</span>
                 </div>
                 <div className="flex items-center gap-1">
-                  <span className="rounded bg-blue-100 px-1 py-0.5 text-[10px] font-medium text-blue-800 dark:bg-blue-950 dark:text-blue-300">
+                  <span className="rounded bg-info/10 px-1 py-0.5 text-caption font-medium text-info-foreground">
                     Email
                   </span>
-                  <span className="rounded bg-emerald-100 px-1 py-0.5 text-[10px] font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                  <span className="rounded bg-success/10 px-1 py-0.5 text-caption font-medium text-success-foreground">
                     WhatsApp
                   </span>
-                  <span className="rounded bg-purple-100 px-1 py-0.5 text-[10px] font-medium text-purple-800 dark:bg-purple-950 dark:text-purple-300">
+                  <span className="rounded bg-info/10 px-1 py-0.5 text-caption font-medium text-info-foreground">
                     SMS
                   </span>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between text-[11px]">
-                <div className="flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400">
-                  <span className="size-1.5 rounded-full bg-rose-500" />
+              <div className="flex items-center justify-between text-caption">
+                <div className="flex items-center gap-1.5 text-muted-foreground">
+                  <span className="size-1.5 rounded-full bg-destructive" />
                   <span>7 days after due date</span>
                 </div>
                 <div className="flex items-center gap-1">
-                  <span className="rounded bg-emerald-100 px-1 py-0.5 text-[10px] font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                  <span className="rounded bg-success/10 px-1 py-0.5 text-caption font-medium text-success-foreground">
                     WhatsApp
                   </span>
-                  <span className="rounded bg-slate-200 px-1 py-0.5 text-[10px] font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+                  <span className="rounded bg-muted px-1 py-0.5 text-caption font-medium text-foreground">
                     Task
                   </span>
                 </div>
@@ -132,7 +132,7 @@ export function RemindTab({
                 variant="outline"
                 size="xs"
                 onClick={onOpenRemindersSheet}
-                className="mt-2 h-7 w-full text-[11px]"
+                className="mt-2 h-7 w-full text-caption"
               >
                 Edit Schedule &amp; Templates...
               </Button>
@@ -144,45 +144,45 @@ export function RemindTab({
       {/* 2. Channel Configuration Status Card */}
       <section
         aria-label="Communication Channels"
-        className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900/90"
+        className="rounded-xl border border-border bg-surface p-4 shadow-2xs"
       >
-        <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 pb-2">
+        <h3 className="text-xs font-semibold text-foreground pb-2">
           Delivery Channels
         </h3>
 
         <div className="space-y-2">
-          <div className="flex items-center justify-between py-1 border-b border-slate-100 dark:border-zinc-800/60">
+          <div className="flex items-center justify-between py-1 border-b border-border">
             <div className="flex items-center gap-2">
-              <MessageSquareIcon className="size-3.5 text-emerald-600" />
-              <span className="font-medium text-zinc-800 dark:text-zinc-200">1-Click WhatsApp (wa.me)</span>
+              <MessageSquareIcon className="size-3.5 text-success-foreground" />
+              <span className="font-medium text-foreground">1-Click WhatsApp (wa.me)</span>
             </div>
             <Badge variant="success-light">Active (Zero Setup)</Badge>
           </div>
 
-          <div className="flex items-center justify-between py-1 border-b border-slate-100 dark:border-zinc-800/60">
+          <div className="flex items-center justify-between py-1 border-b border-border">
             <div className="flex items-center gap-2">
-              <MailIcon className="size-3.5 text-blue-600" />
-              <span className="font-medium text-zinc-800 dark:text-zinc-200">Email PDF (Resend)</span>
+              <MailIcon className="size-3.5 text-info-foreground" />
+              <span className="font-medium text-foreground">Email PDF (Resend)</span>
             </div>
             <Badge variant="secondary">Ready</Badge>
           </div>
 
-          <div className="flex items-center justify-between py-1 border-b border-slate-100 dark:border-zinc-800/60">
+          <div className="flex items-center justify-between py-1 border-b border-border">
             <div className="flex items-center gap-2">
-              <span className="size-2 rounded-full bg-indigo-500 ml-1" />
-              <span className="font-medium text-zinc-800 dark:text-zinc-200">Cashfree Customer SMS</span>
+              <span className="size-2 rounded-full bg-info ml-1" />
+              <span className="font-medium text-foreground">Cashfree Customer SMS</span>
             </div>
-            <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-medium">Gateway Managed</span>
+            <span className="text-caption text-info-foreground font-medium">Gateway Managed</span>
           </div>
 
           <div className="flex items-center justify-between py-1">
             <div className="flex items-center gap-2">
-              <MessageSquareIcon className="size-3.5 text-zinc-400" />
-              <span className="font-medium text-zinc-500">Direct SMS (DLT route)</span>
+              <MessageSquareIcon className="size-3.5 text-muted-foreground" />
+              <span className="font-medium text-muted-foreground">Direct SMS (DLT route)</span>
             </div>
-            <span className="text-[10px] text-amber-600 font-medium">Optional · Disabled</span>
+            <span className="text-caption text-warning-foreground font-medium">Optional · Disabled</span>
           </div>
-          <p className="text-[10px] text-zinc-400 pt-0.5">
+          <p className="text-caption text-muted-foreground pt-0.5">
             SMS requires DLT registration (one-time fee). Not required to use the app.
           </p>
         </div>
@@ -191,29 +191,29 @@ export function RemindTab({
       {/* 3. Internal Follow-up Task Assignment Card */}
       <section
         aria-label="Internal Follow-up"
-        className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900/90"
+        className="rounded-xl border border-border bg-surface p-4 shadow-2xs"
       >
         <div className="flex items-center gap-2 pb-2">
-          <UserIcon className="size-3.5 text-zinc-500" />
-          <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+          <UserIcon className="size-3.5 text-muted-foreground" />
+          <h3 className="text-xs font-semibold text-foreground">
             Internal Team Follow-up
           </h3>
         </div>
 
-        <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+        <p className="text-caption text-muted-foreground">
           Assign an internal follow-up task to a team member if {selectedPartyName || "the customer"} does not clear payment within 15 days.
         </p>
 
-        <div className="mt-3 flex items-center justify-between rounded-lg bg-slate-50 p-2.5 dark:bg-zinc-950/40">
+        <div className="mt-3 flex items-center justify-between rounded-lg bg-muted p-2.5">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="flex size-6 items-center justify-center rounded-full bg-blue-100 text-blue-700 font-semibold text-[10px] dark:bg-blue-950 dark:text-blue-300">
+            <div className="flex size-6 items-center justify-center rounded-full bg-info/10 text-info-foreground font-semibold text-caption">
               ME
             </div>
             <div className="flex flex-col min-w-0">
-              <span className="text-xs font-medium text-zinc-800 dark:text-zinc-200 truncate">
+              <span className="text-xs font-medium text-foreground truncate">
                 Account Owner (Default)
               </span>
-              <span className="text-[10px] text-zinc-400">High priority task</span>
+              <span className="text-caption text-muted-foreground">High priority task</span>
             </div>
           </div>
           <Badge variant="outline">Auto-created</Badge>

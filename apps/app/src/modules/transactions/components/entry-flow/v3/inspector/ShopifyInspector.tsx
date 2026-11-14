@@ -25,7 +25,7 @@ const TAB_DEFS: readonly {
   icon: React.ComponentType<{ className?: string }>;
   shortcut: string;
 }[] = [
-  { id: "document", label: "Document", icon: FileTextIcon, shortcut: "Alt+1" },
+  { id: "document", label: "Setup", icon: FileTextIcon, shortcut: "Alt+1" },
   { id: "collect", label: "Collect", icon: CreditCardIcon, shortcut: "Alt+2" },
   { id: "remind", label: "Remind", icon: AlarmClockIcon, shortcut: "Alt+3" },
   { id: "books", label: "Books", icon: ScaleIcon, shortcut: "Alt+4" },
@@ -113,16 +113,16 @@ export function ShopifyInspector({
     <div
       data-inspector-root="true"
       className={cn(
-        "flex h-full w-full max-w-full flex-col overflow-hidden bg-slate-50/70 dark:bg-zinc-950/70",
+        "flex h-full w-full max-w-full flex-col overflow-hidden bg-muted/70",
         className,
       )}
     >
       {/* Segmented Sticky Header (Shopify-Style 5-Tab Bar) */}
-      <div className="sticky top-0 z-10 shrink-0 border-b border-slate-200/90 bg-white/90 p-2 backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-900/90">
+      <div className="sticky top-0 z-10 shrink-0 border-b border-border bg-surface/90 p-1.5 backdrop-blur-md">
         <div
           role="tablist"
           aria-label="Document settings inspector tabs"
-          className="grid grid-cols-5 gap-1 rounded-lg border border-slate-200/80 bg-slate-100/80 p-0.5 dark:border-zinc-800 dark:bg-zinc-950/80"
+          className="grid grid-cols-5 gap-0.5 rounded-lg border border-border bg-muted/80 p-0.5"
         >
           {TAB_DEFS.map((tab) => {
             const Icon = tab.icon;
@@ -141,10 +141,10 @@ export function ShopifyInspector({
                 onClick={() => handleSelectTab(tab.id)}
                 title={`${tab.label} (${tab.shortcut})`}
                 className={cn(
-                  "flex h-8 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md px-1 py-0.5 text-[10px] font-medium transition-colors",
+                  "flex h-9 min-w-0 flex-col items-center justify-center gap-0.5 rounded-control px-1 py-1 text-caption font-medium transition-colors",
                   isSelected
-                    ? "bg-white text-blue-600 shadow-2xs dark:bg-zinc-800 dark:text-blue-400"
-                    : "text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100",
+                    ? "bg-surface text-info-foreground shadow-2xs"
+                    : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 <Icon className="size-3.5 shrink-0" />

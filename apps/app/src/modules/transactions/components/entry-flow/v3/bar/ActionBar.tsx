@@ -101,27 +101,27 @@ export function ActionBar({
       role="banner"
       aria-label="Studio action bar"
       className={cn(
-        "sticky top-0 z-40 flex h-14 w-full items-center justify-between border-b border-slate-200/90 bg-white px-4 sm:px-6 shadow-2xs dark:border-zinc-800 dark:bg-zinc-950 voucher-no-print",
+        "sticky top-0 z-40 flex h-14 w-full items-center justify-between border-b border-border bg-surface px-4 sm:px-6 shadow-2xs voucher-no-print",
         className,
       )}
     >
       {/* Left: Document title + Status Pill + Autosave status */}
       <div className="flex items-center gap-3">
-        <h1 className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+        <h1 className="text-sm font-semibold tracking-tight text-foreground">
           {title}
         </h1>
         <StatusPill status={status} />
-        <div className="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <span
             className={cn(
               "size-1.5 rounded-full transition-colors",
-              saveStatus === "saving" && "bg-amber-500 animate-pulse",
-              saveStatus === "dirty" && "bg-amber-400",
-              saveStatus === "saved" && "bg-emerald-500",
-              saveStatus === "error" && "bg-rose-500",
+              saveStatus === "saving" && "bg-warning animate-pulse",
+              saveStatus === "dirty" && "bg-warning",
+              saveStatus === "saved" && "bg-success",
+              saveStatus === "error" && "bg-destructive",
             )}
           />
-          <span className="tabular-nums text-[11px]">{saveStatusText}</span>
+          <span className="tabular-nums text-caption">{saveStatusText}</span>
         </div>
       </div>
 
@@ -131,7 +131,7 @@ export function ActionBar({
           <div
             role="radiogroup"
             aria-label="Document view mode"
-            className="hidden sm:inline-flex items-center rounded-lg border border-slate-200/90 bg-slate-50 p-0.5 dark:border-zinc-800 dark:bg-zinc-900"
+            className="hidden sm:inline-flex items-center rounded-lg border border-border bg-muted p-0.5"
           >
             <Button
               type="button"
@@ -141,8 +141,8 @@ export function ActionBar({
               className={cn(
                 "h-7 gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors",
                 viewMode === "paper"
-                  ? "bg-white text-zinc-900 shadow-2xs dark:bg-zinc-800 dark:text-zinc-100"
-                  : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200",
+                  ? "bg-surface text-foreground shadow-2xs"
+                  : "text-muted-foreground hover:text-foreground",
               )}
               aria-checked={viewMode === "paper"}
               role="radio"
@@ -158,8 +158,8 @@ export function ActionBar({
               className={cn(
                 "h-7 gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors",
                 viewMode === "form"
-                  ? "bg-white text-zinc-900 shadow-2xs dark:bg-zinc-800 dark:text-zinc-100"
-                  : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200",
+                  ? "bg-surface text-foreground shadow-2xs"
+                  : "text-muted-foreground hover:text-foreground",
               )}
               aria-checked={viewMode === "form"}
               role="radio"
@@ -182,7 +182,7 @@ export function ActionBar({
             variant="outline"
             size="sm"
             onClick={onOpenTemplates}
-            className="h-8 gap-1.5 rounded-lg px-2.5 text-xs font-medium text-zinc-700 hover:text-zinc-900 dark:text-zinc-300"
+            className="h-8 gap-1.5 rounded-lg px-2.5 text-xs font-medium text-foreground hover:text-muted-foreground"
           >
             <FileTextIcon className="size-3.5" />
             <span>Templates</span>
@@ -197,13 +197,13 @@ export function ActionBar({
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="size-8 rounded-lg text-zinc-600 hover:text-zinc-900 dark:text-zinc-400"
+                className="size-8 rounded-lg text-muted-foreground hover:text-foreground"
                 aria-label="More voucher actions"
-              />
+              >
+                <MoreHorizontalIcon className="size-4" />
+              </Button>
             }
-          >
-            <MoreHorizontalIcon className="size-4" />
-          </DropdownMenuTrigger>
+          />
           <DropdownMenuContent align="end" className="w-56">
             {onToggleRail && (
               <DropdownMenuItem onClick={onToggleRail}>
@@ -245,7 +245,7 @@ export function ActionBar({
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={onDeleteDraft}
-                  className="text-rose-600 focus:bg-rose-50 focus:text-rose-700 dark:focus:bg-rose-950/40"
+                  className="text-destructive focus:bg-destructive/10 focus:text-destructive"
                 >
                   <TrashIcon className="mr-2 size-4" />
                   <span>Delete draft</span>
@@ -255,7 +255,7 @@ export function ActionBar({
           </DropdownMenuContent>
         </DropdownMenu>
 
-        <div className="mx-1 h-4 w-px bg-slate-200 dark:bg-zinc-800" />
+        <div className="mx-1 h-4 w-px bg-border" />
 
         {/* Save Draft Secondary Action */}
         <Button
@@ -264,7 +264,7 @@ export function ActionBar({
           size="sm"
           onClick={onSaveDraft}
           disabled={isSavingDraft}
-          className="min-h-[44px] sm:min-h-0 sm:h-8 h-11 min-w-[44px] rounded-lg px-3 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:text-zinc-200"
+          className="min-h-[44px] sm:min-h-0 sm:h-8 h-11 min-w-[44px] rounded-lg px-3 text-xs font-medium text-foreground hover:bg-muted"
         >
           {isSavingDraft ? (
             <>
@@ -277,7 +277,7 @@ export function ActionBar({
         </Button>
 
         {/* Primary Post Action — Unified segmented button with no stray seams (D18) */}
-        <div className="inline-flex min-h-[44px] sm:min-h-0 items-stretch -space-x-px rounded-lg overflow-hidden shadow-xs bg-blue-600 dark:bg-blue-600">
+        <div className="inline-flex min-h-[44px] sm:min-h-0 items-stretch -space-x-px rounded-lg overflow-hidden shadow-xs bg-info">
           <Tooltip>
             <TooltipTrigger
               render={
@@ -288,10 +288,10 @@ export function ActionBar({
                   onClick={handlePostClick}
                   disabled={isPosting}
                   className={cn(
-                    "min-h-[44px] sm:min-h-0 sm:h-8 h-11 min-w-[44px] rounded-none border-none shadow-none px-4 text-xs font-semibold text-white transition-colors",
+                    "min-h-[44px] sm:min-h-0 sm:h-8 h-11 min-w-[44px] rounded-none border-none shadow-none px-4 text-xs font-semibold text-primary-foreground transition-colors",
                     canPost
-                      ? "bg-blue-600 hover:bg-blue-700 active:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
-                      : "bg-blue-600 hover:bg-blue-700 opacity-95",
+                      ? "bg-info hover:bg-info/90 active:bg-info/80"
+                      : "bg-info hover:bg-info/90 opacity-95",
                   )}
                   aria-label="Post voucher to double-entry ledgers"
                 >
@@ -319,13 +319,13 @@ export function ActionBar({
                   variant="default"
                   size="sm"
                   disabled={isPosting}
-                  className="min-h-[44px] sm:min-h-0 sm:h-8 h-11 min-w-[32px] sm:w-8 rounded-none border-l border-blue-700/80 shadow-none bg-blue-600 px-1.5 text-white hover:bg-blue-700 dark:bg-blue-600 dark:border-blue-500/80"
+                  className="min-h-[44px] sm:min-h-0 sm:h-8 h-11 min-w-[32px] sm:w-8 rounded-none border-l border-primary-foreground/25 shadow-none bg-info px-1.5 text-primary-foreground hover:bg-info/90"
                   aria-label="More posting options"
-                />
+                >
+                  <ChevronDownIcon className="size-3.5" />
+                </Button>
               }
-            >
-              <ChevronDownIcon className="size-3.5" />
-            </DropdownMenuTrigger>
+            />
             <DropdownMenuContent align="end" className="w-48">
               <DropdownMenuItem onClick={() => onPost({ andSend: true })} disabled={!canPost}>
                 <span>Post & send</span>

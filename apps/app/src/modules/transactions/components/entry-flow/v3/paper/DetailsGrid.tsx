@@ -1,28 +1,22 @@
-/* eslint-disable indisoftpro/no-raw-design-tokens */
 "use client";
 
 import * as React from "react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@indisoftpro/ui/components/ui/dropdown-menu";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@indisoftpro/ui/components/ui/popover";
-import { Calendar } from "@indisoftpro/ui/components/ui/calendar";
-import { CalendarIcon, ChevronDownIcon, PlusIcon, XIcon } from "@indisoftpro/ui/components/ui/icons";
+import { Button } from "@indisoftpro/ui/components/ui/button";
+import { TruckIcon, FileTextIcon, XIcon } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
+import {
+  InlineDatePicker,
+  InlineSelect,
+  InlineTextField,
+  PolarisActionPill,
+} from "@/components/voucher/inline-fields";
 import { formatInr } from "../../indian-states";
-import { dueDateFrom } from "@indisoftpro/services/transactions/flows";
+import { normalizeTemplateId } from "../templates/registry";
 
 export interface DetailsGridProps {
-  issueDate: string; // YYYY-MM-DD
+  issueDate: string;
   onIssueDateChange: (date: string) => void;
-  dueDate: string; // YYYY-MM-DD
+  dueDate: string;
   onDueDateChange: (date: string) => void;
   creditDays: number;
   onCreditDaysChange: (days: number) => void;
@@ -41,8 +35,19 @@ export interface DetailsGridProps {
     vehicleNo?: string;
     distanceKm?: string;
   }) => void;
+  templateId?: string;
+  aiFilledDates?: boolean;
   className?: string;
 }
+
+const CREDIT_TERMS_OPTIONS = [
+  { value: "0", label: "Due on Receipt" },
+  { value: "7", label: "Net 7 Days" },
+  { value: "15", label: "Net 15 Days" },
+  { value: "30", label: "Net 30 Days" },
+  { value: "45", label: "Net 45 Days" },
+  { value: "60", label: "Net 60 Days" },
+];
 
 export function DetailsGrid({
   issueDate,
@@ -58,342 +63,296 @@ export function DetailsGrid({
   onPoNumberChange,
   transportDetails,
   onTransportDetailsChange,
+  templateId = "modern-gst-a4",
+  aiFilledDates = false,
   className,
 }: DetailsGridProps) {
-  const [_showRefChip, _setShowRefChip] = React.useState(Boolean(reference));
-  const [showPoChip, setShowPoChip] = React.useState(Boolean(poNumber));
-  const [showTransportChip, setShowTransportChip] = React.useState(
+  const canonicalTemplate = normalizeTemplateId(templateId);
+
+  const [showPoInput, setShowPoInput] = React.useState(Boolean(poNumber));
+  const [showTransport, setShowTransport] = React.useState(
     Boolean(transportDetails.vehicleNo || transportDetails.transporterId),
   );
 
-  const [issueCalendarOpen, setIssueCalendarOpen] = React.useState(false);
-  const [dueCalendarOpen, setDueCalendarOpen] = React.useState(false);
+  React.useEffect(() => {
+    if (poNumber) setShowPoInput(true);
+  }, [poNumber]);
 
-  // Parse YYYY-MM-DD to DD/MM/YYYY for Indian display
-  const formatDisplayDate = (isoStr: string) => {
-    if (!isoStr) return "";
-    const parts = isoStr.split("-");
-    if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
-    return isoStr;
-  };
-
-  // Quick date shortcuts: t (today), y (yesterday), +7, +30, eom
-  const handleDateShortcut = (inputVal: string, isIssue: boolean) => {
-    const trimmed = inputVal.trim().toLowerCase();
-    const today = new Date();
-    let target = new Date();
-
-    if (trimmed === "t") {
-      target = today;
-    } else if (trimmed === "y") {
-      target.setDate(today.getDate() - 1);
-    } else if (trimmed === "+7") {
-      target.setDate(today.getDate() + 7);
-    } else if (trimmed === "+15") {
-      target.setDate(today.getDate() + 15);
-    } else if (trimmed === "+30") {
-      target.setDate(today.getDate() + 30);
-    } else if (trimmed === "eom") {
-      target = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-    } else {
-      // Direct DD/MM/YYYY parse
-      const match = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-      if (match && match[1] && match[2] && match[3]) {
-        const d = match[1].padStart(2, "0");
-        const m = match[2].padStart(2, "0");
-        const y = match[3];
-        const iso = `${y}-${m}-${d}`;
-        if (isIssue) onIssueDateChange(iso);
-        else onDueDateChange(iso);
-        return;
-      }
-      return;
+  React.useEffect(() => {
+    if (transportDetails.vehicleNo || transportDetails.transporterId) {
+      setShowTransport(true);
     }
+  }, [transportDetails.vehicleNo, transportDetails.transporterId]);
 
-    const iso = target.toISOString().slice(0, 10);
-    if (isIssue) {
-      onIssueDateChange(iso);
-      if (creditDays > 0) {
-        const nextDue = dueDateFrom(iso, creditDays);
-        if (nextDue) onDueDateChange(nextDue);
-      }
-    } else {
-      onDueDateChange(iso);
-    }
-  };
+  const dueDateLabel =
+    canonicalTemplate === "minimal-service-proforma" ? "Valid Until" : "Due Date";
+  const issueDateLabel =
+    canonicalTemplate === "classic-tally-gst" ? "Dated" : "Date of Issue";
 
-  const handlePresetSelect = (days: number) => {
-    onCreditDaysChange(days);
-    const computedDue = dueDateFrom(issueDate, days);
-    if (computedDue) {
-      onDueDateChange(computedDue);
-    }
-  };
-
-  return (
-    <div className={cn("flex flex-col gap-3", className)}>
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 items-start">
-        {/* Date of Issue */}
-        <div className="flex flex-col gap-1 min-w-[130px]">
-          <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-            Date of Issue
-          </span>
-          <div className="flex h-9 min-w-[9.5em] items-center rounded-lg border border-slate-200 bg-white px-2 shadow-2xs hover:border-slate-300 focus-within:ring-1 focus-within:ring-blue-500">
-            <input
-              id="date-issue-input"
-              type="text"
-              defaultValue={formatDisplayDate(issueDate)}
-              key={issueDate}
-              onBlur={(e) => handleDateShortcut(e.target.value, true)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  handleDateShortcut((e.target as HTMLInputElement).value, true);
-                }
-              }}
-              placeholder="DD/MM/YYYY"
-              className="w-full bg-transparent tabular-nums text-xs text-zinc-900 outline-hidden"
-            />
-            <Popover open={issueCalendarOpen} onOpenChange={setIssueCalendarOpen}>
-              <PopoverTrigger
-                render={
-                  <button
-                    type="button"
-                    className="p-1 text-zinc-400 hover:text-zinc-700 voucher-no-print"
-                    aria-label="Pick issue date"
-                  />
-                }
-              >
-                <CalendarIcon className="size-3.5" />
-              </PopoverTrigger>
-              <PopoverContent align="start" className="w-auto p-0">
-                <Calendar
-                  mode="single"
-                  selected={issueDate ? new Date(`${issueDate}T00:00:00`) : undefined}
-                  onSelect={(d) => {
-                    if (d) {
-                      const iso = d.toISOString().slice(0, 10);
-                      onIssueDateChange(iso);
-                      if (creditDays > 0) {
-                        const nextDue = dueDateFrom(iso, creditDays);
-                        if (nextDue) onDueDateChange(nextDue);
-                      }
-                      setIssueCalendarOpen(false);
-                    }
-                  }}
-                />
-              </PopoverContent>
-            </Popover>
-          </div>
-        </div>
-
-        {/* Due Date with Preset Chip strictly below/beside without wrapping */}
-        <div className="flex flex-col gap-1 min-w-[140px]">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-              Due Date
-            </span>
-          </div>
-
-          <div className="flex h-9 min-w-[9.5em] items-center rounded-lg border border-slate-200 bg-white px-2 shadow-2xs hover:border-slate-300 focus-within:ring-1 focus-within:ring-blue-500">
-            <input
-              id="date-due-input"
-              type="text"
-              defaultValue={formatDisplayDate(dueDate)}
-              key={dueDate}
-              onBlur={(e) => handleDateShortcut(e.target.value, false)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  handleDateShortcut((e.target as HTMLInputElement).value, false);
-                }
-              }}
-              placeholder="DD/MM/YYYY"
-              className="w-full bg-transparent tabular-nums text-xs text-zinc-900 outline-hidden"
-            />
-            <Popover open={dueCalendarOpen} onOpenChange={setDueCalendarOpen}>
-              <PopoverTrigger
-                render={
-                  <button
-                    type="button"
-                    className="p-1 text-zinc-400 hover:text-zinc-700 voucher-no-print"
-                    aria-label="Pick due date"
-                  />
-                }
-              >
-                <CalendarIcon className="size-3.5" />
-              </PopoverTrigger>
-              <PopoverContent align="start" className="w-auto p-0">
-                <Calendar
-                  mode="single"
-                  selected={dueDate ? new Date(`${dueDate}T00:00:00`) : undefined}
-                  onSelect={(d) => {
-                    if (d) {
-                      onDueDateChange(d.toISOString().slice(0, 10));
-                      setDueCalendarOpen(false);
-                    }
-                  }}
-                />
-              </PopoverContent>
-            </Popover>
-          </div>
-
-          {/* Preset chip below the field without wrapping */}
-          <div className="mt-0.5 flex items-center gap-1.5 voucher-no-print">
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <button
-                    type="button"
-                    className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-zinc-600 hover:bg-slate-200"
-                  />
-                }
-              >
-                <span>
-                  {creditDays === 0
-                    ? "Due on receipt"
-                    : creditDays === 15
-                      ? "Net 15"
-                      : creditDays === 30
-                        ? "Net 30"
-                        : creditDays === 45
-                          ? "Net 45 (MSME)"
-                          : creditDays === 60
-                            ? "Net 60"
-                            : `${creditDays} days`}
-                </span>
-                <ChevronDownIcon className="size-3 text-zinc-400" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start">
-                <DropdownMenuItem onClick={() => handlePresetSelect(0)}>
-                  <span>Due on receipt</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handlePresetSelect(15)}>
-                  <span>Net 15 days</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handlePresetSelect(30)}>
-                  <span>Net 30 days</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handlePresetSelect(45)}>
-                  <span>Net 45 days (MSME default)</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handlePresetSelect(60)}>
-                  <span>Net 60 days</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </div>
-
-        {/* PO Number / Reference slots when active */}
-        <div className="flex flex-col gap-1 min-w-0">
-          <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 whitespace-nowrap">
-            Reference / PO
-          </span>
-          <input
-            type="text"
-            value={reference}
-            onChange={(e) => onReferenceChange(e.target.value)}
-            placeholder="e.g. PO-8492"
-            className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 tabular-nums text-xs text-zinc-900 shadow-2xs hover:border-slate-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+  // 1. 80mm Thermal POS Compact Details
+  if (canonicalTemplate === "thermal-pos-80mm") {
+    return (
+      <section
+        data-testid="paper-details-grid"
+        data-template-details="thermal-pos-80mm"
+        className={cn(
+          "flex flex-col gap-1 border-b border-dashed border-paper-border pb-2.5 text-caption font-mono",
+          className,
+        )}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-paper-muted">Date:</span>
+          <InlineDatePicker
+            id="voucher-date-button"
+            ariaLabel="Date of issue"
+            value={issueDate}
+            onChange={onIssueDateChange}
+            valueClassName="font-mono text-caption"
+            align="end"
           />
         </div>
-
-        {/* Large Amount Due Stack */}
-        <div className="flex flex-col items-start sm:items-end justify-start min-w-0">
-          <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 whitespace-nowrap">
-            Amount Due
-          </span>
-          <span className="tabular-nums text-xl sm:text-2xl font-bold tracking-tight text-zinc-950 truncate max-w-full">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-paper-muted">Amount Due:</span>
+          <span className="font-bold tabular-nums text-body text-paper-foreground">
             {formatInr(amountDue)}
           </span>
         </div>
+      </section>
+    );
+  }
+
+  // 2. Classic Tally Statutory Boxed Metadata
+  if (canonicalTemplate === "classic-tally-gst") {
+    return (
+      <section
+        data-testid="paper-details-grid"
+        data-template-details="classic-tally-gst"
+        className={cn(
+          "grid grid-cols-2 border border-paper-foreground divide-x divide-y divide-paper-foreground text-caption",
+          className,
+        )}
+      >
+        <div className="p-2.5 space-y-1">
+          <span className="block text-caption text-paper-muted">{issueDateLabel}</span>
+          <InlineDatePicker
+            id="voucher-date-button"
+            ariaLabel="Date of issue"
+            value={issueDate}
+            onChange={onIssueDateChange}
+            aiFilled={aiFilledDates}
+          />
+        </div>
+
+        <div className="p-2.5 space-y-1">
+          <span className="block text-caption text-paper-muted">Mode / Terms of Payment</span>
+          <InlineSelect
+            ariaLabel="Payment terms"
+            value={String(creditDays)}
+            options={CREDIT_TERMS_OPTIONS}
+            onChange={(val: string) => onCreditDaysChange(Number(val) || 0)}
+            valueClassName="text-caption font-semibold text-paper-foreground"
+          />
+        </div>
+
+        <div className="p-2.5 space-y-1">
+          <span className="block text-caption text-paper-muted">{dueDateLabel}</span>
+          <InlineDatePicker
+            id="due-date-button"
+            ariaLabel={dueDateLabel}
+            value={dueDate}
+            onChange={onDueDateChange}
+            baseDateIso={issueDate}
+            aiFilled={aiFilledDates}
+          />
+        </div>
+
+        <div className="p-2.5 space-y-1">
+          <span className="block text-caption text-paper-muted">Buyer&apos;s Order / Ref No.</span>
+          <InlineTextField
+            id="voucher-reference-input"
+            ariaLabel="Reference or PO number"
+            value={poNumber || reference}
+            placeholder="e.g. PO No. 1024"
+            onChange={(val) => {
+              onReferenceChange(val);
+              onPoNumberChange(val);
+            }}
+          />
+        </div>
+
+        <div className="col-span-2 flex items-center justify-between bg-paper-accent/70 p-2.5">
+          <span className="text-label font-semibold text-paper-foreground">
+            Amount Due (INR)
+          </span>
+          <span
+            data-testid="header-amount-due"
+            className="text-heading font-bold tabular-nums text-paper-foreground"
+          >
+            {formatInr(amountDue)}
+          </span>
+        </div>
+      </section>
+    );
+  }
+
+  // 3. Modern FreshBooks A4 & Minimal Service Proforma Metadata Strip
+  return (
+    <section
+      data-testid="paper-details-grid"
+      data-template-details={canonicalTemplate}
+      className={cn(
+        "grid grid-cols-1 sm:grid-cols-3 gap-x-5 gap-y-4 items-start",
+        className,
+      )}
+    >
+      {/* Column A: Issue Date + Due Date + Payment Terms */}
+      <div className="flex flex-col gap-3 min-w-0">
+        <div className="space-y-0.5">
+          <span className="block text-label text-paper-muted">{issueDateLabel}</span>
+          <InlineDatePicker
+            id="voucher-date-button"
+            ariaLabel={issueDateLabel}
+            value={issueDate}
+            onChange={onIssueDateChange}
+            aiFilled={aiFilledDates}
+          />
+        </div>
+
+        <div className="space-y-0.5">
+          <span className="block text-label text-paper-muted">{dueDateLabel}</span>
+          <InlineDatePicker
+            id="due-date-button"
+            ariaLabel={dueDateLabel}
+            value={dueDate}
+            onChange={onDueDateChange}
+            baseDateIso={issueDate}
+            aiFilled={aiFilledDates}
+          />
+          <div className="pt-0.5">
+            <InlineSelect
+              ariaLabel="Payment terms"
+              value={String(creditDays)}
+              options={CREDIT_TERMS_OPTIONS}
+              onChange={(val: string) => onCreditDaysChange(Number(val) || 0)}
+              valueClassName="text-caption text-paper-muted font-medium"
+            />
+          </div>
+        </div>
       </div>
 
-      {/* Progressive Disclosure Chips */}
-      <div className="flex flex-wrap items-center gap-2 pt-1 voucher-no-print">
-        {!showPoChip && (
-          <button
-            type="button"
-            onClick={() => setShowPoChip(true)}
-            className="inline-flex items-center gap-1 rounded-full border border-dashed border-slate-300 px-2.5 py-1 text-[11px] font-medium text-zinc-600 hover:border-slate-400 hover:text-zinc-900 transition-colors"
-          >
-            <PlusIcon className="size-3" />
-            <span>PO Number</span>
-          </button>
-        )}
+      {/* Column B: Reference + Optional PO # / Transport Chips */}
+      <div className="flex flex-col gap-3 min-w-0">
+        <div className="space-y-0.5">
+          <span className="block text-label text-paper-muted">Reference</span>
+          <InlineTextField
+            id="voucher-reference-input"
+            ariaLabel="Reference"
+            value={reference}
+            placeholder="Enter value (e.g. PO #)"
+            onChange={onReferenceChange}
+          />
+        </div>
 
-        {showPoChip && (
-          <div className="flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-zinc-800">
-            <span className="text-[10px] font-semibold text-zinc-500">PO:</span>
-            <input
-              type="text"
+        {showPoInput ? (
+          <div className="space-y-0.5">
+            <div className="flex items-center justify-between gap-1">
+              <span className="text-label text-paper-muted">Buyer PO #</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                onClick={() => {
+                  onPoNumberChange("");
+                  setShowPoInput(false);
+                }}
+                aria-label="Remove PO number"
+                className="text-paper-muted hover:text-paper-foreground voucher-no-print"
+              >
+                <XIcon className="size-3" />
+              </Button>
+            </div>
+            <InlineTextField
+              ariaLabel="Buyer PO number"
               value={poNumber}
-              onChange={(e) => onPoNumberChange(e.target.value)}
-              placeholder="PO-0000"
-              className="h-5 w-24 bg-transparent p-0 tabular-nums text-xs outline-hidden"
+              placeholder="e.g. PO-2026-041"
+              onChange={onPoNumberChange}
             />
-            <button
-              type="button"
-              onClick={() => {
-                onPoNumberChange("");
-                setShowPoChip(false);
-              }}
-              className="text-zinc-400 hover:text-zinc-600"
-            >
-              <XIcon className="size-3" />
-            </button>
+          </div>
+        ) : (
+          <div className="flex flex-wrap gap-1.5 voucher-no-print">
+            <PolarisActionPill
+              icon={<FileTextIcon className="size-3" />}
+              label="Add PO #"
+              onClick={() => setShowPoInput(true)}
+            />
+            {!showTransport && (
+              <PolarisActionPill
+                icon={<TruckIcon className="size-3" />}
+                label="E-Way / Vehicle"
+                onClick={() => setShowTransport(true)}
+              />
+            )}
           </div>
         )}
 
-        {!showTransportChip && (
-          <button
-            type="button"
-            onClick={() => setShowTransportChip(true)}
-            className="inline-flex items-center gap-1 rounded-full border border-dashed border-slate-300 px-2.5 py-1 text-[11px] font-medium text-zinc-600 hover:border-slate-400 hover:text-zinc-900 transition-colors"
-          >
-            <PlusIcon className="size-3" />
-            <span>Transport / e-Way details</span>
-          </button>
-        )}
-
-        {showTransportChip && (
-          <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2 text-xs">
-            <input
-              type="text"
+        {showTransport && (
+          <div className="rounded-control border border-paper-border/80 bg-paper-accent/40 p-2 space-y-1.5">
+            <div className="flex items-center justify-between gap-1">
+              <span className="text-caption font-semibold text-paper-foreground">
+                Transport / E-Way
+              </span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                onClick={() => {
+                  onTransportDetailsChange({});
+                  setShowTransport(false);
+                }}
+                aria-label="Remove transport details"
+                className="text-paper-muted hover:text-paper-foreground voucher-no-print"
+              >
+                <XIcon className="size-3" />
+              </Button>
+            </div>
+            <InlineTextField
+              ariaLabel="Vehicle number"
               value={transportDetails.vehicleNo || ""}
-              onChange={(e) =>
+              placeholder="Vehicle No (MH12AB1234)"
+              onChange={(val) =>
                 onTransportDetailsChange({
                   ...transportDetails,
-                  vehicleNo: e.target.value,
+                  vehicleNo: val,
                 })
               }
-              placeholder="Vehicle No (e.g. MH12AB1234)"
-              className="h-6 rounded border border-slate-200 bg-white px-1.5 tabular-nums text-xs"
+              valueClassName="font-mono text-caption"
             />
-            <input
-              type="text"
+            <InlineTextField
+              ariaLabel="Distance km"
               value={transportDetails.distanceKm || ""}
-              onChange={(e) =>
+              placeholder="Distance (km)"
+              onChange={(val) =>
                 onTransportDetailsChange({
                   ...transportDetails,
-                  distanceKm: e.target.value,
+                  distanceKm: val,
                 })
               }
-              placeholder="Distance (km)"
-              className="h-6 w-24 rounded border border-slate-200 bg-white px-1.5 tabular-nums text-xs"
+              valueClassName="tabular-nums text-caption"
             />
-            <button
-              type="button"
-              onClick={() => {
-                onTransportDetailsChange({});
-                setShowTransportChip(false);
-              }}
-              className="text-zinc-400 hover:text-zinc-600"
-            >
-              <XIcon className="size-3.5" />
-            </button>
           </div>
         )}
       </div>
-    </div>
+
+      {/* Column C: Right-aligned FreshBooks Hero Amount Due Callout */}
+      <div className="flex flex-col sm:items-end justify-start gap-1 text-left sm:text-right">
+        <span className="text-label text-paper-muted">Amount Due (INR)</span>
+        <span
+          data-testid="header-amount-due"
+          className="text-display font-bold tabular-nums lining-nums tracking-tight text-paper-foreground"
+        >
+          {formatInr(amountDue)}
+        </span>
+      </div>
+    </section>
   );
 }

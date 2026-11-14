@@ -1,43 +1,43 @@
-import { useEffect, useState, type RefObject } from "react";
+"use client";
+
+import * as React from "react";
 import { V3_TOKENS } from "../tokens";
 
+/**
+ * Width-first auto-scale hook for the paper canvas inside Desk.tsx.
+ * Keeps A4 sheets readable (~90-100% scale on standard 1440px desktop viewports)
+ * and renders narrow 80mm thermal rolls at crisp 100% width while vertical overflow scrolls.
+ */
 export function useFitScale(
-  deskRef: RefObject<HTMLElement | null>,
-  padding = 32,
+  containerRef: React.RefObject<HTMLElement | null>,
+  paddingPx: number = 32,
+  paperWidthPx: number = V3_TOKENS.paper.a4WidthPx,
 ): number {
-  const [fitScale, setFitScale] = useState(0.85);
+  const [fitScale, setFitScale] = React.useState(1);
 
-  useEffect(() => {
-    const el = deskRef.current;
+  React.useEffect(() => {
+    const el = containerRef.current;
     if (!el) return;
 
-    const compute = () => {
-      const rect = el.getBoundingClientRect();
-      const availableW = Math.max(rect.width - padding * 2, 200);
-      const availableH = Math.max(rect.height - padding * 2, 200);
-
-      const scaleW = availableW / V3_TOKENS.paper.a4WidthPx;
-      const scaleH = availableH / V3_TOKENS.paper.a4HeightPx;
-
-      // Scale to fit entire A4 document into visible canvas with 0 scrolling
-      const fit = Math.min(scaleW, scaleH);
-      const clamped = Math.max(0.35, Math.min(1.25, fit));
-      setFitScale(Number(clamped.toFixed(3)));
+    const updateScale = () => {
+      const targetW = Math.max(280, paperWidthPx);
+      const availableW = Math.max(320, el.clientWidth - paddingPx * 2);
+      const scaleW = availableW / targetW;
+      const next = Math.min(1, Math.max(0.5, scaleW));
+      setFitScale(Math.round(next * 100) / 100);
     };
 
-    compute();
+    updateScale();
 
-    const ro = new ResizeObserver(() => {
-      compute();
-    });
-    ro.observe(el);
+    if (typeof ResizeObserver !== "undefined") {
+      const observer = new ResizeObserver(updateScale);
+      observer.observe(el);
+      return () => observer.disconnect();
+    }
 
-    window.addEventListener("resize", compute);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", compute);
-    };
-  }, [deskRef, padding]);
+    window.addEventListener("resize", updateScale);
+    return () => window.removeEventListener("resize", updateScale);
+  }, [containerRef, paddingPx, paperWidthPx]);
 
   return fitScale;
 }
