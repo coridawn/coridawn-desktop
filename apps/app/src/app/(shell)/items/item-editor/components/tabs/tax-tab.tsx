@@ -1,12 +1,36 @@
 "use client";
 
 import React from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/components/patterns";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
+import {
+  Select,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
+} from "@indisoftpro/ui/components/ui/select";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { NumericInput } from "../numeric-input";
 import { useItemEditor } from "../../context/item-context";
+
+const TAXABILITY_OPTIONS = [
+  { value: "taxable", label: "Taxable (Standard GST applied)" },
+  { value: "exempt", label: "Exempt (Notification under Sec 11)" },
+  { value: "nil_rated", label: "Nil Rated (0% rated commodities)" },
+  { value: "non_gst", label: "Non-GST (Alcohol, petroleum crude, electricity)" },
+];
+
+const SUPPLY_TYPE_OPTIONS = [
+  { value: "goods", label: "Goods (HSN Code)" },
+  { value: "services", label: "Services (SAC Code)" },
+];
+
+const ITC_OPTIONS = [
+  { value: "eligible", label: "Eligible for full Input Tax Credit" },
+  { value: "ineligible", label: "Ineligible (Blocked credit under Sec 17(5))" },
+];
 
 export function TaxTab() {
   const { state, dispatch } = useItemEditor();
@@ -26,44 +50,60 @@ export function TaxTab() {
             <Label htmlFor="item-taxability" className="text-xs font-medium">
               Taxability status
             </Label>
-            <select
-              id="item-taxability"
+            <Select
               value={data.taxability}
-              onChange={(e) =>
-                dispatch({
-                  type: "SET_FIELD",
-                  field: "taxability",
-                  value: e.target.value as "taxable" | "exempt" | "nil_rated" | "non_gst",
-                })
-              }
-              className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
+              items={TAXABILITY_OPTIONS}
+              onValueChange={(next) => {
+                if (next) {
+                  dispatch({
+                    type: "SET_FIELD",
+                    field: "taxability",
+                    value: next as "taxable" | "exempt" | "nil_rated" | "non_gst",
+                  });
+                }
+              }}
             >
-              <option value="taxable">Taxable (Standard GST applied)</option>
-              <option value="exempt">Exempt (Notification under Sec 11)</option>
-              <option value="nil_rated">Nil Rated (0% rated commodities)</option>
-              <option value="non_gst">Non-GST (Alcohol, petroleum crude, electricity)</option>
-            </select>
+              <SelectTrigger id="item-taxability" size="sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectPopup>
+                {TAXABILITY_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectPopup>
+            </Select>
           </div>
 
           <div className="flex flex-col gap-1">
             <Label htmlFor="item-supply-type" className="text-xs font-medium">
               GST supply type
             </Label>
-            <select
-              id="item-supply-type"
+            <Select
               value={data.gstSupplyType}
-              onChange={(e) =>
-                dispatch({
-                  type: "SET_FIELD",
-                  field: "gstSupplyType",
-                  value: e.target.value as "goods" | "services",
-                })
-              }
-              className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
+              items={SUPPLY_TYPE_OPTIONS}
+              onValueChange={(next) => {
+                if (next) {
+                  dispatch({
+                    type: "SET_FIELD",
+                    field: "gstSupplyType",
+                    value: next as "goods" | "services",
+                  });
+                }
+              }}
             >
-              <option value="goods">Goods (HSN Code)</option>
-              <option value="services">Services (SAC Code)</option>
-            </select>
+              <SelectTrigger id="item-supply-type" size="sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectPopup>
+                {SUPPLY_TYPE_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectPopup>
+            </Select>
           </div>
 
           <div className="flex flex-col gap-1">
@@ -84,7 +124,7 @@ export function TaxTab() {
               }
               className="h-8 text-xs"
             />
-            <span className="text-[10px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               Applied on aerated beverages, tobacco, automobiles, coal
             </span>
           </div>
@@ -102,7 +142,7 @@ export function TaxTab() {
           <div className="flex items-center justify-between">
             <div className="flex flex-col">
               <Label className="text-xs font-medium">Tax inclusive pricing</Label>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 Item standard selling price already includes GST amount
               </span>
             </div>
@@ -121,7 +161,7 @@ export function TaxTab() {
           <div className="flex items-center justify-between">
             <div className="flex flex-col">
               <Label className="text-xs font-medium">Reverse charge applicable</Label>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 Purchaser is liable to pay GST under Section 9(3) or 9(4) (e.g. GTA, legal)
               </span>
             </div>
@@ -141,22 +181,31 @@ export function TaxTab() {
             <Label htmlFor="item-itc" className="text-xs font-medium">
               Input Tax Credit (ITC) eligibility
             </Label>
-            <select
-              id="item-itc"
+            <Select
               value={data.itcEligibility}
-              onChange={(e) =>
-                dispatch({
-                  type: "SET_FIELD",
-                  field: "itcEligibility",
-                  value: e.target.value as "eligible" | "ineligible",
-                })
-              }
-              className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
+              items={ITC_OPTIONS}
+              onValueChange={(next) => {
+                if (next) {
+                  dispatch({
+                    type: "SET_FIELD",
+                    field: "itcEligibility",
+                    value: next as "eligible" | "ineligible",
+                  });
+                }
+              }}
             >
-              <option value="eligible">Eligible for full Input Tax Credit</option>
-              <option value="ineligible">Ineligible (Blocked credit under Sec 17(5))</option>
-            </select>
-            <span className="text-[10px] text-muted-foreground">
+              <SelectTrigger id="item-itc" size="sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectPopup>
+                {ITC_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectPopup>
+            </Select>
+            <span className="text-xs text-muted-foreground">
               Blocked items (e.g. motor vehicles, food & beverages, personal consumption)
             </span>
           </div>

@@ -3,9 +3,17 @@
 import React, { useState } from "react";
 import Decimal from "decimal.js";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/components/patterns";
+import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
+import {
+  Select,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
+} from "@indisoftpro/ui/components/ui/select";
 import {
   Table,
   TableBody,
@@ -254,17 +262,16 @@ export function VariantsBomTab() {
                         />
                       </TableCell>
                       <TableCell>
-                        <input
-                          type="checkbox"
+                        <Checkbox
                           checked={v.isActive}
-                          onChange={(e) =>
+                          onCheckedChange={(checked) =>
                             dispatch({
                               type: "UPDATE_VARIANT",
                               index: idx,
-                              variant: { isActive: e.target.checked },
+                              variant: { isActive: checked === true },
                             })
                           }
-                          className="size-3.5 rounded"
+                          aria-label="Variant active"
                         />
                       </TableCell>
                       <TableCell>
@@ -352,24 +359,38 @@ export function VariantsBomTab() {
           {/* Quick-add BOM line */}
           <div className="grid grid-cols-1 items-end gap-2 rounded-md bg-muted/40 p-2 sm:grid-cols-5">
             <div className="flex flex-col gap-1 sm:col-span-2">
-              <Label className="text-[11px]">Select component item</Label>
-              <select
-                value={bomComponentId}
-                onChange={(e) => setBomComponentId(e.target.value)}
-                className="h-7 w-full rounded-md border border-input bg-background px-2 text-xs"
+              <Label className="text-xs">Select component item</Label>
+              <Select
+                value={bomComponentId || "__none__"}
+                items={[
+                  { value: "__none__", label: "Select component..." },
+                  ...bundle.items
+                    .filter((i) => !item || i.id !== item.id)
+                    .map((i) => ({ value: i.id, label: i.name })),
+                ]}
+                onValueChange={(next) =>
+                  setBomComponentId(
+                    !next || next === "__none__" ? "" : String(next),
+                  )
+                }
               >
-                <option value="">Select component...</option>
-                {bundle.items
-                  .filter((i) => !item || i.id !== item.id)
-                  .map((i) => (
-                    <option key={i.id} value={i.id}>
-                      {i.name}
-                    </option>
-                  ))}
-              </select>
+                <SelectTrigger size="xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  <SelectItem value="__none__">Select component...</SelectItem>
+                  {bundle.items
+                    .filter((i) => !item || i.id !== item.id)
+                    .map((i) => (
+                      <SelectItem key={i.id} value={i.id}>
+                        {i.name}
+                      </SelectItem>
+                    ))}
+                </SelectPopup>
+              </Select>
             </div>
             <div className="flex flex-col gap-1">
-              <Label className="text-[11px]">Qty required</Label>
+              <Label className="text-xs">Qty required</Label>
               <Input
                 type="number"
                 step="any"
@@ -380,7 +401,7 @@ export function VariantsBomTab() {
               />
             </div>
             <div className="flex flex-col gap-1">
-              <Label className="text-[11px]">Scrap %</Label>
+              <Label className="text-xs">Scrap %</Label>
               <Input
                 type="number"
                 step="0.01"

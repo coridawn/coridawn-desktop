@@ -7,7 +7,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-} from "@indisoftpro/ui/components/ui/card";
+} from "@indisoftpro/ui/components/patterns";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
@@ -199,18 +199,20 @@ export function AdditionalTab() {
                     className="h-full w-full object-contain rounded-lg"
                   />
                   {idx === 0 && (
-                    <span className="absolute left-2 top-2 rounded bg-foreground/80 px-1.5 py-0.5 text-[9px] font-semibold text-background">
+                    <span className="absolute left-2 top-2 rounded bg-foreground/80 px-1.5 py-0.5 text-xs font-semibold text-background">
                       Cover
                     </span>
                   )}
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon-xs"
                     onClick={() => handleRemoveMedia(idx)}
                     title="Remove image"
-                    className="absolute right-2 top-2 flex size-6 items-center justify-center rounded-full bg-background/90 text-destructive shadow-(--p-shadow-100) opacity-0 transition-opacity group-hover:opacity-100 hover:bg-destructive hover:text-white cursor-pointer"
+                    className="absolute right-2 top-2 rounded-full bg-background/90 text-destructive shadow-(--p-shadow-100) opacity-0 transition-opacity group-hover:opacity-100 hover:bg-destructive hover:text-destructive-foreground"
                   >
                     <TrashIcon className="size-3.5" />
-                  </button>
+                  </Button>
                 </div>
               ))}
             </div>
@@ -310,13 +312,16 @@ export function AdditionalTab() {
                   className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs text-foreground"
                 >
                   <span>{t}</span>
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon-xs"
                     onClick={() => handleRemoveTag(t)}
-                    className="text-muted-foreground hover:text-destructive cursor-pointer"
+                    aria-label={`Remove tag ${t}`}
+                    className="size-4 p-0 text-muted-foreground hover:bg-transparent hover:text-destructive"
                   >
                     ×
-                  </button>
+                  </Button>
                 </span>
               ))}
             </div>

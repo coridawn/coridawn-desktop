@@ -44,17 +44,15 @@ export function ItemEditorMain() {
             <Button
               type="button"
               variant="outline"
-              size="sm"
+              size="xs"
               onClick={discardDraft}
-              className="h-6 text-[11px]"
             >
               Discard
             </Button>
             <Button
               type="button"
-              size="sm"
+              size="xs"
               onClick={restoreDraft}
-              className="h-6 text-[11px]"
             >
               Restore draft
             </Button>

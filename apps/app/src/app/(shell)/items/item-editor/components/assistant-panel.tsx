@@ -3,7 +3,7 @@
 import React, { useMemo } from "react";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/components/patterns";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import {
   CheckIcon,
@@ -71,7 +71,7 @@ export function AssistantPanel() {
           {/* Progress bar */}
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
             <div
-              className={`h-full transition-all duration-300 ${
+              className={`h-full transition-colors duration-200 ${
                 completion >= 80
                   ? "bg-chart-2"
                   : completion >= 50
@@ -85,54 +85,64 @@ export function AssistantPanel() {
           {/* Missing / Needs Attention Items */}
           <div className="flex flex-col gap-1 pt-1">
             {!data.name?.trim() && (
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="xs"
                 onClick={() => handleFocusField("name", "overview")}
-                className="flex items-center justify-between text-left text-[11px] text-destructive hover:underline"
+                className="h-auto w-full justify-between px-0 py-0.5 text-left text-xs font-normal text-destructive hover:bg-transparent hover:underline"
               >
                 <span>• Item title is required</span>
-                <span className="text-[10px] text-muted-foreground">Overview →</span>
-              </button>
+                <span className="text-xs text-muted-foreground">Overview →</span>
+              </Button>
             )}
             {!data.unitId && (
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="xs"
                 onClick={() => handleFocusField("unitId", "overview")}
-                className="flex items-center justify-between text-left text-[11px] text-destructive hover:underline"
+                className="h-auto w-full justify-between px-0 py-0.5 text-left text-xs font-normal text-destructive hover:bg-transparent hover:underline"
               >
                 <span>• Base unit of measure required</span>
-                <span className="text-[10px] text-muted-foreground">Overview →</span>
-              </button>
+                <span className="text-xs text-muted-foreground">Overview →</span>
+              </Button>
             )}
             {!data.hsnSac && (
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="xs"
                 onClick={() => handleFocusField("hsnSac", "overview")}
-                className="flex items-center justify-between text-left text-[11px] text-amber-600 dark:text-amber-400 hover:underline"
+                className="h-auto w-full justify-between px-0 py-0.5 text-left text-xs font-normal text-amber-600 dark:text-amber-400 hover:bg-transparent hover:underline"
               >
                 <span>• HSN / SAC code missing</span>
-                <span className="text-[10px] text-muted-foreground">Overview →</span>
-              </button>
+                <span className="text-xs text-muted-foreground">Overview →</span>
+              </Button>
             )}
             {!data.gstRate && (
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="xs"
                 onClick={() => handleFocusField("gstRate", "overview")}
-                className="flex items-center justify-between text-left text-[11px] text-amber-600 dark:text-amber-400 hover:underline"
+                className="h-auto w-full justify-between px-0 py-0.5 text-left text-xs font-normal text-amber-600 dark:text-amber-400 hover:bg-transparent hover:underline"
               >
                 <span>• GST tax rate not set</span>
-                <span className="text-[10px] text-muted-foreground">Overview →</span>
-              </button>
+                <span className="text-xs text-muted-foreground">Overview →</span>
+              </Button>
             )}
             {!data.sellingPrice && (
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="xs"
                 onClick={() => handleFocusField("sellingPrice", "overview")}
-                className="flex items-center justify-between text-left text-[11px] text-muted-foreground hover:underline"
+                className="h-auto w-full justify-between px-0 py-0.5 text-left text-xs font-normal text-muted-foreground hover:bg-transparent hover:underline"
               >
                 <span>• Standard selling price empty</span>
-                <span className="text-[10px] text-muted-foreground">Overview →</span>
-              </button>
+                <span className="text-xs text-muted-foreground">Overview →</span>
+              </Button>
             )}
           </div>
         </CardContent>
@@ -174,34 +184,36 @@ export function AssistantPanel() {
                       <span className="tabular-nums font-semibold text-xs text-foreground">
                         {s.code}
                       </span>
-                      <Badge variant="outline" className="text-[10px] py-0 px-1 font-semibold">
+                      <Badge variant="outline" size="xs">
                         {s.gstRate}% GST
                       </Badge>
-                      <span className="text-[10px] text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         ({Math.round(s.confidence * 100)}% match)
                       </span>
                     </div>
-                    <div className="mt-0.5 line-clamp-2 text-[11px] text-muted-foreground">
+                    <div className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
                       {s.description}
                     </div>
                   </div>
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon-xs"
                     onClick={() => dispatch({ type: "DISMISS_SUGGESTION", code: s.code })}
                     className="text-muted-foreground hover:text-foreground"
                     title="Dismiss"
                   >
                     <XIcon className="size-3.5" />
-                  </button>
+                  </Button>
                 </div>
 
                 <div className="flex items-center justify-between pt-1">
-                  <span className="text-[10px] text-muted-foreground italic">
+                  <span className="text-xs text-muted-foreground italic">
                     {s.source === "ai" ? "AI Classification" : "Official Schedule"}
                   </span>
                   <Button
                     type="button"
-                    size="sm"
+                    size="xs"
                     variant="outline"
                     onClick={() => {
                       dispatch({
@@ -215,7 +227,7 @@ export function AssistantPanel() {
                         },
                       });
                     }}
-                    className="h-6 gap-1 px-2 text-[11px]"
+                    className="gap-1"
                   >
                     <CheckIcon className="size-3 text-chart-2" />
                     <span>Apply</span>
@@ -238,10 +250,10 @@ export function AssistantPanel() {
         </CardHeader>
         <CardContent className="flex flex-col gap-2 p-3 pt-0">
           {(!data.media || data.media.length === 0) ? (
-            <div className="flex flex-col items-center justify-center rounded-md border border-dashed border-border py-4 text-center text-xs text-muted-foreground">
+            <div className="flex flex-col items-center justify-center rounded-md border border-border bg-surface-subdued py-4 text-center text-xs text-muted-foreground">
               <PackageIcon className="mb-1 size-6 text-muted-foreground/40" />
               <span>No image attached.</span>
-              <span className="text-[10px]">Add media URL in Additional tab</span>
+              <span className="text-xs">Add media URL in Additional tab</span>
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-2">

@@ -2,6 +2,7 @@
 
 import React from "react";
 import type { ItemTabId } from "@indisoftpro/contracts";
+import { Button } from "@indisoftpro/ui/components/ui/button";
 import { useItemEditor } from "../context/item-context";
 
 interface TabDef {
@@ -62,9 +63,11 @@ export function TabNavigation() {
         const errCount = getTabErrorCount(t.id);
 
         return (
-          <button
+          <Button
             key={t.id}
             type="button"
+            variant="ghost"
+            size="sm"
             onClick={() => dispatch({ type: "SET_ACTIVE_TAB", tab: t.id })}
             className={`group relative flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
               isActive
@@ -86,7 +89,7 @@ export function TabNavigation() {
             {isActive && (
               <span className="absolute inset-x-3 -bottom-1.5 h-0.5 rounded-full bg-primary" />
             )}
-          </button>
+          </Button>
         );
       })}
     </nav>

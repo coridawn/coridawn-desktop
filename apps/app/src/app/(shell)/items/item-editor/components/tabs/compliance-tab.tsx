@@ -1,10 +1,27 @@
 "use client";
 
 import React from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/components/patterns";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
+import {
+  Select,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
+} from "@indisoftpro/ui/components/ui/select";
 import { useItemEditor } from "../../context/item-context";
+
+const COUNTRY_ORIGIN_OPTIONS = [
+  { value: "IN", label: "India (IN)" },
+  { value: "US", label: "United States (US)" },
+  { value: "DE", label: "Germany (DE)" },
+  { value: "JP", label: "Japan (JP)" },
+  { value: "CN", label: "China (CN)" },
+  { value: "KR", label: "South Korea (KR)" },
+  { value: "GB", label: "United Kingdom (GB)" },
+];
 
 export function ComplianceTab() {
   const { state, dispatch } = useItemEditor();
@@ -37,7 +54,7 @@ export function ComplianceTab() {
               }
               className="h-8 text-xs tabular-nums"
             />
-            <span className="text-[10px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               Scannable with POS optical laser and camera barcode readers
             </span>
           </div>
@@ -94,27 +111,29 @@ export function ComplianceTab() {
             <Label htmlFor="item-country-origin" className="text-xs font-medium">
               Country of origin (ISO 3166-1)
             </Label>
-            <select
-              id="item-country-origin"
+            <Select
               value={data.countryOfOrigin || "IN"}
-              onChange={(e) =>
+              items={COUNTRY_ORIGIN_OPTIONS}
+              onValueChange={(next) =>
                 dispatch({
                   type: "SET_FIELD",
                   field: "countryOfOrigin",
-                  value: e.target.value || null,
+                  value: next ? String(next) : null,
                 })
               }
-              className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
             >
-              <option value="IN">India (IN)</option>
-              <option value="US">United States (US)</option>
-              <option value="DE">Germany (DE)</option>
-              <option value="JP">Japan (JP)</option>
-              <option value="CN">China (CN)</option>
-              <option value="KR">South Korea (KR)</option>
-              <option value="GB">United Kingdom (GB)</option>
-            </select>
-            <span className="text-[10px] text-muted-foreground">
+              <SelectTrigger id="item-country-origin" size="sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectPopup>
+                {COUNTRY_ORIGIN_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectPopup>
+            </Select>
+            <span className="text-xs text-muted-foreground">
               Mandatory for e-way bill foreign exports and customs declaration
             </span>
           </div>

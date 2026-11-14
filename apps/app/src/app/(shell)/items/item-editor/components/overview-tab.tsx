@@ -8,7 +8,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-} from "@indisoftpro/ui/components/ui/card";
+} from "@indisoftpro/ui/components/patterns";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
@@ -318,7 +318,7 @@ export function OverviewTab() {
               autoFocus
             />
             {errors.name && (
-              <span className="text-[11px] font-medium text-destructive">
+              <span className="text-xs font-medium text-destructive">
                 {errors.name}
               </span>
             )}
@@ -331,7 +331,7 @@ export function OverviewTab() {
                 <Label htmlFor="item-alias" className="text-foreground">
                   SKU / Alias
                 </Label>
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   Unique identifier
                 </span>
               </div>
@@ -429,12 +429,12 @@ export function OverviewTab() {
                 value={data.stockGroupId}
               />
               {groupCreateError && (
-                <span className="text-[11px] font-medium text-destructive">
+                <span className="text-xs font-medium text-destructive">
                   {groupCreateError}
                 </span>
               )}
               {errors.stockGroupId && (
-                <span className="text-[11px] font-medium text-destructive">
+                <span className="text-xs font-medium text-destructive">
                   {errors.stockGroupId}
                 </span>
               )}
@@ -491,7 +491,7 @@ export function OverviewTab() {
                 </ComboboxPopup>
               </Combobox>
               {categoryCreateError && (
-                <span className="text-[11px] font-medium text-destructive">
+                <span className="text-xs font-medium text-destructive">
                   {categoryCreateError}
                 </span>
               )}
@@ -561,7 +561,7 @@ export function OverviewTab() {
               error={errors.unitId}
             />
             {errors.unitId && (
-              <span className="text-[11px] font-medium text-destructive">
+              <span className="text-xs font-medium text-destructive">
                 {errors.unitId}
               </span>
             )}
@@ -713,7 +713,7 @@ export function OverviewTab() {
                 <Label htmlFor="item-opening-qty" className="text-foreground">
                   Opening stock quantity
                 </Label>
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   Perpetual inventory baseline
                 </span>
               </div>
@@ -738,7 +738,7 @@ export function OverviewTab() {
                   <div className="flex flex-col gap-1">
                     <Label
                       htmlFor="item-godown"
-                      className="text-[11px] font-medium text-foreground"
+                      className="text-xs font-medium text-foreground"
                     >
                       Location / Godown
                     </Label>
@@ -764,7 +764,7 @@ export function OverviewTab() {
                   <div className="flex flex-col gap-1">
                     <Label
                       htmlFor="item-opening-rate"
-                      className="text-[11px] font-medium text-foreground"
+                      className="text-xs font-medium text-foreground"
                     >
                       Opening rate (₹)
                     </Label>
@@ -784,7 +784,7 @@ export function OverviewTab() {
                   </div>
 
                   <div className="flex flex-col gap-1">
-                    <Label className="text-[11px] font-medium text-muted-foreground">
+                    <Label className="text-xs font-medium text-muted-foreground">
                       Total value (₹)
                     </Label>
                     <div className="flex h-9 items-center rounded-md bg-muted px-2.5 text-sm font-semibold tabular-nums text-foreground">
@@ -830,12 +830,12 @@ export function OverviewTab() {
               >
                 <span>HSN / SAC code</span>
                 {isHsnAi && (
-                  <span className="text-[10px] text-ai font-semibold flex items-center gap-0.5">
+                  <span className="text-xs text-ai font-semibold flex items-center gap-0.5">
                     <SparklesIcon className="size-2.5" /> AI
                   </span>
                 )}
               </Label>
-              <span className="text-[10px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 6 or 8 digits standard
               </span>
             </div>
@@ -853,7 +853,7 @@ export function OverviewTab() {
                   })
                 }
                 className={cn(
-                  "font-sans tabular-nums transition-all",
+                  "font-sans tabular-nums transition-colors",
                   isHsnAi && [
                     "border-ai/60 bg-ai-surface/50 dark:bg-ai-surface/20",
                     "focus-visible:border-ai focus-visible:ring-ai/20",
@@ -862,6 +862,9 @@ export function OverviewTab() {
               />
               {isHsnAi && (
                 <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
                   onClick={() =>
                     dispatch({
                       type: "SET_FIELD",
@@ -870,7 +873,7 @@ export function OverviewTab() {
                     })
                   }
                   title="Undo AI suggestion"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 >
                   <UndoIcon className="size-3.5" />
                 </Button>
@@ -884,12 +887,12 @@ export function OverviewTab() {
               <Label className="text-foreground flex items-center gap-1.5">
                 <span>GST Rate (%)</span>
                 {isGstAi && (
-                  <span className="text-[10px] text-ai font-semibold flex items-center gap-0.5">
+                  <span className="text-xs text-ai font-semibold flex items-center gap-0.5">
                     <SparklesIcon className="size-2.5" /> AI
                   </span>
                 )}
               </Label>
-              <span className="text-[10px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 CGST + SGST or IGST
               </span>
             </div>

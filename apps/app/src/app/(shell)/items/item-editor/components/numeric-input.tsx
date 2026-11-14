@@ -47,7 +47,7 @@ export function NumericInput({
   return (
     <InputGroup
       className={cn(
-        "w-full transition-all duration-150",
+        "w-full transition-colors duration-150",
         "h-9",
         isAi && [
           "border-ai/60 bg-ai-surface/40 dark:bg-ai-surface/20",
@@ -96,7 +96,7 @@ export function NumericInput({
           )}
           {isAi && (
             <span
-              className="flex items-center gap-1 rounded-full bg-ai/15 px-1.5 py-0.5 text-[10px] font-semibold text-ai"
+              className="flex items-center gap-1 rounded-full bg-ai/15 px-1.5 py-0.5 text-xs font-semibold text-ai"
               title="Auto-filled by AI"
             >
               <SparklesIcon className="size-2.5" />

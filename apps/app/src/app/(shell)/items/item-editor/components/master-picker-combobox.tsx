@@ -25,7 +25,19 @@ import {
 } from "@indisoftpro/ui/components/ui/dialog";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@indisoftpro/ui/components/ui/input-group";
 import { Label } from "@indisoftpro/ui/components/ui/label";
+import {
+  Select,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
+} from "@indisoftpro/ui/components/ui/select";
 
 export interface MasterOption {
   id: string;
@@ -155,9 +167,9 @@ export function MasterPickerCombobox({
                 disabled={disabled}
                 className={cn(
                   "inline-flex h-8 items-center gap-1.5 rounded-full border border-border/80 bg-surface-secondary px-3 py-1 text-xs font-medium text-foreground outline-none transition-colors",
-                  // focus (Shopify): 2px blue border (1px border + 1px inset ring) + flat 3px light-blue ring
-                  "has-focus-visible:border-blue-600 has-focus-visible:inset-ring-[0.25px] has-focus-visible:inset-ring-blue-600",
-                  "has-focus-visible:ring-2 has-focus-visible:ring-blue-500/20",
+                  // focus: 2px focus border (1px border + 1px inset ring) + 3px halo
+                  "has-focus-visible:border-focus has-focus-visible:inset-ring-1 has-focus-visible:inset-ring-focus",
+                  "has-focus-visible:ring-3 has-focus-visible:ring-focus/15",
                   // invalid
                   "has-aria-invalid:border-destructive/36",
                   "has-focus-visible:has-aria-invalid:border-destructive/64 has-focus-visible:has-aria-invalid:inset-ring-destructive/64 has-focus-visible:has-aria-invalid:ring-destructive/16",
@@ -177,10 +189,10 @@ export function MasterPickerCombobox({
                 id={id}
                 disabled={disabled}
                 className={cn(
-                  "relative inline-flex h-9 w-full min-w-0 select-none items-center justify-between gap-2 rounded-lg border border-input bg-card px-3 text-left text-sm text-foreground outline-none transition-all",
-                  // focus (Shopify): 2px blue border (1px border + 1px inset ring) + flat 3px light-blue ring
-                  "has-focus-visible:border-blue-600 has-focus-visible:inset-ring-[0.25px] has-focus-visible:inset-ring-blue-600",
-                  "has-focus-visible:ring-2 has-focus-visible:ring-blue-500/20",
+                  "relative inline-flex h-9 w-full min-w-0 select-none items-center justify-between gap-2 rounded-lg border border-input bg-card px-3 text-left text-sm text-foreground outline-none transition-colors",
+                  // focus: 2px focus border (1px border + 1px inset ring) + 3px halo
+                  "has-focus-visible:border-focus has-focus-visible:inset-ring-1 has-focus-visible:inset-ring-focus",
+                  "has-focus-visible:ring-3 has-focus-visible:ring-focus/15",
                   // invalid
                   "has-aria-invalid:border-destructive/36",
                   "has-focus-visible:has-aria-invalid:border-destructive/64 has-focus-visible:has-aria-invalid:inset-ring-destructive/64 has-focus-visible:has-aria-invalid:ring-destructive/16",
@@ -213,31 +225,39 @@ export function MasterPickerCombobox({
           sideOffset={4}
           className="w-56 max-w-[calc(100vw-2rem)] rounded-xl border border-foreground/15 bg-popover p-0 shadow-(--p-shadow-popover) overflow-hidden z-50"
         >
-          {/* Search Bar matching image 3 */}
-          <div className="flex items-center gap-2 border-b border-border px-3">
-            <SearchAIIcon
-              className="size-4 text-muted-foreground shrink-0"
-            />
-            {/* eslint-disable-next-line indisoftpro/no-raw-design-tokens */}
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={searchPlaceholder}
-              className={cn(
-                "flex-1 h-9 px-0 w-full",
-                "focus:outline-none focus:shadow-none",
-              )}
-              autoFocus
-            />
-            {search && (
-              // eslint-disable-next-line indisoftpro/no-raw-design-tokens
-              <button onClick={() => setSearch("")} aria-label="Clear search">
-                <CancelCircleIcon
+          {/* Search Bar */}
+          <div className="border-b border-border p-1.5">
+            <InputGroup className="h-8 border-transparent bg-transparent shadow-none focus-within:border-border">
+              <InputGroupAddon align="inline-start">
+                <SearchAIIcon
                   className="size-4 text-muted-foreground shrink-0"
                 />
-              </button>
-            )}
+              </InputGroupAddon>
+              <InputGroupInput
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={searchPlaceholder}
+                size="sm"
+                className="text-xs"
+                autoFocus
+              />
+              {search && (
+                <InputGroupAddon align="inline-end">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    onClick={() => setSearch("")}
+                    aria-label="Clear search"
+                  >
+                    <CancelCircleIcon
+                      className="size-4 text-muted-foreground shrink-0"
+                    />
+                  </Button>
+                </InputGroupAddon>
+              )}
+            </InputGroup>
           </div>
 
           {/* Options List */}
@@ -286,13 +306,13 @@ export function MasterPickerCombobox({
                     <div className="flex flex-1 min-w-0 items-center gap-2 truncate">
                       <span className="truncate">{opt.name}</span>
                       {opt.symbol && (
-                        <span className="text-[10px] text-muted-foreground">
+                        <span className="text-xs text-muted-foreground">
                           ({opt.symbol})
                         </span>
                       )}
                     </div>
                     {opt.meta && (
-                      <span className="text-[10px] text-muted-foreground tabular-nums shrink-0">
+                      <span className="text-xs text-muted-foreground tabular-nums shrink-0">
                         {opt.meta}
                       </span>
                     )}
@@ -374,24 +394,32 @@ export function MasterPickerCombobox({
                     {field.label}
                   </Label>
                   {field.type === "select" ? (
-                    <select
-                      id={`extra-${field.key}`}
-                      value={extraValues[field.key] ?? ""}
-                      onChange={(e) =>
+                    <Select
+                      value={extraValues[field.key] || "__none__"}
+                      items={[
+                        { value: "__none__", label: "(None)" },
+                        ...(field.options ?? []),
+                      ]}
+                      onValueChange={(next) =>
                         setExtraValues({
                           ...extraValues,
-                          [field.key]: e.target.value,
+                          [field.key]:
+                            !next || next === "__none__" ? "" : String(next),
                         })
                       }
-                      className="h-8 w-full rounded-lg border border-input bg-background px-2 text-xs"
                     >
-                      <option value="">(None)</option>
-                      {field.options?.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
+                      <SelectTrigger id={`extra-${field.key}`} size="sm">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectPopup>
+                        <SelectItem value="__none__">(None)</SelectItem>
+                        {field.options?.map((opt) => (
+                          <SelectItem key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </SelectItem>
+                        ))}
+                      </SelectPopup>
+                    </Select>
                   ) : (
                     <Input
                       id={`extra-${field.key}`}

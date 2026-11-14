@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/components/patterns";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
@@ -41,7 +41,7 @@ export function InventoryTab() {
                 }
                 className="h-8 text-xs"
               />
-              <span className="text-[10px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 Triggers purchase reorder warning
               </span>
             </div>
@@ -63,7 +63,7 @@ export function InventoryTab() {
                 }
                 className="h-8 text-xs"
               />
-              <span className="text-[10px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 Minimum purchase batch
               </span>
             </div>
@@ -75,7 +75,7 @@ export function InventoryTab() {
               <Badge variant="outline" className="font-semibold text-xs">
                 Weighted-Average Cost (AVCO)
               </Badge>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 Authoritative perpetual method per AS-2 / Ind AS 2
               </span>
             </div>
@@ -94,7 +94,7 @@ export function InventoryTab() {
           <div className="flex items-center justify-between">
             <div className="flex flex-col">
               <Label className="text-xs font-medium">Allow negative stock</Label>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 Allow voucher posting even when godown balance reaches 0
               </span>
             </div>
@@ -113,7 +113,7 @@ export function InventoryTab() {
           <div className="flex items-center justify-between">
             <div className="flex flex-col">
               <Label className="text-xs font-medium">Sell when out of stock</Label>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 Permit online checkout / back-orders when inventory is exhausted
               </span>
             </div>
@@ -132,7 +132,7 @@ export function InventoryTab() {
           <div className="flex items-center justify-between">
             <div className="flex flex-col">
               <Label className="text-xs font-medium">Batch-wise tracking</Label>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 Track manufacturing batch numbers, manufacturing dates, and shelf-life expiry
               </span>
             </div>
@@ -151,7 +151,7 @@ export function InventoryTab() {
           <div className="flex items-center justify-between">
             <div className="flex flex-col">
               <Label className="text-xs font-medium">Serial / IMEI tracking</Label>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 Mandate individual unique serial numbers or IMEI tags on stock inward/outward
               </span>
             </div>

@@ -1,14 +1,45 @@
 "use client";
 
 import React from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/components/patterns";
 import { Label } from "@indisoftpro/ui/components/ui/label";
+import {
+  Select,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
+} from "@indisoftpro/ui/components/ui/select";
 import { InfoIcon } from "@indisoftpro/ui/components/ui/icons";
 import { useItemEditor } from "../../context/item-context";
+
+const DEFAULT_INCOME_VALUE = "__default__";
 
 export function AccountingTab() {
   const { state, dispatch, bundle } = useItemEditor();
   const { data } = state;
+
+  const incomeItems = [
+    { value: DEFAULT_INCOME_VALUE, label: "(Default: Sales Accounts)" },
+    ...bundle.ledgers.income.map((acc) => ({
+      value: acc.id,
+      label: `${acc.name}${acc.code ? ` [${acc.code}]` : ""}`,
+    })),
+  ];
+  const expenseItems = [
+    { value: DEFAULT_INCOME_VALUE, label: "(Default: Cost of Goods Sold)" },
+    ...bundle.ledgers.expense.map((acc) => ({
+      value: acc.id,
+      label: `${acc.name}${acc.code ? ` [${acc.code}]` : ""}`,
+    })),
+  ];
+  const assetItems = [
+    { value: DEFAULT_INCOME_VALUE, label: "(Default: Stock-in-Hand)" },
+    ...bundle.ledgers.asset.map((acc) => ({
+      value: acc.id,
+      label: `${acc.name}${acc.code ? ` [${acc.code}]` : ""}`,
+    })),
+  ];
 
   return (
     <div className="flex flex-col gap-4">
@@ -34,26 +65,32 @@ export function AccountingTab() {
               <Label htmlFor="item-income-acc" className="text-xs font-medium">
                 Income account
               </Label>
-              <select
-                id="item-income-acc"
-                value={data.incomeAccountId || ""}
-                onChange={(e) =>
+              <Select
+                value={data.incomeAccountId || DEFAULT_INCOME_VALUE}
+                items={incomeItems}
+                onValueChange={(next) =>
                   dispatch({
                     type: "SET_FIELD",
                     field: "incomeAccountId",
-                    value: e.target.value || null,
+                    value:
+                      !next || next === DEFAULT_INCOME_VALUE
+                        ? null
+                        : String(next),
                   })
                 }
-                className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
               >
-                <option value="">(Default: Sales Accounts)</option>
-                {bundle.ledgers.income.map((acc) => (
-                  <option key={acc.id} value={acc.id}>
-                    {acc.name} {acc.code ? `[${acc.code}]` : ""}
-                  </option>
-                ))}
-              </select>
-              <span className="text-[10px] text-muted-foreground">
+                <SelectTrigger id="item-income-acc" size="sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  {incomeItems.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectPopup>
+              </Select>
+              <span className="text-xs text-muted-foreground">
                 Credited when sales invoices and credit notes are posted.
               </span>
             </div>
@@ -72,26 +109,32 @@ export function AccountingTab() {
               <Label htmlFor="item-expense-acc" className="text-xs font-medium">
                 Expense account
               </Label>
-              <select
-                id="item-expense-acc"
-                value={data.expenseAccountId || ""}
-                onChange={(e) =>
+              <Select
+                value={data.expenseAccountId || DEFAULT_INCOME_VALUE}
+                items={expenseItems}
+                onValueChange={(next) =>
                   dispatch({
                     type: "SET_FIELD",
                     field: "expenseAccountId",
-                    value: e.target.value || null,
+                    value:
+                      !next || next === DEFAULT_INCOME_VALUE
+                        ? null
+                        : String(next),
                   })
                 }
-                className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
               >
-                <option value="">(Default: Cost of Goods Sold)</option>
-                {bundle.ledgers.expense.map((acc) => (
-                  <option key={acc.id} value={acc.id}>
-                    {acc.name} {acc.code ? `[${acc.code}]` : ""}
-                  </option>
-                ))}
-              </select>
-              <span className="text-[10px] text-muted-foreground">
+                <SelectTrigger id="item-expense-acc" size="sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  {expenseItems.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectPopup>
+              </Select>
+              <span className="text-xs text-muted-foreground">
                 Debited on vendor purchases and inventory issues.
               </span>
             </div>
@@ -110,26 +153,32 @@ export function AccountingTab() {
               <Label htmlFor="item-asset-acc" className="text-xs font-medium">
                 Stock asset account
               </Label>
-              <select
-                id="item-asset-acc"
-                value={data.assetAccountId || ""}
-                onChange={(e) =>
+              <Select
+                value={data.assetAccountId || DEFAULT_INCOME_VALUE}
+                items={assetItems}
+                onValueChange={(next) =>
                   dispatch({
                     type: "SET_FIELD",
                     field: "assetAccountId",
-                    value: e.target.value || null,
+                    value:
+                      !next || next === DEFAULT_INCOME_VALUE
+                        ? null
+                        : String(next),
                   })
                 }
-                className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
               >
-                <option value="">(Default: Stock-in-Hand)</option>
-                {bundle.ledgers.asset.map((acc) => (
-                  <option key={acc.id} value={acc.id}>
-                    {acc.name} {acc.code ? `[${acc.code}]` : ""}
-                  </option>
-                ))}
-              </select>
-              <span className="text-[10px] text-muted-foreground">
+                <SelectTrigger id="item-asset-acc" size="sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  {assetItems.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectPopup>
+              </Select>
+              <span className="text-xs text-muted-foreground">
                 Holds balance-sheet asset valuation of stock in hand.
               </span>
             </div>

@@ -85,7 +85,7 @@ export function CurrencyInput({
       {isAi && (
         <InputGroupAddon align="inline-end" className="pe-2">
           <span
-            className="flex items-center gap-1 rounded-full bg-ai/15 px-1.5 py-0.5 text-[10px] font-semibold text-ai select-none"
+            className="flex items-center gap-1 rounded-full bg-ai/15 px-1.5 py-0.5 text-xs font-semibold text-ai select-none"
             title="Auto-filled by AI"
           >
             <SparklesIcon className="size-2.5" />

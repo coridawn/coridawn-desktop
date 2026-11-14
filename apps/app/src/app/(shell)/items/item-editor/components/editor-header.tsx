@@ -66,7 +66,7 @@ export function EditorHeader() {
                 ? "secondary"
                 : "outline"
           }
-          className="capitalize text-[11px] font-normal"
+          className="capitalize text-xs font-normal"
         >
           {state.data.status}
         </Badge>

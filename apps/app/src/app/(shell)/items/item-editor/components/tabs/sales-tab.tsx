@@ -1,9 +1,16 @@
 "use client";
 
 import React from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/components/patterns";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
+import {
+  Select,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
+} from "@indisoftpro/ui/components/ui/select";
 import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { MultiSelect, type MultiSelectOption } from "@indisoftpro/ui/components/ui/multi-select";
@@ -143,25 +150,35 @@ export function SalesTab() {
             <Label htmlFor="item-salesperson" className="text-xs font-medium text-foreground">
               Assigned salesperson
             </Label>
-            <select
-              id="item-salesperson"
-              value={data.salespersonId || ""}
-              onChange={(e) =>
+            <Select
+              value={data.salespersonId || "__none__"}
+              items={[
+                { value: "__none__", label: "(None assigned)" },
+                ...bundle.salespersons.map((s) => ({
+                  value: s.id,
+                  label: s.name,
+                })),
+              ]}
+              onValueChange={(next) =>
                 dispatch({
                   type: "SET_FIELD",
                   field: "salespersonId",
-                  value: e.target.value || null,
+                  value: !next || next === "__none__" ? null : String(next),
                 })
               }
-              className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
             >
-              <option value="">(None assigned)</option>
-              {bundle.salespersons.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger id="item-salesperson" size="sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectPopup>
+                <SelectItem value="__none__">(None assigned)</SelectItem>
+                {bundle.salespersons.map((s) => (
+                  <SelectItem key={s.id} value={s.id}>
+                    {s.name}
+                  </SelectItem>
+                ))}
+              </SelectPopup>
+            </Select>
           </div>
         </CardContent>
       </Card>
@@ -182,7 +199,7 @@ export function SalesTab() {
               <Label className="text-xs font-medium text-foreground">
                 Invoice template layout(s)
               </Label>
-              <span className="text-[10px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 Multi-select enabled
               </span>
             </div>
@@ -199,12 +216,12 @@ export function SalesTab() {
           {/* Conditional layout fields: POS Thermal Receipt */}
           {isPosActive && (
             <div className="rounded-lg border border-border/70 bg-muted/20 p-2.5 flex flex-col gap-2">
-              <span className="text-[11px] font-semibold text-foreground">
+              <span className="text-xs font-semibold text-foreground">
                 POS Thermal Settings
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div className="flex flex-col gap-1">
-                  <Label htmlFor="pos-header" className="text-[10px] text-muted-foreground">
+                  <Label htmlFor="pos-header" className="text-xs text-muted-foreground">
                     Receipt short name
                   </Label>
                   <Input
@@ -222,7 +239,7 @@ export function SalesTab() {
                   />
                 </div>
                 <div className="flex items-center justify-between pt-3">
-                  <Label htmlFor="pos-barcode" className="text-[11px] text-foreground">
+                  <Label htmlFor="pos-barcode" className="text-xs text-foreground">
                     Print barcode on roll
                   </Label>
                   <Switch
@@ -242,12 +259,12 @@ export function SalesTab() {
           {/* Conditional layout fields: Export Invoice / LUT */}
           {isExportActive && (
             <div className="rounded-lg border border-border/70 bg-muted/20 p-2.5 flex flex-col gap-2">
-              <span className="text-[11px] font-semibold text-foreground">
+              <span className="text-xs font-semibold text-foreground">
                 Export / LUT Details
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div className="flex flex-col gap-1">
-                  <Label htmlFor="export-country" className="text-[10px] text-muted-foreground">
+                  <Label htmlFor="export-country" className="text-xs text-muted-foreground">
                     Country of origin
                   </Label>
                   <Input
@@ -265,7 +282,7 @@ export function SalesTab() {
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <Label htmlFor="export-duty" className="text-[10px] text-muted-foreground">
+                  <Label htmlFor="export-duty" className="text-xs text-muted-foreground">
                     Customs tariff duty (%)
                   </Label>
                   <NumericInput
@@ -289,10 +306,10 @@ export function SalesTab() {
           {/* Conditional layout fields: Delivery Challan */}
           {isChallanActive && (
             <div className="rounded-lg border border-border/70 bg-muted/20 p-2.5 flex flex-col gap-1.5">
-              <span className="text-[11px] font-semibold text-foreground">
+              <span className="text-xs font-semibold text-foreground">
                 Delivery Challan Notes
               </span>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Item will be available for Goods Movement under Rule 55 of CGST Rules (Job work, Supply on Approval, Exhibition).
               </p>
             </div>

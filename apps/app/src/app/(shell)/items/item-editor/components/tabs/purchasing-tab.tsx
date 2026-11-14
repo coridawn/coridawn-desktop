@@ -2,9 +2,17 @@
 
 import React, { useState } from "react";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/components/patterns";
+import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
+import {
+  Select,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
+} from "@indisoftpro/ui/components/ui/select";
 import {
   Table,
   TableBody,
@@ -61,25 +69,35 @@ export function PurchasingTab() {
               <Label htmlFor="item-preferred-supplier" className="text-xs font-medium">
                 Preferred supplier
               </Label>
-              <select
-                id="item-preferred-supplier"
-                value={data.preferredSupplierId || ""}
-                onChange={(e) =>
+              <Select
+                value={data.preferredSupplierId || "__none__"}
+                items={[
+                  { value: "__none__", label: "(None selected)" },
+                  ...bundle.suppliers.map((s) => ({
+                    value: s.id,
+                    label: s.name,
+                  })),
+                ]}
+                onValueChange={(next) =>
                   dispatch({
                     type: "SET_FIELD",
                     field: "preferredSupplierId",
-                    value: e.target.value || null,
+                    value: !next || next === "__none__" ? null : String(next),
                   })
                 }
-                className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
               >
-                <option value="">(None selected)</option>
-                {bundle.suppliers.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger id="item-preferred-supplier" size="sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  <SelectItem value="__none__">(None selected)</SelectItem>
+                  {bundle.suppliers.map((s) => (
+                    <SelectItem key={s.id} value={s.id}>
+                      {s.name}
+                    </SelectItem>
+                  ))}
+                </SelectPopup>
+              </Select>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
@@ -222,17 +240,16 @@ export function PurchasingTab() {
                         {s.purchaseCost ? `₹${s.purchaseCost}` : "—"}
                       </TableCell>
                       <TableCell>
-                        <input
-                          type="checkbox"
+                        <Checkbox
                           checked={s.isPreferred}
-                          onChange={(e) =>
+                          onCheckedChange={(checked) =>
                             dispatch({
                               type: "UPDATE_SUPPLIER",
                               index: idx,
-                              supplier: { isPreferred: e.target.checked },
+                              supplier: { isPreferred: checked === true },
                             })
                           }
-                          className="size-3.5 rounded"
+                          aria-label="Preferred supplier"
                         />
                       </TableCell>
                       <TableCell>
@@ -256,22 +273,37 @@ export function PurchasingTab() {
           {/* Quick-add row */}
           <div className="grid grid-cols-1 items-end gap-2 rounded-md bg-muted/40 p-2 sm:grid-cols-5">
             <div className="flex flex-col gap-1 sm:col-span-2">
-              <Label className="text-[11px]">Select vendor</Label>
-              <select
-                value={newSupplierPartyId}
-                onChange={(e) => setNewSupplierPartyId(e.target.value)}
-                className="h-7 w-full rounded-md border border-input bg-background px-2 text-xs"
+              <Label className="text-xs">Select vendor</Label>
+              <Select
+                value={newSupplierPartyId || "__none__"}
+                items={[
+                  { value: "__none__", label: "Select vendor..." },
+                  ...bundle.suppliers.map((s) => ({
+                    value: s.id,
+                    label: s.name,
+                  })),
+                ]}
+                onValueChange={(next) =>
+                  setNewSupplierPartyId(
+                    !next || next === "__none__" ? "" : String(next),
+                  )
+                }
               >
-                <option value="">Select vendor...</option>
-                {bundle.suppliers.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger size="xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectPopup>
+                  <SelectItem value="__none__">Select vendor...</SelectItem>
+                  {bundle.suppliers.map((s) => (
+                    <SelectItem key={s.id} value={s.id}>
+                      {s.name}
+                    </SelectItem>
+                  ))}
+                </SelectPopup>
+              </Select>
             </div>
             <div className="flex flex-col gap-1">
-              <Label className="text-[11px]">Vendor Part #</Label>
+              <Label className="text-xs">Vendor Part #</Label>
               <Input
                 placeholder="SKU"
                 value={newPartNumber}
@@ -280,7 +312,7 @@ export function PurchasingTab() {
               />
             </div>
             <div className="flex flex-col gap-1">
-              <Label className="text-[11px]">Lead Days / Cost</Label>
+              <Label className="text-xs">Lead Days / Cost</Label>
               <div className="flex gap-1">
                 <Input
                   type="number"
