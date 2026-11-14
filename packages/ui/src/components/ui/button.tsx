@@ -31,27 +31,27 @@ export const buttonVariants = cva(
       },
       variant: {
         default:
-          "border-border bg-card text-foreground shadow-(--p-shadow-button) hover:bg-surface-secondary data-pressed:bg-surface-secondary *:data-[slot=button-loading-indicator]:text-foreground",
+          "border-border bg-card text-foreground shadow-(--isp-shadow-button) hover:bg-surface-hover data-pressed:bg-surface-selected *:data-[slot=button-loading-indicator]:text-foreground",
         primary:
-          "rounded-full border-transparent bg-primary text-primary-foreground shadow-(--p-shadow-button-primary) hover:shadow-(--p-shadow-button-primary-hover) hover:opacity-92 data-pressed:opacity-100 *:data-[slot=button-loading-indicator]:text-primary-foreground",
+          "rounded-full border-transparent bg-primary text-primary-foreground shadow-(--isp-shadow-button-primary) hover:shadow-(--p-shadow-button-primary-hover) hover:opacity-92 data-pressed:opacity-100 *:data-[slot=button-loading-indicator]:text-primary-foreground",
         "ai-solid":
-          "rounded-full border-transparent bg-ai text-ai-surface shadow-(--p-shadow-button-primary) hover:shadow-(--p-shadow-button-primary-hover) hover:opacity-92 data-pressed:opacity-100 *:data-[slot=button-loading-indicator]:text-ai-foreground",
+          "rounded-full border-transparent bg-ai text-ai-surface shadow-(--isp-shadow-button-primary) hover:shadow-(--p-shadow-button-primary-hover) hover:opacity-92 data-pressed:opacity-100 *:data-[slot=button-loading-indicator]:text-ai-foreground",
         solid:
-          "rounded-full border-transparent bg-primary text-primary-foreground shadow-(--p-shadow-button-primary) hover:shadow-(--p-shadow-button-primary-hover) hover:opacity-92 data-pressed:opacity-100 *:data-[slot=button-loading-indicator]:text-primary-foreground",
+          "rounded-full border-transparent bg-primary text-primary-foreground shadow-(--isp-shadow-button-primary) hover:shadow-(--p-shadow-button-primary-hover) hover:opacity-92 data-pressed:opacity-100 *:data-[slot=button-loading-indicator]:text-primary-foreground",
         chunky:
-          "border-border bg-card text-foreground shadow-(--p-shadow-button) hover:bg-surface-secondary data-pressed:bg-surface-secondary *:data-[slot=button-loading-indicator]:text-foreground",
+          "border-border bg-card text-foreground shadow-(--isp-shadow-button) hover:bg-surface-hover data-pressed:bg-surface-selected *:data-[slot=button-loading-indicator]:text-foreground",
         secondary:
-          "border-border bg-card text-foreground shadow-(--p-shadow-button) hover:bg-surface-secondary data-pressed:bg-surface-secondary *:data-[slot=button-loading-indicator]:text-foreground",
-        pill: "rounded-full border-border bg-card text-foreground hover:bg-surface-secondary aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:border-primary data-pressed:bg-surface-secondary *:data-[slot=button-loading-indicator]:text-foreground",
+          "border-border bg-card text-foreground shadow-(--isp-shadow-button) hover:bg-surface-hover data-pressed:bg-surface-selected *:data-[slot=button-loading-indicator]:text-foreground",
+        pill: "rounded-full border-border bg-card text-foreground hover:bg-surface-hover aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:border-primary data-pressed:bg-surface-selected *:data-[slot=button-loading-indicator]:text-foreground",
         destructive:
           "border-transparent bg-destructive text-destructive-foreground shadow-(--p-shadow-button-primary-critical) hover:shadow-(--p-shadow-button-primary-critical-hover) hover:opacity-92 data-pressed:opacity-100 *:data-[slot=button-loading-indicator]:text-destructive-foreground",
         "destructive-outline":
           "border-destructive/40 bg-card text-destructive hover:bg-destructive/8 data-pressed:bg-destructive/12 *:data-[slot=button-loading-indicator]:text-destructive",
         ghost:
-          "border-transparent bg-transparent text-foreground hover:bg-surface-secondary data-pressed:bg-surface-secondary *:data-[slot=button-loading-indicator]:text-foreground",
+          "border-transparent bg-transparent text-foreground hover:bg-surface-hover data-pressed:bg-surface-selected *:data-[slot=button-loading-indicator]:text-foreground",
         link: "border-transparent bg-transparent text-foreground underline underline-offset-4 hover:opacity-80 *:data-[slot=button-loading-indicator]:text-foreground",
         outline:
-          "border-border bg-card text-foreground shadow-(--p-shadow-button) hover:bg-surface-secondary data-pressed:bg-surface-secondary *:data-[slot=button-loading-indicator]:text-foreground",
+          "border-border bg-card text-foreground shadow-(--isp-shadow-button) hover:bg-surface-hover data-pressed:bg-surface-selected *:data-[slot=button-loading-indicator]:text-foreground",
       },
     },
   },

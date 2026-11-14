@@ -26,15 +26,15 @@ export function Textarea({
             // layout + surface
             "relative inline-flex w-full items-center rounded-lg border border-input bg-card overflow-hidden text-sm",
 
-            "hover:bg-neutral-50/75",
+            "hover:bg-surface-hover",
 
             // resting depth
             "transition-[box-shadow,border-color,background-color]",
             "before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-md)-1px)]",
             "not-has-disabled:not-has-focus-visible:not-has-aria-invalid:before:shadow-[0_1px_--theme(--color-black/4%)]",
-            // focus (Shopify): 2px blue border (1px border + 1px inset ring) + flat 3px light-blue ring
-            "has-focus-visible:border-blue-600 has-focus-visible:inset-ring-[0.25px] has-focus-visible:inset-ring-blue-600",
-            "has-focus-visible:ring-2 has-focus-visible:ring-blue-500/20",
+            // focus: 2px blue border (1px border + 1px inset ring) + flat 3px soft-blue ring
+            "has-focus-visible:border-focus has-focus-visible:inset-ring-1 has-focus-visible:inset-ring-focus",
+            "has-focus-visible:ring-3 has-focus-visible:ring-focus/15",
             // invalid
             "has-aria-invalid:border-destructive/36",
             "has-focus-visible:has-aria-invalid:border-destructive/64 has-focus-visible:has-aria-invalid:inset-ring-destructive/64 has-focus-visible:has-aria-invalid:ring-destructive/16",

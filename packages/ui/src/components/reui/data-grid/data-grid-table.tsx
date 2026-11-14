@@ -2621,8 +2621,10 @@ function DataGridTableRowPin<TData extends object>({
   const isPinned = row.getIsPinned();
 
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
+      size="icon-xs"
       aria-label={isPinned ? i18n.labels.unpinRow : i18n.labels.pinRow}
       onClick={(event) => {
         // Pinning must not bubble into the row's onRowClick handler.
@@ -2666,7 +2668,7 @@ function DataGridTableRowPin<TData extends object>({
           <path d="M5 17h14v-1.76a2 2 0 00-1.11-1.79l-1.78-.9A2 2 0 0115 10.76V6h1a2 2 0 000-4H8a2 2 0 000 4h1v4.76a2 2 0 01-1.11 1.79l-1.78.9A2 2 0 005 15.24z" />
         </svg>
       )}
-    </button>
+    </Button>
   );
 }
 
@@ -2769,8 +2771,10 @@ function DataGridTableRowExpand<TData extends object>({
       )}
     >
       {row.getCanExpand() ? (
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon-xs"
           aria-expanded={isExpanded}
           aria-label={
             isExpanded ? i18n.labels.collapseRow : i18n.labels.expandRow
@@ -2802,7 +2806,7 @@ function DataGridTableRowExpand<TData extends object>({
               <path d="m6 9 6 6 6-6" />
             </svg>
           )}
-        </button>
+        </Button>
       ) : (
         // Leaf spacer: compact by design so leaf content sits near the
         // parent label instead of a full toggle width deeper.

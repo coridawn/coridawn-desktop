@@ -21,9 +21,9 @@ export const inputControlVariants = cva(
     "transition-[box-shadow,border-color,background-color]",
     "before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-md)-1px)]",
     "not-has-disabled:not-has-focus:not-has-aria-invalid:before:shadow-[0_1px_--theme(--color-black/4%)]",
-    // focus (Shopify): 2px blue border (1px border + 1px inset ring) + flat 3px light-blue ring
-    "has-focus:border-blue-600 has-focus:inset-ring-[0.25px] has-focus:inset-ring-blue-600",
-    "has-focus:ring-2 has-focus:ring-blue-500/20",
+    // focus: 2px blue border (1px border + 1px inset ring) + flat 3px soft-blue ring
+    "has-focus:border-focus has-focus:inset-ring-1 has-focus:inset-ring-focus",
+    "has-focus:ring-3 has-focus:ring-focus/15",
     // invalid
     "has-aria-invalid:border-destructive/36",
     "has-focus:has-aria-invalid:border-destructive/64 has-focus:has-aria-invalid:inset-ring-destructive/64 has-focus:has-aria-invalid:ring-destructive/16",
@@ -46,7 +46,7 @@ export const inputControlVariants = cva(
         xl: "h-11 rounded-lg",
       },
       variant: {
-        outline: "border-input bg-card hover:bg-neutral-50/75",
+        outline: "border-input bg-card hover:bg-surface-hover",
         soft: "border-transparent bg-muted before:shadow-none! hover:bg-muted/70 has-focus:bg-card",
         ghost:
           "border-transparent bg-transparent before:shadow-none! hover:bg-muted/60 has-focus:bg-card",

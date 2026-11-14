@@ -210,6 +210,43 @@ export const tokens = {
 
 export type Tokens = typeof tokens;
 
+/** Indisoftpro semantic tokens namespace (admin surfaces, control geometry, elevation). */
+export const ispTokens = {
+  surface: {
+    bg: "var(--isp-bg)",
+    card: "var(--isp-surface)",
+    subdued: "var(--isp-surface-subdued)",
+    hover: "var(--isp-surface-hover)",
+    selected: "var(--isp-surface-selected)",
+  },
+  border: {
+    default: "var(--isp-border)",
+    hover: "var(--isp-border-hover)",
+    focus: "var(--isp-border-focus)",
+  },
+  controlHeight: {
+    sm: "var(--control-h-sm)", // 28px
+    default: "var(--control-h-default)", // 36px
+    lg: "var(--control-h-lg)", // 44px
+  },
+  radius: {
+    control: "var(--isp-radius-control)", // 8px
+    card: "var(--isp-radius-card)", // 16px
+    frame: "var(--isp-radius-frame)", // 16px
+    pill: "var(--radius-pill)",
+  },
+  shadow: {
+    level100: "var(--isp-shadow-100)",
+    level200: "var(--isp-shadow-200)",
+    bevel: "var(--isp-shadow-bevel)",
+    inset: "var(--isp-shadow-inset)",
+    button: "var(--isp-shadow-button)",
+    buttonPrimary: "var(--isp-shadow-button-primary)",
+  },
+} as const;
+
+export type IspTokens = typeof ispTokens;
+
 /** Helper to get a token value with fallback */
 export function getToken<K extends keyof Tokens>(
   category: K,

@@ -1,6 +1,6 @@
 /*
  * Indisoftpro UI design system — Tailwind CSS v4.
- * Palette values and semantic tokens adhere to the September 2026 Shopify Admin redesign.
+ * Palette values and semantic tokens adhere to the Indisoftpro Admin Design System.
  * Theme namespaces intentionally override Tailwind's stock tokens so existing
  * utilities (bg-red-500, text-slate-600, rounded-lg, text-sm, etc.)
  * resolve to this design system without a separate tailwind.config file.
@@ -347,7 +347,7 @@
   --color-neutral-850: #262626;
   --color-neutral-900: #1a1a1a;
   --color-neutral-950: #0d0d0d;
-  /* Shopify Polaris neutral scale */
+  /* Indisoftpro Admin neutral scale */
   --color-polaris-nav-bg: #0d1117;
   --color-polaris-nav-fg: #d0d7de;
   --color-polaris-surface: #ffffff;
@@ -520,6 +520,8 @@
   --color-surface: var(--surface);
   --color-surface-secondary: var(--surface-secondary);
   --color-surface-subdued: var(--surface-subdued);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-selected: var(--surface-selected);
   --color-frame-bg: var(--frame-bg);
   --color-frame-text: var(--frame-text);
   --color-page-bg: var(--page-bg);
@@ -1279,6 +1281,8 @@
   --surface: #ffffff;
   --surface-secondary: #f6f6f7;
   --surface-subdued: #f6f6f7;
+  --surface-hover: #f7f7f7;
+  --surface-selected: #f1f2f4;
   --foreground: #1a1a1a;
 
   /* Layer 2 (Cards, Tables, Surfaces — ALWAYS LIGHT) */
@@ -1297,6 +1301,10 @@
   --border: #e3e3e3;
   --border-subdued: #ebebeb;
   --border-strong: #8c9196;
+  --p-color-border: #e3e3e3;
+  --p-color-border-secondary: #ebebeb;
+  --p-color-border-hover: #cccccc;
+  --p-color-border-focus: #195ae8;
   --input: #c9cccf;
   --ring: rgba(0, 94, 255, 0.45);
 
@@ -1449,9 +1457,35 @@
   --space-section-gap: 16px;
   --space-gutter: 24px;
 
+  /* Indisoftpro semantic design tokens (--isp-*) */
+  --isp-bg: var(--background);
+  --isp-surface: var(--surface);
+  --isp-surface-subdued: var(--surface-subdued);
+  --isp-surface-hover: var(--surface-hover);
+  --isp-surface-selected: var(--surface-selected);
+  --isp-border: var(--border);
+  --isp-border-hover: var(--p-color-border-hover);
+  --isp-border-focus: var(--focus);
+  --isp-shadow-100: var(--p-shadow-100);
+  --isp-shadow-200: var(--p-shadow-200);
+  --isp-shadow-bevel: var(--p-shadow-section);
+  --isp-shadow-inset: var(--p-shadow-button-inset);
+  --isp-shadow-button: var(--p-shadow-button);
+  --isp-shadow-button-primary: var(--p-shadow-button-primary);
+  --isp-radius-control: var(--radius-control);
+  --isp-radius-card: var(--radius-card);
+  --isp-radius-frame: var(--radius-frame);
+
 }
 
 .dark {
+  --surface-hover: #262626;
+  --surface-selected: #2e2e32;
+  --p-color-border: #27272a;
+  --p-color-border-secondary: #1f1f23;
+  --p-color-border-hover: #3f3f46;
+  --p-color-border-focus: #3b82f6;
+  --isp-border-hover: #3f3f46;
   --destructive: #fb2c36;
   --destructive-foreground: #ffa3a4;
   --critical: #fb2c36;

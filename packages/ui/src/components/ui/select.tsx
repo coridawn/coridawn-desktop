@@ -33,7 +33,7 @@ const dotToneClassName: Record<SelectDotTone, string> = {
 /**
  * Anything that can describe a dot:
  *  - a tone name        → `dot="success"`
- *  - any CSS colour     → `dot="#7c3aed"` / `dot="oklch(0.7 0.2 150)"`
+ *  - any CSS colour     → `dot="var(--ai)"` / `dot="oklch(0.7 0.2 150)"`
  *  - a ready-made node  → `dot={<MyBadge />}`
  */
 export type SelectDotProp = SelectDotTone | (string & {}) | React.ReactElement;
@@ -102,9 +102,9 @@ export const selectTriggerVariants = cva(
     "transition-[box-shadow,border-color,background-color]",
     "before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-md)-1px)]",
     "not-data-disabled:not-focus-visible:not-data-popup-open:not-aria-invalid:before:shadow-[0_1px_--theme(--color-black/4%)]",
-    // Focus & Popup Open (Shopify style)
-    "focus-visible:border-blue-600 focus-visible:inset-ring-[0.25px] focus-visible:inset-ring-blue-600 focus-visible:ring-2 focus-visible:ring-blue-500/20",
-    "data-popup-open:border-blue-600 data-popup-open:inset-ring-[0.25px] data-popup-open:inset-ring-blue-600 data-popup-open:ring-2 data-popup-open:ring-blue-500/20",
+    // Focus & Popup Open
+    "focus-visible:border-focus focus-visible:inset-ring-1 focus-visible:inset-ring-focus focus-visible:ring-3 focus-visible:ring-focus/15",
+    "data-popup-open:border-focus data-popup-open:inset-ring-1 data-popup-open:inset-ring-focus data-popup-open:ring-3 data-popup-open:ring-focus/15",
     // Misc States
     "data-disabled:pointer-events-none data-disabled:opacity-50",
     "focus-visible:shadow-none data-popup-open:shadow-none",
@@ -131,7 +131,7 @@ export const selectTriggerVariants = cva(
         lg: "h-11 rounded-xl px-4 text-base",
       },
       variant: {
-        outline: "w-full border-input bg-card hover:bg-neutral-50/75",
+        outline: "w-full border-input bg-card hover:bg-surface-hover",
         soft: "w-auto border-transparent bg-muted before:shadow-none! hover:bg-muted/70 focus-visible:bg-card data-popup-open:bg-card",
         ghost:
           "w-auto border-transparent bg-transparent before:shadow-none! hover:bg-muted focus-visible:bg-card data-popup-open:bg-card",
