@@ -103,10 +103,10 @@ export function Desk({
         </div>
       </div>
 
-      {/* Floating September 2026 Polaris AI Sidekick capsule anchored centered above footer */}
+      {/* Floating Polaris AI Assistant capsule anchored centered above footer */}
       {assistantTrigger && (
         <div
-          data-testid="floating-ai-sidekick-dock"
+          data-testid="floating-ai-assistant-dock"
           className="pointer-events-none absolute inset-x-0 bottom-12 z-30 flex justify-center px-4 print:hidden"
         >
           <div className="pointer-events-auto flex w-full max-w-2xl justify-center">

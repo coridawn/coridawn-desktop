@@ -9,6 +9,7 @@ import {
   cancelVoucherRemindersInTx,
 } from "../reminders";
 import { createSql, withTenantTx } from "@indisoftpro/db";
+import { sql } from "drizzle-orm";
 import type { ReportScope } from "@indisoftpro/contracts";
 import type { NotificationSink, Clock } from "../automation/contracts";
 
@@ -131,12 +132,12 @@ describe("Voucher Reminders Engine (Phase V6)", () => {
       expect(nightResult.reason).toBe("quiet_hours_active");
 
       // Verify active hours processes jobs
-      // Force job to be due now
-      await pgSql`
-        UPDATE voucher_reminder_job
-        SET scheduled_for = NOW() - INTERVAL '1 hour'
-        WHERE voucher_id = ${testVoucher.id}::uuid
-      `;
+      // Force job to be due before mockDayClock.now() ("2026-11-13T06:00:00Z")
+      await withTenantTx(pgSql, companyId, userId, async (tx) => {
+        await tx.execute(
+          sql`UPDATE voucher_reminder_job SET scheduled_for = '2026-11-13T05:00:00Z'::timestamptz WHERE voucher_id = ${testVoucher.id}::uuid`,
+        );
+      });
 
       const sentEmails: string[] = [];
       const mockEmailSink: NotificationSink = {

@@ -230,7 +230,7 @@ export function RemindersSection({
             {onlinePayment.paymentLinkUrl ? (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/70 bg-card px-3 py-2">
                 <div className="flex flex-col gap-0.5">
-                  <span className="font-mono text-xs text-foreground">
+                  <span className="tabular-nums text-xs text-foreground">
                     {onlinePayment.paymentLinkUrl}
                   </span>
                   <span className="text-xs text-muted-foreground">
@@ -352,7 +352,7 @@ export function RemindersSection({
                     });
                   }}
                   placeholder="Off"
-                  className="w-20 font-mono text-xs tabular-nums"
+                  className="w-20 tabular-nums text-xs tabular-nums"
                 />
               </div>
             </div>

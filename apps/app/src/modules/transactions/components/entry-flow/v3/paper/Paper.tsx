@@ -55,7 +55,7 @@ function getTemplateFrameClasses(canonical: CanonicalTemplateId, accent: PaperAc
     case "thermal-pos-80mm":
       return {
         sheetClass:
-          "w-[380px] max-w-[380px] min-h-[560px] h-auto overflow-visible mx-auto font-mono rounded-sm border border-dashed border-paper-border shadow-(--p-shadow-paper)",
+          "w-[380px] max-w-[380px] min-h-[560px] h-auto overflow-visible mx-auto tabular-nums rounded-sm border border-solid border-paper-border shadow-(--p-shadow-paper)",
         bodyClass: "px-5 py-6 flex flex-col gap-3",
         showTopBar: false,
         pageSizeRule: "thermal",
@@ -133,7 +133,7 @@ export function Paper({
       {/* Perforated receipt header notch for 80mm Thermal POS */}
       {canonicalTemplate === "thermal-pos-80mm" && (
         <div
-          className="w-full border-b border-dashed border-paper-border py-1 text-center text-caption tracking-widest text-paper-muted"
+          className="w-full border-b border-solid border-paper-border py-1 text-center text-caption tracking-widest text-paper-muted"
           aria-hidden="true"
         >
           ----------------------------------------
@@ -150,7 +150,7 @@ export function Paper({
             className={cn(
               "mt-auto shrink-0 pt-5",
               canonicalTemplate === "thermal-pos-80mm"
-                ? "border-t border-dashed border-paper-border"
+                ? "border-t border-solid border-paper-border"
                 : canonicalTemplate === "classic-tally-gst"
                   ? "border-t border-paper-foreground"
                   : "border-t border-paper-border",
@@ -172,7 +172,7 @@ export function Paper({
 
       {canonicalTemplate === "thermal-pos-80mm" && (
         <div
-          className="w-full border-t border-dashed border-paper-border py-1 text-center text-caption tracking-widest text-paper-muted"
+          className="w-full border-t border-solid border-paper-border py-1 text-center text-caption tracking-widest text-paper-muted"
           aria-hidden="true"
         >
           ----------------------------------------

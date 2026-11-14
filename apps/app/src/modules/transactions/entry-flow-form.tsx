@@ -1939,7 +1939,7 @@ export function EntryFlowForm({
               <SparklesIcon className="size-4 shrink-0" />
               <Badge variant="info-light">AI Auto-filled</Badge>
               <span className="text-caption text-foreground">
-                Sidekick populated invoice fields. Review before posting.
+                Assistant populated invoice fields. Review before posting.
               </span>
             </div>
             <div className="flex items-center gap-2">

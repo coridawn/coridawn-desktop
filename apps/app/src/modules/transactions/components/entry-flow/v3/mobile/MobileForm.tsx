@@ -209,7 +209,7 @@ export function MobileForm({
             type="button"
             variant="outline"
             onClick={handleAddItem}
-            className="h-11 min-h-[44px] w-full gap-2 border-dashed border-border text-xs font-semibold text-info-foreground"
+            className="h-11 min-h-[44px] w-full gap-2 border-solid border-border text-xs font-semibold text-info-foreground"
           >
             <PlusIcon className="size-4" />
             <span>Add Item</span>

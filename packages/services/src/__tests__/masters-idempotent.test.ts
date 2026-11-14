@@ -84,7 +84,7 @@ describe("Phase A: Masters & Seeds Auto-Provisioning and Idempotency", () => {
 
     expect(counts1.groups).toBe(28); // 15 primary + 13 sub-groups
     expect(counts1.units).toBe(11); // 11 standard units (Nos, Pcs, Kg, Gm, Ltr, Mtr, Box, Dozen, Hrs, Day, Month)
-    expect(counts1.taxRates).toBe(8); // 8 standard tax slabs
+    expect(counts1.taxRates).toBe(9); // 9 standard GST slabs (including 40%)
     // 19 standard ledgers + 1 customer created in previous test = 20 accounts
     expect(counts1.accounts).toBe(20);
 

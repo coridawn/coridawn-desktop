@@ -111,7 +111,7 @@ export function AccountingImpactSection({
       </div>
 
       {!preview || (preview.lines.length === 0 && preview.effects.length === 0) ? (
-        <div className="flex items-center justify-between rounded-lg border border-dashed border-border/70 bg-muted/15 px-4 py-3 text-xs text-muted-foreground">
+        <div className="flex items-center justify-between rounded-lg border border-solid border-border/70 bg-muted/15 px-4 py-3 text-xs text-muted-foreground">
           <span>
             Add a party or line amount above to see the exact Debit / Credit ledger postings.
           </span>

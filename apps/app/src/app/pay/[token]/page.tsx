@@ -102,10 +102,6 @@ export default async function PayPage({ params }: PayPageProps) {
       qrDataUrl = await QRCode.toDataURL(qrTargetUri, {
         margin: 1,
         width: 168,
-        color: {
-          dark: "#0f172a",
-          light: "#ffffff",
-        },
       });
     } catch {
       qrDataUrl = null;
@@ -113,13 +109,13 @@ export default async function PayPage({ params }: PayPageProps) {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 py-12 px-4 dark:bg-zinc-950">
+    <main className="min-h-screen bg-background py-12 px-4">
       <PayStatusPoller token={token} initialPaid={isPaid} />
 
       <div className="mx-auto max-w-md">
         {/* Merchant Branding */}
         <div className="mb-6 flex flex-col items-center text-center">
-          <div className="mb-3 flex size-14 items-center justify-center rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/80 dark:bg-zinc-900 dark:ring-zinc-800">
+          <div className="mb-3 flex size-14 items-center justify-center rounded-2xl bg-card shadow-xs ring-1 ring-border">
             {record.companyLogo ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -128,29 +124,29 @@ export default async function PayPage({ params }: PayPageProps) {
                 className="size-10 object-contain"
               />
             ) : (
-              <span className="text-xl font-bold text-zinc-800 dark:text-zinc-200">
+              <span className="text-xl font-bold text-foreground">
                 {record.companyName.slice(0, 2).toUpperCase()}
               </span>
             )}
           </div>
-          <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
+          <h1 className="text-lg font-semibold text-foreground">
             {record.companyName}
           </h1>
           {record.companyGstin && (
-            <p className="text-xs text-zinc-500 tabular-nums mt-0.5">
+            <p className="text-xs text-muted-foreground tabular-nums mt-0.5">
               GSTIN: {record.companyGstin}
             </p>
           )}
         </div>
 
         {/* Invoice Payment Card */}
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-          <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-zinc-800">
+        <div className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+          <div className="flex items-center justify-between pb-4 border-b border-border">
             <div>
-              <span className="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">
+              <span className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">
                 Invoice Number
               </span>
-              <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 tabular-nums">
+              <p className="text-sm font-semibold text-foreground tabular-nums">
                 {record.voucherNumber}
               </p>
             </div>
@@ -161,28 +157,28 @@ export default async function PayPage({ params }: PayPageProps) {
 
           {/* Amount Callout */}
           <div className="py-6 text-center">
-            <span className="text-xs font-medium text-zinc-500">
+            <span className="text-xs font-medium text-muted-foreground">
               Amount to Pay
             </span>
             <div className="mt-1 flex items-baseline justify-center gap-1">
-              <span className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">
+              <span className="text-2xl font-bold text-foreground">
                 ₹
               </span>
-              <span className="text-4xl font-extrabold tracking-tight text-zinc-900 dark:text-zinc-100">
+              <span className="text-4xl font-extrabold tracking-tight text-foreground">
                 {formattedAmount}
               </span>
             </div>
           </div>
 
           {isPaid ? (
-            <div className="flex flex-col items-center gap-3 rounded-xl bg-emerald-50/80 p-6 text-center dark:bg-emerald-950/20">
-              <CheckCircle2Icon className="size-10 text-emerald-600 dark:text-emerald-400" />
+            <div className="flex flex-col items-center gap-3 rounded-xl bg-success/10 p-6 text-center">
+              <CheckCircle2Icon className="size-10 text-success-foreground" />
               <div>
-                <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-300">
+                <p className="text-sm font-semibold text-success-foreground">
                   Payment Settled Successfully
                 </p>
                 {record.paidAt && (
-                  <p className="text-xs text-emerald-700/80 dark:text-emerald-400/80 mt-0.5">
+                  <p className="text-xs text-success-foreground/80 mt-0.5">
                     Paid on {new Date(record.paidAt).toLocaleString("en-IN")}
                   </p>
                 )}
@@ -208,11 +204,11 @@ export default async function PayPage({ params }: PayPageProps) {
             <div className="flex flex-col gap-5">
               {/* Dynamic QR Code (UPI or Direct payment link) */}
               {qrDataUrl && (
-                <div className="flex flex-col items-center gap-3 rounded-xl bg-slate-50/80 p-5 ring-1 ring-slate-200/60 dark:bg-zinc-800/50 dark:ring-zinc-700/60">
-                  <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                <div className="flex flex-col items-center gap-3 rounded-xl bg-muted/50 p-5 ring-1 ring-border">
+                  <span className="text-xs font-semibold text-muted-foreground">
                     {upiUri ? "Scan with any UPI App" : "Scan to Pay Online"}
                   </span>
-                  <div className="rounded-lg bg-white p-2.5 shadow-xs">
+                  <div className="rounded-lg bg-card p-2.5 shadow-xs">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={qrDataUrl}
@@ -222,7 +218,7 @@ export default async function PayPage({ params }: PayPageProps) {
                   </div>
                   {upiUri ? (
                     <>
-                      <div className="flex items-center gap-2 text-[11px] text-zinc-500 font-medium">
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium">
                         <span>GPay</span>
                         <span>•</span>
                         <span>PhonePe</span>
@@ -259,7 +255,8 @@ export default async function PayPage({ params }: PayPageProps) {
                 >
                   <Button
                     type="button"
-                    className="w-full h-11 gap-2 text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white"
+                    variant="primary"
+                    className="w-full h-11 gap-2 text-sm font-semibold"
                   >
                     <CreditCardIcon className="size-4" />
                     <span>Pay Online (Cards / Netbanking / UPI)</span>
@@ -271,12 +268,12 @@ export default async function PayPage({ params }: PayPageProps) {
         </div>
 
         {/* Security & Verification Footer */}
-        <div className="mt-6 flex flex-col items-center gap-2 text-center text-xs text-zinc-400">
+        <div className="mt-6 flex flex-col items-center gap-2 text-center text-xs text-muted-foreground">
           <div className="flex items-center gap-1.5 font-medium">
-            <LockIcon className="size-3.5 text-emerald-500" />
+            <LockIcon className="size-3.5 text-success-foreground" />
             <span>Direct Merchant Invoicing</span>
           </div>
-          <p className="text-[11px] text-zinc-400">
+          <p className="text-xs text-muted-foreground">
             Official tax document settlement
           </p>
         </div>

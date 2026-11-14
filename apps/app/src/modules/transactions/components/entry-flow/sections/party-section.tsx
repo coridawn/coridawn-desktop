@@ -165,7 +165,7 @@ export function PartySection({
                 </div>
 
                 {selectedParty.gstin && (
-                  <span className="font-mono text-caption text-muted-foreground">
+                  <span className="tabular-nums text-caption text-muted-foreground">
                     GSTIN: {selectedParty.gstin}
                   </span>
                 )}

@@ -179,14 +179,14 @@ export function TotalsStack({
     onAmountPaidChange(deposit);
   };
 
-  // 1. 80mm Thermal POS Monospace Totals
+  // 1. 80mm Thermal POS Tabular Totals
   if (isThermal) {
     return (
       <section
         data-testid="paper-totals-stack"
         data-template-totals="thermal-pos-80mm"
         className={cn(
-          "w-full border-t border-dashed border-paper-border pt-2.5 font-mono text-caption space-y-1.5",
+          "w-full border-t border-solid border-paper-border pt-2.5 tabular-nums text-caption space-y-1.5",
           className,
         )}
       >
@@ -227,7 +227,7 @@ export function TotalsStack({
           </div>
         )}
 
-        <div className="flex justify-between border-y border-dashed border-paper-border py-1.5 text-body font-bold tabular-nums">
+        <div className="flex justify-between border-y border-solid border-paper-border py-1.5 text-body font-bold tabular-nums">
           <span>TOTAL DUE</span>
           <span data-testid="totals-amount-due">{formatInr(dueNum.toFixed(2))}</span>
         </div>

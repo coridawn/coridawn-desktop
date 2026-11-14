@@ -353,7 +353,7 @@ export function DocumentTab({
           }}
           onClick={() => fileInputRef.current?.click()}
           className={cn(
-            "flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-control border-2 border-dashed p-4 text-center transition-colors",
+            "flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-control border-2 border-solid p-4 text-center transition-colors",
             isDragging
               ? "border-info bg-info/10"
               : "border-border bg-muted/60 hover:bg-muted",

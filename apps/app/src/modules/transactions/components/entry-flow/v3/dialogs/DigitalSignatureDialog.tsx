@@ -473,7 +473,7 @@ export function DigitalSignatureDialog({
           {/* Tab 3: Upload Image */}
           {activeTab === "upload" && (
             <div className="space-y-3">
-              <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted/50 p-4 text-center hover:bg-muted transition-colors">
+              <div className="flex flex-col items-center justify-center rounded-lg border-2 border-solid border-border bg-muted/50 p-4 text-center hover:bg-muted transition-colors">
                 <UploadIcon className="size-6 text-muted-foreground mb-1" />
                 <Label htmlFor="sig-file" className="cursor-pointer text-xs font-semibold text-info-foreground hover:underline">
                   Choose signature image file

@@ -182,7 +182,8 @@ export function InlineDatePicker({
         <div className="mt-2 flex items-center gap-2 border-t border-border pt-2">
           <span className="text-caption text-muted-foreground">Date:</span>
           <Input
-            type="date"
+            type="text"
+            placeholder="YYYY-MM-DD"
             size="xs"
             value={value}
             onChange={(e) => {

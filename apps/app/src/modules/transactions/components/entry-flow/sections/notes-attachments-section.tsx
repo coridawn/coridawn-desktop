@@ -264,7 +264,7 @@ export function NotesAttachmentsSection({
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 rounded-sm border border-dashed border-border bg-muted/50 p-3">
+          <div className="flex flex-wrap items-center gap-2 rounded-sm border border-solid border-border bg-muted/50 p-3">
             <UploadIcon
               className="size-4 text-muted-foreground shrink-0"
               aria-hidden="true"
@@ -339,7 +339,7 @@ export function NotesAttachmentsSection({
             <span className="text-xs font-semibold text-foreground">
               For {companyProfile.legalName || "Your Business"}
             </span>
-            <div className="w-40 border-b border-dashed border-border-strong pt-4" />
+            <div className="w-40 border-b border-solid border-border-strong pt-4" />
             <span className="text-xs text-muted-foreground">
               {companyProfile.signatoryName
                 ? `${companyProfile.signatoryName} · Authorised Signatory`

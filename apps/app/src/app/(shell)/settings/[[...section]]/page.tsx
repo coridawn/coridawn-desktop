@@ -403,7 +403,7 @@ export default async function SettingsPage({
                 </div>
                 <div className="pt-2 border-t border-border/60 text-xs text-muted-foreground flex items-center justify-between">
                   <span>Domain verification status derived honestly from server configuration.</span>
-                  <span className="text-[11px] font-mono text-zinc-500">RESEND_API_KEY in .env.local</span>
+                  <span className="text-xs tabular-nums text-muted-foreground">RESEND_API_KEY in .env.local</span>
                 </div>
               </div>
 
@@ -411,7 +411,7 @@ export default async function SettingsPage({
               <div className="rounded-xl border border-border bg-card p-5 shadow-(--p-shadow-container) flex flex-col gap-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex size-9 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
+                    <div className="flex size-9 items-center justify-center rounded-lg bg-info text-info-foreground">
                       <CreditCardIcon className="size-4.5" />
                     </div>
                     <div>
@@ -423,7 +423,7 @@ export default async function SettingsPage({
                 </div>
                 <div className="pt-2 border-t border-border/60 text-xs text-muted-foreground flex items-center justify-between">
                   <span>Cashfree delivers payment reminder SMS using their registered DLT header at no merchant fee.</span>
-                  <span className="text-[11px] font-medium text-indigo-600 dark:text-indigo-400">Automated</span>
+                  <span className="text-xs font-medium text-info-foreground">Automated</span>
                 </div>
               </div>
 
@@ -431,7 +431,7 @@ export default async function SettingsPage({
               <div className="rounded-xl border border-border bg-card p-5 shadow-(--p-shadow-container) flex flex-col gap-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex size-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
+                    <div className="flex size-9 items-center justify-center rounded-lg bg-success text-success-foreground">
                       <MessageSquareIcon className="size-4.5" />
                     </div>
                     <div>
@@ -443,15 +443,15 @@ export default async function SettingsPage({
                 </div>
                 <div className="pt-2 border-t border-border/60 text-xs text-muted-foreground flex items-center justify-between">
                   <span>Requires Meta Business verification and WHATSAPP_API_TOKEN. Consent logged per recipient.</span>
-                  <span className="text-[11px] font-medium text-zinc-500">Unverified</span>
+                  <span className="text-xs font-medium text-muted-foreground">Unverified</span>
                 </div>
               </div>
 
               {/* Channel 5: Direct SMS (DLT) */}
-              <div className="rounded-xl border border-dashed border-border bg-muted/20 p-5 shadow-(--p-shadow-container) flex flex-col gap-3 opacity-90">
+              <div className="rounded-xl border border-border bg-muted/20 p-5 shadow-(--p-shadow-container) flex flex-col gap-3 opacity-90">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex size-9 items-center justify-center rounded-lg bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
+                    <div className="flex size-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                       <MessageSquareIcon className="size-4.5" />
                     </div>
                     <div>
@@ -462,10 +462,10 @@ export default async function SettingsPage({
                   <Badge variant="secondary">Optional · Disabled</Badge>
                 </div>
                 <div className="pt-2 border-t border-border/60 text-xs text-muted-foreground flex items-center justify-between">
-                  <span className="text-amber-700 dark:text-amber-400 font-medium">
+                  <span className="text-warning-foreground font-medium">
                     Optional. Needs DLT registration (one-time government-mandated fee). Not required to use the app.
                   </span>
-                  <span className="text-[11px] text-zinc-400">Disabled</span>
+                  <span className="text-xs text-muted-foreground">Disabled</span>
                 </div>
               </div>
             </div>

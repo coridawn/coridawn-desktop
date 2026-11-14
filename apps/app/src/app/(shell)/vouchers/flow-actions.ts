@@ -1210,7 +1210,16 @@ export async function getLastVoucherForPartyAction(
     }
 
     const v = vouchers[0];
-    const stockLines = await pgSql`
+    const stockLines = await pgSql<
+      Array<{
+        quantity: string | null;
+        rate: string | null;
+        stock_item_id: string | null;
+        name: string | null;
+        base_unit: string | null;
+        hsn_sac: string | null;
+      }>
+    >`
       SELECT vsl.quantity::text as quantity, vsl.rate::text as rate,
              si.id as stock_item_id, si.name, si.base_unit, si.hsn_sac
       FROM voucher_stock_line vsl
@@ -1219,7 +1228,7 @@ export async function getLastVoucherForPartyAction(
         AND vsl.voucher_id = ${v.id}::uuid
     `;
 
-    const items = stockLines.map((sl: any) => ({
+    const items = stockLines.map((sl) => ({
       description: sl.name || "Item",
       quantity: sl.quantity || "1",
       unit: sl.base_unit || "Nos",

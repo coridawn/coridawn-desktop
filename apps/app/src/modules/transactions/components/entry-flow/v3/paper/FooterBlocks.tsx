@@ -122,10 +122,10 @@ export function FooterBlocks({
       <footer
         data-testid="paper-footer-blocks"
         data-template-footer="thermal-pos-80mm"
-        className={cn("flex flex-col items-center gap-3 text-center font-mono text-caption", className)}
+        className={cn("flex flex-col items-center gap-3 text-center tabular-nums text-caption", className)}
       >
         {qrDataUrl && (
-          <div className="flex flex-col items-center gap-1 rounded-control border border-dashed border-paper-border p-2">
+          <div className="flex flex-col items-center gap-1 rounded-control border border-solid border-paper-border p-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={qrDataUrl} alt="UPI Payment QR" className="size-24" />
             <span className="text-caption text-paper-muted">Scan to Pay via UPI</span>
@@ -190,7 +190,7 @@ export function FooterBlocks({
                     isClassic && "divide-x divide-paper-foreground border-b border-paper-foreground",
                   )}
                 >
-                  <TableCell className="font-mono text-caption tabular-nums text-paper-foreground">
+                  <TableCell className="tabular-nums text-caption tabular-nums text-paper-foreground">
                     {row.hsnSac || "—"}
                   </TableCell>
                   <TableCell className="text-right text-table tabular-nums">
@@ -285,16 +285,16 @@ export function FooterBlocks({
                 {hasBank && (
                   <>
                     <p className="text-paper-muted">{bankName}{branch ? ` · ${branch}` : ""}</p>
-                    <p className="font-mono tabular-nums text-paper-foreground">
+                    <p className="tabular-nums text-paper-foreground">
                       A/c: {accountNumber}
                     </p>
-                    <p className="font-mono tabular-nums text-paper-muted">
+                    <p className="tabular-nums text-paper-muted">
                       IFSC: {ifsc}
                     </p>
                   </>
                 )}
                 {effectiveUpiId && (
-                  <p className="font-mono text-paper-muted">UPI: {effectiveUpiId}</p>
+                  <p className="tabular-nums text-paper-muted">UPI: {effectiveUpiId}</p>
                 )}
               </div>
 
@@ -317,7 +317,7 @@ export function FooterBlocks({
                 variant="outline"
                 size="sm"
                 onClick={onOpenBusinessProfile}
-                className="justify-start gap-2 border-dashed text-caption text-paper-muted hover:text-paper-foreground voucher-no-print"
+                className="justify-start gap-2 border-solid text-caption text-paper-muted hover:text-paper-foreground voucher-no-print"
               >
                 <QrCodeIcon className="size-4" />
                 <span>Add verified bank account & UPI QR</span>
@@ -333,7 +333,7 @@ export function FooterBlocks({
           >
             {isMinimal && (
               <div className="rounded-control border border-paper-border p-3 text-center">
-                <div className="h-12 border-b border-dashed border-paper-border" />
+                <div className="h-12 border-b border-solid border-paper-border" />
                 <p className="mt-2 text-caption font-medium text-paper-muted">
                   Client Acceptance
                 </p>

@@ -94,14 +94,14 @@ export function PageHeader({
     [blueprint.copyLabels],
   );
 
-  // 1. 80mm Thermal POS Receipt Header (centered monospace)
+  // 1. 80mm Thermal POS Receipt Header (centered tabular)
   if (canonicalTemplate === "thermal-pos-80mm") {
     return (
       <header
         data-testid="paper-page-header"
         data-template-header="thermal-pos-80mm"
         className={cn(
-          "flex flex-col items-center gap-2 border-b border-dashed border-paper-border pb-3 text-center font-mono",
+          "flex flex-col items-center gap-2 border-b border-solid border-paper-border pb-3 text-center tabular-nums",
           className,
         )}
       >
@@ -126,7 +126,7 @@ export function PageHeader({
           )}
         </div>
 
-        <div className="w-full border-t border-dashed border-paper-border pt-2 flex flex-col items-center gap-1">
+        <div className="w-full border-t border-solid border-paper-border pt-2 flex flex-col items-center gap-1">
           <InlineSelect
             id="document-title-select"
             ariaLabel="Document title"
@@ -149,7 +149,7 @@ export function PageHeader({
               fullWidth={false}
               showEditIcon={false}
               valueClassName={cn(
-                "font-mono font-semibold whitespace-nowrap",
+                "tabular-nums font-semibold whitespace-nowrap",
                 !voucherNumberUnique && "text-destructive",
               )}
               invalid={!voucherNumberUnique}
@@ -245,7 +245,7 @@ export function PageHeader({
                 fullWidth={false}
                 showEditIcon={false}
                 valueClassName={cn(
-                  "font-mono font-bold tabular-nums whitespace-nowrap",
+                  "tabular-nums font-bold tabular-nums whitespace-nowrap",
                   !voucherNumberUnique && "text-destructive",
                 )}
                 invalid={!voucherNumberUnique}
@@ -335,7 +335,7 @@ export function PageHeader({
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-paper-muted">
             {companyProfile.gstin && (
-              <span className="font-mono font-medium tabular-nums text-paper-foreground">
+              <span className="tabular-nums font-medium tabular-nums text-paper-foreground">
                 GSTIN {companyProfile.gstin}
               </span>
             )}
@@ -392,10 +392,10 @@ export function PageHeader({
             fullWidth={false}
             showEditIcon={false}
             valueClassName={cn(
-              "font-mono text-body font-semibold tabular-nums whitespace-nowrap",
+              "tabular-nums text-body font-semibold tabular-nums whitespace-nowrap",
               !voucherNumberUnique && "text-destructive",
             )}
-            inputClassName="w-40 font-mono"
+            inputClassName="w-40 tabular-nums"
             invalid={!voucherNumberUnique}
           />
           {voucherNumberUnique && (
@@ -423,7 +423,7 @@ export function PageHeader({
               <QrCodeIcon className="size-10 text-paper-muted" />
             )}
             <div className="min-w-0 tabular-nums text-paper-muted">
-              <span className="block truncate font-mono font-semibold text-paper-foreground">
+              <span className="block truncate tabular-nums font-semibold text-paper-foreground">
                 IRN: {irnData.irn}
               </span>
               <span>

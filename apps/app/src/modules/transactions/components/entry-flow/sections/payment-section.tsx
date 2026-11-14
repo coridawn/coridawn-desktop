@@ -248,7 +248,7 @@ export function PaymentSection({
               id="transfer-amount-input"
               value={amount}
               onChange={(e) => onAmountChange(e.target.value)}
-              className="font-mono text-sm tabular-nums text-right"
+              className="tabular-nums text-sm tabular-nums text-right"
             />
           </div>
         </div>
@@ -324,7 +324,7 @@ export function PaymentSection({
               id="settle-total-amount"
               value={amount}
               onChange={(e) => onAmountChange(e.target.value)}
-              className="font-mono text-sm tabular-nums text-right"
+              className="tabular-nums text-sm tabular-nums text-right"
             />
           </div>
         </div>
@@ -376,7 +376,7 @@ export function PaymentSection({
             </div>
 
             {openBills.length === 0 ? (
-              <div className="rounded-sm border border-dashed border-border bg-muted p-4 text-center text-xs text-muted-foreground">
+              <div className="rounded-sm border border-solid border-border bg-muted p-4 text-center text-xs text-muted-foreground">
                 No open bills found for this party. Switch to{" "}
                 <strong>On Account</strong> or <strong>Advance</strong> above if
                 recording a standalone payment.
@@ -406,7 +406,7 @@ export function PaymentSection({
                           key={bill.billName}
                           className="text-xs tabular-nums"
                         >
-                          <TableCell className="font-mono font-medium">
+                          <TableCell className="tabular-nums font-medium">
                             {bill.billName}
                           </TableCell>
                           <TableCell>
@@ -417,10 +417,10 @@ export function PaymentSection({
                               ? formatIsoToDdMmYyyy(bill.dueDate)
                               : "—"}
                           </TableCell>
-                          <TableCell className="text-right font-mono">
+                          <TableCell className="text-right tabular-nums">
                             {formatInr(bill.billed)}
                           </TableCell>
-                          <TableCell className="text-right font-mono">
+                          <TableCell className="text-right tabular-nums">
                             {formatInr(bill.outstanding)}
                           </TableCell>
                           <TableCell className="text-right">
@@ -432,7 +432,7 @@ export function PaymentSection({
                                   [bill.billName]: e.target.value,
                                 })
                               }
-                              className="text-right font-mono text-xs tabular-nums"
+                              className="text-right tabular-nums text-xs tabular-nums"
                             />
                           </TableCell>
                         </TableRow>
@@ -543,7 +543,7 @@ export function PaymentSection({
               id="invoice-paid-now-amount"
               value={amountPaidNow}
               onChange={(e) => onAmountPaidNowChange(e.target.value)}
-              className="font-mono text-xs tabular-nums text-right"
+              className="tabular-nums text-xs tabular-nums text-right"
             />
           </div>
         </div>
@@ -569,7 +569,7 @@ export function PaymentSection({
                   Bank: {companyProfile.bankName || "Primary Business Current A/c"}
                 </span>
                 {companyProfile.bankAccountNumber && (
-                  <span className="font-mono">
+                  <span className="tabular-nums">
                     A/c No: {companyProfile.bankAccountNumber} · IFSC:{" "}
                     {companyProfile.bankIfsc || "—"}
                   </span>
@@ -589,7 +589,7 @@ export function PaymentSection({
                   Instant UPI Payment
                 </span>
                 {upiUri ? (
-                  <span className="font-mono text-foreground">
+                  <span className="tabular-nums text-foreground">
                     UPI ID: {companyProfile.upiId}
                   </span>
                 ) : (

@@ -135,7 +135,7 @@ export function TemplateGalleryDialog({
                       className={cn(
                         "rounded-control border bg-paper p-2.5 text-paper-foreground shadow-(--p-shadow-section) transition-transform group-hover:scale-105",
                         isThermal
-                          ? "w-24 h-28 flex flex-col justify-between border-dashed border-paper-border font-mono"
+                          ? "w-24 h-28 flex flex-col justify-between border-solid border-paper-border tabular-nums"
                           : isClassicTally
                             ? "w-28 h-32 flex flex-col justify-between border-2 border-paper-foreground"
                             : "w-28 h-32 flex flex-col justify-between border-paper-border",
@@ -145,7 +145,7 @@ export function TemplateGalleryDialog({
                         className={cn(
                           "flex items-start justify-between border-b pb-1.5",
                           isThermal
-                            ? "border-dashed border-paper-border"
+                            ? "border-solid border-paper-border"
                             : "border-paper-border",
                         )}
                       >
@@ -170,7 +170,7 @@ export function TemplateGalleryDialog({
                         className={cn(
                           "border-t pt-1.5 flex items-center justify-between",
                           isThermal
-                            ? "border-dashed border-paper-border"
+                            ? "border-solid border-paper-border"
                             : "border-paper-border",
                         )}
                       >

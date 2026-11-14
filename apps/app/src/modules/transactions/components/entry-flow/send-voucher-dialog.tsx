@@ -289,7 +289,7 @@ export function SendVoucherDialog({
                   value={recipientPhone}
                   onChange={(e) => setRecipientPhone(e.target.value)}
                   placeholder="+91 98765 43210"
-                  className="text-xs font-mono"
+                  className="text-xs tabular-nums"
                 />
               </div>
 
@@ -313,7 +313,7 @@ export function SendVoucherDialog({
               <span className="text-xs text-muted-foreground">
                 Copy text summary to paste into an email or messaging app
               </span>
-              <pre className="rounded-md border border-border/70 bg-muted/20 p-3 font-mono text-xs whitespace-pre-wrap text-foreground">
+              <pre className="rounded-md border border-border/70 bg-muted/20 p-3 tabular-nums text-xs whitespace-pre-wrap text-foreground">
                 {summaryText}
               </pre>
               <div className="flex justify-end pt-1">

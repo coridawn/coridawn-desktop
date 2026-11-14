@@ -59,7 +59,7 @@ export const BUILTIN_TEMPLATES: Record<CanonicalTemplateId, TemplateDefinition> 
     name: "80mm Thermal POS Receipt",
     category: "pos",
     description:
-      "Condensed 80mm continuous roll receipt with monospace tabular alignment, dashed dividers, 2-line items, and scan-to-pay UPI QR.",
+      "Condensed 80mm continuous roll receipt with tabular alignment, dashed dividers, 2-line items, and scan-to-pay UPI QR.",
     paperSpec: THERMAL_80_PAPER_SPEC,
     headerVariant: "compact",
     partyLayout: "minimal",

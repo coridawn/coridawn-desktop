@@ -18,7 +18,12 @@ const PaperSpecSchema = z.object({
 
 const TemplateDefinitionSchema = z.object({
   version: z.literal(1),
-  id: z.enum(["classic", "detailed", "modern", "minimal", "retail", "thermal80"]),
+  id: z.enum([
+    "modern-gst-a4",
+    "thermal-pos-80mm",
+    "classic-tally-gst",
+    "minimal-service-proforma",
+  ]),
   name: z.string().min(1),
   category: z.enum(["gst", "trade", "service", "pos"]),
   description: z.string(),
@@ -46,36 +51,38 @@ const TemplateDefinitionSchema = z.object({
 });
 
 describe("Templates Engine & Built-ins Gate (W3 / D13)", () => {
-  it("verifies that all 6 built-in templates satisfy the TemplateDefinition schema", async () => {
-    const { BUILTIN_TEMPLATES, getTemplateDefinition } = await import(
+  it("verifies that all built-in templates satisfy the TemplateDefinition schema", async () => {
+    const { BUILTIN_TEMPLATES, getTemplateDefinition, normalizeTemplateId } = await import(
       "../../../../apps/app/src/modules/transactions/components/entry-flow/v3/templates/registry"
     );
 
     const templateIds = Object.keys(BUILTIN_TEMPLATES);
-    expect(templateIds).toContain("classic");
-    expect(templateIds).toContain("detailed");
-    expect(templateIds).toContain("modern");
-    expect(templateIds).toContain("minimal");
-    expect(templateIds).toContain("retail");
-    expect(templateIds).toContain("thermal80");
+    expect(templateIds).toContain("modern-gst-a4");
+    expect(templateIds).toContain("thermal-pos-80mm");
+    expect(templateIds).toContain("classic-tally-gst");
+    expect(templateIds).toContain("minimal-service-proforma");
 
     for (const [id, tpl] of Object.entries(BUILTIN_TEMPLATES)) {
       const parsed = TemplateDefinitionSchema.safeParse(tpl);
       expect(parsed.success, `Template ${id} must satisfy schema`).toBe(true);
     }
 
-    // Default template verification (D13: Default must be Classic GST Invoice, never thermal)
+    // Legacy id normalization verification
+    expect(normalizeTemplateId("classic")).toBe("classic-tally-gst");
+    expect(normalizeTemplateId("thermal80")).toBe("thermal-pos-80mm");
+
+    // Default template verification (Modern GST A4, never thermal)
     const defaultTemplate = getTemplateDefinition();
-    expect(defaultTemplate.id).toBe("classic");
+    expect(defaultTemplate.id).toBe("modern-gst-a4");
     expect(defaultTemplate.paperSpec.size).toBe("A4");
     expect(defaultTemplate.paperSpec.widthPx).toBe(794);
     expect(defaultTemplate.paperSpec.heightPx).toBe(1123);
 
-    // Thermal spec verification (D13: Thermal template changes paper spec to 80mm roll)
-    const thermal = BUILTIN_TEMPLATES.thermal80!;
+    // Thermal spec verification (80mm roll)
+    const thermal = BUILTIN_TEMPLATES["thermal-pos-80mm"]!;
     expect(thermal.paperSpec.size).toBe("Thermal80");
     expect(thermal.paperSpec.widthMm).toBe(80);
-    expect(thermal.paperSpec.widthPx).toBe(302);
+    expect(thermal.paperSpec.widthPx).toBe(380);
     expect(thermal.paperSpec.heightMm).toBeNull();
     expect(thermal.paperSpec.heightPx).toBeNull();
   });

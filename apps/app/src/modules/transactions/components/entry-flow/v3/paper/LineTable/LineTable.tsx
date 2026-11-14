@@ -279,9 +279,9 @@ export function LineTable({
       <section
         data-testid="line-items-table"
         data-template-lines="thermal-pos-80mm"
-        className={cn("flex flex-col gap-2 font-mono text-caption", className)}
+        className={cn("flex flex-col gap-2 tabular-nums text-caption", className)}
       >
-        <div className="flex items-center justify-between border-b border-dashed border-paper-border pb-1 text-caption font-bold uppercase text-paper-muted">
+        <div className="flex items-center justify-between border-b border-solid border-paper-border pb-1 text-caption font-bold uppercase text-paper-muted">
           <span>Item (Qty × Rate)</span>
           <span>Amt</span>
         </div>
@@ -327,7 +327,7 @@ export function LineTable({
                         value={line.quantity}
                         onChange={(val) => handleUpdateLine(idx, { quantity: val })}
                         align="left"
-                        valueClassName="font-mono text-caption"
+                        valueClassName="tabular-nums text-caption"
                       />
                       <span className="whitespace-nowrap">{meta.unit || "Nos"} ×</span>
                       <InlineCurrencyInput
@@ -335,7 +335,7 @@ export function LineTable({
                         value={line.rate}
                         onChange={(val) => handleUpdateLine(idx, { rate: val })}
                         align="left"
-                        valueClassName="font-mono text-caption"
+                        valueClassName="tabular-nums text-caption"
                       />
                     </div>
                     <span className="shrink-0 whitespace-nowrap font-bold text-paper-foreground">
@@ -572,7 +572,7 @@ export function LineTable({
                                         <p className="truncate text-caption font-semibold text-foreground">
                                           {item.name}
                                         </p>
-                                        <p className="text-caption text-muted-foreground font-mono">
+                                        <p className="text-caption text-muted-foreground tabular-nums">
                                           {item.hsnSac ? `HSN ${item.hsnSac}` : "No HSN"} ·{" "}
                                           {item.gstRate ? `${item.gstRate}% GST` : "Taxable"}
                                         </p>
@@ -652,8 +652,8 @@ export function LineTable({
                         onChange={(val) => handleUpdateMeta(line.key, { hsnSac: val })}
                         noWrap
                         showEditIcon={false}
-                        valueClassName="font-mono text-caption tabular-nums text-paper-muted whitespace-nowrap"
-                        inputClassName="font-mono"
+                        valueClassName="tabular-nums text-caption tabular-nums text-paper-muted whitespace-nowrap"
+                        inputClassName="tabular-nums"
                       />
                     </TableCell>
                   )}

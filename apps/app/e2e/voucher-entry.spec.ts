@@ -37,13 +37,14 @@ test.describe("Voucher Entry Studio (FreshBooks A4 Sheet & Polaris Rail Overhaul
     await page.goto(`${app}/vouchers/new?type=sale`, { waitUntil: "networkidle" });
 
     // Verify FreshBooks-inspired flat A4 paper container
-    const sheet = page.locator("article[aria-label='Invoice document sheet']");
+    const sheet = page.getByTestId("voucher-paper");
     await expect(sheet).toBeVisible();
 
-    // Verify Shopify Polaris rail cards on right
-    await expect(page.getByText("Get Paid", { exact: true })).toBeVisible();
-    await expect(page.getByText("Look & Feel", { exact: true })).toBeVisible();
-    await expect(page.getByText("How this affects your books", { exact: true })).toBeVisible();
+    // Verify Shopify Polaris inspector rail tabs on right
+    await expect(page.getByRole("tab", { name: "Setup" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Collect" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Books" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Style" })).toBeVisible();
 
     const afterDir = path.resolve(process.cwd(), "../../docs/voucher-entry/after");
 
@@ -77,12 +78,11 @@ test.describe("Voucher Entry Studio (FreshBooks A4 Sheet & Polaris Rail Overhaul
 
     // Click Templates button in topbar
     await page.getByRole("button", { name: "Templates" }).click();
-    await expect(page.getByText("Templates & Entry Presets")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Document Template Gallery" })).toBeVisible();
 
-    // Switch to Document Layouts tab
-    await page.getByRole("button", { name: /Document Layouts/i }).click();
-    await expect(page.getByText("Classic GST Invoice (A4)")).toBeVisible();
-    await expect(page.getByText("Modern Trade Bill (A4)")).toBeVisible();
+    // Verify built-in templates render
+    await expect(page.getByRole("heading", { name: "Modern GST A4" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Classic Tally / Statutory GST Grid" })).toBeVisible();
 
     // Close dialog
     await page.getByRole("button", { name: "Close" }).click();
@@ -101,7 +101,7 @@ test.describe("Voucher Entry Studio (FreshBooks A4 Sheet & Polaris Rail Overhaul
     }
 
     // Verify subtotal and totals stack
-    await expect(page.getByText("Subtotal")).toBeVisible();
-    await expect(page.getByText("Amount Due")).toBeVisible();
+    await expect(page.getByText("Subtotal").first()).toBeVisible();
+    await expect(page.getByText(/Amount Due/).first()).toBeVisible();
   });
 });

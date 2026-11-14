@@ -96,7 +96,7 @@ export function DetailsGrid({
         data-testid="paper-details-grid"
         data-template-details="thermal-pos-80mm"
         className={cn(
-          "flex flex-col gap-1 border-b border-dashed border-paper-border pb-2.5 text-caption font-mono",
+          "flex flex-col gap-1 border-b border-solid border-paper-border pb-2.5 text-caption tabular-nums",
           className,
         )}
       >
@@ -107,7 +107,7 @@ export function DetailsGrid({
             ariaLabel="Date of issue"
             value={issueDate}
             onChange={onIssueDateChange}
-            valueClassName="font-mono text-caption"
+            valueClassName="tabular-nums text-caption"
             align="end"
           />
         </div>
@@ -325,7 +325,7 @@ export function DetailsGrid({
                   vehicleNo: val,
                 })
               }
-              valueClassName="font-mono text-caption"
+              valueClassName="tabular-nums text-caption"
             />
             <InlineTextField
               ariaLabel="Distance km"

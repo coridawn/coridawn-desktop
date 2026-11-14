@@ -524,7 +524,7 @@ export function ItemsSection({
                       </Combobox>
 
                       {meta.hsnSac && (
-                        <span className="text-caption font-mono text-muted-foreground/70">
+                        <span className="text-caption tabular-nums text-muted-foreground/70">
                           HSN: {meta.hsnSac}
                         </span>
                       )}
@@ -673,7 +673,7 @@ export function ItemsSection({
 
             {/* AI Ghost Suggestion Row */}
             {ghostSuggestion && (
-              <TableRow className="bg-primary/5 border-dashed border-primary/30">
+              <TableRow className="bg-primary/5 border-solid border-primary/30">
                 <TableCell className="w-8 p-0 text-center">
                   <SparklesIcon className="size-3.5 text-primary mx-auto animate-pulse" />
                 </TableCell>
@@ -718,7 +718,7 @@ export function ItemsSection({
           type="button"
           variant="outline"
           onClick={handleAddLine}
-          className="h-9 gap-1.5 border-dashed border-border/80 text-xs font-medium text-muted-foreground hover:text-foreground hover:border-border"
+          className="h-9 gap-1.5 border-solid border-border/80 text-xs font-medium text-muted-foreground hover:text-foreground hover:border-border"
         >
           <PlusIcon className="size-3.5" />
           <span>Add a line</span>
@@ -766,7 +766,7 @@ export function ItemsSection({
               value={pasteText}
               onChange={(e) => setPasteText(e.target.value)}
               placeholder="Web design service	2	15000	0	18"
-              className="h-36 font-mono text-xs"
+              className="h-36 tabular-nums text-xs"
             />
           </div>
 

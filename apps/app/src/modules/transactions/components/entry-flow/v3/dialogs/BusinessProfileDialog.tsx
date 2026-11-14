@@ -237,7 +237,7 @@ export function BusinessProfileDialog({
               </h4>
 
               {/* Logo slot */}
-              <div className="flex items-center gap-4 rounded-lg border border-dashed border-border/80 bg-muted/20 p-3">
+              <div className="flex items-center gap-4 rounded-lg border border-solid border-border/80 bg-muted/20 p-3">
                 <div className="flex size-14 shrink-0 items-center justify-center rounded-md border border-border/80 bg-background text-muted-foreground">
                   {profile.logoUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element

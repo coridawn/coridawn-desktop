@@ -28,7 +28,7 @@ export function DocumentDashedAddButton({
       data-testid={dataTestId}
       onClick={onClick}
       className={cn(
-        "voucher-no-print h-(--control-h-default) w-full justify-center gap-2 rounded-control border border-dashed border-paper-border bg-paper-accent/30 text-label text-paper-foreground shadow-none transition-colors duration-150 hover:border-border-strong hover:bg-paper-accent hover:text-foreground active:scale-[0.99] motion-reduce:transition-none",
+        "voucher-no-print h-(--control-h-default) w-full justify-center gap-2 rounded-control border border-solid border-paper-border bg-paper-accent/30 text-label text-paper-foreground shadow-none transition-colors duration-150 hover:border-border-strong hover:bg-paper-accent hover:text-foreground active:scale-[0.99] motion-reduce:transition-none",
         className,
       )}
     >
@@ -74,7 +74,7 @@ export function PolarisActionPill({
         variant === "ai" &&
           "rounded-full border border-badge-ai-border bg-badge-ai px-2.5 py-0.5 text-badge text-badge-ai-foreground hover:bg-badge-ai/80",
         variant === "chip" &&
-          "rounded-full border border-dashed border-paper-border bg-paper-accent/40 px-2.5 py-0.5 text-caption font-medium text-paper-muted hover:border-border-strong hover:bg-paper-accent hover:text-paper-foreground",
+          "rounded-full border border-solid border-paper-border bg-paper-accent/40 px-2.5 py-0.5 text-caption font-medium text-paper-muted hover:border-border-strong hover:bg-paper-accent hover:text-paper-foreground",
         className,
       )}
     >

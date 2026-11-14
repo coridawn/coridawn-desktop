@@ -320,7 +320,7 @@ export function TemplatePickerDialog({
                   Loading saved presets…
                 </div>
               ) : filteredPresets.length === 0 ? (
-                <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border/70 bg-muted/15 py-8 text-center">
+                <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-solid border-border/70 bg-muted/15 py-8 text-center">
                   <SparklesIcon
                     className="size-5 text-muted-foreground"
                     aria-hidden="true"

@@ -14,14 +14,20 @@ declare module "jsqr" {
   export interface QRCode {
     binaryData: number[];
     data: string;
-    chunks: any[];
+    chunks: unknown[];
     version: number;
-    location: any;
+    location: Record<string, unknown>;
   }
   export default function jsQR(
     data: Uint8ClampedArray,
     width: number,
     height: number,
-    options?: any
+    options?: {
+      inversionAttempts?:
+        | "dontInvert"
+        | "onlyInvert"
+        | "attemptBoth"
+        | "invertFirst";
+    },
   ): QRCode | null;
 }

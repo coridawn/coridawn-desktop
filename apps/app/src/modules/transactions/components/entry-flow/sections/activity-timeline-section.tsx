@@ -86,7 +86,7 @@ export function ActivityTimelineSection({
       </div>
 
       {!voucherId ? (
-        <div className="flex items-center justify-between rounded-lg border border-dashed border-border/70 bg-muted/15 px-4 py-3 text-xs text-muted-foreground">
+        <div className="flex items-center justify-between rounded-lg border border-solid border-border/70 bg-muted/15 px-4 py-3 text-xs text-muted-foreground">
           <span>
             Save draft or post this entry to start recording audit timestamps
             and status history.
@@ -125,18 +125,18 @@ export function ActivityTimelineSection({
                     {ev.label}
                   </span>
                   {ev.voucherNumber && (
-                    <span className="text-muted-foreground font-mono">
+                    <span className="text-muted-foreground tabular-nums">
                       Ref: {ev.voucherNumber}
                     </span>
                   )}
                   {ev.amount && (
-                    <span className="text-muted-foreground font-mono">
+                    <span className="text-muted-foreground tabular-nums">
                       Amount: ₹{formatInr(ev.amount)}
                     </span>
                   )}
                 </div>
               </div>
-              <div className="flex items-center gap-1.5 shrink-0 text-muted-foreground font-mono tabular-nums text-caption">
+              <div className="flex items-center gap-1.5 shrink-0 text-muted-foreground tabular-nums text-caption">
                 <CalendarIcon className="size-3" />
                 <span>{new Date(ev.at).toLocaleString("en-IN")}</span>
               </div>

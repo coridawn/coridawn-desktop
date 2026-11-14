@@ -319,7 +319,7 @@ export function InlineEntityCombobox({
               ) : (
                 <>
                   {selectedParty?.gstin && (
-                    <span className="font-mono text-caption text-paper-muted tabular-nums">
+                    <span className="tabular-nums text-caption text-paper-muted tabular-nums">
                       GSTIN {selectedParty.gstin}
                     </span>
                   )}
@@ -413,7 +413,7 @@ export function InlineEntityCombobox({
                     "h-auto min-h-0 max-w-full justify-start rounded-control px-2.5 py-1.5 -mx-2.5 text-left text-body font-medium shadow-none transition-colors",
                     resolvedInvalid || Boolean(error)
                       ? "bg-badge-critical/35 text-destructive ring-1 ring-destructive"
-                      : "border border-dashed border-paper-border bg-paper-accent/40 text-info-foreground hover:border-border-strong hover:bg-paper-accent",
+                      : "border border-solid border-paper-border bg-paper-accent/40 text-info-foreground hover:border-border-strong hover:bg-paper-accent",
                     open && "bg-surface text-foreground ring-1 ring-focus shadow-(--p-shadow-input-focus)",
                   )}
                 />
@@ -605,7 +605,7 @@ function PartyPopoverPopup({
                 setGstinError(null);
               }}
               placeholder="e.g. 27AABCU9603R1ZM"
-              className="flex-1 font-mono uppercase"
+              className="flex-1 tabular-nums uppercase"
             />
             <Button
               type="button"
@@ -629,7 +629,7 @@ function PartyPopoverPopup({
                   setGstinValue(code);
                   onRunGstinLookup(code);
                 }}
-                className="h-(--control-h-compact) rounded-full px-2.5 text-caption font-mono"
+                className="h-(--control-h-compact) rounded-full px-2.5 text-caption tabular-nums"
               >
                 {meta.name.split(" ")[0]} ({code.slice(0, 2)})
               </Button>
@@ -705,7 +705,7 @@ function PartyPopoverPopup({
                     <span className="truncate max-w-full text-body font-medium text-foreground">
                       {party.name}
                     </span>
-                    <span className="truncate max-w-full text-caption text-muted-foreground font-mono">
+                    <span className="truncate max-w-full text-caption text-muted-foreground tabular-nums">
                       {party.gstin
                         ? `${party.gstin}${party.stateCode ? ` · ${formatStateLabel(party.stateCode)}` : ""}`
                         : party.stateCode

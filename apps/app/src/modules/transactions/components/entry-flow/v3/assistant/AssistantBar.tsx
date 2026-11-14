@@ -327,14 +327,14 @@ export function AssistantBar({
     setParsedResult(null);
   };
 
-  // Collapsed State: September 2026 Polaris Floating Sidekick Pill Capsule
+  // Collapsed State: Polaris Floating Assistant Pill Capsule
   if (!isOpen) {
     return (
       <Button
         type="button"
         variant="ghost"
         size="sm"
-        data-testid="ai-sidekick-trigger"
+        data-testid="ai-assistant-trigger"
         onClick={() => setIsOpen(true)}
         className={cn(
           "h-11 gap-2.5 rounded-full border border-badge-ai-border bg-popover/95 px-4 text-body font-medium text-foreground shadow-(--p-shadow-input-ai) backdrop-blur-md transition-[transform,border-color,background-color] hover:border-badge-ai-foreground/40 hover:bg-popover active:scale-[0.985]",
@@ -345,12 +345,12 @@ export function AssistantBar({
           <SparklesIcon className="size-3.5" />
         </span>
         <span className="text-body font-medium text-foreground">
-          Work with Sidekick
+          Work with Assistant
         </span>
         <span className="hidden sm:inline text-caption text-muted-foreground">
           Describe an invoice, e.g. &ldquo;5 Dell Monitors at ₹18,500 + 18% GST&rdquo;
         </span>
-        <kbd className="ml-1 rounded-control border border-border bg-surface-secondary px-1.5 py-0.5 font-mono text-caption text-muted-foreground">
+        <kbd className="ml-1 rounded-control border border-border bg-surface-secondary px-1.5 py-0.5 tabular-nums text-caption text-muted-foreground">
           Ctrl K
         </kbd>
       </Button>
@@ -365,7 +365,7 @@ export function AssistantBar({
       />
 
       <div
-        data-testid="ai-sidekick-panel"
+        data-testid="ai-assistant-panel"
         className={cn(
           "relative z-50 w-full max-w-2xl rounded-card border border-badge-ai-border bg-popover p-4 shadow-(--p-shadow-input-ai)",
           className,
@@ -378,7 +378,7 @@ export function AssistantBar({
               <SparklesIcon className="size-3.5" />
             </span>
             <span className="text-body font-semibold text-foreground">
-              Polaris AI Voucher Sidekick
+              AI Voucher Assistant
             </span>
             <Badge variant="ai-light" className="text-badge">
               Hinglish &amp; GST Ready
@@ -389,7 +389,7 @@ export function AssistantBar({
             variant="ghost"
             size="icon-xs"
             onClick={() => setIsOpen(false)}
-            aria-label="Close Sidekick"
+            aria-label="Close Assistant"
             className="text-muted-foreground hover:text-foreground"
           >
             <XIcon className="size-4" />
@@ -429,7 +429,7 @@ export function AssistantBar({
           <div className="relative flex items-center gap-2">
             <Input
               ref={inputRef}
-              data-testid="ai-sidekick-input"
+              data-testid="ai-assistant-input"
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               placeholder='e.g. "Bill Ramesh Traders Mumbai for 5 Dell Monitors at ₹18,500 + 18% GST, 5% discount, Net 15"'
@@ -440,9 +440,9 @@ export function AssistantBar({
               type="submit"
               variant="default"
               size="icon-sm"
-              data-testid="ai-sidekick-submit"
+              data-testid="ai-assistant-submit"
               disabled={!prompt.trim() || isParsing}
-              aria-label="Parse with Sidekick"
+              aria-label="Parse with Assistant"
               className="shrink-0 rounded-control"
             >
               {isParsing ? (
@@ -461,7 +461,7 @@ export function AssistantBar({
         {/* Live Voucher Diff Preview */}
         {parsedResult && (
           <div
-            data-testid="ai-sidekick-preview"
+            data-testid="ai-assistant-preview"
             className="mt-3 space-y-3 rounded-control border border-border bg-surface-secondary/60 p-3"
           >
             <div className="flex items-center justify-between gap-2">
@@ -572,7 +572,7 @@ export function AssistantBar({
                           <p className="truncate font-semibold text-foreground">
                             {itm.description}
                           </p>
-                          <p className="text-caption tabular-nums text-muted-foreground font-mono">
+                          <p className="text-caption tabular-nums text-muted-foreground tabular-nums">
                             {itm.quantity} {itm.unit} × {formatInr(itm.rate)} · GST{" "}
                             {itm.gstPercent}%
                             {itm.hsnSac ? ` · HSN ${itm.hsnSac}` : ""}
@@ -656,7 +656,7 @@ export function AssistantBar({
                 type="button"
                 variant="default"
                 size="sm"
-                data-testid="ai-sidekick-apply"
+                data-testid="ai-assistant-apply"
                 onClick={handleApply}
                 className="gap-1.5"
               >

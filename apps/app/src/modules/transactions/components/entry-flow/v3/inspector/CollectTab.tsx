@@ -473,7 +473,8 @@ export function CollectTab({
                 <div className="space-y-1">
                   <Label className="text-xs font-medium">Payment Date</Label>
                   <Input
-                    type="date"
+                    type="text"
+                    placeholder="YYYY-MM-DD"
                     value={payDate}
                     onChange={(e) => setPayDate(e.target.value)}
                     className="h-8.5 text-xs"

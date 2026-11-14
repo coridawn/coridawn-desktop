@@ -212,7 +212,7 @@ export function HeaderSection({
 
             <div className="flex items-center gap-2 text-caption">
               {companyProfile.gstin ? (
-                <span>GSTIN: <strong className="font-mono text-foreground">{companyProfile.gstin}</strong></span>
+                <span>GSTIN: <strong className="tabular-nums text-foreground">{companyProfile.gstin}</strong></span>
               ) : null}
 
               {companyProfile.stateCode ? (
@@ -253,7 +253,7 @@ export function HeaderSection({
               value={voucherNumber}
               onChange={onVoucherNumberChange}
               placeholder="INV-0001"
-              className="w-28 font-mono text-xs font-semibold text-foreground"
+              className="w-28 tabular-nums text-xs font-semibold text-foreground"
               aria-label="Invoice number"
             />
 
@@ -321,7 +321,7 @@ export function HeaderSection({
                     }
                   }}
                   placeholder="27AAPFU0939F1ZV"
-                  className="font-mono uppercase"
+                  className="tabular-nums uppercase"
                 />
               </div>
 

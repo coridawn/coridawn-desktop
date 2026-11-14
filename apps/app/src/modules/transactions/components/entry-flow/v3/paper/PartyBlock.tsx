@@ -117,7 +117,7 @@ export function PartyBlock({
         data-testid="paper-party-block"
         data-template-party="thermal-pos-80mm"
         className={cn(
-          "flex flex-col gap-1.5 border-b border-dashed border-paper-border pb-2.5 text-caption font-mono",
+          "flex flex-col gap-1.5 border-b border-solid border-paper-border pb-2.5 text-caption tabular-nums",
           className,
         )}
       >
@@ -146,7 +146,7 @@ export function PartyBlock({
             value={effectivePoS}
             options={stateOptions}
             onChange={onPlaceOfSupplyChange}
-            valueClassName="font-mono text-caption"
+            valueClassName="tabular-nums text-caption"
             align="end"
             aiFilled={aiFilledPoS}
           />

@@ -196,14 +196,14 @@ export function AiDescribeDialog({
                         <TableCell className="font-medium">
                           {line.description}
                         </TableCell>
-                        <TableCell className="font-mono text-muted-foreground">
+                        <TableCell className="tabular-nums text-muted-foreground">
                           {line.hsnSac || "—"}
                         </TableCell>
-                        <TableCell className="text-right font-mono tabular-nums">
+                        <TableCell className="text-right tabular-nums">
                           {line.quantity}
                         </TableCell>
                         <TableCell>{line.unit}</TableCell>
-                        <TableCell className="text-right font-mono tabular-nums">
+                        <TableCell className="text-right tabular-nums">
                           ₹{formatInr(line.rate)}
                         </TableCell>
                       </TableRow>

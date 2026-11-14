@@ -291,7 +291,7 @@ export function TaxTotalsSection({
           {/* Subtotal */}
           <div className="flex items-center justify-between py-1 text-muted-foreground">
             <span>Subtotal</span>
-            <span className="font-mono tabular-nums text-foreground">
+            <span className="tabular-nums text-foreground">
               {formatInr(subtotal.toString())}
             </span>
           </div>
@@ -351,7 +351,7 @@ export function TaxTotalsSection({
                 )}
                 <span>GST Tax</span>
               </Button>
-              <span className="font-mono tabular-nums text-foreground">
+              <span className="tabular-nums text-foreground">
                 {formatInr(serverTax.toString())}
               </span>
             </div>
@@ -362,7 +362,7 @@ export function TaxTotalsSection({
                 {isInterState ? (
                   <div className="flex justify-between">
                     <span>Output IGST</span>
-                    <span className="font-mono tabular-nums">
+                    <span className="tabular-nums">
                       {formatInr(serverTax.toString())}
                     </span>
                   </div>
@@ -370,13 +370,13 @@ export function TaxTotalsSection({
                   <>
                     <div className="flex justify-between">
                       <span>Output CGST</span>
-                      <span className="font-mono tabular-nums">
+                      <span className="tabular-nums">
                         {formatInr(serverTax.dividedBy(2).toString())}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span>Output SGST</span>
-                      <span className="font-mono tabular-nums">
+                      <span className="tabular-nums">
                         {formatInr(serverTax.dividedBy(2).toString())}
                       </span>
                     </div>
@@ -391,7 +391,7 @@ export function TaxTotalsSection({
           {/* Total */}
           <div className="flex items-center justify-between py-1 text-sm font-semibold text-foreground">
             <span>Total</span>
-            <span className="font-mono tabular-nums">
+            <span className="tabular-nums">
               {formatInr(serverTotal.toString())}
             </span>
           </div>
@@ -490,7 +490,7 @@ export function TaxTotalsSection({
                 </Popover>
               )}
             </div>
-            <span className="font-mono tabular-nums text-foreground">
+            <span className="tabular-nums text-foreground">
               {formatInr(amountPaidNow || "0.00")}
             </span>
           </div>
@@ -560,26 +560,26 @@ export function TaxTotalsSection({
               <TableBody>
                 {hsnBuckets.map((b) => (
                   <TableRow key={`${b.hsn}-${b.ratePercent}`}>
-                    <TableCell className="font-mono">{b.hsn}</TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">
+                    <TableCell className="tabular-nums">{b.hsn}</TableCell>
+                    <TableCell className="text-right tabular-nums">
                       {formatInr(b.taxable.toString())}
                     </TableCell>
-                    <TableCell className="text-right font-mono">{b.ratePercent}%</TableCell>
+                    <TableCell className="text-right tabular-nums">{b.ratePercent}%</TableCell>
                     {isInterState ? (
-                      <TableCell className="text-right font-mono tabular-nums">
+                      <TableCell className="text-right tabular-nums">
                         {formatInr(b.igst.toString())}
                       </TableCell>
                     ) : (
                       <>
-                        <TableCell className="text-right font-mono tabular-nums">
+                        <TableCell className="text-right tabular-nums">
                           {formatInr(b.cgst.toString())}
                         </TableCell>
-                        <TableCell className="text-right font-mono tabular-nums">
+                        <TableCell className="text-right tabular-nums">
                           {formatInr(b.sgst.toString())}
                         </TableCell>
                       </>
                     )}
-                    <TableCell className="text-right font-mono font-medium tabular-nums">
+                    <TableCell className="text-right tabular-nums font-medium tabular-nums">
                       {formatInr(b.totalTax.toString())}
                     </TableCell>
                   </TableRow>
