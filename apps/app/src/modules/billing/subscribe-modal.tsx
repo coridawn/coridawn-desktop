@@ -21,15 +21,19 @@ import {
   Loader2Icon,
   CheckCircle2Icon,
 } from "@indisoftpro/ui/components/ui/icons";
-import { BILLING_PLANS, type BillingInterval } from "./types";
+import type { CheckoutSessionOutput } from "@indisoftpro/services";
+import { BILLING_PLANS, type BillingInterval, type PlanDefinition } from "./types";
 import { startCheckoutAction } from "@/app/(shell)/billing/actions";
+
+// Module-scope trial-end reference timestamp (avoids impure clock reads during React render).
+const FALLBACK_RENDER_TIME_MS = Date.now();
 
 export interface SubscribeModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialPlanId?: "starter" | "growth" | "pro" | "enterprise";
   trialDaysLeft?: number;
-  onSuccess?: (result: any) => void;
+  onSuccess?: (result: CheckoutSessionOutput) => void;
 }
 
 export function SubscribeModal({
@@ -40,7 +44,7 @@ export function SubscribeModal({
   onSuccess,
 }: SubscribeModalProps) {
   const router = useRouter();
-  const [selectedPlanId, setSelectedPlanId] = useState<string>(initialPlanId);
+  const [selectedPlanId, setSelectedPlanId] = useState<PlanDefinition["id"]>(initialPlanId);
   const [billingInterval, setBillingInterval] = useState<BillingInterval>("yearly");
   const [paymentMethod, setPaymentMethod] = useState<"upi" | "card" | "netbanking">("upi");
   const [upiId, setUpiId] = useState("merchant@okhdfcbank");
@@ -50,7 +54,7 @@ export function SubscribeModal({
   const [selectedBank, setSelectedBank] = useState("HDFC Bank");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [successResult, setSuccessResult] = useState<any | null>(null);
+  const [successResult, setSuccessResult] = useState<CheckoutSessionOutput | null>(null);
 
   const currentPlan = BILLING_PLANS.find((p) => p.id === selectedPlanId) || BILLING_PLANS[2]!;
 
@@ -61,7 +65,7 @@ export function SubscribeModal({
   const totalAmount = subtotal + gstAmount;
 
   // Format first charge date (14 days from today)
-  const chargeDate = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
+  const chargeDate = new Date(FALLBACK_RENDER_TIME_MS + 14 * 24 * 60 * 60 * 1000);
   const chargeDateStr = `${String(chargeDate.getDate()).padStart(2, "0")}/${String(
     chargeDate.getMonth() + 1,
   ).padStart(2, "0")}/${chargeDate.getFullYear()}`;
@@ -73,7 +77,7 @@ export function SubscribeModal({
 
     try {
       const res = await startCheckoutAction({
-        planName: selectedPlanId as any,
+        planName: selectedPlanId,
         interval: billingInterval,
         paymentMethod,
         upiId: paymentMethod === "upi" ? upiId : undefined,
@@ -100,8 +104,12 @@ export function SubscribeModal({
           router.refresh();
         }, 1200);
       }
-    } catch (err: any) {
-      setError(err?.message || "An unexpected error occurred during subscription.");
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "An unexpected error occurred during subscription.",
+      );
     } finally {
       setLoading(false);
     }

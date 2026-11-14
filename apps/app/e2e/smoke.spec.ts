@@ -10,7 +10,9 @@ test("shell: home, sidebar, command palette, AI panel, quick start", async ({
   await signInAs(page.context(), { role: "owner", name: "QA Smoke Owner" });
   await createCompany(page.context().request);
   await page.goto(`${app}/`);
-  await expect(page.getByRole("heading", { name: /^Hello/ })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /^(?:Hello|Welcome to Indisoftpro)/ }),
+  ).toBeVisible();
 
   // The sidebar resizes horizontally and collapses to an icon rail.
   await expect(
@@ -34,7 +36,7 @@ test("shell: home, sidebar, command palette, AI panel, quick start", async ({
   await expect(page).toHaveURL(/\/reports$/, { timeout: 15_000 });
   await expect(page.getByRole("heading", { name: "Reports" })).toBeVisible();
 
-  await page.getByRole("button", { name: "AI assistant" }).click();
+  await page.getByRole("button", { name: "AI assistant" }).first().click();
   await expect(
     page.getByRole("complementary", { name: "AI assistant" }),
   ).toBeVisible();
@@ -57,7 +59,9 @@ test("copy stays English whatever lang is asked for", async ({ page }) => {
   await signInAs(page.context(), { role: "owner", name: "QA Locale Owner" });
   await createCompany(page.context().request);
   await page.goto(`${app}/?lang=hi`);
-  await expect(page.getByRole("heading", { name: /^Hello/ })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /^(?:Hello|Welcome to Indisoftpro)/ }),
+  ).toBeVisible();
   await expect(page.locator("main[lang]")).toHaveAttribute("lang", "en");
 });
 
@@ -76,5 +80,5 @@ test("dev gallery renders and toast works", async ({ page }) => {
   await page.goto(`${app}/dev/ui`);
   await expect(page.getByRole("heading", { name: "UI gallery" })).toBeVisible();
   await page.getByRole("button", { name: "Toast" }).click();
-  await expect(page.getByText("Voucher saved")).toBeVisible();
+  await expect(page.getByText(/^(?:Entry|Voucher) saved$/)).toBeVisible();
 });

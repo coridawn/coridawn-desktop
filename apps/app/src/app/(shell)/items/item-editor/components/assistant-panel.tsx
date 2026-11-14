@@ -4,21 +4,19 @@ import React, { useMemo } from "react";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/components/patterns";
-import { Input } from "@indisoftpro/ui/components/ui/input";
 import {
   CheckIcon,
   ClockIcon,
   PackageIcon,
   SparklesIcon,
-  TriangleAlertIcon,
   XIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import type { ItemTabId } from "@indisoftpro/contracts";
 import { useItemEditor } from "../context/item-context";
 
 export function AssistantPanel() {
-  const { state, dispatch, bundle } = useItemEditor();
-  const { data, errors, suggestions, dismissedSuggestions, isLoadingSuggestions } = state;
+  const { state, dispatch } = useItemEditor();
+  const { data, suggestions, dismissedSuggestions, isLoadingSuggestions } = state;
 
   // Calculate real completion percentage
   const completion = useMemo(() => {
@@ -262,6 +260,7 @@ export function AssistantPanel() {
                   key={idx}
                   className="relative aspect-square overflow-hidden rounded-md border border-border bg-muted"
                 >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={url}
                     alt={data.name || "Item image"}

@@ -9,9 +9,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@indisoftpro/ui/components/patterns";
+import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   Combobox,
@@ -248,11 +248,11 @@ export function OverviewTab() {
 
   const handleCreateUnit = async (
     name: string,
-    extra?: Record<string, any>,
+    extra?: Record<string, string | number>,
   ) => {
     const res = await saveUnitAction({
       name,
-      symbol: extra?.symbol || name,
+      symbol: extra?.symbol ? String(extra.symbol) : name,
       isSimple: true,
       decimalPlaces: extra?.decimalPlaces ? Number(extra.decimalPlaces) : 0,
     });
@@ -264,7 +264,9 @@ export function OverviewTab() {
     throw new Error(
       res.ok
         ? "Failed to save unit"
-        : (res as any).error || "Failed to save unit",
+        : ("error" in res && typeof res.error === "string"
+            ? res.error
+            : undefined) || "Failed to save unit",
     );
   };
 
@@ -967,14 +969,16 @@ export function OverviewTab() {
               </div>
             </div>
           ) : !data.gstRate || !data.hsnSac ? (
-            <div className="flex items-start gap-2 rounded-lg bg-amber-500/20 p-2.5 text-xs text-warning">
-              <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-warning" />
-              <div>
-                <span className="font-semibold">Review needed:</span> GST rate
-                or HSN code is not yet specified. Indisoftpro never defaults to
-                18% automatically to ensure tax compliance.
-              </div>
-            </div>
+            <Alert variant="warning">
+              <TriangleAlertIcon />
+              <AlertDescription className="text-foreground">
+                <div>
+                  <span className="font-semibold">Review needed:</span> GST rate
+                  or HSN code is not yet specified. Indisoftpro never defaults to
+                  18% automatically to ensure tax compliance.
+                </div>
+              </AlertDescription>
+            </Alert>
           ) : null}
         </CardContent>
       </Card>

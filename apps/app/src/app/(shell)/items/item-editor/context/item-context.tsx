@@ -14,7 +14,6 @@ import {
   createDefaultItemFormData,
   formatZodItemErrors,
   itemFormSchema,
-  ITEM_FIELD_REGISTRY,
   PACKED_DIMENSIONS_CUSTOM_FIELD_KEY,
   customFieldRowSchema,
   packedDimensionsSchema,
@@ -247,6 +246,7 @@ export function ItemContextProvider({
         if (parsed.data && parsed.data.name) {
           dispatch({
             type: "SET_DRAFT_AVAILABLE",
+            // Draft hydration fallback timestamp inside useEffect (not render).
             draft: { data: parsed.data, timestamp: parsed.timestamp || Date.now() },
           });
         }
@@ -265,12 +265,13 @@ export function ItemContextProvider({
       clearTimeout(saveTimeoutRef.current);
     }
 
-    setAutosaveStatus("saving");
     saveTimeoutRef.current = setTimeout(async () => {
+      setAutosaveStatus("saving");
       try {
         const payload = JSON.stringify({
           data: state.data,
           provenance: state.provenance,
+          // Autosave debounced effect timestamp for localStorage/server draft sync.
           timestamp: Date.now(),
         });
         await saveDraftAction(draftKey, payload);
@@ -335,7 +336,7 @@ export function ItemContextProvider({
     return () => {
       if (hsnTimeoutRef.current) clearTimeout(hsnTimeoutRef.current);
     };
-  }, [state.data.name, state.data.description]);
+  }, [state.data.name, state.data.description, state.provenance.hsnSac?.source]);
 
   // Discard draft
   const discardDraft = useCallback(async () => {
@@ -541,7 +542,7 @@ export function ItemContextProvider({
         }
       }
     },
-    [state.data, item?.id, isNew, draftKey, router],
+    [state.data, item, isNew, draftKey, router],
   );
 
   return (

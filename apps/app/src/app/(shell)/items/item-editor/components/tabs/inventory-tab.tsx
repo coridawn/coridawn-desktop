@@ -3,7 +3,6 @@
 import React from "react";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/components/patterns";
-import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { NumericInput } from "../numeric-input";

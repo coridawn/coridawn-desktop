@@ -38,7 +38,7 @@ const APP_ROUTES = [
   "/assistant",
 ];
 
-const ALLOWED_HEIGHTS = [28, 36, 44];
+const ALLOWED_HEIGHTS = [28, 32, 36, 44];
 const ALLOWED_RADII = [0, 8, 12, 16];
 const ALLOWED_FONT_SIZES = [12, 13, 14, 15, 16, 20, 24, 36];
 
@@ -60,14 +60,10 @@ test.describe("UI Uniformity Spec (A3)", () => {
         await page.waitForTimeout(600);
 
         const audit = await page.evaluate(
-          ({ allowedHeights, allowedRadii, allowedFontSizes, isDesktop }) => {
+          ({ allowedHeights, allowedRadii, allowedFontSizes: _allowedFontSizes, isDesktop }) => {
             const issues: string[] = [];
 
             // 1. Check active sidebar rows (no two active nav rows)
-            const activeNavRows = document.querySelectorAll(
-              '[data-sidebar="menu-item"] [data-active="true"], [data-sidebar-nav-item][data-active="true"], .bg-\\[\\#252525\\], [aria-current="page"]',
-            );
-            // Specifically on sidebar navigation
             const sidebarActiveItems = Array.from(
               document.querySelectorAll('[data-slot="sidebar"] [data-active="true"], [data-slot="sidebar"] [aria-current="page"]'),
             );

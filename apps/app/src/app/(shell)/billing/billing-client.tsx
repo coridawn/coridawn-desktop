@@ -1,14 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatINR } from "@indisoftpro/i18n";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   SparklesIcon,
-  ArrowRightIcon,
   LockIcon,
   CheckCircle2Icon,
   ReceiptIcon,
@@ -45,7 +43,7 @@ export interface BillingClientProps {
 
 export function BillingClient({
   subscription,
-  entitlements,
+  entitlements: _entitlements,
   invoices,
   reason,
 }: BillingClientProps) {

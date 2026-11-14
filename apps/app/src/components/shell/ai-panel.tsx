@@ -111,6 +111,13 @@ export function AiPanel() {
   const turnIdRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const submitStateRef = useRef<{
+    submit: (raw: string) => Promise<void>;
+    pending: boolean;
+  }>({
+    submit: async () => {},
+    pending: false,
+  });
 
   // Global Ctrl+/ or Cmd+/ and Ctrl+J shortcut listener
   useEffect(() => {
@@ -183,21 +190,29 @@ export function AiPanel() {
 
   // If preset arrives while open, execute immediately
   useEffect(() => {
-    if (preset && open && !pending) {
-      submit(preset);
+    if (preset && open && !submitStateRef.current.pending) {
+      void submitStateRef.current.submit(preset);
     }
   }, [preset, open]);
 
   // Load chat history when switching to history view
   useEffect(() => {
-    if (panelView === "history") {
-      setLoadingHistory(true);
-      listChatsAction()
-        .then((res) => {
-          if (res.ok) setHistoryList(res.history);
-        })
-        .finally(() => setLoadingHistory(false));
-    }
+    if (panelView !== "history") return;
+    let cancelled = false;
+    void Promise.resolve()
+      .then(() => {
+        if (!cancelled) setLoadingHistory(true);
+        return listChatsAction();
+      })
+      .then((res) => {
+        if (!cancelled && res.ok) setHistoryList(res.history);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingHistory(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [panelView]);
 
   const loadConversation = async (id: string) => {
@@ -341,7 +356,7 @@ export function AiPanel() {
         }
       }
     } catch (reason) {
-      if ((reason as any)?.name === "AbortError") {
+      if (reason instanceof Error && reason.name === "AbortError") {
         setLiveAnnouncement("Generation stopped.");
         return;
       }
@@ -354,6 +369,10 @@ export function AiPanel() {
       abortRef.current = null;
     }
   }
+
+  useEffect(() => {
+    submitStateRef.current = { submit, pending };
+  });
 
   if (!open) return null;
 

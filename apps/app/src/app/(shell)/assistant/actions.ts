@@ -257,7 +257,14 @@ export async function getChatAction(chatId: string): Promise<{
       id: string;
       question: string;
       envelope: AnswerEnvelope;
-      traces?: any[];
+      traces?: Array<{
+        id: string;
+        tool: string;
+        input?: Record<string, unknown>;
+        status: "ok" | "failed" | "refused";
+        error: string | null;
+        elapsedMs?: number;
+      }>;
       createdAt: string;
     }>;
   };

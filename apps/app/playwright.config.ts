@@ -2,6 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 import { randomBytes } from "node:crypto";
 import { applyQaTestTarget } from "../../scripts/qa-target.mjs";
 
+process.env.QA_MODE = "1";
 applyQaTestTarget();
 
 const jobRunnerSecret =
@@ -41,10 +42,15 @@ export default defineConfig({
       command: `pnpm exec next start --port ${appPort}`,
       url: `${process.env.E2E_APP_URL}/api/auth/get-session`,
       env: {
-        ACCOUNTS_URL: process.env.E2E_ACCOUNTS_URL,
-        APP_URL: process.env.E2E_APP_URL,
+        ACCOUNTS_URL: process.env.E2E_ACCOUNTS_URL ?? "http://localhost:3301",
+        APP_URL: process.env.E2E_APP_URL ?? "http://localhost:3300",
+        BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET ?? "",
+        DATABASE_URL: process.env.DATABASE_URL ?? "",
         ENABLE_DEV_UI: "1",
         JOB_RUNNER_SECRET: jobRunnerSecret,
+        QA_MODE: "1",
+        QA_PORT: process.env.QA_PORT ?? "54340",
+        QA_SESSION_SECRET: process.env.QA_SESSION_SECRET ?? "",
       },
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
@@ -53,8 +59,13 @@ export default defineConfig({
       command: `pnpm --filter @indisoftpro/accounts exec next start --port ${accountsPort}`,
       url: process.env.E2E_ACCOUNTS_URL,
       env: {
-        ACCOUNTS_URL: process.env.E2E_ACCOUNTS_URL,
-        APP_URL: process.env.E2E_APP_URL,
+        ACCOUNTS_URL: process.env.E2E_ACCOUNTS_URL ?? "http://localhost:3301",
+        APP_URL: process.env.E2E_APP_URL ?? "http://localhost:3300",
+        BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET ?? "",
+        DATABASE_URL: process.env.DATABASE_URL ?? "",
+        QA_MODE: "1",
+        QA_PORT: process.env.QA_PORT ?? "54340",
+        QA_SESSION_SECRET: process.env.QA_SESSION_SECRET ?? "",
       },
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,

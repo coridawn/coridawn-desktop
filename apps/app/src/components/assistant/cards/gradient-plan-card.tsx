@@ -23,7 +23,7 @@ export interface GradientPlanCardProps {
  */
 export function GradientPlanCard({
   title = "To-dos",
-  currentStep = 0,
+  currentStep: _currentStep = 0,
   totalSteps,
   steps = [],
   className = "",

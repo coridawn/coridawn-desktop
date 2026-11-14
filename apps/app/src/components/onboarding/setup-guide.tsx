@@ -13,7 +13,6 @@ import {
   ChevronDownIcon,
   ChevronUpIcon,
   ArrowRightIcon,
-  SparklesIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
@@ -52,22 +51,27 @@ export function SetupGuide({
   const [activeStep, setActiveStep] = React.useState<number | null>(0);
   const [isCollapsed, setIsCollapsed] = React.useState(false);
   const [manualDone, setManualDone] = React.useState<Record<string, boolean>>({});
-  const [mounted, setMounted] = React.useState(false);
 
   React.useEffect(() => {
-    setMounted(true);
-    try {
-      const savedCollapsed = localStorage.getItem(STORAGE_COLLAPSED_KEY);
-      if (savedCollapsed !== null) {
-        setIsCollapsed(savedCollapsed === "true");
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      try {
+        const savedCollapsed = localStorage.getItem(STORAGE_COLLAPSED_KEY);
+        if (savedCollapsed !== null) {
+          setIsCollapsed(savedCollapsed === "true");
+        }
+        const savedDone = localStorage.getItem(STORAGE_COMPLETED_KEY);
+        if (savedDone) {
+          setManualDone(JSON.parse(savedDone));
+        }
+      } catch {
+        // ignore
       }
-      const savedDone = localStorage.getItem(STORAGE_COMPLETED_KEY);
-      if (savedDone) {
-        setManualDone(JSON.parse(savedDone));
-      }
-    } catch {
-      // ignore
-    }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const defaultTasks: SetupTask[] = React.useMemo(

@@ -6,7 +6,6 @@ import {
   ChevronsUpDownIcon,
   CheckIcon,
   SearchAIIcon,
-  XIcon,
   PlusCircleIcon,
   CancelCircleIcon,
 } from "@indisoftpro/ui/components/ui/icons";
@@ -58,14 +57,14 @@ export interface MasterPickerComboboxProps {
   createTitle?: string;
   onCreate?: (
     name: string,
-    extra?: Record<string, any>,
+    extra?: Record<string, string | number>,
   ) => Promise<string | null | void>;
   createExtraFields?: Array<{
     key: string;
     label: string;
     type: "text" | "number" | "select";
     placeholder?: string;
-    defaultValue?: any;
+    defaultValue?: string | number;
     options?: Array<{ value: string; label: string }>;
   }>;
   quickAddLabel?: string;
@@ -87,7 +86,7 @@ export function MasterPickerCombobox({
   createTitle,
   onCreate,
   createExtraFields = [],
-  quickAddLabel,
+  quickAddLabel: _quickAddLabel,
   error,
   required = false,
   disabled = false,
@@ -100,7 +99,7 @@ export function MasterPickerCombobox({
   // Dialog state
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [createName, setCreateName] = React.useState("");
-  const [extraValues, setExtraValues] = React.useState<Record<string, any>>({});
+  const [extraValues, setExtraValues] = React.useState<Record<string, string | number>>({});
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [dialogError, setDialogError] = React.useState<string | null>(null);
 
@@ -117,13 +116,9 @@ export function MasterPickerCombobox({
     );
   }, [options, search]);
 
-  const hasExactMatch = options.some(
-    (opt) => opt.name.toLowerCase() === search.trim().toLowerCase(),
-  );
-
   const openCreateDialog = (initialName: string = "") => {
     setCreateName(initialName);
-    const defaults: Record<string, any> = {};
+    const defaults: Record<string, string | number> = {};
     for (const f of createExtraFields) {
       defaults[f.key] = f.defaultValue ?? "";
     }
@@ -395,7 +390,12 @@ export function MasterPickerCombobox({
                   </Label>
                   {field.type === "select" ? (
                     <Select
-                      value={extraValues[field.key] || "__none__"}
+                      value={
+                        extraValues[field.key] !== undefined &&
+                        extraValues[field.key] !== ""
+                          ? String(extraValues[field.key])
+                          : "__none__"
+                      }
                       items={[
                         { value: "__none__", label: "(None)" },
                         ...(field.options ?? []),

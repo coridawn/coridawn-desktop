@@ -4,6 +4,16 @@ import { getBillingProvider } from "@indisoftpro/services";
 
 const sql = createSql();
 
+interface CashfreeWebhookPayload {
+  event_id?: string;
+  type?: string;
+  event?: string;
+  data?: {
+    subscription?: { subscription_id?: string };
+    payment?: { payment_amount?: number | string };
+  };
+}
+
 export async function POST(req: Request) {
   try {
     const signature = req.headers.get("x-webhook-signature") || "";
@@ -20,9 +30,9 @@ export async function POST(req: Request) {
       );
     }
 
-    let payload: any;
+    let payload: CashfreeWebhookPayload;
     try {
-      payload = JSON.parse(rawBody);
+      payload = JSON.parse(rawBody) as CashfreeWebhookPayload;
     } catch {
       return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
     }
@@ -33,7 +43,7 @@ export async function POST(req: Request) {
     // Idempotency check via billing_event
     const existing = (await sql`
       SELECT id FROM billing_event WHERE provider_event_id = ${eventId} LIMIT 1
-    `) as any[];
+    `) as Array<{ id: string }>;
 
     if (existing.length > 0) {
       return NextResponse.json({ received: true, duplicate: true });
@@ -94,9 +104,12 @@ export async function POST(req: Request) {
     }
 
     return NextResponse.json({ received: true, status: "processed" });
-  } catch (error: any) {
+  } catch (error: unknown) {
     return NextResponse.json(
-      { error: "Webhook processing error", details: error?.message },
+      {
+        error: "Webhook processing error",
+        details: error instanceof Error ? error.message : String(error),
+      },
       { status: 500 },
     );
   }

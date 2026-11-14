@@ -17,9 +17,37 @@ import {
 } from "@indisoftpro/ui/components/ui/table";
 import { CheckIcon, XIcon, ExternalLinkIcon } from "@indisoftpro/ui/components/ui/icons";
 
+export interface DraftConfirmationLineItem {
+  description?: string;
+  quantity?: string | number;
+  rate?: string | number;
+}
+
+export interface DraftConfirmationData {
+  kind?: string;
+  amount?: string | number;
+  totalAmount?: string | number;
+  party?: string;
+  partyName?: string;
+  ledgerName?: string;
+  voucherId?: string;
+  voucherType?: string;
+  voucherDate?: string;
+  narration?: string;
+  name?: string;
+  hsnSac?: string;
+  igstRate?: string | number;
+  standardSellingPrice?: string | number;
+  side?: string;
+  gstin?: string;
+  stateCode?: string;
+  items?: DraftConfirmationLineItem[];
+  [key: string]: unknown;
+}
+
 export interface DraftConfirmationCardProps {
   entity: "voucher" | "item" | "party";
-  data: Record<string, any>;
+  data: DraftConfirmationData;
   reviewUrl: string;
   actions?: Array<"approve" | "edit" | "discard">;
   className?: string;
@@ -84,7 +112,7 @@ export function DraftConfirmationCard({
         </div>
         {data.amount && (
           <div className="text-sm font-bold text-foreground tabular-nums">
-            <Money value={data.amount} tabular />
+            <Money value={String(data.amount)} tabular />
           </div>
         )}
       </div>
@@ -115,12 +143,12 @@ export function DraftConfirmationCard({
                   </TableRow>
                 </TableHeader>
                 <TableBody className="divide-y divide-border/40">
-                  {data.items.map((it: any, idx: number) => (
+                  {data.items.map((it: DraftConfirmationLineItem, idx: number) => (
                     <TableRow key={idx}>
                       <TableCell className="px-2.5 py-1.5 text-foreground">{it.description}</TableCell>
                       <TableCell className="px-2.5 py-1.5 text-right tabular-nums">{it.quantity}</TableCell>
                       <TableCell className="px-2.5 py-1.5 text-right tabular-nums">
-                        <Money value={it.rate} tabular />
+                        <Money value={String(it.rate ?? "0")} tabular />
                       </TableCell>
                     </TableRow>
                   ))}
@@ -148,7 +176,7 @@ export function DraftConfirmationCard({
           <div>
             <span className="text-xs text-muted-foreground block">Selling Price</span>
             <span className="font-medium text-foreground">
-              <Money value={data.standardSellingPrice || "0.00"} tabular />
+              <Money value={String(data.standardSellingPrice || "0.00")} tabular />
             </span>
           </div>
         </div>

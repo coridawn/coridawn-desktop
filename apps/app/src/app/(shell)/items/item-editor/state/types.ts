@@ -6,7 +6,6 @@ import type {
   ItemTabId,
   ItemType,
   ItemVariantRow,
-  Taxability,
 } from "@indisoftpro/contracts";
 import type {
   GodownRow,

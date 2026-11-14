@@ -10,6 +10,9 @@ import { isBillingEnabled } from "@/lib/billing-flag";
 import { getSubscriptionStatusAction } from "./actions";
 import { BillingClient } from "./billing-client";
 
+// Module-scope fallback reference timestamp for unauthenticated demo mode (keeps component body pure for React Compiler).
+const FALLBACK_RENDER_TIME_MS = Date.now();
+
 export default async function BillingPage({
   searchParams,
 }: {
@@ -34,9 +37,9 @@ export default async function BillingPage({
         planDisplayName: "Business Pro Plan",
         interval: "yearly" as const,
         status: "trialing" as const,
-        trialEndsAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
-        currentPeriodStart: new Date().toISOString(),
-        currentPeriodEnd: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
+        trialEndsAt: new Date(FALLBACK_RENDER_TIME_MS + 14 * 24 * 60 * 60 * 1000).toISOString(),
+        currentPeriodStart: new Date(FALLBACK_RENDER_TIME_MS).toISOString(),
+        currentPeriodEnd: new Date(FALLBACK_RENDER_TIME_MS + 365 * 24 * 60 * 60 * 1000).toISOString(),
         cancelAtPeriodEnd: false,
         cashfreeSubscriptionId: null,
         cashfreeCustomerId: null,

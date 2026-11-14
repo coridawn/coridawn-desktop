@@ -130,11 +130,15 @@ export function AssistantScreen({
     chat?.scope ?? "company",
   );
   const [pending, setPending] = useState(false);
-  const [statusLabel, setStatusLabel] = useState<string | null>(null);
+  const [_statusLabel, setStatusLabel] = useState<string | null>(null);
   const [liveSteps, setLiveSteps] = useState<LiveStep[]>([]);
   const [streamingText, setStreamingText] = useState("");
   const [liveAnnouncement, setLiveAnnouncement] = useState("");
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      : false,
+  );
   const [isListening, setIsListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -145,6 +149,8 @@ export function AssistantScreen({
   const [statusIndex, setStatusIndex] = useState(0);
 
   const abortRef = useRef<AbortController | null>(null);
+  const msgSeqRef = useRef(0);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
@@ -156,17 +162,28 @@ export function AssistantScreen({
   }, [pending]);
 
   useEffect(() => {
-    setMessages(initialMessages);
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) setMessages(initialMessages);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [initialMessages]);
 
   useEffect(() => {
-    setHistory(initialHistory);
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) setHistory(initialHistory);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [initialHistory]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReducedMotion(mq.matches);
     const handler = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
     mq.addEventListener("change", handler);
     return () => mq.removeEventListener("change", handler);
@@ -189,7 +206,8 @@ export function AssistantScreen({
     setStreamingText("");
     setLiveAnnouncement("Assistant is working on your question.");
 
-    const userMsgId = `user-${Date.now()}`;
+    msgSeqRef.current += 1;
+    const userMsgId = `user-${msgSeqRef.current}`;
     setMessages((prev) => [
       ...prev,
       {
@@ -268,10 +286,12 @@ export function AssistantScreen({
           } else if (eventType === "result") {
             const newChatId = payload.chatId as string;
             setActiveChatId(newChatId);
+            msgSeqRef.current += 1;
+            const fallbackAssistantId = `assistant-${msgSeqRef.current}`;
             setMessages((prev) => [
               ...prev,
               {
-                id: payload.messageId ?? `assistant-${Date.now()}`,
+                id: payload.messageId ?? fallbackAssistantId,
                 role: "assistant",
                 content: payload.envelope.skeleton,
                 envelope: payload.envelope,
@@ -301,46 +321,41 @@ export function AssistantScreen({
     }
   };
 
-  const openFilePicker = () => {
-    if (typeof document === "undefined") return;
-    const picker = document.createElement("input");
-    picker.type = "file";
-    picker.accept = "image/*,application/pdf";
-    picker.onchange = async () => {
-      const file = picker.files?.[0];
-      if (!file) return;
-      setPending(true);
-      setError(null);
-      setStatusLabel("Reading bill image…");
-      try {
-        const base64Data = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => {
-            const result = String(reader.result ?? "");
-            const comma = result.indexOf(",");
-            resolve(comma >= 0 ? result.slice(comma + 1) : result);
-          };
-          reader.onerror = () => reject(new Error("Could not read file."));
-          reader.readAsDataURL(file);
-        });
-        const outcome = await attachBillDraftAction({
-          fileName: file.name,
-          mimeType: file.type || "image/png",
-          base64Data,
-        });
-        if (!outcome.ok) {
-          setError(outcome.error);
-        } else {
-          await submit(`Show my recent purchase entries (${outcome.summary})`);
-        }
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to attach bill.");
-      } finally {
-        setPending(false);
-        setStatusLabel(null);
+  const handleBillFile = async (file: File) => {
+    setPending(true);
+    setError(null);
+    setStatusLabel("Reading bill image…");
+    try {
+      const base64Data = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = String(reader.result ?? "");
+          const comma = result.indexOf(",");
+          resolve(comma >= 0 ? result.slice(comma + 1) : result);
+        };
+        reader.onerror = () => reject(new Error("Could not read file."));
+        reader.readAsDataURL(file);
+      });
+      const outcome = await attachBillDraftAction({
+        fileName: file.name,
+        mimeType: file.type || "image/png",
+        base64Data,
+      });
+      if (!outcome.ok) {
+        setError(outcome.error);
+      } else {
+        await submit(`Show my recent purchase entries (${outcome.summary})`);
       }
-    };
-    picker.click();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to attach bill.");
+    } finally {
+      setPending(false);
+      setStatusLabel(null);
+    }
+  };
+
+  const openFilePicker = () => {
+    fileInputRef.current?.click();
   };
 
   const toggleVoice = () => {
@@ -794,6 +809,18 @@ export function AssistantScreen({
             submit(question);
           }}
         >
+          <Input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*,application/pdf"
+            className="hidden"
+            aria-label="Attach bill image or PDF file"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.currentTarget.value = "";
+              if (file) void handleBillFile(file);
+            }}
+          />
           <InputGroup className="rounded-xl bg-card shadow-(--p-shadow-100)">
             <InputGroupTextarea
               ref={textareaRef}

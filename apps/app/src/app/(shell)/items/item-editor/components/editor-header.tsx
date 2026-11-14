@@ -2,13 +2,22 @@
 
 import React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  AlertDialog,
+  AlertDialogClose,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogPopup,
+  AlertDialogTitle,
+} from "@indisoftpro/ui/components/ui/alert-dialog";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   ChevronLeftIcon,
   CheckIcon,
   ClockIcon,
-  PackageIcon,
   SparklesIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import {
@@ -18,10 +27,11 @@ import {
 import { useItemEditor } from "../context/item-context";
 
 export function EditorHeader() {
+  const router = useRouter();
+  const [discardOpen, setDiscardOpen] = React.useState(false);
   const {
     state,
     dispatch,
-    item,
     isNew,
     saveForm,
     autosaveStatus,
@@ -30,14 +40,13 @@ export function EditorHeader() {
 
   const handleBackClick = (e: React.MouseEvent) => {
     if (state.dirty) {
-      const confirmLeave = window.confirm(
-        "You have unsaved changes. Are you sure you want to leave?",
-      );
-      if (!confirmLeave) e.preventDefault();
+      e.preventDefault();
+      setDiscardOpen(true);
     }
   };
 
   return (
+    <>
     <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-border bg-background/95 px-4 py-2.5 backdrop-blur">
       {/* Left section: Back, breadcrumb, type toggle, status */}
       <div className="flex flex-wrap items-center gap-3">
@@ -158,5 +167,32 @@ export function EditorHeader() {
         </Button>
       </div>
     </header>
+
+    <AlertDialog open={discardOpen} onOpenChange={setDiscardOpen}>
+      <AlertDialogPopup>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Discard unsaved changes?</AlertDialogTitle>
+          <AlertDialogDescription>
+            You have unsaved changes to this item. If you leave now, your changes will be lost.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogClose render={<Button variant="outline" size="sm" />}>
+            Keep editing
+          </AlertDialogClose>
+          <Button
+            variant="destructive"
+            size="sm"
+            onClick={() => {
+              setDiscardOpen(false);
+              router.push("/items");
+            }}
+          >
+            Discard changes
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogPopup>
+    </AlertDialog>
+    </>
   );
 }

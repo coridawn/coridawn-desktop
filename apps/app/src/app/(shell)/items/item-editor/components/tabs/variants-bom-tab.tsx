@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import Decimal from "decimal.js";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/components/patterns";
 import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";

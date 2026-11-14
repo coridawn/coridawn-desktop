@@ -4,6 +4,7 @@ import {
   ruleProvider,
   verifyGeminiModelsAtBoot,
   type AiProvider,
+  type InsightBlock,
 } from "@indisoftpro/ai";
 import {
   ask,
@@ -86,7 +87,7 @@ export async function askForTenant(
     today?: string;
     onStep?: (step: AiStreamStepEvent) => void;
     onTextDelta?: (delta: string) => void;
-    onBlock?: (block: any) => void;
+    onBlock?: (block: InsightBlock) => void;
   },
 ): Promise<AskResult> {
   await ensureBootModelCheck();
