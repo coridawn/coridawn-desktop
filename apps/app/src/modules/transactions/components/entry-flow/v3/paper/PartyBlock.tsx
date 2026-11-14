@@ -1,0 +1,288 @@
+"use client";
+
+import * as React from "react";
+import type { FlowAccount } from "@indisoftpro/services/transactions";
+import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { RefreshCwIcon, TruckIcon, XIcon } from "@indisoftpro/ui/components/ui/icons";
+import { cn } from "@indisoftpro/ui/lib/utils";
+import {
+  InlineCombobox,
+  InlineEntityCombobox,
+  InlineTextarea,
+  PolarisActionPill,
+  type EntityOption,
+  type GstinAutofillPayload,
+} from "@/components/voucher/inline-fields";
+import { INDIAN_STATES } from "../../indian-states";
+import type { VoucherBlueprint } from "../blueprints/types";
+import { normalizeTemplateId } from "../templates/registry";
+
+export interface PartyBlockProps {
+  blueprint: VoucherBlueprint;
+  parties: FlowAccount[];
+  selectedPartyId: string;
+  onSelectPartyId: (id: string) => void;
+  onOpenCreateParty?: () => void;
+  billingAddress: string;
+  onBillingAddressChange: (addr: string) => void;
+  shippingAddress: string;
+  onShippingAddressChange: (addr: string) => void;
+  hasShipTo: boolean;
+  onToggleShipTo: (open: boolean) => void;
+  placeOfSupplyStateCode: string;
+  onPlaceOfSupplyChange: (code: string) => void;
+  companyStateCode: string;
+  onRepeatLastSale?: () => void;
+  canRepeatLastSale?: boolean;
+  error?: string;
+  isInvalid?: boolean;
+  templateId?: string;
+  onGstinAutofill?: (payload: GstinAutofillPayload) => void;
+  aiFilledParty?: boolean;
+  aiFilledPoS?: boolean;
+  className?: string;
+}
+
+export function PartyBlock({
+  blueprint,
+  parties,
+  selectedPartyId,
+  onSelectPartyId,
+  onOpenCreateParty,
+  billingAddress,
+  onBillingAddressChange,
+  shippingAddress,
+  onShippingAddressChange,
+  hasShipTo,
+  onToggleShipTo,
+  placeOfSupplyStateCode,
+  onPlaceOfSupplyChange,
+  companyStateCode,
+  onRepeatLastSale,
+  canRepeatLastSale = false,
+  error,
+  isInvalid = false,
+  templateId = "modern-gst-a4",
+  onGstinAutofill,
+  aiFilledParty = false,
+  aiFilledPoS = false,
+  className,
+}: PartyBlockProps) {
+  const canonicalTemplate = normalizeTemplateId(templateId);
+
+  const entities: EntityOption[] = React.useMemo(
+    () =>
+      parties.map((p) => ({
+        id: p.id,
+        name: p.name,
+        gstin: p.gstin,
+        stateCode: p.stateCode,
+        balance: p.balance,
+      })),
+    [parties],
+  );
+
+  const stateOptions = React.useMemo(
+    () =>
+      INDIAN_STATES.map((s) => ({
+        value: s.code,
+        label: `${s.code} - ${s.name}`,
+        hint: s.code === companyStateCode ? "Intra-State" : "Inter-State",
+        keywords: `${s.name} ${s.code}`,
+      })),
+    [companyStateCode],
+  );
+
+  if (blueprint.partyRole === "none") {
+    return null;
+  }
+
+  const effectiveCompanyState = companyStateCode || "27";
+  const effectivePoS = placeOfSupplyStateCode || effectiveCompanyState;
+  const isInterState = effectivePoS !== effectiveCompanyState;
+
+  const blockTitle =
+    canonicalTemplate === "minimal-service-proforma"
+      ? "Prepared For"
+      : canonicalTemplate === "classic-tally-gst"
+        ? "Buyer (Bill To)"
+        : canonicalTemplate === "thermal-pos-80mm"
+          ? "Customer"
+          : blueprint.partyLabel || "Billed To";
+
+  if (canonicalTemplate === "thermal-pos-80mm") {
+    return (
+      <section
+        data-testid="paper-party-block"
+        data-template-party="thermal-pos-80mm"
+        className={cn(
+          "flex flex-col gap-1.5 border-b border-dashed border-paper-border pb-2.5 text-caption font-mono",
+          className,
+        )}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-caption uppercase tracking-wide text-paper-muted">
+            {blockTitle}:
+          </span>
+          <InlineEntityCombobox
+            id="party-picker-button"
+            label={blockTitle}
+            entities={entities}
+            selectedId={selectedPartyId}
+            onSelect={onSelectPartyId}
+            onCreateClient={onOpenCreateParty}
+            onGstinAutofill={onGstinAutofill}
+            allowWalkIn
+            invalid={isInvalid || Boolean(error)}
+            aiFilled={aiFilledParty}
+          />
+        </div>
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-caption text-paper-muted">PoS:</span>
+          <InlineCombobox
+            id="place-of-supply-select"
+            ariaLabel="Place of supply"
+            value={effectivePoS}
+            options={stateOptions}
+            onChange={onPlaceOfSupplyChange}
+            valueClassName="font-mono text-caption"
+            align="end"
+            aiFilled={aiFilledPoS}
+          />
+        </div>
+        {error && (
+          <p className="text-caption font-medium text-destructive">{error}</p>
+        )}
+      </section>
+    );
+  }
+
+  return (
+    <section
+      data-testid="paper-party-block"
+      data-template-party={canonicalTemplate}
+      className={cn(
+        "flex flex-col gap-2.5",
+        canonicalTemplate === "classic-tally-gst" &&
+          "border border-paper-foreground p-3",
+        className,
+      )}
+    >
+      {/* Top Row: Label + Repeat last sale */}
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-label text-paper-muted">{blockTitle}</span>
+        {canRepeatLastSale && onRepeatLastSale && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            onClick={onRepeatLastSale}
+            className="h-6 gap-1 px-2 text-caption text-info-foreground hover:bg-info-soft/60 voucher-no-print"
+          >
+            <RefreshCwIcon className="size-3" />
+            <span>Repeat last sale</span>
+          </Button>
+        )}
+      </div>
+
+      {/* FreshBooks 3-state inline Party / Client Combobox */}
+      <InlineEntityCombobox
+        id="party-picker-button"
+        label={blockTitle}
+        placeholder="Select a Client or Enter GSTIN..."
+        entities={entities}
+        selectedId={selectedPartyId}
+        onSelect={onSelectPartyId}
+        onCreateClient={onOpenCreateParty}
+        onGstinAutofill={onGstinAutofill}
+        allowWalkIn
+        invalid={isInvalid || Boolean(error)}
+        aiFilled={aiFilledParty}
+      />
+
+      {error && (
+        <p className="text-caption font-medium text-destructive">{error}</p>
+      )}
+
+      {/* Editable Billing Address */}
+      {selectedPartyId && (
+        <InlineTextarea
+          ariaLabel="Billing address"
+          value={billingAddress}
+          placeholder="Add billing street address, city & PIN..."
+          onChange={onBillingAddressChange}
+          minRows={2}
+          maxRows={4}
+          valueClassName="text-caption leading-relaxed text-paper-muted"
+        />
+      )}
+
+      {/* Place of Supply & Dynamic Supply Type Badge */}
+      <div className="flex flex-wrap items-center gap-2 pt-0.5">
+        <span className="text-caption text-paper-muted">Place of Supply:</span>
+        <InlineCombobox
+          id="place-of-supply-select"
+          ariaLabel="Place of supply"
+          value={effectivePoS}
+          options={stateOptions}
+          onChange={onPlaceOfSupplyChange}
+          searchPlaceholder="Search state or code..."
+          valueClassName="text-caption font-medium text-paper-foreground"
+          aiFilled={aiFilledPoS}
+        />
+        <Badge
+          variant={isInterState ? "info-light" : "success-light"}
+          className="text-badge"
+        >
+          {isInterState ? "Inter-State · IGST" : "Intra-State · CGST + SGST"}
+        </Badge>
+      </div>
+
+      {/* Ship To / Consignee Address (Optional Chip + Inline Editor) */}
+      {blueprint.hasShipTo && (
+        <div className="pt-0.5">
+          {hasShipTo ? (
+            <div className="rounded-control border border-paper-border/80 bg-paper-accent/40 p-2.5 space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-caption font-semibold text-paper-foreground">
+                  <TruckIcon className="size-3.5 text-paper-muted" />
+                  <span>
+                    {canonicalTemplate === "classic-tally-gst"
+                      ? "Consignee (Ship To)"
+                      : "Ship To"}
+                  </span>
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={() => onToggleShipTo(false)}
+                  aria-label="Remove shipping address"
+                  className="text-paper-muted hover:text-paper-foreground voucher-no-print"
+                >
+                  <XIcon className="size-3.5" />
+                </Button>
+              </div>
+              <InlineTextarea
+                ariaLabel="Shipping address"
+                value={shippingAddress}
+                placeholder="Enter consignee / delivery address..."
+                onChange={onShippingAddressChange}
+                minRows={2}
+                maxRows={4}
+                valueClassName="text-caption leading-relaxed text-paper-muted"
+              />
+            </div>
+          ) : (
+            <PolarisActionPill
+              icon={<TruckIcon className="size-3.5" />}
+              label="Add Shipping Address"
+              onClick={() => onToggleShipTo(true)}
+            />
+          )}
+        </div>
+      )}
+    </section>
+  );
+}

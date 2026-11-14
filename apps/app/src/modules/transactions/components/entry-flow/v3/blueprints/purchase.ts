@@ -1,0 +1,38 @@
+import type { VoucherBlueprint } from "./types";
+
+export const purchaseBlueprint: VoucherBlueprint = {
+  flowId: "purchase",
+  defaultTitle: "PURCHASE BILL",
+  alternativeTitles: ["PURCHASE BILL", "GOODS RECEIPT NOTE"],
+  partyRole: "supplier",
+  partyRequired: true,
+  partyLabel: "Supplier",
+  hasShipTo: false,
+  hasItems: true,
+  hasBillSettlement: false,
+  hasJournalGrid: false,
+  hasContraGrid: false,
+  hasUpiQr: false,
+  hasBankDetails: false,
+  hasHsnSummary: true,
+  hasTransportDetails: true,
+  hasEInvoiceSlot: false,
+  copyLabels: ["Office Copy"],
+  allowedChips: [
+    "reference",
+    "poNumber",
+    "discount",
+    "charges",
+    "tds",
+    "roundOff",
+  ],
+  columns: [
+    { id: "index", label: "#", width: "4%", align: "center" },
+    { id: "item", label: "Item & Description", width: "38%", align: "left", isPrimary: true },
+    { id: "hsn", label: "HSN/SAC", width: "12%", align: "left" },
+    { id: "quantity", label: "Qty", width: "12%", align: "right" },
+    { id: "rate", label: "Rate (₹)", width: "14%", align: "right" },
+    { id: "tax", label: "Tax %", width: "10%", align: "center" },
+    { id: "amount", label: "Amount (₹)", width: "10%", align: "right" },
+  ],
+};

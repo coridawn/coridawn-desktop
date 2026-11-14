@@ -743,7 +743,7 @@ function draftEntry(text: string, ctx: IntentContext): ToolPlan | null {
   if (!party) return null;
 
   let quantity = "1";
-  let rate = "0.00";
+  let rate: string;
   let item: string | undefined = undefined;
 
   if (complexAmount) {

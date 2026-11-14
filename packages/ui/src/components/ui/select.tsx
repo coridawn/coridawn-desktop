@@ -27,7 +27,7 @@ const dotToneClassName: Record<SelectDotTone, string> = {
   success: "bg-success",
   warning: "bg-warning",
   danger: "bg-destructive",
-  info: "bg-blue-600",
+  info: "bg-info",
 };
 
 /**
@@ -99,7 +99,7 @@ export const selectTriggerVariants = cva(
     // Base & Layout
     "group/select relative inline-flex min-w-0 select-none items-center justify-between gap-2 border text-left text-foreground outline-none",
     // Transition & Depth
-    "transition-[box-shadow,border-color,background-color]",
+    "transition-colors",
     "before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-md)-1px)]",
     "not-data-disabled:not-focus-visible:not-data-popup-open:not-aria-invalid:before:shadow-[0_1px_--theme(--color-black/4%)]",
     // Focus & Popup Open

@@ -21,8 +21,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={inter.variable}>
-      <body className="min-h-dvh bg-background font-sans text-foreground antialiased">
+    <html lang="en" className={inter.variable} suppressHydrationWarning>
+      <body
+        className="min-h-dvh bg-background font-sans text-foreground antialiased"
+        suppressHydrationWarning
+      >
         <PolarisProvider>
           <IspProvider>{children}</IspProvider>
         </PolarisProvider>

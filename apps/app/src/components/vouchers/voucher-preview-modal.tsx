@@ -68,7 +68,7 @@ export function VoucherPreviewModal({
 
         <div className="p-6 pt-2 space-y-4 max-h-[65vh] overflow-y-auto">
           {preview.warnings && preview.warnings.length > 0 && (
-            <div className="rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400 space-y-1">
+            <div className="rounded-lg border border-warning/20 bg-warning/10 p-3 text-xs text-warning-foreground space-y-1">
               {preview.warnings.map((w, idx) => (
                 <div key={idx} className="flex items-start gap-2">
                   <AlertTriangleIcon className="size-4 shrink-0 mt-0.5" />
@@ -120,7 +120,7 @@ export function VoucherPreviewModal({
                     </TableCell>
                     <TableCell className="py-2.5 px-3 text-right tabular-nums font-medium">
                       {Number(effect.debitDelta) > 0 ? (
-                        <span className="text-emerald-600 dark:text-emerald-400">
+                        <span className="text-success-foreground">
                           ₹{effect.debitDelta}
                         </span>
                       ) : (
@@ -129,7 +129,7 @@ export function VoucherPreviewModal({
                     </TableCell>
                     <TableCell className="py-2.5 px-3 text-right tabular-nums font-medium">
                       {Number(effect.creditDelta) > 0 ? (
-                        <span className="text-blue-600 dark:text-blue-400">
+                        <span className="text-info-foreground">
                           ₹{effect.creditDelta}
                         </span>
                       ) : (
@@ -148,15 +148,15 @@ export function VoucherPreviewModal({
                     Total Entry
                   </TableCell>
                   <TableCell className="py-2.5 px-3"></TableCell>
-                  <TableCell className="py-2.5 px-3 text-right tabular-nums text-emerald-600 dark:text-emerald-400">
+                  <TableCell className="py-2.5 px-3 text-right tabular-nums text-success-foreground">
                     ₹{preview.totalDebit}
                   </TableCell>
-                  <TableCell className="py-2.5 px-3 text-right tabular-nums text-blue-600 dark:text-blue-400">
+                  <TableCell className="py-2.5 px-3 text-right tabular-nums text-info-foreground">
                     ₹{preview.totalCredit}
                   </TableCell>
                   <TableCell className="py-2.5 px-3 text-right">
                     {preview.isBalanced ? (
-                      <span className="inline-flex items-center gap-1 text-2xs text-emerald-600 font-medium">
+                      <span className="inline-flex items-center gap-1 text-2xs text-success-foreground font-medium">
                         <CheckIcon className="size-3" /> Balanced
                       </span>
                     ) : (

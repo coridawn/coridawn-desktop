@@ -1,0 +1,871 @@
+"use client";
+
+import * as React from "react";
+import type { FlowAccount, FlowPreview } from "@indisoftpro/services/transactions";
+import type { FlowLine } from "@indisoftpro/services/transactions/flows";
+import type { InventoryMasters } from "@/app/(shell)/vouchers/actions";
+import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Input } from "@indisoftpro/ui/components/ui/input";
+import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
+import {
+  Combobox,
+  ComboboxButton,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxPopup,
+  ComboboxSearch,
+} from "@indisoftpro/ui/components/ui/combobox";
+import {
+  BuildingIcon,
+  ChevronRightIcon,
+  EyeIcon,
+  PlusIcon,
+  TrashIcon,
+  UserIcon,
+  ViewIcon,
+  SparklesIcon,
+  UndoIcon,
+} from "@indisoftpro/ui/components/ui/icons";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@indisoftpro/ui/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@indisoftpro/ui/components/ui/select";
+import { cn } from "@indisoftpro/ui/lib/utils";
+import { formatInr, INDIAN_STATES } from "../../indian-states";
+import { DatePicker } from "../../date-picker";
+import type { VoucherBlueprint } from "../blueprints/types";
+import type { TaxRateOption } from "../../types";
+import type { DocumentComputedOutput } from "@indisoftpro/services/transactions/document-engine";
+
+export interface FormViewProps {
+  blueprint: VoucherBlueprint;
+  voucherNumber: string;
+  date: string;
+  onDateChange: (date: string) => void;
+  parties: FlowAccount[];
+  selectedPartyId: string;
+  onSelectPartyId: (id: string) => void;
+  placeOfSupplyStateCode: string;
+  onPlaceOfSupplyChange: (code: string) => void;
+  companyStateCode: string;
+  lines: FlowLine[];
+  onLinesChange: (lines: FlowLine[]) => void;
+  stockItems: InventoryMasters["stockItems"];
+  taxRates: TaxRateOption[];
+  notes: string;
+  onNotesChange: (notes: string) => void;
+  terms: string;
+  onTermsChange: (terms: string) => void;
+  preview: FlowPreview | null;
+  computedTotals?: DocumentComputedOutput["totals"];
+  totalAmount: string;
+  paperPreview?: React.ReactNode;
+  onSwitchToPaperView?: () => void;
+  isAiSuggested?: boolean;
+  onAiUndo?: () => void;
+  onAiAccept?: () => void;
+  lastVoucherPrompt?: {
+    voucherNumber: string;
+    items: Array<{
+      description: string;
+      quantity: string;
+      unit: string;
+      rate: string;
+      discount: string;
+      hsnSac: string;
+      stockItemId: string | null;
+      taxRateId: string | null;
+    }>;
+  } | null;
+  onApplyLastVoucher?: () => void;
+  onOpenBusinessProfile?: () => void;
+  className?: string;
+}
+
+export function FormView({
+  blueprint,
+  voucherNumber: _voucherNumber,
+  date,
+  onDateChange,
+  parties,
+  selectedPartyId,
+  onSelectPartyId,
+  placeOfSupplyStateCode,
+  onPlaceOfSupplyChange,
+  companyStateCode,
+  lines,
+  onLinesChange,
+  stockItems,
+  taxRates,
+  notes,
+  onNotesChange,
+  terms,
+  onTermsChange,
+  preview,
+  computedTotals,
+  totalAmount,
+  paperPreview,
+  onSwitchToPaperView,
+  isAiSuggested,
+  onAiUndo,
+  onAiAccept,
+  lastVoucherPrompt,
+  onApplyLastVoucher,
+  onOpenBusinessProfile,
+  className,
+}: FormViewProps) {
+  const [previewCollapsed, setPreviewCollapsed] = React.useState(false);
+  const [showAccountingView, setShowAccountingView] = React.useState(false);
+  const selectedParty = parties.find((p) => p.id === selectedPartyId);
+
+  // Line item helpers
+  const handleUpdateLine = (index: number, patch: Partial<FlowLine>) => {
+    const updated = [...lines];
+    const current = updated[index];
+    if (!current) return;
+
+    updated[index] = { ...current, ...patch };
+    onLinesChange(updated);
+  };
+
+  const handleAddLine = () => {
+    const defaultTaxRate = taxRates.find((t) => t.rate === "18.00") ?? taxRates[0];
+    // Generate keys on user actions so newly inserted draft lines remain distinct.
+    const newLine: FlowLine = {
+      key: `item-${crypto.randomUUID()}`,
+      accountId: selectedPartyId || "",
+      description: "",
+      quantity: "1",
+      rate: "0.00",
+      discount: "0.00",
+      stockItemId: null,
+      taxRateId: defaultTaxRate?.id ?? null,
+    };
+    onLinesChange([...lines, newLine]);
+  };
+
+  const handleRemoveLine = (index: number) => {
+    if (lines.length <= 1) {
+      onLinesChange([
+        {
+          key: `item-${crypto.randomUUID()}`,
+          accountId: selectedPartyId || "",
+          description: "",
+          quantity: "1",
+          rate: "0.00",
+          discount: "0.00",
+          stockItemId: null,
+          taxRateId: null,
+        },
+      ]);
+      return;
+    }
+    onLinesChange(lines.filter((_, i) => i !== index));
+  };
+
+  return (
+    <div
+      data-form-view="true"
+      className={cn(
+        "flex h-full w-full overflow-hidden bg-muted p-4 sm:p-6 gap-6",
+        className,
+      )}
+    >
+      {/* Left / Main Column: Shopify-Style Cards Form */}
+      <div className="flex-1 overflow-y-auto space-y-6 max-w-4xl pr-1">
+        {/* AI Suggested Banner with Undo and Accept */}
+        {isAiSuggested && (
+          <div className="flex items-center justify-between rounded-xl border border-info/20 bg-info/10 p-3.5 text-xs text-info-foreground shadow-2xs">
+            <div className="flex items-center gap-2.5">
+              <div className="flex size-7 items-center justify-center rounded-lg bg-info/10 text-info-foreground">
+                <SparklesIcon className="size-4" />
+              </div>
+              <div className="flex flex-col">
+                <span className="font-semibold text-xs text-info-foreground">
+                  Suggested by AI — review
+                </span>
+                <span className="text-caption text-info-foreground">
+                  Customer, items, and tax rates were filled from your description.
+                </span>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              {onAiUndo && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={onAiUndo}
+                  className="h-7 text-caption text-info-foreground hover:text-info hover:bg-info/10"
+                >
+                  <UndoIcon className="size-3 mr-1" />
+                  <span>Undo</span>
+                </Button>
+              )}
+              {onAiAccept && (
+                <Button
+                  type="button"
+                  size="xs"
+                  onClick={onAiAccept}
+                  className="h-7 bg-info hover:bg-info/90 text-primary-foreground text-caption font-medium px-3 rounded-lg"
+                >
+                  Accept
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Smart Defaults: Repeat Previous Invoice Banner */}
+        {lastVoucherPrompt && !isAiSuggested && (
+          <div className="flex items-center justify-between rounded-xl border border-info/20 bg-info/10 p-3 text-xs text-info-foreground shadow-2xs">
+            <div className="flex items-center gap-2">
+              <span className="text-caption font-medium">
+                Repeat items from previous invoice ({lastVoucherPrompt.voucherNumber}) for {selectedParty?.name}?
+              </span>
+            </div>
+            {onApplyLastVoucher && (
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={onApplyLastVoucher}
+                className="h-7 text-caption font-semibold text-info-foreground border-info/30 bg-surface hover:bg-info/10"
+              >
+                Same as last time
+              </Button>
+            )}
+          </div>
+        )}
+
+        {/* Card 1: Document Info & Customer Card (Step 1) */}
+        <section
+          aria-label="Document and Party Information"
+          className="rounded-xl border border-border bg-surface p-5 shadow-2xs"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className="flex size-6 items-center justify-center rounded-full bg-info/10 text-info-foreground text-xs font-bold">
+                1
+              </span>
+              <div className="flex flex-col">
+                <h2 className="text-sm font-semibold text-foreground">
+                  Who are you billing?
+                </h2>
+                <span className="text-caption text-muted-foreground">
+                  Select customer or issue a walk-in cash invoice
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              {onOpenBusinessProfile && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  data-testid="edit-business-profile"
+                  onClick={onOpenBusinessProfile}
+                  className="h-8 text-xs gap-1.5"
+                >
+                  <BuildingIcon className="size-3.5 text-muted-foreground" />
+                  <span>Edit Profile</span>
+                </Button>
+              )}
+
+              {/* Date input */}
+              <div className="flex items-center gap-2">
+                <label htmlFor="invoice-date-input" className="text-xs font-medium text-muted-foreground">
+                  Invoice Date:
+                </label>
+                <DatePicker
+                  id="invoice-date-input"
+                  aria-label="Invoice date"
+                  value={date}
+                  onChange={onDateChange}
+                  className="w-36"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Party Selection Block */}
+          {blueprint.partyRole !== "none" && (
+            <div className="mt-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold text-foreground">
+                  {blueprint.partyLabel}
+                </label>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    onClick={() => onSelectPartyId("")}
+                    className="h-6 text-caption gap-1 text-info-foreground"
+                  >
+                    <UserIcon className="size-3" />
+                    <span>Walk-in / Cash (B2C)</span>
+                  </Button>
+                  {selectedParty && (
+                    <span className="tabular-nums text-xs font-medium text-muted-foreground">
+                      Balance: {formatInr(selectedParty.balance)}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* Party selector */}
+                <Combobox
+                  items={parties}
+                  value={selectedParty ?? null}
+                  onValueChange={(party) => {
+                    if (party) onSelectPartyId(party.id);
+                  }}
+                  itemToStringValue={(party) => party.id}
+                  itemToStringLabel={(party) =>
+                    `${party.name} ${party.gstin ?? ""}`.trim()
+                  }
+                >
+                  <ComboboxButton
+                    size="sm"
+                    variant="outline"
+                    aria-label={blueprint.partyLabel || "Customer"}
+                    className="w-full"
+                  >
+                    {selectedParty?.name ??
+                      `Select ${blueprint.partyLabel.toLowerCase()}...`}
+                  </ComboboxButton>
+                  <ComboboxPopup className="w-80">
+                    <ComboboxSearch
+                      aria-label={`Search ${blueprint.partyLabel.toLowerCase()}`}
+                      placeholder={`Search ${blueprint.partyLabel.toLowerCase()}…`}
+                    />
+                    <ComboboxEmpty>No matching parties found.</ComboboxEmpty>
+                    <ComboboxList>
+                      {(party) => (
+                        <ComboboxItem
+                          key={party.id}
+                          value={party}
+                          description={[
+                            party.gstin,
+                            `Balance: ${formatInr(party.balance)}`,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        >
+                          {party.name}
+                        </ComboboxItem>
+                      )}
+                    </ComboboxList>
+                  </ComboboxPopup>
+                </Combobox>
+
+                {/* Place of Supply selector with inline hint */}
+                <div className="flex flex-col gap-1">
+                  <div data-testid="pos-select" className="flex items-center gap-2">
+                    <label className="text-xs font-medium text-muted-foreground shrink-0">PoS:</label>
+                    <Select
+                      value={placeOfSupplyStateCode || companyStateCode}
+                      onValueChange={(val) => {
+                        if (val) onPlaceOfSupplyChange(val);
+                      }}
+                    >
+                      <SelectTrigger
+                        size="sm"
+                        className="w-full"
+                        aria-label="Place of Supply"
+                      >
+                        <SelectValue placeholder="Place of Supply">
+                          {(() => {
+                            const code = placeOfSupplyStateCode || companyStateCode;
+                            const matched = INDIAN_STATES.find((s) => s.code === code);
+                            return matched ? `${matched.code} — ${matched.name}` : code;
+                          })()}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {INDIAN_STATES.map((s) => (
+                          <SelectItem key={s.code} value={s.code}>
+                            {s.code} - {s.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <span className="text-caption text-muted-foreground">
+                    This decides if GST splits into CGST+SGST or IGST.
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* Card 2: Line Items Table Card (Step 2) */}
+        {blueprint.hasItems && (
+          <section
+            aria-label="Line items"
+            className="rounded-xl border border-border bg-surface p-5 shadow-2xs"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-border">
+              <div className="flex items-center gap-2">
+                <span className="flex size-6 items-center justify-center rounded-full bg-info/10 text-info-foreground text-xs font-bold">
+                  2
+                </span>
+                <div className="flex flex-col">
+                  <h3 className="text-xs font-semibold text-foreground">
+                    What did you sell?
+                  </h3>
+                  <span className="text-caption text-muted-foreground">
+                    Choose from inventory/service catalog or enter item details
+                  </span>
+                </div>
+              </div>
+              <span className="tabular-nums text-xs font-semibold text-foreground">
+                Taxable: {formatInr(preview?.tax?.taxableValue ?? totalAmount)}
+              </span>
+            </div>
+
+            {/* Table */}
+            <div className="mt-3 overflow-x-auto">
+              <Table className="w-full text-xs text-left">
+                <TableHeader>
+                  <TableRow className="border-b border-border text-caption font-semibold text-muted-foreground">
+                    <TableHead className="pb-2 w-8">#</TableHead>
+                    <TableHead className="pb-2 min-w-[200px]">Description</TableHead>
+                    <TableHead className="pb-2 w-20">Qty</TableHead>
+                    <TableHead className="pb-2 w-24">Rate (₹)</TableHead>
+                    <TableHead className="pb-2 w-24">Tax %</TableHead>
+                    <TableHead className="pb-2 w-28 text-right">Amount (₹)</TableHead>
+                    <TableHead className="pb-2 w-10 text-center"></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-border">
+                  {lines.map((line, idx) => (
+                    <TableRow key={line.key || idx} className="hover:bg-muted/50">
+                      <TableCell className="py-2.5 text-muted-foreground font-medium">{idx + 1}</TableCell>
+                      <TableCell className="py-2.5 pr-2">
+                        <Combobox
+                          items={stockItems}
+                          value={
+                            stockItems.find((item) => item.id === line.stockItemId) ??
+                            null
+                          }
+                          inputValue={line.description}
+                          onInputValueChange={(inputValue) => {
+                            const matched = stockItems.find(
+                              (item) => {
+                                const query = inputValue.toLowerCase();
+                                return (
+                                  item.name.toLowerCase() === query ||
+                                  `${item.name} ${item.hsnSac ?? ""}`
+                                    .trim()
+                                    .toLowerCase() === query
+                                );
+                              },
+                            );
+                            if (matched) {
+                              let matchedTaxRateId = line.taxRateId;
+                              if (matched.gstRate && taxRates.length > 0) {
+                                const found = taxRates.find(
+                                  (taxRate) =>
+                                    Number(taxRate.rate) === Number(matched.gstRate),
+                                );
+                                if (found) matchedTaxRateId = found.id;
+                              }
+                              handleUpdateLine(idx, {
+                                description: matched.name,
+                                stockItemId: matched.id,
+                                rate:
+                                  matched.standardSellingPrice ||
+                                  line.rate ||
+                                  "0.00",
+                                taxRateId: matchedTaxRateId,
+                              });
+                            } else {
+                              handleUpdateLine(idx, {
+                                description: inputValue,
+                                stockItemId: null,
+                              });
+                            }
+                          }}
+                          onValueChange={(item) => {
+                            if (!item) return;
+                            let matchedTaxRateId = line.taxRateId;
+                            if (item.gstRate && taxRates.length > 0) {
+                              const found = taxRates.find(
+                                (taxRate) =>
+                                  Number(taxRate.rate) === Number(item.gstRate),
+                              );
+                              if (found) matchedTaxRateId = found.id;
+                            }
+                            handleUpdateLine(idx, {
+                              description: item.name,
+                              stockItemId: item.id,
+                              rate:
+                                item.standardSellingPrice ||
+                                line.rate ||
+                                "0.00",
+                              taxRateId: matchedTaxRateId,
+                            });
+                          }}
+                          itemToStringValue={(item) => item.id}
+                          itemToStringLabel={(item) =>
+                            `${item.name} ${item.hsnSac ?? ""}`.trim()
+                          }
+                        >
+                          <ComboboxInput
+                            size="xs"
+                            aria-label="Item description"
+                            placeholder="Search catalog or type item..."
+                            className="w-full"
+                          />
+                          <ComboboxPopup className="w-96">
+                            <ComboboxEmpty>No matching catalog items.</ComboboxEmpty>
+                            <ComboboxList>
+                              {(item) => (
+                                <ComboboxItem
+                                  key={item.id}
+                                  value={item}
+                                  description={[
+                                    item.itemType === "service" ? "Service" : "Goods",
+                                    item.hsnSac ? `HSN ${item.hsnSac}` : null,
+                                    `Rate: ₹${item.standardSellingPrice || "0.00"}`,
+                                    `${item.gstRate}% GST`,
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" · ")}
+                                >
+                                  {item.name}
+                                </ComboboxItem>
+                              )}
+                            </ComboboxList>
+                          </ComboboxPopup>
+                        </Combobox>
+                      </TableCell>
+                      <TableCell className="py-2.5 pr-2">
+                        <Input
+                          type="number"
+                          min="1"
+                          step="1"
+                          placeholder="Qty"
+                          aria-label="Quantity"
+                          value={line.quantity}
+                          onChange={(e) => handleUpdateLine(idx, { quantity: e.target.value })}
+                          size="sm"
+                          className="tabular-nums"
+                        />
+                      </TableCell>
+                      <TableCell className="py-2.5 pr-2">
+                        <Input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          placeholder="Rate"
+                          aria-label="Rate"
+                          value={line.rate}
+                          onChange={(e) => handleUpdateLine(idx, { rate: e.target.value })}
+                          size="sm"
+                          className="tabular-nums"
+                        />
+                      </TableCell>
+                      <TableCell className="py-2.5 pr-2">
+                        <Select
+                          value={line.taxRateId ?? ""}
+                          onValueChange={(val) => handleUpdateLine(idx, { taxRateId: val || null })}
+                        >
+                          <SelectTrigger
+                            data-testid="tax-rate-select"
+                            size="sm"
+                            aria-label="Tax rate"
+                          >
+                            <SelectValue placeholder="0%">
+                              {(() => {
+                                if (!line.taxRateId) return "0% (Nil)";
+                                const matched = taxRates.find((t) => t.id === line.taxRateId);
+                                return matched ? `${matched.rate}% GST` : "0% (Nil)";
+                              })()}
+                            </SelectValue>
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="">0% (Nil)</SelectItem>
+                            {taxRates.map((t) => (
+                              <SelectItem key={t.id} value={t.id}>
+                                {t.rate}%
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </TableCell>
+                      <TableCell className="py-2.5 pr-2 text-right tabular-nums font-semibold text-foreground">
+                        {formatInr(
+                          (
+                            (Number(line.quantity || 0) * Number(line.rate || 0)) -
+                            Number(line.discount || 0)
+                          ).toFixed(2),
+                        )}
+                      </TableCell>
+                      <TableCell className="py-2.5 text-center">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleRemoveLine(idx)}
+                          className="size-7 text-muted-foreground hover:text-destructive"
+                          aria-label={`Remove row ${idx + 1}`}
+                        >
+                          <TrashIcon className="size-3.5" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+
+            {/* Fast Add Line button */}
+            <div className="mt-3 pt-2 border-t border-border">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleAddLine}
+                className="h-8 text-xs gap-1.5 text-info-foreground hover:text-info"
+              >
+                <PlusIcon className="size-3.5" />
+                <span>Add Line Item</span>
+              </Button>
+            </div>
+          </section>
+        )}
+
+        {/* Card 3: Charges, Taxes & Totals Card (Step 3) */}
+        <section
+          aria-label="Charges and taxes"
+          className="rounded-xl border border-border bg-surface p-5 shadow-2xs"
+        >
+          <div className="flex items-center justify-between pb-3 border-b border-border">
+            <div className="flex items-center gap-2">
+              <span className="flex size-6 items-center justify-center rounded-full bg-success/10 text-success-foreground text-xs font-bold">
+                3
+              </span>
+              <div className="flex flex-col">
+                <h3 className="text-xs font-semibold text-foreground">
+                  Review &amp; Totals
+                </h3>
+                <span className="text-caption text-muted-foreground">
+                  Verify GST calculation and finalize document
+                </span>
+              </div>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onClick={() => setShowAccountingView((prev) => !prev)}
+              className="text-caption text-muted-foreground hover:text-foreground"
+            >
+              {showAccountingView ? "Hide accounting view" : "Show accounting view"}
+            </Button>
+          </div>
+
+          {/* Optional Accounting View */}
+          {showAccountingView && (
+            <div className="mt-3 p-3 rounded-lg bg-muted border border-border text-xs space-y-2">
+              <div className="flex items-center justify-between font-semibold text-foreground border-b border-border/50 pb-1">
+                <span>Accounting Ledger Postings (Double Entry)</span>
+                <Badge variant="outline" className="text-caption">Auto-balanced</Badge>
+              </div>
+              <div className="space-y-1 text-caption text-muted-foreground tabular-nums">
+                <div className="flex justify-between">
+                  <span>Debit: {selectedParty?.name || "Cash / Sundry Debtors"}</span>
+                  <span className="font-medium text-foreground">₹{formatInr(totalAmount)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Credit: Sales Account</span>
+                  <span className="font-medium text-foreground">₹{formatInr(preview?.tax?.taxableValue ?? totalAmount)}</span>
+                </div>
+                {preview?.tax?.cgst && Number(preview.tax.cgst) > 0 && (
+                  <div className="flex justify-between">
+                    <span>Credit: Output CGST</span>
+                    <span className="font-medium text-foreground">₹{formatInr(preview.tax.cgst)}</span>
+                  </div>
+                )}
+                {preview?.tax?.sgst && Number(preview.tax.sgst) > 0 && (
+                  <div className="flex justify-between">
+                    <span>Credit: Output SGST</span>
+                    <span className="font-medium text-foreground">₹{formatInr(preview.tax.sgst)}</span>
+                  </div>
+                )}
+                {preview?.tax?.igst && Number(preview.tax.igst) > 0 && (
+                  <div className="flex justify-between">
+                    <span>Credit: Output IGST</span>
+                    <span className="font-medium text-foreground">₹{formatInr(preview.tax.igst)}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          <div className="mt-3 flex flex-col gap-2 max-w-sm ml-auto">
+            <div className="flex items-center justify-between text-xs py-1 border-b border-border">
+              <span className="text-muted-foreground">Subtotal</span>
+              <span className="tabular-nums font-medium text-foreground">
+                {formatInr(computedTotals?.subtotal ?? computedTotals?.taxableAmount ?? preview?.tax?.taxableValue ?? totalAmount)}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between text-xs py-0.5 text-muted-foreground">
+              <span>GST Tax (Estimated)</span>
+              <span className="tabular-nums font-medium text-foreground">
+                {formatInr(
+                  computedTotals?.totalTax ??
+                    (preview?.tax
+                      ? (
+                          parseFloat(preview.tax.cgst || "0") +
+                          parseFloat(preview.tax.sgst || "0") +
+                          parseFloat(preview.tax.igst || "0") +
+                          parseFloat(preview.tax.cess || "0")
+                        ).toFixed(2)
+                      : "0.00"),
+                )}
+              </span>
+            </div>
+
+            {/* Final Amount Due */}
+            <div className="mt-2 flex items-center justify-between border-t-2 border-foreground pt-2 text-sm font-bold text-foreground">
+              <span>Total Amount Due</span>
+              <span className="tabular-nums text-base">
+                {formatInr(computedTotals?.grandTotal ?? preview?.total ?? totalAmount)}
+              </span>
+            </div>
+          </div>
+        </section>
+
+        {/* Card 4: Notes & Terms Card */}
+        <section
+          aria-label="Notes and terms"
+          className="rounded-xl border border-border bg-surface p-5 shadow-2xs"
+        >
+          <h3 className="text-xs font-semibold text-foreground pb-3 border-b border-border">
+            Notes &amp; Terms
+          </h3>
+
+          <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-medium text-foreground">
+                Customer Notes
+              </label>
+              <Textarea
+                placeholder="Notes visible to customer..."
+                value={notes}
+                onChange={(e) => onNotesChange(e.target.value)}
+                rows={3}
+                className="text-xs resize-none"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-medium text-foreground">
+                Terms &amp; Conditions
+              </label>
+              <Textarea
+                placeholder="Terms and conditions..."
+                value={terms}
+                onChange={(e) => onTermsChange(e.target.value)}
+                rows={3}
+                className="text-xs resize-none"
+              />
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* Right Column: Collapsible Live Read-Only A4 Document Preview (2xl: >= 1536px wide displays only) */}
+      {paperPreview && (
+        <div
+          className={cn(
+            "hidden 2xl:flex flex-col border border-border bg-surface rounded-xl shadow-2xs transition-transform duration-200 overflow-hidden shrink-0",
+            previewCollapsed ? "w-12 items-center py-4" : "w-[440px] xl:w-[480px]",
+          )}
+        >
+          {previewCollapsed ? (
+            <div className="flex flex-col items-center gap-3">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => setPreviewCollapsed(false)}
+                className="size-8 text-muted-foreground hover:text-foreground"
+                aria-label="Expand document preview"
+              >
+                <ViewIcon className="size-4" />
+              </Button>
+              <span className="text-caption font-semibold uppercase tracking-wider text-muted-foreground rotate-90 mt-8 whitespace-nowrap">
+                Live Preview
+              </span>
+            </div>
+          ) : (
+            <>
+              {/* Preview Header */}
+              <div className="flex items-center justify-between border-b border-border p-3 shrink-0">
+                <div className="flex items-center gap-2">
+                  <EyeIcon className="size-3.5 text-muted-foreground" />
+                  <span className="text-xs font-semibold text-foreground">
+                    Live Document Preview
+                  </span>
+                </div>
+                <div className="flex items-center gap-1">
+                  {onSwitchToPaperView && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      onClick={onSwitchToPaperView}
+                      className="h-6 text-caption text-info-foreground hover:text-info"
+                    >
+                      Full Paper View →
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setPreviewCollapsed(true)}
+                    className="size-6 text-muted-foreground hover:text-foreground"
+                    aria-label="Collapse preview"
+                  >
+                    <ChevronRightIcon className="size-3.5" />
+                  </Button>
+                </div>
+              </div>
+
+              {/* Scaled Preview Canvas */}
+              <div className="flex-1 overflow-y-auto overflow-x-hidden p-3 bg-muted/60 flex justify-center">
+                <div className="scale-[0.52] xl:scale-[0.56] origin-top shadow-md pointer-events-none select-none">
+                  {paperPreview}
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

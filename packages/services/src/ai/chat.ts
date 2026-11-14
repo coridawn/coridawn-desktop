@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { createSql, withTenantTx } from "@indisoftpro/db";
 import type { ReportScope } from "@indisoftpro/contracts";
-import type { AnswerEnvelope, InsightBlock } from "@indisoftpro/ai";
+import type { AnswerEnvelope } from "@indisoftpro/ai";
 
 const client = createSql();
 
@@ -43,8 +43,9 @@ export type ToolRun = {
   tool: string;
   input: Record<string, unknown>;
   status: "ok" | "failed" | "refused";
-  output?: { blocks?: InsightBlock[]; facts?: unknown[] } | null;
+  output?: unknown;
   error?: string | null;
+  elapsedMs?: number;
 };
 
 export interface AiChatStore {

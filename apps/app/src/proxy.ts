@@ -18,14 +18,17 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Hosted customer checkout and payment links are publicly accessible
+  if (request.nextUrl.pathname.startsWith("/pay/")) {
+    return NextResponse.next();
+  }
+
   // In development mode, developers are never blocked by onboarding or mandatory sign-in.
   if (process.env.NODE_ENV === "development" || !process.env.NODE_ENV) {
     return NextResponse.next();
   }
 
-  const session = await auth.api
-    .getSession({ headers: request.headers })
-    .catch(() => null);
+  const session = await auth.api.getSession({ headers: request.headers });
   const accountsUrl = process.env.ACCOUNTS_URL ?? "http://localhost:3001";
 
   if (!session?.user?.id) {

@@ -16,7 +16,11 @@ import {
   DownloadIcon,
   PlusIcon,
   TriangleAlertIcon,
+  MailIcon,
+  MessageSquareIcon,
+  CreditCardIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { notFound, redirect } from "next/navigation";
 import { isBillingEnabled } from "@/lib/billing-flag";
 import { TenantBlocked } from "@/components/patterns/tenant-blocked";
@@ -347,6 +351,125 @@ export default async function SettingsPage({
             derivedFacts={await computeDerivedBusinessProfile(scopeFor(tenant))}
             initialNotes={await createAiNotesStore().list(scopeFor(tenant))}
           />
+        )}
+
+        {item.id === "messaging" && (
+          <div className="flex flex-col gap-6">
+            <div className="rounded-xl border border-blue-200/80 bg-blue-50/50 p-4 text-xs text-blue-950 dark:border-blue-900/60 dark:bg-blue-950/20 dark:text-blue-300">
+              <p className="font-semibold text-blue-900 dark:text-blue-200">
+                Customer Messaging Strategy (Zero DLT Barrier)
+              </p>
+              <p className="mt-1 leading-relaxed text-blue-800/90 dark:text-blue-400/90">
+                Indian government regulations require commercial SMS senders to pay one-time DLT registration and template fees. Indisoftpro provides a complete <strong>No-DLT communication stack</strong> on day one using your browser/phone WhatsApp, verified Resend Email, and Cashfree automated payment notifications.
+              </p>
+            </div>
+
+            <div className="grid gap-4">
+              {/* Channel 1: Click-to-send WhatsApp */}
+              <div className="rounded-xl border border-border bg-card p-5 shadow-(--p-shadow-container) flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex size-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
+                      <MessageSquareIcon className="size-4.5" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-semibold text-foreground">Click-to-send WhatsApp (wa.me)</h3>
+                      <p className="text-xs text-muted-foreground">Opens WhatsApp on phone/web with pre-filled message, invoice PDF &amp; payment link</p>
+                    </div>
+                  </div>
+                  <Badge variant="success-light">Active (Zero Setup)</Badge>
+                </div>
+                <div className="pt-2 border-t border-border/60 text-xs text-muted-foreground flex items-center justify-between">
+                  <span>Uses your personal/business WhatsApp. Supports mobile Web Share API for 1-tap PDF sharing.</span>
+                  <span className="font-medium text-emerald-700 dark:text-emerald-400">Ready to use</span>
+                </div>
+              </div>
+
+              {/* Channel 2: Email via Resend */}
+              <div className="rounded-xl border border-border bg-card p-5 shadow-(--p-shadow-container) flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex size-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400">
+                      <MailIcon className="size-4.5" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-semibold text-foreground">Email Delivery (Resend)</h3>
+                      <p className="text-xs text-muted-foreground">Transactional invoices with PDF attached and one-click pay button</p>
+                    </div>
+                  </div>
+                  <Badge variant={process.env["RESEND_API_KEY"] ? "success-light" : "secondary"}>
+                    {process.env["RESEND_API_KEY"] ? "Domain Configured" : "Needs RESEND_API_KEY"}
+                  </Badge>
+                </div>
+                <div className="pt-2 border-t border-border/60 text-xs text-muted-foreground flex items-center justify-between">
+                  <span>Domain verification status derived honestly from server configuration.</span>
+                  <span className="text-[11px] font-mono text-zinc-500">RESEND_API_KEY in .env.local</span>
+                </div>
+              </div>
+
+              {/* Channel 3: Cashfree Payment Link Notifications */}
+              <div className="rounded-xl border border-border bg-card p-5 shadow-(--p-shadow-container) flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex size-9 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
+                      <CreditCardIcon className="size-4.5" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-semibold text-foreground">Cashfree Gateway Customer Notifications</h3>
+                      <p className="text-xs text-muted-foreground">Automated customer SMS &amp; Email alerts delivered directly by Cashfree</p>
+                    </div>
+                  </div>
+                  <Badge variant="outline">Included with Gateway</Badge>
+                </div>
+                <div className="pt-2 border-t border-border/60 text-xs text-muted-foreground flex items-center justify-between">
+                  <span>Cashfree delivers payment reminder SMS using their registered DLT header at no merchant fee.</span>
+                  <span className="text-[11px] font-medium text-indigo-600 dark:text-indigo-400">Automated</span>
+                </div>
+              </div>
+
+              {/* Channel 4: Automated WhatsApp Cloud API */}
+              <div className="rounded-xl border border-border bg-card p-5 shadow-(--p-shadow-container) flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex size-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
+                      <MessageSquareIcon className="size-4.5" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-semibold text-foreground">WhatsApp Cloud API (Automated)</h3>
+                      <p className="text-xs text-muted-foreground">Automated server-side WhatsApp reminders with utility templates</p>
+                    </div>
+                  </div>
+                  <Badge variant="outline">Optional Upgrade</Badge>
+                </div>
+                <div className="pt-2 border-t border-border/60 text-xs text-muted-foreground flex items-center justify-between">
+                  <span>Requires Meta Business verification and WHATSAPP_API_TOKEN. Consent logged per recipient.</span>
+                  <span className="text-[11px] font-medium text-zinc-500">Unverified</span>
+                </div>
+              </div>
+
+              {/* Channel 5: Direct SMS (DLT) */}
+              <div className="rounded-xl border border-dashed border-border bg-muted/20 p-5 shadow-(--p-shadow-container) flex flex-col gap-3 opacity-90">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex size-9 items-center justify-center rounded-lg bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
+                      <MessageSquareIcon className="size-4.5" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-semibold text-foreground">Direct SMS Gateway</h3>
+                      <p className="text-xs text-muted-foreground">Transactional SMS via Indian telecom DLT route</p>
+                    </div>
+                  </div>
+                  <Badge variant="secondary">Optional · Disabled</Badge>
+                </div>
+                <div className="pt-2 border-t border-border/60 text-xs text-muted-foreground flex items-center justify-between">
+                  <span className="text-amber-700 dark:text-amber-400 font-medium">
+                    Optional. Needs DLT registration (one-time government-mandated fee). Not required to use the app.
+                  </span>
+                  <span className="text-[11px] text-zinc-400">Disabled</span>
+                </div>
+              </div>
+            </div>
+          </div>
         )}
 
         {item.id === "developer" && (

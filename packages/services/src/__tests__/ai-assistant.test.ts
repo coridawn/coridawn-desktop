@@ -1,4 +1,3 @@
-import { sql } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Period, ReportScope } from "@indisoftpro/contracts";
 import { createSql, seedCompanyMasters, withTenantTx } from "@indisoftpro/db";
@@ -55,10 +54,6 @@ async function newCompany(
   const scope: ReportScope = { companyId, userId: owner, period };
   await withTenantTx(client, companyId, owner, async (tx) => {
     await seedCompanyMasters({ tx, companyId });
-    await tx.execute(sql`
-      INSERT INTO fiscal_year (company_id, name, start_date, end_date)
-      VALUES (${companyId}::uuid, 'FY 2026-27', '2026-04-01', '2027-03-31')
-    `);
   });
   await client`
     INSERT INTO membership (company_id, user_id, role, is_active)
@@ -439,9 +434,9 @@ describe("D7: 25 golden questions, role guard, and prompt-injection in names", (
     expect(res.envelope.outcome).toBe("exact");
     expect(res.envelope.blocks.some((b) => b.kind === "table")).toBe(true);
     expect(res.envelope.blocks.some((b) => b.kind === "action")).toBe(true);
-    const actionBlock = res.envelope.blocks.find((b) => b.kind === "action") as any;
-    expect(actionBlock.title).toBe("Set reorder levels");
-    expect(actionBlock.href).toBe("/items");
+    const actionBlock = res.envelope.blocks.find((b) => b.kind === "action") as { title?: string; href?: string } | undefined;
+    expect(actionBlock?.title).toBe("Set reorder levels");
+    expect(actionBlock?.href).toBe("/items");
   });
 
   it("AC-03: answers sales for this FY with chart and interactive table", async () => {
@@ -454,7 +449,7 @@ describe("D7: 25 golden questions, role guard, and prompt-injection in names", (
     expect(res.envelope.outcome).toBe("exact");
     expect(res.envelope.blocks.some((b) => b.kind === "chart")).toBe(true);
     expect(res.envelope.blocks.some((b) => b.kind === "table")).toBe(true);
-    const charts = res.envelope.blocks.filter((b) => b.kind === "chart") as any[];
+    const charts = res.envelope.blocks.filter((b) => b.kind === "chart") as Array<{ points: unknown[] }>;
     expect(charts.some((c) => c.points.length >= 12)).toBe(true);
   });
 
@@ -494,9 +489,9 @@ describe("D7: 25 golden questions, role guard, and prompt-injection in names", (
     expect(res.envelope.facts.some((f) => f.key === "f_gstr1_deadline")).toBe(true);
     expect(res.envelope.blocks.some((b) => b.kind === "table")).toBe(true);
     expect(res.envelope.blocks.some((b) => b.kind === "chart")).toBe(true);
-    const action = res.envelope.blocks.find((b) => b.kind === "action") as any;
+    const action = res.envelope.blocks.find((b) => b.kind === "action") as { href?: string } | undefined;
     expect(action).toBeDefined();
-    expect(action.href).toBe("/gst");
+    expect(action?.href).toBe("/gst");
   });
 
   it("AC-06: procedural guidance for debit note with steps and action card", async () => {
@@ -509,9 +504,9 @@ describe("D7: 25 golden questions, role guard, and prompt-injection in names", (
     expect(res.envelope.outcome).toBe("exact");
     expect(res.envelope.skeleton).toContain("Debit Note");
     expect(res.envelope.skeleton).toContain("1.");
-    const action = res.envelope.blocks.find((b) => b.kind === "action") as any;
+    const action = res.envelope.blocks.find((b) => b.kind === "action") as { href?: string } | undefined;
     expect(action).toBeDefined();
-    expect(action.href).toBe("/vouchers/new?type=debit_note");
+    expect(action?.href).toBe("/vouchers/new?type=debit_note");
   });
 
   it("AC-07: creates draft voucher and returns review action card", async () => {
@@ -523,10 +518,10 @@ describe("D7: 25 golden questions, role guard, and prompt-injection in names", (
     });
     expect(res.envelope.outcome).toBe("exact");
     expect(res.envelope.draft?.voucherId).toBeDefined();
-    const action = res.envelope.blocks.find((b) => b.kind === "action") as any;
+    const action = res.envelope.blocks.find((b) => b.kind === "action") as { title?: string; href?: string } | undefined;
     expect(action).toBeDefined();
-    expect(action.title).toBe("Review and post draft");
-    expect(action.href).toBe(`/vouchers/${res.envelope.draft?.voucherId}`);
+    expect(action?.title).toBe("Review and post draft");
+    expect(action?.href).toBe(`/vouchers/${res.envelope.draft?.voucherId}`);
   });
 
   it("AC-09: answers Hinglish queries seamlessly", async () => {

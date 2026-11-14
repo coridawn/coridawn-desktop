@@ -4,6 +4,7 @@ import { extendTailwindMerge } from "tailwind-merge";
 const twMerge = extendTailwindMerge({
   extend: {
     classGroups: {
+      rounded: [{ rounded: ["control", "card", "frame", "popover", "modal"] }],
       "font-size": [
         {
           text: [

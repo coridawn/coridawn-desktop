@@ -1,0 +1,438 @@
+"use client";
+
+import * as React from "react";
+import Image from "next/image";
+import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import {
+  BuildingIcon,
+  CheckCircle2Icon,
+  EditIcon,
+  QrCodeIcon,
+} from "@indisoftpro/ui/components/ui/icons";
+import { cn } from "@indisoftpro/ui/lib/utils";
+import {
+  InlineSelect,
+  InlineTextField,
+  type InlineSelectOption,
+} from "@/components/voucher/inline-fields";
+import { INDIAN_STATES } from "../../indian-states";
+import type { CompanyInvoiceProfile } from "../../types";
+import type { VoucherBlueprint, PrintCopyLabel } from "../blueprints/types";
+import { normalizeTemplateId } from "../templates/registry";
+import type { PaperAccentColor } from "./Paper";
+
+export interface PageHeaderProps {
+  blueprint: VoucherBlueprint;
+  companyProfile: CompanyInvoiceProfile;
+  documentTitle: string;
+  onDocumentTitleChange: (title: string) => void;
+  voucherNumber: string;
+  onVoucherNumberChange: (num: string) => void;
+  voucherNumberUnique?: boolean;
+  selectedCopyLabel: PrintCopyLabel;
+  onCopyLabelChange: (label: PrintCopyLabel) => void;
+  onEditBusinessProfile?: () => void;
+  irnData?: {
+    irn: string;
+    ackNo: string;
+    ackDate: string;
+    qrBase64?: string;
+  } | null;
+  templateId?: string;
+  accentColor?: PaperAccentColor;
+  reverseCharge?: boolean;
+  aiFilledTitle?: boolean;
+  className?: string;
+}
+
+export function PageHeader({
+  blueprint,
+  companyProfile,
+  documentTitle,
+  onDocumentTitleChange,
+  voucherNumber,
+  onVoucherNumberChange,
+  voucherNumberUnique = true,
+  selectedCopyLabel,
+  onCopyLabelChange,
+  onEditBusinessProfile,
+  irnData,
+  templateId = "modern-gst-a4",
+  reverseCharge = false,
+  aiFilledTitle = false,
+  className,
+}: PageHeaderProps) {
+  const canonicalTemplate = normalizeTemplateId(templateId);
+
+  const companyName = companyProfile.legalName || "Your Business Name";
+  const stateName =
+    INDIAN_STATES.find((s) => s.code === companyProfile.stateCode)?.name || "";
+
+  const addressLine = [companyProfile.address, stateName]
+    .filter(Boolean)
+    .join(", ");
+
+  const titleOptions: InlineSelectOption[] = React.useMemo(() => {
+    const raw = [
+      blueprint.defaultTitle,
+      ...(blueprint.alternativeTitles ?? []),
+    ];
+    const unique = Array.from(new Set(raw));
+    return unique.map((t) => ({
+      value: t,
+      label: t,
+    }));
+  }, [blueprint.defaultTitle, blueprint.alternativeTitles]);
+
+  const copyOptions: InlineSelectOption[] = React.useMemo(
+    () =>
+      blueprint.copyLabels.map((lbl) => ({
+        value: lbl,
+        label: lbl,
+      })),
+    [blueprint.copyLabels],
+  );
+
+  // 1. 80mm Thermal POS Receipt Header (centered monospace)
+  if (canonicalTemplate === "thermal-pos-80mm") {
+    return (
+      <header
+        data-testid="paper-page-header"
+        data-template-header="thermal-pos-80mm"
+        className={cn(
+          "flex flex-col items-center gap-2 border-b border-dashed border-paper-border pb-3 text-center font-mono",
+          className,
+        )}
+      >
+        <div className="space-y-0.5">
+          <p className="text-heading-sm font-bold uppercase tracking-tight text-paper-foreground">
+            {companyName}
+          </p>
+          {addressLine && (
+            <p className="text-caption leading-snug text-paper-muted">
+              {addressLine}
+            </p>
+          )}
+          {companyProfile.gstin && (
+            <p className="text-caption font-semibold tabular-nums text-paper-foreground">
+              GSTIN: {companyProfile.gstin}
+            </p>
+          )}
+          {companyProfile.phone && (
+            <p className="text-caption text-paper-muted tabular-nums">
+              Ph: {companyProfile.phone}
+            </p>
+          )}
+        </div>
+
+        <div className="w-full border-t border-dashed border-paper-border pt-2 flex flex-col items-center gap-1">
+          <InlineSelect
+            id="document-title-select"
+            ariaLabel="Document title"
+            value={documentTitle}
+            options={titleOptions}
+            onChange={onDocumentTitleChange}
+            valueClassName="text-heading font-bold uppercase tracking-wide whitespace-nowrap justify-center"
+            popoverWidthClass="w-56"
+            aiFilled={aiFilledTitle}
+          />
+          <div className="flex items-center justify-center gap-2 text-caption tabular-nums text-paper-muted whitespace-nowrap">
+            <span>Bill #</span>
+            <InlineTextField
+              id="voucher-number-button"
+              ariaLabel="Invoice number"
+              value={voucherNumber}
+              placeholder="INV/26-27/0001"
+              onChange={onVoucherNumberChange}
+              noWrap
+              fullWidth={false}
+              showEditIcon={false}
+              valueClassName={cn(
+                "font-mono font-semibold whitespace-nowrap",
+                !voucherNumberUnique && "text-destructive",
+              )}
+              invalid={!voucherNumberUnique}
+            />
+          </div>
+          {reverseCharge && (
+            <Badge variant="warning-light" className="text-badge">
+              Reverse Charge Applicable
+            </Badge>
+          )}
+        </div>
+      </header>
+    );
+  }
+
+  // 2. Classic Tally Statutory GST Header (full bordered banner + Seller block)
+  if (canonicalTemplate === "classic-tally-gst") {
+    return (
+      <header
+        data-testid="paper-page-header"
+        data-template-header="classic-tally-gst"
+        className={cn("border border-paper-foreground", className)}
+      >
+        <div className="flex items-center justify-between border-b border-paper-foreground bg-paper-accent/70 px-3 py-1.5">
+          <span className="text-caption font-semibold uppercase tracking-wide text-paper-muted">
+            {companyProfile.gstin ? `GSTIN: ${companyProfile.gstin}` : "Statutory GST Document"}
+          </span>
+          <InlineSelect
+            id="document-title-select"
+            ariaLabel="Document title"
+            value={documentTitle}
+            options={titleOptions}
+            onChange={onDocumentTitleChange}
+            valueClassName="text-heading font-bold uppercase tracking-wider whitespace-nowrap"
+            aiFilled={aiFilledTitle}
+          />
+          <InlineSelect
+            ariaLabel="Copy label"
+            value={selectedCopyLabel}
+            options={copyOptions}
+            onChange={(val: string) => onCopyLabelChange(val as PrintCopyLabel)}
+            valueClassName="text-caption italic text-paper-muted whitespace-nowrap"
+            align="end"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-[1.35fr_1fr] divide-y md:divide-y-0 md:divide-x divide-paper-foreground">
+          <div className="flex items-start justify-between gap-3 p-3">
+            <div className="space-y-0.5 min-w-0">
+              <p className="text-heading-sm font-bold text-paper-foreground">
+                {companyName}
+              </p>
+              {addressLine && (
+                <p className="text-caption leading-snug text-paper-muted">
+                  {addressLine}
+                </p>
+              )}
+              <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-caption text-paper-muted">
+                {companyProfile.stateCode && (
+                  <span>
+                    State Code: <strong className="text-paper-foreground tabular-nums">{companyProfile.stateCode}</strong>
+                  </span>
+                )}
+                {companyProfile.phone && <span>Ph: {companyProfile.phone}</span>}
+                {companyProfile.email && <span>{companyProfile.email}</span>}
+              </div>
+            </div>
+
+            {onEditBusinessProfile && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={onEditBusinessProfile}
+                className="shrink-0 gap-1 text-caption text-paper-muted hover:text-paper-foreground voucher-no-print"
+              >
+                <EditIcon className="size-3" />
+                <span>Edit</span>
+              </Button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 divide-x divide-paper-foreground text-caption">
+            <div className="p-2.5 space-y-1">
+              <span className="block text-caption text-paper-muted">Invoice No.</span>
+              <InlineTextField
+                id="voucher-number-button"
+                ariaLabel="Invoice number"
+                value={voucherNumber}
+                placeholder="INV/26-27/0001"
+                onChange={onVoucherNumberChange}
+                noWrap
+                fullWidth={false}
+                showEditIcon={false}
+                valueClassName={cn(
+                  "font-mono font-bold tabular-nums whitespace-nowrap",
+                  !voucherNumberUnique && "text-destructive",
+                )}
+                invalid={!voucherNumberUnique}
+              />
+              {!voucherNumberUnique && (
+                <span className="block text-caption text-destructive">Duplicate number</span>
+              )}
+            </div>
+            <div className="p-2.5 space-y-1">
+              <span className="block text-caption text-paper-muted">Tax Liability (RCM)</span>
+              <span className="inline-flex items-center gap-1 font-semibold text-paper-foreground">
+                <CheckCircle2Icon className="size-3.5 text-paper-muted" />
+                {reverseCharge ? "Yes (Reverse Charge)" : "No (Regular)"}
+              </span>
+            </div>
+          </div>
+        </div>
+      </header>
+    );
+  }
+
+  // 3. Modern FreshBooks GST A4 & Minimal Service Proforma Header
+  return (
+    <header
+      data-testid="paper-page-header"
+      data-template-header={canonicalTemplate}
+      className={cn(
+        "flex items-start justify-between gap-6",
+        canonicalTemplate === "minimal-service-proforma" &&
+          "border-b border-paper-border pb-6",
+        className,
+      )}
+    >
+      {/* Left Tier: Brand Logo / Monogram + Seller Identity */}
+      <div className="flex items-start gap-4 min-w-0 max-w-md">
+        {companyProfile.logoUrl ? (
+          <div className="relative size-14 shrink-0 overflow-hidden rounded-card border border-paper-border bg-paper p-1">
+            <Image
+              src={companyProfile.logoUrl}
+              alt={companyName}
+              fill
+              className="object-contain"
+              unoptimized
+            />
+          </div>
+        ) : (
+          <div className="flex size-14 shrink-0 items-center justify-center rounded-card border border-paper-border bg-paper-accent text-paper-foreground">
+            <BuildingIcon className="size-6 text-paper-muted" />
+          </div>
+        )}
+
+        <div className="min-w-0 space-y-1">
+          <div className="flex items-center gap-2">
+            <h2 className="truncate text-heading font-semibold text-paper-foreground">
+              {companyName}
+            </h2>
+            {onEditBusinessProfile && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={onEditBusinessProfile}
+                className="h-6 px-2 text-caption text-info-foreground hover:bg-info-soft/60 voucher-no-print"
+              >
+                Edit Business Info
+              </Button>
+            )}
+          </div>
+
+          {addressLine ? (
+            <p className="text-caption leading-relaxed text-paper-muted">
+              {addressLine}
+            </p>
+          ) : (
+            onEditBusinessProfile && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={onEditBusinessProfile}
+                className="h-6 px-1.5 text-caption text-paper-muted hover:text-paper-foreground voucher-no-print"
+              >
+                + Add registered address & GSTIN
+              </Button>
+            )
+          )}
+
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-paper-muted">
+            {companyProfile.gstin && (
+              <span className="font-mono font-medium tabular-nums text-paper-foreground">
+                GSTIN {companyProfile.gstin}
+              </span>
+            )}
+            {companyProfile.phone && (
+              <span className="tabular-nums">{companyProfile.phone}</span>
+            )}
+            {companyProfile.email && <span>{companyProfile.email}</span>}
+          </div>
+        </div>
+      </div>
+
+      {/* Right Tier: Untruncated FreshBooks Document Title + Copy Label + Invoice # */}
+      <div className="flex shrink-0 flex-col items-end gap-1.5 text-right">
+        <InlineSelect
+          id="document-title-select"
+          ariaLabel="Document title"
+          value={documentTitle}
+          options={titleOptions}
+          onChange={onDocumentTitleChange}
+          align="end"
+          popoverWidthClass="w-60"
+          valueClassName="text-title font-bold tracking-tight text-paper-foreground whitespace-nowrap"
+          aiFilled={aiFilledTitle}
+        />
+
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <InlineSelect
+            ariaLabel="Print copy label"
+            value={selectedCopyLabel}
+            options={copyOptions}
+            onChange={(val: string) => onCopyLabelChange(val as PrintCopyLabel)}
+            align="end"
+            popoverWidthClass="w-56"
+            valueClassName="text-caption font-medium text-paper-muted whitespace-nowrap"
+          />
+
+          {reverseCharge && (
+            <Badge variant="warning-light" className="text-badge">
+              Reverse Charge (RCM)
+            </Badge>
+          )}
+        </div>
+
+        <div className="mt-1 flex items-center justify-end gap-1 whitespace-nowrap">
+          <span className="text-caption font-medium text-paper-muted">#</span>
+          <InlineTextField
+            id="voucher-number-button"
+            ariaLabel="Invoice number"
+            value={voucherNumber}
+            placeholder="INV/26-27/0001"
+            onChange={onVoucherNumberChange}
+            align="right"
+            noWrap
+            fullWidth={false}
+            showEditIcon={false}
+            valueClassName={cn(
+              "font-mono text-body font-semibold tabular-nums whitespace-nowrap",
+              !voucherNumberUnique && "text-destructive",
+            )}
+            inputClassName="w-40 font-mono"
+            invalid={!voucherNumberUnique}
+          />
+          {voucherNumberUnique && (
+            <CheckCircle2Icon className="size-4 text-success-foreground shrink-0" />
+          )}
+        </div>
+
+        {!voucherNumberUnique && (
+          <span className="text-caption font-medium text-destructive">
+            Voucher number already exists
+          </span>
+        )}
+
+        {irnData && (
+          <div className="mt-2 flex items-center gap-2 rounded-control border border-paper-border bg-paper-accent/70 p-2 text-left text-caption">
+            {irnData.qrBase64 ? (
+              <Image
+                src={irnData.qrBase64}
+                alt="e-Invoice QR"
+                width={48}
+                height={48}
+                className="size-12 shrink-0 rounded-control bg-paper p-0.5"
+              />
+            ) : (
+              <QrCodeIcon className="size-10 text-paper-muted" />
+            )}
+            <div className="min-w-0 tabular-nums text-paper-muted">
+              <span className="block truncate font-mono font-semibold text-paper-foreground">
+                IRN: {irnData.irn}
+              </span>
+              <span>
+                Ack No: {irnData.ackNo} · {irnData.ackDate}
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
+    </header>
+  );
+}

@@ -28,6 +28,7 @@ export const buttonVariants = cva(
         sm: "h-7 gap-1.5 rounded-md px-2.5 text-xs",
         xl: "h-9 px-4 text-sm font-semibold [&_svg:not([class*='size-'])]:size-5",
         xs: "h-7 gap-1 rounded-md px-2 text-xs [&_svg:not([class*='size-'])]:size-3.5",
+        selector: "px-2 py-0.5 rounded-lg",
       },
       variant: {
         default:
@@ -49,6 +50,8 @@ export const buttonVariants = cva(
           "border-destructive/40 bg-card text-destructive shadow-(--p-shadow-button) hover:bg-destructive/8 data-pressed:bg-destructive/12 *:data-[slot=button-loading-indicator]:text-destructive",
         ghost:
           "border-transparent bg-transparent text-foreground shadow-none hover:bg-surface-selected/70 data-pressed:bg-surface-selected *:data-[slot=button-loading-indicator]:text-foreground",
+        "ghost-2":
+          "border-transparent bg-transparent text-foreground hover:bg-muted *:data-[slot=button-loading-indicator]:text-foreground",
         link: "border-transparent bg-transparent text-interactive shadow-none underline-offset-4 hover:underline *:data-[slot=button-loading-indicator]:text-interactive",
         outline:
           "border-transparent bg-card text-foreground shadow-(--p-shadow-button) hover:bg-surface-hover hover:shadow-(--p-shadow-button-hover) data-pressed:bg-surface-selected data-pressed:shadow-(--p-shadow-button-inset) *:data-[slot=button-loading-indicator]:text-foreground",

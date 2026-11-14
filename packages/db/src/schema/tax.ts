@@ -100,64 +100,37 @@ export const gstRateSchedule = pgTable(
   ],
 );
 
-/** Tax rate table with effective-dated rates per HSN/SAC and transaction type. */
+/** Tax rate table with effective-dated rates per company (GST rates). */
 export const taxRate = pgTable(
   "tax_rate",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    hsnSacCode: text("hsn_sac_code").notNull(),
-    // Transaction nature: goods, services, job_work, deemed_export, etc.
-    transactionNature: text("transaction_nature").notNull().default("goods"),
-    // Registration type combination: regular_to_regular, regular_to_composition, etc.
-    registrationType: text("registration_type")
+    companyId: uuid("company_id")
       .notNull()
-      .default("regular_to_regular"),
-    // Place of supply: intra_state, inter_state, export, sez, import
-    placeOfSupply: text("place_of_supply").notNull().default("intra_state"),
-    // Rates (all in percentage)
-    cgstRate: numeric("cgst_rate", { precision: 5, scale: 2 })
-      .notNull()
-      .default("0.00"),
-    sgstRate: numeric("sgst_rate", { precision: 5, scale: 2 })
-      .notNull()
-      .default("0.00"),
-    igstRate: numeric("igst_rate", { precision: 5, scale: 2 })
-      .notNull()
-      .default("0.00"),
-    cessRate: numeric("cess_rate", { precision: 5, scale: 2 })
-      .notNull()
-      .default("0.00"),
-    compensationCessRate: numeric("compensation_cess_rate", {
-      precision: 5,
-      scale: 2,
-    })
-      .notNull()
-      .default("0.00"),
-    // Reverse charge
-    isReverseCharge: boolean("is_reverse_charge").notNull().default(false),
-    // ITC eligibility: eligible, ineligible, blocked, deferred
-    itcEligibility: text("itc_eligibility").notNull().default("eligible"),
-    // Effective dating
-    effectiveFrom: date("effective_from").notNull(),
+      .references(() => company.id, { onDelete: "cascade" }),
+    label: text("label").notNull(),
+    hsnSac: text("hsn_sac"),
+    rate: numeric("rate", { precision: 5, scale: 2 }).notNull().default("0"),
+    cess: numeric("cess", { precision: 5, scale: 2 }).notNull().default("0"),
+    effectiveFrom: date("effective_from").notNull().defaultNow(),
     effectiveTo: date("effective_to"),
-    // Source reference
-    notificationRef: text("notification_ref"),
-    notificationDate: date("notification_date"),
-    sectionRef: text("section_ref"), // CGST Act / IGST Act section
-    // Status
+    sourceUrl: text("source_url"),
+    verified: boolean("verified").notNull().default(false),
+    devPlaceholder: boolean("dev_placeholder").notNull().default(true),
+    isReverseCharge: boolean("is_reverse_charge").notNull().default(false),
     isActive: boolean("is_active").notNull().default(true),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
   (table) => [
-    index("tax_rate_hsn_sac_idx").on(table.hsnSacCode),
-    index("tax_rate_effective_idx").on(table.effectiveFrom, table.effectiveTo),
-    index("tax_rate_nature_pos_idx").on(
-      table.transactionNature,
-      table.placeOfSupply,
+    index("tax_rate_company_lookup").on(
+      table.companyId,
+      table.isActive,
+      table.effectiveFrom,
     ),
   ],
 );
+
 
 /** Tax category for grouping (e.g., "GST 18%", "GST 12%", "Exempt", "Nil Rated"). */
 export const taxCategory = pgTable("tax_category", {

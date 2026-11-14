@@ -1,16 +1,8 @@
 "use client";
 
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useTransition,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
-import { formatINR } from "@indisoftpro/i18n";
 import {
   dueDateFrom,
   emptyLine,
@@ -26,40 +18,20 @@ import type {
   OpenBill,
 } from "@indisoftpro/services/transactions";
 import {
-  postVoucherAction,
-  type InventoryMasters,
-} from "@/app/(shell)/vouchers/actions";
+  useVoucherCalculations,
+} from "./hooks/useVoucherCalculations";
+import { type InventoryMasters, quickCreateItemAction } from "@/app/(shell)/vouchers/actions";
 import {
   createPartyAction,
+  getLastVoucherForPartyAction,
   getOpenBillsAction,
   postFlowAction,
   previewFlowAction,
   saveFlowDraftAction,
 } from "@/app/(shell)/vouchers/flow-actions";
-import { EntryLayout } from "@indisoftpro/ui/components/patterns/entry-layout";
-import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
-import { PartyPicker, type PartyOption } from "@indisoftpro/ui/components/patterns/pickers";
-import { PillSelect, type PillSelectOption } from "@indisoftpro/ui/components/ui/pill-select";
-import { Button } from "@indisoftpro/ui/components/ui/button";
+import { checkVoucherAnomaliesAction } from "@/app/(shell)/vouchers/ai-actions";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Label } from "@indisoftpro/ui/components/ui/label";
-import { Switch } from "@indisoftpro/ui/components/ui/switch";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@indisoftpro/ui/components/ui/table";
-import {
-  Select,
-  SelectItem,
-  SelectPopup,
-  SelectTrigger,
-  SelectValue,
-} from "@indisoftpro/ui/components/ui/select";
+import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   Dialog,
   DialogDescription,
@@ -69,10 +41,84 @@ import {
   DialogTitle,
 } from "@indisoftpro/ui/components/ui/dialog";
 import {
-  AlertTriangleIcon,
-  PlusIcon,
+  SparklesIcon,
+  UndoIcon,
   XIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { Input } from "@indisoftpro/ui/components/ui/input";
+import { Label } from "@indisoftpro/ui/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@indisoftpro/ui/components/ui/select";
+import {
+  type GstinAutofillPayload,
+} from "@/components/voucher/inline-fields";
+import { type ReviewIssue } from "./components/entry-flow/v3/bar/ReviewPopover";
+import {
+  mapRawErrorToHuman,
+  buildFieldErrors,
+  focusErrorTarget,
+  type MappedErrorItem,
+} from "./components/entry-flow/v3/errors/error-mapper";
+import {
+  AssistantBar,
+  type ExtendedParsedVoucherResult,
+} from "./components/entry-flow/v3/assistant/AssistantBar";
+import { PostSuccessModal } from "./components/entry-flow/v3/post/PostSuccessModal";
+import { StudioTour } from "./components/entry-flow/v3/tour/StudioTour";
+import { EntryStudio } from "./components/entry-flow/v3/EntryStudio";
+import { Paper } from "./components/entry-flow/v3/paper/Paper";
+import { getBlueprint, type PrintCopyLabel } from "./components/entry-flow/v3/blueprints";
+import { PageHeader } from "./components/entry-flow/v3/paper/PageHeader";
+import { PartyBlock } from "./components/entry-flow/v3/paper/PartyBlock";
+import { BusinessProfileDialog } from "./components/entry-flow/v3/dialogs/BusinessProfileDialog";
+import { DigitalSignatureDialog } from "./components/entry-flow/v3/dialogs/DigitalSignatureDialog";
+import { QuickCreateItemDialog } from "./components/entry-flow/v3/dialogs/QuickCreateItemDialog";
+import type { StockItemOption } from "@/app/(shell)/vouchers/actions";
+import { TemplateGalleryDialog } from "./components/entry-flow/v3/templates/TemplateGalleryDialog";
+import { AccountingImpactSheet } from "./components/entry-flow/v3/sheets/AccountingImpactSheet";
+import { DetailsGrid } from "./components/entry-flow/v3/paper/DetailsGrid";
+import { LineTable } from "./components/entry-flow/v3/paper/LineTable/LineTable";
+import { TotalsStack } from "./components/entry-flow/v3/paper/TotalsStack";
+import { FooterBlocks } from "./components/entry-flow/v3/paper/FooterBlocks";
+import { paginateLines } from "./components/entry-flow/v3/paper/paginate";
+import { ReceiptPaper } from "./components/entry-flow/v3/paper/flows/ReceiptPaper";
+import { ContraPaper } from "./components/entry-flow/v3/paper/flows/ContraPaper";
+import { JournalPaper } from "./components/entry-flow/v3/paper/flows/JournalPaper";
+import { MobileForm } from "./components/entry-flow/v3/mobile/MobileForm";
+import { FormView } from "./components/entry-flow/v3/form-view/FormView";
+import { SettingsRail } from "./components/entry-flow/settings-rail";
+import { type LineExtraMeta } from "./components/entry-flow/sections/items-section";
+import { TemplatePickerDialog } from "./components/entry-flow/template-picker-dialog";
+import { AiDescribeDialog } from "./components/entry-flow/ai-describe-dialog";
+import { ShortcutsDialog } from "./components/entry-flow/shortcuts-dialog";
+import { SendVoucherDialog } from "./components/entry-flow/send-voucher-dialog";
+import {
+  formatInr,
+  formatStateLabel,
+  INDIAN_STATES,
+  validateGstinChecksum,
+} from "./components/entry-flow/indian-states";
+import {
+  DEFAULT_INVOICE_STYLE,
+  FALLBACK_COMPANY_PROFILE,
+  type AiAnomalyItem,
+  type AiGhostSuggestion,
+  type CompanyInvoiceProfile,
+  type InvoiceStyleConfig,
+  type LateFeeConfig,
+  type OnlinePaymentConfig,
+  type RecurringEntryConfig,
+  type ReminderScheduleState,
+  type SaveStatus,
+  type SupplyCategory,
+  type VoucherAttachmentItem,
+  type VoucherSectionId,
+} from "./components/entry-flow/types";
 
 /** Reserved keys of the groups a cash or bank ledger can live in. */
 const CASH_GROUP_KEYS = ["cash_in_hand", "bank_accounts"];
@@ -93,6 +139,7 @@ export interface EntryFlowFormProps {
   accounts: FlowAccount[];
   stockItems: InventoryMasters["stockItems"];
   taxRates: TaxRateOption[];
+  companyProfile?: CompanyInvoiceProfile;
 }
 
 export function EntryFlowForm({
@@ -100,9 +147,9 @@ export function EntryFlowForm({
   accounts,
   stockItems,
   taxRates,
+  companyProfile: initialCompanyProfile,
 }: EntryFlowFormProps) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
 
   const parties = useMemo(
     () =>
@@ -133,10 +180,25 @@ export function EntryFlowForm({
 
   const defaultLedger = valueLedgers[0]?.id ?? "";
 
+  const getTodayIst = (): string => {
+    try {
+      return new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Kolkata",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(new Date());
+    } catch {
+      return new Date().toISOString().slice(0, 10);
+    }
+  };
+
   const [partyAccountId, setPartyAccountId] = useState("");
   const [cashAccountId, setCashAccountId] = useState(cashAccounts[0]?.id ?? "");
   const [toAccountId, setToAccountId] = useState(cashAccounts[1]?.id ?? "");
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => getTodayIst());
+  const [businessProfileOpen, setBusinessProfileOpen] = useState(false);
+  const [signatureModalOpen, setSignatureModalOpen] = useState(false);
   const [reference, setReference] = useState("");
   const [narration, setNarration] = useState("");
   const [amount, setAmount] = useState("0.00");
@@ -144,6 +206,63 @@ export function EntryFlowForm({
   const [items, setItems] = useState<FlowLine[]>(() =>
     flow.hasItems ? [emptyLine(defaultLedger, "line-1")] : [],
   );
+  const [lineMeta, setLineMeta] = useState<Record<string, LineExtraMeta>>({});
+  const [createdStockItems, setCreatedStockItems] = useState<
+    InventoryMasters["stockItems"]
+  >([]);
+  const [quickItemOpen, setQuickItemOpen] = useState(false);
+  const [quickItemInitialName, setQuickItemInitialName] = useState("");
+  const [activeItemLineIndex, setActiveItemLineIndex] = useState<number | null>(null);
+
+  const handleOpenCreateItem = useCallback((initialName?: string, lineIdx?: number) => {
+    setQuickItemInitialName(initialName ?? "");
+    setActiveItemLineIndex(typeof lineIdx === "number" ? lineIdx : null);
+    setQuickItemOpen(true);
+  }, []);
+
+  const handleItemCreated = useCallback((newItem: StockItemOption) => {
+    setCreatedStockItems((prev) => [...prev, newItem]);
+    if (activeItemLineIndex !== null && activeItemLineIndex >= 0) {
+      const idx = activeItemLineIndex;
+      const targetLine = items[idx];
+      if (targetLine) {
+        const isSales = flow.party === "customer";
+        let matchedTaxRateId = targetLine.taxRateId;
+        if (newItem.gstRate && taxRates.length > 0) {
+          const parsedGst = Number(newItem.gstRate);
+          const found = taxRates.find((t) => Number(t.rate) === parsedGst);
+          if (found) matchedTaxRateId = found.id;
+        }
+        const lineAccountId = isSales
+          ? (newItem.incomeAccountId || defaultLedger)
+          : (newItem.expenseAccountId || defaultLedger);
+
+        const updated = items.map((l, i) =>
+          i === idx
+            ? {
+                ...l,
+                stockItemId: newItem.id,
+                description: newItem.name,
+                rate: (isSales ? newItem.standardSellingPrice : newItem.standardCost) || l.rate || "0.00",
+                accountId: lineAccountId,
+                taxRateId: matchedTaxRateId,
+              }
+            : l,
+        );
+        setItems(updated);
+        setLineMeta((prev) => ({
+          ...prev,
+          [targetLine.key]: {
+            hsnSac: newItem.hsnSac || "",
+            unit: newItem.baseUnit || (newItem.itemType === "service" ? "Hrs" : "Nos"),
+            discountMode: "amount",
+            discountPercent: "0",
+          },
+        }));
+        setSaveStatus("dirty");
+      }
+    }
+  }, [activeItemLineIndex, defaultLedger, flow.party, items, taxRates]);
   const [journal, setJournal] = useState<
     Array<{ accountId: string; debit: string; credit: string }>
   >(() =>
@@ -154,42 +273,361 @@ export function EntryFlowForm({
         ]
       : [],
   );
-  const [settleMode, setSettleMode] = useState<SettleMode>("invoices");
+  const [settleMode, _setSettleMode] = useState<SettleMode>("invoices");
   const [openBills, setOpenBills] = useState<OpenBill[]>([]);
   const [allocated, setAllocated] = useState<Record<string, string>>({});
+  const [_paidNowEnabled, _setPaidNowEnabled] = useState(false);
+  const [amountPaidNow, setAmountPaidNow] = useState("0.00");
+  const [_paymentModeLabel, _setPaymentModeLabel] = useState("UPI");
+  const [attachments, setAttachments] = useState<VoucherAttachmentItem[]>([]);
   /** The party these rows were fetched for; anything else is stale. */
   const [billsFor, setBillsFor] = useState("");
   const [preview, setPreview] = useState<FlowPreview | null>(null);
-  const [showAccounting, setShowAccounting] = useState(false);
+  const [evaluatedPreviewKey, setEvaluatedPreviewKey] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [attemptedSubmit, setAttemptedSubmit] = useState(false);
+  const [serverErrors, setServerErrors] = useState<MappedErrorItem[]>([]);
   const [savedVoucherId, setSavedVoucherId] = useState<string | undefined>(
     undefined,
   );
   const [newPartyOpen, setNewPartyOpen] = useState(false);
+  const [newPartyInitialName, setNewPartyInitialName] = useState("");
   /** A party created from this form is not in the list the server sent. */
   const [createdParties, setCreatedParties] = useState<FlowAccount[]>([]);
-  const [supplyCategory, setSupplyCategory] = useState("B2B Regular");
-  const [supplyCategories, setSupplyCategories] = useState<PillSelectOption[]>([
-    { value: "B2B Regular", label: "B2B Regular" },
-    { value: "B2C Retail", label: "B2C Retail" },
-    { value: "Export / LUT", label: "Export / LUT" },
-    { value: "SEZ Supply", label: "SEZ Supply" },
-  ]);
-  const [channelType, setChannelType] = useState("Counter & GST");
-  const [channelOptions, setChannelOptions] = useState<PillSelectOption[]>([
-    { value: "Counter & GST", label: "Counter & GST" },
-    { value: "Wholesale Credit", label: "Wholesale Credit" },
-    { value: "Online Order", label: "Online Order" },
-  ]);
-  const [showPoField, setShowPoField] = useState(false);
+  const [templateGalleryOpen, setTemplateGalleryOpen] = useState(false);
+  const [accountingSheetOpen, setAccountingSheetOpen] = useState(false);
+
+  // Extended document-first studio state
+  const [companyProfile, setCompanyProfile] = useState<CompanyInvoiceProfile>(
+    initialCompanyProfile ?? FALLBACK_COMPANY_PROFILE,
+  );
+  const [documentTitle, setDocumentTitle] = useState(() => {
+    if (flow.id === "sale") return "TAX INVOICE";
+    if (flow.id === "purchase") return "PURCHASE BILL";
+    if (flow.id === "sale-return") return "CREDIT NOTE";
+    if (flow.id === "purchase-return") return "DEBIT NOTE";
+    if (flow.id === "money-in") return "PAYMENT RECEIPT";
+    if (flow.id === "money-out") return "PAYMENT VOUCHER";
+    if (flow.id === "transfer") return "CONTRA TRANSFER";
+    return "JOURNAL VOUCHER";
+  });
+
+  const defaultSeriesNumber = useMemo(() => {
+    const prefixMap: Record<string, string> = {
+      sale: "INV",
+      purchase: "BILL",
+      "sale-return": "CN",
+      "purchase-return": "DN",
+      "money-in": "RCT",
+      "money-out": "PMT",
+      transfer: "CNT",
+      adjustment: "JRN",
+    };
+    const prefix = prefixMap[flow.id] ?? "INV";
+    return `${prefix}/26-27/0001`;
+  }, [flow.id]);
+
+  const [voucherNumber, setVoucherNumber] = useState(defaultSeriesNumber);
+  const [voucherNumberUnique, _setVoucherNumberUnique] = useState(true);
+  const [dueDateOverride, setDueDateOverride] = useState<string | null>(null);
   const [poNumber, setPoNumber] = useState("");
+  const [supplyCategory, setSupplyCategory] = useState<SupplyCategory>("B2B");
+  const [placeOfSupplyStateCode, setPlaceOfSupplyStateCode] = useState(
+    initialCompanyProfile?.stateCode ?? "27",
+  );
+  const [billingAddress, setBillingAddress] = useState("");
+  const [shippingAddress, setShippingAddress] = useState("");
+  const [sameAsBilling, setSameAsBilling] = useState(true);
+  const [terms, setTerms] = useState(
+    initialCompanyProfile?.defaultTerms ??
+      "Payment is due within the agreed credit period.",
+  );
+  const [copyLabel, setCopyLabel] = useState<PrintCopyLabel>("Original for Recipient");
+  const [transportDetails, setTransportDetails] = useState<{
+    transporterId?: string;
+    vehicleNo?: string;
+    distanceKm?: string;
+  }>({});
+  const [overallDiscount, setOverallDiscount] = useState("0.00");
+  const [discountMode, setDiscountMode] = useState<"amount" | "percent">("amount");
+  const [reverseCharge, setReverseCharge] = useState(false);
+  const [autoRoundOff, setAutoRoundOff] = useState(true);
+  const [paymentTermsDays, setPaymentTermsDays] = useState<number>(30);
+  const [charges, setCharges] = useState<Array<{ label: string; amount: string }>>([]);
+  const [tdsRate, setTdsRate] = useState("0");
+  const [tcsRate, setTcsRate] = useState("0");
+  const [roundOff, setRoundOff] = useState("0.00");
+  const [viewMode, setViewMode] = useState<"paper" | "form">("paper");
+
+  // AI Diff / Undo / Smart Defaults State (Phase H & I)
+  const [isAiSuggested, setIsAiSuggested] = useState(false);
+  const [aiFilledFields, setAiFilledFields] = useState<{
+    party?: boolean;
+    pos?: boolean;
+    dates?: boolean;
+    discount?: boolean;
+  }>({});
+  const [aiUndoSnapshot, setAiUndoSnapshot] = useState<{
+    partyAccountId: string;
+    date: string;
+    dueDate: string | null;
+    paymentTermsDays: number;
+    items: FlowLine[];
+    lineMeta: Record<string, LineExtraMeta>;
+    amount: string;
+    pos: string;
+    overallDiscount: string;
+    discountMode: "amount" | "percent";
+  } | null>(null);
+  const [lastVoucherPrompt, setLastVoucherPrompt] = useState<{
+    voucherNumber: string;
+    items: Array<{
+      description: string;
+      quantity: string;
+      unit: string;
+      rate: string;
+      discount: string;
+      hsnSac: string;
+      stockItemId: string | null;
+      taxRateId: string | null;
+    }>;
+  } | null>(null);
+
+  useEffect(() => {
+    try {
+      const param = new URLSearchParams(window.location.search).get("view");
+      if (param === "form") {
+        setViewMode("form");
+      } else if (param === "paper") {
+        setViewMode("paper");
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!partyAccountId) {
+      setLastVoucherPrompt(null);
+      return;
+    }
+    getLastVoucherForPartyAction(partyAccountId)
+      .then((res) => {
+        if (res.ok && res.data && res.data.items && res.data.items.length > 0) {
+          setLastVoucherPrompt({
+            voucherNumber: res.data.voucherNumber,
+            items: res.data.items,
+          });
+        } else {
+          setLastVoucherPrompt(null);
+        }
+      })
+      .catch(() => {
+        setLastVoucherPrompt(null);
+      });
+  }, [partyAccountId]);
+
+  const handleViewModeChange = useCallback((mode: "paper" | "form") => {
+    setViewMode(mode);
+    try {
+      localStorage.setItem("isp_voucher_view_mode", mode);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const blueprint = useMemo(() => getBlueprint(flow.id), [flow.id]);
+  const paginated = useMemo(() => {
+    if (!flow.hasItems) {
+      return {
+        pages: [
+          {
+            pageNumber: 1,
+            totalPages: 1,
+            isFirst: true,
+            isLast: true,
+            items,
+            startIndex: 0,
+          },
+        ],
+      };
+    }
+    return paginateLines(items);
+  }, [flow.hasItems, items]);
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [styleConfig, setStyleConfig] = useState<InvoiceStyleConfig>(
+    DEFAULT_INVOICE_STYLE,
+  );
+  const [onlinePayment, setOnlinePayment] = useState<OnlinePaymentConfig>({
+    enabled: false,
+    allowUpi: true,
+    allowCards: true,
+    allowNetbanking: true,
+    cashfreeConfigured: false,
+    paymentLinkUrl: null,
+    paymentLinkId: null,
+    paymentStatus: "none",
+  });
+  const [recurring, setRecurring] = useState<RecurringEntryConfig>({
+    enabled: false,
+    frequency: "monthly",
+    nextRunDate: dueDateFrom(date, 30) ?? date,
+    mode: "draft",
+    jobId: null,
+  });
+  const [reminders, setReminders] = useState<ReminderScheduleState>({
+    enabled: false,
+    autoEmailPdfOnPost: false,
+    repeatEveryDays: null,
+    rules: [
+      {
+        id: "rem-before-3",
+        label: "3 days before due date",
+        offsetDays: -3,
+        enabled: true,
+        channel: "email",
+        subject: "Upcoming invoice {{invoice}} due soon",
+        body: "Dear {{party}}, invoice {{invoice}} for {{amount}} is due in 3 days.",
+      },
+      {
+        id: "rem-on-due",
+        label: "On due date",
+        offsetDays: 0,
+        enabled: true,
+        channel: "email",
+        subject: "Invoice {{invoice}} is due today",
+        body: "Dear {{party}}, a gentle reminder that {{invoice}} ({{amount}}) is due today.",
+      },
+      {
+        id: "rem-after-7",
+        label: "7 days after due date",
+        offsetDays: 7,
+        enabled: true,
+        channel: "email",
+        subject: "Overdue reminder: Invoice {{invoice}}",
+        body: "Dear {{party}}, invoice {{invoice}} for {{amount}} is 7 days overdue.",
+      },
+    ],
+  });
+  const [lateFee, setLateFee] = useState<LateFeeConfig>({
+    enabled: false,
+    feeType: "percentage",
+    value: "2.00",
+    graceDays: 7,
+  });
+  const [attachPdfToEmails, setAttachPdfToEmails] = useState(true);
+  const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false);
+  const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
+  const [aiDescribeOpen, setAiDescribeOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [sendDialogOpen, setSendDialogOpen] = useState(false);
+  const [_ghostSuggestion, _setGhostSuggestion] =
+    useState<AiGhostSuggestion | null>(null);
+  const [anomalies, setAnomalies] = useState<AiAnomalyItem[]>([]);
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>("clean");
+  const [isVoucherPosted, setIsVoucherPosted] = useState(false);
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+  const [isSavingDraft, startSaveDraft] = useTransition();
+  const [isPosting, startPost] = useTransition();
+
+  const [tourStep, setTourStep] = useState<number | null>(null);
+
+  useEffect(() => {
+    try {
+      const completed = window.localStorage.getItem(
+        "indisoftpro:voucher-studio-tour",
+      );
+      if (completed !== "true") {
+        setTourStep(1);
+      }
+    } catch {
+      // ignore storage error
+    }
+  }, []);
+  const [_showAdvanced, _setShowAdvanced] = useState(false);
+
+  const handleDismissTour = () => {
+    setTourStep(null);
+    try {
+      window.localStorage.setItem("indisoftpro:voucher-studio-tour", "true");
+    } catch {
+      // ignore storage error
+    }
+  };
+
+  const _handleNextTourStep = () => {
+    if (!tourStep) return;
+    if (tourStep < 3) {
+      setTourStep(tourStep + 1);
+    } else {
+      handleDismissTour();
+    }
+  };
+
+  const [postSuccessData, setPostSuccessData] = useState<{
+    open: boolean;
+    voucherId: string;
+    voucherNumber: string;
+    totalAmount: string;
+  }>({
+    open: false,
+    voucherId: "",
+    voucherNumber: "",
+    totalAmount: "0.00",
+  });
+  const [isTourOpen, setIsTourOpen] = useState(false);
+
+  const handleReplayTour = () => {
+    setIsTourOpen(true);
+  };
+
+  const _handleToggleAdvanced = () => {
+    _setShowAdvanced((prev) => {
+      const next = !prev;
+      setStyleConfig((current) => ({
+        ...current,
+        showLedgerColumn: next,
+      }));
+      return next;
+    });
+  };
 
   const allParties = useMemo(
     () => [...parties, ...createdParties],
     [createdParties, parties],
   );
+  const allStockItems = useMemo(
+    () => [...stockItems, ...createdStockItems],
+    [createdStockItems, stockItems],
+  );
   const party = allParties.find((a) => a.id === partyAccountId) ?? null;
-  const dueDate = dueDateFrom(date, party?.creditPeriodDays ?? null);
+  const computedDueDate =
+    dueDateOverride ?? dueDateFrom(date, paymentTermsDays) ?? date;
+
+  const docCalculated = useVoucherCalculations({
+    documentType: blueprint.flowId,
+    supplierStateCode: companyProfile.stateCode ?? "27",
+    placeOfSupplyStateCode:
+      placeOfSupplyStateCode || companyProfile.stateCode || "27",
+    party,
+    partyAccountId,
+    defaultLedgerId: defaultLedger,
+    lines: items,
+    lineMeta,
+    stockItems: allStockItems,
+    taxRates,
+    discountMode,
+    discountValue: overallDiscount,
+    charges,
+    tdsRate,
+    tcsRate,
+    taxInclusive,
+    reverseCharge,
+    autoRoundOff,
+    manualRoundOff: roundOff,
+    amountPaid: amountPaidNow,
+  });
 
   useEffect(() => {
     if (!flow.settlesBills || !partyAccountId) return;
@@ -230,7 +668,8 @@ export function EntryFlowForm({
     const stock = items
       .filter((line) => line.stockItemId !== null)
       .map((line) => {
-        const item = stockItems.find((s) => s.id === line.stockItemId);
+        const item = allStockItems.find((s) => s.id === line.stockItemId);
+        if (item?.itemType === "service") return null;
         return {
           stockItemId: line.stockItemId as string,
           stockItemName: item?.name ?? line.description,
@@ -242,7 +681,8 @@ export function EntryFlowForm({
           amount: lineAmount(line).toFixed(2),
           direction,
         };
-      });
+      })
+      .filter((s): s is NonNullable<typeof s> => s !== null);
     return {
       flow,
       partyAccountId,
@@ -250,8 +690,9 @@ export function EntryFlowForm({
       toAccountId,
       date,
       narration: narration || null,
-      reference,
-      dueDate,
+      reference: reference || voucherNumber,
+      voucherNumber,
+      dueDate: computedDueDate,
       creditPeriodDays: party?.creditPeriodDays ?? null,
       taxInclusive,
       items,
@@ -265,6 +706,7 @@ export function EntryFlowForm({
                 billType: settleMode === "advance" ? "advance" : "on_account",
                 billName:
                   reference ||
+                  voucherNumber ||
                   (settleMode === "advance" ? "ADVANCE" : "ON ACCOUNT"),
                 amount: new Decimal(amount || "0").toFixed(2),
               },
@@ -275,8 +717,8 @@ export function EntryFlowForm({
     allocationRows,
     amount,
     cashAccountId,
+    computedDueDate,
     date,
-    dueDate,
     flow,
     items,
     journal,
@@ -285,187 +727,66 @@ export function EntryFlowForm({
     partyAccountId,
     reference,
     settleMode,
-    stockItems,
+    allStockItems,
     taxInclusive,
     toAccountId,
+    voucherNumber,
   ]);
 
   const previewKey = JSON.stringify(submission);
+  const previewPending = evaluatedPreviewKey !== previewKey;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const previewReqIdRef = useRef(0);
 
   /**
-   * Debounced live effect. Same code path the post uses, so the preview is never
-   * a guess — and it writes nothing.
+   * Debounced live effect with monotonic request ID so out-of-order responses
+   * never overwrite newer state.
    */
   useEffect(() => {
     if (timer.current) clearTimeout(timer.current);
+    const reqId = ++previewReqIdRef.current;
+
     timer.current = setTimeout(() => {
       previewFlowAction(flow.id, submission).then((res) => {
-        if (res.ok) setPreview(res.data);
+        if (reqId !== previewReqIdRef.current) return;
+        setEvaluatedPreviewKey(previewKey);
+        if (res.ok) {
+          setPreview(res.data);
+          checkVoucherAnomaliesAction({
+            flowId: flow.id,
+            supplyCategory,
+            partyGstin: party?.gstin ?? null,
+            grandTotal: res.data.total,
+            hasUnverifiedRates: res.data.tax.hasUnverifiedRates,
+            lines: items.map((l) => ({
+              description: l.description,
+              quantity: l.quantity,
+              rate: l.rate,
+              discount: l.discount,
+              hsnSac: lineMeta[l.key]?.hsnSac ?? "",
+            })),
+          }).then((anomRes) => {
+            if (reqId !== previewReqIdRef.current) return;
+            if (anomRes.ok) {
+              setAnomalies(anomRes.data);
+            }
+          });
+        }
       });
-    }, 400);
+    }, 300);
     return () => {
       if (timer.current) clearTimeout(timer.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [previewKey, flow.id]);
 
-  const totals = useMemo(() => {
-    const taxable = items.reduce(
-      (sum, line) => sum.plus(lineAmount(line)),
-      new Decimal(0),
-    );
-    const tax = preview
-      ? new Decimal(preview.tax.cgst)
-          .plus(preview.tax.sgst)
-          .plus(preview.tax.igst)
-          .plus(preview.tax.cess)
-          .plus(preview.tax.roundOff)
-      : new Decimal(0);
-    const journalDebit = journal.reduce(
-      (sum, r) => sum.plus(r.debit || "0"),
-      new Decimal(0),
-    );
-    const journalCredit = journal.reduce(
-      (sum, r) => sum.plus(r.credit || "0"),
-      new Decimal(0),
-    );
-    return {
-      taxable:
-        flow.hasItems && preview
-          ? preview.tax.taxableValue
-          : taxable.toFixed(2),
-      tax: tax.toFixed(2),
-      grand: (flow.hasItems
-        ? preview
-          ? new Decimal(preview.tax.grandTotal)
-          : taxable.plus(tax)
-        : new Decimal(amount || "0")
-      ).toFixed(2),
-      allocated: allocationRows
-        .reduce((sum, a) => sum.plus(a.amount), new Decimal(0))
-        .toFixed(2),
-      journalDebit: journalDebit.toFixed(2),
-      journalCredit: journalCredit.toFixed(2),
-      balanced: journalDebit.equals(journalCredit) && !journalDebit.isZero(),
-    };
-  }, [allocationRows, amount, flow.hasItems, items, journal, preview]);
-
-  const disabledReason = useMemo((): string | null => {
-    if (flow.party !== "none" && !partyAccountId) {
-      return `Select a ${flow.party === "supplier" ? "supplier" : "customer"} to post this entry.`;
-    }
-    if (flow.id === "transfer") {
-      if (!cashAccountId || !toAccountId) {
-        return "Select both source and destination accounts.";
-      }
-      if (!new Decimal(amount || "0").gt(0)) {
-        return "Enter a transfer amount greater than ₹0.00.";
-      }
-      return null;
-    }
-    if (flow.settlesBills) {
-      if (!new Decimal(amount || "0").gt(0)) {
-        return "Enter an amount greater than ₹0.00.";
-      }
-      return null;
-    }
-    if (flow.id === "adjustment") {
-      if (!totals.balanced) {
-        return "Total debits must equal total credits and be greater than ₹0.00.";
-      }
-      return null;
-    }
-    if (!new Decimal(totals.grand).gt(0)) {
-      return "Enter a line item rate and quantity greater than ₹0.00.";
-    }
-    return null;
-  }, [
-    amount,
-    cashAccountId,
-    flow,
-    partyAccountId,
-    toAccountId,
-    totals.balanced,
-    totals.grand,
-  ]);
-
-  const readyToPost = disabledReason === null;
-
-  const addLine = useCallback(() => {
-    setItems((rows) => [
-      ...rows,
-      emptyLine(
-        rows[rows.length - 1]?.accountId ?? defaultLedger,
-        `line-${Date.now()}-${rows.length + 1}`,
-      ),
-    ]);
-  }, [defaultLedger]);
-
-  const handleLineInputKeyDown = useCallback(
-    (e: React.KeyboardEvent<HTMLInputElement>) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-        if (readyToPost && !isPending) {
-          e.preventDefault();
-          submit(true);
-        }
-        return;
-      }
-      if (e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        addLine();
-      }
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [readyToPost, isPending, addLine],
-  );
-
-  const updateLine = useCallback((key: string, patch: Partial<FlowLine>) => {
-    setItems((rows) =>
-      rows.map((row) => (row.key === key ? { ...row, ...patch } : row)),
-    );
-  }, []);
-
-  function submit(post: boolean) {
-    setError(null);
-    startTransition(async () => {
-      // A draft already saved from this form is updated and posted in place,
-      // so posting never leaves a second copy behind.
-      if (post && savedVoucherId) {
-        const saved = await saveFlowDraftAction(
-          flow.id,
-          submission,
-          savedVoucherId,
-        );
-        if (!saved.ok) {
-          setError(saved.error);
-          return;
-        }
-        const res = await postVoucherAction(savedVoucherId);
-        if (!res.ok) {
-          setError(res.error);
-          return;
-        }
-        router.push(`/vouchers/${savedVoucherId}`);
-        return;
-      }
-      const res = post
-        ? await postFlowAction(flow.id, submission)
-        : await saveFlowDraftAction(flow.id, submission, savedVoucherId);
-      if (!res.ok) {
-        setError(res.error);
-        return;
-      }
-      if (post) {
-        router.push(`/vouchers/${res.data.voucherId}`);
-        return;
-      }
-      setSavedVoucherId(res.data.voucherId);
-      router.refresh();
-    });
-  }
-
-  function onPartyCreated(created: { id: string; name: string }) {
+  function onPartyCreated(created: {
+    id: string;
+    name: string;
+    gstin: string | null;
+    stateCode: string | null;
+    creditPeriodDays: number | null;
+  }) {
     setCreatedParties((current) => [
       ...current,
       {
@@ -477,1040 +798,1896 @@ export function EntryFlowForm({
         nature: flow.party === "supplier" ? "expense" : "income",
         balance: "0.00",
         balanceType: flow.party === "supplier" ? "Cr" : "Dr",
-        creditPeriodDays: null,
-        stateCode: null,
-        gstin: null,
+        creditPeriodDays: created.creditPeriodDays,
+        stateCode: created.stateCode,
+        gstin: created.gstin,
       },
     ]);
     setPartyAccountId(created.id);
+    if (created.stateCode) {
+      setPlaceOfSupplyStateCode(created.stateCode);
+    }
+    setSupplyCategory(created.gstin ? "B2B" : "B2CS");
     setNewPartyOpen(false);
+    setSaveStatus("dirty");
   }
 
-  return (
-    <main className="flex flex-col gap-5 p-6 max-w-6xl mx-auto w-full">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-title font-semibold tracking-tight text-foreground">
-            {flow.label}
-          </h1>
-          <p className="text-meta text-muted-foreground mt-1">{flow.hint}</p>
-        </div>
-        {savedVoucherId && (
-          <Badge variant="outline" className="text-xs">
-            Draft saved
-          </Badge>
-        )}
-      </header>
+  const handleUndoAiSuggestion = useCallback(() => {
+    if (aiUndoSnapshot) {
+      setPartyAccountId(aiUndoSnapshot.partyAccountId);
+      setDate(aiUndoSnapshot.date);
+      setDueDateOverride(aiUndoSnapshot.dueDate);
+      setPaymentTermsDays(aiUndoSnapshot.paymentTermsDays);
+      setItems(aiUndoSnapshot.items);
+      setLineMeta(aiUndoSnapshot.lineMeta);
+      setAmount(aiUndoSnapshot.amount);
+      setPlaceOfSupplyStateCode(aiUndoSnapshot.pos);
+      setOverallDiscount(aiUndoSnapshot.overallDiscount);
+      setDiscountMode(aiUndoSnapshot.discountMode);
+    }
+    setIsAiSuggested(false);
+    setAiFilledFields({});
+    setAiUndoSnapshot(null);
+  }, [aiUndoSnapshot]);
 
-      {error && (
-        <div
-          role="alert"
-          className="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-xs text-destructive"
-        >
-          {error}
-        </div>
-      )}
+  const handleCreditDaysChange = useCallback(
+    (days: number) => {
+      setPaymentTermsDays(days);
+      setDueDateOverride(dueDateFrom(date, days) ?? date);
+      setAiFilledFields((prev) => ({ ...prev, dates: false }));
+      setSaveStatus("dirty");
+    },
+    [date],
+  );
 
-      <EntryLayout
-        rail={
-          <div className="space-y-4">
-            {flow.hasItems && (
-              <div className="rounded-lg border border-border bg-card p-4 divide-y divide-border space-y-3.5">
-                <div className="space-y-2 pb-3.5">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-xs font-medium text-foreground">
-                      <span className="size-2 rounded-full bg-success" />
-                      <span>{savedVoucherId ? "Draft saved" : "Active draft"}</span>
-                    </div>
-                    <span className="text-xs text-text-secondary">GST Ready</span>
-                  </div>
+  const handleGstinAutofill = useCallback(
+    async (payload: GstinAutofillPayload) => {
+      setPlaceOfSupplyStateCode(payload.stateCode);
+      setSupplyCategory("B2B");
+      const normalizedGstin = payload.gstin.trim().toUpperCase();
+      const existing = allParties.find(
+        (p) => p.gstin && p.gstin.trim().toUpperCase() === normalizedGstin,
+      );
+      if (existing) {
+        setPartyAccountId(existing.id);
+        setPaymentTermsDays(existing.creditPeriodDays ?? 30);
+        setSaveStatus("dirty");
+        return;
+      }
+      const partyName =
+        payload.legalName?.trim() || `GSTIN Party ${normalizedGstin}`;
+      const res = await createPartyAction({
+        name: partyName,
+        partyType: flow.party === "supplier" ? "creditor" : "debtor",
+        gstin: normalizedGstin,
+        stateCode: payload.stateCode,
+        phone: null,
+        email: null,
+        creditPeriodDays: 30,
+      });
+      if (!res.ok) {
+        const mapped = mapRawErrorToHuman(res.error);
+        setError(mapped.map((m) => m.plainMessage).join(" "));
+        return;
+      }
+      setCreatedParties((prev) => [
+        ...prev,
+        {
+          id: res.data.id,
+          name: res.data.name,
+          isParty: true,
+          partyType: flow.party === "supplier" ? "creditor" : "debtor",
+          reservedKey: null,
+          nature: flow.party === "supplier" ? "expense" : "income",
+          balance: "0.00",
+          balanceType: flow.party === "supplier" ? "Cr" : "Dr",
+          creditPeriodDays: 30,
+          stateCode: payload.stateCode,
+          gstin: normalizedGstin,
+        },
+      ]);
+      setPartyAccountId(res.data.id);
+      setPaymentTermsDays(30);
+      setSaveStatus("dirty");
+    },
+    [allParties, flow.party],
+  );
 
-                  <div className="flex items-center justify-between gap-2 pt-1">
-                    <span className="text-xs font-medium text-foreground">Category</span>
-                    <PillSelect
-                      label="Category"
-                      placeholder="Select"
-                      searchPlaceholder="Search supply categories"
-                      searchable
-                      allowCreate
-                      value={supplyCategory}
-                      onChange={setSupplyCategory}
-                      onCreateOption={(newVal) => {
-                        setSupplyCategories((prev) => [
-                          ...prev,
-                          { value: newVal, label: newVal },
-                        ]);
-                        setSupplyCategory(newVal);
-                      }}
-                      options={supplyCategories}
-                    />
-                  </div>
+  const hasPartyOrNotRequired =
+    flow.party === "none" || Boolean(partyAccountId);
+  const hasValidLines = useMemo(() => {
+    if (flow.hasItems) {
+      return items.some(
+        (l) =>
+          Boolean(l.stockItemId) &&
+          new Decimal(l.quantity || "0").greaterThan(0),
+      );
+    }
+    if (flow.id === "adjustment") {
+      return journal.length >= 2;
+    }
+    return new Decimal(amount || "0").greaterThan(0);
+  }, [amount, flow.hasItems, flow.id, items, journal.length]);
 
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-foreground">Type</span>
-                    <PillSelect
-                      label="Type"
-                      placeholder="None"
-                      searchPlaceholder="Search channel types"
-                      searchable
-                      allowCreate
-                      value={channelType}
-                      onChange={setChannelType}
-                      onCreateOption={(newVal) => {
-                        setChannelOptions((prev) => [
-                          ...prev,
-                          { value: newVal, label: newVal },
-                        ]);
-                        setChannelType(newVal);
-                      }}
-                      options={channelOptions}
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-3 pt-1">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="date" className="text-xs font-medium">Invoice date</Label>
-                    <DateField
-                      value={date}
-                      onChange={(val) => setDate(val)}
-                      className="w-full"
-                    />
-                  </div>
-
-                  {dueDate && (
-                    <div className="space-y-1">
-                      <Label className="text-xs font-medium">Payment due date</Label>
-                      <p className="text-xs tabular-nums text-text-secondary pt-0.5">
-                        {dueDate}
-                      </p>
-                    </div>
-                  )}
-
-                  {flow.createsBill && (
-                    <div className="space-y-1.5">
-                      <Label htmlFor="reference" className="text-xs font-medium">
-                        {flow.party === "supplier" ? "Supplier bill no." : "Invoice no."}
-                      </Label>
-                      <Input
-                        id="reference"
-                        value={reference}
-                        onChange={(e) => setReference(e.target.value)}
-                        placeholder="e.g. INV-101"
-                        className="tabular-nums text-xs"
-                      />
-                    </div>
-                  )}
-
-                  {flow.cash !== "none" && (
-                    <div className="space-y-1.5">
-                      <Label htmlFor="cash" className="text-xs font-medium">
-                        {flow.cash === "in" ? "Receive into" : "Pay from"}
-                      </Label>
-                      <Select
-                        value={cashAccountId}
-                        onValueChange={(value) => setCashAccountId(value ?? "")}
-                        items={cashAccounts.map((a) => ({ value: a.id, label: a.name }))}
-                      >
-                        <SelectTrigger id="cash" className="w-full text-xs">
-                          <SelectValue placeholder="Cash or bank" />
-                        </SelectTrigger>
-                        <SelectPopup>
-                          {cashAccounts.map((a) => (
-                            <SelectItem key={a.id} value={a.id}>
-                              {a.name}
-                            </SelectItem>
-                          ))}
-                        </SelectPopup>
-                      </Select>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            <div className="rounded-lg border border-border bg-card p-4 space-y-4">
-              <h2 className="text-sm font-semibold text-foreground">Summary</h2>
-              <div className="space-y-2 border-b border-border pb-3 text-xs">
-                <div className="flex justify-between text-text-secondary">
-                  <span>Taxable value</span>
-                  <span className="tabular-nums font-medium text-foreground">
-                    {formatINR(totals.taxable)}
-                  </span>
-                </div>
-                {new Decimal(totals.tax).gt(0) && (
-                  <div className="flex justify-between text-text-secondary">
-                    <span>GST Total</span>
-                    <span className="tabular-nums font-medium text-foreground">
-                      {formatINR(totals.tax)}
-                    </span>
-                  </div>
-                )}
-                {preview?.tax.roundOff &&
-                  !new Decimal(preview.tax.roundOff).isZero() && (
-                    <div className="flex justify-between text-text-secondary">
-                      <span>Round off</span>
-                      <span className="tabular-nums font-medium text-foreground">
-                        {formatINR(preview.tax.roundOff)}
-                      </span>
-                    </div>
-                  )}
-              </div>
-
-              <div className="flex items-baseline justify-between pt-0.5">
-                <span className="text-xs font-semibold text-foreground">
-                  Total amount
-                </span>
-                <span className="text-base font-semibold text-foreground tabular-nums">
-                  {formatINR(totals.grand)}
-                </span>
-              </div>
-
-              <div className="space-y-2 pt-2">
-                <div title={disabledReason ?? "Ctrl+Enter to save and post"}>
-                  <Button
-                    primaryCta
-                    size="default"
-                    className="w-full rounded-full"
-                    disabled={isPending || !readyToPost}
-                    onClick={() => submit(true)}
-                  >
-                    {isPending ? "Posting…" : "Save and post"}
-                  </Button>
-                </div>
-                {disabledReason && (
-                  <p
-                    data-testid="disabled-post-reason"
-                    className="text-xs text-muted-foreground text-center"
-                  >
-                    {disabledReason}
-                  </p>
-                )}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full rounded-full"
-                  disabled={isPending}
-                  onClick={() => submit(false)}
-                >
-                  Save draft
-                </Button>
-              </div>
-            </div>
-          </div>
+  const reviewIssues = useMemo((): ReviewIssue[] => {
+    const list: ReviewIssue[] = [];
+    if (!voucherNumberUnique) {
+      list.push({
+        id: "dup-no",
+        type: "blocking",
+        title: "Duplicate document number",
+        label: "Voucher number is already in use.",
+        fieldId: "voucher-number-button",
+        targetId: "voucher-number-button",
+      });
+    }
+    if (!hasPartyOrNotRequired) {
+      list.push({
+        id: "missing-party",
+        type: "blocking",
+        title: "Missing contact",
+        label: `Select a ${flow.party === "supplier" ? "supplier" : "customer"}.`,
+        fieldId: "party-picker-button",
+        targetId: "party-picker-button",
+      });
+    }
+    if (!hasValidLines) {
+      list.push({
+        id: "missing-lines",
+        type: "blocking",
+        title: "Missing line items",
+        label: flow.hasItems
+          ? "Add at least one line item with quantity > 0."
+          : "Enter a valid amount > 0.",
+        fieldId: flow.hasItems ? "line-0-item" : "voucher-amount-input",
+        targetId: flow.hasItems ? "line-0-item" : "voucher-amount-input",
+      });
+    }
+    if (flow.hasItems) {
+      items.forEach((item, idx) => {
+        if (!item.stockItemId) {
+          list.push({
+            id: `missing-stock-item-${idx}`,
+            type: "blocking",
+            title: `Item #${idx + 1} not in catalog`,
+            label: "Choose an item from your catalog or click '＋ Add' to create one.",
+            fieldId: `line-${idx}-item`,
+            targetId: `line-${idx}-item`,
+          });
         }
-      >
-        {flow.hasItems ? (
-          <>
-            {flow.party !== "none" && (
-              <section className="rounded-lg border border-border bg-card p-4 space-y-3">
-                <h2 className="text-sm font-semibold text-foreground">
-                  {flow.party === "supplier"
-                    ? "Supplier details"
-                    : "Customer details"}
-                </h2>
-                <div className="space-y-1.5">
-                  <Label htmlFor="party">{flow.prompt}</Label>
-                  <div className="flex gap-2">
-                    <Select
-                      value={partyAccountId}
-                      onValueChange={(value) => setPartyAccountId(value ?? "")}
-                      items={allParties.map((p) => ({
-                        value: p.id,
-                        label: p.name,
-                      }))}
-                    >
-                      <SelectTrigger id="party" className="w-full">
-                        <SelectValue placeholder="Choose from your accounts" />
-                      </SelectTrigger>
-                      <SelectPopup>
-                        {allParties.map((p) => (
-                          <SelectItem key={p.id} value={p.id}>
-                            {p.name}
-                          </SelectItem>
-                        ))}
-                      </SelectPopup>
-                    </Select>
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      aria-label="Create new party"
-                      onClick={() => setNewPartyOpen(true)}
-                    >
-                      <PlusIcon className="size-4" aria-hidden="true" />
-                    </Button>
-                  </div>
-                </div>
-                {showPoField && (
-                  <div className="space-y-1 pt-1 max-w-xs">
-                    <Label htmlFor="po-number" className="text-xs font-medium text-text-secondary">
-                      PO / Buyer reference
-                    </Label>
-                    <Input
-                      id="po-number"
-                      value={poNumber}
-                      onChange={(e) => setPoNumber(e.target.value)}
-                      placeholder="e.g. PO-2026-084"
-                      className="h-9 text-xs"
+      });
+    }
+    for (const sErr of serverErrors) {
+      list.push({
+        id: sErr.id,
+        type: sErr.severity === "warning" ? "warning" : "blocking",
+        title: "Validation error",
+        label: sErr.plainMessage,
+        fieldId: sErr.targetId,
+        targetId: sErr.targetId,
+      });
+    }
+    for (const a of anomalies) {
+      list.push({
+        id: a.id,
+        type: "warning",
+        title: "Anomaly warning",
+        label: a.message,
+      });
+    }
+    return list;
+  }, [
+    anomalies,
+    flow.hasItems,
+    flow.party,
+    hasPartyOrNotRequired,
+    hasValidLines,
+    items,
+    serverErrors,
+    voucherNumberUnique,
+  ]);
+
+  const fieldErrors = useMemo(() => {
+    const map = buildFieldErrors(serverErrors);
+    if (attemptedSubmit) {
+      if (!voucherNumberUnique) {
+        map["voucherNumber"] = "Voucher number is already in use.";
+      }
+      if (!hasPartyOrNotRequired) {
+        map["partyAccountId"] = `Select a ${flow.party === "supplier" ? "supplier" : "customer"}.`;
+      }
+      if (!hasValidLines && flow.hasItems && items.length > 0) {
+        map["lines.0.quantity"] = "Enter quantity > 0.";
+      }
+      if (flow.hasItems) {
+        items.forEach((it, idx) => {
+          if (!it.stockItemId) {
+            map[`lines.${idx}.stockItemId`] = "Choose an item from your catalog or add a new one.";
+          }
+        });
+      }
+    }
+    return map;
+  }, [attemptedSubmit, flow.hasItems, flow.party, hasPartyOrNotRequired, hasValidLines, items, serverErrors, voucherNumberUnique]);
+
+  const postInFlightRef = useRef(false);
+  const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleSaveDraft = useCallback(() => {
+    setError(null);
+    setSaveStatus("saving");
+    startSaveDraft(async () => {
+      const res = await saveFlowDraftAction(
+        flow.id,
+        submission,
+        savedVoucherId,
+      );
+      if (!res.ok) {
+        const mapped = mapRawErrorToHuman(res.error);
+        setServerErrors(mapped);
+        setError(mapped.map((m) => m.plainMessage).join(" "));
+        setSaveStatus("error");
+        return;
+      }
+      setServerErrors([]);
+      setSavedVoucherId(res.data.voucherId);
+      setSaveStatus("saved");
+      setLastSavedAt(
+        new Date().toLocaleTimeString("en-IN", {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+      );
+    });
+  }, [flow.id, savedVoucherId, submission]);
+
+  const handlePost = useCallback((
+    mode: "default" | "send" | "print" | "new" = "default",
+  ) => {
+    setAttemptedSubmit(true);
+    setServerErrors([]);
+
+    const blocking = reviewIssues.filter((i) => i.type === "blocking");
+    if (blocking.length > 0) {
+      const firstTarget = blocking[0]?.targetId || blocking[0]?.fieldId;
+      if (firstTarget) {
+        focusErrorTarget(firstTarget);
+      }
+      return;
+    }
+
+    if (postInFlightRef.current || isPosting) return;
+    postInFlightRef.current = true;
+    setError(null);
+    startPost(async () => {
+      try {
+        const res = await postFlowAction(flow.id, {
+          ...submission,
+          reminders,
+        });
+        if (!res.ok) {
+          const mapped = mapRawErrorToHuman(res.error);
+          setServerErrors(mapped);
+          setError(mapped.map((m) => m.plainMessage).join(" "));
+          if (mapped[0]?.targetId) {
+            focusErrorTarget(mapped[0].targetId);
+          }
+          return;
+        }
+        setSavedVoucherId(res.data.voucherId);
+        setIsVoucherPosted(true);
+        setSaveStatus("saved");
+        setVoucherNumber(res.data.voucherNumber);
+
+        if (mode === "send") {
+          setSendDialogOpen(true);
+        } else if (mode === "print") {
+          window.open(`/vouchers/${res.data.voucherId}/print`, "_blank");
+          router.push(`/vouchers/${res.data.voucherId}`);
+        } else if (mode === "new") {
+          router.push(`/vouchers/new?type=${flow.id}`);
+          router.refresh();
+        } else {
+          setPostSuccessData({
+            open: true,
+            voucherId: res.data.voucherId,
+            voucherNumber: res.data.voucherNumber,
+            totalAmount:
+              docCalculated.balanceDue || preview?.total || amount || "0.00",
+          });
+        }
+      } finally {
+        postInFlightRef.current = false;
+      }
+    });
+  }, [
+    amount,
+    docCalculated.balanceDue,
+    flow.id,
+    isPosting,
+    preview?.total,
+    reminders,
+    reviewIssues,
+    router,
+    submission,
+  ]);
+
+  /**
+   * 20-second dirty autosave draft timer. Only fires when the user has entered
+   * valid lines + party and has paused editing for 20 seconds.
+   */
+  useEffect(() => {
+    if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
+    if (
+      saveStatus !== "dirty" ||
+      !hasPartyOrNotRequired ||
+      !hasValidLines ||
+      !voucherNumberUnique ||
+      isSavingDraft ||
+      isPosting
+    ) {
+      return;
+    }
+    autosaveTimerRef.current = setTimeout(() => {
+      setSaveStatus("saving");
+      saveFlowDraftAction(flow.id, submission, savedVoucherId).then((res) => {
+        if (!res.ok) {
+          setSaveStatus("error");
+          return;
+        }
+        setSavedVoucherId(res.data.voucherId);
+        setSaveStatus("saved");
+        setLastSavedAt(
+          new Date().toLocaleTimeString("en-IN", {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+        );
+      });
+    }, 20000);
+
+    return () => {
+      if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
+    };
+  }, [
+    flow.id,
+    hasPartyOrNotRequired,
+    hasValidLines,
+    isPosting,
+    isSavingDraft,
+    saveStatus,
+    savedVoucherId,
+    submission,
+    voucherNumberUnique,
+  ]);
+
+  const postBlockReason = useMemo(() => {
+    if (!voucherNumberUnique) {
+      return "Duplicate voucher number.";
+    }
+    if (!hasPartyOrNotRequired) {
+      return `Select a ${flow.party} before posting.`;
+    }
+    if (!hasValidLines) {
+      return flow.hasItems
+        ? "Add at least one line item with quantity > 0."
+        : "Enter a valid amount > 0.";
+    }
+    return null;
+  }, [
+    flow.hasItems,
+    flow.party,
+    hasPartyOrNotRequired,
+    hasValidLines,
+    voucherNumberUnique,
+  ]);
+
+  const allExpanded = false;
+  const handleToggleExpandAll = () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleJumpToSection = (sectionId: VoucherSectionId) => {
+    if (sectionId === "accounting") {
+      setAccountingSheetOpen(true);
+      return;
+    }
+    const el = document.getElementById(`section-${sectionId}`);
+    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isInput =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable);
+
+      if (!isInput && e.key === "?") {
+        e.preventDefault();
+        setShortcutsOpen(true);
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        handleSaveDraft();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        if (!postBlockReason) {
+          handlePost();
+        }
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "t") {
+        e.preventDefault();
+        setTemplatePickerOpen(true);
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "e") {
+        e.preventDefault();
+        handleToggleExpandAll();
+        return;
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [allExpanded, handlePost, handleSaveDraft, postBlockReason]);
+
+  return (
+    <div className="flex h-full w-full flex-col overflow-hidden">
+      <EntryStudio
+        title={flow.label}
+        status={isVoucherPosted ? "posted" : "draft"}
+        saveStatus={saveStatus}
+        lastSavedAt={lastSavedAt}
+        reviewIssues={reviewIssues}
+        isPosting={isPosting}
+        isSavingDraft={isSavingDraft}
+        canPost={true}
+        onSaveDraft={handleSaveDraft}
+        onPost={(opts) => {
+          if (opts?.andSend) handlePost("send");
+          else if (opts?.andPrint) handlePost("print");
+          else if (opts?.andNew) handlePost("new");
+          else handlePost("default");
+        }}
+        onOpenTemplates={() => setTemplateGalleryOpen(true)}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
+        onReplayTour={handleReplayTour}
+        onPrintPreview={() => window.print()}
+        onChangeVoucherType={() => router.push("/vouchers/new")}
+        templateId={styleConfig.templateId}
+        viewMode={viewMode}
+        onViewModeChange={handleViewModeChange}
+        formViewContent={
+          <FormView
+            blueprint={blueprint}
+            voucherNumber={voucherNumber}
+            date={date}
+            onDateChange={(d) => {
+              setDate(d);
+              setSaveStatus("dirty");
+            }}
+            parties={allParties}
+            selectedPartyId={partyAccountId}
+            onSelectPartyId={(id) => {
+              setPartyAccountId(id);
+              setSaveStatus("dirty");
+            }}
+            placeOfSupplyStateCode={placeOfSupplyStateCode}
+            onPlaceOfSupplyChange={(c) => {
+              setPlaceOfSupplyStateCode(c);
+              setSaveStatus("dirty");
+            }}
+            companyStateCode={companyProfile.stateCode ?? "27"}
+            lines={items}
+            onLinesChange={(newLines) => {
+              setItems(newLines);
+              setSaveStatus("dirty");
+            }}
+            stockItems={allStockItems}
+            taxRates={taxRates}
+            notes={narration}
+            onNotesChange={(n) => {
+              setNarration(n);
+              setSaveStatus("dirty");
+            }}
+            terms={terms}
+            onTermsChange={(t) => {
+              setTerms(t);
+              setSaveStatus("dirty");
+            }}
+            preview={preview}
+            computedTotals={docCalculated.totals}
+            totalAmount={docCalculated.balanceDue}
+            onOpenBusinessProfile={() => setBusinessProfileOpen(true)}
+            isAiSuggested={isAiSuggested}
+            onAiUndo={handleUndoAiSuggestion}
+            onAiAccept={() => {
+              setIsAiSuggested(false);
+              setAiFilledFields({});
+              setAiUndoSnapshot(null);
+            }}
+            lastVoucherPrompt={lastVoucherPrompt}
+            onApplyLastVoucher={() => {
+              if (!lastVoucherPrompt || lastVoucherPrompt.items.length === 0) return;
+              setAiUndoSnapshot({
+                partyAccountId,
+                date,
+                dueDate: dueDateOverride,
+                paymentTermsDays,
+                items: [...items],
+                lineMeta: { ...lineMeta },
+                amount,
+                pos: placeOfSupplyStateCode,
+                overallDiscount,
+                discountMode,
+              });
+              setIsAiSuggested(true);
+              setAiFilledFields({});
+              const mappedLines: FlowLine[] = lastVoucherPrompt.items.map((itm) => {
+                const matchedTax = taxRates.find((t) => Number(t.rate) === 18) ?? taxRates[0];
+                return {
+                  key: `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                  accountId: defaultLedger,
+                  description: itm.description,
+                  quantity: itm.quantity || "1",
+                  rate: itm.rate || "0.00",
+                  discount: itm.discount || "0.00",
+                  stockItemId: itm.stockItemId,
+                  taxRateId: matchedTax?.id ?? null,
+                };
+              });
+              setItems(mappedLines);
+              setSaveStatus("dirty");
+            }}
+            paperPreview={
+              <Paper
+                key="form-live-paper"
+                templateId={styleConfig.templateId}
+                accentColor={styleConfig.accentColor}
+                density={styleConfig.density}
+                pageNumber={1}
+                totalPages={1}
+                isPosted={isVoucherPosted}
+                header={
+                  <PageHeader
+                    blueprint={blueprint}
+                    companyProfile={companyProfile}
+                    documentTitle={documentTitle}
+                    onDocumentTitleChange={setDocumentTitle}
+                    voucherNumber={voucherNumber}
+                    onVoucherNumberChange={(v) => {
+                      setVoucherNumber(v);
+                      setSaveStatus("dirty");
+                    }}
+                    voucherNumberUnique={voucherNumberUnique}
+                    selectedCopyLabel={copyLabel}
+                    onCopyLabelChange={setCopyLabel}
+                    onEditBusinessProfile={undefined}
+                    templateId={styleConfig.templateId}
+                    accentColor={styleConfig.accentColor}
+                    reverseCharge={reverseCharge}
+                  />
+                }
+                footer={
+                  <div className="flex flex-col gap-4 mt-auto">
+                    <TotalsStack
+                      subtotal={docCalculated.totals.subtotal}
+                      computedTotals={docCalculated.totals}
+                      preview={preview}
+                      discount={overallDiscount}
+                      onDiscountChange={(d) => {
+                        setOverallDiscount(d);
+                        setAiFilledFields((prev) => ({ ...prev, discount: false }));
+                        setSaveStatus("dirty");
+                      }}
+                      discountMode={discountMode}
+                      onDiscountModeChange={setDiscountMode}
+                      effectiveDiscountAmount={docCalculated.effectiveDiscountAmount}
+                      charges={charges}
+                      onChargesChange={setCharges}
+                      tdsRate={tdsRate}
+                      onTdsRateChange={setTdsRate}
+                      tcsRate={tcsRate}
+                      onTcsRateChange={setTcsRate}
+                      roundOff={roundOff}
+                      onRoundOffChange={setRoundOff}
+                      total={docCalculated.totals.grandTotal}
+                      isInterState={docCalculated.isInterState}
+                      taxInclusive={taxInclusive}
+                      reverseCharge={reverseCharge}
+                      amountPaid={amountPaidNow}
+                      onAmountPaidChange={(amt) => {
+                        setAmountPaidNow(amt);
+                        setSaveStatus("dirty");
+                      }}
+                      balanceDue={docCalculated.balanceDue}
+                      balanceInWords={docCalculated.balanceInWords}
+                      templateId={styleConfig.templateId}
+                      aiFilledDiscount={Boolean(aiFilledFields.discount)}
+                    />
+                    <FooterBlocks
+                      notes={narration}
+                      onNotesChange={(v) => {
+                        setNarration(v);
+                        setSaveStatus("dirty");
+                      }}
+                      terms={terms}
+                      onTermsChange={(v) => {
+                        setTerms(v);
+                        setSaveStatus("dirty");
+                      }}
+                      companyProfile={companyProfile}
+                      totalAmount={docCalculated.balanceDue}
+                      voucherNumber={voucherNumber}
+                      preview={preview}
+                      hsnSummary={docCalculated.taxSummaryByHsn}
+                      hsnCodes={Object.fromEntries(Object.entries(lineMeta).map(([k, v]) => [k, v.hsnSac || ""]))}
+                      paymentLinkUrl={onlinePayment.paymentLinkUrl}
+                      onOpenBusinessProfile={() => setBusinessProfileOpen(true)}
+                      onOpenSignatureModal={() => setSignatureModalOpen(true)}
+                      templateId={styleConfig.templateId}
                     />
                   </div>
-                )}
-                <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="xs"
-                    onClick={() => setShowPoField((prev) => !prev)}
-                    className="h-7 rounded-full border-0 bg-surface-secondary px-3 text-xs font-medium text-foreground hover:bg-border"
-                  >
-                    <PlusIcon className="size-3 text-text-secondary" />
-                    <span>PO reference</span>
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="xs"
-                    onClick={() => setNewPartyOpen(true)}
-                    className="h-7 rounded-full border-0 bg-surface-secondary px-3 text-xs font-medium text-foreground hover:bg-border"
-                  >
-                    <PlusIcon className="size-3 text-text-secondary" />
-                    <span>New {flow.party === "supplier" ? "supplier" : "customer"}</span>
-                  </Button>
-                </div>
-              </section>
-            )}
-          </>
-        ) : (
-          <section className="rounded-xl border border-border bg-card p-4 grid gap-4 sm:grid-cols-3 shadow-(--p-shadow-container)">
-            {flow.party !== "none" && (
-              <div className="grid gap-1.5 sm:col-span-2">
-                <Label htmlFor="party">{flow.prompt}</Label>
-                <PartyPicker
-                  parties={allParties.map((party): PartyOption => ({
-                    id: party.id,
-                    name: party.name,
-                    type:
-                      party.partyType === "creditor" ? "supplier" : "customer",
-                    balance: party.balance ?? undefined,
-                    gstin: party.gstin ?? undefined,
-                    state: party.stateCode ?? undefined,
-                  }))}
-                  value={partyAccountId}
-                  onValueChange={setPartyAccountId}
-                  onNewPartyClick={() => setNewPartyOpen(true)}
-                  placeholder="Choose from your accounts"
-                />
-              </div>
-            )}
-
-            <div className="grid gap-1.5">
-              <Label htmlFor="date">Date</Label>
-              <DateField
-                id="date"
-                value={date}
-                onChange={(val) => setDate(val)}
-                className="w-full"
-              />
-            </div>
-
-            {flow.cash !== "none" && (
-              <div className="grid gap-1.5">
-                <Label htmlFor="cash">
-                  {flow.id === "transfer"
-                    ? "From account"
-                    : flow.cash === "in"
-                      ? "Money in to"
-                      : "Money out of"}
-                </Label>
-                <Select
-                  value={cashAccountId}
-                  onValueChange={(value) => setCashAccountId(value ?? "")}
-                  items={cashAccounts.map((a) => ({
-                    value: a.id,
-                    label: a.name,
-                  }))}
-                >
-                  <SelectTrigger id="cash" className="w-full">
-                    <SelectValue placeholder="Cash or bank" />
-                  </SelectTrigger>
-                  <SelectPopup>
-                    {cashAccounts.map((a) => (
-                      <SelectItem key={a.id} value={a.id}>
-                        {a.name}
-                      </SelectItem>
-                    ))}
-                  </SelectPopup>
-                </Select>
-              </div>
-            )}
-
-            {flow.id === "transfer" && (
-              <div className="grid gap-1.5">
-                <Label htmlFor="to">To account</Label>
-                <Select
-                  value={toAccountId}
-                  onValueChange={(value) => setToAccountId(value ?? "")}
-                  items={cashAccounts.map((a) => ({
-                    value: a.id,
-                    label: a.name,
-                  }))}
-                >
-                  <SelectTrigger id="to" className="w-full">
-                    <SelectValue placeholder="Where to" />
-                  </SelectTrigger>
-                  <SelectPopup>
-                    {cashAccounts.map((a) => (
-                      <SelectItem key={a.id} value={a.id}>
-                        {a.name}
-                      </SelectItem>
-                    ))}
-                  </SelectPopup>
-                </Select>
-              </div>
-            )}
-
-            {flow.createsBill && (
-              <div className="grid gap-1.5">
-                <Label htmlFor="reference">
-                  {flow.party === "supplier"
-                    ? "Supplier bill no."
-                    : "Invoice no."}
-                </Label>
-                <Input
-                  id="reference"
-                  value={reference}
-                  onChange={(e) => setReference(e.target.value)}
-                  placeholder="e.g. INV-101"
-                  className="tabular-nums text-xs"
-                />
-              </div>
-            )}
-
-            {dueDate && (
-              <div className="grid gap-1.5">
-                <Label>Due date</Label>
-                <p className="text-xs tabular-nums text-muted-foreground pt-2">
-                  {dueDate}
-                </p>
-              </div>
-            )}
-
-            <div className="grid gap-1.5 sm:col-span-2">
-              <Label htmlFor="narration">Note</Label>
-              <Input
-                id="narration"
-                value={narration}
-                onChange={(e) => setNarration(e.target.value)}
-                placeholder="Anything you want to remember about this entry"
-              />
-            </div>
-          </section>
-        )}
-
-        {flow.hasItems && (
-          <section className="rounded-xl border border-border bg-card overflow-hidden shadow-(--p-shadow-container)">
-            <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-                {flow.party === "supplier"
-                  ? "What you bought"
-                  : "What you sold"}
-              </h2>
-              <div className="flex items-center gap-3">
-                <Label className="flex items-center gap-2 text-xs font-normal text-muted-foreground">
-                  Prices include GST
-                  <Switch
-                    checked={taxInclusive}
-                    onCheckedChange={setTaxInclusive}
-                  />
-                </Label>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    setItems((rows) => [
-                      ...rows,
-                      emptyLine(
-                        rows[rows.length - 1]?.accountId ?? defaultLedger,
-                        `line-${rows.length + 1}`,
-                      ),
-                    ])
-                  }
-                >
-                  <PlusIcon className="size-3.5" aria-hidden="true" />
-                  Add line
-                </Button>
-              </div>
-            </div>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Description</TableHead>
-                  <TableHead className="w-40">Item</TableHead>
-                  <TableHead className="w-20 text-right">Qty</TableHead>
-                  <TableHead className="w-28 text-right">Rate</TableHead>
-                  <TableHead className="w-28 text-right">Discount</TableHead>
-                  <TableHead className="w-44">Tax</TableHead>
-                  <TableHead className="w-28 text-right">Amount</TableHead>
-                  <TableHead className="w-40">Account</TableHead>
-                  <TableHead className="w-10" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.map((line) => (
-                  <TableRow key={line.key}>
-                    <TableCell>
-                      <Input
-                        value={line.description}
-                        onChange={(e) =>
-                          updateLine(line.key, { description: e.target.value })
-                        }
-                        onKeyDown={handleLineInputKeyDown}
-                        placeholder="Description"
-                        className="h-8 text-xs"
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <Select
-                        value={line.stockItemId ?? ""}
-                        onValueChange={(id) => {
-                          const item =
-                            stockItems.find((s) => s.id === id) ?? null;
-                          updateLine(line.key, {
-                            stockItemId: id,
-                            description: line.description || item?.name || "",
-                          });
-                        }}
-                        items={stockItems.map((s) => ({
-                          value: s.id,
-                          label: s.name,
-                        }))}
-                      >
-                        <SelectTrigger className="h-8 text-xs w-full">
-                          <SelectValue placeholder="No item" />
-                        </SelectTrigger>
-                        <SelectPopup>
-                          {stockItems.map((s) => (
-                            <SelectItem key={s.id} value={s.id}>
-                              {s.name}
-                            </SelectItem>
-                          ))}
-                        </SelectPopup>
-                      </Select>
-                    </TableCell>
-                    <TableCell>
-                      <Input
-                        inputMode="decimal"
-                        value={line.quantity}
-                        onChange={(e) =>
-                          updateLine(line.key, { quantity: e.target.value })
-                        }
-                        onKeyDown={handleLineInputKeyDown}
-                        className="h-8 text-xs text-right tabular-nums"
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <Input
-                        inputMode="decimal"
-                        value={line.rate}
-                        onChange={(e) =>
-                          updateLine(line.key, { rate: e.target.value })
-                        }
-                        onKeyDown={handleLineInputKeyDown}
-                        className="h-8 text-xs text-right tabular-nums"
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <Input
-                        inputMode="decimal"
-                        value={line.discount}
-                        onChange={(e) =>
-                          updateLine(line.key, { discount: e.target.value })
-                        }
-                        onKeyDown={handleLineInputKeyDown}
-                        className="h-8 text-xs text-right tabular-nums"
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <Select
-                        value={line.taxRateId ?? "none"}
-                        onValueChange={(id) =>
-                          updateLine(line.key, {
-                            taxRateId: id === "none" ? null : id,
-                          })
-                        }
-                        items={[
-                          { value: "none", label: "No tax" },
-                          ...taxRates.map((rate) => ({
-                            value: rate.id,
-                            label: `${rate.label}${
-                              rate.verified && !rate.devPlaceholder
-                                ? ""
-                                : " (not verified)"
-                            }`,
-                          })),
-                        ]}
-                      >
-                        <SelectTrigger className="h-8 text-xs w-full">
-                          <SelectValue placeholder="No tax" />
-                        </SelectTrigger>
-                        <SelectPopup>
-                          <SelectItem value="none">No tax</SelectItem>
-                          {taxRates.map((rate) => (
-                            <SelectItem key={rate.id} value={rate.id}>
-                              {rate.label}
-                              {rate.verified && !rate.devPlaceholder
-                                ? ""
-                                : " (not verified)"}
-                            </SelectItem>
-                          ))}
-                        </SelectPopup>
-                      </Select>
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-xs tabular-nums">
-                      {formatINR(lineAmount(line).toFixed(2), {
-                        symbol: false,
-                      })}
-                    </TableCell>
-                    <TableCell>
-                      <Select
-                        value={line.accountId}
-                        onValueChange={(id) =>
-                          updateLine(line.key, { accountId: id ?? "" })
-                        }
-                        items={valueLedgers.map((a) => ({
-                          value: a.id,
-                          label: a.name,
-                        }))}
-                      >
-                        <SelectTrigger className="h-8 text-xs w-full">
-                          <SelectValue placeholder="Account" />
-                        </SelectTrigger>
-                        <SelectPopup>
-                          {valueLedgers.map((a) => (
-                            <SelectItem key={a.id} value={a.id}>
-                              {a.name}
-                            </SelectItem>
-                          ))}
-                        </SelectPopup>
-                      </Select>
-                    </TableCell>
-                    <TableCell>
-                      {items.length > 1 && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="size-7"
-                          aria-label="Remove line"
-                          onClick={() =>
-                            setItems((rows) =>
-                              rows.filter((row) => row.key !== line.key),
-                            )
-                          }
-                        >
-                          <XIcon className="size-3.5" aria-hidden="true" />
-                        </Button>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-            <dl className="flex flex-wrap gap-x-8 gap-y-1 px-4 py-3 border-t text-xs">
-              <div className="flex gap-2">
-                <dt className="text-muted-foreground">Taxable value</dt>
-                <dd className="tabular-nums">{formatINR(totals.taxable)}</dd>
-              </div>
-              <div className="flex gap-2">
-                <dt className="text-muted-foreground">Tax</dt>
-                <dd className="tabular-nums">{formatINR(totals.tax)}</dd>
-              </div>
-              <div className="flex gap-2">
-                <dt className="font-medium">Total</dt>
-                <dd className="tabular-nums font-bold">
-                  {formatINR(totals.grand)}
-                </dd>
-              </div>
-            </dl>
-          </section>
-        )}
-
-        {flow.hasItems && (
-          <section className="rounded-xl border border-border bg-card p-4 space-y-1.5 shadow-(--p-shadow-container)">
-            <Label
-              htmlFor="narration"
-              className="text-xs font-medium text-foreground"
-            >
-              Notes / Terms
-            </Label>
-            <Input
-              id="narration"
-              value={narration}
-              onChange={(e) => setNarration(e.target.value)}
-              placeholder="Add internal notes or terms for this invoice..."
-              className="text-xs"
-            />
-          </section>
-        )}
-
-        {flow.id === "adjustment" && (
-          <section className="rounded-xl border border-border bg-card overflow-hidden shadow-(--p-shadow-container)">
-            <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-                Debit and credit lines
-              </h2>
-              <Button
-                variant="secondary"
-                size="xs"
-                className="h-7 rounded-full border-0 bg-surface-secondary px-3 text-xs font-medium text-foreground hover:bg-border"
-                onClick={() =>
-                  setJournal((rows) => [
-                    ...rows,
-                    {
-                      accountId: accounts[0]?.id ?? "",
-                      debit: "0.00",
-                      credit: "0.00",
-                    },
-                  ])
                 }
               >
-                <PlusIcon className="size-3 text-text-secondary" aria-hidden="true" />
-                Add line
+                <div className="flex flex-col gap-4 flex-1 min-h-0 overflow-hidden">
+                  <PartyBlock
+                    blueprint={blueprint}
+                    parties={allParties}
+                    selectedPartyId={partyAccountId}
+                    onSelectPartyId={(accountId) => {
+                      setPartyAccountId(accountId);
+                      setAiFilledFields((prev) => ({ ...prev, party: false }));
+                      if (accountId === "walk-in") {
+                        setPlaceOfSupplyStateCode(companyProfile.stateCode ?? "27");
+                        setSupplyCategory("B2CS");
+                        setPaymentTermsDays(0);
+                        setDueDateOverride(null);
+                      } else {
+                        const chosen = allParties.find((p) => p.id === accountId) ?? null;
+                        if (chosen) {
+                          if (chosen.stateCode) {
+                            setPlaceOfSupplyStateCode(chosen.stateCode);
+                          }
+                          setSupplyCategory(chosen.gstin ? "B2B" : "B2CS");
+                          setPaymentTermsDays(chosen.creditPeriodDays ?? 30);
+                          setDueDateOverride(null);
+                        }
+                      }
+                      setSaveStatus("dirty");
+                    }}
+                    onOpenCreateParty={() => {
+                      setNewPartyInitialName("");
+                      setNewPartyOpen(true);
+                    }}
+                    onGstinAutofill={handleGstinAutofill}
+                    billingAddress={billingAddress}
+                    onBillingAddressChange={(addr) => {
+                      setBillingAddress(addr);
+                      setSaveStatus("dirty");
+                    }}
+                    shippingAddress={shippingAddress}
+                    onShippingAddressChange={(addr) => {
+                      setShippingAddress(addr);
+                      setSaveStatus("dirty");
+                    }}
+                    hasShipTo={!sameAsBilling}
+                    onToggleShipTo={(open) => setSameAsBilling(!open)}
+                    placeOfSupplyStateCode={placeOfSupplyStateCode}
+                    onPlaceOfSupplyChange={(c) => {
+                      setPlaceOfSupplyStateCode(c);
+                      setAiFilledFields((prev) => ({ ...prev, pos: false }));
+                      setSaveStatus("dirty");
+                    }}
+                    companyStateCode={companyProfile.stateCode ?? "27"}
+                    error={fieldErrors["partyAccountId"]}
+                    isInvalid={Boolean(fieldErrors["partyAccountId"] || (attemptedSubmit && !hasPartyOrNotRequired))}
+                    templateId={styleConfig.templateId}
+                    aiFilledParty={Boolean(aiFilledFields.party)}
+                    aiFilledPoS={Boolean(aiFilledFields.pos)}
+                  />
+                  <DetailsGrid
+                    issueDate={date}
+                    onIssueDateChange={(d: string) => {
+                      setDate(d);
+                      setAiFilledFields((prev) => ({ ...prev, dates: false }));
+                      setSaveStatus("dirty");
+                    }}
+                    dueDate={dueDateOverride || computedDueDate}
+                    onDueDateChange={(d: string) => {
+                      setDueDateOverride(d);
+                      setAiFilledFields((prev) => ({ ...prev, dates: false }));
+                      setSaveStatus("dirty");
+                    }}
+                    creditDays={paymentTermsDays}
+                    onCreditDaysChange={handleCreditDaysChange}
+                    reference={reference}
+                    onReferenceChange={(r: string) => {
+                      setReference(r);
+                      setSaveStatus("dirty");
+                    }}
+                    poNumber={poNumber}
+                    onPoNumberChange={(p: string) => {
+                      setPoNumber(p);
+                      setSaveStatus("dirty");
+                    }}
+                    transportDetails={transportDetails}
+                    onTransportDetailsChange={(t) => {
+                      setTransportDetails(t);
+                      setSaveStatus("dirty");
+                    }}
+                    amountDue={docCalculated.balanceDue}
+                    templateId={styleConfig.templateId}
+                    aiFilledDates={Boolean(aiFilledFields.dates)}
+                  />
+                  <LineTable
+                    lines={items}
+                    onLinesChange={(newLines) => {
+                      setItems(newLines);
+                      setSaveStatus("dirty");
+                    }}
+                    lineMeta={lineMeta}
+                    onLineMetaChange={setLineMeta}
+                    stockItems={allStockItems}
+                    taxRates={taxRates}
+                    defaultLedgerId={defaultLedger}
+                    defaultTaxRateId={taxRates[0]?.id}
+                    onOpenCreateItem={handleOpenCreateItem}
+                    fieldErrors={fieldErrors}
+                    templateId={styleConfig.templateId}
+                  />
+                </div>
+              </Paper>
+            }
+            onSwitchToPaperView={() => handleViewModeChange("paper")}
+          />
+        }
+        currentPage={currentPage}
+        totalPages={paginated.pages.length}
+        onPageChange={setCurrentPage}
+        assistantTrigger={
+          flow.hasItems ? (
+            <AssistantBar
+              parties={allParties.map((p) => ({
+                id: p.id,
+                name: p.name,
+                gstin: p.gstin,
+                partyType: p.partyType,
+              }))}
+              stockItems={allStockItems.map((s) => ({
+                id: s.id,
+                name: s.name,
+                baseUnit: s.baseUnit,
+                hsnSac: s.hsnSac,
+                standardRate: s.standardSellingPrice,
+              }))}
+              taxRates={taxRates.map((t) => ({
+                id: t.id,
+                label: t.label,
+                rate: t.rate,
+              }))}
+              onPartyCreated={(newP) => {
+                setCreatedParties((prev) => [
+                  ...prev,
+                  {
+                    id: newP.id,
+                    name: newP.name,
+                    isParty: true,
+                    partyType: flow.party === "supplier" ? "creditor" : "debtor",
+                    reservedKey: null,
+                    nature: flow.party === "supplier" ? "expense" : "income",
+                    balance: "0.00",
+                    balanceType: flow.party === "supplier" ? "Cr" : "Dr",
+                    creditPeriodDays: 30,
+                    stateCode: null,
+                    gstin: null,
+                  },
+                ]);
+                setPartyAccountId(newP.id);
+              }}
+              onItemCreated={(newItm) => {
+                setCreatedStockItems((prev) => [
+                  ...prev,
+                  {
+                    id: newItm.id,
+                    name: newItm.name,
+                    itemType: "stock",
+                    baseUnit: newItm.baseUnit,
+                    hsnSac: newItm.hsnSac,
+                    gstRate: "18",
+                    standardSellingPrice: null,
+                    standardCost: null,
+                    incomeAccountId: defaultLedger,
+                    expenseAccountId: null,
+                    allowNegativeStock: false,
+                    currentStock: "0",
+                  },
+                ]);
+              }}
+              onApplyParsedVoucher={async (parsed: ExtendedParsedVoucherResult) => {
+                // Record full undo snapshot
+                setAiUndoSnapshot({
+                  partyAccountId,
+                  date,
+                  dueDate: dueDateOverride,
+                  paymentTermsDays,
+                  items: [...items],
+                  lineMeta: { ...lineMeta },
+                  amount,
+                  pos: placeOfSupplyStateCode,
+                  overallDiscount,
+                  discountMode,
+                });
+                setIsAiSuggested(true);
+                setAiFilledFields({
+                  party: Boolean(parsed.partyName),
+                  pos: Boolean(parsed.placeOfSupplyStateCode),
+                  dates: Boolean(parsed.date || parsed.creditDays),
+                  discount: Boolean(parsed.discountPercent || parsed.discountAmount),
+                });
+
+                // 1. Resolve or auto-create party
+                if (parsed.partyName) {
+                  const q = parsed.partyName.toLowerCase().trim();
+                  const match = allParties.find(
+                    (a) =>
+                      a.name.toLowerCase() === q ||
+                      a.name.toLowerCase().includes(q) ||
+                      q.includes(a.name.toLowerCase()),
+                  );
+                  if (match) {
+                    setPartyAccountId(match.id);
+                    if (
+                      !parsed.placeOfSupplyStateCode &&
+                      match.gstin &&
+                      match.gstin.length >= 2
+                    ) {
+                      setPlaceOfSupplyStateCode(match.gstin.slice(0, 2));
+                    } else if (!parsed.placeOfSupplyStateCode && match.stateCode) {
+                      setPlaceOfSupplyStateCode(match.stateCode);
+                    }
+                    if (typeof parsed.creditDays !== "number" && match.creditPeriodDays) {
+                      setPaymentTermsDays(match.creditPeriodDays);
+                    }
+                    setSupplyCategory(match.gstin ? "B2B" : "B2CS");
+                  } else {
+                    try {
+                      const res = await createPartyAction({
+                        name: parsed.partyName,
+                        partyType: flow.party === "supplier" ? "creditor" : "debtor",
+                        stateCode: parsed.placeOfSupplyStateCode ?? null,
+                      });
+                      if (res.ok && res.data) {
+                        const newParty = res.data;
+                        setCreatedParties((prev) => [
+                          ...prev,
+                          {
+                            id: newParty.id,
+                            name: newParty.name,
+                            isParty: true,
+                            partyType: flow.party === "supplier" ? "creditor" : "debtor",
+                            reservedKey: null,
+                            nature: flow.party === "supplier" ? "expense" : "income",
+                            balance: "0.00",
+                            balanceType: flow.party === "supplier" ? "Cr" : "Dr",
+                            creditPeriodDays: parsed.creditDays ?? 30,
+                            stateCode: parsed.placeOfSupplyStateCode ?? null,
+                            gstin: null,
+                          },
+                        ]);
+                        setPartyAccountId(newParty.id);
+                      }
+                    } catch (err) {
+                      console.error("Auto-creating party from AI parse failed:", err);
+                    }
+                  }
+                }
+
+                // 2. Place of supply, dates, terms & document discount
+                if (parsed.placeOfSupplyStateCode) {
+                  setPlaceOfSupplyStateCode(parsed.placeOfSupplyStateCode);
+                }
+                const effDate = parsed.date || date || getTodayIst();
+                if (parsed.date) {
+                  setDate(parsed.date);
+                }
+                const effCreditDays =
+                  typeof parsed.creditDays === "number"
+                    ? parsed.creditDays
+                    : paymentTermsDays;
+                if (typeof parsed.creditDays === "number") {
+                  setPaymentTermsDays(effCreditDays);
+                }
+                setDueDateOverride(dueDateFrom(effDate, effCreditDays) ?? effDate);
+
+                if (parsed.discountPercent) {
+                  setDiscountMode("percent");
+                  setOverallDiscount(parsed.discountPercent);
+                } else if (parsed.discountAmount) {
+                  setDiscountMode("amount");
+                  setOverallDiscount(parsed.discountAmount);
+                }
+
+                // 3. Resolve or auto-create items
+                if (parsed.items.length > 0) {
+                  const resolvedLines: FlowLine[] = [];
+                  for (const l of parsed.items) {
+                    const q = l.description.toLowerCase().trim();
+                    let matchedStock = allStockItems.find(
+                      (s) =>
+                        s.name.toLowerCase() === q ||
+                        s.name.toLowerCase().includes(q) ||
+                        q.includes(s.name.toLowerCase()),
+                    );
+
+                    // Auto-create item in master catalog if not found
+                    if (!matchedStock) {
+                      try {
+                        const itemRes = await quickCreateItemAction({
+                          name: l.description,
+                          itemType: "stock",
+                          baseUnit: l.unit || "Nos",
+                          sellingPrice: l.rate,
+                          gstRate: String(l.gstPercent ?? 18),
+                          hsnSac: l.hsnSac,
+                        });
+                        if (itemRes.ok && itemRes.data) {
+                          matchedStock = itemRes.data;
+                          setCreatedStockItems((prev) => [...prev, itemRes.data]);
+                        }
+                      } catch (err) {
+                        console.error("Auto-creating item from AI parse failed:", err);
+                      }
+                    }
+
+                    const gstRateNum = Number(l.gstPercent ?? 18);
+                    const matchedTax =
+                      taxRates.find((t) => Number(t.rate) === gstRateNum) ??
+                      taxRates.find((t) => Number(t.rate) === 18) ??
+                      taxRates[0];
+
+                    const lineAccount =
+                      matchedStock?.incomeAccountId ||
+                      matchedStock?.expenseAccountId ||
+                      defaultLedger;
+
+                    const lineKey = `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+                    resolvedLines.push({
+                      key: lineKey,
+                      accountId: lineAccount,
+                      description: matchedStock?.name ?? l.description,
+                      quantity: l.quantity && Number(l.quantity) > 0 ? l.quantity : "1",
+                      rate: l.rate ? String(l.rate).replace(/\.$/, "") : "0.00",
+                      discount:
+                        parsed.discountPercent || parsed.discountAmount
+                          ? "0.00"
+                          : (l.discount ?? "0.00"),
+                      stockItemId: matchedStock?.id ?? null,
+                      taxRateId: matchedTax?.id ?? null,
+                    });
+
+                    setLineMeta((prev) => ({
+                      ...prev,
+                      [lineKey]: {
+                        hsnSac: matchedStock?.hsnSac ?? l.hsnSac ?? "",
+                        unit: matchedStock?.baseUnit ?? l.unit ?? "Nos",
+                        discountMode: "amount",
+                        discountPercent: "0",
+                      },
+                    }));
+                  }
+
+                  setItems((prev) =>
+                    parsed.partyName || (prev.length === 1 && !prev[0]?.description.trim())
+                      ? resolvedLines
+                      : [...prev, ...resolvedLines],
+                  );
+                }
+
+                if (parsed.amount) {
+                  setAmount(parsed.amount);
+                }
+                setSaveStatus("dirty");
+              }}
+              onApplyLines={(parsedLines) => {
+                const newLines: FlowLine[] = parsedLines.map((l) => {
+                  const lineKey = `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+                  setLineMeta((prev) => ({
+                    ...prev,
+                    [lineKey]: {
+                      hsnSac: l.hsnSac || "",
+                      unit: l.unit || "Nos",
+                      discountMode: "amount",
+                      discountPercent: "0",
+                    },
+                  }));
+                  return {
+                    key: lineKey,
+                    accountId: defaultLedger,
+                    description: l.description,
+                    quantity: l.quantity && Number(l.quantity) > 0 ? l.quantity : "1",
+                    rate: l.rate ? String(l.rate).replace(/\.$/, "") : "0.00",
+                    discount: l.discount,
+                    stockItemId: l.stockItemId,
+                    taxRateId: l.taxRateId,
+                  };
+                });
+                setItems((prev) =>
+                  prev.length === 1 && !prev[0]?.description.trim()
+                    ? newLines
+                    : [...prev, ...newLines],
+                );
+                setSaveStatus("dirty");
+              }}
+            />
+          ) : null
+        }
+        mobileFormContent={
+          <MobileForm
+            blueprint={blueprint}
+            voucherNumber={voucherNumber}
+            date={date}
+            parties={allParties}
+            selectedPartyId={partyAccountId}
+            onSelectPartyId={(id) => {
+              setPartyAccountId(id);
+              setSaveStatus("dirty");
+            }}
+            items={items}
+            onLinesChange={(newLines) => {
+              setItems(newLines);
+              setSaveStatus("dirty");
+            }}
+            onAddItem={() => {
+              setItems((prev) => [
+                ...prev,
+                {
+                  key: `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                  accountId: partyAccountId || "",
+                  description: "",
+                  quantity: "1",
+                  rate: "0.00",
+                  discount: "0.00",
+                  stockItemId: null,
+                  taxRateId: null,
+                },
+              ]);
+              setSaveStatus("dirty");
+            }}
+            totalAmount={docCalculated.balanceDue}
+            onOpenPaperPreview={() => window.print()}
+            onPost={() => handlePost("default")}
+            onSaveDraft={handleSaveDraft}
+            isPosting={isPosting}
+            canPost={!postBlockReason}
+          />
+        }
+        railContent={
+          <SettingsRail
+            flow={flow}
+            companyProfile={companyProfile}
+            selectedPartyName={party?.name ?? null}
+            styleConfig={styleConfig}
+            onStyleConfigChange={setStyleConfig}
+            onlinePayment={onlinePayment}
+            onOnlinePaymentChange={setOnlinePayment}
+            recurring={recurring}
+            onRecurringChange={setRecurring}
+            reminders={reminders}
+            onRemindersChange={setReminders}
+            lateFee={lateFee}
+            onLateFeeChange={setLateFee}
+            attachPdfToEmails={attachPdfToEmails}
+            onAttachPdfToEmailsChange={setAttachPdfToEmails}
+            attachments={attachments}
+            onAttachmentsChange={setAttachments}
+            attachmentCount={attachments.length}
+            onJumpToSection={handleJumpToSection}
+            preview={preview}
+            previewPending={previewPending}
+            accounts={accounts}
+            savedVoucherId={savedVoucherId ?? null}
+            lastSavedAt={lastSavedAt}
+            voucherNumber={voucherNumber || reference}
+            partyAccountId={partyAccountId}
+            supplyCategory={supplyCategory}
+            onSupplyCategoryChange={(cat) => {
+              setSupplyCategory(cat as SupplyCategory);
+              setSaveStatus("dirty");
+            }}
+            copyLabel={copyLabel}
+            onCopyLabelChange={(l) => {
+              setCopyLabel(l as PrintCopyLabel);
+              setSaveStatus("dirty");
+            }}
+            reverseCharge={reverseCharge}
+            onReverseChargeChange={(val) => {
+              setReverseCharge(val);
+              setSaveStatus("dirty");
+            }}
+            taxInclusive={taxInclusive}
+            onTaxInclusiveChange={(val) => {
+              setTaxInclusive(val);
+              setSaveStatus("dirty");
+            }}
+            autoRoundOff={autoRoundOff}
+            onAutoRoundOffChange={(val) => {
+              setAutoRoundOff(val);
+              setSaveStatus("dirty");
+            }}
+            onOpenTemplatesGallery={() => setTemplateGalleryOpen(true)}
+            hasPartyOrNotRequired={hasPartyOrNotRequired}
+            hasVoucherNumber={Boolean(voucherNumber.trim()) && voucherNumberUnique}
+            hasValidLines={hasValidLines}
+            mobileOpen={mobileSettingsOpen}
+            onMobileOpenChange={setMobileSettingsOpen}
+          />
+        }
+      >
+        {isAiSuggested && (
+          <div
+            data-testid="ai-autofill-banner"
+            className="voucher-no-print mb-3 flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-badge-ai px-3.5 py-2 text-body text-badge-ai-foreground"
+          >
+            <div className="flex items-center gap-2">
+              <SparklesIcon className="size-4 shrink-0" />
+              <Badge variant="info-light">AI Auto-filled</Badge>
+              <span className="text-caption text-foreground">
+                Sidekick populated invoice fields. Review before posting.
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={handleUndoAiSuggestion}
+                data-testid="ai-autofill-undo"
+                className="gap-1.5 rounded-control"
+              >
+                <UndoIcon className="size-3.5" />
+                <span>Undo</span>
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={() => {
+                  setIsAiSuggested(false);
+                  setAiFilledFields({});
+                  setAiUndoSnapshot(null);
+                }}
+                aria-label="Accept AI changes"
+                className="gap-1 rounded-control"
+              >
+                <XIcon className="size-3.5" />
+                <span>Keep</span>
               </Button>
             </div>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Account</TableHead>
-                  <TableHead className="w-40 text-right">Debit</TableHead>
-                  <TableHead className="w-40 text-right">Credit</TableHead>
-                  <TableHead className="w-10" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {journal.map((row, index) => (
-                  <TableRow key={`journal-${index}`}>
-                    <TableCell>
-                      <Select
-                        value={row.accountId}
-                        onValueChange={(id) =>
-
-                          setJournal((rows) =>
-                            rows.map((r, i) =>
-                              i === index ? { ...r, accountId: id ?? "" } : r,
-                            ),
-                          )
-                        }
-                        items={accounts.map((a) => ({
-                          value: a.id,
-                          label: a.name,
-                        }))}
-                      >
-                        <SelectTrigger className="h-8 text-xs w-full">
-                          <SelectValue placeholder="Account" />
-                        </SelectTrigger>
-                        <SelectPopup>
-                          {accounts.map((a) => (
-                            <SelectItem key={a.id} value={a.id}>
-                              {a.name}
-                            </SelectItem>
-                          ))}
-                        </SelectPopup>
-                      </Select>
-                    </TableCell>
-                    <TableCell>
-                      <Input
-                        inputMode="decimal"
-                        value={row.debit}
-                        onChange={(e) =>
-                          setJournal((rows) =>
-                            rows.map((r, i) =>
-                              i === index ? { ...r, debit: e.target.value } : r,
-                            ),
-                          )
-                        }
-                        className="h-8 text-xs text-right tabular-nums"
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <Input
-                        inputMode="decimal"
-                        value={row.credit}
-                        onChange={(e) =>
-                          setJournal((rows) =>
-                            rows.map((r, i) =>
-                              i === index
-                                ? { ...r, credit: e.target.value }
-                                : r,
-                            ),
-                          )
-                        }
-                        className="h-8 text-xs text-right tabular-nums"
-                      />
-                    </TableCell>
-                    <TableCell>
-                      {journal.length > 2 && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="size-7"
-                          aria-label="Remove line"
-                          onClick={() =>
-                            setJournal((rows) =>
-                              rows.filter((_, i) => i !== index),
-                            )
-                          }
-                        >
-                          <XIcon className="size-3.5" aria-hidden="true" />
-                        </Button>
-                      )}
-                    </TableCell>
-                  </TableRow>
-
-                ))}
-              </TableBody>
-            </Table>
-            <div className="flex items-center justify-between px-4 py-3 border-t text-xs">
-              <span className="tabular-nums text-muted-foreground">
-                Dr {formatINR(totals.journalDebit)} / Cr{" "}
-                {formatINR(totals.journalCredit)}
-              </span>
-              <Badge variant={totals.balanced ? "outline" : "destructive"}>
-                {totals.balanced ? "Balanced" : "Must balance before posting"}
-              </Badge>
-            </div>
-          </section>
+          </div>
         )}
 
-        {(flow.cash !== "none" || flow.settlesBills) && !flow.hasItems && (
-          <section className="rounded-lg border bg-card p-4 grid gap-4">
-            <div className="grid gap-1.5 sm:max-w-xs">
-              <Label htmlFor="amount">
-                {flow.id === "transfer" ? "Amount to move" : "Amount"}
-              </Label>
-              <Input
-                id="amount"
-                inputMode="decimal"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                className="tabular-nums text-sm"
-              />
-            </div>
+        {error && (
+          <div
+            role="alert"
+            className="voucher-no-print mb-4 rounded-sm border border-destructive/30 bg-destructive/10 px-4 py-3 text-xs text-destructive flex items-center justify-between gap-3"
+          >
+            <span>{error}</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setError(null)}
+            >
+              Dismiss
+            </Button>
+          </div>
+        )}
 
-            {flow.settlesBills && (
-              <div className="grid gap-3">
-                <div className="flex flex-wrap gap-2">
-                  {(["invoices", "on_account", "advance"] as SettleMode[]).map(
-                    (mode) => (
-                      <Button
-                        key={mode}
-                        variant={settleMode === mode ? "default" : "outline"}
-                        size="sm"
-                        onClick={() => setSettleMode(mode)}
-                      >
-                        {mode === "invoices"
-                          ? "Against open bills"
-                          : mode === "on_account"
-                            ? "On account"
-                            : "Advance"}
-                      </Button>
-                    ),
-                  )}
-                </div>
-
-                {settleMode === "invoices" &&
-                  (!showSettlement ? (
-                    <p className="text-xs text-muted-foreground">
-                      Loading this party&apos;s open bills…
-                    </p>
-                  ) : openBills.length === 0 ? (
-                    <p className="text-xs text-muted-foreground">
-                      This party has nothing open. Take it on account or as an
-                      advance.
-                    </p>
+        {flow.hasItems ? (
+          <div className="flex flex-col gap-6">
+            {paginated.pages.map((pg) => (
+              <Paper
+                key={pg.pageNumber}
+                templateId={styleConfig.templateId}
+                accentColor={styleConfig.accentColor}
+                density={styleConfig.density}
+                pageNumber={pg.pageNumber}
+                totalPages={pg.totalPages}
+                isPosted={isVoucherPosted}
+                header={
+                  !pg.isFirst ? (
+                    <div className="flex items-center justify-between border-b border-paper-border pb-3 text-xs text-paper-muted">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-paper-foreground">
+                          {companyProfile.tradeName || companyProfile.legalName || "Company"}
+                        </span>
+                        <span className="text-paper-muted">·</span>
+                        <span className="tabular-nums lining-nums">{voucherNumber}</span>
+                      </div>
+                      <span className="tabular-nums lining-nums text-paper-muted">
+                        Page {pg.pageNumber} of {pg.totalPages}
+                      </span>
+                    </div>
                   ) : (
-                    <>
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead>Bill</TableHead>
-                            <TableHead className="w-32">Date</TableHead>
-                            <TableHead className="w-32 text-right">
-                              Outstanding
-                            </TableHead>
-                            <TableHead className="w-36 text-right">
-                              Settle now
-                            </TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {openBills.map((bill) => (
-                            <TableRow key={bill.billName}>
-                              <TableCell className="tabular-nums text-xs">
-                                {bill.billName}
-                              </TableCell>
-                              <TableCell className="tabular-nums text-xs text-muted-foreground">
-                                {bill.voucherDate}
-                              </TableCell>
-                              <TableCell className="text-right tabular-nums text-xs">
-                                {formatINR(bill.outstanding)}
-                              </TableCell>
-                              <TableCell>
-                                <Input
-                                  inputMode="decimal"
-                                  value={allocated[bill.billName] ?? "0.00"}
-                                  onChange={(e) =>
-                                    setAllocated((rows) => ({
-                                      ...rows,
-                                      [bill.billName]: e.target.value,
-                                    }))
-                                  }
-                                  className="h-8 text-xs text-right tabular-nums"
-                                />
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                      <p className="text-xs text-muted-foreground">
-                        Allocated {formatINR(totals.allocated)} of{" "}
-                        {formatINR(amount)}. Anything left over stays on this
-                        party&apos;s account.
-                      </p>
-                    </>
-                  ))}
-              </div>
-            )}
-          </section>
-        )}
+                    <div id="section-header">
+                      <PageHeader
+                        blueprint={blueprint}
+                        companyProfile={companyProfile}
+                        documentTitle={documentTitle}
+                        onDocumentTitleChange={setDocumentTitle}
+                        voucherNumber={voucherNumber}
+                        onVoucherNumberChange={(v) => {
+                          setVoucherNumber(v);
+                          setSaveStatus("dirty");
+                        }}
+                        voucherNumberUnique={voucherNumberUnique}
+                        selectedCopyLabel={copyLabel}
+                        onCopyLabelChange={setCopyLabel}
+                        onEditBusinessProfile={() => setBusinessProfileOpen(true)}
+                        templateId={styleConfig.templateId}
+                        accentColor={styleConfig.accentColor}
+                        reverseCharge={reverseCharge}
+                      />
+                    </div>
+                  )
+                }
+                footer={
+                  pg.isLast ? (
+                    <div className="flex flex-col gap-4 mt-auto">
+                      <div id="section-tax-totals">
+                        <TotalsStack
+                          subtotal={docCalculated.totals.subtotal}
+                          computedTotals={docCalculated.totals}
+                          preview={preview}
+                          discount={overallDiscount}
+                          onDiscountChange={(d) => {
+                            setOverallDiscount(d);
+                            setAiFilledFields((prev) => ({ ...prev, discount: false }));
+                            setSaveStatus("dirty");
+                          }}
+                          discountMode={discountMode}
+                          onDiscountModeChange={setDiscountMode}
+                          effectiveDiscountAmount={docCalculated.effectiveDiscountAmount}
+                          charges={charges}
+                          onChargesChange={setCharges}
+                          tdsRate={tdsRate}
+                          onTdsRateChange={setTdsRate}
+                          tcsRate={tcsRate}
+                          onTcsRateChange={setTcsRate}
+                          roundOff={roundOff}
+                          onRoundOffChange={setRoundOff}
+                          total={docCalculated.totals.grandTotal}
+                          isInterState={docCalculated.isInterState}
+                          taxInclusive={taxInclusive}
+                          reverseCharge={reverseCharge}
+                          amountPaid={amountPaidNow}
+                          onAmountPaidChange={(amt) => {
+                            setAmountPaidNow(amt);
+                            setSaveStatus("dirty");
+                          }}
+                          balanceDue={docCalculated.balanceDue}
+                          balanceInWords={docCalculated.balanceInWords}
+                          templateId={styleConfig.templateId}
+                          aiFilledDiscount={Boolean(aiFilledFields.discount)}
+                        />
+                      </div>
 
-        <BooksEffect
-          preview={preview}
-          showAccounting={showAccounting}
-          onToggle={setShowAccounting}
-        />
-      </EntryLayout>
+                      <FooterBlocks
+                        notes={narration}
+                        onNotesChange={(v) => {
+                          setNarration(v);
+                          setSaveStatus("dirty");
+                        }}
+                        terms={terms}
+                        onTermsChange={(v) => {
+                          setTerms(v);
+                          setSaveStatus("dirty");
+                        }}
+                        companyProfile={companyProfile}
+                        totalAmount={docCalculated.balanceDue}
+                        voucherNumber={voucherNumber}
+                        preview={preview}
+                        hsnSummary={docCalculated.taxSummaryByHsn}
+                        hsnCodes={Object.fromEntries(Object.entries(lineMeta).map(([k, v]) => [k, v.hsnSac || ""]))}
+                        paymentLinkUrl={onlinePayment.paymentLinkUrl}
+                        onOpenBusinessProfile={() => setBusinessProfileOpen(true)}
+                        onOpenSignatureModal={() => setSignatureModalOpen(true)}
+                        templateId={styleConfig.templateId}
+                      />
+                    </div>
+                  ) : null
+                }
+              >
+                {!pg.isFirst ? (
+                  <div id="section-items" className="flex-1 min-h-[140px] overflow-visible">
+                    <LineTable
+                      lines={pg.items}
+                      onLinesChange={(newSubLines) => {
+                        const next = [...items];
+                        next.splice(pg.startIndex, pg.items.length, ...newSubLines);
+                        setItems(next);
+                        setSaveStatus("dirty");
+                      }}
+                      lineMeta={lineMeta}
+                      onLineMetaChange={setLineMeta}
+                      stockItems={allStockItems}
+                      taxRates={taxRates}
+                      defaultLedgerId={defaultLedger}
+                      defaultTaxRateId={taxRates[0]?.id}
+                      onOpenCreateItem={handleOpenCreateItem}
+                      fieldErrors={fieldErrors}
+                      templateId={styleConfig.templateId}
+                    />
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-4 flex-1 min-h-0">
+                    <div id="section-party" className="flex flex-col gap-4 shrink-0">
+                      <PartyBlock
+                        blueprint={blueprint}
+                        parties={allParties}
+                        selectedPartyId={partyAccountId}
+                        onSelectPartyId={(accountId) => {
+                          setPartyAccountId(accountId);
+                          setAiFilledFields((prev) => ({ ...prev, party: false }));
+                          if (accountId === "walk-in") {
+                            setPlaceOfSupplyStateCode(companyProfile.stateCode ?? "27");
+                            setSupplyCategory("B2CS");
+                            setPaymentTermsDays(0);
+                            setDueDateOverride(null);
+                          } else {
+                            const chosen = allParties.find((p) => p.id === accountId) ?? null;
+                            if (chosen) {
+                              if (chosen.stateCode) {
+                                setPlaceOfSupplyStateCode(chosen.stateCode);
+                              }
+                              setSupplyCategory(chosen.gstin ? "B2B" : "B2CS");
+                              setPaymentTermsDays(chosen.creditPeriodDays ?? 30);
+                              setDueDateOverride(null);
+                            }
+                          }
+                          setSaveStatus("dirty");
+                        }}
+                        onOpenCreateParty={() => {
+                          setNewPartyInitialName("");
+                          setNewPartyOpen(true);
+                        }}
+                        onGstinAutofill={handleGstinAutofill}
+                        billingAddress={billingAddress}
+                        onBillingAddressChange={setBillingAddress}
+                        shippingAddress={shippingAddress}
+                        onShippingAddressChange={setShippingAddress}
+                        hasShipTo={!sameAsBilling}
+                        onToggleShipTo={(open) => setSameAsBilling(!open)}
+                        placeOfSupplyStateCode={placeOfSupplyStateCode}
+                        onPlaceOfSupplyChange={(c) => {
+                          setPlaceOfSupplyStateCode(c);
+                          setAiFilledFields((prev) => ({ ...prev, pos: false }));
+                          setSaveStatus("dirty");
+                        }}
+                        companyStateCode={companyProfile.stateCode ?? "27"}
+                        error={fieldErrors["partyAccountId"]}
+                        isInvalid={Boolean(fieldErrors["partyAccountId"] || (attemptedSubmit && !hasPartyOrNotRequired))}
+                        templateId={styleConfig.templateId}
+                        aiFilledParty={Boolean(aiFilledFields.party)}
+                        aiFilledPoS={Boolean(aiFilledFields.pos)}
+                      />
+
+                      <DetailsGrid
+                        issueDate={date}
+                        onIssueDateChange={(d) => {
+                          setDate(d);
+                          setAiFilledFields((prev) => ({ ...prev, dates: false }));
+                          setSaveStatus("dirty");
+                        }}
+                        dueDate={computedDueDate}
+                        onDueDateChange={(d) => {
+                          setDueDateOverride(d);
+                          setAiFilledFields((prev) => ({ ...prev, dates: false }));
+                          setSaveStatus("dirty");
+                        }}
+                        creditDays={paymentTermsDays}
+                        onCreditDaysChange={handleCreditDaysChange}
+                        amountDue={docCalculated.balanceDue}
+                        reference={reference}
+                        onReferenceChange={(r) => {
+                          setReference(r);
+                          setSaveStatus("dirty");
+                        }}
+                        poNumber={poNumber}
+                        onPoNumberChange={setPoNumber}
+                        transportDetails={transportDetails}
+                        onTransportDetailsChange={setTransportDetails}
+                        templateId={styleConfig.templateId}
+                        aiFilledDates={Boolean(aiFilledFields.dates)}
+                      />
+                    </div>
+
+                    <div id="section-items" className="flex-1 min-h-[140px] overflow-visible">
+                      <LineTable
+                        lines={pg.items}
+                        onLinesChange={(newLines) => {
+                          if (pg.totalPages === 1) {
+                            setItems(newLines);
+                          } else {
+                            const next = [...items];
+                            next.splice(pg.startIndex, pg.items.length, ...newLines);
+                            setItems(next);
+                          }
+                          setSaveStatus("dirty");
+                        }}
+                        lineMeta={lineMeta}
+                        onLineMetaChange={setLineMeta}
+                        stockItems={allStockItems}
+                        taxRates={taxRates}
+                        defaultLedgerId={defaultLedger}
+                        defaultTaxRateId={taxRates[0]?.id}
+                        onOpenCreateItem={handleOpenCreateItem}
+                        fieldErrors={fieldErrors}
+                        templateId={styleConfig.templateId}
+                      />
+                    </div>
+                  </div>
+                )}
+              </Paper>
+            ))}
+          </div>
+        ) : flow.id === "money-in" || flow.id === "money-out" ? (
+          <Paper
+            templateId={styleConfig.templateId}
+            accentColor={styleConfig.accentColor}
+            density={styleConfig.density}
+            isPosted={isVoucherPosted}
+          >
+            <ReceiptPaper
+              blueprint={blueprint}
+              companyProfile={companyProfile}
+              voucherNumber={voucherNumber}
+              onVoucherNumberChange={(v) => {
+                setVoucherNumber(v);
+                setSaveStatus("dirty");
+              }}
+              date={date}
+              onDateChange={(d) => {
+                setDate(d);
+                setSaveStatus("dirty");
+              }}
+              parties={allParties}
+              selectedPartyId={partyAccountId}
+              onSelectPartyId={(id) => {
+                setPartyAccountId(id);
+                setSaveStatus("dirty");
+              }}
+              cashAccounts={cashAccounts}
+              selectedCashAccountId={cashAccountId}
+              onSelectCashAccountId={(id) => {
+                setCashAccountId(id);
+                setSaveStatus("dirty");
+              }}
+              amount={amount}
+              onAmountChange={(amt) => {
+                setAmount(amt);
+                setSaveStatus("dirty");
+              }}
+              reference={reference}
+              onReferenceChange={(r) => {
+                setReference(r);
+                setSaveStatus("dirty");
+              }}
+              openBills={openBills}
+              allocated={allocated}
+              onAllocatedChange={(alloc) => {
+                setAllocated(alloc);
+                setSaveStatus("dirty");
+              }}
+              narration={narration}
+              onNarrationChange={(n) => {
+                setNarration(n);
+                setSaveStatus("dirty");
+              }}
+              selectedCopyLabel={copyLabel}
+              onCopyLabelChange={setCopyLabel}
+            />
+          </Paper>
+        ) : flow.id === "transfer" ? (
+          <Paper
+            templateId={styleConfig.templateId}
+            accentColor={styleConfig.accentColor}
+            density={styleConfig.density}
+            isPosted={isVoucherPosted}
+          >
+            <ContraPaper
+              blueprint={blueprint}
+              companyProfile={companyProfile}
+              voucherNumber={voucherNumber}
+              onVoucherNumberChange={(v) => {
+                setVoucherNumber(v);
+                setSaveStatus("dirty");
+              }}
+              date={date}
+              onDateChange={(d) => {
+                setDate(d);
+                setSaveStatus("dirty");
+              }}
+              cashAccounts={cashAccounts}
+              fromAccountId={cashAccountId}
+              onFromAccountIdChange={(id) => {
+                setCashAccountId(id);
+                setSaveStatus("dirty");
+              }}
+              toAccountId={toAccountId}
+              onToAccountIdChange={(id) => {
+                setToAccountId(id);
+                setSaveStatus("dirty");
+              }}
+              amount={amount}
+              onAmountChange={(amt) => {
+                setAmount(amt);
+                setSaveStatus("dirty");
+              }}
+              reference={reference}
+              onReferenceChange={(r) => {
+                setReference(r);
+                setSaveStatus("dirty");
+              }}
+              narration={narration}
+              onNarrationChange={(n) => {
+                setNarration(n);
+                setSaveStatus("dirty");
+              }}
+              selectedCopyLabel={copyLabel}
+              onCopyLabelChange={setCopyLabel}
+            />
+          </Paper>
+        ) : (
+          <Paper
+            templateId={styleConfig.templateId}
+            accentColor={styleConfig.accentColor}
+            density={styleConfig.density}
+            isPosted={isVoucherPosted}
+          >
+            <JournalPaper
+              blueprint={blueprint}
+              companyProfile={companyProfile}
+              voucherNumber={voucherNumber}
+              onVoucherNumberChange={(v) => {
+                setVoucherNumber(v);
+                setSaveStatus("dirty");
+              }}
+              date={date}
+              onDateChange={(d) => {
+                setDate(d);
+                setSaveStatus("dirty");
+              }}
+              accounts={accounts}
+              journal={journal}
+              onJournalChange={(j) => {
+                setJournal(j);
+                setSaveStatus("dirty");
+              }}
+              narration={narration}
+              onNarrationChange={(n) => {
+                setNarration(n);
+                setSaveStatus("dirty");
+              }}
+              selectedCopyLabel={copyLabel}
+              onCopyLabelChange={setCopyLabel}
+            />
+          </Paper>
+        )}
+      </EntryStudio>
+
+      <PostSuccessModal
+        open={postSuccessData.open}
+        onOpenChange={(open) =>
+          setPostSuccessData((prev) => ({ ...prev, open }))
+        }
+        voucherId={postSuccessData.voucherId}
+        voucherNumber={postSuccessData.voucherNumber}
+        voucherType={flow.voucherType}
+        totalAmount={postSuccessData.totalAmount}
+        partyName={party?.name}
+        partyPhone={party && "phone" in party ? String((party as { phone?: unknown }).phone ?? "") : null}
+        partyAccountId={partyAccountId}
+        paymentUrl={onlinePayment.paymentLinkUrl}
+        companyName={companyProfile.tradeName || companyProfile.legalName}
+        onSendEmail={() => setSendDialogOpen(true)}
+        onRecordPayment={() => {
+          setPostSuccessData((prev) => ({ ...prev, open: false }));
+          router.push(
+            `/vouchers/new?type=money-in&partyId=${partyAccountId}&amount=${postSuccessData.totalAmount}`,
+          );
+        }}
+        onCreateAnother={() => {
+          setPostSuccessData((prev) => ({ ...prev, open: false }));
+          setSavedVoucherId(undefined);
+          setPartyAccountId("");
+          setItems([emptyLine(defaultLedger, "line-1")]);
+          setNarration("");
+          setReference("");
+          setSaveStatus("clean");
+        }}
+        onViewLedger={() => {
+          if (partyAccountId) {
+            router.push(`/parties/${partyAccountId}`);
+          }
+        }}
+      />
+
+      <StudioTour
+        open={isTourOpen}
+        onOpenChange={setIsTourOpen}
+      />
+
+      <BusinessProfileDialog
+        open={businessProfileOpen}
+        onOpenChange={setBusinessProfileOpen}
+        profile={companyProfile}
+        onProfileUpdated={(updated) => {
+          setCompanyProfile(updated);
+          setSaveStatus("dirty");
+        }}
+      />
+
+      <DigitalSignatureDialog
+        open={signatureModalOpen}
+        onOpenChange={setSignatureModalOpen}
+        profile={companyProfile}
+        onProfileUpdated={(updated) => {
+          setCompanyProfile(updated);
+          setSaveStatus("dirty");
+        }}
+      />
+
+      <QuickCreateItemDialog
+        open={quickItemOpen}
+        onOpenChange={setQuickItemOpen}
+        initialName={quickItemInitialName}
+        onItemCreated={handleItemCreated}
+      />
+
+      <TemplateGalleryDialog
+        open={templateGalleryOpen}
+        onOpenChange={setTemplateGalleryOpen}
+        selectedTemplateId={styleConfig.templateId}
+        onSelectTemplate={(tplId) => {
+          setStyleConfig((prev) => ({ ...prev, templateId: tplId as InvoiceStyleConfig["templateId"] }));
+          setSaveStatus("dirty");
+        }}
+      />
+
+      <AccountingImpactSheet
+        open={accountingSheetOpen}
+        onOpenChange={setAccountingSheetOpen}
+        flow={flow}
+        preview={preview}
+        accounts={accounts}
+        selectedPartyName={party?.name}
+        voucherNumber={voucherNumber || "DRAFT"}
+        date={date}
+        narration={narration}
+      />
+
+      {/* Mobile Sticky Bottom Action Bar (<= 768px) */}
+      <aside
+        aria-label="Mobile quick actions"
+        className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-between gap-3 border-t border-border/80 bg-background/95 p-3 backdrop-blur-md md:hidden voucher-no-print"
+      >
+        <div className="flex flex-col min-w-0">
+          <span className="text-badge uppercase tracking-wider text-muted-foreground">Amount Due</span>
+          <span className="tabular-nums lining-nums text-body font-bold text-foreground">
+            {formatInr(docCalculated.balanceDue)}
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleSaveDraft}
+            disabled={isSavingDraft}
+          >
+            Save Draft
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => handlePost("default")}
+            disabled={Boolean(postBlockReason) || isPosting}
+          >
+            {isPosting ? "Posting…" : "Post Entry"}
+          </Button>
+        </div>
+      </aside>
+
+      <TemplatePickerDialog
+        open={templatePickerOpen}
+        onOpenChange={setTemplatePickerOpen}
+        flow={flow}
+        styleConfig={styleConfig}
+        onStyleConfigChange={setStyleConfig}
+        currentItems={items}
+        currentLineMeta={lineMeta}
+        partyAccountId={partyAccountId}
+        taxInclusive={taxInclusive}
+        narration={narration}
+        terms={terms}
+        onApplyPreset={(payload, mode) => {
+          if (payload.partyAccountId) {
+            setPartyAccountId(payload.partyAccountId);
+          }
+          if (typeof payload.taxInclusive === "boolean") {
+            setTaxInclusive(payload.taxInclusive);
+          }
+          if (payload.narration) {
+            setNarration(payload.narration);
+          }
+          if (payload.terms) {
+            setTerms(payload.terms);
+          }
+          if (payload.lines.length > 0) {
+            const mappedMeta: Record<string, LineExtraMeta> = {};
+            const mappedLines: FlowLine[] = payload.lines.map((l, idx) => {
+              const key = `preset-line-${Date.now()}-${idx}`;
+              mappedMeta[key] = {
+                hsnSac: l.hsnSac ?? "",
+                unit: l.unit ?? "Nos",
+                discountMode: "amount",
+                discountPercent: "0",
+              };
+              return {
+                key,
+                accountId: defaultLedger,
+                description: l.description,
+                quantity: l.quantity,
+                rate: l.rate,
+                discount: l.discount,
+                stockItemId: l.stockItemId,
+                taxRateId: l.taxRateId,
+              };
+            });
+            if (mode === "replace") {
+              setItems(mappedLines);
+              setLineMeta(mappedMeta);
+            } else {
+              setItems((prev) => [...prev, ...mappedLines]);
+              setLineMeta((prev) => ({ ...prev, ...mappedMeta }));
+            }
+          }
+          setSaveStatus("dirty");
+        }}
+      />
+
+      <AiDescribeDialog
+        open={aiDescribeOpen}
+        onOpenChange={setAiDescribeOpen}
+        flowId={flow.id}
+        stockItems={allStockItems}
+        taxRates={taxRates}
+        onInsertLines={(parsed) => {
+          const newMeta: Record<string, LineExtraMeta> = {};
+          const newLines: FlowLine[] = parsed.map((p, idx) => {
+            const key = `ai-line-${Date.now()}-${idx}`;
+            newMeta[key] = {
+              hsnSac: p.hsnSac,
+              unit: p.unit,
+              discountMode: "amount",
+              discountPercent: "0",
+            };
+            return {
+              key,
+              accountId: defaultLedger,
+              description: p.description,
+              quantity: p.quantity,
+              rate: p.rate,
+              discount: p.discount,
+              stockItemId: p.stockItemId,
+              taxRateId: p.taxRateId,
+            };
+          });
+          const nonBlank = items.filter(
+            (l) => l.description.trim().length > 0 || Number(l.rate) > 0,
+          );
+          setItems([...nonBlank, ...newLines]);
+          setLineMeta((prev) => ({ ...prev, ...newMeta }));
+          setSaveStatus("dirty");
+        }}
+      />
+
+      <ShortcutsDialog
+        open={shortcutsOpen}
+        onOpenChange={setShortcutsOpen}
+      />
+
+      <SendVoucherDialog
+        open={sendDialogOpen}
+        onOpenChange={setSendDialogOpen}
+        voucherNumber={voucherNumber || reference}
+        voucherId={savedVoucherId ?? null}
+        partyName={party?.name ?? null}
+        grandTotal={preview?.total ?? "0.00"}
+        companyProfile={companyProfile}
+        paymentLinkUrl={onlinePayment.paymentLinkUrl}
+      />
 
       <CreatePartyDialog
+        key={newPartyOpen ? `open-${newPartyInitialName}` : "closed"}
         open={newPartyOpen}
         onOpenChange={setNewPartyOpen}
+        initialName={newPartyInitialName}
         partyType={flow.party === "supplier" ? "creditor" : "debtor"}
         onCreated={onPartyCreated}
       />
-    </main>
-  );
-}
-
-/**
- * Plain words by default; the toggle swaps to the same numbers as debits and
- * credits, so a CA can audit what the app just claimed in English.
- */
-function BooksEffect({
-  preview,
-  showAccounting,
-  onToggle,
-}: {
-  preview: FlowPreview | null;
-  showAccounting: boolean;
-  onToggle: (value: boolean) => void;
-}) {
-  const effects = preview?.effects ?? [];
-  return (
-    <section
-      className="rounded-xl border border-border bg-card overflow-hidden shadow-(--p-shadow-container)"
-      aria-live="polite"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-border">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-          What this does to your books
-        </h2>
-        <Label className="flex items-center gap-2 text-xs font-normal text-muted-foreground">
-          Accounting view
-          <Switch checked={showAccounting} onCheckedChange={onToggle} />
-        </Label>
-      </div>
-      {effects.length === 0 ? (
-        <p className="px-4 py-6 text-xs text-muted-foreground">
-          Fill in the entry and the effect appears here before you post.
-        </p>
-      ) : showAccounting ? (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Account</TableHead>
-              <TableHead className="w-40 text-right">Debit</TableHead>
-              <TableHead className="w-40 text-right">Credit</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {effects.map((effect) => (
-              <TableRow key={`${effect.ledgerName}-${effect.side}`}>
-                <TableCell className="text-xs">{effect.ledgerName}</TableCell>
-                <TableCell className="text-right tabular-nums text-xs">
-                  {effect.side === "debit" ? formatINR(effect.amount) : "—"}
-                </TableCell>
-                <TableCell className="text-right tabular-nums text-xs">
-                  {effect.side === "credit" ? formatINR(effect.amount) : "—"}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      ) : (
-        <ul className="divide-y">
-          {effects.map((effect) => (
-            <li
-              key={`${effect.ledgerName}-${effect.side}`}
-              className="px-4 py-2.5 text-xs"
-            >
-              <span className="font-medium">{effect.ledgerName}</span>{" "}
-              <span className="text-muted-foreground">{effect.meaning}</span>{" "}
-              <span className="tabular-nums">{formatINR(effect.amount)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {preview?.tax.hasUnverifiedRates && (
-        <p className="flex items-center gap-1.5 px-4 py-2 text-xs border-t text-warning-foreground">
-          <AlertTriangleIcon className="size-3.5" aria-hidden="true" />
-          Rates not verified
-        </p>
-      )}
-      {preview && preview.tax.unresolved.length > 0 && (
-        <ul className="px-4 py-2 text-xs text-muted-foreground border-t space-y-1">
-          {preview.tax.unresolved.map((question) => (
-            <li key={question}>{question}</li>
-          ))}
-        </ul>
-      )}
-    </section>
+    </div>
   );
 }
 
 function CreatePartyDialog({
   open,
   onOpenChange,
+  initialName = "",
   partyType,
   onCreated,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  initialName?: string;
   partyType: "debtor" | "creditor";
-  onCreated: (party: { id: string; name: string }) => void;
+  onCreated: (party: {
+    id: string;
+    name: string;
+    gstin: string | null;
+    stateCode: string | null;
+    creditPeriodDays: number | null;
+  }) => void;
 }) {
-  const [name, setName] = useState("");
+  const [name, setName] = useState(initialName);
   const [gstin, setGstin] = useState("");
-  const [stateCode, setStateCode] = useState("");
-  const [creditPeriodDays, setCreditPeriodDays] = useState("");
+  const [stateCode, setStateCode] = useState("27");
+  const [creditPeriodDays, setCreditPeriodDays] = useState("30");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
+  const gstCheck = validateGstinChecksum(gstin);
+
+  const handleGstinInput = (raw: string) => {
+    const upper = raw.toUpperCase();
+    setGstin(upper);
+    const check = validateGstinChecksum(upper);
+    if (check.stateCode) {
+      setStateCode(check.stateCode);
+    }
+  };
+
   function save() {
+    if (!name.trim()) {
+      setError("Enter a name for this party.");
+      return;
+    }
+    if (gstin.trim() && !gstCheck.valid) {
+      setError(gstCheck.error ?? "Invalid GSTIN checksum.");
+      return;
+    }
+    const cleanGstin = gstin.trim() || null;
+    const cleanState = stateCode.trim() || null;
+    const days = creditPeriodDays ? Number(creditPeriodDays) : null;
+
     const party: NewParty = {
-      name,
+      name: name.trim(),
       partyType,
-      gstin: gstin || null,
-      stateCode: stateCode || null,
-      creditPeriodDays: creditPeriodDays ? Number(creditPeriodDays) : null,
+      gstin: cleanGstin,
+      stateCode: cleanState,
+      phone: phone.trim() || null,
+      email: email.trim() || null,
+      creditPeriodDays: days,
     };
     setError(null);
     startTransition(async () => {
@@ -1519,7 +2696,13 @@ function CreatePartyDialog({
         setError(res.error);
         return;
       }
-      onCreated(res.data);
+      onCreated({
+        id: res.data.id,
+        name: res.data.name,
+        gstin: cleanGstin,
+        stateCode: cleanState,
+        creditPeriodDays: days,
+      });
     });
   }
 
@@ -1536,37 +2719,68 @@ function CreatePartyDialog({
         </DialogHeader>
         <div className="grid gap-3 p-4">
           <div className="grid gap-1.5">
-            <Label htmlFor="new-party-name">Name</Label>
+            <Label htmlFor="new-party-name">Legal / Trade Name *</Label>
             <Input
               id="new-party-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="As you would say it"
+              placeholder="e.g. Bharat Precision Tools Pvt Ltd"
             />
           </div>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <div className="grid gap-1.5">
-              <Label htmlFor="new-party-gstin">GSTIN</Label>
+              <div className="flex items-center justify-between gap-1">
+                <Label htmlFor="new-party-gstin">GSTIN (15-char)</Label>
+                {gstin.trim() && (
+                  <Badge
+                    variant={
+                      gstCheck.valid ? "success-light" : "destructive-light"
+                    }
+                  >
+                    {gstCheck.valid
+                      ? `Valid (${formatStateLabel(gstCheck.stateCode)})`
+                      : "Invalid"}
+                  </Badge>
+                )}
+              </div>
               <Input
                 id="new-party-gstin"
                 value={gstin}
-                onChange={(e) => setGstin(e.target.value.toUpperCase())}
-                placeholder="Optional"
-                className="tabular-nums text-xs"
+                maxLength={15}
+                onChange={(e) => handleGstinInput(e.target.value)}
+                placeholder="27AABCU9603R1ZM"
+                className="tabular-nums lining-nums uppercase text-xs"
               />
+              {gstin.trim() && !gstCheck.valid && (
+                <span className="text-xs text-destructive">
+                  {gstCheck.error}
+                </span>
+              )}
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="new-party-state">State code</Label>
-              <Input
-                id="new-party-state"
+              <Label htmlFor="new-party-state">State (Place of Supply)</Label>
+              <Select
                 value={stateCode}
-                onChange={(e) => setStateCode(e.target.value)}
-                placeholder="e.g. 27"
-                className="tabular-nums text-xs"
-              />
+                onValueChange={(val) => {
+                  if (val) setStateCode(val);
+                }}
+              >
+                <SelectTrigger id="new-party-state">
+                  <SelectValue placeholder="Select state" />
+                </SelectTrigger>
+                <SelectContent>
+                  {INDIAN_STATES.map((st) => (
+                    <SelectItem key={st.code} value={st.code}>
+                      {st.code} — {st.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
             <div className="grid gap-1.5">
-              <Label htmlFor="new-party-days">Days to pay</Label>
+              <Label htmlFor="new-party-days">Credit days</Label>
               <Input
                 id="new-party-days"
                 inputMode="numeric"
@@ -1576,19 +2790,44 @@ function CreatePartyDialog({
                 className="tabular-nums text-xs"
               />
             </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="new-party-phone">Phone / WhatsApp</Label>
+              <Input
+                id="new-party-phone"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+91 98765 43210"
+                className="text-xs"
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="new-party-email">Email</Label>
+              <Input
+                id="new-party-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="billing@client.in"
+                className="text-xs"
+              />
+            </div>
           </div>
           <p className="text-xs text-muted-foreground">
-            The state code decides whether a sale is intra-state (CGST + SGST)
-            or inter-state (IGST). Leave it blank and no tax is applied until
-            you set it.
+            The state code decides whether a supply is intra-state (CGST + SGST)
+            or inter-state (IGST). Entering a valid GSTIN auto-fills the state.
           </p>
           {error && <p className="text-xs text-destructive">{error}</p>}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+          >
             Cancel
           </Button>
           <Button
+            type="button"
             onClick={save}
             disabled={isPending || name.trim().length === 0}
           >

@@ -1,0 +1,610 @@
+"use client";
+
+import * as React from "react";
+import Decimal from "decimal.js";
+import { amountToWordsINR } from "@indisoftpro/i18n";
+import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { PlusIcon, XIcon } from "@indisoftpro/ui/components/ui/icons";
+import { cn } from "@indisoftpro/ui/lib/utils";
+import {
+  InlineCurrencyInput,
+  InlineNumberInput,
+  InlineTextField,
+  PolarisActionPill,
+} from "@/components/voucher/inline-fields";
+import { formatInr } from "../../indian-states";
+import type { FlowPreview } from "@indisoftpro/services/transactions";
+import type { DocumentComputedOutput } from "@indisoftpro/services/transactions/document-engine";
+import { normalizeTemplateId } from "../templates/registry";
+
+export interface TotalsStackProps {
+  subtotal: string;
+  preview: FlowPreview | null;
+  computedTotals?: DocumentComputedOutput["totals"];
+  discount: string;
+  onDiscountChange: (disc: string) => void;
+  discountMode?: "amount" | "percent";
+  onDiscountModeChange?: (mode: "amount" | "percent") => void;
+  effectiveDiscountAmount?: string;
+  charges: Array<{ label: string; amount: string }>;
+  onChargesChange: (c: Array<{ label: string; amount: string }>) => void;
+  tdsRate: string;
+  onTdsRateChange: (rate: string) => void;
+  tcsRate: string;
+  onTcsRateChange: (rate: string) => void;
+  roundOff: string;
+  onRoundOffChange: (ro: string) => void;
+  total: string;
+  isInterState?: boolean;
+  taxInclusive?: boolean;
+  reverseCharge?: boolean;
+  amountPaid?: string;
+  onAmountPaidChange?: (amt: string) => void;
+  balanceDue?: string;
+  balanceInWords?: string;
+  templateId?: string;
+  aiFilledDiscount?: boolean;
+  className?: string;
+}
+
+export function TotalsStack({
+  subtotal,
+  preview,
+  computedTotals,
+  discount,
+  onDiscountChange,
+  discountMode = "amount",
+  onDiscountModeChange,
+  effectiveDiscountAmount,
+  charges,
+  onChargesChange,
+  tdsRate,
+  onTdsRateChange,
+  tcsRate,
+  onTcsRateChange,
+  roundOff,
+  onRoundOffChange,
+  total,
+  isInterState = false,
+  taxInclusive = false,
+  reverseCharge = false,
+  amountPaid = "0.00",
+  onAmountPaidChange,
+  balanceDue,
+  balanceInWords,
+  templateId = "modern-gst-a4",
+  aiFilledDiscount = false,
+  className,
+}: TotalsStackProps) {
+  const canonicalTemplate = normalizeTemplateId(templateId);
+  const isThermal = canonicalTemplate === "thermal-pos-80mm";
+  const isClassic = canonicalTemplate === "classic-tally-gst";
+
+  const hasInitialDiscount = Number(discount || 0) > 0;
+  const [showDiscount, setShowDiscount] = React.useState(hasInitialDiscount);
+  const [showCharges, setShowCharges] = React.useState(charges.length > 0);
+  const [showTds, setShowTds] = React.useState(Number(tdsRate || 0) > 0);
+  const [showTcs, setShowTcs] = React.useState(Number(tcsRate || 0) > 0);
+
+  React.useEffect(() => {
+    if (Number(discount || 0) > 0) setShowDiscount(true);
+  }, [discount]);
+
+  React.useEffect(() => {
+    if (charges.length > 0) setShowCharges(true);
+  }, [charges.length]);
+
+  const taxStats = React.useMemo(() => {
+    if (computedTotals) {
+      return {
+        cgst: Number(computedTotals.cgstTotal || 0),
+        sgst: Number(computedTotals.sgstTotal || 0),
+        igst: Number(computedTotals.igstTotal || 0),
+        totalTax: Number(computedTotals.totalTax || 0),
+      };
+    }
+
+    if (!preview?.lines) {
+      return { cgst: 0, sgst: 0, igst: 0, totalTax: 0 };
+    }
+
+    let cgst = new Decimal(0);
+    let sgst = new Decimal(0);
+    let igst = new Decimal(0);
+
+    for (const line of preview.lines) {
+      const name = (line.ledgerName || "").toUpperCase();
+      const cr = new Decimal(line.credit || "0");
+      if (name.includes("CGST")) cgst = cgst.plus(cr);
+      else if (name.includes("SGST")) sgst = sgst.plus(cr);
+      else if (name.includes("IGST")) igst = igst.plus(cr);
+    }
+
+    const totalTax = cgst.plus(sgst).plus(igst);
+    return {
+      cgst: cgst.toNumber(),
+      sgst: sgst.toNumber(),
+      igst: igst.toNumber(),
+      totalTax: totalTax.toNumber(),
+    };
+  }, [computedTotals, preview]);
+
+  const netDiscountValue = React.useMemo(() => {
+    if (effectiveDiscountAmount !== undefined) {
+      return Number(effectiveDiscountAmount || 0);
+    }
+    const raw = Number(discount || 0);
+    if (discountMode === "percent") {
+      try {
+        return new Decimal(subtotal || "0")
+          .times(new Decimal(discount || "0"))
+          .div(100)
+          .toDecimalPlaces(2)
+          .toNumber();
+      } catch {
+        return 0;
+      }
+    }
+    return raw;
+  }, [effectiveDiscountAmount, discount, discountMode, subtotal]);
+
+  const computedTotalNum = Number(total || 0);
+  const paidNum = Number(amountPaid || 0);
+  const dueNum =
+    balanceDue !== undefined
+      ? Number(balanceDue || 0)
+      : Math.max(0, computedTotalNum - paidNum);
+
+  const amountWordsText = React.useMemo(() => {
+    if (balanceInWords) return balanceInWords;
+    try {
+      return amountToWordsINR(String(dueNum.toFixed(2)));
+    } catch {
+      return "Indian Rupees Zero Only";
+    }
+  }, [balanceInWords, dueNum]);
+
+  const handleAddCharge = () => {
+    setShowCharges(true);
+    onChargesChange([...charges, { label: "Freight & Packing", amount: "0.00" }]);
+  };
+
+  const handleRequestDeposit = () => {
+    if (!onAmountPaidChange || computedTotalNum <= 0) return;
+    const deposit = new Decimal(computedTotalNum)
+      .div(2)
+      .toDecimalPlaces(2)
+      .toFixed(2);
+    onAmountPaidChange(deposit);
+  };
+
+  // 1. 80mm Thermal POS Monospace Totals
+  if (isThermal) {
+    return (
+      <section
+        data-testid="paper-totals-stack"
+        data-template-totals="thermal-pos-80mm"
+        className={cn(
+          "w-full border-t border-dashed border-paper-border pt-2.5 font-mono text-caption space-y-1.5",
+          className,
+        )}
+      >
+        <div className="flex justify-between tabular-nums">
+          <span className="text-paper-muted">Subtotal</span>
+          <span>{formatInr(subtotal)}</span>
+        </div>
+
+        {netDiscountValue > 0 && (
+          <div className="flex justify-between tabular-nums text-success-foreground">
+            <span>Discount</span>
+            <span>-{formatInr(netDiscountValue.toFixed(2))}</span>
+          </div>
+        )}
+
+        {isInterState || taxStats.igst > 0 ? (
+          <div className="flex justify-between tabular-nums">
+            <span className="text-paper-muted">IGST</span>
+            <span>{formatInr(taxStats.igst.toFixed(2))}</span>
+          </div>
+        ) : (
+          <>
+            <div className="flex justify-between tabular-nums">
+              <span className="text-paper-muted">CGST</span>
+              <span>{formatInr(taxStats.cgst.toFixed(2))}</span>
+            </div>
+            <div className="flex justify-between tabular-nums">
+              <span className="text-paper-muted">SGST</span>
+              <span>{formatInr(taxStats.sgst.toFixed(2))}</span>
+            </div>
+          </>
+        )}
+
+        {Number(roundOff || 0) !== 0 && (
+          <div className="flex justify-between tabular-nums">
+            <span className="text-paper-muted">Round Off</span>
+            <span>{formatInr(roundOff)}</span>
+          </div>
+        )}
+
+        <div className="flex justify-between border-y border-dashed border-paper-border py-1.5 text-body font-bold tabular-nums">
+          <span>TOTAL DUE</span>
+          <span data-testid="totals-amount-due">{formatInr(dueNum.toFixed(2))}</span>
+        </div>
+      </section>
+    );
+  }
+
+  // 2. Modern FreshBooks A4 / Classic Tally Statutory GST / Minimal Service Proforma
+  return (
+    <section
+      data-testid="paper-totals-stack"
+      data-template-totals={canonicalTemplate}
+      className={cn(
+        "flex flex-col gap-3",
+        isClassic
+          ? "w-full border border-paper-foreground p-4 bg-paper-accent/30"
+          : "w-full max-w-sm ml-auto",
+        className,
+      )}
+    >
+      <div className="space-y-2 text-table">
+        {/* Subtotal */}
+        <div className="flex items-center justify-between gap-4">
+          <span className="text-paper-muted font-medium">Subtotal</span>
+          <span
+            data-testid="totals-subtotal"
+            className="pr-2 font-semibold tabular-nums text-paper-foreground"
+          >
+            {formatInr(subtotal)}
+          </span>
+        </div>
+
+        {/* Interactive FreshBooks Discount Row (% / ₹ toggle) */}
+        {showDiscount ? (
+          <div className="flex items-center justify-between gap-2 rounded-control bg-paper-accent/70 px-2.5 py-1.5">
+            <div className="flex items-center gap-1.5">
+              <span className="text-caption font-medium text-paper-muted">
+                Discount
+              </span>
+              {onDiscountModeChange && (
+                <div className="inline-flex rounded-control border border-paper-border bg-paper p-0.5 voucher-no-print">
+                  <Button
+                    type="button"
+                    variant={discountMode === "percent" ? "secondary" : "ghost"}
+                    size="xs"
+                    onClick={() => onDiscountModeChange("percent")}
+                    className="h-5 px-1.5 text-caption"
+                  >
+                    %
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={discountMode === "amount" ? "secondary" : "ghost"}
+                    size="xs"
+                    onClick={() => onDiscountModeChange("amount")}
+                    className="h-5 px-1.5 text-caption"
+                  >
+                    ₹
+                  </Button>
+                </div>
+              )}
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                onClick={() => {
+                  onDiscountChange("0");
+                  setShowDiscount(false);
+                }}
+                aria-label="Remove discount"
+                className="text-paper-muted hover:text-destructive voucher-no-print"
+              >
+                <XIcon className="size-3" />
+              </Button>
+            </div>
+
+            <div className="flex items-center justify-end gap-1.5 whitespace-nowrap shrink-0">
+              {discountMode === "percent" ? (
+                <InlineNumberInput
+                  id="voucher-discount-input"
+                  ariaLabel="Discount percentage"
+                  value={discount}
+                  onChange={onDiscountChange}
+                  align="right"
+                  valueClassName="tabular-nums text-caption font-semibold text-success-foreground"
+                  aiFilled={aiFilledDiscount}
+                />
+              ) : (
+                <InlineCurrencyInput
+                  id="voucher-discount-input"
+                  ariaLabel="Discount amount"
+                  value={discount}
+                  onChange={onDiscountChange}
+                  align="right"
+                  valueClassName="tabular-nums text-caption font-semibold text-success-foreground"
+                  aiFilled={aiFilledDiscount}
+                />
+              )}
+              {discountMode === "percent" && (
+                <span className="whitespace-nowrap shrink-0 text-caption tabular-nums text-paper-muted">
+                  (-{formatInr(netDiscountValue.toFixed(2))})
+                </span>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between voucher-no-print">
+            <Button
+              type="button"
+              variant="link"
+              size="xs"
+              id="add-discount-trigger"
+              onClick={() => setShowDiscount(true)}
+              className="h-auto px-0 text-caption font-medium text-info-foreground"
+            >
+              Add a Discount
+            </Button>
+          </div>
+        )}
+
+        {/* Dynamic GST Breakdown: Intra-state CGST + SGST vs Inter-state IGST */}
+        {reverseCharge ? (
+          <div className="flex items-center justify-between gap-4">
+            <span className="inline-flex items-center gap-1.5 text-paper-muted">
+              <span>GST (Reverse Charge)</span>
+              <Badge variant="warning-light" className="text-badge">
+                RCM
+              </Badge>
+            </span>
+            <span
+              data-testid="totals-tax"
+              className="pr-2 tabular-nums text-paper-foreground"
+            >
+              {formatInr("0.00")}
+            </span>
+          </div>
+        ) : isInterState || taxStats.igst > 0 ? (
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-paper-muted">
+              IGST {taxInclusive && "(Inclusive)"}
+            </span>
+            <span
+              data-testid="totals-tax"
+              className="pr-2 tabular-nums text-paper-foreground"
+            >
+              {formatInr(taxStats.igst.toFixed(2))}
+            </span>
+          </div>
+        ) : (
+          <>
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-paper-muted">
+                CGST {taxInclusive && "(Inclusive)"}
+              </span>
+              <span
+                data-testid="totals-cgst"
+                className="pr-2 tabular-nums text-paper-foreground"
+              >
+                {formatInr(taxStats.cgst.toFixed(2))}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-paper-muted">
+                SGST {taxInclusive && "(Inclusive)"}
+              </span>
+              <span
+                data-testid="totals-sgst"
+                className="pr-2 tabular-nums text-paper-foreground"
+              >
+                {formatInr(taxStats.sgst.toFixed(2))}
+              </span>
+            </div>
+          </>
+        )}
+
+        {/* Additional Charges */}
+        {showCharges &&
+          charges.map((ch, idx) => (
+            <div key={idx} className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1 min-w-0">
+                <InlineTextField
+                  ariaLabel={`Charge ${idx + 1} label`}
+                  value={ch.label}
+                  placeholder="Shipping / Handling"
+                  onChange={(val) => {
+                    const next = charges.map((item, i) =>
+                      i === idx ? { ...item, label: val } : item,
+                    );
+                    onChargesChange(next);
+                  }}
+                  valueClassName="text-caption text-paper-muted"
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={() => {
+                    const next = charges.filter((_, i) => i !== idx);
+                    onChargesChange(next);
+                    if (next.length === 0) setShowCharges(false);
+                  }}
+                  aria-label="Remove charge"
+                  className="text-paper-muted hover:text-destructive voucher-no-print"
+                >
+                  <XIcon className="size-3" />
+                </Button>
+              </div>
+
+              <InlineCurrencyInput
+                ariaLabel={`Charge ${idx + 1} amount`}
+                value={ch.amount}
+                onChange={(val) => {
+                  const next = charges.map((item, i) =>
+                    i === idx ? { ...item, amount: val } : item,
+                  );
+                  onChargesChange(next);
+                }}
+                align="right"
+                valueClassName="tabular-nums text-table"
+              />
+            </div>
+          ))}
+
+        {/* Optional TDS / TCS rows */}
+        {showTds && (
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1 text-caption text-paper-muted">
+              <span>Less: TDS (%)</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                onClick={() => {
+                  onTdsRateChange("0");
+                  setShowTds(false);
+                }}
+                aria-label="Remove TDS"
+                className="text-paper-muted hover:text-destructive voucher-no-print"
+              >
+                <XIcon className="size-3" />
+              </Button>
+            </div>
+            <InlineNumberInput
+              ariaLabel="TDS percentage"
+              value={tdsRate}
+              onChange={onTdsRateChange}
+              align="right"
+              valueClassName="tabular-nums text-caption"
+            />
+          </div>
+        )}
+
+        {showTcs && (
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1 text-caption text-paper-muted">
+              <span>Add: TCS (%)</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                onClick={() => {
+                  onTcsRateChange("0");
+                  setShowTcs(false);
+                }}
+                aria-label="Remove TCS"
+                className="text-paper-muted hover:text-destructive voucher-no-print"
+              >
+                <XIcon className="size-3" />
+              </Button>
+            </div>
+            <InlineNumberInput
+              ariaLabel="TCS percentage"
+              value={tcsRate}
+              onChange={onTcsRateChange}
+              align="right"
+              valueClassName="tabular-nums text-caption"
+            />
+          </div>
+        )}
+
+        {/* Quick Optional Adjustments Bar */}
+        <div className="flex flex-wrap gap-1.5 pt-0.5 voucher-no-print">
+          <PolarisActionPill
+            icon={<PlusIcon className="size-3" />}
+            label="Add Charge"
+            onClick={handleAddCharge}
+          />
+          {!showTds && (
+            <PolarisActionPill
+              icon={<PlusIcon className="size-3" />}
+              label="TDS"
+              onClick={() => setShowTds(true)}
+            />
+          )}
+          {!showTcs && (
+            <PolarisActionPill
+              icon={<PlusIcon className="size-3" />}
+              label="TCS"
+              onClick={() => setShowTcs(true)}
+            />
+          )}
+        </div>
+
+        {/* Round-off */}
+        <div className="flex items-center justify-between gap-4 border-t border-paper-border/70 pt-2">
+          <span className="whitespace-nowrap text-caption text-paper-muted">Round-off</span>
+          <InlineCurrencyInput
+            ariaLabel="Round-off adjustment"
+            value={roundOff || "0.00"}
+            onChange={onRoundOffChange}
+            align="right"
+            valueClassName="tabular-nums text-caption text-paper-muted"
+          />
+        </div>
+
+        {/* Total & Amount Paid */}
+        <div className="flex items-center justify-between gap-4 font-semibold text-paper-foreground">
+          <span className="whitespace-nowrap">Total</span>
+          <span data-testid="totals-grand-total" className="pr-2 tabular-nums">
+            {formatInr(total)}
+          </span>
+        </div>
+
+        <div className="flex items-center justify-between gap-4">
+          <span className="whitespace-nowrap text-paper-muted">Amount Paid</span>
+          {onAmountPaidChange ? (
+            <InlineCurrencyInput
+              id="voucher-amount-paid-input"
+              ariaLabel="Amount paid"
+              value={amountPaid || "0.00"}
+              onChange={onAmountPaidChange}
+              align="right"
+              valueClassName="tabular-nums text-table"
+            />
+          ) : (
+            <span className="pr-2 tabular-nums text-paper-muted">
+              {formatInr(amountPaid)}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Double-Hairline FreshBooks Amount Due */}
+      <div className="flex items-center justify-between gap-4 border-y-2 border-double border-paper-foreground py-2.5">
+        <span className="whitespace-nowrap text-body font-semibold text-paper-foreground">
+          Amount Due (INR)
+        </span>
+        <span
+          data-testid="totals-amount-due"
+          className="pr-2 text-heading font-bold tabular-nums text-paper-foreground"
+        >
+          {formatInr(dueNum.toFixed(2))}
+        </span>
+      </div>
+
+      {/* Request a Deposit quick link */}
+      {onAmountPaidChange && paidNum === 0 && computedTotalNum > 0 && (
+        <div className="flex justify-end voucher-no-print">
+          <Button
+            type="button"
+            variant="link"
+            size="xs"
+            onClick={handleRequestDeposit}
+            className="h-auto px-0 text-caption font-medium text-info-foreground"
+          >
+            Request a Deposit (50%)
+          </Button>
+        </div>
+      )}
+
+      {/* Amount in Words */}
+      <p
+        data-testid="totals-amount-in-words"
+        className="text-right text-caption italic leading-snug text-paper-muted"
+      >
+        {amountWordsText}
+      </p>
+    </section>
+  );
+}

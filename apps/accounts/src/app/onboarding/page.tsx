@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { auth } from "@indisoftpro/auth";
-import { APP_URL } from "@indisoftpro/config/urls";
+import { ACCOUNTS_URL, APP_URL } from "@indisoftpro/config/urls";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { WalletIcon } from "@indisoftpro/ui/components/ui/icons";
 import { SignInForm } from "../sign-in-form";
@@ -17,7 +17,7 @@ export default async function OnboardingPage() {
   });
 
   if (!session?.user) {
-    const callbackURL = new URL("/onboarding", APP_URL).toString();
+    const callbackURL = new URL("/onboarding", ACCOUNTS_URL).toString();
     const isDev = process.env.NODE_ENV === "development" || !process.env.NODE_ENV;
 
     return (

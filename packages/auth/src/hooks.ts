@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { schema } from "@indisoftpro/db";
+import { schema, ensureCompanyMasters } from "@indisoftpro/db";
 import type { BetterAuthOptions } from "better-auth/types";
 import { createDb } from "@indisoftpro/db";
 
@@ -30,6 +30,11 @@ export const authHooks: BetterAuthOptions["databaseHooks"] = {
             role: "owner",
             isActive: true,
           });
+          try {
+            await ensureCompanyMasters(company.id, { userId: user.id });
+          } catch (err) {
+            console.error("[authHooks] ensureCompanyMasters failed:", err);
+          }
         }
       },
     },

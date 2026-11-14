@@ -4,6 +4,7 @@ import {
   DownloadIcon,
   SalesIcon,
   PrinterIcon,
+  MessageSquareIcon,
   SlidersIcon,
   SparklesIcon,
   UsersIcon,
@@ -39,6 +40,13 @@ export const settingsSections: SettingsSectionDef[] = [
     description: "Document header, branding, bank details, and footer notes",
     icon: PrinterIcon,
     aliases: ["branding"],
+  },
+  {
+    id: "messaging",
+    label: "Messaging & Reminders",
+    description: "WhatsApp, Email (Resend), SMS DLT status, and payment notifications",
+    icon: MessageSquareIcon,
+    aliases: ["communication", "reminders", "channels"],
   },
   {
     id: "team",

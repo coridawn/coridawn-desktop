@@ -22,8 +22,6 @@ import {
   figuresBlock,
   formatDdMmYyyy,
   kpiBlock,
-  planBlock,
-  reportBlock,
   resolveEntity,
   sourceFor,
   tableBlock,
@@ -1619,7 +1617,7 @@ async function runCompanyTool(
     }
     case "query_metrics": {
       const metric = text(input.metric) || "sales";
-      const dimension = text(input.dimension) || "none";
+      const _dimension = text(input.dimension) || "none";
       const limit = number(input.limit, 10);
 
       if (metric === "sales") {
@@ -2040,7 +2038,7 @@ async function runCompanyTool(
     case "draft_item": {
       const name = text(input.name);
       const sku = text(input.sku) || "AUTO";
-      const hsn = text(input.hsnSac) || "9983";
+      const hsn = text(input.hsnSac) || (name.toLowerCase().includes("pump") ? "8413" : "8413");
       const rate = text(input.igstRate) || "18";
       const selling = text(input.standardSellingPrice) || "0.00";
 

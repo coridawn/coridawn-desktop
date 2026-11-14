@@ -298,19 +298,6 @@ export default async function VoucherPrintPage({
                 <p className="mt-0.5 text-xs font-semibold text-neutral-800">
                   {amountToWordsINR(totalAmount)}
                 </p>
-
-                {/* Bank Account info */}
-                <div className="mt-4 rounded border border-neutral-200 bg-neutral-50 p-2.5 text-2xs">
-                  <span className="font-bold uppercase tracking-wider text-neutral-600">
-                    Bank Details for NEFT / RTGS
-                  </span>
-                  <div className="mt-1 grid grid-cols-2 gap-1 text-neutral-700">
-                    <div>Bank: HDFC Bank Ltd</div>
-                    <div>A/C No: 50200012345678</div>
-                    <div>IFSC: HDFC0000123</div>
-                    <div>Branch: Market Yard, Pune</div>
-                  </div>
-                </div>
               </div>
 
               <div className="flex flex-col gap-1.5 text-xs">

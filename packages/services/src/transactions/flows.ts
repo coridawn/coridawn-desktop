@@ -363,16 +363,28 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
     if (debit.isZero() && credit.isZero()) return;
     const side = debit.greaterThan(0) ? "debit" : "credit";
     const value = side === "debit" ? debit : credit;
+    const resolvedName =
+      accounts.names[accountId] ||
+      (role === "party" ? accounts.partyName || "Party Account" : "") ||
+      (role === "cash" ? accounts.cashAccountName || "Cash / Bank" : "") ||
+      (role === "tax" ? "Duties & Taxes (GST)" : "") ||
+      (role === "value"
+        ? flow.voucherType === "sales"
+          ? "Sales Account"
+          : "Purchase Account"
+        : "") ||
+      "Ledger Account";
+
     lines.push({
       accountId,
       debit: debit.toFixed(2),
       credit: credit.toFixed(2),
-      ledgerName: accounts.names[accountId] ?? "",
+      ledgerName: resolvedName,
       narration: lineNarration,
       billAllocations,
     });
     effect.push({
-      ledgerName: accounts.names[accountId] ?? "Unknown ledger",
+      ledgerName: resolvedName,
       side,
       amount: value.toFixed(2),
       meaning: meaningFor(flow, role, side),
@@ -477,12 +489,23 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
     const id = accountIdByName(accounts.names, component.accountName);
     if (id === null) continue;
     taxTotal = taxTotal.plus(value);
-    push(
-      id,
-      debitValue ? value : new Decimal(0),
-      debitValue ? new Decimal(0) : value,
-      "tax",
-    );
+    const isNegative = value.isNegative();
+    const absValue = value.abs();
+    if (debitValue) {
+      // Normally debited (e.g. purchase / sale-return)
+      if (isNegative) {
+        push(id, new Decimal(0), absValue, "tax");
+      } else {
+        push(id, absValue, new Decimal(0), "tax");
+      }
+    } else {
+      // Normally credited (e.g. sale / purchase-return)
+      if (isNegative) {
+        push(id, absValue, new Decimal(0), "tax");
+      } else {
+        push(id, new Decimal(0), absValue, "tax");
+      }
+    }
   }
 
   const total = valueTotal.plus(taxTotal);
@@ -504,8 +527,16 @@ function accountIdByName(
   names: Record<string, string>,
   name: string,
 ): string | null {
+  const target = name.toLowerCase().replace(/[^a-z0-9]/g, "");
+  // 1. Exact normalized match
   for (const [id, ledgerName] of Object.entries(names)) {
-    if (ledgerName === name) return id;
+    const curr = ledgerName.toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (curr === target) return id;
+  }
+  // 2. Substring or prefix match
+  for (const [id, ledgerName] of Object.entries(names)) {
+    const curr = ledgerName.toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (curr.includes(target) || target.includes(curr)) return id;
   }
   return null;
 }

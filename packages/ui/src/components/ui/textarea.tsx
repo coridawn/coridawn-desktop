@@ -29,7 +29,7 @@ export function Textarea({
             "hover:bg-surface-hover",
 
             // resting depth
-            "transition-[box-shadow,border-color,background-color]",
+            "transition-colors",
             "before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-md)-1px)]",
             "not-has-disabled:not-has-focus-visible:not-has-aria-invalid:before:shadow-[0_1px_--theme(--color-black/4%)]",
             // focus: 2px blue border (1px border + 1px inset ring) + flat 3px soft-blue ring

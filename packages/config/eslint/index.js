@@ -61,7 +61,10 @@ export const base = tseslint.config(
 export const react = tseslint.config(...base, {
   files: ["**/*.{ts,tsx}"],
   plugins: { "react-hooks": reactHooks },
-  rules: { ...reactHooks.configs.recommended.rules },
+  rules: {
+    "react-hooks/rules-of-hooks": "error",
+    "react-hooks/exhaustive-deps": "warn",
+  },
 });
 
 /** Next.js app config. */

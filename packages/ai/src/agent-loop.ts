@@ -1,5 +1,4 @@
 import { resolveIndianPeriod, getCurrentIstDate } from "./date-parser";
-import { resolveEntity } from "./entity-resolver";
 import { verifyGrounding } from "./grounding";
 import {
   ASSISTANT_NAME,
@@ -10,18 +9,15 @@ import { TOOL_HINTS, TOOL_INPUTS } from "./tools";
 import type {
   AiMessage,
   AiProviderAdapter,
-  AiToolCall,
+  AiCompletionResult,
   AiToolDefinition,
 } from "./provider-types";
 import type {
   AnswerEnvelope,
-  Chip,
   Fact,
   InsightBlock,
-  PlanStep,
   Source,
   ToolName,
-  ToolPlan,
 } from "./types";
 import { normalizeHinglish } from "./hinglish";
 
@@ -50,7 +46,7 @@ export interface AgentLoopOptions {
   company: CompanyContext;
   adapter?: AiProviderAdapter;
   adapters?: AiProviderAdapter[];
-  executeTool: (name: ToolName, input: Record<string, unknown>) => Promise<any>;
+  executeTool: (name: ToolName, input: Record<string, unknown>) => Promise<unknown>;
   callbacks?: AgentStreamCallbacks;
   maxSteps?: number;
 }
@@ -61,7 +57,7 @@ export interface AgentTurnResult {
     tool: string;
     input: Record<string, unknown>;
     status: "ok" | "failed" | "refused";
-    output: any;
+    output: unknown;
     error: string | null;
     elapsedMs?: number;
   }>;
@@ -126,7 +122,7 @@ CRITICAL RULES:
  */
 export function getAgentToolDefinitions(): AiToolDefinition[] {
   const tools: AiToolDefinition[] = [];
-  for (const [name, schema] of Object.entries(TOOL_INPUTS)) {
+  for (const [name] of Object.entries(TOOL_INPUTS)) {
     const hint = TOOL_HINTS[name as ToolName] ?? `Execute ${name}`;
     tools.push({
       name,
@@ -204,7 +200,7 @@ export async function runAgentLoop(
   }
 
   // Normalise Hinglish for query context
-  const normalisedEnglish = normalizeHinglish(userQuestion);
+  const _normalisedEnglish = normalizeHinglish(userQuestion);
 
   const messages: AiMessage[] = [
     { role: "system", content: systemPrompt },
@@ -236,19 +232,18 @@ export async function runAgentLoop(
       break;
     }
 
-    let completion: any = null;
-    let successfulAdapter: AiProviderAdapter | null = null;
+    let completion: AiCompletionResult | null = null;
 
     for (const ad of candidateAdapters) {
       try {
         completion = await ad.complete(messages, tools, {
           temperature: 0.1,
         });
-        successfulAdapter = ad;
         break;
-      } catch (err: any) {
+      } catch (err: unknown) {
         // Log notice and gracefully attempt next adapter in priority chain (e.g. nvidia -> local)
-        console.warn(`[agent-loop] Adapter "${ad.displayName}" failed: ${err?.message || err}. Failing over...`);
+        const msg = err instanceof Error ? err.message : String(err);
+        console.warn(`[agent-loop] Adapter "${ad.displayName}" failed: ${msg}. Failing over...`);
       }
     }
 
@@ -282,19 +277,25 @@ export async function runAgentLoop(
           callbacks?.onToolStart?.({ tool: toolName, input, label });
 
           const startTime = Date.now();
-          let toolOutput: any = null;
+          let toolOutput: unknown = null;
           let toolError: string | null = null;
           let status: "ok" | "failed" = "ok";
 
           try {
             toolOutput = await executeTool(toolName, input);
-            if (toolOutput.facts) factsCollected.push(...toolOutput.facts);
-            if (toolOutput.blocks) blocksCollected.push(...toolOutput.blocks);
-            if (toolOutput.sources) sourcesCollected.push(...toolOutput.sources);
-            if (toolOutput.draft) draftResult = toolOutput.draft;
-          } catch (err: any) {
+            const typedOutput = toolOutput as {
+              facts?: Fact[];
+              blocks?: InsightBlock[];
+              sources?: Source[];
+              draft?: { voucherId: string };
+            };
+            if (typedOutput.facts) factsCollected.push(...typedOutput.facts);
+            if (typedOutput.blocks) blocksCollected.push(...typedOutput.blocks);
+            if (typedOutput.sources) sourcesCollected.push(...typedOutput.sources);
+            if (typedOutput.draft) draftResult = typedOutput.draft;
+          } catch (err: unknown) {
             status = "failed";
-            toolError = err?.message || "Execution error";
+            toolError = err instanceof Error ? err.message : "Execution error";
             toolOutput = { error: toolError };
           }
 
@@ -333,7 +334,7 @@ export async function runAgentLoop(
         callbacks?.onTextDelta?.(finalAnswerText);
         break;
       }
-    } catch (err) {
+    } catch {
       // Loop error
       break;
     }

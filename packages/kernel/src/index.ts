@@ -921,13 +921,16 @@ export async function postVoucher(
     );
   }
 
-  // Allocate gapless voucher number
-  const voucherNumber = await getNextVoucherNumber(
-    tx,
-    companyId,
-    v.voucherType,
-    v.date,
-  );
+  // Allocate gapless voucher number or honor custom series number
+  const voucherNumber =
+    v.voucherNumber && v.voucherNumber !== "DRAFT" && !v.voucherNumber.startsWith("SLS/")
+      ? v.voucherNumber
+      : await getNextVoucherNumber(
+          tx,
+          companyId,
+          v.voucherType,
+          v.date,
+        );
 
   // Update voucher status to posted
   const [updatedVoucher] = await tx

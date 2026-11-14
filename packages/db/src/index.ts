@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as schema from "./schema";
+import { runEnsureMasters } from "./seeds/index";
 
 if (!process.env.DATABASE_URL) {
   try {
@@ -181,5 +182,70 @@ export interface ClaimBridgePairCodeResult {
 }
 
 export * from "./seeds/index";
+
+export interface EnsureCompanyMastersInput {
+  companyId: string;
+  tx?: any;
+  userId?: string;
+}
+
+/**
+ * Idempotent company masters setup: ensures standard accounting groups,
+ * default ledgers, units, stock defaults, tax slabs, and numbering sequences.
+ */
+export async function ensureCompanyMasters(
+  input: string | EnsureCompanyMastersInput,
+  options?: { tx?: any; userId?: string },
+): Promise<void> {
+  const companyId = typeof input === "string" ? input : input.companyId;
+  const passedTx =
+    typeof input === "string" ? options?.tx : (input.tx ?? options?.tx);
+  const passedUserId =
+    typeof input === "string" ? options?.userId : (input.userId ?? options?.userId);
+
+  if (passedTx) {
+    await runEnsureMasters(passedTx, companyId);
+    return;
+  }
+
+  const sql = createSql();
+  let userId = passedUserId;
+  let booksBeginDate: string | undefined;
+
+  if (!userId) {
+    const rows = await sql<{ owner_user_id: string; books_begin_date: string | null }[]>`
+      SELECT owner_user_id, books_begin_date FROM company WHERE id = ${companyId}::uuid LIMIT 1
+    `;
+    userId = rows[0]?.owner_user_id ?? "system";
+    booksBeginDate = rows[0]?.books_begin_date ?? undefined;
+  }
+
+  await withTenantTx(sql, companyId, userId, async (tx) => {
+    await runEnsureMasters(tx, companyId, booksBeginDate);
+  });
+}
+
+/**
+ * Backfills standard masters for every existing company in the database.
+ */
+export async function backfillAllCompaniesMasters(
+  sqlInstance?: ReturnType<typeof createSql>,
+): Promise<{ total: number; backfilled: number }> {
+  const sql = sqlInstance ?? createSql();
+  const companies = await sql<{ id: string; owner_user_id: string }[]>`
+    SELECT id, owner_user_id FROM company
+  `;
+  let backfilled = 0;
+  for (const c of companies) {
+    try {
+      await ensureCompanyMasters(c.id, { userId: c.owner_user_id });
+      backfilled++;
+    } catch (err) {
+      console.error(`[backfillAllCompaniesMasters] Failed for company ${c.id}:`, err);
+    }
+  }
+  return { total: companies.length, backfilled };
+}
+
 
 /* eslint-enable @typescript-eslint/no-explicit-any */

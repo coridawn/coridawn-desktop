@@ -10,6 +10,7 @@
     "./reports/registers": "./src/reports/registers.ts",
     "./transactions": "./src/transactions/index.ts",
     "./transactions/flows": "./src/transactions/flows.ts",
+    "./transactions/document-engine": "./src/transactions/document-engine.ts",
     "./stock": "./src/stock/index.ts",
     "./parties": "./src/parties/index.ts",
     "./accounts": "./src/accounts/index.ts",
@@ -17,7 +18,10 @@
     "./gst": "./src/gst/index.ts",
     "./automation": "./src/automation/index.ts",
     "./automation/qstash": "./src/automation/qstash.ts",
-    "./bank": "./src/bank/index.ts"
+    "./bank": "./src/bank/index.ts",
+    "./reminders": "./src/reminders/index.ts",
+    "./reminders/format": "./src/reminders/format.ts",
+    "./errors": "./src/errors/error-mapper.ts"
   },
   "scripts": {
     "lint": "eslint .",
@@ -32,12 +36,14 @@
     "@indisoftpro/tax": "workspace:*",
     "decimal.js": "10.6.0",
     "drizzle-orm": "^0.45.4",
-    "read-excel-file": "^9.3.14"
+    "read-excel-file": "^9.3.14",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@indisoftpro/config": "workspace:*",
     "@types/node": "^24.0.0",
     "eslint": "10.13.0",
+    "fast-check": "^4.10.2",
     "typescript": "6.0.3",
     "vitest": "5.0.5"
   }

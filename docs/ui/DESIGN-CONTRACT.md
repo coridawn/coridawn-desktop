@@ -47,6 +47,9 @@ Shadows provide functional elevation and are restricted to Polaris tokens:
 
 ## 4. Status Badge Colors
 
+- Use semantic theme utilities from `globals.css` for interface surfaces, text, borders, focus, and status meaning (`bg-muted`, `text-muted-foreground`, `border-border`, `ring-focus`, `text-destructive`, etc.).
+- Do not choose raw Tailwind palette utilities for semantic UI colors. Reserve raw palette colors for categorical identity, such as chart series or user-selected colors, and pair them with a dark-mode variant.
+- Voucher-entry components under `apps/app/src/modules/transactions/components/entry-flow/` and `apps/app/src/components/vouchers/` are checked by `indisoftpro/no-raw-design-tokens`; raw palette utilities are rejected there so paper, status, focus, and error colors must use the corresponding semantic tokens.
 - Solid status badges use `*-solid` badge color utilities, with text tokens designed for those fills.
 - Light status badges use `--p-color-badge-bg-fill-*` and `--p-color-badge-text-*`; their text uses high-contrast fallbacks for info and critical states.
 - Outlined status badges use the matching `--p-color-border-*` token and badge text token.

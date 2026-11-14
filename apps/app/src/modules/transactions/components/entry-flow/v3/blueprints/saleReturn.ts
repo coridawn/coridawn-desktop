@@ -1,0 +1,31 @@
+import type { VoucherBlueprint } from "./types";
+
+export const saleReturnBlueprint: VoucherBlueprint = {
+  flowId: "sale-return",
+  defaultTitle: "CREDIT NOTE",
+  alternativeTitles: ["CREDIT NOTE"],
+  partyRole: "customer",
+  partyRequired: true,
+  partyLabel: "Billed To",
+  hasShipTo: true,
+  hasItems: true,
+  hasBillSettlement: false,
+  hasJournalGrid: false,
+  hasContraGrid: false,
+  hasUpiQr: false,
+  hasBankDetails: false,
+  hasHsnSummary: true,
+  hasTransportDetails: false,
+  hasEInvoiceSlot: true,
+  copyLabels: ["Original for Recipient", "Duplicate for Supplier"],
+  allowedChips: ["reference", "shippingAddress", "discount", "roundOff"],
+  columns: [
+    { id: "index", label: "#", width: "4%", align: "center" },
+    { id: "item", label: "Returned Item & Reason", width: "40%", align: "left", isPrimary: true },
+    { id: "hsn", label: "HSN/SAC", width: "12%", align: "left" },
+    { id: "quantity", label: "Returned Qty", width: "12%", align: "right" },
+    { id: "rate", label: "Rate (₹)", width: "12%", align: "right" },
+    { id: "tax", label: "Tax %", width: "10%", align: "center" },
+    { id: "amount", label: "Amount (₹)", width: "10%", align: "right" },
+  ],
+};

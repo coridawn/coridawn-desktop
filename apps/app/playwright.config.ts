@@ -30,7 +30,7 @@ export default defineConfig({
   timeout: 90_000,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? "github" : "list",
+  reporter: "line",
   use: {
     trace: "retain-on-failure",
     navigationTimeout: 60_000,
@@ -52,7 +52,7 @@ export default defineConfig({
         QA_PORT: process.env.QA_PORT ?? "54340",
         QA_SESSION_SECRET: process.env.QA_SESSION_SECRET ?? "",
       },
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
       timeout: 120_000,
     },
     {
@@ -67,7 +67,7 @@ export default defineConfig({
         QA_PORT: process.env.QA_PORT ?? "54340",
         QA_SESSION_SECRET: process.env.QA_SESSION_SECRET ?? "",
       },
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
       timeout: 120_000,
     },
   ],
