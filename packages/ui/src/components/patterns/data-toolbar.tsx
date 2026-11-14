@@ -211,7 +211,7 @@ export function DataToolbar({
                   variant="ghost"
                   aria-label="Clear search"
                   onClick={() => onSearchChange("")}
-                  className="absolute right-1 top-1/2 -translate-y-1/2 rounded-full"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 rounded-md"
                 >
                   <XIcon className="size-3.5" />
                 </Button>
@@ -244,7 +244,7 @@ export function DataToolbar({
                               : "";
                             onSearchChange(`${prefix}${s.token}`);
                           }}
-                          className="rounded-full px-2.5 text-xs font-normal"
+                          className="rounded-md px-2.5 text-xs font-normal"
                           title={s.hint}
                         >
                           {s.token}
@@ -277,14 +277,14 @@ export function DataToolbar({
                     size="xs"
                     variant="outline"
                     aria-label="Sort options"
-                    className="rounded-full px-3"
+                    className="rounded-md px-2.5"
                   >
                     <ArrowUpDownIcon className="size-3.5" />
                     <span>Sort</span>
                     {sorts.length > 0 && (
                       <span
                         data-qty=""
-                        className="ml-0.5 inline-flex items-center justify-center rounded-full bg-tint px-1.5 text-xs font-semibold tabular-nums text-foreground"
+                        className="ml-0.5 inline-flex items-center justify-center rounded-sm bg-surface-selected px-1.5 text-xs font-semibold tabular-nums text-foreground"
                       >
                         {sorts.length}
                       </span>
@@ -389,7 +389,7 @@ export function DataToolbar({
                     size="xs"
                     variant="outline"
                     aria-label="Customize columns"
-                    className="rounded-full px-3"
+                    className="rounded-md px-2.5"
                   >
                     <ColumnsIcon className="size-3.5" />
                     <span>Columns</span>
@@ -471,7 +471,7 @@ export function DataToolbar({
                 )
               }
               title={`Toggle density (currently ${density})`}
-              className="rounded-full px-3"
+              className="rounded-md px-2.5"
             >
               <TableIcon className="size-3.5 text-muted-foreground" />
               <span className="hidden sm:inline capitalize text-xs">
@@ -489,7 +489,7 @@ export function DataToolbar({
                     size="xs"
                     variant="outline"
                     aria-label="Export options"
-                    className="rounded-full px-3"
+                    className="rounded-md px-2.5"
                   >
                     <DownloadIcon className="size-3.5" />
                     <span>Export</span>
@@ -527,7 +527,7 @@ export function DataToolbar({
           {parsedSearch.tokens.map((tok, idx) => (
             <span
               key={`${tok.raw}-${idx}`}
-              className="inline-flex h-7 items-center gap-1 rounded-full border border-border bg-tint px-2.5 text-xs text-foreground"
+              className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-card px-2.5 text-xs text-foreground shadow-2xs"
             >
               <span className="font-medium text-muted-foreground">
                 {tok.negated ? `-${tok.key}` : tok.key}:
@@ -541,7 +541,7 @@ export function DataToolbar({
                 variant="ghost"
                 aria-label={`Remove token ${tok.raw}`}
                 onClick={() => handleRemoveToken(tok.raw)}
-                className="rounded-full"
+                className="rounded-md"
               >
                 <XIcon className="size-3" />
               </Button>
@@ -553,7 +553,7 @@ export function DataToolbar({
               size="xs"
               variant="ghost"
               onClick={handleConvertTokensToFilters}
-              className="rounded-full px-2.5 text-xs text-muted-foreground hover:text-foreground"
+              className="rounded-md px-2.5 text-xs text-muted-foreground hover:text-foreground"
             >
               Pin as filter pills
             </Button>

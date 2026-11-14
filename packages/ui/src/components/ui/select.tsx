@@ -114,7 +114,7 @@ export const selectTriggerVariants = cva(
   {
     compoundVariants: [
       {
-        className: "rounded-xl",
+        className: "rounded-md",
         size: ["sm", "default", "lg"],
         variant: ["soft", "ghost"],
       },
@@ -126,9 +126,9 @@ export const selectTriggerVariants = cva(
     variants: {
       size: {
         xs: "h-7 gap-1.5 rounded-md px-2 text-xs",
-        sm: "h-8 gap-1.5 rounded-lg px-2.5 text-sm",
-        default: "h-9 rounded-lg px-3 text-sm",
-        lg: "h-11 rounded-xl px-4 text-base",
+        sm: "h-7 gap-1.5 rounded-md px-2.5 text-xs",
+        default: "h-8 rounded-md px-3 text-xs",
+        lg: "h-9 rounded-md px-3.5 text-sm",
       },
       variant: {
         outline: "w-full border-input bg-card hover:bg-surface-hover",

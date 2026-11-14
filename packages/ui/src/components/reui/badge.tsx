@@ -14,8 +14,8 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground",
-        outline: "border-border bg-transparent",
-        secondary: "bg-secondary text-secondary-foreground",
+        outline: "border-border bg-card text-foreground",
+        secondary: "bg-surface-selected text-foreground",
         info: "bg-badge-info-solid text-badge-info-solid-foreground",
         success: "bg-badge-success-solid text-badge-success-solid-foreground",
         warning: "bg-badge-warning-solid text-badge-warning-solid-foreground",

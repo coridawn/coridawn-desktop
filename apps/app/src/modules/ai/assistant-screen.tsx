@@ -467,7 +467,7 @@ export function AssistantScreen({
       </div>
 
       {/* Top Bar inside Assistant full-frame view (Twin 02) */}
-      <div className="flex items-center justify-between border-b border-border px-6 py-3">
+      <div className="flex items-center justify-between border-b border-border bg-card px-6 py-3">
         <div className="flex items-center gap-3 min-w-0">
           <h1 className="text-sm font-semibold text-foreground truncate">
             {headerTitle}
@@ -505,7 +505,7 @@ export function AssistantScreen({
               setQuestion("");
               router.push("/assistant");
             }}
-            className="size-7 rounded-full bg-surface-secondary text-foreground hover:bg-muted border-transparent"
+            className="size-7 rounded-md bg-surface-secondary text-foreground hover:bg-muted border-transparent"
           >
             <EditIcon className="size-4" />
           </Button>
@@ -514,7 +514,7 @@ export function AssistantScreen({
             size="icon-xs"
             variant="ghost"
             render={<Link href="/dashboard" />}
-            className="size-7 rounded-full bg-surface-secondary text-foreground hover:bg-muted border-transparent"
+            className="size-7 rounded-md bg-surface-secondary text-foreground hover:bg-muted border-transparent"
           >
             <ExternalLinkIcon className="size-4" />
           </Button>
@@ -523,7 +523,7 @@ export function AssistantScreen({
             size="icon-xs"
             variant="ghost"
             render={<Link href="/" />}
-            className="size-7 rounded-full bg-surface-secondary text-foreground hover:bg-muted border-transparent"
+            className="size-7 rounded-md bg-surface-secondary text-foreground hover:bg-muted border-transparent"
           >
             <XIcon className="size-4" />
           </Button>
@@ -794,7 +794,7 @@ export function AssistantScreen({
             submit(question);
           }}
         >
-          <InputGroup className="rounded-2xl">
+          <InputGroup className="rounded-xl bg-card shadow-(--p-shadow-100)">
             <InputGroupTextarea
               ref={textareaRef}
               aria-label="Ask about your books"
@@ -827,7 +827,7 @@ export function AssistantScreen({
                     )
                   }
                   aria-label="Toggle business scope"
-                  className="h-7 rounded-full px-3 text-xs font-medium"
+                  className="h-7 rounded-md px-3 text-xs font-medium"
                 >
                   {scope === "all" ? "All my businesses" : "This business"}
                 </Button>

@@ -373,7 +373,7 @@ export function HomeView({
       {/* Centered Composer Card (Twins 05 & 06: 660px max width, Recents + Plus + Mic) */}
       <div
         data-home-composer=""
-        className="w-full max-w-[660px] rounded-2xl border border-border bg-card px-4 pt-3.5 pb-3 shadow-(--p-shadow-100) transition-shadow focus-within:shadow-(--p-shadow-input-focus) focus-within:border-border-strong"
+        className="w-full max-w-[660px] rounded-xl border border-border bg-card px-4 pt-3.5 pb-3 shadow-(--p-shadow-100) transition-colors focus-within:shadow-(--p-shadow-input-focus) focus-within:border-border-strong"
       >
         <Input
           aria-label="Work with Assistant"
@@ -393,7 +393,7 @@ export function HomeView({
             size="icon-xs"
             aria-label="Open Assistant"
             onClick={() => ask(prompt.trim() || "How can you help with my books?")}
-            className="flex size-7 items-center justify-center rounded-full bg-ai/15 text-ai hover:bg-ai/25 hover:text-ai border-transparent"
+            className="flex size-7 items-center justify-center rounded-md bg-ai/15 text-ai hover:bg-ai/25 hover:text-ai border-transparent"
           >
             <SparklesIcon className="size-4" />
           </Button>
@@ -405,7 +405,7 @@ export function HomeView({
               variant="ghost"
               size="sm"
               onClick={() => ask("Show my recent questions")}
-              className="h-7 rounded-full px-2.5 text-xs font-medium text-foreground hover:bg-surface-secondary gap-1.5 border-transparent"
+              className="h-7 rounded-md px-2.5 text-xs font-medium text-foreground hover:bg-surface-secondary gap-1.5 border-transparent"
             >
               <ClockIcon className="size-3.5 text-muted-foreground" />
               <span>Recents</span>
@@ -419,7 +419,7 @@ export function HomeView({
               size="icon-xs"
               aria-label="Attach file or bill"
               onClick={() => ask("Attach a supplier bill")}
-              className="size-7 rounded-full text-foreground hover:bg-surface-secondary border-transparent"
+              className="size-7 rounded-md text-foreground hover:bg-surface-secondary border-transparent"
             >
               <PlusIcon className="size-4" />
             </Button>
@@ -431,7 +431,7 @@ export function HomeView({
               aria-label="Voice input"
               onClick={toggleMic}
               className={cn(
-                "size-7 rounded-full text-foreground hover:bg-surface-secondary border-transparent",
+                "size-7 rounded-md text-foreground hover:bg-surface-secondary border-transparent",
                 isListening && "bg-destructive/10 text-destructive animate-pulse",
               )}
             >
@@ -462,7 +462,7 @@ export function HomeView({
               }}
               onClick={() => item.onClick()}
               className={cn(
-                "flex h-9 w-full items-center justify-start gap-3 rounded-full px-4 text-left text-body-lg text-foreground transition-colors border-transparent",
+                "flex h-9 w-full items-center justify-start gap-3 rounded-md px-4 text-left text-body-lg text-foreground transition-colors border-transparent",
                 idx === 0
                   ? "bg-surface-secondary font-medium"
                   : "hover:bg-surface-secondary/80 font-normal",
@@ -494,13 +494,13 @@ export function HomeView({
             <div
               key={card.id}
               data-slot="card"
-              className="flex flex-col justify-between rounded-lg border border-border bg-card p-3 shadow-(--p-shadow-100) transition-shadow hover:shadow-(--p-shadow-200)"
+              className="flex flex-col justify-between rounded-xl border border-border bg-card p-3 shadow-(--p-shadow-100)"
             >
               <div>
                 {/* Soft rounded illustration tile using our icon barrel (Brand Rule) */}
                 <div className="relative mb-3.5 flex h-36 w-full items-center justify-center overflow-hidden rounded-xl bg-surface-secondary">
                   {card.badge && (
-                    <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-chip-selected px-2.5 py-1 text-xs font-medium text-white">
+                    <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-md bg-chip-selected px-2.5 py-1 text-xs font-medium text-white">
                       {card.done && <CheckIcon className="size-3 text-white" />}
                       <span>{card.badge}</span>
                     </span>
@@ -525,7 +525,7 @@ export function HomeView({
                   variant="secondary"
                   size="sm"
                   render={<Link href={card.href} />}
-                  className="rounded-full px-3.5 text-xs font-semibold"
+                  className="rounded-md px-3.5 text-xs font-semibold"
                 >
                   {card.actionText}
                 </Button>
@@ -540,7 +540,7 @@ export function HomeView({
         <div className="mt-8 w-full max-w-[920px] space-y-4">
           <div
             data-slot="card"
-            className="grid grid-cols-1 divide-y divide-border rounded-lg border border-border bg-card p-4 sm:grid-cols-3 sm:divide-y-0 sm:divide-x"
+            className="grid grid-cols-1 divide-y divide-border rounded-xl border border-border bg-card p-4 shadow-(--p-shadow-100) sm:grid-cols-3 sm:divide-y-0 sm:divide-x"
           >
             <div className="py-2 sm:py-0 sm:pr-4">
               <span className="text-xs font-medium text-muted-foreground">
@@ -582,7 +582,7 @@ export function HomeView({
           {dashboardData.overdue.length > 0 && (
             <div
               data-slot="card"
-              className="rounded-lg border border-border bg-card p-4"
+              className="rounded-xl border border-border bg-card p-4 shadow-(--p-shadow-100)"
             >
               <div className="mb-3 flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -620,7 +620,7 @@ export function HomeView({
                         render={<Link href={`/vouchers/${item.voucherId}`} />}
                         variant="secondary"
                         size="sm"
-                        className="h-7 rounded-full px-3 text-xs"
+                        className="h-7 rounded-md px-3 text-xs"
                       >
                         Open
                       </Button>

@@ -185,7 +185,7 @@ export function FrameHeader() {
           size="icon-sm"
           variant="ghost"
           onClick={toggleSidebar}
-          className="size-9 rounded-full text-muted-foreground hover:text-foreground hover:bg-surface-secondary md:hidden"
+          className="size-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-secondary md:hidden"
         >
           <PanelLeftIcon className="size-4" />
         </Button>
@@ -199,7 +199,7 @@ export function FrameHeader() {
                   size="icon-sm"
                   variant="ghost"
                   onClick={() => router.back()}
-                  className="size-7 rounded-full text-muted-foreground hover:text-foreground border border-border bg-white hover:bg-page-bg"
+                  className="size-7 rounded-md text-muted-foreground hover:text-foreground border border-border bg-card hover:bg-page-bg"
                 >
                   <ChevronLeftIcon className="size-4.5" />
                 </Button>
@@ -246,7 +246,7 @@ export function FrameHeader() {
                 variant="ghost"
                 onClick={() => setOpen(!open)}
                 className={cn(
-                  "size-7 rounded-full text-muted-foreground hover:text-foreground hover:bg-surface-secondary transition-colors",
+                  "size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-secondary transition-colors",
                   open && "bg-ai/10 text-ai hover:bg-ai/15",
                 )}
               >

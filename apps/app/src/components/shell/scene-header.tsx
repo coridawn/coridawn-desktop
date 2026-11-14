@@ -33,7 +33,7 @@ export function SceneHeader({
             className="size-3.5 text-muted-foreground"
           />
         </Button>
-        <div className="ms-auto flex items-center gap-2">
+        <div className="ms-auto flex flex-wrap items-center justify-end gap-1.5 max-sm:ms-0 max-sm:w-full max-sm:justify-start">
           <SetupChecklist />
           {actions}
           <Tooltip>

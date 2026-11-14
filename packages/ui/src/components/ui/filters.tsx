@@ -262,7 +262,7 @@ export function Filters({
         return (
           <div
             key={`${item.fieldId}-${item.operator}-${item.value}`}
-            className="inline-flex h-7 items-center gap-1 rounded-full border border-border bg-card px-2.5 text-xs text-foreground"
+            className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-card px-2.5 text-xs text-foreground shadow-2xs"
           >
             <span className="font-medium text-muted-foreground">
               {field?.label ?? item.fieldId}
@@ -316,7 +316,7 @@ export function Filters({
               size="icon-xs"
               aria-label={`Remove ${field?.label ?? item.fieldId} filter`}
               onClick={() => handleRemove(item.fieldId)}
-              className="rounded-full"
+              className="rounded-md"
             >
               <XIcon className="size-3.5" />
             </Button>
@@ -342,7 +342,7 @@ export function Filters({
               variant="outline"
               size="xs"
               aria-label="Add filter"
-              className="rounded-full px-3"
+              className="rounded-md px-2.5"
             >
               <FilterIcon className="size-3.5" />
               <span>Add filter</span>
@@ -350,7 +350,7 @@ export function Filters({
               {value.length > 0 && (
                 <span
                   data-qty=""
-                  className="ml-0.5 inline-flex items-center justify-center rounded-full bg-tint px-1.5 text-xs font-semibold tabular-nums text-foreground"
+                  className="ml-0.5 inline-flex items-center justify-center rounded-sm bg-surface-selected px-1.5 text-xs font-semibold tabular-nums text-foreground"
                 >
                   {value.length}
                 </span>
@@ -425,7 +425,7 @@ export function Filters({
                         commitFilter(selectedField, op, "*");
                       }
                     }}
-                    className="rounded-full px-2.5 text-xs"
+                    className="rounded-md px-2.5 text-xs"
                   >
                     {OPERATOR_LABELS[op]}
                   </Button>
@@ -589,7 +589,7 @@ export function Filters({
           size="xs"
           variant="ghost"
           onClick={() => onChange([])}
-          className="rounded-full px-2.5 text-xs text-muted-foreground hover:text-foreground"
+          className="rounded-md px-2.5 text-xs text-muted-foreground hover:text-foreground"
         >
           Clear all
         </Button>

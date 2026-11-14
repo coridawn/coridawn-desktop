@@ -2,6 +2,12 @@
 
 import { formatINR } from "@indisoftpro/i18n";
 import {
+  Badge as PolarisBadge,
+  Banner as PolarisBanner,
+  DataTable,
+  LegacyCard,
+} from "@shopify/polaris";
+import {
   useTable,
   type ColumnDef,
   type RowSelectionState,
@@ -555,6 +561,39 @@ export function Gallery() {
                     <PlusIcon aria-hidden="true" />
                     Add filter
                   </Button>
+                </div>
+              </Section>
+
+              <Section id="polaris-admin" title="Polaris Admin components">
+                <div className="flex flex-col gap-4">
+                  <PolarisBanner
+                    title="Polaris Admin runtime active"
+                    tone="info"
+                  />
+                  <LegacyCard>
+                    <DataTable
+                      columnContentTypes={["text", "text", "numeric", "text"]}
+                      headings={["Invoice #", "GSTIN", "Amount (INR)", "Status"]}
+                      rows={[
+                        [
+                          "INV-2026-001",
+                          "27AABCU9603R1ZM",
+                          "₹45,000.00",
+                          <PolarisBadge key="1" tone="success">
+                            Paid
+                          </PolarisBadge>,
+                        ],
+                        [
+                          "INV-2026-002",
+                          "06AAKCS1234F1Z5",
+                          "₹18,500.00",
+                          <PolarisBadge key="2" tone="attention">
+                            Pending
+                          </PolarisBadge>,
+                        ],
+                      ]}
+                    />
+                  </LegacyCard>
                 </div>
               </Section>
 
@@ -1655,7 +1694,7 @@ export function Gallery() {
                         type="button"
                         variant="secondary"
                         onClick={() => setSubscribeModalOpen(true)}
-                        className="rounded-full h-9 px-5 font-medium border border-border"
+                        className="rounded-md h-8 px-5 font-medium border border-border"
                       >
                         Open Subscribe Modal
                       </Button>
@@ -1664,11 +1703,11 @@ export function Gallery() {
                     {/* 4-Card Plan Grid (Twin 07) */}
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
                       {/* Card 1: Basic */}
-                      <div className="rounded-2xl border border-border bg-card p-6 flex flex-col justify-between space-y-6">
+                      <div className="rounded-xl border border-border bg-card p-6 flex flex-col justify-between space-y-6">
                         <div className="space-y-4">
                           <div className="flex items-center justify-between">
                             <h3 className="text-lg font-semibold text-foreground">Basic</h3>
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-2xs font-medium bg-surface-secondary border border-border text-foreground">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-2xs font-medium bg-surface-secondary border border-border text-foreground">
                               14-day trial
                             </span>
                           </div>
@@ -1684,7 +1723,7 @@ export function Gallery() {
                         <div className="space-y-6">
                           <Button
                             type="button"
-                            className="w-full h-11 rounded-full bg-primary text-primary-foreground font-semibold shadow-(--p-shadow-100) hover:opacity-90"
+                            className="w-full h-8 rounded-md bg-primary text-primary-foreground font-semibold shadow-(--p-shadow-100) hover:opacity-90"
                             onClick={() => setSubscribeModalOpen(true)}
                           >
                             Try Basic
@@ -1715,11 +1754,11 @@ export function Gallery() {
                       </div>
 
                       {/* Card 2: Grow (Popular) */}
-                      <div className="rounded-2xl border-2 border-foreground bg-card p-6 flex flex-col justify-between space-y-6 relative shadow-(--p-shadow-100)">
+                      <div className="rounded-xl border-2 border-foreground bg-card p-6 flex flex-col justify-between space-y-6 relative shadow-(--p-shadow-100)">
                         <div className="space-y-4">
                           <div className="flex items-center justify-between">
                             <h3 className="text-lg font-semibold text-foreground">Grow</h3>
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-2xs font-semibold bg-foreground text-background">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-2xs font-semibold bg-foreground text-background">
                               Most popular
                             </span>
                           </div>
@@ -1735,7 +1774,7 @@ export function Gallery() {
                         <div className="space-y-6">
                           <Button
                             type="button"
-                            className="w-full h-11 rounded-full bg-primary text-primary-foreground font-semibold shadow-(--p-shadow-100) hover:opacity-90"
+                            className="w-full h-8 rounded-md bg-primary text-primary-foreground font-semibold shadow-(--p-shadow-100) hover:opacity-90"
                             onClick={() => setSubscribeModalOpen(true)}
                           >
                             Try Grow
@@ -1766,11 +1805,11 @@ export function Gallery() {
                       </div>
 
                       {/* Card 3: Advanced */}
-                      <div className="rounded-2xl border border-border bg-card p-6 flex flex-col justify-between space-y-6">
+                      <div className="rounded-xl border border-border bg-card p-6 flex flex-col justify-between space-y-6">
                         <div className="space-y-4">
                           <div className="flex items-center justify-between">
                             <h3 className="text-lg font-semibold text-foreground">Advanced</h3>
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-2xs font-medium bg-surface-secondary border border-border text-foreground">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-2xs font-medium bg-surface-secondary border border-border text-foreground">
                               14-day trial
                             </span>
                           </div>
@@ -1786,7 +1825,7 @@ export function Gallery() {
                         <div className="space-y-6">
                           <Button
                             type="button"
-                            className="w-full h-11 rounded-full bg-primary text-primary-foreground font-semibold shadow-(--p-shadow-100) hover:opacity-90"
+                            className="w-full h-8 rounded-md bg-primary text-primary-foreground font-semibold shadow-(--p-shadow-100) hover:opacity-90"
                             onClick={() => setSubscribeModalOpen(true)}
                           >
                             Try Advanced
@@ -1817,11 +1856,11 @@ export function Gallery() {
                       </div>
 
                       {/* Card 4: Plus */}
-                      <div className="rounded-2xl border border-border bg-card p-6 flex flex-col justify-between space-y-6">
+                      <div className="rounded-xl border border-border bg-card p-6 flex flex-col justify-between space-y-6">
                         <div className="space-y-4">
                           <div className="flex items-center justify-between">
                             <h3 className="text-lg font-semibold text-foreground">Plus</h3>
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-2xs font-medium bg-surface-secondary border border-border text-foreground">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-2xs font-medium bg-surface-secondary border border-border text-foreground">
                               Enterprise
                             </span>
                           </div>
@@ -1837,7 +1876,7 @@ export function Gallery() {
                         <div className="space-y-6">
                           <Button
                             type="button"
-                            className="w-full h-11 rounded-full bg-primary text-primary-foreground font-semibold shadow-(--p-shadow-100) hover:opacity-90"
+                            className="w-full h-8 rounded-md bg-primary text-primary-foreground font-semibold shadow-(--p-shadow-100) hover:opacity-90"
                             onClick={() => setSubscribeModalOpen(true)}
                           >
                             Contact sales
@@ -1869,7 +1908,7 @@ export function Gallery() {
                     </div>
 
                     {/* Compare Plans Table Header & Rows */}
-                    <div className="rounded-2xl border border-border bg-card overflow-hidden">
+                    <div className="rounded-xl border border-border bg-card overflow-hidden">
                       <div className="p-5 border-b border-border bg-surface-secondary">
                         <h3 className="text-base font-semibold text-foreground">Compare all features</h3>
                       </div>

@@ -190,17 +190,17 @@ export function SavedViewTabs({
               variant={isActive ? "default" : "ghost"}
               onClick={() => onValueChange(tab.id)}
               className={cn(
-                "rounded-full px-3 font-medium transition-colors",
+                "rounded-md px-2.5 font-medium shadow-none transition-colors",
                 isActive
-                  ? "bg-accent text-foreground font-semibold border-border"
-                  : "text-muted-foreground hover:text-foreground hover:bg-accent/50",
+                  ? "border-transparent bg-surface-selected text-foreground font-semibold"
+                  : "border-transparent text-muted-foreground hover:text-foreground hover:bg-surface-hover",
               )}
             >
               <span>{tab.label}</span>
               {typeof tab.count === "number" && tab.count > 0 && (
                 <span
                   data-qty=""
-                  className="ml-1 inline-flex items-center justify-center rounded-full bg-tint px-1.5 text-xs font-semibold tabular-nums text-foreground"
+                  className="ml-1 inline-flex items-center justify-center rounded-sm bg-card px-1.5 text-2xs font-semibold tabular-nums text-foreground"
                 >
                   {tab.count}
                 </span>
@@ -244,7 +244,7 @@ export function SavedViewTabs({
               variant="ghost"
               aria-label="Create saved view"
               title="Save current filters as a view"
-              className="rounded-full px-2.5 text-muted-foreground hover:text-foreground"
+              className="rounded-md px-2.5 text-muted-foreground hover:text-foreground"
             >
               <PlusIcon className="size-3.5" />
               <span className="text-xs">Save view</span>

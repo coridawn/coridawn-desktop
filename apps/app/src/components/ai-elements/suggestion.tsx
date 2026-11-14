@@ -37,7 +37,7 @@ export function Suggestion({
       size="xs"
       variant="secondary"
       className={cn(
-        "h-7 rounded-full px-3 text-xs font-medium",
+        "h-7 rounded-md px-3 text-xs font-medium",
         className,
       )}
       {...props}

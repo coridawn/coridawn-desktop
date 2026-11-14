@@ -396,7 +396,7 @@ export function IspCard({
     <Card
       data-slot="isp-card"
       className={cn(
-        "overflow-hidden rounded-2xl border border-border bg-card shadow-(--isp-shadow-100)",
+        "overflow-hidden rounded-xl border border-border bg-card shadow-(--isp-shadow-100)",
         className,
       )}
     >

@@ -583,7 +583,7 @@ export function ItemsScreen({
           setActiveFilters([]);
           setActiveTab("all");
         }}
-        className="rounded-full px-3"
+        className="rounded-md px-3"
       >
         Clear filters
       </Button>
@@ -614,7 +614,7 @@ export function ItemsScreen({
         title="Items"
         actions={
           canWrite && (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 size="sm"
                 variant="outline"
@@ -720,7 +720,7 @@ export function ItemsScreen({
                       ),
                     )
                   }
-                  className="rounded-full"
+                  className="rounded-md"
                 >
                   Export selected ({selectedIds.length})
                 </Button>

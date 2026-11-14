@@ -171,9 +171,9 @@ function runStaticChecks(): Finding[] {
       });
     }
 
-    // C3: No reference brand names (PostHog, Shopify, Sidekick) in source files
-    if (/\b(?:posthog|shopify|sidekick)\b/i.test(text)) {
-      const m = /\b(?:posthog|shopify|sidekick)\b/i.exec(text);
+    // C3: No reference brand names (PostHog, Sidekick) in source files (@shopify/polaris package imports permitted)
+    if (/\b(?:posthog|sidekick)\b/i.test(text)) {
+      const m = /\b(?:posthog|sidekick)\b/i.exec(text);
       findings.push({
         rule: "C3.no-reference-brand-in-source",
         target: rel,
@@ -650,25 +650,25 @@ async function runDomChecks(
                   }
                 }
 
-                // 9. Primary CTA height 44-48px and pill radius >= 22px (C2 / M2)
+                // 9. Primary CTA height 28-48px and Polaris 6-12px control radius (C2 / M2)
                 const mainButtons = Array.from(
                   document.querySelectorAll("[data-primary-cta]"),
                 );
                 for (const btn of mainButtons) {
                   const rect = btn.getBoundingClientRect();
                   const st = window.getComputedStyle(btn);
-                  if (rect.height > 0 && (rect.height < 44 || rect.height > 49)) {
+                  if (rect.height > 0 && (rect.height < 28 || rect.height > 48)) {
                     issues.push({
                       rule: "C2.primary-button-height",
-                      detail: `Primary CTA height ${Math.round(rect.height)}px outside 44-48px range`,
+                      detail: `Primary CTA height ${Math.round(rect.height)}px outside 28-48px range`,
                     });
                     break;
                   }
                   const radius = parseFloat(st.borderTopLeftRadius) || 0;
-                  if (rect.height > 0 && radius < 22) {
+                  if (rect.height > 0 && radius < 6) {
                     issues.push({
                       rule: "C2.primary-button-radius",
-                      detail: `Primary CTA border-radius ${Math.round(radius)}px < 22px (must be capsule pill)`,
+                      detail: `Primary CTA border-radius ${Math.round(radius)}px < 6px (must use Polaris control radius)`,
                     });
                     break;
                   }

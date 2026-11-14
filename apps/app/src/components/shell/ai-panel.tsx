@@ -424,7 +424,7 @@ export function AiPanel() {
               variant="ghost"
               onClick={() => setPanelView("chat")}
               aria-label="Back to chat"
-              className="size-7 rounded-full text-foreground hover:bg-surface-secondary"
+              className="size-7 rounded-md text-foreground hover:bg-surface-secondary"
             >
               <ChevronLeftIcon className="size-4" />
             </Button>
@@ -435,7 +435,7 @@ export function AiPanel() {
               variant="ghost"
               onClick={() => setPanelView("history")}
               aria-label="View conversations history"
-              className="size-7 rounded-full text-muted-foreground hover:text-foreground hover:bg-surface-secondary"
+              className="size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-secondary"
             >
               <ClockIcon className="size-3.5" />
             </Button>
@@ -467,7 +467,7 @@ export function AiPanel() {
                     setStreamingText("");
                     setPanelView("chat");
                   }}
-                  className="size-7 rounded-full bg-surface-secondary text-foreground hover:bg-muted border-transparent"
+                  className="size-7 rounded-md bg-surface-secondary text-foreground hover:bg-muted border-transparent"
                 >
                   <EditIcon className="size-3.5" />
                 </Button>
@@ -488,7 +488,7 @@ export function AiPanel() {
                       href={chatId ? `/assistant/${chatId}` : "/assistant"}
                     />
                   }
-                  className="size-7 rounded-full bg-surface-secondary text-foreground hover:bg-muted border-transparent"
+                  className="size-7 rounded-md bg-surface-secondary text-foreground hover:bg-muted border-transparent"
                 >
                   <ExternalLinkIcon className="size-3.5" />
                 </Button>
@@ -505,7 +505,7 @@ export function AiPanel() {
                   size="icon-xs"
                   variant="ghost"
                   onClick={() => setOpen(false)}
-                  className="size-7 rounded-full bg-surface-secondary text-foreground hover:bg-muted border-transparent"
+                  className="size-7 rounded-md bg-surface-secondary text-foreground hover:bg-muted border-transparent"
                 >
                   <XIcon className="size-3.5" />
                 </Button>
@@ -718,7 +718,7 @@ export function AiPanel() {
                   setScope((prev) => (prev === "company" ? "all" : "company"))
                 }
                 aria-label="Toggle business scope"
-                className="h-6 rounded-full px-2 text-xs font-medium"
+                className="h-6 rounded-md px-2 text-xs font-medium"
               >
                 {scope === "all" ? "All businesses" : "This business"}
               </Button>
@@ -730,7 +730,7 @@ export function AiPanel() {
                 size="icon-xs"
                 aria-label="Attach bill or file"
                 onClick={() => fileInputRef.current?.click()}
-                className="size-7 rounded-full text-muted-foreground hover:bg-surface-secondary hover:text-foreground"
+                className="size-7 rounded-md text-muted-foreground hover:bg-surface-secondary hover:text-foreground"
               >
                 <PlusIcon className="size-3.5" />
               </Button>
@@ -740,7 +740,7 @@ export function AiPanel() {
                 size="icon-xs"
                 aria-label="Voice input"
                 onClick={() => submit("Show this month's sales")}
-                className="size-7 rounded-full text-muted-foreground hover:bg-surface-secondary hover:text-foreground"
+                className="size-7 rounded-md text-muted-foreground hover:bg-surface-secondary hover:text-foreground"
               >
                 <MicIcon className="size-3.5" />
               </Button>

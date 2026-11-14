@@ -719,16 +719,16 @@
   /* Spacing scale (4px base), plus named application control/page sizes. */
   --spacing: 0.25rem;
   --spacing-control-compact: 1.75rem;
-  --spacing-control: 2.25rem;
-  --spacing-control-primary: 2.75rem;
+  --spacing-control: 2rem;
+  --spacing-control-primary: 2rem;
   --spacing-control-xs: 1.75rem;
   --spacing-control-sm: 1.75rem;
-  --spacing-control-lg: 2.75rem;
+  --spacing-control-lg: 2.25rem;
   --container-page: 90rem;
   --container-reading: 72ch;
   --breakpoint-3xl: 120rem;
 
-  /* Rounded corners — strictly control 8, card 16, frame 16, popover 12, modal 16, pill 9999 */
+  /* Rounded corners — strictly control 8, card 12, frame 12, popover 12, modal 16, pill 9999 */
   --radius-xs: 8px;
   --radius-sm: 8px;
   --radius-md: 8px;
@@ -740,14 +740,19 @@
   --radius-5xl: 16px;
   --radius-6xl: 16px;
   --radius-control: 8px;
-  --radius-card: 16px;
-  --radius-frame: 16px;
+  --radius-card: 12px;
+  --radius-frame: 12px;
   --radius-popover: 12px;
   --radius-modal: 16px;
   --radius-full: 9999px;
 
   /* Component & Design System Shadow Tokens with Fallbacks */
-  --p-shadow-button: var(--s-token-shadow-button-when-prefers-contrast, none);
+  --p-shadow-button: var(
+    --s-token-shadow-button-when-prefers-contrast,
+    0rem -0.0625rem 0rem 0rem #b5b5b5 inset,
+    0rem 0rem 0rem 0.0625rem rgba(0, 0, 0, 0.1) inset,
+    0rem 0.03125rem 0rem 0.09375rem #ffffff inset
+  );
   --p-shadow-button-disabled: none;
   --s-token-shadow-button-hover-when-prefers-contrast: var(
       --p-when-prefers-contrast
@@ -1254,66 +1259,66 @@
   --brand: #7fc11c;
   --brand-foreground: #ffffff;
 
-  /* Layer 0 (Near-black Shell Canvas & Dark Navigation Sidebar) */
-  --shell-bg: #0a0a0a;
-  --shell-text: oklch(1 0 0 / 0.64); /* #a6a6a6 */
-  --shell-hover-text: oklch(1 0 0 / 0.86); /* #dcdcdc */
-  --shell-text-muted: oklch(1 0 0 / 0.62); /* #a3a3a3 */
-  --shell-active-bg: oklch(1 0 0 / 0.11); /* #252525 */
-  --shell-hover-bg: oklch(1 0 0 / 0.29); /* #515151 */
-  --shell-search-bg: oklch(1 0 0 / 0.19); /* #393939 */
-  --shell-nav-hover-bg: oklch(1 0 0 / 0.06); /* #181818 */
-  --shell-border: oklch(1 0 0 / 0.29); /* #515151 */
+  /* Layer 0 (Polaris Charcoal Shell Canvas & Dark Navigation Sidebar) */
+  --shell-bg: #1a1a1a;
+  --shell-text: #ebebeb;
+  --shell-hover-text: #ffffff;
+  --shell-text-muted: #b5b5b5;
+  --shell-active-bg: #303030;
+  --shell-hover-bg: rgba(255, 255, 255, 0.08);
+  --shell-search-bg: #303030;
+  --shell-nav-hover-bg: rgba(255, 255, 255, 0.06);
+  --shell-border: #303030;
 
-  --nav-bg: #0a0a0a;
-  --nav-fg: #e5e5e5;
-  --nav-fg-muted: #a3a3a3;
-  --nav-active: #252525;
-  --nav-item-active: #252525;
-  --nav-item-hover: #1a1a1a;
-  --background: #ffffff;
+  --nav-bg: #1a1a1a;
+  --nav-fg: #ebebeb;
+  --nav-fg-muted: #b5b5b5;
+  --nav-active: #303030;
+  --nav-item-active: #303030;
+  --nav-item-hover: #262626;
+  --background: #f1f1f1;
   --frame-gutter: 5px;
 
-  /* Layer 1 (Inset White Page Frame — ALWAYS LIGHT) */
-  --frame-bg: #ffffff;
-  --frame-text: #1a1a1a;
-  --page-bg: #ffffff;
+  /* Layer 1 (Polaris #f1f1f1 Admin Page Frame Canvas — ALWAYS LIGHT) */
+  --frame-bg: #f1f1f1;
+  --frame-text: #303030;
+  --page-bg: #f1f1f1;
   --surface: #ffffff;
-  --surface-secondary: #f6f6f7;
-  --surface-subdued: #f6f6f7;
+  --surface-secondary: #f7f7f7;
+  --surface-subdued: #f7f7f7;
   --surface-hover: #f7f7f7;
-  --surface-selected: #f1f2f4;
-  --foreground: #1a1a1a;
+  --surface-selected: #ebebeb;
+  --foreground: #303030;
 
-  /* Layer 2 (Cards, Tables, Surfaces — ALWAYS LIGHT) */
+  /* Layer 2 (Cards, Tables, Surfaces — Elevated White #ffffff on #f1f1f1 canvas) */
   --container: #ffffff;
   --card: #ffffff;
-  --card-foreground: #1a1a1a;
+  --card-foreground: #303030;
   --popover: #ffffff;
-  --popover-foreground: #1a1a1a;
-  --muted: #f1f2f4;
-  --muted-foreground: #5c5f62;
-  --tint: #f6f6f7;
-  --accent: #f1f2f4;
-  --accent-foreground: #1a1a1a;
+  --popover-foreground: #303030;
+  --muted: #f1f1f1;
+  --muted-foreground: #616161;
+  --tint: #f7f7f7;
+  --accent: #f1f1f1;
+  --accent-foreground: #303030;
 
   /* Hairline Borders */
   --border: #e3e3e3;
   --border-subdued: #ebebeb;
-  --border-strong: #8c9196;
+  --border-strong: #8a8a8a;
   --p-color-border: #e3e3e3;
   --p-color-border-secondary: #ebebeb;
   --p-color-border-hover: #cccccc;
-  --p-color-border-focus: #195ae8;
-  --input: #c9cccf;
-  --ring: rgba(0, 94, 255, 0.45);
+  --p-color-border-focus: #005bd3;
+  --input: #8a8a8a;
+  --ring: rgba(0, 91, 211, 0.45);
 
   /* Interactive Elements */
-  --interactive: #101010;
-  --interactive-primary: #101010;
-  --primary: #101010;
-  --primary-hover: #262626;
-  --primary-active: #000000;
+  --interactive: #005bd3;
+  --interactive-primary: #303030;
+  --primary: #303030;
+  --primary-hover: #1a1a1a;
+  --primary-active: #1a1a1a;
   --primary-foreground: #ffffff;
   --primary-edge: transparent;
   --secondary: #ffffff;
@@ -1379,8 +1384,8 @@
   --p-color-border-critical: #e2221a;
   --p-color-border-ai: #ede6fe;
 
-  --focus: #195ae8;
-  --focus-foreground: #0c3691;
+  --focus: #005bd3;
+  --focus-foreground: #004299;
   --invert: #18181b;
   --invert-foreground: #fafafa;
 
@@ -1391,10 +1396,10 @@
   --grid-border: var(--border-subdued);
   --p-shadow-grid-pinned: 0 0 8px 0 rgba(0, 0, 0, 0.06);
 
-  /* Typography Colors (WCAG AA >= 4.5:1 on #ffffff and #f6f6f7) */
-  --text: #1a1a1a;
-  --text-secondary: #5c5f62;
-  --text-disabled: #6e7175;
+  /* Typography Colors (WCAG AA >= 4.5:1 on #ffffff and #f7f7f7) */
+  --text: #303030;
+  --text-secondary: #616161;
+  --text-disabled: #8a8a8a;
 
   /* Charts (all 5 series registered and visible) */
   --chart-1: #007f5f;
@@ -1404,18 +1409,18 @@
   --chart-5: #d82c0d;
 
   /* Sidebar Tokens (matches dark L0 shell) */
-  --sidebar: #0a0a0a;
-  --sidebar-accent: #252525;
+  --sidebar: #1a1a1a;
+  --sidebar-accent: #303030;
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #262626;
-  --sidebar-foreground: #e5e5e5;
+  --sidebar-border: #303030;
+  --sidebar-foreground: #ebebeb;
   --sidebar-primary: #ffffff;
-  --sidebar-primary-foreground: #0a0a0a;
+  --sidebar-primary-foreground: #1a1a1a;
   --sidebar-ring: rgba(255, 255, 255, 0.25);
 
   /* Code & Assistant */
   --code: #f6f6f7;
-  --code-foreground: #1a1a1a;
+  --code-foreground: #303030;
   --code-highlight: rgba(0, 0, 0, 0.05);
   --ai: #4308a7;
   --ai-surface: #ede6fe;
@@ -1423,11 +1428,11 @@
   --highlight: #fffbed;
   --avatar: #1a1a1a;
 
-  /* Layout & Radii: strictly control 8, pill 9999, card 12, frame 12, popover 12, modal 16. Hairline 1px border. */
+  /* Layout & Radii: Polaris control 8, pill 9999, card 12, frame 12, popover 12, modal 16. Hairline 1px border. */
   --radius: 0.75rem;
   --radius-control: 8px;
-  --radius-card: 16px;
-  --radius-frame: 16px;
+  --radius-card: 12px;
+  --radius-frame: 12px;
   --radius-popover: 12px;
   --radius-modal: 16px;
   --radius-pill: 9999px;
@@ -1439,15 +1444,15 @@
   --radius-2xl: 16px;
   --radius-full: 9999px;
 
-  /* Control Heights: strictly 28px (compact), 36px (default), 44px (primary capsule, auth, modal) */
+  /* Control Heights: Polaris 28px (compact), 32px (default & primary), 36px (lg) */
   --control-h-compact: 1.75rem; /* 28px */
-  --control-h-default: 2.25rem; /* 36px */
-  --control-h-primary: 2.75rem; /* 44px */
+  --control-h-default: 2rem; /* 32px */
+  --control-h-primary: 2rem; /* 32px */
   --control-h-xs: 1.75rem; /* 28px */
   --control-h-sm: 1.75rem; /* 28px */
-  --control-h: 2.25rem; /* 36px */
-  --control-h-md: 2.25rem; /* 36px */
-  --control-h-lg: 2.75rem; /* 44px */
+  --control-h: 2rem; /* 32px */
+  --control-h-md: 2rem; /* 32px */
+  --control-h-lg: 2.25rem; /* 36px */
 
   /* 4px Spacing Grid Semantic Tokens */
   --space-field-gap: 16px;
@@ -1517,6 +1522,7 @@
 
   html {
     @apply font-sans;
+    font-size: 16px;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;

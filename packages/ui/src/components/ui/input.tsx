@@ -39,11 +39,11 @@ export const inputControlVariants = cva(
     variants: {
       size: {
         xs: "h-7 rounded-md text-xs",
-        sm: "h-8 rounded-lg",
-        default: "h-9 rounded-lg",
-        lg: "h-10 rounded-lg",
+        sm: "h-7 rounded-md text-xs",
+        default: "h-8 rounded-md text-xs",
+        lg: "h-9 rounded-md text-sm",
         // Only ever used with a className height override in the app today (title input).
-        xl: "h-11 rounded-lg",
+        xl: "h-10 rounded-md",
       },
       variant: {
         outline: "border-input bg-card hover:bg-surface-hover",
@@ -58,8 +58,8 @@ export const inputControlVariants = cva(
 /** Horizontal padding + type size for the inner <input>, per size. */
 const inputTextSize = {
   xs: "px-2 text-xs",
-  sm: "px-2.5 text-sm",
-  default: "px-3 text-sm",
+  sm: "px-2.5 text-xs",
+  default: "px-3 text-xs",
   lg: "px-3.5 text-sm",
   xl: "px-3 text-sm",
 } as const;

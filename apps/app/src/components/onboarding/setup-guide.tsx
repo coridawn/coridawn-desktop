@@ -212,7 +212,7 @@ export function SetupGuide({
   return (
     <div
       data-slot="card"
-      className="w-full max-w-[860px] rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-(--p-shadow-100) transition-shadow hover:shadow-(--p-shadow-100)"
+      className="w-full max-w-[860px] rounded-xl border border-border bg-card p-5 sm:p-6 shadow-(--p-shadow-100)"
     >
       {/* Setup Guide Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-border/80">
@@ -221,7 +221,7 @@ export function SetupGuide({
             <h2 className="text-base sm:text-lg font-semibold text-foreground tracking-tight">
               Setup guide
             </h2>
-            <span className="inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2.5 py-0.5 text-xs font-medium text-foreground">
+            <span className="inline-flex items-center gap-1 rounded-md bg-surface-secondary px-2.5 py-0.5 text-xs font-medium text-foreground">
               {completedCount} of {tasks.length} tasks complete
             </span>
           </div>
@@ -233,8 +233,8 @@ export function SetupGuide({
           <div className="pt-1.5 flex items-center gap-3">
             <div className="h-1.5 w-44 rounded-full bg-surface-secondary overflow-hidden">
               <div
-                className="h-full bg-foreground rounded-full transition-all duration-400 ease-out"
-                style={{ width: `${progressPercent}%` }}
+                className="h-full w-full origin-left bg-foreground rounded-full transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+                style={{ transform: `scaleX(${progressPercent / 100})` }}
               />
             </div>
             <span className="text-xs font-medium text-muted-foreground tabular-nums">
@@ -250,7 +250,7 @@ export function SetupGuide({
             variant="ghost"
             size="sm"
             onClick={toggleCollapsed}
-            className="rounded-full text-xs font-medium text-muted-foreground hover:text-foreground border-transparent gap-1.5"
+            className="rounded-md text-xs font-medium text-muted-foreground hover:text-foreground border-transparent gap-1.5"
           >
             <span>{isCollapsed ? "Show guide" : "Hide guide"}</span>
             {isCollapsed ? (
@@ -330,7 +330,7 @@ export function SetupGuide({
 
                   <div className="flex items-center gap-2 shrink-0">
                     {isCompleted && (
-                      <span className="hidden sm:inline-flex rounded-full bg-surface-secondary px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                      <span className="hidden sm:inline-flex rounded-md bg-surface-secondary px-2 py-0.5 text-xs font-medium text-muted-foreground">
                         Done
                       </span>
                     )}
@@ -358,7 +358,7 @@ export function SetupGuide({
                             variant="default"
                             size="sm"
                             render={<Link href={task.primaryAction.href} />}
-                            className="rounded-full px-4 text-xs font-semibold bg-interactive text-white hover:bg-interactive/90 border-transparent shadow-(--p-shadow-100)"
+                            className="h-8 rounded-md px-3 text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary-hover border-transparent shadow-(--p-shadow-button-primary)"
                           >
                             <span>{task.primaryAction.label}</span>
                             <ArrowRightIcon className="size-3.5 ml-1" />
@@ -369,7 +369,7 @@ export function SetupGuide({
                               variant="outline"
                               size="sm"
                               render={<Link href={task.secondaryAction.href} />}
-                              className="rounded-full px-3.5 text-xs font-medium text-foreground hover:bg-surface-secondary"
+                              className="rounded-md px-3.5 text-xs font-medium text-foreground hover:bg-surface-secondary"
                             >
                               {task.secondaryAction.label}
                             </Button>
