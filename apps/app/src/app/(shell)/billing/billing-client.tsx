@@ -255,7 +255,7 @@ export function BillingClient({
               {invoices.length > 0 ? (
                 invoices.map((inv) => (
                   <TableRow key={inv.id}>
-                    <TableCell className="font-mono font-medium text-foreground">
+                    <TableCell className="font-medium tabular-nums text-foreground">
                       {inv.invoiceNumber}
                     </TableCell>
                     <TableCell className="text-muted-foreground">

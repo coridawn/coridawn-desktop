@@ -242,6 +242,7 @@ function runStaticChecks(): Finding[] {
       rel.endsWith(".tsx") &&
       !isUiPrimitive &&
       !rel.startsWith("packages/ui/src/components/data-grid/") &&
+      !rel.startsWith("packages/ui/src/components/reui/") &&
       /<(button|input|select|textarea|table|dialog)\b/.test(text)
     ) {
       findings.push({

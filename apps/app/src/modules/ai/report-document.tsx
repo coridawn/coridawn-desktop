@@ -139,14 +139,16 @@ export function ReportDocument({
                 {title}
               </h1>
               {!shared && (
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="icon-xs"
                   onClick={() => setIsEditingTitle(true)}
                   aria-label="Edit title"
                   className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-foreground transition-opacity"
                 >
                   <EditIcon className="size-4" />
-                </button>
+                </Button>
               )}
             </div>
           )}

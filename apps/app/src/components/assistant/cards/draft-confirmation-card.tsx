@@ -7,6 +7,14 @@ import { useRouter } from "next/navigation";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Money } from "@indisoftpro/ui/components/ui/money";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@indisoftpro/ui/components/ui/table";
 import { CheckIcon, XIcon, ExternalLinkIcon } from "@indisoftpro/ui/components/ui/icons";
 
 export interface DraftConfirmationCardProps {
@@ -85,39 +93,39 @@ export function DraftConfirmationCard({
         <div className="space-y-2 text-xs">
           <div className="grid grid-cols-2 gap-2 text-muted-foreground">
             <div>
-              <span className="text-[11px] block">Customer / Party</span>
+              <span className="text-xs block">Customer / Party</span>
               <span className="font-medium text-foreground">{data.party || "Direct Counter"}</span>
             </div>
             {data.voucherId && (
               <div>
-                <span className="text-[11px] block">Voucher Reference</span>
-                <span className="font-mono text-foreground">{data.voucherId}</span>
+                <span className="text-xs block">Voucher Reference</span>
+                <span className="tabular-nums text-foreground">{data.voucherId}</span>
               </div>
             )}
           </div>
 
           {Array.isArray(data.items) && data.items.length > 0 && (
             <div className="rounded-lg border border-border/60 overflow-hidden mt-2">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-surface-secondary/50 text-[11px] text-muted-foreground">
-                  <tr>
-                    <th className="px-2.5 py-1.5 font-medium">Description</th>
-                    <th className="px-2.5 py-1.5 font-medium text-right">Qty</th>
-                    <th className="px-2.5 py-1.5 font-medium text-right">Rate</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/40">
+              <Table className="text-xs">
+                <TableHeader className="bg-surface-secondary/50 text-xs text-muted-foreground">
+                  <TableRow>
+                    <TableHead className="px-2.5 py-1.5 font-medium">Description</TableHead>
+                    <TableHead className="px-2.5 py-1.5 font-medium text-right">Qty</TableHead>
+                    <TableHead className="px-2.5 py-1.5 font-medium text-right">Rate</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-border/40">
                   {data.items.map((it: any, idx: number) => (
-                    <tr key={idx}>
-                      <td className="px-2.5 py-1.5 text-foreground">{it.description}</td>
-                      <td className="px-2.5 py-1.5 text-right tabular-nums">{it.quantity}</td>
-                      <td className="px-2.5 py-1.5 text-right tabular-nums">
+                    <TableRow key={idx}>
+                      <TableCell className="px-2.5 py-1.5 text-foreground">{it.description}</TableCell>
+                      <TableCell className="px-2.5 py-1.5 text-right tabular-nums">{it.quantity}</TableCell>
+                      <TableCell className="px-2.5 py-1.5 text-right tabular-nums">
                         <Money value={it.rate} tabular />
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           )}
         </div>
@@ -126,19 +134,19 @@ export function DraftConfirmationCard({
       {entity === "item" && (
         <div className="grid grid-cols-2 gap-2 text-xs">
           <div>
-            <span className="text-[11px] text-muted-foreground block">Item Name</span>
+            <span className="text-xs text-muted-foreground block">Item Name</span>
             <span className="font-medium text-foreground">{data.name}</span>
           </div>
           <div>
-            <span className="text-[11px] text-muted-foreground block">HSN / SAC</span>
-            <span className="font-mono text-foreground">{data.hsnSac || "—"}</span>
+            <span className="text-xs text-muted-foreground block">HSN / SAC</span>
+            <span className="tabular-nums text-foreground">{data.hsnSac || "—"}</span>
           </div>
           <div>
-            <span className="text-[11px] text-muted-foreground block">GST Rate</span>
+            <span className="text-xs text-muted-foreground block">GST Rate</span>
             <span className="font-medium text-foreground">{data.igstRate || 18}%</span>
           </div>
           <div>
-            <span className="text-[11px] text-muted-foreground block">Selling Price</span>
+            <span className="text-xs text-muted-foreground block">Selling Price</span>
             <span className="font-medium text-foreground">
               <Money value={data.standardSellingPrice || "0.00"} tabular />
             </span>
@@ -149,20 +157,20 @@ export function DraftConfirmationCard({
       {entity === "party" && (
         <div className="grid grid-cols-2 gap-2 text-xs">
           <div>
-            <span className="text-[11px] text-muted-foreground block">Party Name</span>
+            <span className="text-xs text-muted-foreground block">Party Name</span>
             <span className="font-medium text-foreground">{data.name}</span>
           </div>
           <div>
-            <span className="text-[11px] text-muted-foreground block">Side</span>
+            <span className="text-xs text-muted-foreground block">Side</span>
             <span className="font-medium text-foreground capitalize">{data.side === "debtor" ? "Customer" : "Supplier"}</span>
           </div>
           <div>
-            <span className="text-[11px] text-muted-foreground block">GSTIN</span>
-            <span className="font-mono text-foreground">{data.gstin || "Unregistered"}</span>
+            <span className="text-xs text-muted-foreground block">GSTIN</span>
+            <span className="tabular-nums text-foreground">{data.gstin || "Unregistered"}</span>
           </div>
           <div>
-            <span className="text-[11px] text-muted-foreground block">State Code</span>
-            <span className="font-mono text-foreground">{data.stateCode || "27"}</span>
+            <span className="text-xs text-muted-foreground block">State Code</span>
+            <span className="tabular-nums text-foreground">{data.stateCode || "27"}</span>
           </div>
         </div>
       )}

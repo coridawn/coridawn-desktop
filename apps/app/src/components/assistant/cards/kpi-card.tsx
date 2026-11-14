@@ -41,14 +41,14 @@ export function KpiCard({
   return (
     <div
       data-testid="assistant-kpi-card"
-      className={`rounded-xl border border-border bg-card p-4 shadow-(--p-shadow-100) transition-all ${className}`}
+      className={`rounded-xl border border-border bg-card p-4 shadow-(--p-shadow-100) transition-colors ${className}`}
     >
       <div className="flex items-center justify-between gap-2 mb-1">
         <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
           {label}
         </span>
         {period && (
-          <span className="text-[11px] text-muted-foreground font-normal">
+          <span className="text-xs text-muted-foreground font-normal">
             {period}
           </span>
         )}

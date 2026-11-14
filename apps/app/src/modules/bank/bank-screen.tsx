@@ -608,19 +608,19 @@ export function BankScreen({
               </div>
 
               <dl className="grid grid-cols-2 gap-x-2 gap-y-1 text-xs border-t border-border pt-2.5">
-                <dt className="text-muted-foreground text-[11px]">
+                <dt className="text-muted-foreground text-xs">
                   Book balance
                 </dt>
                 <dd className="text-right font-semibold tabular-nums text-foreground">
                   {formatINR(item.bookBalance)}
                 </dd>
-                <dt className="text-muted-foreground text-[11px]">Statement</dt>
+                <dt className="text-muted-foreground text-xs">Statement</dt>
                 <dd className="text-right font-semibold tabular-nums text-foreground">
                   {item.statementBalance === null
                     ? "—"
                     : formatINR(item.statementBalance)}
                 </dd>
-                <dt className="text-muted-foreground text-[11px]">
+                <dt className="text-muted-foreground text-xs">
                   Difference
                 </dt>
                 <dd className="text-right font-semibold tabular-nums text-foreground">

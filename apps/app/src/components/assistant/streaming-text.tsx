@@ -5,6 +5,7 @@ import { useState, useMemo, useSyncExternalStore } from "react";
 import Link from "next/link";
 import type { Fact } from "@indisoftpro/ai";
 import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Code } from "@indisoftpro/ui/components/ui/code";
 import {
   ChevronRightIcon,
   LightbulbIcon,
@@ -309,12 +310,9 @@ function renderInlineContent({
     if (part.startsWith("`") && part.endsWith("`") && part.length >= 2) {
       const inner = part.slice(1, -1);
       return (
-        <code
-          key={`code-${idx}`}
-          className="rounded-md bg-surface-secondary px-1.5 py-0.5 font-mono text-xs text-foreground font-medium"
-        >
+        <Code key={`code-${idx}`} className="font-medium">
           {renderAnimatedWords(inner, `code-${idx}`)}
-        </code>
+        </Code>
       );
     }
 
@@ -361,7 +359,7 @@ function renderInlineContent({
 /**
  * Blur-to-sharp word-by-word streaming text & markdown renderer.
  * Formats headings, bullet lists, bold text, links, code, and paragraphs with fluid blur-to-sharp fade-in,
- * following Shopify Sidekick and Gemini standards.
+ * following Indisoftpro Assistant and Gemini standards.
  */
 export function StreamingText({
   text,
@@ -408,7 +406,7 @@ export function StreamingText({
 
   return (
     <div className={`space-y-3 ${className}`}>
-      {/* "Thought for N sec" Collapsible Row (Shopify Sidekick Law) */}
+      {/* "Thought for N sec" Collapsible Row */}
       {thought && (
         <div>
           <Button
@@ -548,12 +546,9 @@ export function StreamingText({
 
           if (block.type === "code_block") {
             return (
-              <pre
-                key={`codeblock-${bIdx}`}
-                className="overflow-x-auto rounded-xl border border-border bg-surface-secondary/70 p-3 font-mono text-xs text-foreground my-2"
-              >
-                <code>{block.code}</code>
-              </pre>
+              <Code key={`codeblock-${bIdx}`} block className="my-2">
+                {block.code}
+              </Code>
             );
           }
 

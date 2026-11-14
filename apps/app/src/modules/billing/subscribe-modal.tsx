@@ -211,21 +211,25 @@ export function SubscribeModal({
 
                   {/* Monthly / Yearly cycle toggle */}
                   <div className="inline-flex p-0.5 rounded-lg bg-surface-secondary border border-border text-xs">
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="xs"
                       onClick={() => setBillingInterval("monthly")}
-                      className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+                      className={`rounded-md text-xs font-medium transition-colors ${
                         billingInterval === "monthly"
                           ? "bg-card text-foreground shadow-(--p-shadow-100) font-semibold"
                           : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
                       Monthly
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="xs"
                       onClick={() => setBillingInterval("yearly")}
-                      className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 ${
+                      className={`rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 ${
                         billingInterval === "yearly"
                           ? "bg-card text-foreground shadow-(--p-shadow-100) font-semibold"
                           : "text-muted-foreground hover:text-foreground"
@@ -235,7 +239,7 @@ export function SubscribeModal({
                       <span className="text-3xs bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 px-1 py-0.5 rounded font-bold">
                         -20%
                       </span>
-                    </button>
+                    </Button>
                   </div>
                 </div>
 
@@ -246,11 +250,12 @@ export function SubscribeModal({
                     const price = billingInterval === "yearly" ? plan.yearlyPrice : plan.monthlyPrice;
 
                     return (
-                      <button
+                      <Button
                         key={plan.id}
                         type="button"
+                        variant="outline"
                         onClick={() => setSelectedPlanId(plan.id)}
-                        className={`text-left p-3 rounded-xl border transition-all relative ${
+                        className={`h-auto w-full flex-col items-start justify-start text-left p-3 rounded-xl border transition-colors relative ${
                           isSelected
                             ? "border-primary bg-primary/5 ring-1 ring-primary shadow-(--p-shadow-100)"
                             : "border-border hover:border-foreground/30 bg-card"
@@ -270,7 +275,7 @@ export function SubscribeModal({
                           </span>
                           <span className="text-3xs text-muted-foreground">/mo</span>
                         </div>
-                      </button>
+                      </Button>
                     );
                   })}
                 </div>
@@ -279,39 +284,45 @@ export function SubscribeModal({
                 <div className="space-y-2 pt-1">
                   <span className="text-xs font-medium text-foreground block">Payment method</span>
                   <div className="grid grid-cols-3 gap-1.5 p-1 rounded-lg bg-surface-secondary border border-border">
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="xs"
                       onClick={() => setPaymentMethod("upi")}
-                      className={`py-1.5 rounded-md text-xs font-medium transition-colors text-center ${
+                      className={`rounded-md text-xs font-medium transition-colors text-center ${
                         paymentMethod === "upi"
                           ? "bg-card text-foreground shadow-(--p-shadow-100) font-semibold"
                           : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
                       UPI AutoPay
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="xs"
                       onClick={() => setPaymentMethod("card")}
-                      className={`py-1.5 rounded-md text-xs font-medium transition-colors text-center ${
+                      className={`rounded-md text-xs font-medium transition-colors text-center ${
                         paymentMethod === "card"
                           ? "bg-card text-foreground shadow-(--p-shadow-100) font-semibold"
                           : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
                       Debit/Credit Card
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="xs"
                       onClick={() => setPaymentMethod("netbanking")}
-                      className={`py-1.5 rounded-md text-xs font-medium transition-colors text-center ${
+                      className={`rounded-md text-xs font-medium transition-colors text-center ${
                         paymentMethod === "netbanking"
                           ? "bg-card text-foreground shadow-(--p-shadow-100) font-semibold"
                           : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
                       Net Banking
-                    </button>
+                    </Button>
                   </div>
                 </div>
 
@@ -375,18 +386,20 @@ export function SubscribeModal({
                     <span className="text-xs font-medium text-foreground block">Select bank</span>
                     <div className="grid grid-cols-2 gap-1.5 text-xs">
                       {["HDFC Bank", "ICICI Bank", "State Bank of India", "Axis Bank"].map((bank) => (
-                        <button
+                        <Button
                           key={bank}
                           type="button"
+                          variant="outline"
+                          size="sm"
                           onClick={() => setSelectedBank(bank)}
-                          className={`p-2 rounded-lg border text-center font-medium transition-colors ${
+                          className={`rounded-lg border text-center font-medium transition-colors ${
                             selectedBank === bank
                               ? "border-primary bg-primary/5 text-foreground font-semibold"
                               : "border-border hover:border-foreground/30 text-muted-foreground"
                           }`}
                         >
                           {bank}
-                        </button>
+                        </Button>
                       ))}
                     </div>
                   </div>

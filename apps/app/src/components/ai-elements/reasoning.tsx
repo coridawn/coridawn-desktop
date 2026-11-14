@@ -119,7 +119,7 @@ export function Reasoning({
               </TraceIcon>
               <TraceTitle>{cleanHumanStepLabel(step.label)}</TraceTitle>
               {typeof step.elapsedMs === "number" && (
-                <span className="shrink-0 tabular-nums text-[11px] text-muted-foreground">
+                <span className="shrink-0 tabular-nums text-xs text-muted-foreground">
                   ({step.elapsedMs}ms)
                 </span>
               )}

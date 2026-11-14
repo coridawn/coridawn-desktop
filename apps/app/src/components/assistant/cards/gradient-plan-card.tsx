@@ -14,7 +14,7 @@ export interface GradientPlanCardProps {
 
 /**
  * Gradient To-dos / Plan Card
- * Exact replica of the Shopify Sidekick reference component:
+ * Structured assistant plan checklist card:
  * - Magenta-to-orange glowing gradient mesh header
  * - Bold white "To-dos" label with progress pill badge (e.g. 0/5)
  * - White card body with checklist
@@ -34,12 +34,12 @@ export function GradientPlanCard({
   return (
     <div
       data-testid="assistant-gradient-plan-card"
-      className={`overflow-hidden rounded-[14px] border border-border/80 bg-card shadow-(--p-shadow-100) transition-all mb-4 ${className}`}
+      className={`overflow-hidden rounded-xl border border-border/80 bg-card shadow-(--p-shadow-100) transition-colors mb-4 ${className}`}
     >
       {/* Vibrant Magenta-to-Orange Glowing Gradient Header */}
-      <div className="relative flex items-center justify-between px-3.5 py-2.5 bg-gradient-to-r from-[#e02475] via-[#ea580c] to-[#f97316] text-white">
+      <div className="relative flex items-center justify-between px-3.5 py-2.5 bg-gradient-to-r from-rose-600 via-orange-600 to-amber-500 text-white">
         <div className="flex items-center gap-2">
-          <span className="text-[13px] font-bold tracking-tight text-white drop-shadow-sm">
+          <span className="text-sm font-bold tracking-tight text-white drop-shadow-sm">
             {title}
           </span>
         </div>
@@ -75,7 +75,7 @@ export function GradientPlanCard({
 
                   {/* Step Title */}
                   <span
-                    className={`text-[13px] truncate ${
+                    className={`text-sm truncate ${
                       isDone
                         ? "line-through text-muted-foreground"
                         : isInProgress
@@ -89,7 +89,7 @@ export function GradientPlanCard({
 
                 {/* Sub-steps count badge */}
                 {hasSubSteps && (
-                  <span className="flex items-center gap-1 text-xs text-muted-foreground font-mono shrink-0">
+                  <span className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums shrink-0">
                     <span>↪</span>
                     <span>{step.subSteps!.length}</span>
                   </span>

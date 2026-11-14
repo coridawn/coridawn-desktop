@@ -526,7 +526,7 @@ export function VoucherEntryForm({
 
         <div className="flex items-center gap-3">
           {lastAutosave && (
-            <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+            <span className="text-xs text-muted-foreground flex items-center gap-1">
               <ClockIcon className="size-3" /> Autosaved {lastAutosave}
             </span>
           )}
@@ -767,7 +767,7 @@ export function VoucherEntryForm({
                         variant={hasBills ? "default" : "outline"}
                         size="sm"
                         onClick={() => setActiveBillLineIdx(idx)}
-                        className="h-7 text-[11px] px-2 shrink-0"
+                        className="h-7 text-xs px-2 shrink-0"
                       >
                         {hasBills
                           ? `Bills (${line.billAllocations?.length})`

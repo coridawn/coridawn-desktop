@@ -53,7 +53,7 @@ export function ReportCard({
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2 border-t border-border/40">
           {totals.map((t, idx) => (
             <div key={idx} className="rounded-lg bg-surface-secondary/50 p-2">
-              <span className="text-[11px] text-muted-foreground block truncate">
+              <span className="text-xs text-muted-foreground block truncate">
                 {t.label}
               </span>
               <span className="text-xs font-semibold text-foreground tabular-nums">

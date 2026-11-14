@@ -71,6 +71,12 @@ import {
   TooltipHelp,
   QuickAddMenu,
   RightPanel,
+  IspBanner,
+  IspCard,
+  IspComboboxField,
+  IspDataTable,
+  IspSelectField,
+  IspTextField,
 } from "@indisoftpro/ui/components/patterns";
 import { SubscribeModal } from "@/modules/billing/subscribe-modal";
 import {
@@ -337,6 +343,10 @@ export function Gallery() {
   const [rightPanelTab, setRightPanelTab] = useState<"assistant" | "activity">(
     "assistant",
   );
+  const [ispPartyName, setIspPartyName] = useState("Sharma Traders");
+  const [ispStateCode, setIspStateCode] = useState("27");
+  const [ispAccountCode, setIspAccountCode] = useState("sales-gst");
+  const [ispBannerVisible, setIspBannerVisible] = useState(true);
   const filteredVouchers = vouchers.filter((v) => {
     if (tableTab === "sales" && v.type !== "Sales") return false;
     if (tableTab === "purchases" && v.type !== "Purchase") return false;
@@ -1356,7 +1366,7 @@ export function Gallery() {
 
                   <div className="mt-4 rounded-md border border-border bg-card p-4 space-y-4">
                     <div className="text-section">
-                      Shopify Polaris Controls (Phase 2)
+                      Indisoftpro Admin Controls & Form System
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="space-y-1">
@@ -1430,11 +1440,125 @@ export function Gallery() {
                       </div>
 
                       <div className="space-y-1 md:col-span-2 flex items-center gap-3 pt-2">
-                        <Button variant="default">
-                          Primary Action (Black Capsule)
+                        <Button variant="primary">
+                          Primary Action
                         </Button>
                         <Button variant="secondary">Secondary Action</Button>
                       </div>
+                    </div>
+
+                    <div className="space-y-4 border-t border-border pt-4">
+                      {ispBannerVisible && (
+                        <IspBanner
+                          tone="info"
+                          title="E-Invoice Filing Window Open"
+                          onDismiss={() => setIspBannerVisible(false)}
+                        >
+                          Generate IRN references for B2B sales above the
+                          threshold before monthly GSTR-1 reconciliation.
+                        </IspBanner>
+                      )}
+
+                      <IspCard
+                        title="Tax Registration & Supply Defaults"
+                        description="Self-hosted admin card, field controls, and dense data table"
+                        footer={
+                          <span>
+                            Updates apply immediately to newly created tax
+                            invoices.
+                          </span>
+                        }
+                      >
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                          <IspTextField
+                            label="Registered Trade Name"
+                            value={ispPartyName}
+                            onChange={setIspPartyName}
+                            required
+                            helpText="Printed on B2B tax invoices."
+                          />
+                          <IspSelectField
+                            label="Place of Supply"
+                            value={ispStateCode}
+                            onChange={setIspStateCode}
+                            options={[
+                              { value: "27", label: "27 - Maharashtra" },
+                              { value: "07", label: "07 - Delhi" },
+                              { value: "29", label: "29 - Karnataka" },
+                              { value: "33", label: "33 - Tamil Nadu" },
+                            ]}
+                            helpText="Determines CGST/SGST vs IGST split."
+                          />
+                          <IspComboboxField
+                            label="Default Sales Category"
+                            value={ispAccountCode}
+                            onChange={setIspAccountCode}
+                            options={[
+                              {
+                                value: "sales-gst",
+                                label: "Local Taxable Sales",
+                                meta: "Output CGST + SGST",
+                              },
+                              {
+                                value: "sales-igst",
+                                label: "Interstate Taxable Sales",
+                                meta: "Output IGST",
+                              },
+                              {
+                                value: "export-zero",
+                                label: "Zero-Rated Exports",
+                                meta: "Without payment of tax",
+                              },
+                            ]}
+                            helpText="Maps taxable value during filing."
+                          />
+                        </div>
+                      </IspCard>
+
+                      <IspDataTable
+                        rowKey={(row) => String(row.invoice)}
+                        columns={[
+                          { key: "invoice", header: "Invoice #" },
+                          { key: "gstin", header: "Customer GSTIN" },
+                          {
+                            key: "amount",
+                            header: "Amount",
+                            numeric: true,
+                            render: (row) => (
+                              <Money value={String(row.amount)} tabular />
+                            ),
+                          },
+                          {
+                            key: "status",
+                            header: "Status",
+                            render: (row) => (
+                              <Badge
+                                variant={
+                                  row.status === "Paid"
+                                    ? "success-light"
+                                    : "warning-light"
+                                }
+                              >
+                                {String(row.status)}
+                              </Badge>
+                            ),
+                          },
+                        ]}
+                        rows={[
+                          {
+                            invoice: "INV-2026-001",
+                            gstin: "27AABCU9603R1ZM",
+                            amount: "45000.00",
+                            status: "Paid",
+                          },
+                          {
+                            invoice: "INV-2026-002",
+                            gstin: "06AAKCS1234F1Z5",
+                            amount: "18500.00",
+                            status: "Pending",
+                          },
+                        ]}
+                      />
                     </div>
                     <FileDrop />
                   </div>

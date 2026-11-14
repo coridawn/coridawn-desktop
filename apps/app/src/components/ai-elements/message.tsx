@@ -125,7 +125,7 @@ export interface MessageActionsProps {
 }
 
 /**
- * Sidekick reaction row: strictly THREE outline buttons:
+ * AI Assistant reaction row: strictly THREE outline buttons:
  * 1. Copy
  * 2. Helpful (Thumbs Up)
  * 3. Not Helpful (Thumbs Down)

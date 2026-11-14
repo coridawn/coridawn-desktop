@@ -379,7 +379,7 @@ export function AiPanel() {
         const file = e.dataTransfer.files?.[0];
         if (file) handleAttachBill(file);
       }}
-      className="fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col overflow-hidden rounded-none bg-frame-bg text-frame-text transition-all shadow-(--p-shadow-container) sm:max-w-md md:relative md:inset-auto md:z-10 md:w-[23.5%] md:min-w-90 md:max-w-120 md:rounded-frame md:shadow-none"
+      className="fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col overflow-hidden rounded-none bg-frame-bg text-frame-text transition-colors shadow-(--p-shadow-container) sm:max-w-md md:relative md:inset-auto md:z-10 md:w-[23.5%] md:min-w-90 md:max-w-120 md:rounded-frame md:shadow-none"
     >
       <Input
         ref={fileInputRef}
@@ -394,8 +394,8 @@ export function AiPanel() {
       />
 
       {isDragging && (
-        <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-card/90 backdrop-blur-sm border-2 border-dashed border-primary rounded-frame p-6 text-center animate-in fade-in">
-          <UploadIcon className="size-10 text-primary mb-2 animate-bounce" />
+        <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-card/90 backdrop-blur-sm border-2 border-primary/50 rounded-frame p-6 text-center animate-in fade-in">
+          <UploadIcon className="size-10 text-primary mb-2" />
           <p className="text-sm font-medium text-foreground">
             Drop invoice or bill here
           </p>
@@ -414,7 +414,7 @@ export function AiPanel() {
         {liveAnnouncement}
       </div>
 
-      {/* Header (Shopify Sidekick layout) */}
+      {/* Header (Indisoftpro Assistant layout) */}
       <div className="flex h-13 items-center justify-between px-4 py-2 border-b border-border/40 bg-frame-bg shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           {panelView === "history" ? (
@@ -549,7 +549,7 @@ export function AiPanel() {
                   <span className="truncate font-medium text-foreground">
                     {item.title}
                   </span>
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     {item.updatedAt
                       ? new Date(item.updatedAt).toLocaleDateString("en-IN")
                       : "Recent"}
@@ -560,7 +560,7 @@ export function AiPanel() {
           )}
         </div>
       ) : (
-        /* Conversation Stream (Sidekick plain prose, user gray pill, zero canned text) */
+        /* Conversation Stream (Assistant plain prose, user gray pill, zero canned text) */
         <MessageScrollerProvider>
           <MessageScroller className="flex-1">
             <MessageScrollerViewport className="px-3 py-4">
