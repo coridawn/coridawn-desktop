@@ -1,6 +1,6 @@
 import Decimal from "decimal.js";
 import QRCode from "qrcode";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { createSql, schema, withTenantTx } from "@indisoftpro/db";
 import {
   buildVoucherDocumentViewModel,
@@ -106,12 +106,12 @@ export async function loadVoucherDocumentViewModel(params: {
           ackNo: string | null;
           ackDate: string | null;
           qrPayload: string | null;
-        }>`
+        }>(sql`
           SELECT status, irn, ack_no AS "ackNo", ack_date::text AS "ackDate", qr_payload AS "qrPayload"
           FROM e_invoice
           WHERE company_id = ${companyId}::uuid AND voucher_id = ${voucherId}::uuid
           LIMIT 1
-        `.then((rows) => rows),
+        `).then((rows) => rows),
         tx
           .select({
             voucherId: schema.billAllocation.voucherId,

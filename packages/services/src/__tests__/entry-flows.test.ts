@@ -438,3 +438,148 @@ describe("gapless numbering", () => {
     expect(Math.max(...sequence)).toBe(before + 10);
   });
 });
+
+describe("S-07 cash-sale settlement & negative round-off totals", () => {
+  it("auto-settles a walk-in cash sale via linked receipt leaving zero party receivable", async () => {
+    const walkInRow = await withTenantTx(client, companyId, userId, (tx) =>
+      tx.execute<{ id: string }>(sql`
+        SELECT id FROM account
+        WHERE company_id = ${companyId}::uuid AND name = 'Walk-in / Cash Customer'
+        LIMIT 1
+      `),
+    );
+    const walkInId = walkInRow[0]!.id;
+
+    const cashBefore = await withTenantTx(client, companyId, userId, (tx) =>
+      tx.execute<{ net: string }>(sql`
+        SELECT COALESCE(SUM(l.debit - l.credit), 0)::text AS net
+        FROM voucher_line l
+        WHERE l.company_id = ${companyId}::uuid AND l.account_id = ${id["Cash"]}::uuid
+      `),
+    );
+
+    const posted = await service.postFlow(
+      scope,
+      submit("sale", {
+        partyAccountId: "walk-in",
+        cashAccountId: id["Cash"]!,
+        reference: "WALK-CASH-1",
+        items: [
+          {
+            key: "w1",
+            accountId: id["Sales Account"]!,
+            description: "Counter Goods",
+            quantity: "2",
+            rate: "350.00",
+            discount: "0.00",
+            stockItemId: null,
+            taxRateId: null,
+          },
+        ],
+      }),
+    );
+
+    expect(posted.total).toBe("700.00");
+    expect(posted.receiptVoucherId).toBeTruthy();
+    expect(posted.settledAmount).toBe("700.00");
+
+    const walkInBal = await withTenantTx(client, companyId, userId, (tx) =>
+      tx.execute<{ net: string }>(sql`
+        SELECT COALESCE(SUM(l.debit - l.credit), 0)::text AS net
+        FROM voucher_line l
+        WHERE l.company_id = ${companyId}::uuid AND l.account_id = ${walkInId}::uuid
+      `),
+    );
+    expect(new Decimal(walkInBal[0]?.net ?? "0").toFixed(2)).toBe("0.00");
+
+    const cashAfter = await withTenantTx(client, companyId, userId, (tx) =>
+      tx.execute<{ net: string }>(sql`
+        SELECT COALESCE(SUM(l.debit - l.credit), 0)::text AS net
+        FROM voucher_line l
+        WHERE l.company_id = ${companyId}::uuid AND l.account_id = ${id["Cash"]}::uuid
+      `),
+    );
+    expect(
+      new Decimal(cashAfter[0]?.net ?? "0")
+        .minus(cashBefore[0]?.net ?? "0")
+        .toFixed(2),
+    ).toBe("700.00");
+  });
+
+  it("settles a regular party sale immediately when settlement mode is paid_full", async () => {
+    const billsBefore = await service.listOpenBills(scope, id["Acme Corp"]!);
+    const posted = await service.postFlow(
+      scope,
+      submit("sale", {
+        reference: "ACME-PAID-1",
+        settlement: { mode: "paid_full", cashAccountId: id["HDFC Current"]! },
+        items: [
+          {
+            key: "ap1",
+            accountId: id["Sales Account"]!,
+            description: "Consulting",
+            quantity: "1",
+            rate: "500.00",
+            discount: "0.00",
+            stockItemId: null,
+            taxRateId: null,
+          },
+        ],
+      }),
+    );
+    expect(posted.total).toBe("500.00");
+    expect(posted.receiptVoucherId).toBeTruthy();
+    expect(posted.settledAmount).toBe("500.00");
+    const billsAfter = await service.listOpenBills(scope, id["Acme Corp"]!);
+    expect(billsAfter.length).toBe(billsBefore.length);
+  });
+
+  it("keeps voucher.total_amount equal to party receivable when negative round-off applies", async () => {
+    const rateRows = await withTenantTx(client, companyId, userId, (tx) =>
+      tx.execute<{ id: string }>(sql`
+        SELECT id FROM tax_rate
+        WHERE company_id = ${companyId}::uuid AND rate = 18
+        LIMIT 1
+      `),
+    );
+    const gst18Id = rateRows[0]?.id ?? null;
+    expect(gst18Id).toBeTruthy();
+
+    const posted = await service.postFlow(
+      scope,
+      submit("sale", {
+        reference: "NEG-RO-1",
+        roundOff: "1",
+        items: [
+          {
+            key: "r1",
+            accountId: id["Sales Account"]!,
+            description: "Rounded Widget",
+            quantity: "1",
+            rate: "40.00",
+            discount: "0.00",
+            stockItemId: null,
+            taxRateId: gst18Id,
+          },
+        ],
+      }),
+    );
+
+    // 40.00 + 3.60 + 3.60 = 47.20 -> negative round-off -0.20 -> party receivable 47.00
+    expect(posted.total).toBe("47.00");
+
+    const voucherRow = await withTenantTx(client, companyId, userId, (tx) =>
+      tx.execute<{ total_amount: string }>(sql`
+        SELECT total_amount::text FROM voucher WHERE id = ${posted.voucherId}::uuid
+      `),
+    );
+    expect(new Decimal(voucherRow[0]!.total_amount).toFixed(2)).toBe("47.00");
+
+    const lines = await storedLines(posted.voucherId);
+    const acmeLine = lines.find((l) => l.startsWith("Acme Corp|"));
+    expect(acmeLine).toBe("Acme Corp|47.00|0.00");
+    const bal = sides(lines);
+    expect(bal.debit).toBe(bal.credit);
+    expect(bal.debit).toBe("47.20");
+  });
+});

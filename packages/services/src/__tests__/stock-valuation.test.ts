@@ -333,3 +333,90 @@ describe("weighted-average valuation", () => {
     expect(report.isBalanced).toBe(true);
   });
 });
+
+describe("S-06 default godown routing & cross-screen stock valuation consistency", () => {
+  it("routes unset outbound godown to stocked godown at weighted-average cost and matches listItems()", async () => {
+    const brass = await masters.createItem(scope, {
+      name: "Brass Fitting",
+      unitId,
+      godownId: mainId,
+    });
+    await postOpeningStock(scope, {
+      stockItemId: brass.id,
+      godownId: mainId,
+      quantity: "100" as StockLevel["quantity"],
+      rate: "100.00",
+      date: "2026-04-01",
+      itemLabel: "Brass Fitting",
+    });
+
+    await service.postFlow(
+      scope,
+      submit("sale", {
+        date: "2026-04-25",
+        reference: "INV-BRASS-13",
+        items: [
+          {
+            key: "b1",
+            accountId: id["Sales Account"]!,
+            description: "Brass Fitting",
+            quantity: "13",
+            rate: "150.00",
+            discount: "0.00",
+            stockItemId: brass.id,
+            taxRateId: null,
+          },
+        ],
+        stock: [
+          {
+            stockItemId: brass.id,
+            stockItemName: "Brass Fitting",
+            godownId: null,
+            godownName: null,
+            quantity: "13.0000",
+            unitSymbol: "Nos",
+            rate: "150.00",
+            amount: "1950.00",
+            direction: "out",
+          },
+        ],
+      }),
+    );
+
+    const agg = (
+      await valuation.getLevels(scope, {
+        asOf: AS_OF,
+        stockItemIds: [brass.id],
+      })
+    )[0];
+    expect(shape(agg!)).toEqual(["87.0000", "8700.00", "100.00"]);
+
+    const byGodown = await valuation.getLevels(scope, {
+      asOf: AS_OF,
+      stockItemIds: [brass.id],
+      splitByGodown: true,
+    });
+    expect(byGodown.length).toBe(1);
+    expect(byGodown[0]?.godownId).toBe(mainId);
+    expect(shape(byGodown[0]!)).toEqual(["87.0000", "8700.00", "100.00"]);
+
+    const listRows = await masters.listItems(scope);
+    const listed = listRows.find((r) => r.id === brass.id);
+    expect(listed?.currentStock).toBe("87.0000");
+    expect(listed?.stockValue).toBe("8700.00");
+
+    const cogsRows = await withTenantTx(client, companyId, userId, (tx) =>
+      tx.execute<{ debit: string; name: string }>(sql`
+        SELECT l.debit::text, a.name
+        FROM voucher v
+        JOIN voucher_line l ON l.voucher_id = v.id
+        JOIN account a ON a.id = l.account_id
+        WHERE v.company_id = ${companyId}::uuid
+          AND v.narration = 'Cost of goods sold — Brass Fitting'
+          AND l.debit > 0
+      `),
+    );
+    expect(cogsRows[0]?.name).toBe("Cost of goods sold");
+    expect(cogsRows[0]?.debit).toBe("1300.00");
+  });
+});

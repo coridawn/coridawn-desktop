@@ -92,7 +92,8 @@ export function Quantity({
     num = new Decimal(0);
   }
   const isZero = num.isZero();
-  const formatted = formatNumber(num.abs().toFixed(decimals));
+  const isNegative = num.isNegative();
+  const formatted = `${isNegative ? "-" : ""}${formatNumber(num.abs().toFixed(decimals))}`;
   const unitDisplay = formatUnitLabel(unit, expandUnit);
 
   if (isZero && zeroAsDash) {

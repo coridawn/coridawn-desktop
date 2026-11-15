@@ -361,7 +361,8 @@ export default async function ItemPage({
                 Movement history
               </h2>
             </div>
-            <Table>
+            <div className="overflow-x-auto">
+              <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Date</TableHead>
@@ -433,7 +434,8 @@ export default async function ItemPage({
                   </TableRow>
                 )}
               </TableBody>
-            </Table>
+              </Table>
+            </div>
           </section>
         </div>
 

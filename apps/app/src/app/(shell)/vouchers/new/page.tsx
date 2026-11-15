@@ -127,6 +127,7 @@ export default async function NewVoucherPage({
       flow={flow}
       accounts={accountsRes.data}
       stockItems={inventoryRes.ok ? inventoryRes.data.stockItems : []}
+      godowns={inventoryRes.ok ? inventoryRes.data.godowns : []}
       stockItemsError={inventoryRes.ok ? undefined : inventoryRes.error}
       taxRates={ratesRes.ok ? ratesRes.data : []}
       companyProfile={companyRes.ok ? companyRes.data : undefined}

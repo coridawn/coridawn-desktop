@@ -379,23 +379,25 @@ const ITEM_SELECT = sql`
            4
          )::text AS current_stock,
          ROUND(
-           (
-             CASE
-               WHEN (COALESCE(i.item_type, 'stock') = 'service' OR i.unit_id IS NULL OR COALESCE(i.hsn_sac, '') LIKE '99%')
-                 THEN 0::numeric
-               WHEN EXISTS (
-                 SELECT 1 FROM stock_movement m
-                 WHERE m.company_id = i.company_id AND m.stock_item_id = i.id
+           CASE
+             WHEN (COALESCE(i.item_type, 'stock') = 'service' OR i.unit_id IS NULL OR COALESCE(i.hsn_sac, '') LIKE '99%')
+               THEN 0::numeric
+             WHEN EXISTS (
+               SELECT 1 FROM stock_movement m
+               WHERE m.company_id = i.company_id AND m.stock_item_id = i.id
+             )
+               THEN COALESCE(
+                 (SELECT SUM(CASE WHEN m.direction = 'in' THEN COALESCE(m.value, 0) ELSE -COALESCE(m.value, 0) END)
+                  FROM stock_movement m
+                  WHERE m.company_id = i.company_id AND m.stock_item_id = i.id),
+                 0
                )
-                 THEN COALESCE(
-                   (SELECT SUM(CASE WHEN m.direction = 'in' THEN m.quantity ELSE -m.quantity END)
-                    FROM stock_movement m
-                    WHERE m.company_id = i.company_id AND m.stock_item_id = i.id),
-                   0
-                 )
-               ELSE COALESCE(i.opening_quantity, 0)
-             END
-           ) * COALESCE(NULLIF(i.standard_cost, 0), NULLIF(i.opening_rate, 0), 0),
+             ELSE COALESCE(
+               i.opening_value,
+               COALESCE(i.opening_quantity, 0) * COALESCE(NULLIF(i.opening_rate, 0), NULLIF(i.standard_cost, 0), 0),
+               0
+             )
+           END,
            2
          )::text AS stock_value,
          COALESCE(i.is_batch_wise, false) AS is_batch_wise,

@@ -40,6 +40,9 @@ export interface DocumentTabProps {
   onTaxInclusiveChange?: (val: boolean) => void;
   roundOff?: boolean;
   onRoundOffChange?: (val: boolean) => void;
+  godowns?: Array<{ id: string; name: string }>;
+  selectedGodownId?: string;
+  onGodownChange?: (id: string) => void;
   currency?: string;
   language?: string;
   attachments?: VoucherAttachmentItem[];
@@ -61,6 +64,9 @@ export function DocumentTab({
   onTaxInclusiveChange,
   roundOff = true,
   onRoundOffChange,
+  godowns = [],
+  selectedGodownId = "",
+  onGodownChange,
   currency = "₹ INR (Indian Rupee)",
   language = "English (India)",
   attachments = [],
@@ -294,6 +300,34 @@ export function DocumentTab({
             />
           }
         />
+
+        {godowns.length > 0 && onGodownChange && (
+          <div className="flex flex-col gap-1.5 pt-2.5 mt-2 border-t border-border">
+            <label className="text-xs font-medium text-foreground">
+              Warehouse / Godown
+            </label>
+            <Select
+              value={selectedGodownId || godowns[0]?.id || ""}
+              onValueChange={(val) => {
+                if (val) onGodownChange(val);
+              }}
+            >
+              <SelectTrigger
+                className="w-full h-8 text-xs"
+                aria-label="Warehouse or Godown"
+              >
+                <SelectValue placeholder="Select godown" />
+              </SelectTrigger>
+              <SelectContent>
+                {godowns.map((g) => (
+                  <SelectItem key={g.id} value={g.id}>
+                    {g.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
       </section>
 
       {/* 3. Currency & Locale Card */}

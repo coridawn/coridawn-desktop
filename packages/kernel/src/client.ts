@@ -117,8 +117,6 @@ export function validateGstVoucherNumber(voucherNumber: string): boolean {
   );
 }
 
-export type VoucherType = (typeof VOUCHER_TYPES)[number];
-
 export const billAllocationSchema = z.object({
   id: z.string().uuid().optional(),
   billType: z.enum(["new_ref", "against_ref", "advance", "on_account"]),

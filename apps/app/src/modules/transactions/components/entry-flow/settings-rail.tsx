@@ -78,6 +78,9 @@ export interface SettingsRailProps {
   onTaxInclusiveChange?: (val: boolean) => void;
   autoRoundOff?: boolean;
   onAutoRoundOffChange?: (val: boolean) => void;
+  godowns?: Array<{ id: string; name: string }>;
+  selectedGodownId?: string;
+  onGodownChange?: (id: string) => void;
   onOpenTemplatesGallery?: () => void;
   lastSavedAt?: string | null;
   voucherNumber?: string;
@@ -157,6 +160,9 @@ export function SettingsRail({
   onTaxInclusiveChange,
   autoRoundOff = true,
   onAutoRoundOffChange,
+  godowns = [],
+  selectedGodownId = "",
+  onGodownChange,
   onOpenTemplatesGallery,
   mobileOpen,
   onMobileOpenChange,
@@ -187,6 +193,9 @@ export function SettingsRail({
         onTaxInclusiveChange,
         roundOff: autoRoundOff,
         onRoundOffChange: onAutoRoundOffChange,
+        godowns,
+        selectedGodownId,
+        onGodownChange,
         attachments,
         onAttachmentsChange,
       }}

@@ -105,6 +105,14 @@ export interface FormViewProps {
   } | null;
   onApplyLastVoucher?: () => void;
   onOpenBusinessProfile?: () => void;
+  settlementMode?: "on_credit" | "paid_full" | "partly_paid";
+  onSettlementModeChange?: (mode: "on_credit" | "paid_full" | "partly_paid") => void;
+  settlementCashAccountId?: string;
+  onSettlementCashAccountChange?: (accountId: string) => void;
+  cashAccounts?: Array<{ id: string; name: string }>;
+  amountPaid?: string;
+  onAmountPaidChange?: (amt: string) => void;
+  settlementLabel?: string;
   className?: string;
 }
 
@@ -143,6 +151,14 @@ export function FormView({
   lastVoucherPrompt,
   onApplyLastVoucher,
   onOpenBusinessProfile,
+  settlementMode,
+  onSettlementModeChange,
+  settlementCashAccountId,
+  onSettlementCashAccountChange,
+  cashAccounts = [],
+  amountPaid = "0.00",
+  onAmountPaidChange,
+  settlementLabel = "Payment received now",
   className,
 }: FormViewProps) {
   const [previewCollapsed, setPreviewCollapsed] = React.useState(false);
@@ -853,6 +869,90 @@ export function FormView({
                 {formatInr(computedTotals?.grandTotal ?? preview?.total ?? totalAmount)}
               </span>
             </div>
+
+            {onSettlementModeChange && (
+              <div className="mt-2 flex flex-col gap-2 rounded-lg border border-border bg-muted/30 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-foreground">
+                    {settlementLabel}
+                  </span>
+                  <Select
+                    value={settlementMode ?? "on_credit"}
+                    onValueChange={(val) => {
+                      if (
+                        val === "on_credit" ||
+                        val === "paid_full" ||
+                        val === "partly_paid"
+                      ) {
+                        onSettlementModeChange(val);
+                      }
+                    }}
+                  >
+                    <SelectTrigger
+                      className="h-8 w-36 text-xs"
+                      aria-label={settlementLabel}
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="on_credit">On credit</SelectItem>
+                      <SelectItem value="paid_full">Paid in full</SelectItem>
+                      <SelectItem value="partly_paid">Partly paid</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {settlementMode && settlementMode !== "on_credit" && (
+                  <>
+                    {cashAccounts.length > 0 && onSettlementCashAccountChange && (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs text-muted-foreground">
+                          Account
+                        </span>
+                        <Select
+                          value={
+                            settlementCashAccountId || cashAccounts[0]?.id || ""
+                          }
+                          onValueChange={(val) => {
+                            if (val) onSettlementCashAccountChange(val);
+                          }}
+                        >
+                          <SelectTrigger
+                            className="h-8 w-36 text-xs"
+                            aria-label="Settlement account"
+                          >
+                            <SelectValue placeholder="Cash / Bank" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {cashAccounts.map((ca) => (
+                              <SelectItem key={ca.id} value={ca.id}>
+                                {ca.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+                    {settlementMode === "partly_paid" && onAmountPaidChange && (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs text-muted-foreground">
+                          Amount paid
+                        </span>
+                        <Input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={amountPaid}
+                          onChange={(e) => onAmountPaidChange(e.target.value)}
+                          className="h-8 w-36 text-right text-xs tabular-nums"
+                          aria-label="Amount paid now"
+                        />
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
           </div>
         </section>
 

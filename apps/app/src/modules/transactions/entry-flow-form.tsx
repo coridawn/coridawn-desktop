@@ -151,6 +151,7 @@ export interface EntryFlowFormProps {
   flow: EntryFlow;
   accounts: FlowAccount[];
   stockItems: InventoryMasters["stockItems"];
+  godowns?: InventoryMasters["godowns"];
   stockItemsError?: string;
   taxRates: TaxRateOption[];
   companyProfile?: CompanyInvoiceProfile;
@@ -160,6 +161,7 @@ export function EntryFlowForm({
   flow,
   accounts,
   stockItems,
+  godowns = [],
   stockItemsError,
   taxRates,
   companyProfile: initialCompanyProfile,
@@ -309,9 +311,30 @@ export function EntryFlowForm({
   const [settleMode, _setSettleMode] = useState<SettleMode>("invoices");
   const [openBills, setOpenBills] = useState<OpenBill[]>([]);
   const [allocated, setAllocated] = useState<Record<string, string>>({});
-  const [_paidNowEnabled, _setPaidNowEnabled] = useState(false);
+  const [settlementMode, setSettlementMode] = useState<
+    "on_credit" | "paid_full" | "partly_paid"
+  >("on_credit");
+  const [settlementUserTouched, setSettlementUserTouched] = useState(false);
   const [amountPaidNow, setAmountPaidNow] = useState("0.00");
-  const [_paymentModeLabel, _setPaymentModeLabel] = useState("UPI");
+  const defaultGodown = useMemo(
+    () =>
+      godowns.find((g) => /main/i.test(g.name)) ??
+      godowns[0] ??
+      null,
+    [godowns],
+  );
+  const [selectedGodownId, setSelectedGodownId] = useState<string>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const saved = window.localStorage.getItem("isp:lastGodownId");
+        if (saved && godowns.some((g) => g.id === saved)) return saved;
+      } catch {
+        // ignore storage access issues
+      }
+    }
+    return defaultGodown?.id ?? "";
+  });
+  const [confirmNegativeStock, setConfirmNegativeStock] = useState(false);
   const [attachments, setAttachments] = useState<VoucherAttachmentItem[]>([]);
   /** The party these rows were fetched for; anything else is stale. */
   const [billsFor, setBillsFor] = useState("");
@@ -645,6 +668,77 @@ export function EntryFlowForm({
   const party = allParties.find((a) => a.id === partyAccountId) ?? null;
   const computedDueDate =
     dueDateOverride ?? dueDateFrom(date, paymentTermsDays) ?? date;
+  const supportsImmediateSettlement =
+    flow.id === "sale" || flow.id === "purchase";
+  const settlementLabel =
+    flow.id === "purchase" ? "Payment paid now" : "Payment received now";
+
+  const handleSelectParty = useCallback(
+    (accountId: string) => {
+      setPartyAccountId(accountId);
+      setAiFilledFields((prev) => ({
+        ...prev,
+        party: false,
+      }));
+      if (accountId === "walk-in") {
+        setPlaceOfSupplyStateCode(companyProfile.stateCode ?? "27");
+        setSupplyCategory("B2CS");
+        setPaymentTermsDays(0);
+        setDueDateOverride(null);
+      } else {
+        const chosen = allParties.find((p) => p.id === accountId) ?? null;
+        if (chosen) {
+          if (chosen.stateCode) {
+            setPlaceOfSupplyStateCode(chosen.stateCode);
+          }
+          setSupplyCategory(chosen.gstin ? "B2B" : "B2CS");
+          setPaymentTermsDays(chosen.creditPeriodDays ?? 30);
+          setDueDateOverride(null);
+        }
+      }
+      if (supportsImmediateSettlement) {
+        const isWalkIn =
+          accountId === "walk-in" ||
+          allParties.find((p) => p.id === accountId)?.name ===
+            "Walk-in / Cash Customer";
+        if (isWalkIn) {
+          setSettlementMode("paid_full");
+          setSettlementUserTouched(false);
+        } else if (!settlementUserTouched) {
+          setSettlementMode("on_credit");
+        }
+      }
+      setSaveStatus("dirty");
+    },
+    [
+      allParties,
+      companyProfile.stateCode,
+      settlementUserTouched,
+      supportsImmediateSettlement,
+    ],
+  );
+
+  const negativeStockWarnings = useMemo(() => {
+    const isOutbound =
+      flow.id === "sale" || flow.id === "purchase-return";
+    if (!isOutbound) return [] as Array<{ name: string; requested: string; available: string }>;
+    const warnings: Array<{ name: string; requested: string; available: string }> = [];
+    for (const line of items) {
+      if (!line.stockItemId) continue;
+      const item = allStockItems.find((s) => s.id === line.stockItemId);
+      if (!item || item.itemType === "service") continue;
+      const requested = new Decimal(line.quantity || "0");
+      const available = new Decimal(item.currentStock || "0");
+      if (requested.gt(0) && available.lt(requested)) {
+        warnings.push({
+          name: item.name,
+          requested: requested.toFixed(2),
+          available: available.toFixed(2),
+        });
+      }
+    }
+    return warnings;
+  }, [allStockItems, flow.id, items]);
 
   const docCalculated = useVoucherCalculations({
     documentType: blueprint.flowId,
@@ -669,6 +763,57 @@ export function EntryFlowForm({
     manualRoundOff: roundOff,
     amountPaid: amountPaidNow,
   });
+
+  useEffect(() => {
+    if (!supportsImmediateSettlement) return;
+    if (settlementMode === "paid_full") {
+      const target = docCalculated.totals.grandTotal || "0.00";
+      if (amountPaidNow !== target) {
+        setAmountPaidNow(target);
+      }
+    } else if (settlementMode === "on_credit") {
+      if (amountPaidNow !== "0.00") {
+        setAmountPaidNow("0.00");
+      }
+    }
+  }, [
+    amountPaidNow,
+    docCalculated.totals.grandTotal,
+    settlementMode,
+    supportsImmediateSettlement,
+  ]);
+
+  const handleSettlementModeChange = useCallback(
+    (mode: "on_credit" | "paid_full" | "partly_paid") => {
+      setSettlementUserTouched(true);
+      setSettlementMode(mode);
+      if (mode === "paid_full") {
+        setAmountPaidNow(docCalculated.totals.grandTotal || "0.00");
+      } else if (mode === "on_credit") {
+        setAmountPaidNow("0.00");
+      }
+      setSaveStatus("dirty");
+    },
+    [docCalculated.totals.grandTotal],
+  );
+
+  const handleManualAmountPaidChange = useCallback(
+    (amt: string) => {
+      setSettlementUserTouched(true);
+      setAmountPaidNow(amt);
+      const paidDec = new Decimal(amt || "0");
+      const totalDec = new Decimal(docCalculated.totals.grandTotal || "0");
+      if (paidDec.lte(0)) {
+        setSettlementMode("on_credit");
+      } else if (totalDec.gt(0) && paidDec.gte(totalDec)) {
+        setSettlementMode("paid_full");
+      } else {
+        setSettlementMode("partly_paid");
+      }
+      setSaveStatus("dirty");
+    },
+    [docCalculated.totals.grandTotal],
+  );
 
   useEffect(() => {
     if (!flow.settlesBills || !partyAccountId) return;
@@ -758,9 +903,21 @@ export function EntryFlowForm({
     };
   }, [date, flow.id, isCustomVoucherNumber, isVoucherPosted, savedVoucherId, voucherNumber]);
 
+  const handleGodownChange = useCallback((nextId: string) => {
+    setSelectedGodownId(nextId);
+    try {
+      window.localStorage.setItem("isp:lastGodownId", nextId);
+    } catch {
+      // ignore storage errors
+    }
+    setSaveStatus("dirty");
+  }, []);
+
   const submission = useMemo((): FlowSubmission => {
     const direction: "in" | "out" =
       flow.id === "purchase" || flow.id === "sale-return" ? "in" : "out";
+    const chosenGodown =
+      godowns.find((g) => g.id === selectedGodownId) ?? defaultGodown;
     const submittedItems = items.filter((line) => !isBlankFlowLine(line));
     const stock = submittedItems
       .filter((line) => line.stockItemId !== null)
@@ -770,8 +927,8 @@ export function EntryFlowForm({
         return {
           stockItemId: line.stockItemId as string,
           stockItemName: item?.name ?? line.description,
-          godownId: null,
-          godownName: null,
+          godownId: chosenGodown?.id ?? null,
+          godownName: chosenGodown?.name ?? null,
           quantity: new Decimal(line.quantity || "0").toFixed(4),
           unitSymbol: item?.baseUnit ?? null,
           rate: new Decimal(line.rate || "0").toFixed(2),
@@ -780,6 +937,12 @@ export function EntryFlowForm({
         };
       })
       .filter((s): s is NonNullable<typeof s> => s !== null);
+    const settledAmtStr =
+      settlementMode === "paid_full"
+        ? docCalculated.totals.grandTotal || "0.00"
+        : settlementMode === "partly_paid"
+          ? new Decimal(amountPaidNow || "0").toFixed(2)
+          : "0.00";
     return {
       flow,
       partyAccountId,
@@ -795,6 +958,15 @@ export function EntryFlowForm({
       taxInclusive,
       documentDiscount: docCalculated.effectiveDiscountAmount,
       roundOff: autoRoundOff ? "1" : "none",
+      confirmNegativeStock,
+      settlement: supportsImmediateSettlement
+        ? {
+            mode: settlementMode,
+            cashAccountId:
+              settlementMode === "on_credit" ? null : cashAccountId || null,
+            amount: settledAmtStr,
+          }
+        : undefined,
       items: submittedItems,
       journal,
       amount: new Decimal(amount || "0").toFixed(2),
@@ -816,12 +988,17 @@ export function EntryFlowForm({
   }, [
     allocationRows,
     amount,
+    amountPaidNow,
     autoRoundOff,
     cashAccountId,
     computedDueDate,
+    confirmNegativeStock,
     date,
+    defaultGodown,
     docCalculated.effectiveDiscountAmount,
+    docCalculated.totals.grandTotal,
     flow,
+    godowns,
     isCustomVoucherNumber,
     items,
     journal,
@@ -829,8 +1006,11 @@ export function EntryFlowForm({
     party,
     partyAccountId,
     reference,
+    selectedGodownId,
     settleMode,
+    settlementMode,
     allStockItems,
+    supportsImmediateSettlement,
     taxInclusive,
     toAccountId,
     voucherNumber,
@@ -1189,6 +1369,13 @@ export function EntryFlowForm({
         return;
       }
 
+      if (negativeStockWarnings.length > 0 && !confirmNegativeStock) {
+        setError(
+          "Insufficient stock for one or more items. Check 'Confirm negative stock' above or reduce quantities.",
+        );
+        return;
+      }
+
       if (postInFlightRef.current || isPosting) return;
       postInFlightRef.current = true;
       setError(null);
@@ -1226,7 +1413,11 @@ export function EntryFlowForm({
               voucherId: res.data.voucherId,
               voucherNumber: res.data.voucherNumber,
               totalAmount:
-                docCalculated.balanceDue || preview?.total || amount || "0.00",
+                docCalculated.totals.grandTotal ||
+                docCalculated.balanceDue ||
+                preview?.total ||
+                amount ||
+                "0.00",
             });
           }
         } finally {
@@ -1236,9 +1427,12 @@ export function EntryFlowForm({
     },
     [
       amount,
+      confirmNegativeStock,
       docCalculated.balanceDue,
+      docCalculated.totals.grandTotal,
       flow.id,
       isPosting,
+      negativeStockWarnings.length,
       preview?.total,
       reminders,
       reviewIssues,
@@ -1410,10 +1604,7 @@ export function EntryFlowForm({
             }}
             parties={allParties}
             selectedPartyId={partyAccountId}
-            onSelectPartyId={(id) => {
-              setPartyAccountId(id);
-              setSaveStatus("dirty");
-            }}
+            onSelectPartyId={handleSelectParty}
             placeOfSupplyStateCode={placeOfSupplyStateCode}
             onPlaceOfSupplyChange={(c) => {
               setPlaceOfSupplyStateCode(c);
@@ -1446,6 +1637,25 @@ export function EntryFlowForm({
             computedTotals={docCalculated.totals}
             totalAmount={docCalculated.balanceDue}
             onOpenBusinessProfile={() => setBusinessProfileOpen(true)}
+            settlementMode={
+              supportsImmediateSettlement ? settlementMode : undefined
+            }
+            onSettlementModeChange={
+              supportsImmediateSettlement ? handleSettlementModeChange : undefined
+            }
+            settlementCashAccountId={cashAccountId}
+            onSettlementCashAccountChange={(accId) => {
+              setCashAccountId(accId);
+              setSaveStatus("dirty");
+            }}
+            cashAccounts={cashAccounts}
+            amountPaid={amountPaidNow}
+            onAmountPaidChange={
+              supportsImmediateSettlement
+                ? handleManualAmountPaidChange
+                : undefined
+            }
+            settlementLabel={settlementLabel}
             isAiSuggested={isAiSuggested}
             onAiUndo={handleUndoAiSuggestion}
             onAiAccept={() => {
@@ -1597,30 +1807,7 @@ export function EntryFlowForm({
                     blueprint={blueprint}
                     parties={allParties}
                     selectedPartyId={partyAccountId}
-                    onSelectPartyId={(accountId) => {
-                      setPartyAccountId(accountId);
-                      setAiFilledFields((prev) => ({ ...prev, party: false }));
-                      if (accountId === "walk-in") {
-                        setPlaceOfSupplyStateCode(
-                          companyProfile.stateCode ?? "27",
-                        );
-                        setSupplyCategory("B2CS");
-                        setPaymentTermsDays(0);
-                        setDueDateOverride(null);
-                      } else {
-                        const chosen =
-                          allParties.find((p) => p.id === accountId) ?? null;
-                        if (chosen) {
-                          if (chosen.stateCode) {
-                            setPlaceOfSupplyStateCode(chosen.stateCode);
-                          }
-                          setSupplyCategory(chosen.gstin ? "B2B" : "B2CS");
-                          setPaymentTermsDays(chosen.creditPeriodDays ?? 30);
-                          setDueDateOverride(null);
-                        }
-                      }
-                      setSaveStatus("dirty");
-                    }}
+                    onSelectPartyId={handleSelectParty}
                     onOpenCreateParty={() => {
                       setNewPartyInitialName("");
                       setNewPartyOpen(true);
@@ -2031,10 +2218,7 @@ export function EntryFlowForm({
             date={date}
             parties={allParties}
             selectedPartyId={partyAccountId}
-            onSelectPartyId={(id) => {
-              setPartyAccountId(id);
-              setSaveStatus("dirty");
-            }}
+            onSelectPartyId={handleSelectParty}
             items={items}
             onLinesChange={(newLines) => {
               setItems(newLines);
@@ -2117,6 +2301,9 @@ export function EntryFlowForm({
               setAutoRoundOff(val);
               setSaveStatus("dirty");
             }}
+            godowns={godowns}
+            selectedGodownId={selectedGodownId}
+            onGodownChange={handleGodownChange}
             onOpenTemplatesGallery={() => setTemplateGalleryOpen(true)}
             hasPartyOrNotRequired={hasPartyOrNotRequired}
             hasVoucherNumber={
@@ -2168,6 +2355,36 @@ export function EntryFlowForm({
                 <span>Keep</span>
               </Button>
             </div>
+          </div>
+        )}
+
+        {negativeStockWarnings.length > 0 && (
+          <div
+            role="status"
+            data-testid="negative-stock-warning"
+            className="voucher-no-print mb-4 rounded-sm border border-warning/40 bg-warning/10 px-4 py-3 text-xs text-warning-foreground flex flex-wrap items-center justify-between gap-3"
+          >
+            <div className="flex flex-col gap-0.5">
+              <span className="font-semibold">Insufficient stock warning</span>
+              <span>
+                {negativeStockWarnings
+                  .map(
+                    (w) =>
+                      `${w.name} has ${w.available} available (selling ${w.requested})`,
+                  )
+                  .join("; ")}
+                . Posting will make stock negative.
+              </span>
+            </div>
+            <label className="inline-flex items-center gap-2 font-medium cursor-pointer">
+              <input
+                type="checkbox"
+                checked={confirmNegativeStock}
+                onChange={(e) => setConfirmNegativeStock(e.target.checked)}
+                className="size-4 accent-primary"
+              />
+              <span>Confirm negative stock</span>
+            </label>
           </div>
         )}
 
@@ -2277,10 +2494,24 @@ export function EntryFlowForm({
                           taxInclusive={taxInclusive}
                           reverseCharge={reverseCharge}
                           amountPaid={amountPaidNow}
-                          onAmountPaidChange={(amt) => {
-                            setAmountPaidNow(amt);
+                          onAmountPaidChange={handleManualAmountPaidChange}
+                          settlementMode={
+                            supportsImmediateSettlement
+                              ? settlementMode
+                              : undefined
+                          }
+                          onSettlementModeChange={
+                            supportsImmediateSettlement
+                              ? handleSettlementModeChange
+                              : undefined
+                          }
+                          settlementCashAccountId={cashAccountId}
+                          onSettlementCashAccountChange={(accId) => {
+                            setCashAccountId(accId);
                             setSaveStatus("dirty");
                           }}
+                          cashAccounts={cashAccounts}
+                          settlementLabel={settlementLabel}
                           balanceDue={docCalculated.balanceDue}
                           balanceInWords={docCalculated.balanceInWords}
                           templateId={styleConfig.templateId}
@@ -2362,36 +2593,7 @@ export function EntryFlowForm({
                         blueprint={blueprint}
                         parties={allParties}
                         selectedPartyId={partyAccountId}
-                        onSelectPartyId={(accountId) => {
-                          setPartyAccountId(accountId);
-                          setAiFilledFields((prev) => ({
-                            ...prev,
-                            party: false,
-                          }));
-                          if (accountId === "walk-in") {
-                            setPlaceOfSupplyStateCode(
-                              companyProfile.stateCode ?? "27",
-                            );
-                            setSupplyCategory("B2CS");
-                            setPaymentTermsDays(0);
-                            setDueDateOverride(null);
-                          } else {
-                            const chosen =
-                              allParties.find((p) => p.id === accountId) ??
-                              null;
-                            if (chosen) {
-                              if (chosen.stateCode) {
-                                setPlaceOfSupplyStateCode(chosen.stateCode);
-                              }
-                              setSupplyCategory(chosen.gstin ? "B2B" : "B2CS");
-                              setPaymentTermsDays(
-                                chosen.creditPeriodDays ?? 30,
-                              );
-                              setDueDateOverride(null);
-                            }
-                          }
-                          setSaveStatus("dirty");
-                        }}
+                        onSelectPartyId={handleSelectParty}
                         onOpenCreateParty={() => {
                           setNewPartyInitialName("");
                           setNewPartyOpen(true);

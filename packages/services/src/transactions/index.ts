@@ -28,6 +28,7 @@ import { loadTaxRates } from "../gst/rates";
 import { loadOpenBills } from "../report-queries";
 import {
   buildFlowLines,
+  ENTRY_FLOWS,
   type BookEffect,
   isBalanced,
   type BuildFlowArgs,
@@ -106,6 +107,13 @@ export interface FlowSubmission {
   taxInclusive?: boolean;
   documentDiscount?: string | null;
   roundOff?: string | null;
+  confirmNegativeStock?: boolean;
+  settlement?: {
+    mode: "paid_full" | "partly_paid" | "on_credit";
+    cashAccountId?: string | null;
+    amount?: string | null;
+    reference?: string | null;
+  };
   items: FlowLine[];
   journal: Array<{ accountId: string; debit: string; credit: string }>;
   amount: string;
@@ -164,6 +172,9 @@ export interface PostedFlow {
   /** True when any tax rate used was a placeholder the CA has not signed off. */
   hasUnverifiedRates: boolean;
   unresolved: string[];
+  receiptVoucherId?: string | null;
+  receiptVoucherNumber?: string | null;
+  settledAmount?: string;
 }
 
 /** What the same entry would do to the books, computed without writing anything. */
@@ -662,6 +673,7 @@ export function createTransactionService(deps?: {
               : await purchaseContraInTx(tx, scope.companyId, voucherId)
             : null,
         itemLabel: source.stockItemName,
+        confirmNegativeStock: submission.confirmNegativeStock,
       });
     }
   }
@@ -884,10 +896,42 @@ export function createTransactionService(deps?: {
         scope.companyId,
         scope.userId,
         async (tx) => {
-          const tax = await computeTaxFor(tx, scope, submission, list);
-          await assertAllocationsCovered(tx, scope, submission);
+          // Resolve missing godowns for outbound stock lines before inserting voucher_stock_line so
+          // voucher details and stock_movement point to the actual warehouse holding stock (S-06).
+          const resolvedStock = await Promise.all(
+            submission.stock.map(async (s) => {
+              if (s.godownId || s.direction !== "out") return s;
+              const best = await tx.execute<{ godown_id: string; godown_name: string }>(sql`
+                SELECT g.id::text AS godown_id, g.name AS godown_name
+                FROM stock_movement m
+                JOIN godown g ON g.id = m.godown_id
+                WHERE m.company_id = ${scope.companyId}::uuid
+                  AND m.stock_item_id = ${s.stockItemId}::uuid
+                  AND m.occurred_on <= ${submission.date}
+                GROUP BY g.id, g.name
+                HAVING SUM(CASE WHEN m.direction = 'in' THEN m.quantity ELSE -m.quantity END) > 0
+                ORDER BY SUM(CASE WHEN m.direction = 'in' THEN m.quantity ELSE -m.quantity END) DESC
+                LIMIT 1
+              `);
+              if (best[0]) {
+                return {
+                  ...s,
+                  godownId: best[0].godown_id,
+                  godownName: best[0].godown_name,
+                };
+              }
+              return s;
+            }),
+          );
+          const effectiveSubmission =
+            resolvedStock.some((s, i) => s !== submission.stock[i])
+              ? { ...submission, stock: resolvedStock }
+              : submission;
+
+          const tax = await computeTaxFor(tx, scope, effectiveSubmission, list);
+          await assertAllocationsCovered(tx, scope, effectiveSubmission);
           const posting = buildFlowLines(
-            buildArgs(scope, submission, list, tax),
+            buildArgs(scope, effectiveSubmission, list, tax),
           );
           if (!isBalanced(posting.lines)) {
             throw new Error(
@@ -896,23 +940,23 @@ export function createTransactionService(deps?: {
           }
           const voucher = await createAndPostVoucher(
             tx,
-            toVoucherInput(scope, submission, posting.lines, list, "post"),
+            toVoucherInput(scope, effectiveSubmission, posting.lines, list, "post"),
           );
-          await recordStock(tx, scope, voucher.id, submission);
+          await recordStock(tx, scope, voucher.id, effectiveSubmission);
           if (
-            submission.flow.hasItems &&
-            (submission.flow.voucherType === "sales" ||
-              submission.flow.voucherType === "purchase" ||
-              submission.flow.voucherType === "credit_note" ||
-              submission.flow.voucherType === "debit_note")
+            effectiveSubmission.flow.hasItems &&
+            (effectiveSubmission.flow.voucherType === "sales" ||
+              effectiveSubmission.flow.voucherType === "purchase" ||
+              effectiveSubmission.flow.voucherType === "credit_note" ||
+              effectiveSubmission.flow.voucherType === "debit_note")
           ) {
             await recordGstDocument(tx, scope, {
               voucherId: voucher.id,
-              documentType: submission.flow.voucherType,
-              date: submission.date,
-              partyAccountId: submission.partyAccountId || null,
-              isTaxInclusive: submission.taxInclusive ?? false,
-              items: submission.items.map((item) => ({
+              documentType: effectiveSubmission.flow.voucherType,
+              date: effectiveSubmission.date,
+              partyAccountId: effectiveSubmission.partyAccountId || null,
+              isTaxInclusive: effectiveSubmission.taxInclusive ?? false,
+              items: effectiveSubmission.items.map((item) => ({
                 key: item.key,
                 stockItemId: item.stockItemId,
                 quantity: item.quantity,
@@ -920,12 +964,139 @@ export function createTransactionService(deps?: {
               tax,
             });
           }
+
+          // S-07: Auto-settle paid_full / partly_paid sales & purchases, and default Walk-in cash sales
+          // to immediate settlement so Walk-in / Cash Customer doesn't carry a phantom receivable.
+          let receiptVoucherId: string | null = null;
+          let receiptVoucherNumber: string | null = null;
+          let settledAmount = "0.00";
+          const partyAcc = list.find((a) => a.id === effectiveSubmission.partyAccountId);
+          const isWalkInParty =
+            rawSubmission.partyAccountId === WALK_IN_PARTY_ID ||
+            partyAcc?.name === WALK_IN_PARTY_NAME;
+          const settlementMode =
+            effectiveSubmission.settlement?.mode ??
+            (isWalkInParty && effectiveSubmission.flow.id === "sale"
+              ? "paid_full"
+              : "on_credit");
+
+          if (
+            (effectiveSubmission.flow.id === "sale" ||
+              effectiveSubmission.flow.id === "purchase") &&
+            settlementMode !== "on_credit"
+          ) {
+            const invoiceTotal = new Decimal(posting.total || "0");
+            const requestedPaid =
+              settlementMode === "paid_full"
+                ? invoiceTotal
+                : new Decimal(effectiveSubmission.settlement?.amount || "0");
+            const settleDec = Decimal.min(invoiceTotal, requestedPaid);
+
+            if (settleDec.gt(0)) {
+              const requestedCash =
+                list.find(
+                  (a) =>
+                    a.id === effectiveSubmission.settlement?.cashAccountId &&
+                    (a.reservedKey ? CASH_KEYS.includes(a.reservedKey) : true),
+                ) ??
+                list.find(
+                  (a) =>
+                    a.id === effectiveSubmission.cashAccountId &&
+                    a.reservedKey !== null &&
+                    CASH_KEYS.includes(a.reservedKey),
+                ) ??
+                list.find((a) => a.reservedKey === "cash_in_hand") ??
+                list.find(
+                  (a) =>
+                    a.reservedKey !== null &&
+                    CASH_KEYS.includes(a.reservedKey),
+                );
+
+              const settleFlow = ENTRY_FLOWS.find(
+                (f) =>
+                  f.id ===
+                  (effectiveSubmission.flow.id === "sale" ? "money-in" : "money-out"),
+              );
+
+              if (requestedCash && settleFlow && partyAcc) {
+                const settleAmtStr = settleDec.toFixed(2);
+                const raisedBillName = effectiveSubmission.reference.trim();
+                const settleSubmission: FlowSubmission = {
+                  flow: settleFlow,
+                  partyAccountId: partyAcc.id,
+                  cashAccountId: requestedCash.id,
+                  toAccountId: requestedCash.id,
+                  date: effectiveSubmission.date,
+                  narration:
+                    effectiveSubmission.flow.id === "sale"
+                      ? `Payment received for ${voucher.voucherNumber}`
+                      : `Payment paid for ${voucher.voucherNumber}`,
+                  reference:
+                    effectiveSubmission.settlement?.reference || voucher.voucherNumber,
+                  dueDate: null,
+                  creditPeriodDays: null,
+                  items: [],
+                  journal: [],
+                  amount: settleAmtStr,
+                  allocations: raisedBillName
+                    ? [
+                        {
+                          billType: "against_ref",
+                          billName: raisedBillName,
+                          amount: settleAmtStr,
+                        },
+                      ]
+                    : [
+                        {
+                          billType: "on_account",
+                          billName: voucher.voucherNumber,
+                          amount: settleAmtStr,
+                        },
+                      ],
+                  stock: [],
+                };
+                const settlePosting = buildFlowLines(
+                  buildArgs(scope, settleSubmission, list, {
+                    lines: [],
+                    taxableValue: "0.00",
+                    cgst: "0.00",
+                    sgst: "0.00",
+                    igst: "0.00",
+                    cess: "0.00",
+                    roundOff: "0.00",
+                    grandTotal: settleAmtStr,
+                    hasUnverifiedRates: false,
+                    unresolved: [],
+                  }),
+                );
+                if (isBalanced(settlePosting.lines)) {
+                  const settleVoucher = await createAndPostVoucher(
+                    tx,
+                    toVoucherInput(
+                      scope,
+                      settleSubmission,
+                      settlePosting.lines,
+                      list,
+                      "post",
+                    ),
+                  );
+                  receiptVoucherId = settleVoucher.id;
+                  receiptVoucherNumber = settleVoucher.voucherNumber;
+                  settledAmount = settleAmtStr;
+                }
+              }
+            }
+          }
+
           return {
             voucherId: voucher.id,
             voucherNumber: voucher.voucherNumber,
             total: posting.total,
             hasUnverifiedRates: tax.hasUnverifiedRates,
             unresolved: tax.unresolved,
+            receiptVoucherId,
+            receiptVoucherNumber,
+            settledAmount,
           };
         },
       );

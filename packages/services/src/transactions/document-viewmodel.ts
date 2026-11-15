@@ -1,6 +1,11 @@
 import Decimal from "decimal.js";
 import { GST_STATE_MAP } from "@indisoftpro/tax";
-import { computeDocument, type DocumentType } from "./document-engine";
+import {
+  computeDocument,
+  type DocumentComputeInput,
+} from "./document-engine";
+
+type DocumentType = NonNullable<DocumentComputeInput["documentType"]>;
 
 export const UPI_VPA_REGEX = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$/;
 
@@ -286,9 +291,9 @@ function toDocumentType(voucherType: string): DocumentType {
     case "purchase":
       return "purchase";
     case "credit_note":
-      return "credit-note";
+      return "sale-return";
     case "debit_note":
-      return "debit-note";
+      return "purchase-return";
     default:
       return "sale";
   }

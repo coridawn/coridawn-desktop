@@ -5,6 +5,13 @@ import Decimal from "decimal.js";
 import { amountToWordsINR } from "@indisoftpro/i18n";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@indisoftpro/ui/components/ui/select";
 import { PlusIcon, XIcon } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import {
@@ -41,6 +48,12 @@ export interface TotalsStackProps {
   reverseCharge?: boolean;
   amountPaid?: string;
   onAmountPaidChange?: (amt: string) => void;
+  settlementMode?: "on_credit" | "paid_full" | "partly_paid";
+  onSettlementModeChange?: (mode: "on_credit" | "paid_full" | "partly_paid") => void;
+  settlementCashAccountId?: string;
+  onSettlementCashAccountChange?: (accountId: string) => void;
+  cashAccounts?: Array<{ id: string; name: string }>;
+  settlementLabel?: string;
   balanceDue?: string;
   balanceInWords?: string;
   templateId?: string;
@@ -71,6 +84,12 @@ export function TotalsStack({
   reverseCharge = false,
   amountPaid = "0.00",
   onAmountPaidChange,
+  settlementMode,
+  onSettlementModeChange,
+  settlementCashAccountId,
+  onSettlementCashAccountChange,
+  cashAccounts = [],
+  settlementLabel = "Payment received now",
   balanceDue,
   balanceInWords,
   templateId = "modern-gst-a4",
@@ -560,6 +579,71 @@ export function TotalsStack({
             {formatInr(total)}
           </span>
         </div>
+
+        {/* Settlement control ("Payment received now" — hidden on print) */}
+        {onSettlementModeChange && (
+          <div className="voucher-no-print flex flex-col gap-2 rounded-md border border-paper-border bg-muted/30 p-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-caption font-medium text-paper-muted">
+                {settlementLabel}
+              </span>
+              <Select
+                value={settlementMode ?? "on_credit"}
+                onValueChange={(val) => {
+                  if (
+                    val === "on_credit" ||
+                    val === "paid_full" ||
+                    val === "partly_paid"
+                  ) {
+                    onSettlementModeChange(val);
+                  }
+                }}
+              >
+                <SelectTrigger
+                  className="h-7 w-36 text-xs"
+                  aria-label={settlementLabel}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="on_credit">On credit</SelectItem>
+                  <SelectItem value="paid_full">Paid in full</SelectItem>
+                  <SelectItem value="partly_paid">Partly paid</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {settlementMode &&
+              settlementMode !== "on_credit" &&
+              cashAccounts.length > 0 &&
+              onSettlementCashAccountChange && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-caption text-paper-muted">
+                    Deposit / Pay via
+                  </span>
+                  <Select
+                    value={settlementCashAccountId || cashAccounts[0]?.id || ""}
+                    onValueChange={(val) => {
+                      if (val) onSettlementCashAccountChange(val);
+                    }}
+                  >
+                    <SelectTrigger
+                      className="h-7 w-36 text-xs"
+                      aria-label="Settlement account"
+                    >
+                      <SelectValue placeholder="Cash / Bank" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {cashAccounts.map((ca) => (
+                        <SelectItem key={ca.id} value={ca.id}>
+                          {ca.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+          </div>
+        )}
 
         <div className="flex items-center justify-between gap-4">
           <span className="whitespace-nowrap text-paper-muted">

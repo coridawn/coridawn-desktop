@@ -170,6 +170,22 @@ export interface VoucherPreviewResult {
   warnings?: string[];
 }
 
+function voucherDocumentTotal(
+  lines: Array<{ debit: string; credit: string; isParty?: boolean | null }>,
+  fallbackTotal: string,
+): string {
+  const partyLines = lines.filter((l) => l.isParty === true);
+  if (partyLines.length === 0) return fallbackTotal;
+  let dr = new Decimal(0);
+  let cr = new Decimal(0);
+  for (const l of partyLines) {
+    dr = dr.plus(new Decimal(l.debit || "0"));
+    cr = cr.plus(new Decimal(l.credit || "0"));
+  }
+  const partyAmt = Decimal.max(dr, cr);
+  return partyAmt.gt(0) ? partyAmt.toFixed(2) : fallbackTotal;
+}
+
 /**
  * Previews a voucher calculation without writing to database.
  * Enforces decimal.js precision and exact balance check.
@@ -770,7 +786,7 @@ export async function createDraftVoucher(tx: any, input: CreateVoucherInput) {
       isInvoice: parsed.isInvoice ?? false,
       isOptional: parsed.isOptional ?? false,
       isPostDated: parsed.isPostDated ?? false,
-      totalAmount: preview.totalDebit,
+      totalAmount: voucherDocumentTotal(parsed.lines, preview.totalDebit),
       status: "draft",
       createdBy: parsed.userId,
     })
@@ -932,7 +948,7 @@ export async function updateDraftVoucher(
       isInvoice: parsed.isInvoice ?? false,
       isOptional: parsed.isOptional ?? false,
       isPostDated: parsed.isPostDated ?? false,
-      totalAmount: preview.totalDebit,
+      totalAmount: voucherDocumentTotal(parsed.lines, preview.totalDebit),
       updatedAt: new Date(),
     })
     .where(eq(schema.voucher.id, voucherId))
@@ -1133,12 +1149,13 @@ export async function postVoucher(
   }
 
   // Update voucher status to posted
+  const postedTotal = voucherDocumentTotal(lines, totalDebit.toFixed(2));
   const [updatedVoucher] = await tx
     .update(schema.voucher)
     .set({
       status: "posted",
       voucherNumber,
-      totalAmount: totalDebit.toFixed(2),
+      totalAmount: postedTotal,
       updatedAt: new Date(),
     })
     .where(eq(schema.voucher.id, voucherId))

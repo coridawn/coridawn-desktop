@@ -308,10 +308,41 @@ async function insertMovement(
   return inserted.length > 0;
 }
 
+async function resolveBestOutboundGodownId(
+  tx: Tx,
+  companyId: string,
+  stockItemId: string,
+  requestedGodownId: string | null,
+  occurredOn: IsoDate,
+): Promise<string | null> {
+  if (requestedGodownId) return requestedGodownId;
+  const candidates = await tx.execute<{ godown_id: string | null; net_qty: string }>(sql`
+    SELECT m.godown_id::text,
+           SUM(CASE WHEN m.direction = 'in' THEN m.quantity ELSE -m.quantity END)::text AS net_qty
+    FROM stock_movement m
+    WHERE m.company_id = ${companyId}::uuid
+      AND m.stock_item_id = ${stockItemId}::uuid
+      AND m.occurred_on <= ${occurredOn}
+      AND m.godown_id IS NOT NULL
+    GROUP BY m.godown_id
+    HAVING SUM(CASE WHEN m.direction = 'in' THEN m.quantity ELSE -m.quantity END) > 0
+    ORDER BY SUM(CASE WHEN m.direction = 'in' THEN m.quantity ELSE -m.quantity END) DESC
+    LIMIT 1
+  `);
+  if (candidates[0]?.godown_id) return candidates[0].godown_id;
+
+  const mainGodowns = await tx.execute<{ id: string }>(sql`
+    SELECT id::text FROM godown
+    WHERE company_id = ${companyId}::uuid
+    ORDER BY CASE WHEN lower(name) LIKE '%main%' THEN 0 ELSE 1 END, created_at ASC
+    LIMIT 1
+  `);
+  return mainGodowns[0]?.id ?? null;
+}
+
 /**
  * Cost of an issue: the weighted-average rate of the godown being drawn from.
- * An item that is already out of stock has no average, so its standard cost is
- * used — that is the only rate on the master that means "what this costs us".
+ * Falls back to company-wide moving weighted average, then opening/standard cost.
  */
 async function issueRate(
   tx: Tx,
@@ -327,16 +358,37 @@ async function issueRate(
     godownId,
     occurredOn,
   );
-  if (level.quantity.gt(0)) {
+  if (level.quantity.gt(0) && new Decimal(level.value).gte(0)) {
     return { rate: level.value.div(level.quantity), quantity: level.quantity };
   }
-  const item = await tx.execute<{ standard_cost: string | null }>(sql`
-    SELECT standard_cost::text FROM stock_item
+  const companyRows = await tx.execute<{ qty: string; val: string }>(sql`
+    SELECT COALESCE(SUM(CASE WHEN direction = 'in' THEN quantity
+                             ELSE -quantity END), 0)::text AS qty,
+           COALESCE(SUM(CASE WHEN direction = 'in' THEN value
+                             ELSE -value END), 0)::text AS val
+    FROM stock_movement
+    WHERE company_id = ${companyId}::uuid
+      AND stock_item_id = ${stockItemId}::uuid
+      AND occurred_on <= ${occurredOn}
+  `);
+  const companyQty = new Decimal(companyRows[0]?.qty ?? "0");
+  const companyVal = new Decimal(companyRows[0]?.val ?? "0");
+  if (companyQty.gt(0) && companyVal.gt(0)) {
+    return {
+      rate: companyVal.div(companyQty),
+      quantity: level.quantity,
+    };
+  }
+  const item = await tx.execute<{
+    standard_cost: string | null;
+    opening_rate: string | null;
+  }>(sql`
+    SELECT standard_cost::text, opening_rate::text FROM stock_item
     WHERE company_id = ${companyId}::uuid AND id = ${stockItemId}::uuid
     LIMIT 1
   `);
   return {
-    rate: new Decimal(item[0]?.standard_cost ?? "0"),
+    rate: new Decimal(item[0]?.opening_rate ?? item[0]?.standard_cost ?? "0"),
     quantity: level.quantity,
   };
 }
@@ -350,21 +402,36 @@ export async function recordStockMovementInTx(
   tx: Tx,
   scope: ReportScope,
   movement: StockMovement,
-  options?: { inflowContraAccountId?: string | null; itemLabel?: string },
+  options?: {
+    inflowContraAccountId?: string | null;
+    itemLabel?: string;
+    confirmNegativeStock?: boolean;
+  },
 ): Promise<void> {
   const config = await provision(tx, scope);
   const quantity = new Decimal(movement.quantity);
   const label = options?.itemLabel ?? "item";
 
   if (movement.direction === "out") {
-    const { rate, quantity: available } = await issueRate(
+    const effectiveGodownId = await resolveBestOutboundGodownId(
       tx,
       scope.companyId,
       movement.stockItemId,
       movement.godownId,
       movement.date,
     );
-    if (config.negativeStock === "block" && available.lt(quantity)) {
+    const { rate, quantity: available } = await issueRate(
+      tx,
+      scope.companyId,
+      movement.stockItemId,
+      effectiveGodownId,
+      movement.date,
+    );
+    if (
+      config.negativeStock === "block" &&
+      available.lt(quantity) &&
+      !options?.confirmNegativeStock
+    ) {
       throw new Error(
         `Only ${available.toFixed(4)} in stock and negative stock is blocked for this company.`,
       );
@@ -372,7 +439,7 @@ export async function recordStockMovementInTx(
     const value = money(rate.times(quantity));
     const inserted = await insertMovement(tx, scope.companyId, {
       stockItemId: movement.stockItemId,
-      godownId: movement.godownId,
+      godownId: effectiveGodownId,
       direction: "out",
       kind: "document",
       quantity: movement.quantity,

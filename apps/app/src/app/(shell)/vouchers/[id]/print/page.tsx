@@ -407,8 +407,8 @@ export default async function VoucherPrintPage({
             {vm.company.gstin && (
               <p className="text-xs">GSTIN: {vm.company.gstin}</p>
             )}
-            {vm.company.phone && (
-              <p className="text-xs">Ph: {vm.company.phone}</p>
+            {vm.company.contactLine && (
+              <p className="text-xs">{vm.company.contactLine}</p>
             )}
             <p className="my-1 border-y border-solid border-neutral-400 py-0.5 text-xs font-bold">
               {vm.documentTitle.toUpperCase()}
