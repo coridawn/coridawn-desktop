@@ -877,6 +877,11 @@ export function FormView({
                     {settlementLabel}
                   </span>
                   <Select
+                    items={[
+                      { value: "on_credit", label: "On credit" },
+                      { value: "paid_full", label: "Paid in full" },
+                      { value: "partly_paid", label: "Partly paid" },
+                    ]}
                     value={settlementMode ?? "on_credit"}
                     onValueChange={(val) => {
                       if (
@@ -910,6 +915,10 @@ export function FormView({
                           Account
                         </span>
                         <Select
+                          items={cashAccounts.map((ca) => ({
+                            value: ca.id,
+                            label: ca.name,
+                          }))}
                           value={
                             settlementCashAccountId || cashAccounts[0]?.id || ""
                           }

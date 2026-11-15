@@ -168,9 +168,9 @@ export function ItemChooserDialog({
                     selectType("stock");
                   }
                 }}
-                className="group flex cursor-pointer items-start gap-4 rounded-xl border border-border p-4 transition-all hover:border-interactive-primary/50 hover:bg-surface-secondary/40"
+                className="group flex cursor-pointer items-start gap-4 rounded-xl border border-border p-4 transition-colors hover:border-interactive-primary/50 hover:bg-surface-secondary/40"
               >
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-primary group-hover:bg-card group-hover:shadow-(--p-shadow-100) transition-all">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-primary group-hover:bg-card group-hover:shadow-(--p-shadow-100) transition-colors">
                   <PackageIcon className="size-5" />
                 </div>
                 <div className="space-y-1 flex-1">
@@ -178,7 +178,7 @@ export function ItemChooserDialog({
                     <span className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors">
                       Stock item (Goods)
                     </span>
-                    <ArrowRightIcon className="size-4 text-text-secondary group-hover:text-foreground group-hover:translate-x-0.5 transition-all" />
+                    <ArrowRightIcon className="size-4 text-text-secondary group-hover:text-foreground group-hover:translate-x-0.5 transition-transform" />
                   </div>
                   <p className="text-xs text-text-secondary leading-normal">
                     Physical products you buy, count and sell. Tracks stock
@@ -198,9 +198,9 @@ export function ItemChooserDialog({
                     selectType("service");
                   }
                 }}
-                className="group flex cursor-pointer items-start gap-4 rounded-xl border border-border p-4 transition-all hover:border-interactive-primary/50 hover:bg-surface-secondary/40"
+                className="group flex cursor-pointer items-start gap-4 rounded-xl border border-border p-4 transition-colors hover:border-interactive-primary/50 hover:bg-surface-secondary/40"
               >
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-chart-2 group-hover:bg-card group-hover:shadow-(--p-shadow-100) transition-all">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-chart-2 group-hover:bg-card group-hover:shadow-(--p-shadow-100) transition-colors">
                   <FileTextIcon className="size-5" />
                 </div>
                 <div className="space-y-1 flex-1">
@@ -208,7 +208,7 @@ export function ItemChooserDialog({
                     <span className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors">
                       Service
                     </span>
-                    <ArrowRightIcon className="size-4 text-text-secondary group-hover:text-foreground group-hover:translate-x-0.5 transition-all" />
+                    <ArrowRightIcon className="size-4 text-text-secondary group-hover:text-foreground group-hover:translate-x-0.5 transition-transform" />
                   </div>
                   <p className="text-xs text-text-secondary leading-normal">
                     Intangible services like consulting, repairs, installation,
@@ -229,9 +229,9 @@ export function ItemChooserDialog({
                     selectType("non-stock");
                   }
                 }}
-                className="group flex cursor-pointer items-start gap-4 rounded-xl border border-border p-4 transition-all hover:border-interactive-primary/50 hover:bg-surface-secondary/40"
+                className="group flex cursor-pointer items-start gap-4 rounded-xl border border-border p-4 transition-colors hover:border-interactive-primary/50 hover:bg-surface-secondary/40"
               >
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-chart-4 group-hover:bg-card group-hover:shadow-(--p-shadow-100) transition-all">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-chart-4 group-hover:bg-card group-hover:shadow-(--p-shadow-100) transition-colors">
                   <WarehouseIcon className="size-5" />
                 </div>
                 <div className="space-y-1 flex-1">
@@ -239,7 +239,7 @@ export function ItemChooserDialog({
                     <span className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors">
                       Item without stock count
                     </span>
-                    <ArrowRightIcon className="size-4 text-text-secondary group-hover:text-foreground group-hover:translate-x-0.5 transition-all" />
+                    <ArrowRightIcon className="size-4 text-text-secondary group-hover:text-foreground group-hover:translate-x-0.5 transition-transform" />
                   </div>
                   <p className="text-xs text-text-secondary leading-normal">
                     Goods you buy or sell where you do not need inventory
@@ -330,6 +330,10 @@ export function ItemChooserDialog({
                 <div className="space-y-1.5">
                   <Label className="text-xs font-medium">Measuring unit</Label>
                   <Select
+                    items={units.map((u) => ({
+                      value: u.id,
+                      label: `${u.name}${u.symbol ? ` (${u.symbol})` : ""}`,
+                    }))}
                     value={unitId}
                     onValueChange={(val) => {
                       if (val) setUnitId(val);
@@ -416,6 +420,10 @@ export function ItemChooserDialog({
                         Godown location
                       </Label>
                       <Select
+                        items={godowns.map((g) => ({
+                          value: g.id,
+                          label: g.name,
+                        }))}
                         value={godownId}
                         onValueChange={(val) => {
                           if (val) setGodownId(val);

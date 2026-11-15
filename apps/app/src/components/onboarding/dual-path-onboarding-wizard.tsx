@@ -871,6 +871,7 @@ export function DualPathOnboardingWizard({
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="onb-constitution">Business Constitution</Label>
                   <Select
+                    items={CONSTITUTION_OPTIONS}
                     value={constitution}
                     onValueChange={(v) => {
                       if (v) setConstitution(v as Constitution);
@@ -892,6 +893,7 @@ export function DualPathOnboardingWizard({
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="onb-gst-status">GST Registration Status</Label>
                   <Select
+                    items={GST_STATUS_OPTIONS}
                     value={gstStatus}
                     onValueChange={(v) => {
                       if (v) setGstStatus(v as GstStatus);
@@ -947,6 +949,10 @@ export function DualPathOnboardingWizard({
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="onb-state">Indian State / UT *</Label>
                   <Select
+                    items={GST_STATES.map((st) => ({
+                      value: st.code,
+                      label: `${st.name} (${st.code})`,
+                    }))}
                     value={stateCode}
                     onValueChange={(v) => {
                       if (v) setStateCode(v);
@@ -1066,6 +1072,7 @@ export function DualPathOnboardingWizard({
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="onb-biz-type">Primary Business Type</Label>
                   <Select
+                    items={BUSINESS_TYPE_OPTIONS}
                     value={businessType}
                     onValueChange={(v) => {
                       if (v) setBusinessType(v);
@@ -1354,6 +1361,10 @@ export function DualPathOnboardingWizard({
                     <div className="flex flex-col gap-1.5">
                       <Label htmlFor="bridge-erp">Desktop ERP Engine</Label>
                       <Select
+                        items={[
+                          { value: "tally", label: "Tally.ERP 9 / TallyPrime (Port 9000)" },
+                          { value: "busy", label: "BUSY Accounting Relay (Port 9100)" },
+                        ]}
                         value={bridgeSystem}
                         onValueChange={(v) => {
                           if (v === "tally" || v === "busy") {
@@ -1466,6 +1477,10 @@ export function DualPathOnboardingWizard({
                     <div className="flex flex-col gap-3 rounded-md border border-border p-4">
                       <Label htmlFor="bridge-company">Select Open Company</Label>
                       <Select
+                        items={bridgeCompanies.map((comp) => ({
+                          value: comp.name,
+                          label: `${comp.name}${comp.gstin ? ` (${comp.gstin})` : ""}`,
+                        }))}
                         value={selectedBridgeCompany}
                         onValueChange={(v) => {
                           if (v) setSelectedBridgeCompany(v);
@@ -1662,6 +1677,10 @@ export function DualPathOnboardingWizard({
                     <div className="flex flex-col gap-1.5">
                       <Label htmlFor="erp-state">State / UT *</Label>
                       <Select
+                        items={GST_STATES.map((st) => ({
+                          value: st.code,
+                          label: `${st.name} (${st.code})`,
+                        }))}
                         value={stateCode || "27"}
                         onValueChange={(v) => {
                           if (v) setStateCode(v);

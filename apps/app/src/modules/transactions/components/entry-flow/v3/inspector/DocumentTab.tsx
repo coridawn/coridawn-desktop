@@ -206,6 +206,12 @@ export function DocumentTab({
             Document Copy
           </label>
           <Select
+            items={[
+              { value: "Original for Recipient", label: "Original for Recipient" },
+              { value: "Duplicate for Transporter", label: "Duplicate for Transporter" },
+              { value: "Triplicate for Supplier", label: "Triplicate for Supplier" },
+              { value: "Extra Copy", label: "Extra Copy" },
+            ]}
             value={copyLabel}
             onValueChange={(val) => {
               if (val) onCopyLabelChange?.(val);
@@ -242,6 +248,15 @@ export function DocumentTab({
 
             return (
               <Select
+                items={[
+                  { value: "B2B", label: "Business customer (B2B)" },
+                  { value: "B2CS", label: "Consumer, small (B2C < ₹2.5L)" },
+                  { value: "B2CL", label: "Consumer, large (B2C > ₹2.5L)" },
+                  { value: "EXP", label: "Export (with / without IGST)" },
+                  { value: "SEZ", label: "Special Economic Zone (SEZ)" },
+                  { value: "DEEMED", label: "Deemed Export" },
+                  { value: "NIL", label: "Nil Rated / Exempt" },
+                ]}
                 value={normalizedCategory}
                 onValueChange={(val) => {
                   if (val) onSupplyCategoryChange?.(val);
@@ -307,6 +322,7 @@ export function DocumentTab({
               Warehouse / Godown
             </label>
             <Select
+              items={godowns.map((g) => ({ value: g.id, label: g.name }))}
               value={selectedGodownId || godowns[0]?.id || ""}
               onValueChange={(val) => {
                 if (val) onGodownChange(val);

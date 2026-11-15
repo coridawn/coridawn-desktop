@@ -3212,6 +3212,10 @@ function CreatePartyDialog({
             <div className="grid gap-1.5">
               <Label htmlFor="new-party-state">State (Place of Supply)</Label>
               <Select
+                items={INDIAN_STATES.map((st) => ({
+                  value: st.code,
+                  label: `${st.code} — ${st.name}`,
+                }))}
                 value={stateCode}
                 onValueChange={(val) => {
                   if (val) setStateCode(val);

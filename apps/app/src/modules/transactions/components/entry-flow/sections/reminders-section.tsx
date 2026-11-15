@@ -255,7 +255,7 @@ export function RemindersSection({
                 <span className="text-muted-foreground">
                   {capabilities.cashfreeConfigured
                     ? `Generate a payable link for ${formatInr(grandTotal)} that auto-reconciles via webhook.`
-                    : "Configure CASHFREE_APP_ID and CASHFREE_SECRET_KEY in environment settings to issue live payment links."}
+                    : "Payment gateway not connected. Configure your gateway in Workspace Settings to issue live payment links."}
                 </span>
                 <Button
                   type="button"
@@ -268,7 +268,7 @@ export function RemindersSection({
                     ? "Creating link…"
                     : capabilities.cashfreeConfigured
                       ? "Generate Cashfree Link"
-                      : "Set up Cashfree required"}
+                      : "Not connected"}
                 </Button>
               </div>
             )}
@@ -375,6 +375,16 @@ export function RemindersSection({
 
                   <div className="flex items-center gap-2">
                     <Select
+                      items={[
+                        {
+                          value: "email",
+                          label: `Email${capabilities.emailConfigured ? "" : " (Set up)"}`,
+                        },
+                        {
+                          value: "whatsapp",
+                          label: `WhatsApp${capabilities.whatsappConfigured ? "" : " (Set up)"}`,
+                        },
+                      ]}
                       value={rule.channel}
                       onValueChange={(val) => {
                         if (val === "email" || val === "whatsapp") {

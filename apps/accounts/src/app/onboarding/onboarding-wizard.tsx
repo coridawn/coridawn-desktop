@@ -639,6 +639,13 @@ export function OnboardingWizard() {
                     Supply Type
                   </label>
                   <Select
+                    items={[
+                      { value: "goods", label: "Goods only" },
+                      { value: "services", label: "Services only" },
+                      { value: "both", label: "Both goods and services" },
+                      { value: "exempt", label: "Exempt supplies" },
+                      { value: "not_sure", label: "Configure later" },
+                    ]}
                     value={gstType}
                     onValueChange={(val) => {
                       if (val) setGstType(val);

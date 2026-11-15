@@ -292,6 +292,11 @@ export function PaymentSection({
               Settlement Type
             </Label>
             <Select
+              items={[
+                { value: "invoices", label: "Against Open Invoices / Bills" },
+                { value: "on_account", label: "Leave On Account" },
+                { value: "advance", label: "Advance Receipt / Payment" },
+              ]}
               value={settleMode}
               onValueChange={(val) => {
                 if (
@@ -507,6 +512,13 @@ export function PaymentSection({
               Payment Mode
             </Label>
             <Select
+              items={[
+                { value: "UPI", label: "UPI (GPay / PhonePe)" },
+                { value: "NEFT/IMPS", label: "Bank Transfer (NEFT / IMPS)" },
+                { value: "Cash", label: "Cash" },
+                { value: "Card", label: "Card" },
+                { value: "Cheque", label: "Cheque" },
+              ]}
               value={paymentModeLabel}
               onValueChange={(val) => {
                 if (val) onPaymentModeLabelChange(val);

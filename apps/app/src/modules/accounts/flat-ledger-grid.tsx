@@ -124,7 +124,7 @@ export function FlatLedgerGrid({
                 {ledger.name}
               </Button>
               {ledger.code && (
-                <span className="font-mono text-xs text-muted-foreground">
+                <span className="tabular-nums text-xs text-muted-foreground">
                   {ledger.code}
                 </span>
               )}

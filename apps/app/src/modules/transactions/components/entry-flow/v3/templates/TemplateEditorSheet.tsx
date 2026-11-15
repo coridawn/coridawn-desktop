@@ -74,6 +74,11 @@ export function TemplateEditorSheet({
           <div className="space-y-1.5">
             <Label className="text-xs font-medium">Density</Label>
             <Select
+              items={[
+                { value: "compact", label: "Compact (Maximum rows per page)" },
+                { value: "comfortable", label: "Comfortable (Balanced standard)" },
+                { value: "spacious", label: "Spacious (Generous whitespace)" },
+              ]}
               value={current.density}
               onValueChange={(val) => {
                 if (val) handleUpdate({ density: val as "compact" | "comfortable" | "spacious" });
@@ -93,6 +98,11 @@ export function TemplateEditorSheet({
           <div className="space-y-1.5">
             <Label className="text-xs font-medium">Table Grid Style</Label>
             <Select
+              items={[
+                { value: "lines", label: "Horizontal Lines Only (FreshBooks)" },
+                { value: "grid", label: "Full Grid Borders (Statutory GST)" },
+                { value: "zebra", label: "Zebra Striped Rows (High Contrast)" },
+              ]}
               value={current.tableStyle}
               onValueChange={(val) => {
                 if (val) handleUpdate({ tableStyle: val as "grid" | "lines" | "zebra" });

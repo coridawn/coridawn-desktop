@@ -328,6 +328,10 @@ export function HeaderSection({
               <div className="space-y-1">
                 <Label htmlFor="biz-state">State / UT</Label>
                 <Select
+                  items={INDIAN_STATES.map((s) => ({
+                    value: s.code,
+                    label: `${s.code} — ${s.name}`,
+                  }))}
                   value={draftState}
                   onValueChange={(val: string | null) => setDraftState(val ?? "")}
                 >

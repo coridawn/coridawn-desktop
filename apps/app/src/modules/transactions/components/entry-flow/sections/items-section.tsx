@@ -567,6 +567,7 @@ export function ItemsSection({
                   {/* Col 4: Tax Rate Compact Select */}
                   <TableCell className="p-2 text-center">
                     <Select
+                      items={taxRates.map((t) => ({ value: t.id, label: t.label }))}
                       value={line.taxRateId ?? ""}
                       onValueChange={(val: string | null) =>
                         handleUpdateLine(idx, { taxRateId: val })
@@ -837,6 +838,7 @@ export function ItemsSection({
             <div className="space-y-1">
               <Label htmlFor="quick-item-tax">GST tax rate</Label>
               <Select
+                items={taxRates.map((t) => ({ value: t.id, label: t.label }))}
                 value={newItemTaxRateId}
                 onValueChange={(val: string | null) => setNewItemTaxRateId(val ?? "")}
               >

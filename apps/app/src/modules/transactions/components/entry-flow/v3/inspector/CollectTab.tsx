@@ -455,6 +455,12 @@ export function CollectTab({
                 <div className="space-y-1">
                   <Label className="text-xs font-medium">Payment Mode</Label>
                   <Select
+                    items={[
+                      { value: "upi", label: "UPI (GPay / PhonePe / Paytm)" },
+                      { value: "bank", label: "Bank Transfer (NEFT / RTGS / IMPS)" },
+                      { value: "cash", label: "Cash in hand" },
+                      { value: "cheque", label: "Cheque" },
+                    ]}
                     value={payMode}
                     onValueChange={(val) => setPayMode(val as typeof payMode)}
                   >

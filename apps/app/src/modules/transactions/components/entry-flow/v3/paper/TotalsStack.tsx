@@ -588,6 +588,11 @@ export function TotalsStack({
                 {settlementLabel}
               </span>
               <Select
+                items={[
+                  { value: "on_credit", label: "On credit" },
+                  { value: "paid_full", label: "Paid in full" },
+                  { value: "partly_paid", label: "Partly paid" },
+                ]}
                 value={settlementMode ?? "on_credit"}
                 onValueChange={(val) => {
                   if (
@@ -621,6 +626,10 @@ export function TotalsStack({
                     Deposit / Pay via
                   </span>
                   <Select
+                    items={cashAccounts.map((ca) => ({
+                      value: ca.id,
+                      label: ca.name,
+                    }))}
                     value={settlementCashAccountId || cashAccounts[0]?.id || ""}
                     onValueChange={(val) => {
                       if (val) onSettlementCashAccountChange(val);

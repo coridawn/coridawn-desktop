@@ -275,6 +275,10 @@ export function QuickCreateItemDialog({
                   Unit of measurement
                 </Label>
                 <Select
+                  items={(itemType === "stock"
+                    ? COMMON_UNITS_GOODS
+                    : COMMON_UNITS_SERVICE
+                  ).map((u) => ({ value: u.value, label: u.label }))}
                   value={unit}
                   onValueChange={(val) => setUnit(val ?? "Nos")}
                 >
@@ -361,6 +365,7 @@ export function QuickCreateItemDialog({
                   GST Rate
                 </Label>
                 <Select
+                  items={GST_SLABS.map((s) => ({ value: s.value, label: s.label }))}
                   value={gstRate}
                   onValueChange={(val) => setGstRate(val ?? "18")}
                 >

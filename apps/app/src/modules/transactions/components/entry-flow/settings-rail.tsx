@@ -378,6 +378,11 @@ export function SettingsRail({
                 Document density
               </Label>
               <Select
+                items={[
+                  { value: "compact", label: "Compact (Dense rows & numbers)" },
+                  { value: "comfortable", label: "Comfortable (Standard)" },
+                  { value: "spacious", label: "Spacious (Generous whitespace)" },
+                ]}
                 value={
                   styleConfig.density ??
                   (styleConfig.fontScale === "compact"
@@ -523,6 +528,12 @@ export function SettingsRail({
                 Frequency
               </Label>
               <Select
+                items={[
+                  { value: "weekly", label: "Weekly" },
+                  { value: "monthly", label: "Monthly" },
+                  { value: "quarterly", label: "Quarterly" },
+                  { value: "yearly", label: "Yearly" },
+                ]}
                 value={recurring.frequency}
                 onValueChange={(val) => {
                   if (val) {
@@ -550,6 +561,10 @@ export function SettingsRail({
                 Generation mode
               </Label>
               <Select
+                items={[
+                  { value: "draft", label: "Create draft only (Requires manual review)" },
+                  { value: "post", label: "Auto-post immediately" },
+                ]}
                 value={recurring.mode}
                 onValueChange={(val) => {
                   if (val) {
@@ -624,6 +639,10 @@ export function SettingsRail({
                 Fee type
               </Label>
               <Select
+                items={[
+                  { value: "percentage", label: "Percentage of invoice total (%)" },
+                  { value: "flat", label: "Flat amount (INR ₹)" },
+                ]}
                 value={lateFee.feeType}
                 onValueChange={(val) => {
                   if (val) {

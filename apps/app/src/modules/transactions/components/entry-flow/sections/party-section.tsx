@@ -324,6 +324,10 @@ export function PartySection({
 
           {showChangeSupply && (
             <Select
+              items={INDIAN_STATES.map((s) => ({
+                value: s.code,
+                label: `${s.code} — ${s.name}`,
+              }))}
               value={placeOfSupplyStateCode}
               onValueChange={(val: string | null) => {
                 if (val) onPlaceOfSupplyChange(val);
