@@ -39,3 +39,14 @@
   - Verified all 28 standard Tally Prime account groups plus `input_tax_credit` and `statutory_dues` (`ACCOUNT_GROUPS_SEED`, 30 groups total) are seeded cleanly for every new company.
   - Added `packages/services/src/__tests__/voucher-invariants.test.ts` testing all 8 entry flows (`sale`, `purchase`, `money-in`, `money-out`, `adjustment`, `transfer`, `sale-return`, `purchase-return`) for exact double-entry (`Dr == Cr`), gapless unique voucher numbers, `audit_log` trail rows, unbalanced journal rejection, and balanced Trial Balance (`totalDebit == totalCredit`).
   - Verified: `pnpm --filter @indisoftpro/services exec vitest run src/__tests__/voucher-invariants.test.ts` (4/4 passed).
+
+- 2026-11-16T01:53 IST: Completed WS5 (Onboarding & `apps/accounts` Redirect Fix):
+  - `packages/config/src/urls.ts`: Updated `appUrl()` to honor `process.env.NEXT_PUBLIC_APP_URL` alongside `APP_URL`.
+  - `apps/accounts/src/app/onboarding/onboarding-wizard.tsx` & `steps/step-finish.tsx`: Replaced hardcoded `http://localhost:3000/` redirect fallback with `process.env.NEXT_PUBLIC_APP_URL || "/dashboard"`, switched requestId/idempotency generation to `crypto.randomUUID()`, and fixed finish banner copy.
+  - `apps/app/src/components/onboarding/dual-path-onboarding-wizard.tsx`: Added Enter-key step progression for Path A inputs.
+  - Verified: `reui_check.mjs` (0 hits), `typecheck` passed for `@indisoftpro/config`, `@indisoftpro/accounts`, `@indisoftpro/app`.
+
+- 2026-11-16T01:53 IST: Completed WS6 (Tally Bridge Safety, XML Sanitiser, Circuit Breaker & Mock Suite):
+  - Created `packages/services/src/tally/tally-safety.ts` (`sanitizeTallyXml`, `assertTallyOutboundRequestSafe` requiring `ISP_` prefix for outbound writes, `detectTallyFlavor`, `TallyCircuitBreaker` with 3-failure 30s cooldown) and exported via `@indisoftpro/services/tally-safety`.
+  - Wired all safety guards and circuit breaker into `apps/app/src/app/api/erp-bridge/tally/route.ts`.
+  - Added `packages/services/src/__tests__/tally-mock-import.test.ts` (4/4 passed) and `docs/v7/TALLY-MANUAL-TEST.md`. Note: Real Tally Desktop verification remains `NEEDS-HUMAN-VERIFY`.

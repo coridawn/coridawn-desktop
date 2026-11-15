@@ -14,7 +14,18 @@ import {
   stageTallyXml,
   tagText,
 } from "@indisoftpro/kernel";
+import {
+  assertTallyOutboundRequestSafe,
+  detectTallyFlavor,
+  sanitizeTallyXml,
+  TallyCircuitBreaker,
+} from "@indisoftpro/services/tally-safety";
 import { isTrustedAppOrigin } from "@/lib/request-security";
+
+const tallyCircuitBreaker = new TallyCircuitBreaker({
+  failureThreshold: 3,
+  cooldownMs: 30_000,
+});
 
 const requestSchema = z.object({
   action: z.enum(["handshake", "sync"]),
@@ -80,9 +91,12 @@ async function postToTallyWithRetry(
   url: string,
   xmlBody: string,
   attempts = 3,
+  targetCompanyName?: string,
 ): Promise<{ text: string; latencyMs: number; serverHeader: string | null }> {
+  assertTallyOutboundRequestSafe(xmlBody, targetCompanyName);
   let lastError: Error | null = null;
   for (let i = 0; i < attempts; i += 1) {
+    tallyCircuitBreaker.assertClosed(url);
     const start = Date.now();
     try {
       const controller = new AbortController();
@@ -98,13 +112,15 @@ async function postToTallyWithRetry(
       if (!res.ok) {
         throw new Error(`Tally responded with HTTP ${res.status}`);
       }
-      const text = await res.text();
+      const text = sanitizeTallyXml(await res.text());
+      tallyCircuitBreaker.recordSuccess(url);
       return {
         text,
         latencyMs,
         serverHeader: res.headers.get("server"),
       };
     } catch (err) {
+      tallyCircuitBreaker.recordFailure(url);
       lastError = err instanceof Error ? err : new Error(String(err));
       if (i < attempts - 1) {
         await new Promise((r) => setTimeout(r, 250 * 2 ** i));
@@ -166,6 +182,7 @@ export async function POST(req: Request) {
         baseUrl,
         buildCollectionXml("List of Companies", companyName),
         2,
+        companyName,
       );
       const root = parseXml(text);
       const companyNodes = findNodes(root, "COMPANY");
@@ -197,11 +214,7 @@ export async function POST(req: Request) {
         };
       });
 
-      const version =
-        text.includes("TallyPrime") ||
-        serverHeader?.toLowerCase().includes("prime")
-          ? "TallyPrime"
-          : "Tally.ERP 9";
+      const version = detectTallyFlavor(text, serverHeader);
 
       return NextResponse.json({
         connected: true,
@@ -265,6 +278,7 @@ export async function POST(req: Request) {
         baseUrl,
         buildCollectionXml(phase.collection, companyName, phase.vars ?? ""),
         3,
+        companyName,
       );
       extractedPayloads.push({ collection: phase.collection, xml: res.text });
       phaseLogs.push({

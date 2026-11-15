@@ -9,5 +9,6 @@ export * from "./gst";
 export * from "./transactions";
 export * from "./accounts/onboarding";
 export * from "./errors/error-mapper";
+export * from "./tally/tally-safety";
 export { ensureCompanyMasters, backfillAllCompaniesMasters } from "@indisoftpro/db";
 

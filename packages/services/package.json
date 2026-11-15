@@ -22,7 +22,8 @@
     "./bank": "./src/bank/index.ts",
     "./reminders": "./src/reminders/index.ts",
     "./reminders/format": "./src/reminders/format.ts",
-    "./errors": "./src/errors/error-mapper.ts"
+    "./errors": "./src/errors/error-mapper.ts",
+    "./tally-safety": "./src/tally/tally-safety.ts"
   },
   "scripts": {
     "lint": "eslint .",
