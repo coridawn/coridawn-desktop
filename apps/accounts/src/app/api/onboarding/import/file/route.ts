@@ -1,8 +1,15 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
+import { eq } from "drizzle-orm";
 import { auth } from "@indisoftpro/auth";
-import { createDb, schema } from "@indisoftpro/db";
+import { createSql, withUserTx, schema } from "@indisoftpro/db";
 import { ACCOUNTS_URL, isAllowedOrigin } from "@indisoftpro/config/urls";
+import {
+  computePreCommitReconciliation,
+  stageBusyPayload,
+  stageTallyBundle,
+  stageTallyXml,
+} from "@indisoftpro/kernel";
 import {
   findMatchingAdapter,
   isTallyDataFolder,
@@ -43,12 +50,11 @@ export async function POST(req: Request) {
 
   const filename = file.name || "upload";
 
-  // Check if user uploaded a Tally native data folder / proprietary backup
   if (isTallyDataFolder(filename)) {
     return NextResponse.json(
       {
         error:
-          "Tally's native data folder or backup cannot be read directly. Please use the TallyPrime Bridge agent, or export to XML from Tally (Alt+E > Masters/Transactions > XML).",
+          "Tally's native data folder or backup cannot be read directly. Please use the TallyPrime Bridge connector, or export to XML from Tally (Alt+E > Masters/Transactions > XML).",
       },
       { status: 422 },
     );
@@ -61,7 +67,7 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         error:
-          "ZIP archives are not supported. Extract a Tally XML export or Indisoftpro CSV template and upload it directly.",
+          "ZIP archives are not supported. Extract a Tally XML, BUSY XML/JSON, or CSV export and upload it directly.",
       },
       { status: 422 },
     );
@@ -72,7 +78,7 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         error:
-          "Unsupported file format. Please upload an official Tally XML export or an Indisoftpro CSV template. For proprietary desktop formats (Busy, Vyapar, Zoho), please export to standard XML or CSV.",
+          "Unsupported file format. Please upload a Tally XML export, a BUSY XML/JSON/CSV export, or an Indisoftpro CSV template.",
       },
       { status: 422 },
     );
@@ -80,31 +86,73 @@ export async function POST(req: Request) {
 
   try {
     const profile = await adapter.readCompanyProfile(buffer);
-    const db = createDb();
+    const rawText = buffer.toString("utf-8");
 
-    // Create import_job
-    const [job] = await db
-      .insert(schema.importJob)
-      .values({
-        userId: session.user.id,
-        sourceType: adapter.id,
-        status: "profile_ready",
-        companyProfile: profile,
-        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-      })
-      .returning();
+    const { jobId, reconciliation } = await withUserTx(
+      createSql(),
+      session.user.id,
+      async (tx) => {
+        const [job] = await tx
+          .insert(schema.importJob)
+          .values({
+            userId: session.user.id,
+            sourceType: adapter.id,
+            status: "profile_ready",
+            companyProfile: profile,
+            sourceCompany: profile.legalName,
+            expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          })
+          .returning();
 
-    if (!job) {
-      return NextResponse.json(
-        { error: "Failed to initialize import job" },
-        { status: 500 },
-      );
-    }
+        if (!job) {
+          throw new Error("Failed to initialize import job");
+        }
+
+        if (adapter.id === "busy_xml") {
+          await stageBusyPayload(tx, {
+            jobId: job.id,
+            userId: session.user.id,
+            companyId: null,
+            content: rawText,
+            filename,
+          });
+        } else if (adapter.id === "tally_xml") {
+          const bundleRes = await stageTallyBundle(tx, {
+            jobId: job.id,
+            userId: session.user.id,
+            companyId: null,
+            xml: rawText,
+          });
+          if (bundleRes.totalStaged === 0) {
+            await stageTallyXml(tx, {
+              jobId: job.id,
+              userId: session.user.id,
+              companyId: null,
+              xml: rawText,
+            }).catch(() => undefined);
+          }
+        }
+
+        const report = await computePreCommitReconciliation(tx, job.id);
+
+        await tx
+          .update(schema.importJob)
+          .set({
+            totalMasters: String(report.counts.totalMasters),
+            totalVouchers: String(report.counts.vouchers),
+            updatedAt: new Date(),
+          })
+          .where(eq(schema.importJob.id, job.id));
+
+        return { jobId: job.id, reconciliation: report };
+      },
+    );
 
     return NextResponse.json({
       success: true,
-      jobId: job.id,
+      jobId,
       profile,
+      reconciliation,
     });
   } catch (err: unknown) {
     const message =

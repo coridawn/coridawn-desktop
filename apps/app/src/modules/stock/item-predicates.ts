@@ -3,7 +3,8 @@ import type { StockItemRow } from "@indisoftpro/services/stock";
 export type StockItemLike = Pick<
   StockItemRow,
   "openingQuantity" | "reorderLevel" | "hsnSac" | "unitId"
->;
+> &
+  Partial<Pick<StockItemRow, "currentStock">>;
 
 /**
  * Checks whether an item is categorized as a Service.
@@ -15,29 +16,25 @@ export function isServiceItem(
   return Boolean(item.hsnSac?.trim().startsWith("99") || !item.unitId);
 }
 
-/**
- * Checks whether an item is low in stock based on reorder level.
- * NOTE: As designed in the current architecture, this check evaluates openingQuantity
- * rather than live ledger balance. Retained per instruction.
- */
+/** Checks live stock level (falling back to openingQuantity in isolated unit checks). */
 export function isLowStock(
-  item: Pick<StockItemRow, "openingQuantity" | "reorderLevel">,
+  item: Pick<StockItemRow, "openingQuantity" | "reorderLevel"> &
+    Partial<Pick<StockItemRow, "currentStock">>,
 ): boolean {
-  const qty = Number(item.openingQuantity || 0);
+  const qty = Number(item.currentStock ?? item.openingQuantity ?? 0);
   const reorder = Number(item.reorderLevel || 0);
   return reorder > 0 && qty <= reorder && qty > 0;
 }
 
 /**
- * Checks whether an item is out of stock.
+ * Checks whether an item is out of stock using live ledger balance.
  * Services are never marked out of stock.
- * NOTE: This check evaluates openingQuantity rather than live ledger balance.
- * Retained per instruction.
  */
 export function isOutOfStock(
-  item: Pick<StockItemRow, "openingQuantity" | "hsnSac" | "unitId">,
+  item: Pick<StockItemRow, "openingQuantity" | "hsnSac" | "unitId"> &
+    Partial<Pick<StockItemRow, "currentStock">>,
 ): boolean {
   if (isServiceItem(item)) return false;
-  const qty = Number(item.openingQuantity || 0);
+  const qty = Number(item.currentStock ?? item.openingQuantity ?? 0);
   return qty <= 0;
 }

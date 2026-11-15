@@ -1,4 +1,5 @@
 "use client";
+"use no memo";
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -71,7 +72,7 @@ const PERIOD_LABELS = {
   custom: "Custom range",
 } as const;
 
-const DASH = "â€“";
+const DASH = "–";
 
 /** CSV keeps the exact decimal behind a cell, never its grouping. */
 function cellValue(cell: ReportCell): string {

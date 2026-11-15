@@ -12,6 +12,9 @@ type MembershipRow = {
   company_id: string | null;
   legal_name: string;
   trade_name: string | null;
+  gstin: string | null;
+  state_code: string | null;
+  fy_name: string | null;
   is_demo: boolean;
 };
 
@@ -21,6 +24,11 @@ export type Tenant = {
   role: string;
   /** Trade name when set, otherwise the legal name. */
   companyName: string;
+  legalName: string;
+  tradeName: string | null;
+  gstin: string | null;
+  stateCode: string | null;
+  activeFyName: string | null;
   isDemo: boolean;
 };
 
@@ -33,25 +41,92 @@ export type TenantBlock = "signed-out" | "no-company" | "not-a-member";
 export type TenantResolution =
   { ok: true; tenant: Tenant } | { ok: false; block: TenantBlock };
 
+function toTenant(userId: string, row: MembershipRow): Tenant {
+  return {
+    userId,
+    companyId: row.company_id ?? "",
+    role: row.role,
+    companyName: row.trade_name ?? row.legal_name,
+    legalName: row.legal_name,
+    tradeName: row.trade_name,
+    gstin: row.gstin,
+    stateCode: row.state_code,
+    activeFyName: row.fy_name,
+    isDemo: row.is_demo,
+  };
+}
+
 /**
  * Resolves the signed-in user, their active company and that company's display
  * name in one round trip. Membership is checked here rather than trusted from
  * the session, because `activeCompanyId` is client-settable.
  */
 export async function resolveTenant(): Promise<TenantResolution> {
-  let userId: string | undefined;
-  let companyId: string | undefined;
+  const headerList = await headers();
 
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (session?.user?.id) {
-    userId = session.user.id;
-    companyId = session.session?.activeCompanyId ?? undefined;
+  // Explicit test override ONLY when E2E_TEST_MODE=1 and header is supplied
+  if (process.env.E2E_TEST_MODE === "1") {
+    const e2eCompanyId = headerList.get("x-e2e-test-company-id")?.trim();
+    if (e2eCompanyId) {
+      const e2eRows = (await sql`
+        SELECT
+          'owner'::text AS role,
+          true AS is_active,
+          c.id AS company_id,
+          c.legal_name,
+          c.trade_name,
+          c.gstin,
+          c.state_code,
+          c.is_demo,
+          c.owner_user_id,
+          (
+            SELECT fy.name
+            FROM fiscal_year fy
+            WHERE fy.company_id = c.id
+            ORDER BY fy.is_closed ASC, fy.start_date DESC
+            LIMIT 1
+          ) AS fy_name
+        FROM company c
+        WHERE c.id = ${e2eCompanyId}
+        LIMIT 1
+      `) as (MembershipRow & { owner_user_id: string })[];
+
+      if (e2eRows[0]?.company_id) {
+        const testUserId =
+          headerList.get("x-e2e-test-user-id")?.trim() ||
+          e2eRows[0].owner_user_id;
+        return { ok: true, tenant: toTenant(testUserId, e2eRows[0]) };
+      }
+    }
   }
 
+  const session = await auth.api.getSession({ headers: headerList });
+  const userId = session?.user?.id;
+  if (!userId) {
+    return { ok: false, block: "signed-out" };
+  }
+
+  const companyId = session.session?.activeCompanyId ?? undefined;
+
   // 1. If user is signed in and has an active company selected in session
-  if (userId && companyId) {
+  if (companyId) {
     const rows = (await sql`
-      SELECT m.role, m.is_active, c.id AS company_id, c.legal_name, c.trade_name, c.is_demo
+      SELECT
+        m.role,
+        m.is_active,
+        c.id AS company_id,
+        c.legal_name,
+        c.trade_name,
+        c.gstin,
+        c.state_code,
+        c.is_demo,
+        (
+          SELECT fy.name
+          FROM fiscal_year fy
+          WHERE fy.company_id = c.id
+          ORDER BY fy.is_closed ASC, fy.start_date DESC
+          LIMIT 1
+        ) AS fy_name
       FROM membership m
       LEFT JOIN company c ON c.id = m.company_id
       WHERE m.company_id = ${companyId} AND m.user_id = ${userId}
@@ -60,73 +135,41 @@ export async function resolveTenant(): Promise<TenantResolution> {
 
     const membership = rows[0];
     if (membership?.is_active && membership.company_id) {
-      return {
-        ok: true,
-        tenant: {
-          userId,
-          companyId,
-          role: membership.role,
-          companyName: membership.trade_name ?? membership.legal_name,
-          isDemo: membership.is_demo,
-        },
-      };
+      return { ok: true, tenant: toTenant(userId, membership) };
+    }
+    if (membership && !membership.is_active) {
+      return { ok: false, block: "not-a-member" };
     }
   }
 
   // 2. If user is signed in but activeCompanyId wasn't in session, check their active memberships
-  if (userId) {
-    const memberRows = (await sql`
-      SELECT m.role, m.is_active, c.id AS company_id, c.legal_name, c.trade_name, c.is_demo
-      FROM membership m
-      JOIN company c ON c.id = m.company_id
-      WHERE m.user_id = ${userId} AND m.is_active = true
-      ORDER BY m.created_at ASC
-      LIMIT 1
-    `) as MembershipRow[];
-
-    if (memberRows[0]?.company_id) {
-      return {
-        ok: true,
-        tenant: {
-          userId,
-          companyId: memberRows[0].company_id,
-          role: memberRows[0].role,
-          companyName: memberRows[0].trade_name ?? memberRows[0].legal_name,
-          isDemo: memberRows[0].is_demo,
-        },
-      };
-    }
-  }
-
-  // 3. In development mode: remove onboarding necessity completely for dev workflow
-  if (process.env.NODE_ENV === "development" || !process.env.NODE_ENV) {
-    try {
-      const devCompanies = (await sql`
-        SELECT id AS company_id, legal_name, trade_name, is_demo
-        FROM company
-        ORDER BY created_at ASC
+  const memberRows = (await sql`
+    SELECT
+      m.role,
+      m.is_active,
+      c.id AS company_id,
+      c.legal_name,
+      c.trade_name,
+      c.gstin,
+      c.state_code,
+      c.is_demo,
+      (
+        SELECT fy.name
+        FROM fiscal_year fy
+        WHERE fy.company_id = c.id
+        ORDER BY fy.is_closed ASC, fy.start_date DESC
         LIMIT 1
-      `) as { company_id: string; legal_name: string; trade_name: string | null; is_demo: boolean }[];
+      ) AS fy_name
+    FROM membership m
+    JOIN company c ON c.id = m.company_id
+    WHERE m.user_id = ${userId} AND m.is_active = true
+    ORDER BY m.created_at ASC
+    LIMIT 1
+  `) as MembershipRow[];
 
-      if (devCompanies[0]) {
-        return {
-          ok: true,
-          tenant: {
-            userId: userId ?? "dev-user",
-            companyId: devCompanies[0].company_id,
-            role: "owner",
-            companyName: devCompanies[0].trade_name ?? devCompanies[0].legal_name ?? "Demo Traders Pvt Ltd",
-            isDemo: Boolean(devCompanies[0].is_demo),
-          },
-        };
-      }
-    } catch {
-      // ignore
-    }
+  if (memberRows[0]?.company_id) {
+    return { ok: true, tenant: toTenant(userId, memberRows[0]) };
   }
-
-  if (!userId) return { ok: false, block: "signed-out" };
-  if (!companyId) return { ok: false, block: "no-company" };
 
   return { ok: false, block: "no-company" };
 }
@@ -139,9 +182,6 @@ export async function resolveUser(): Promise<{
   const session = await auth.api.getSession({ headers: await headers() });
   const user = session?.user;
   if (user?.id) return { id: user.id, name: user.name ?? user.email ?? "there" };
-  if (process.env.NODE_ENV === "development" || !process.env.NODE_ENV) {
-    return { id: "dev-user", name: "Developer" };
-  }
   return null;
 }
 

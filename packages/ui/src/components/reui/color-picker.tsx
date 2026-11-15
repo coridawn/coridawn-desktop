@@ -428,7 +428,7 @@ const multiply = (matrix: Matrix, [x, y, z]: Triple): Triple =>
 
 const compose = (outer: Matrix, inner: Matrix): Matrix =>
   outer.map((row) =>
-    [0, 1, 2].map(
+    ([0, 1, 2] as const).map(
       (column) =>
         row[0] * inner[0][column] +
         row[1] * inner[1][column] +
@@ -545,10 +545,12 @@ function readChannels(
       channels: rgb.map((value) => clamp(value!, 0, 255)) as Triple,
     }
   }
+  const [p0, p1, p2] = parts
+  if (p0 === undefined || p1 === undefined || p2 === undefined) return null
   if (name === "hsl" || name === "hsv" || name === "hsb" || name === "hwb") {
-    const hue = readNumber(parts[0], 1, true)
-    const first = readNumber(parts[1], 100)
-    const second = readNumber(parts[2], 100)
+    const hue = readNumber(p0, 1, true)
+    const first = readNumber(p1, 100)
+    const second = readNumber(p2, 100)
     if (hue === null || first === null || second === null) return null
     const x = clamp(first, 0, 100)
     const y = clamp(second, 0, 100)
@@ -567,12 +569,12 @@ function readChannels(
     }
   }
   if (name === "oklch" || name === "oklab") {
-    const lightness = readNumber(parts[0], 1)
-    const second = readNumber(parts[1], 0.4)
+    const lightness = readNumber(p0, 1)
+    const second = readNumber(p1, 0.4)
     const third =
       name === "oklch"
-        ? readNumber(parts[2], 1, true)
-        : readNumber(parts[2], 0.4)
+        ? readNumber(p2, 1, true)
+        : readNumber(p2, 0.4)
     if (lightness === null || second === null || third === null) return null
     const l = clamp(lightness, 0, 1)
     if (name === "oklch") {
@@ -587,10 +589,10 @@ function readChannels(
     }
   }
   if (name === "lab" || name === "lch") {
-    const lightness = readNumber(parts[0], 100)
-    const second = readNumber(parts[1], name === "lab" ? 125 : 150)
+    const lightness = readNumber(p0, 100)
+    const second = readNumber(p1, name === "lab" ? 125 : 150)
     const third =
-      name === "lch" ? readNumber(parts[2], 1, true) : readNumber(parts[2], 125)
+      name === "lch" ? readNumber(p2, 1, true) : readNumber(p2, 125)
     if (lightness === null || second === null || third === null) return null
     const l = clamp(lightness, 0, 100)
     const angle = (third * Math.PI) / 180
@@ -607,12 +609,12 @@ function readChannels(
     }
   }
   if (name === "color") {
-    const target = RGB_SPACES[parts[0]]
+    const target = RGB_SPACES[p0]
     if (!target || parts.length !== 4) return null
     const values = parts.slice(1).map((part) => readNumber(part, 1))
     if (values.some((value) => value === null)) return null
     const channels = values as Triple
-    if (parts[0] === "srgb" && isUnit(channels)) {
+    if (p0 === "srgb" && isUnit(channels)) {
       return {
         space: "rgb",
         channels: channels.map((value) => clamp(value, 0, 1) * 255) as Triple,
@@ -648,7 +650,7 @@ export function parseColor(
   }
   const hex = HEX_PATTERN.exec(namedColor(text) ?? text)
   if (hex) {
-    let digits = hex[1]
+    let digits = hex[1] ?? ""
     if (digits.length <= 4) {
       digits = [...digits].map((digit) => digit + digit).join("")
     }
@@ -661,8 +663,8 @@ export function parseColor(
   }
   const call = FUNCTION_PATTERN.exec(text)
   if (!call) return null
-  const name = call[1].replace(/a$/, "")
-  const [main, slash, ...rest] = call[2].split("/")
+  const name = (call[1] ?? "").replace(/a$/, "")
+  const [main = "", slash, ...rest] = (call[2] ?? "").split("/")
   if (rest.length > 0) return null
   const parts = main.split(/[\s,]+/).filter(Boolean)
   /* color() names its space first, and takes alpha only after a slash. */
@@ -755,7 +757,7 @@ const toCss = (color: ColorPickerColor) =>
   formatColor(color, color.space === "oklch" ? "oklch" : "rgb")
 
 function luminance(rgb: Triple) {
-  const [r, g, b] = rgb.map(toLinear)
+  const [r, g, b] = rgb.map(toLinear) as Triple
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
@@ -763,7 +765,7 @@ function luminance(rgb: Triple) {
 function over(top: ColorPickerColor, bottom: Triple): Triple {
   const rgb = toRgb(top)
   return rgb.map(
-    (channel, index) => channel * top.alpha + bottom[index] * (1 - top.alpha)
+    (channel, index) => channel * top.alpha + (bottom[index] ?? 0) * (1 - top.alpha)
   ) as Triple
 }
 
@@ -933,7 +935,7 @@ function readChannel(
   channel: ColorPickerChannel
 ) {
   if (channel === "alpha") return color.alpha
-  return toSpace(color, space)[SPACE_CHANNELS[space].indexOf(channel)]
+  return toSpace(color, space)[SPACE_CHANNELS[space].indexOf(channel)] ?? 0
 }
 
 function withChannel(
@@ -1595,7 +1597,7 @@ export function ColorPickerInput({
     <InputGroup
       data-slot="color-picker-input"
       data-disabled={context.disabled ? "" : undefined}
-      className={className}
+      className={typeof className === "string" ? className : undefined}
     >
       <InputGroupAddon align="inline-start">
         <PopoverTrigger render={<Button {...swatchProps} />}>
@@ -2446,7 +2448,7 @@ function readChannelText(
   }
   const match = FIELD_NUMBER.exec(text.trim().toLowerCase())
   if (!match) return null
-  const value = Number(match[1].replace(",", "."))
+  const value = Number((match[1] ?? "").replace(",", "."))
   const unit = match[2]
   if (!Number.isFinite(value)) return null
   if (channel === "hue") {
@@ -2693,7 +2695,7 @@ export function ColorPickerFields({
                 onValueChange={(next) => setFormat(next as ColorPickerFormat)}
               >
                 {formats.map((item) => (
-                  <DropdownMenuRadioItem key={item} value={item} closeOnClick>
+                  <DropdownMenuRadioItem key={item} value={item}>
                     <span className="w-12 shrink-0 font-medium">
                       {FORMAT_LABELS[item]}
                     </span>

@@ -7,6 +7,7 @@ import {
 import { ToastProvider } from "@indisoftpro/ui/components/ui/toast";
 import { TooltipProvider } from "@indisoftpro/ui/components/ui/tooltip";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { Tenant } from "@/lib/tenant-context";
 import { AiPanel } from "./ai-panel";
 import { AiPanelContext } from "./ai-panel-context";
 import { AppSidebar } from "./app-sidebar";
@@ -16,15 +17,29 @@ import {
 } from "./dashboard-drawer";
 import { FrameHeader } from "./frame-header";
 
-export function AppFrame({ children }: { children: React.ReactNode }) {
+export function AppFrame({
+  children,
+  initialTenant,
+}: {
+  children: React.ReactNode;
+  initialTenant?: Tenant | null;
+}) {
   return (
     <DashboardDrawerProvider>
-      <AppFrameContent>{children}</AppFrameContent>
+      <AppFrameContent initialTenant={initialTenant}>
+        {children}
+      </AppFrameContent>
     </DashboardDrawerProvider>
   );
 }
 
-function AppFrameContent({ children }: { children: React.ReactNode }) {
+function AppFrameContent({
+  children,
+  initialTenant,
+}: {
+  children: React.ReactNode;
+  initialTenant?: Tenant | null;
+}) {
   const { open: dashboardDrawerOpen } = useDashboardDrawerState();
   const [open, setOpen] = useState(() => {
     if (typeof window === "undefined") return false;
@@ -84,7 +99,7 @@ function AppFrameContent({ children }: { children: React.ReactNode }) {
             data-layer="L0"
             className="bg-shell-bg text-shell-text"
           >
-            <AppSidebar />
+            <AppSidebar initialTenant={initialTenant} />
             <SidebarInset className="flex-row gap-1.25 overflow-hidden bg-shell-bg pt-1.25 pr-1.25 pb-1.25 pl-0 h-svh print:h-auto print:overflow-visible print:p-0">
               <div
                 data-layer="L1"

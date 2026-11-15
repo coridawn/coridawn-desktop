@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import * as React from "react";
 import { resolveTenant, resolveUser } from "@/lib/tenant-context";
 import { loadDashboard, parsePeriodSelection } from "@/lib/dashboard-data";
@@ -9,39 +10,33 @@ export const metadata: Metadata = {
   title: "Home — Indisoftpro",
 };
 
+const ACCOUNTS_URL =
+  process.env.ACCOUNTS_URL ?? "http://localhost:3001";
+
 export default async function HomePage(): Promise<React.ReactElement> {
-  const [user, tenantRes, checklistRes] = await Promise.all([
+  const [user, tenantRes] = await Promise.all([
     resolveUser(),
     resolveTenant(),
+  ]);
+
+  if (!tenantRes.ok) {
+    if (tenantRes.block === "signed-out") {
+      redirect(`${ACCOUNTS_URL}/sign-in`);
+    }
+    redirect("/onboarding");
+  }
+
+  const [dashboardData, checklistRes] = await Promise.all([
+    loadDashboard(
+      tenantRes.tenant,
+      parsePeriodSelection({ period: "this_month" }),
+    ),
     getSetupChecklistAction(),
   ]);
 
-  const companyName = tenantRes.ok
-    ? tenantRes.tenant.companyName
-    : "Demo Traders Pvt Ltd";
+  const companyName = tenantRes.tenant.companyName;
   const userName = (user?.name ? user.name.split(" ")[0] : "there") || "there";
-  const isDemo = tenantRes.ok ? Boolean(tenantRes.tenant.isDemo) : false;
-
-  const dashboardData = tenantRes.ok
-    ? await loadDashboard(
-        tenantRes.tenant,
-        parsePeriodSelection({ period: "this_month" }),
-      )
-    : {
-        period: {
-          key: "this_month" as const,
-          from: "2026-11-01",
-          to: "2026-11-30",
-        },
-        kpis: [],
-        observations: [],
-        trend: [],
-        topCustomers: [],
-        expenses: [],
-        cashFlow: [],
-        overdue: [],
-        recent: [],
-      };
+  const isDemo = Boolean(tenantRes.tenant.isDemo);
 
   return (
     <main className="flex flex-col min-h-full" lang="en">

@@ -26,7 +26,14 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@indisoftpro/ui/components/ui/dialog";
-import { EditIcon, TrashIcon } from "@indisoftpro/ui/components/ui/icons";
+import {
+  BookOpenIcon,
+  EditIcon,
+  ListTreeIcon,
+  SearchIcon,
+  TrashIcon,
+} from "@indisoftpro/ui/components/ui/icons";
+import { Money } from "@indisoftpro/ui/components/ui/money";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
@@ -44,6 +51,12 @@ import {
   setLedgerOpeningBalanceAction,
   updateLedgerAction,
 } from "@/app/(shell)/accounts/actions";
+import { CoaSummaryStrip } from "./coa-summary-strip";
+import { FlatLedgerGrid } from "./flat-ledger-grid";
+import {
+  LedgerVouchersSheet,
+  type LedgerDrillTarget,
+} from "./ledger-vouchers-sheet";
 
 type EditingLedger = LedgerRow & { groupId: string };
 
@@ -69,6 +82,37 @@ export function AccountsScreen({
   const [confirmingSuspense, setConfirmingSuspense] = useState(false);
   const [mergeTargetId, setMergeTargetId] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [natureFilter, setNatureFilter] = useState<
+    "all" | "assets" | "liabilities" | "income" | "expenses"
+  >("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [viewMode, setViewMode] = useState<"tree" | "flat">("tree");
+  const [drillTarget, setDrillTarget] = useState<LedgerDrillTarget | null>(
+    null,
+  );
+
+  const filteredGroups = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return groups
+      .filter(
+        (group) =>
+          natureFilter === "all" || group.nature.toLowerCase() === natureFilter,
+      )
+      .map((group) => {
+        if (!q) return group;
+        const groupMatches = group.name.toLowerCase().includes(q);
+        const matchingLedgers = group.ledgers.filter(
+          (l) =>
+            l.name.toLowerCase().includes(q) ||
+            (l.code ?? "").toLowerCase().includes(q),
+        );
+        return {
+          ...group,
+          ledgers: groupMatches ? group.ledgers : matchingLedgers,
+        };
+      })
+      .filter((group) => !q || group.ledgers.length > 0 || group.name.toLowerCase().includes(q));
+  }, [groups, natureFilter, searchQuery]);
 
   const groupForLedger = new Map(
     groups.flatMap((group) =>
@@ -221,12 +265,16 @@ export function AccountsScreen({
         )}
       </section>
 
+      <CoaSummaryStrip groups={groups} />
+
       <div className="flex flex-wrap items-center gap-3">
         <p
           className="text-sm text-muted-foreground"
           data-testid="account-group-count"
         >
-          {groups.length} account groups
+          {natureFilter === "all" && !searchQuery.trim()
+            ? `${groups.length} account groups`
+            : `${filteredGroups.length} of ${groups.length} account groups`}
         </p>
         {canWrite && (
           <Button
@@ -242,80 +290,186 @@ export function AccountsScreen({
         )}
       </div>
 
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          role="tablist"
+          aria-label="Filter by account nature"
+          className="flex flex-wrap items-center gap-1.5"
+        >
+          {(
+            [
+              { id: "all", label: "All" },
+              { id: "assets", label: "Assets" },
+              { id: "liabilities", label: "Liabilities" },
+              { id: "income", label: "Income" },
+              { id: "expenses", label: "Expenses" },
+            ] as const
+          ).map((tab) => (
+            <Button
+              key={tab.id}
+              role="tab"
+              aria-selected={natureFilter === tab.id}
+              size="sm"
+              variant={natureFilter === tab.id ? "secondary" : "ghost"}
+              onClick={() => setNatureFilter(tab.id)}
+            >
+              {tab.label}
+            </Button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative w-60">
+            <SearchIcon
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              aria-label="Search accounts or codes"
+              className="pl-8"
+              placeholder="Search ledgers or codes..."
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+            />
+          </div>
+          <div className="flex items-center gap-1">
+            <Button
+              size="sm"
+              variant={viewMode === "tree" ? "secondary" : "outline"}
+              onClick={() => setViewMode("tree")}
+            >
+              <ListTreeIcon aria-hidden="true" className="size-3.5" />
+              Grouped
+            </Button>
+            <Button
+              size="sm"
+              variant={viewMode === "flat" ? "secondary" : "outline"}
+              onClick={() => setViewMode("flat")}
+            >
+              <BookOpenIcon aria-hidden="true" className="size-3.5" />
+              Register
+            </Button>
+          </div>
+        </div>
+      </div>
+
       {error && (
         <p className="text-sm text-destructive" role="alert">
           {error}
         </p>
       )}
 
-      <div className="flex flex-col gap-4">
-        {groups.map((group) => (
-          <section
-            aria-labelledby={`account-group-${group.id}`}
-            className="flex flex-col gap-2"
-            data-testid="account-group"
-            key={group.id}
-          >
-            <div className="flex items-center gap-2">
-              <h2
-                className="text-sm font-semibold"
-                id={`account-group-${group.id}`}
-              >
-                {group.name}
-              </h2>
-              {group.isPredefined && (
-                <Badge variant="outline">Predefined</Badge>
-              )}
-              {!group.isPrimary && (
-                <span className="text-xs text-muted-foreground">
-                  Under{" "}
-                  {
-                    groups.find((candidate) => candidate.id === group.parentId)
-                      ?.name
+      {viewMode === "flat" ? (
+        <FlatLedgerGrid
+          groups={filteredGroups}
+          canWrite={canWrite}
+          onViewVouchers={setDrillTarget}
+          onEditOpeningBalance={(ledger) => {
+            setError(null);
+            setOpeningBalanceEditing(ledger);
+          }}
+          onEdit={(ledger, groupId) => {
+            setError(null);
+            setEditing({ ...ledger, groupId });
+          }}
+          onDelete={(ledger) => {
+            setError(null);
+            setDeleting(ledger);
+          }}
+          onMerge={(ledger, groupId) => {
+            const group = groups.find((candidate) => candidate.id === groupId);
+            const target = group?.ledgers.find(
+              (candidate) =>
+                candidate.id !== ledger.id &&
+                !candidate.isSystem &&
+                !candidate.isPredefined,
+            );
+            if (!target) return;
+            setError(null);
+            setMerging(ledger);
+            setMergeTargetId(target.id);
+          }}
+        />
+      ) : (
+        <div className="flex flex-col gap-4">
+          {filteredGroups.map((group) => (
+            <section
+              aria-labelledby={`account-group-${group.id}`}
+              className="flex flex-col gap-2"
+              data-testid="account-group"
+              key={group.id}
+            >
+              <div className="flex items-center gap-2">
+                <h2
+                  className="text-sm font-semibold"
+                  id={`account-group-${group.id}`}
+                >
+                  {group.name}
+                </h2>
+                {group.isPredefined && (
+                  <Badge variant="outline">Predefined</Badge>
+                )}
+                {!group.isPrimary && (
+                  <span className="text-xs text-muted-foreground">
+                    Under{" "}
+                    {
+                      groups.find((candidate) => candidate.id === group.parentId)
+                        ?.name
+                    }
+                  </span>
+                )}
+              </div>
+              {group.ledgers.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  No accounts in this group.
+                </p>
+              ) : (
+                <LedgerGroupTable
+                  canWrite={canWrite}
+                  group={group}
+                  onViewVouchers={(ledger) =>
+                    setDrillTarget({ ledger, groupName: group.name })
                   }
-                </span>
+                  onDelete={(ledger) => {
+                    setError(null);
+                    setDeleting(ledger);
+                  }}
+                  onEdit={(ledger) => {
+                    setError(null);
+                    setEditing({
+                      ...ledger,
+                      groupId: groupForLedger.get(ledger.id) ?? group.id,
+                    });
+                  }}
+                  onEditOpeningBalance={(ledger) => {
+                    setError(null);
+                    setOpeningBalanceEditing(ledger);
+                  }}
+                  onMerge={(ledger) => {
+                    const target = group.ledgers.find(
+                      (candidate) =>
+                        candidate.id !== ledger.id &&
+                        !candidate.isSystem &&
+                        !candidate.isPredefined,
+                    );
+                    if (!target) return;
+                    setError(null);
+                    setMerging(ledger);
+                    setMergeTargetId(target.id);
+                  }}
+                />
               )}
-            </div>
-            {group.ledgers.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No accounts in this group.
-              </p>
-            ) : (
-              <LedgerGroupTable
-                canWrite={canWrite}
-                group={group}
-                onDelete={(ledger) => {
-                  setError(null);
-                  setDeleting(ledger);
-                }}
-                onEdit={(ledger) => {
-                  setError(null);
-                  setEditing({
-                    ...ledger,
-                    groupId: groupForLedger.get(ledger.id) ?? group.id,
-                  });
-                }}
-                onEditOpeningBalance={(ledger) => {
-                  setError(null);
-                  setOpeningBalanceEditing(ledger);
-                }}
-                onMerge={(ledger) => {
-                  const target = group.ledgers.find(
-                    (candidate) =>
-                      candidate.id !== ledger.id &&
-                      !candidate.isSystem &&
-                      !candidate.isPredefined,
-                  );
-                  if (!target) return;
-                  setError(null);
-                  setMerging(ledger);
-                  setMergeTargetId(target.id);
-                }}
-              />
-            )}
-          </section>
-        ))}
-      </div>
+            </section>
+          ))}
+        </div>
+      )}
+
+      <LedgerVouchersSheet
+        target={drillTarget}
+        onOpenChange={(open) => {
+          if (!open) setDrillTarget(null);
+        }}
+      />
 
       <LedgerDialog
         key={editing?.id ?? (adding ? "new" : "closed")}
@@ -490,6 +644,7 @@ export function AccountsScreen({
 function LedgerGroupTable({
   group,
   canWrite,
+  onViewVouchers,
   onEditOpeningBalance,
   onEdit,
   onDelete,
@@ -497,6 +652,7 @@ function LedgerGroupTable({
 }: {
   group: AccountGroupRow;
   canWrite: boolean;
+  onViewVouchers: (ledger: LedgerRow) => void;
   onEditOpeningBalance: (ledger: LedgerRow) => void;
   onEdit: (ledger: LedgerRow) => void;
   onDelete: (ledger: LedgerRow) => void;
@@ -510,7 +666,15 @@ function LedgerGroupTable({
           accessorFn: (ledger) => ledger.name,
           header: "Account",
           cell: ({ row }) => (
-            <span className="font-medium">{row.original.name}</span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onClick={() => onViewVouchers(row.original)}
+              className="justify-start font-medium text-foreground"
+            >
+              {row.original.name}
+            </Button>
           ),
         },
         {
@@ -529,80 +693,117 @@ function LedgerGroupTable({
             `${ledger.openingBalance} ${ledger.openingBalanceType}`,
           header: "Opening balance",
           cell: ({ row }) => (
-            <span className="text-muted-foreground">
+            <span className="text-muted-foreground tabular-nums">
               {row.original.openingBalance} {row.original.openingBalanceType}
             </span>
           ),
         },
-      ];
-      if (canWrite) {
-        columns.push({
-          id: "actions",
-          accessorFn: () => "",
-          header: "Actions",
-          meta: {
-            headerClassName: "text-end",
-            cellClassName: "text-end",
-          },
+        {
+          id: "net-balance",
+          accessorFn: (ledger) =>
+            `${ledger.netBalance ?? ledger.openingBalance} ${ledger.netBalanceType ?? ledger.openingBalanceType}`,
+          header: "Net balance",
           cell: ({ row }) => {
-            const ledger = row.original;
+            const amount = row.original.netBalance ?? row.original.openingBalance;
+            const side =
+              row.original.netBalanceType ?? row.original.openingBalanceType;
             return (
-              <div className="flex justify-end gap-1">
-                {!ledger.isParty && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={() => onViewVouchers(row.original)}
+                className="font-medium text-foreground tabular-nums"
+              >
+                <Money value={amount} alignRight={false} />
+                <span className="text-xs text-muted-foreground">{side}</span>
+              </Button>
+            );
+          },
+        },
+      ];
+      columns.push({
+        id: "actions",
+        accessorFn: () => "",
+        header: "Actions",
+        meta: {
+          headerClassName: "text-end",
+          cellClassName: "text-end",
+        },
+        cell: ({ row }) => {
+          const ledger = row.original;
+          return (
+            <div className="flex justify-end gap-1">
+              <Button
+                aria-label={`View vouchers for ${ledger.name}`}
+                size="sm"
+                variant="ghost"
+                onClick={() => onViewVouchers(ledger)}
+              >
+                Vouchers
+              </Button>
+              {canWrite && !ledger.isParty && (
+                <Button
+                  aria-label={`Edit opening balance for ${ledger.name}`}
+                  size="icon-xs"
+                  variant="ghost"
+                  onClick={() => onEditOpeningBalance(ledger)}
+                >
+                  <EditIcon aria-hidden="true" />
+                </Button>
+              )}
+              {canWrite && !ledger.isSystem && !ledger.isPredefined && (
+                <>
                   <Button
-                    aria-label={`Edit opening balance for ${ledger.name}`}
+                    aria-label={`Edit account ${ledger.name}`}
                     size="icon-xs"
                     variant="ghost"
-                    onClick={() => onEditOpeningBalance(ledger)}
+                    onClick={() => onEdit(ledger)}
                   >
                     <EditIcon aria-hidden="true" />
                   </Button>
-                )}
-                {!ledger.isSystem && !ledger.isPredefined && (
-                  <>
-                    <Button
-                      aria-label={`Edit account ${ledger.name}`}
-                      size="icon-xs"
-                      variant="ghost"
-                      onClick={() => onEdit(ledger)}
-                    >
-                      <EditIcon aria-hidden="true" />
-                    </Button>
-                    <Button
-                      aria-label={`Delete account ${ledger.name}`}
-                      size="icon-xs"
-                      variant="ghost"
-                      onClick={() => onDelete(ledger)}
-                    >
-                      <TrashIcon aria-hidden="true" />
-                    </Button>
-                    <Button
-                      aria-label={`Merge account ${ledger.name}`}
-                      disabled={
-                        !group.ledgers.some(
-                          (candidate) =>
-                            candidate.id !== ledger.id &&
-                            !candidate.isSystem &&
-                            !candidate.isPredefined,
-                        )
-                      }
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => onMerge(ledger)}
-                    >
-                      Merge
-                    </Button>
-                  </>
-                )}
-              </div>
-            );
-          },
-          enableSorting: false,
-        });
-      }
+                  <Button
+                    aria-label={`Delete account ${ledger.name}`}
+                    size="icon-xs"
+                    variant="ghost"
+                    onClick={() => onDelete(ledger)}
+                  >
+                    <TrashIcon aria-hidden="true" />
+                  </Button>
+                  <Button
+                    aria-label={`Merge account ${ledger.name}`}
+                    disabled={
+                      !group.ledgers.some(
+                        (candidate) =>
+                          candidate.id !== ledger.id &&
+                          !candidate.isSystem &&
+                          !candidate.isPredefined,
+                      )
+                    }
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => onMerge(ledger)}
+                  >
+                    Merge
+                  </Button>
+                </>
+              )}
+            </div>
+          );
+        },
+        enableSorting: false,
+      });
       return columns;
     },
-    [canWrite, group.ledgers, onDelete, onEdit, onEditOpeningBalance, onMerge],
+    [
+      canWrite,
+      group.ledgers,
+      onDelete,
+      onEdit,
+      onEditOpeningBalance,
+      onMerge,
+      onViewVouchers,
+    ],
   );
   const table = useTable({
     features: dataGridFeatures,

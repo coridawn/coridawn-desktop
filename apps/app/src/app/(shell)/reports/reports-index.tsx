@@ -1,6 +1,14 @@
 "use client";
 
 import { Button } from "@indisoftpro/ui/components/ui/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@indisoftpro/ui/components/ui/empty";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import {
   BarChart3Icon,
@@ -238,9 +246,8 @@ export function ReportsIndex() {
       <SceneHeader
         actions={
           <Button
-            size="sm"
+            size="lg"
             data-primary-cta=""
-            className="h-9"
             render={<Link href="/reports/profit-loss" />}
           >
             View profit & loss
@@ -287,15 +294,35 @@ export function ReportsIndex() {
         </section>
       )}
 
-      {reportGroups.map((group) => (
-        <section className="flex flex-col gap-2" key={group}>
-          <h2 className="px-1 font-medium text-sm">{group}</h2>
-          <ReportTable
-            rows={matches.filter((r) => r.group === group)}
-            {...shared}
-          />
-        </section>
-      ))}
+      {matches.length === 0 ? (
+        <Empty className="rounded-xl border border-border bg-card py-12">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <SearchIcon className="size-4" />
+            </EmptyMedia>
+            <EmptyTitle>No report matches &ldquo;{query}&rdquo;</EmptyTitle>
+            <EmptyDescription>
+              Try a broader term like Profit, GST, Receivables, or Trial Balance.
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button size="sm" variant="outline" onClick={() => setQuery("")}>
+              Clear search
+            </Button>
+          </EmptyContent>
+        </Empty>
+      ) : (
+        reportGroups.map((group) => {
+          const groupRows = matches.filter((r) => r.group === group);
+          if (query.trim() && groupRows.length === 0) return null;
+          return (
+            <section className="flex flex-col gap-2" key={group}>
+              <h2 className="px-1 font-medium text-sm">{group}</h2>
+              <ReportTable rows={groupRows} {...shared} />
+            </section>
+          );
+        })
+      )}
     </main>
   );
 }

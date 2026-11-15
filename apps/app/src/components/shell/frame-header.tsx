@@ -25,6 +25,7 @@ import {
 import { useSidebar } from "@indisoftpro/ui/components/ui/sidebar";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { useAiPanel } from "./ai-panel-context";
+import { resolveSectionId } from "@/app/(shell)/settings/[[...section]]/settings-tree";
 
 interface BreadcrumbConfig {
   parent?: { label: string; href: string };
@@ -133,9 +134,11 @@ function resolveBreadcrumbs(pathname: string): BreadcrumbConfig {
       icon: <SettingsIcon className="size-4" />,
     };
   if (pathname.startsWith("/settings/")) {
+    const slug = pathname.slice("/settings/".length).split("/")[0];
+    const resolved = resolveSectionId(slug);
     return {
       parent: { label: "Settings", href: "/settings" },
-      title: "Settings",
+      title: resolved.label,
       icon: <SettingsIcon className="size-4" />,
       isChild: true,
     };

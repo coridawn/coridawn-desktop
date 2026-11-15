@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@indisoftpro/ui/components/patterns";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
   Select,
@@ -11,6 +12,7 @@ import {
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
+import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
 import { NumericInput } from "../numeric-input";
 import { useItemEditor } from "../../context/item-context";
 
@@ -44,11 +46,50 @@ export function TaxTab() {
             GST Classification & Taxability
           </CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-col gap-3.5 p-3.5 pt-0">
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="item-taxability" className="text-xs font-medium">
-              Taxability status
-            </Label>
+        <CardContent className="flex flex-col gap-4 p-4 pt-0">
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="tax-tab-hsn" className="text-sm font-medium">
+                HSN / SAC code
+              </Label>
+              <Badge variant="info-light">
+                {data.gstRate ? `${data.gstRate}% GST` : "Rate unset"}
+              </Badge>
+            </div>
+            <HsnSacCombobox
+              id="tax-tab-hsn"
+              value={data.hsnSac || ""}
+              onChange={(val) =>
+                dispatch({
+                  type: "SET_FIELD",
+                  field: "hsnSac",
+                  value: val || null,
+                })
+              }
+              onSelectEntry={(entry) => {
+                dispatch({
+                  type: "SET_FIELD",
+                  field: "gstSupplyType",
+                  value: entry.isService ? "services" : "goods",
+                });
+                dispatch({
+                  type: "SET_FIELD",
+                  field: "gstRate",
+                  value: String(entry.gstRate),
+                });
+              }}
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="item-taxability" className="text-sm font-medium">
+                Taxability status
+              </Label>
+              <span className="text-xs text-muted-foreground">
+                Synced with Overview
+              </span>
+            </div>
             <Select
               value={data.taxability}
               items={TAXABILITY_OPTIONS}
@@ -62,7 +103,16 @@ export function TaxTab() {
                 }
               }}
             >
-              <SelectTrigger id="item-taxability" size="sm">
+              <SelectTrigger
+                id="item-taxability"
+                dot={
+                  data.taxability === "taxable"
+                    ? "success"
+                    : data.taxability === "exempt"
+                      ? "info"
+                      : "neutral"
+                }
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectPopup>
@@ -75,10 +125,15 @@ export function TaxTab() {
             </Select>
           </div>
 
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="item-supply-type" className="text-xs font-medium">
-              GST supply type
-            </Label>
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="item-supply-type" className="text-sm font-medium">
+                GST supply type
+              </Label>
+              <span className="text-xs text-muted-foreground">
+                Determines HSN vs SAC
+              </span>
+            </div>
             <Select
               value={data.gstSupplyType}
               items={SUPPLY_TYPE_OPTIONS}
@@ -92,7 +147,10 @@ export function TaxTab() {
                 }
               }}
             >
-              <SelectTrigger id="item-supply-type" size="sm">
+              <SelectTrigger
+                id="item-supply-type"
+                dot={data.gstSupplyType === "goods" ? "info" : "neutral"}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectPopup>
@@ -105,10 +163,15 @@ export function TaxTab() {
             </Select>
           </div>
 
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="item-cess-rate" className="text-xs font-medium">
-              Compensation Cess rate (%)
-            </Label>
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="item-cess-rate" className="text-sm font-medium">
+                Compensation Cess rate (%)
+              </Label>
+              <span className="text-xs text-muted-foreground">
+                Optional statutory levy
+              </span>
+            </div>
             <NumericInput
               id="item-cess-rate"
               placeholder="0.00"
@@ -121,7 +184,6 @@ export function TaxTab() {
                   value: val || "0.00",
                 })
               }
-              className="h-8 text-xs"
             />
             <span className="text-xs text-muted-foreground">
               Applied on aerated beverages, tobacco, automobiles, coal
@@ -137,10 +199,10 @@ export function TaxTab() {
             ITC & Special Provisions
           </CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-col gap-4 p-3.5 pt-0">
-          <div className="flex items-center justify-between">
+        <CardContent className="flex flex-col gap-4 p-4 pt-0">
+          <div className="flex items-center justify-between gap-4">
             <div className="flex flex-col">
-              <Label className="text-xs font-medium">Tax inclusive pricing</Label>
+              <Label className="text-sm font-medium">Tax inclusive pricing</Label>
               <span className="text-xs text-muted-foreground">
                 Item standard selling price already includes GST amount
               </span>
@@ -157,9 +219,9 @@ export function TaxTab() {
             />
           </div>
 
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-4">
             <div className="flex flex-col">
-              <Label className="text-xs font-medium">Reverse charge applicable</Label>
+              <Label className="text-sm font-medium">Reverse charge applicable</Label>
               <span className="text-xs text-muted-foreground">
                 Purchaser is liable to pay GST under Section 9(3) or 9(4) (e.g. GTA, legal)
               </span>
@@ -176,10 +238,15 @@ export function TaxTab() {
             />
           </div>
 
-          <div className="flex flex-col gap-1 border-t border-border/40 pt-3">
-            <Label htmlFor="item-itc" className="text-xs font-medium">
-              Input Tax Credit (ITC) eligibility
-            </Label>
+          <div className="flex flex-col gap-1.5 border-t border-border/40 pt-3">
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="item-itc" className="text-sm font-medium">
+                Input Tax Credit (ITC) eligibility
+              </Label>
+              <span className="text-xs text-muted-foreground">
+                Sec 16 &amp; Sec 17(5)
+              </span>
+            </div>
             <Select
               value={data.itcEligibility}
               items={ITC_OPTIONS}
@@ -193,7 +260,10 @@ export function TaxTab() {
                 }
               }}
             >
-              <SelectTrigger id="item-itc" size="sm">
+              <SelectTrigger
+                id="item-itc"
+                dot={data.itcEligibility === "eligible" ? "success" : "danger"}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectPopup>

@@ -11,10 +11,22 @@ export type LedgerRow = {
   code: string | null;
   openingBalance: string;
   openingBalanceType: "Dr" | "Cr";
+  netBalance?: string;
+  netBalanceType?: "Dr" | "Cr";
   isParty: boolean;
   isSystem: boolean;
   isPredefined: boolean;
   isUsed: boolean;
+};
+
+export type LedgerVoucherEntryRow = {
+  voucherId: string;
+  voucherNumber: string;
+  voucherType: string;
+  date: string;
+  narration: string | null;
+  debit: string;
+  credit: string;
 };
 
 export type AccountGroupRow = {
@@ -41,6 +53,8 @@ type AccountMasterSqlRow = {
   code: string | null;
   opening_balance: string | null;
   opening_balance_type: "Dr" | "Cr" | null;
+  net_balance: string | null;
+  net_balance_type: "Dr" | "Cr" | null;
   is_party: boolean | null;
   is_system: boolean | null;
   is_predefined: boolean | null;
@@ -185,7 +199,10 @@ export async function listAccountMasters(
                g.parent_id,
                a.id AS account_id, a.name AS account_name, a.code,
                a.opening_balance::text AS opening_balance,
-               a.opening_balance_type, a.is_party, a.is_system, a.is_predefined,
+               a.opening_balance_type,
+               COALESCE(ab.net_balance, a.opening_balance)::text AS net_balance,
+               COALESCE(ab.net_balance_type, a.opening_balance_type) AS net_balance_type,
+               a.is_party, a.is_system, a.is_predefined,
                CASE WHEN a.id IS NULL THEN NULL ELSE (
                  EXISTS (
                    SELECT 1 FROM voucher_line vl
@@ -212,6 +229,8 @@ export async function listAccountMasters(
         FROM account_group g
         LEFT JOIN account a
           ON a.company_id = g.company_id AND a.account_group_id = g.id
+        LEFT JOIN account_balance ab
+          ON ab.company_id = a.company_id AND ab.account_id = a.id
         WHERE g.company_id = ${scope.companyId}::uuid
         ORDER BY g.sort_order, g.name, a.name
       `),
@@ -240,6 +259,8 @@ export async function listAccountMasters(
         code: row.code,
         openingBalance: row.opening_balance ?? "0.00",
         openingBalanceType: row.opening_balance_type ?? "Dr",
+        netBalance: row.net_balance ?? row.opening_balance ?? "0.00",
+        netBalanceType: row.net_balance_type ?? row.opening_balance_type ?? "Dr",
         isParty: row.is_party ?? false,
         isSystem: row.is_system ?? false,
         isPredefined: row.is_predefined ?? false,
@@ -824,4 +845,50 @@ export async function mergeLedgers(
   });
 }
 
+export async function listLedgerVouchers(
+  scope: ReportScope,
+  accountId: string,
+): Promise<LedgerVoucherEntryRow[]> {
+  assertUuid(accountId, "account");
+  return withTenantTx(pgClient, scope.companyId, scope.userId, async (tx) => {
+    const ledgerRows = await tx.execute<{
+      voucher_id: string;
+      voucher_number: string;
+      voucher_type: string;
+      date: string;
+      narration: string | null;
+      debit: string;
+      credit: string;
+    }>(sql`
+      SELECT v.id AS voucher_id,
+             v.voucher_number,
+             v.voucher_type,
+             v.date::text AS date,
+             COALESCE(vl.narration, v.narration) AS narration,
+             vl.debit::text AS debit,
+             vl.credit::text AS credit
+      FROM voucher_line vl
+      JOIN voucher v
+        ON v.id = vl.voucher_id AND v.company_id = vl.company_id
+      WHERE vl.company_id = ${scope.companyId}::uuid
+        AND vl.account_id = ${accountId}::uuid
+        AND v.status = 'posted'
+        AND v.is_cancelled = false
+      ORDER BY v.date DESC, v.created_at DESC
+      LIMIT 100
+    `);
+
+    return ledgerRows.map((r) => ({
+      voucherId: r.voucher_id,
+      voucherNumber: r.voucher_number,
+      voucherType: r.voucher_type,
+      date: r.date,
+      narration: r.narration,
+      debit: r.debit,
+      credit: r.credit,
+    }));
+  });
+}
+
 export * from "./import";
+export * from "./onboarding";

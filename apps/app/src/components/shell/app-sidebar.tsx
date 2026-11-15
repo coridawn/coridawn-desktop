@@ -119,6 +119,8 @@ function NavList(props: {
   );
 }
 
+import type { Tenant } from "@/lib/tenant-context";
+
 /**
  * Indisoftpro Dark Navigation Sidebar (FS-1 Contract):
  * - 13.75rem wide expanded, collapsible to 75px icon rail via toggle or Ctrl+B
@@ -129,10 +131,15 @@ function NavList(props: {
  * - Collapsible sentence-case groups ("Business ›", "Books ›")
  * - Bottom block: Settings, Mode toggle, Collapse toggle, and optional subscription block
  */
-export function AppSidebar() {
+export function AppSidebar({
+  initialTenant,
+}: {
+  initialTenant?: Tenant | null;
+}) {
   const pathname = usePathname();
   const { state, toggleSidebar } = useSidebar();
   const collapsed = state === "collapsed";
+  const hasActiveCompany = Boolean(initialTenant?.companyId);
   const [advancedMode, setAdvancedMode] = useState(() => {
     if (typeof window === "undefined") return false;
     try {
@@ -156,7 +163,7 @@ export function AppSidebar() {
   return (
     <Sidebar
       collapsible="icon"
-      className="border-r-0 bg-shell-bg text-shell-text relative x-overflow-hidden overflow-y-clip"
+      className="border-r-0 bg-shell-bg text-shell-text overflow-x-hidden overflow-y-clip"
     >
       {/* Soft brand accent glow rising from the bottom of the sidebar */}
       <div
@@ -172,7 +179,7 @@ export function AppSidebar() {
       </div>
 
       <SidebarHeader className="relative z-10 gap-2.5 px-2.5 pt-3 pb-2 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-2">
-        <AccountMenu collapsed={collapsed} />
+        <AccountMenu collapsed={collapsed} initialTenant={initialTenant} />
         <CommandPalette />
       </SidebarHeader>
 
@@ -225,25 +232,27 @@ export function AppSidebar() {
 
       <SidebarFooter className="relative z-10 px-3 py-4 space-y-3 group-data-[collapsible=icon]:px-2">
         <SidebarMenu className="gap-1 border-b border-white/10 pb-5">
-          <SidebarMenuItem className="h-7 flex items-center group-data-[collapsible=icon]:justify-center">
-            <SidebarMenuButton
-              aria-label="Settings"
-              isActive={pathname.startsWith("/settings")}
-              render={<Link href="/settings" />}
-              tooltip="Settings"
-              className={cn(
-                "h-7 rounded-lg px-2 text-nav font-medium transition-colors cursor-pointer group-data-[collapsible=icon]:justify-center",
-                pathname.startsWith("/settings")
-                  ? "bg-shell-active-bg border-t border-shell-border/40 text-gray-100 font-medium"
-                  : "text-shell-text-hover hover:bg-shell-nav-hover-bg hover:text-gray-100 hover:[&>svg]:text-gray-100",
-              )}
-            >
-              <SettingsIcon aria-hidden="true" className="size-4 shrink-0" />
-              <span className="group-data-[collapsible=icon]:hidden">
-                Settings
-              </span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
+          {hasActiveCompany && (
+            <SidebarMenuItem className="h-7 flex items-center group-data-[collapsible=icon]:justify-center">
+              <SidebarMenuButton
+                aria-label="Settings"
+                isActive={pathname.startsWith("/settings")}
+                render={<Link href="/settings" />}
+                tooltip="Settings"
+                className={cn(
+                  "h-7 rounded-lg px-2 text-nav font-medium transition-colors cursor-pointer group-data-[collapsible=icon]:justify-center",
+                  pathname.startsWith("/settings")
+                    ? "bg-shell-active-bg border-t border-shell-border/40 text-gray-100 font-medium"
+                    : "text-shell-text-hover hover:bg-shell-nav-hover-bg hover:text-gray-100 hover:[&>svg]:text-gray-100",
+                )}
+              >
+                <SettingsIcon aria-hidden="true" className="size-4 shrink-0" />
+                <span className="group-data-[collapsible=icon]:hidden">
+                  Settings
+                </span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )}
           {/* Simple vs Advanced mode toggle */}
           <SidebarMenuItem className="h-7 flex items-center group-data-[collapsible=icon]:justify-center">
             <SidebarMenuButton
@@ -292,11 +301,11 @@ export function AppSidebar() {
         {isBillingEnabled() && (
           <div className="group-data-[collapsible=icon]:hidden space-y-3 px-2">
             <div className="flex items-center justify-between font-medium">
-              <span className="flex items-center text-xs gap-1.5 text-green-500">
-                <span className="size-1.5 rounded-full bg-green-500" />
+              <span className="flex items-center text-xs gap-1.5 text-success">
+                <span className="size-1.5 rounded-full bg-success" />
                 14-day free trial
               </span>
-              <span className="text-3xs text-white/80">Pro tier</span>
+              <span className="text-xs text-white/80">Pro tier</span>
             </div>
             <Link href="/billing/plans">
               <Button variant="default" size="sm" className="w-full h-8">

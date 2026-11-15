@@ -283,6 +283,8 @@ export async function suggestNextLineGhostAction(input: {
     name: string;
     baseUnit: string | null;
     hsnSac: string | null;
+    standardSellingPrice?: string | null;
+    gstRate?: string | null;
   }>;
   taxRates: Array<{ id: string; rate: string }>;
 }): Promise<ServerActionResult<AiGhostSuggestion | null>> {
@@ -300,18 +302,20 @@ export async function suggestNextLineGhostAction(input: {
     return { ok: true, data: null };
   }
 
+  const targetRate = Number(candidateStock.gstRate ?? 18);
   const defaultTax =
-    input.taxRates.find((r) => Number(r.rate) === 18) ?? input.taxRates[0];
+    input.taxRates.find((r) => Number(r.rate) === targetRate) ??
+    input.taxRates[0];
 
   return {
     ok: true,
     data: {
       description: candidateStock.name,
       stockItemId: candidateStock.id,
-      hsnSac: candidateStock.hsnSac ?? "8482",
+      hsnSac: candidateStock.hsnSac ?? "",
       quantity: "1",
       unit: candidateStock.baseUnit ?? "Nos",
-      rate: "1000.00",
+      rate: candidateStock.standardSellingPrice ?? "0.00",
       taxRate: defaultTax?.id ?? "",
       reason: "Frequently billed item for this party",
     },

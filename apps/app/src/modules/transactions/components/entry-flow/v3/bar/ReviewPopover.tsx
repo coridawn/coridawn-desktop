@@ -89,11 +89,19 @@ export function ReviewPopover({
             <CheckCircle2Icon className="size-3.5 shrink-0" />
             <span>Ready to Post</span>
           </>
+        ) : blockingCount > 0 && warningCount > 0 ? (
+          <>
+            <CancelCircleIcon className="size-3.5 shrink-0" />
+            <span className="tabular-nums">
+              {blockingCount} {blockingCount === 1 ? "error" : "errors"} ·{" "}
+              {warningCount} {warningCount === 1 ? "warning" : "warnings"}
+            </span>
+          </>
         ) : blockingCount > 0 ? (
           <>
             <CancelCircleIcon className="size-3.5 shrink-0" />
             <span className="tabular-nums">
-              {blockingCount} {blockingCount === 1 ? "issue" : "issues"} to fix
+              {blockingCount} {blockingCount === 1 ? "error" : "errors"} to fix
             </span>
           </>
         ) : (
@@ -118,9 +126,14 @@ export function ReviewPopover({
           </div>
           <Badge
             variant={isClean ? "success-light" : blockingCount > 0 ? "destructive-light" : "warning-light"}
-            className="text-badge"
           >
-            {isClean ? "Clear" : `${issues.length}`}
+            {isClean
+              ? "Clear"
+              : blockingCount > 0 && warningCount > 0
+                ? `${blockingCount} err · ${warningCount} warn`
+                : blockingCount > 0
+                  ? `${blockingCount} ${blockingCount === 1 ? "error" : "errors"}`
+                  : `${warningCount} ${warningCount === 1 ? "warning" : "warnings"}`}
           </Badge>
         </div>
 

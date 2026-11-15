@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { auth } from "@indisoftpro/auth";
-import { ACCOUNTS_URL, APP_URL } from "@indisoftpro/config/urls";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { WalletIcon } from "@indisoftpro/ui/components/ui/icons";
+import { ACCOUNTS_URL } from "@indisoftpro/config/urls";
 import { SignInForm } from "../sign-in-form";
+import { auth } from "@indisoftpro/auth";
+import { WalletIcon } from "@indisoftpro/ui/components/ui/icons";
 import { OnboardingWizard } from "./onboarding-wizard";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Set up your company — Indisoftpro",
@@ -18,8 +19,7 @@ export default async function OnboardingPage() {
 
   if (!session?.user) {
     const callbackURL = new URL("/onboarding", ACCOUNTS_URL).toString();
-    const isDev = process.env.NODE_ENV === "development" || !process.env.NODE_ENV;
-
+    // Stay signed-in gated even if accessed directly on accounts origin
     return (
       <main className="relative flex min-h-dvh w-full flex-col items-center justify-center bg-linear-to-b from-onboarding-from to-onboarding-to px-4 py-16 text-white">
         <header className="absolute top-6 inset-x-6 flex items-center justify-between sm:top-8 sm:inset-x-8">
@@ -31,41 +31,18 @@ export default async function OnboardingPage() {
               Indisoftpro
             </span>
           </div>
-          {isDev && (
-            <Button
-              variant="ghost"
-              render={<a href={APP_URL} />}
-              className="h-9 rounded-full bg-auth-pill px-4 text-xs font-medium text-white hover:bg-auth-pill/80 border-transparent"
-            >
-              Skip to app (Dev)
-            </Button>
-          )}
         </header>
 
-        <div
-          data-slot="card"
-          className="flex w-full max-w-[440px] flex-col gap-6 rounded-lg bg-card p-8 text-card-foreground shadow-(--p-shadow-container) sm:p-10"
-        >
-          <div className="space-y-1.5">
-            <h1 className="font-semibold text-2xl text-foreground tracking-tight sm:text-3xl">
-              Sign in
+        <div className="flex w-full max-w-sm flex-col gap-6 rounded-2xl bg-card p-6 text-card-foreground shadow-(--p-shadow-container) sm:p-7">
+          <div className="flex flex-col gap-1.5 text-center">
+            <h1 className="font-semibold text-2xl tracking-tight">
+              Sign in to set up your business
             </h1>
             <p className="text-muted-foreground text-sm">
               Sign in with your Google account or use email OTP to set up your company.
             </p>
           </div>
           <SignInForm callbackURL={callbackURL} />
-          {isDev && (
-            <div className="pt-2 border-t border-border">
-              <Button
-                variant="outline"
-                render={<a href={APP_URL} />}
-                className="w-full rounded-full text-xs"
-              >
-                Skip onboarding &amp; enter app as dev →
-              </Button>
-            </div>
-          )}
         </div>
       </main>
     );

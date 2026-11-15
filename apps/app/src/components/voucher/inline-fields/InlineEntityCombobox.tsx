@@ -20,34 +20,9 @@ import {
   XIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
-import {
-  INDIAN_STATES,
-  formatStateLabel,
-  validateGstinChecksum,
-} from "@/modules/transactions/components/entry-flow/indian-states";
+import { INDIAN_STATES, formatStateLabel } from "@/modules/transactions/components/entry-flow/indian-states";
+import { validateGstin } from "@indisoftpro/tax";
 import { InlineTextarea } from "./InlineTextarea";
-
-const SAMPLE_GSTIN_DIRECTORY: Record<
-  string,
-  { name: string; address: string; creditDays: number }
-> = {
-  "27AABCU9603R1ZM": {
-    name: "Apex Logistics & Distribution Pvt Ltd",
-    address: "Plot 42, MIDC Andheri East, Mumbai 400093, Maharashtra",
-    creditDays: 30,
-  },
-  "29AAACB2894G1ZN": {
-    name: "Bengaluru Precision Systems LLP",
-    address:
-      "18th Main Road, Peenya Industrial Area, Bengaluru 560058, Karnataka",
-    creditDays: 15,
-  },
-  "07AAACM3025E1Z5": {
-    name: "Ramesh Traders & Hardware Pvt Ltd",
-    address: "214 Chawri Bazar, Central Delhi 110006, Delhi",
-    creditDays: 15,
-  },
-};
 
 function getInitials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
@@ -191,9 +166,9 @@ export function InlineEntityCombobox({
 
   const handleRunGstinLookup = async (rawInput?: string) => {
     const candidate = (rawInput ?? gstinValue).trim().toUpperCase();
-    const check = validateGstinChecksum(candidate);
+    const check = validateGstin(candidate);
     if (!candidate || !check.valid || !check.stateCode) {
-      setGstinError(check.error || "Enter a valid 15-character GSTIN.");
+      setGstinError(check.reason || "Enter a valid 15-character GSTIN.");
       return;
     }
 
@@ -201,18 +176,21 @@ export function InlineEntityCombobox({
     setIsLookingUp(true);
     try {
       const stateName =
-        INDIAN_STATES.find((s) => s.code === check.stateCode)?.name ||
-        "Maharashtra";
-      const known = SAMPLE_GSTIN_DIRECTORY[candidate];
+        check.stateName ??
+        INDIAN_STATES.find((s) => s.code === check.stateCode)?.name ??
+        `State ${check.stateCode}`;
+      const existing = resolvedParties.find(
+        (p) => p.gstin?.trim().toUpperCase() === candidate,
+      );
       const resolvedName =
-        known?.name ?? `Enterprise Client (${candidate.slice(2, 7)})`;
+        existing?.name ?? `GSTIN Party (${candidate.slice(2, 12)})`;
       const payload: GstinAutofillPayload = {
         gstin: candidate,
         name: resolvedName,
         legalName: resolvedName,
         stateCode: check.stateCode,
-        address: known?.address ?? `Commercial Complex, ${stateName}`,
-        creditPeriodDays: known?.creditDays ?? 30,
+        address: stateName,
+        creditPeriodDays: 30,
       };
       if (onGstinAutofill) {
         await onGstinAutofill(payload);
@@ -589,7 +567,7 @@ function PartyPopoverPopup({
                 setGstinValue(e.target.value.toUpperCase());
                 setGstinError(null);
               }}
-              placeholder="e.g. 27AABCU9603R1ZM"
+              placeholder="15-character GSTIN"
               className="flex-1 tabular-nums uppercase"
             />
             <Button
@@ -599,27 +577,12 @@ function PartyPopoverPopup({
               disabled={isLookingUp}
               onClick={() => onRunGstinLookup()}
             >
-              {isLookingUp ? "Filling…" : "Fill"}
+              {isLookingUp ? "Validating…" : "Verify & Fill"}
             </Button>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-caption text-muted-foreground">Try:</span>
-            {Object.entries(SAMPLE_GSTIN_DIRECTORY).map(([code, meta]) => (
-              <Button
-                key={code}
-                type="button"
-                variant="outline"
-                size="xs"
-                onClick={() => {
-                  setGstinValue(code);
-                  onRunGstinLookup(code);
-                }}
-                className="h-(--control-h-compact) rounded-full px-2.5 text-caption tabular-nums"
-              >
-                {meta.name.split(" ")[0]} ({code.slice(0, 2)})
-              </Button>
-            ))}
-          </div>
+          <p className="text-caption text-muted-foreground">
+            Validates the 15-character GSTIN Mod-36 checksum, extracts PAN &amp; state code, and pre-fills party details.
+          </p>
           {gstinError && (
             <p className="text-caption font-medium text-destructive">
               {gstinError}

@@ -386,7 +386,7 @@ export function ItemsScreen({
                   : f.fieldId === "price" || f.fieldId === "amount"
                     ? (item.sellingPrice ?? "0")
                     : f.fieldId === "qty"
-                      ? (item.openingQuantity ?? "0")
+                      ? (item.currentStock ?? item.openingQuantity ?? "0")
                       : f.fieldId === "hsn"
                         ? (item.hsnSac ?? "")
                         : item.name;
@@ -417,7 +417,7 @@ export function ItemsScreen({
       "HSN/SAC",
       "Buying",
       "Selling",
-      "Opening value",
+      "Stock value",
       "Status",
     ];
     const dataMatrix = targetItems.map((i) => [
@@ -427,7 +427,7 @@ export function ItemsScreen({
       i.hsnSac ?? "",
       i.buyingPrice ?? "",
       i.sellingPrice ?? "",
-      i.openingValue ?? "",
+      isServiceItem(i) ? "0.00" : (i.stockValue ?? i.openingValue ?? "0.00"),
       i.isActive ? "Active" : "Inactive",
     ]);
     const csvContent = serializeFormulaSafeCsv(headers, dataMatrix);
@@ -532,15 +532,35 @@ export function ItemsScreen({
   });
 
   const displayedRows = filteredItems;
+  const stockValueTotal = useMemo(() => {
+    return displayedRows.reduce((sum, item) => {
+      if (isServiceItem(item)) return sum;
+      const qty = new Decimal(item.currentStock ?? item.openingQuantity ?? "0");
+      if (qty.lte(0)) return sum;
+      const computedValue =
+        item.stockValue !== undefined
+          ? new Decimal(item.stockValue || "0")
+          : qty.times(
+              new Decimal(item.buyingPrice ?? item.openingRate ?? "0"),
+            );
+      return computedValue.isNegative() ? sum : sum.plus(computedValue);
+    }, new Decimal(0));
+  }, [displayedRows]);
+
+  const visibleColumns = table.getVisibleLeafColumns();
+  const labelColumnId =
+    visibleColumns.find((c) => c.id === "name")?.id ??
+    visibleColumns[0]?.id ??
+    "__select";
+
   const footerContent =
     displayedRows.length > 0 ? (
       <DataGridTableFootRow>
-        {table.getVisibleLeafColumns().map((column) => {
-          if (column.id === "__select") {
+        {visibleColumns.map((column) => {
+          if (column.id === labelColumnId) {
             return (
               <DataGridTableFootRowCell
                 key={column.id}
-                colSpan={2}
                 className="whitespace-nowrap font-medium text-foreground text-xs"
               >
                 Total · {displayedRows.length}{" "}
@@ -548,20 +568,13 @@ export function ItemsScreen({
               </DataGridTableFootRowCell>
             );
           }
-          if (column.id === "name") {
-            return null;
-          }
           if (column.id === "opening") {
-            const total = displayedRows.reduce((sum, item) => {
-              const value = new Decimal(item.openingValue || "0");
-              return sum.plus(value.isNegative() ? "0" : value);
-            }, new Decimal(0));
             return (
               <DataGridTableFootRowCell
                 key={column.id}
                 className="text-right tabular-nums font-semibold text-foreground text-xs"
               >
-                <Money tabular value={total.toFixed(2)} />
+                <Money tabular value={stockValueTotal.toFixed(2)} />
               </DataGridTableFootRowCell>
             );
           }

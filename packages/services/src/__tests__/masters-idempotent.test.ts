@@ -82,11 +82,11 @@ describe("Phase A: Masters & Seeds Auto-Provisioning and Idempotency", () => {
       };
     });
 
-    expect(counts1.groups).toBe(28); // 15 primary + 13 sub-groups
+    expect(counts1.groups).toBe(30); // 15 primary + 15 sub-groups
     expect(counts1.units).toBe(11); // 11 standard units (Nos, Pcs, Kg, Gm, Ltr, Mtr, Box, Dozen, Hrs, Day, Month)
     expect(counts1.taxRates).toBe(9); // 9 standard GST slabs (including 40%)
-    // 19 standard ledgers + 1 customer created in previous test = 20 accounts
-    expect(counts1.accounts).toBe(20);
+    // 34 standard ledgers + 1 customer created in previous test = 35 accounts
+    expect(counts1.accounts).toBe(35);
 
     // Run 2nd explicit ensureCompanyMasters
     await ensureCompanyMasters(companyId);

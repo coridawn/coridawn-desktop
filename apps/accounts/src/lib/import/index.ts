@@ -1,13 +1,16 @@
 import type { CompanyImportAdapter } from "./adapter";
 import { TallyXmlAdapter } from "./tally-xml";
+import { BusyXmlAdapter } from "./busy-xml";
 import { CsvTemplateAdapter } from "./csv-template";
 
 export * from "./adapter";
 export * from "./tally-xml";
+export * from "./busy-xml";
 export * from "./csv-template";
 
 const adapters: CompanyImportAdapter[] = [
   new TallyXmlAdapter(),
+  new BusyXmlAdapter(),
   new CsvTemplateAdapter(),
 ];
 

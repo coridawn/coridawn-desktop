@@ -328,7 +328,7 @@ export function BusinessProfileDialog({
                       value={gstin}
                       maxLength={15}
                       onChange={(e) => handleGstinChange(e.target.value)}
-                      placeholder="27AABCU9603R1ZM"
+                      placeholder="22AAAAA0000A1Z5"
                       className="tabular-nums lining-nums uppercase"
                     />
                   </div>

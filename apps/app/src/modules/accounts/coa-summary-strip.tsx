@@ -1,0 +1,117 @@
+"use client";
+
+import { useMemo } from "react";
+import Decimal from "decimal.js";
+import type { AccountGroupRow } from "@indisoftpro/services/accounts";
+import { FramePanel } from "@indisoftpro/ui/components/ui/frame";
+import { Money } from "@indisoftpro/ui/components/ui/money";
+import {
+  BookOpenIcon,
+  TrendingUpIcon,
+  WalletIcon,
+} from "@indisoftpro/ui/components/ui/icons";
+
+type NatureBucket = "assets" | "liabilities" | "income" | "expenses";
+
+const BUCKETS: readonly {
+  key: NatureBucket;
+  label: string;
+  normalSide: "Dr" | "Cr";
+  icon: typeof WalletIcon;
+}[] = [
+  { key: "assets", label: "Assets", normalSide: "Dr", icon: WalletIcon },
+  {
+    key: "liabilities",
+    label: "Liabilities & Capital",
+    normalSide: "Cr",
+    icon: BookOpenIcon,
+  },
+  { key: "income", label: "Income", normalSide: "Cr", icon: TrendingUpIcon },
+  {
+    key: "expenses",
+    label: "Expenses",
+    normalSide: "Dr",
+    icon: BookOpenIcon,
+  },
+];
+
+export function CoaSummaryStrip({ groups }: { groups: AccountGroupRow[] }) {
+  const totals = useMemo(() => {
+    const signed: Record<NatureBucket, Decimal> = {
+      assets: new Decimal(0),
+      liabilities: new Decimal(0),
+      income: new Decimal(0),
+      expenses: new Decimal(0),
+    };
+    const counts: Record<NatureBucket, number> = {
+      assets: 0,
+      liabilities: 0,
+      income: 0,
+      expenses: 0,
+    };
+
+    for (const group of groups) {
+      const nature = group.nature.toLowerCase();
+      const bucket: NatureBucket =
+        nature === "assets"
+          ? "assets"
+          : nature === "liabilities"
+            ? "liabilities"
+            : nature === "income"
+              ? "income"
+              : "expenses";
+
+      for (const ledger of group.ledgers) {
+        counts[bucket] += 1;
+        const amount = new Decimal(
+          ledger.netBalance ?? ledger.openingBalance ?? "0",
+        );
+        const side = ledger.netBalanceType ?? ledger.openingBalanceType;
+        // Sign balances relative to Dr (+Dr, -Cr), then convert per normal side
+        signed[bucket] = signed[bucket].plus(
+          side === "Cr" ? amount.neg() : amount,
+        );
+      }
+    }
+
+    return { signed, counts };
+  }, [groups]);
+
+  return (
+    <section
+      aria-label="Chart of Accounts summary"
+      className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+    >
+      {BUCKETS.map((bucket) => {
+        const Icon = bucket.icon;
+        const raw = totals.signed[bucket.key];
+        const normalSigned = bucket.normalSide === "Cr" ? raw.neg() : raw;
+        const displaySide = raw.isZero()
+          ? bucket.normalSide
+          : raw.isNegative()
+            ? "Cr"
+            : "Dr";
+        return (
+          <FramePanel key={bucket.key} className="flex flex-col gap-2 p-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-muted-foreground">
+                {bucket.label}
+              </span>
+              <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
+            </div>
+            <div className="flex items-baseline justify-between gap-2">
+              <Money
+                value={normalSigned.abs().toFixed(2)}
+                alignRight={false}
+                className="text-base font-semibold text-foreground"
+              />
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {displaySide} · {totals.counts[bucket.key]}
+              </span>
+            </div>
+          </FramePanel>
+        );
+      })}
+    </section>
+  );
+}

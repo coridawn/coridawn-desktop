@@ -28,10 +28,58 @@ import {
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import type { Tenant } from "@/lib/tenant-context";
 
 const ACCOUNTS_URL =
   process.env.NEXT_PUBLIC_ACCOUNTS_URL ?? "http://localhost:3001";
+
+const GST_STATE_ABBR: Record<string, string> = {
+  "01": "JK",
+  "02": "HP",
+  "03": "PB",
+  "04": "CH",
+  "05": "UK",
+  "06": "HR",
+  "07": "DL",
+  "08": "RJ",
+  "09": "UP",
+  "10": "BR",
+  "11": "SK",
+  "12": "AR",
+  "13": "NL",
+  "14": "MN",
+  "15": "MZ",
+  "16": "TR",
+  "17": "ML",
+  "18": "AS",
+  "19": "WB",
+  "20": "JH",
+  "21": "OD",
+  "22": "CG",
+  "23": "MP",
+  "24": "GJ",
+  "26": "DN",
+  "27": "MH",
+  "29": "KA",
+  "30": "GA",
+  "31": "LD",
+  "32": "KL",
+  "33": "TN",
+  "34": "PY",
+  "35": "AN",
+  "36": "TG",
+  "37": "AP",
+  "38": "LA",
+};
+
+function formatStateBadge(stateCode: string | null | undefined, gstin: string | null | undefined): string | null {
+  const code = stateCode || (gstin && gstin.length >= 2 ? gstin.slice(0, 2) : null);
+  if (!code) return null;
+  const abbr = GST_STATE_ABBR[code];
+  return abbr ? `${abbr} (${code})` : `State ${code}`;
+}
 
 interface Company {
   id: string;
@@ -39,6 +87,9 @@ interface Company {
   initial: string;
   logoUrl: string | null;
   logoSeed: string | null;
+  gstin: string | null;
+  stateCode: string | null;
+  activeFyName: string | null;
   role: string;
   active: boolean;
 }
@@ -49,6 +100,9 @@ interface Membership {
   isActive: boolean;
   legalName: string;
   tradeName: string | null;
+  gstin?: string | null;
+  stateCode?: string | null;
+  activeFyName?: string | null;
   logoUrl: string | null;
   logoSeed: string | null;
 }
@@ -135,11 +189,37 @@ function UserAvatar({
  * Brand mark + company switcher, menu with search when >5 companies,
  * New company, Company settings, Invite members, Log out.
  */
-export function AccountMenu({ collapsed = false }: { collapsed?: boolean }) {
-  const [companies, setCompanies] = useState<Company[]>([]);
+export function AccountMenu({
+  collapsed = false,
+  initialTenant,
+}: {
+  collapsed?: boolean;
+  initialTenant?: Tenant | null;
+}) {
+  const router = useRouter();
+  const [companies, setCompanies] = useState<Company[]>(() =>
+    initialTenant?.companyId
+      ? [
+          {
+            active: true,
+            id: initialTenant.companyId,
+            initial: initialTenant.companyName.charAt(0).toUpperCase(),
+            logoSeed: null,
+            logoUrl: null,
+            gstin: initialTenant.gstin,
+            stateCode: initialTenant.stateCode,
+            activeFyName: initialTenant.activeFyName,
+            name: initialTenant.companyName,
+            role: initialTenant.role,
+          },
+        ]
+      : [],
+  );
   const [user, setUser] = useState<User | null>(null);
-  const [activeCompanyId, setActiveCompanyId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [activeCompanyId, setActiveCompanyId] = useState<string | null>(
+    initialTenant?.companyId ?? null,
+  );
+  const [loading, setLoading] = useState(!initialTenant?.companyId);
   const [query, setQuery] = useState("");
   const [signedIn, setSignedIn] = useState(true);
 
@@ -174,6 +254,9 @@ export function AccountMenu({ collapsed = false }: { collapsed?: boolean }) {
               initial: (m.tradeName || m.legalName).charAt(0).toUpperCase(),
               logoSeed: m.logoSeed,
               logoUrl: m.logoUrl,
+              gstin: m.gstin ?? null,
+              stateCode: m.stateCode ?? null,
+              activeFyName: m.activeFyName ?? null,
               name: m.tradeName || m.legalName,
               role: m.role,
             })),
@@ -195,7 +278,8 @@ export function AccountMenu({ collapsed = false }: { collapsed?: boolean }) {
 
   const current = useMemo(
     () =>
-      companies.find((c) => c.id === activeCompanyId) ?? companies[0] ?? null,
+      (activeCompanyId ? companies.find((c) => c.id === activeCompanyId) : null) ??
+      null,
     [activeCompanyId, companies],
   );
 
@@ -207,6 +291,7 @@ export function AccountMenu({ collapsed = false }: { collapsed?: boolean }) {
   }, [companies, query]);
 
   const handleSwitchCompany = async (companyId: string) => {
+    if (companyId === activeCompanyId) return;
     const previous = activeCompanyId;
     setActiveCompanyId(companyId);
     try {
@@ -215,15 +300,27 @@ export function AccountMenu({ collapsed = false }: { collapsed?: boolean }) {
         headers: { "Content-Type": "application/json" },
         method: "POST",
       });
-      if (!response.ok) setActiveCompanyId(previous);
+      if (!response.ok) {
+        setActiveCompanyId(previous);
+        return;
+      }
+      router.refresh();
+      window.location.reload();
     } catch {
       setActiveCompanyId(previous);
     }
   };
 
+  const hasActiveCompany = Boolean(current?.id && activeCompanyId);
   const triggerLabel = loading
     ? "Loading company…"
     : (current?.name ?? "No company");
+  const currentStateBadge = current
+    ? formatStateBadge(current.stateCode, current.gstin)
+    : null;
+  const currentSubtitle = [currentStateBadge, current?.activeFyName]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <Menu>
@@ -237,9 +334,16 @@ export function AccountMenu({ collapsed = false }: { collapsed?: boolean }) {
         <CompanyAvatar company={current} />
         {!collapsed && (
           <>
-            <span className="truncate text-white font-medium text-sm">
-              {triggerLabel}
-            </span>
+            <div className="flex min-w-0 flex-1 flex-col text-left leading-tight">
+              <span className="truncate text-white font-medium text-sm">
+                {triggerLabel}
+              </span>
+              {currentSubtitle && (
+                <span className="truncate text-3xs font-medium text-shell-text-muted tabular-nums">
+                  {currentSubtitle}
+                </span>
+              )}
+            </div>
             <ChevronsUpDownIcon
               aria-hidden="true"
               className="size-3.5 shrink-0 text-shell-text-muted ml-auto"
@@ -312,14 +416,18 @@ export function AccountMenu({ collapsed = false }: { collapsed?: boolean }) {
             <PlusIcon aria-hidden="true" />
             New company
           </MenuItem>
-          <MenuItem render={<Link href="/settings/general" />}>
-            <SettingsIcon aria-hidden="true" />
-            Company settings
-          </MenuItem>
-          <MenuItem render={<Link href="/settings/members" />}>
-            <UsersIcon aria-hidden="true" />
-            Invite members
-          </MenuItem>
+          {hasActiveCompany && (
+            <>
+              <MenuItem render={<Link href="/settings/profile" />}>
+                <SettingsIcon aria-hidden="true" />
+                Company settings
+              </MenuItem>
+              <MenuItem render={<Link href="/settings/team" />}>
+                <UsersIcon aria-hidden="true" />
+                Invite members
+              </MenuItem>
+            </>
+          )}
         </MenuGroup>
 
         <MenuSeparator />

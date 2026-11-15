@@ -22,6 +22,11 @@ import {
   WarehouseIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { FileUpload } from "@indisoftpro/ui/components/ui/file-upload";
+import { Label } from "@indisoftpro/ui/components/ui/label";
+import { Progress } from "@indisoftpro/ui/components/ui/progress";
+import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
 const STATES = [
@@ -192,6 +197,23 @@ export function OnboardingWizard() {
   const [submitting, setSubmitting] = React.useState(false);
   const [progressPercent, setProgressPercent] = React.useState(15);
   const [error, setError] = React.useState<string | null>(null);
+  const [enableGodowns, setEnableGodowns] = React.useState(false);
+  const [defaultInvoicePrefix, setDefaultInvoicePrefix] = React.useState("INV/26-27/");
+  const [bankName, setBankName] = React.useState("");
+  const [bankAccountNumber, setBankAccountNumber] = React.useState("");
+  const [bankIfsc, setBankIfsc] = React.useState("");
+  const [upiId, setUpiId] = React.useState("");
+  const [openingBankBalance, setOpeningBankBalance] = React.useState("");
+  const [openingCashBalance, setOpeningCashBalance] = React.useState("");
+  const [importJobId, setImportJobId] = React.useState<string | null>(null);
+  const [uploadingFile, setUploadingFile] = React.useState(false);
+  const [reconSummary, setReconSummary] = React.useState<{
+    sourceSystem: string;
+    totalMasters: number;
+    vouchers: number;
+    difference: string;
+    differenceType: string;
+  } | null>(null);
 
   React.useEffect(() => {
     async function loadDraft() {
@@ -288,22 +310,46 @@ export function OnboardingWizard() {
     }
   };
 
-  const handleSkip = async () => {
-    setSubmitting(true);
+  const handleErpFileUpload = async (files: File[]) => {
+    const file = files[0];
+    if (!file) return;
+    setError(null);
+    setUploadingFile(true);
     try {
-      const res = await fetch("/api/onboarding/skip", {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/api/onboarding/import/file", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        body: formData,
       });
-      if (res.ok) {
-        const json = await res.json();
-        window.location.href = json.redirectUrl || "http://localhost:3000/";
-        return;
+      const json = await res.json();
+      if (!res.ok || !json.success || !json.jobId) {
+        throw new Error(json?.error || "Failed to parse ERP export file.");
       }
-    } catch {
-      // Fallback redirect
+      setImportJobId(json.jobId);
+      if (json.profile?.legalName && !legalName.trim()) {
+        setLegalName(json.profile.legalName);
+        setTradeName(json.profile.tradeName ?? json.profile.legalName);
+      }
+      if (json.profile?.gstin && !gstin.trim()) setGstin(json.profile.gstin);
+      if (json.profile?.stateCode) setStateCode(json.profile.stateCode);
+      if (json.reconciliation) {
+        setReconSummary({
+          sourceSystem: json.reconciliation.sourceSystem,
+          totalMasters: json.reconciliation.counts?.totalMasters ?? 0,
+          vouchers: json.reconciliation.counts?.vouchers ?? 0,
+          difference: json.reconciliation.openingBalances?.difference ?? "0.00",
+          differenceType:
+            json.reconciliation.openingBalances?.differenceType ?? "Balanced",
+        });
+      }
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error ? err.message : "Could not parse ERP export.",
+      );
+    } finally {
+      setUploadingFile(false);
     }
-    window.location.href = "http://localhost:3000/";
   };
 
   const executeFinish = async () => {
@@ -315,7 +361,8 @@ export function OnboardingWizard() {
     }, 400);
 
     try {
-      const idempotencyKey = `onb_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+      const idempotencyKey = `onb_${crypto.randomUUID()}`;
+      const isBusy = reconSummary?.sourceSystem === "busy";
       const res = await fetch("/api/onboarding/finish", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -328,9 +375,26 @@ export function OnboardingWizard() {
           gstin: gstin.trim() || undefined,
           fyStart: fyStart || "2026-04-01",
           booksBeginDate: fyStart || "2026-04-01",
+          enableGodowns,
+          defaultInvoicePrefix: defaultInvoicePrefix.trim() || "INV/26-27/",
+          bankName: bankName.trim() || undefined,
+          bankAccountNumber: bankAccountNumber.trim() || undefined,
+          bankIfsc: bankIfsc.trim() || undefined,
+          upiId: upiId.trim() || undefined,
+          openingBankBalance: openingBankBalance.trim() || undefined,
+          openingCashBalance: openingCashBalance.trim() || undefined,
           currency: "INR",
           numberFormat: "indian",
-          importSource: dataSource === "xml_import" ? "tally_xml" : dataSource === "csv" ? "csv" : "fresh",
+          importSource:
+            dataSource === "xml_import"
+              ? isBusy
+                ? "busy_xml"
+                : "tally_xml"
+              : dataSource === "csv"
+                ? "csv"
+                : "fresh",
+          importJobId: importJobId ?? undefined,
+          autoCommitImport: Boolean(importJobId),
         }),
       });
 
@@ -374,17 +438,6 @@ export function OnboardingWizard() {
             Indisoftpro
           </span>
         </div>
-
-        {step < 3 && (
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={handleSkip}
-            className="h-11 rounded-full bg-auth-pill px-5 text-sm font-medium text-white hover:bg-auth-pill/80 hover:text-white border-transparent"
-          >
-            Skip
-          </Button>
-        )}
       </header>
 
       {/* Centered white heading + subtitle ABOVE the card (Twin 01) */}
@@ -454,18 +507,9 @@ export function OnboardingWizard() {
                   })}
               </div>
 
-              <div className="pt-1 space-y-2">
+              <div className="pt-1">
                 <Button primaryCta onClick={handleNext} className="w-full">
                   Continue
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleSkip}
-                  className="w-full text-center text-xs text-muted-foreground hover:text-foreground border-transparent font-medium"
-                >
-                  Skip setup &amp; open workspace →
                 </Button>
               </div>
             </div>
@@ -504,18 +548,9 @@ export function OnboardingWizard() {
                   })}
               </div>
 
-              <div className="pt-1 space-y-2">
+              <div className="pt-1">
                 <Button primaryCta onClick={handleNext} className="w-full">
                   Continue
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleSkip}
-                  className="w-full text-center text-xs text-muted-foreground hover:text-foreground border-transparent font-medium"
-                >
-                  Skip setup &amp; open workspace →
                 </Button>
               </div>
             </div>
@@ -621,6 +656,110 @@ export function OnboardingWizard() {
                     </SelectContent>
                   </Select>
                 </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="wiz-prefix" className="text-xs">
+                      Invoice Prefix
+                    </Label>
+                    <Input
+                      id="wiz-prefix"
+                      value={defaultInvoicePrefix}
+                      onChange={(e) => setDefaultInvoicePrefix(e.target.value)}
+                      placeholder="INV/26-27/"
+                      className="text-xs"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-2 rounded-md border border-border px-3 py-2">
+                    <Label htmlFor="wiz-godowns" className="text-xs">
+                      Multi-Godown Stock
+                    </Label>
+                    <Switch
+                      id="wiz-godowns"
+                      checked={enableGodowns}
+                      onCheckedChange={(v) => setEnableGodowns(Boolean(v))}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 rounded-md border border-border p-3 sm:grid-cols-2">
+                  <div className="flex flex-col gap-1">
+                    <Label htmlFor="wiz-bank" className="text-xs">
+                      Primary Bank (Optional)
+                    </Label>
+                    <Input
+                      id="wiz-bank"
+                      value={bankName}
+                      onChange={(e) => setBankName(e.target.value)}
+                      placeholder="e.g. HDFC Bank"
+                      className="text-xs"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <Label htmlFor="wiz-acct" className="text-xs">
+                      Account No. (Optional)
+                    </Label>
+                    <Input
+                      id="wiz-acct"
+                      value={bankAccountNumber}
+                      onChange={(e) => setBankAccountNumber(e.target.value)}
+                      placeholder="Account number"
+                      className="text-xs tabular-nums"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <Label htmlFor="wiz-ifsc" className="text-xs">
+                      IFSC Code
+                    </Label>
+                    <Input
+                      id="wiz-ifsc"
+                      value={bankIfsc}
+                      onChange={(e) =>
+                        setBankIfsc(e.target.value.toUpperCase().slice(0, 11))
+                      }
+                      placeholder="HDFC0001234"
+                      className="text-xs uppercase tabular-nums"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <Label htmlFor="wiz-upi" className="text-xs">
+                      UPI VPA (for QR)
+                    </Label>
+                    <Input
+                      id="wiz-upi"
+                      value={upiId}
+                      onChange={(e) => setUpiId(e.target.value)}
+                      placeholder="name@bank"
+                      className="text-xs"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <Label htmlFor="wiz-open-bank" className="text-xs">
+                      Opening Bank Balance (₹)
+                    </Label>
+                    <Input
+                      id="wiz-open-bank"
+                      inputMode="decimal"
+                      value={openingBankBalance}
+                      onChange={(e) => setOpeningBankBalance(e.target.value)}
+                      placeholder="0.00"
+                      className="text-xs tabular-nums"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <Label htmlFor="wiz-open-cash" className="text-xs">
+                      Opening Cash Balance (₹)
+                    </Label>
+                    <Input
+                      id="wiz-open-cash"
+                      inputMode="decimal"
+                      value={openingCashBalance}
+                      onChange={(e) => setOpeningCashBalance(e.target.value)}
+                      placeholder="0.00"
+                      className="text-xs tabular-nums"
+                    />
+                  </div>
+                </div>
               </div>
 
               <div className="flex items-center justify-between pt-2">
@@ -660,7 +799,7 @@ export function OnboardingWizard() {
                         }
                       }}
                       className={cn(
-                        "flex items-start gap-3.5 rounded-xl border p-3.5 text-left transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-interactive",
+                        "flex items-start gap-3.5 rounded-xl border p-3.5 text-left transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-interactive",
                         isSelected
                           ? "border-interactive bg-surface-secondary ring-1 ring-interactive"
                           : "border-border hover:border-border-strong hover:bg-surface-secondary/50",
@@ -681,11 +820,7 @@ export function OnboardingWizard() {
                           <span className="text-sm font-semibold text-foreground leading-tight">
                             {ds.label}
                           </span>
-                          {isSelected && (
-                            <span className="inline-flex items-center rounded-full bg-chip-selected px-2 py-0.5 text-2xs font-semibold text-white">
-                              Selected
-                            </span>
-                          )}
+                          {isSelected && <Badge variant="info-light">Selected</Badge>}
                         </div>
                         <span className="text-xs text-muted-foreground leading-normal mt-1">
                           {ds.desc}
@@ -695,6 +830,43 @@ export function OnboardingWizard() {
                   );
                 })}
               </div>
+
+              {dataSource === "xml_import" ? (
+                <div className="flex flex-col gap-3">
+                  <FileUpload
+                    accept=".xml,.json,.csv"
+                    maxSizeBytes={50 * 1024 * 1024}
+                    multiple={false}
+                    disabled={uploadingFile}
+                    label={
+                      uploadingFile
+                        ? "Parsing ERP export & verifying Trial Balance…"
+                        : "Upload Tally XML or BUSY XML / JSON / CSV dump"
+                    }
+                    helperText="Optional here — uploads & reconciles opening Trial Balance before committing."
+                    onFilesChange={handleErpFileUpload}
+                  />
+                  {reconSummary ? (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border p-3 text-xs">
+                      <span className="font-medium text-foreground">
+                        {reconSummary.sourceSystem.toUpperCase()} staged ·{" "}
+                        {reconSummary.totalMasters} masters · {reconSummary.vouchers} vouchers
+                      </span>
+                      <Badge
+                        variant={
+                          reconSummary.differenceType === "Balanced"
+                            ? "success-light"
+                            : "warning-light"
+                        }
+                      >
+                        {reconSummary.differenceType === "Balanced"
+                          ? "Opening TB Balanced"
+                          : `Auto-balance diff ₹${reconSummary.difference}`}
+                      </Badge>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
 
               <div className="flex items-center justify-between pt-2">
                 <span className="text-xs font-medium text-muted-foreground">
@@ -723,14 +895,9 @@ export function OnboardingWizard() {
                 </p>
               </div>
 
-              <div className="w-full max-w-xs space-y-1 pt-2">
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-secondary">
-                  <div
-                    className="h-full bg-interactive transition-all duration-300 rounded-full"
-                    style={{ width: `${progressPercent}%` }}
-                  />
-                </div>
-                <span className="text-2xs text-muted-foreground tabular-nums">
+              <div className="flex w-full max-w-xs flex-col gap-1.5 pt-2">
+                <Progress value={progressPercent} />
+                <span className="text-xs text-muted-foreground tabular-nums">
                   {progressPercent}% completed
                 </span>
               </div>

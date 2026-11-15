@@ -22,6 +22,7 @@
     "@indisoftpro/identicon": "workspace:*",
     "@indisoftpro/kernel": "workspace:*",
     "@indisoftpro/services": "workspace:*",
+    "@indisoftpro/tax": "workspace:*",
     "@indisoftpro/ui": "workspace:*",
     "@shopify/polaris": "^13.9.5",
     "@shopify/polaris-icons": "^9.3.1",

@@ -463,17 +463,34 @@ export function FormView({
                   2
                 </span>
                 <div className="flex flex-col">
-                  <h3 className="text-xs font-semibold text-foreground">
+                  <h3 className="text-sm font-semibold text-foreground">
                     What did you sell?
                   </h3>
-                  <span className="text-caption text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     Choose from inventory/service catalog or enter item details
                   </span>
                 </div>
               </div>
-              <span className="tabular-nums text-xs font-semibold text-foreground">
-                Taxable: {formatInr(preview?.tax?.taxableValue ?? totalAmount)}
-              </span>
+              <div className="flex items-center gap-2">
+                <Badge
+                  variant={
+                    !placeOfSupplyStateCode ||
+                    !companyStateCode ||
+                    companyStateCode === placeOfSupplyStateCode
+                      ? "info-light"
+                      : "caution-light"
+                  }
+                >
+                  {!placeOfSupplyStateCode ||
+                  !companyStateCode ||
+                  companyStateCode === placeOfSupplyStateCode
+                    ? "Intra-state · CGST + SGST"
+                    : "Inter-state · IGST"}
+                </Badge>
+                <span className="tabular-nums text-xs font-semibold text-foreground">
+                  Taxable: {formatInr(preview?.tax?.taxableValue ?? totalAmount)}
+                </span>
+              </div>
             </div>
 
             {/* Table */}
@@ -536,7 +553,6 @@ export function FormView({
                           }
                         >
                           <ComboboxInput
-                            size="xs"
                             aria-label="Item description"
                             placeholder="Search catalog or type item..."
                             className="w-full"
@@ -622,6 +638,27 @@ export function FormView({
                             </ComboboxList>
                           </ComboboxPopup>
                         </Combobox>
+                        {line.stockItemId && (() => {
+                          const chosen = stockItems.find(
+                            (item) => item.id === line.stockItemId,
+                          );
+                          if (!chosen?.hsnSac && !chosen?.gstRate) return null;
+                          return (
+                            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                              {chosen.hsnSac && (
+                                <Badge variant="outline">
+                                  {chosen.itemType === "service" ? "SAC" : "HSN"}{" "}
+                                  {chosen.hsnSac}
+                                </Badge>
+                              )}
+                              {chosen.gstRate !== null && chosen.gstRate !== undefined && (
+                                <Badge variant="info-light">
+                                  {chosen.gstRate}% GST
+                                </Badge>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </TableCell>
                       <TableCell className="py-2.5 pr-2">
                         <Input
@@ -632,7 +669,6 @@ export function FormView({
                           aria-label="Quantity"
                           value={line.quantity}
                           onChange={(e) => handleUpdateLine(idx, { quantity: e.target.value })}
-                          size="sm"
                           className="tabular-nums"
                         />
                       </TableCell>
@@ -645,7 +681,6 @@ export function FormView({
                           aria-label="Rate"
                           value={line.rate}
                           onChange={(e) => handleUpdateLine(idx, { rate: e.target.value })}
-                          size="sm"
                           className="tabular-nums"
                         />
                       </TableCell>
@@ -656,7 +691,6 @@ export function FormView({
                         >
                           <SelectTrigger
                             data-testid="tax-rate-select"
-                            size="sm"
                             aria-label="Tax rate"
                           >
                             <SelectValue placeholder="0%">

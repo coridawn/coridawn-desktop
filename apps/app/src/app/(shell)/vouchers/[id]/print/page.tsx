@@ -17,6 +17,9 @@ import {
   ChevronLeftIcon,
   QrCodeIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { eq, and } from "drizzle-orm";
+import { createSql, schema, withTenantTx } from "@indisoftpro/db";
+import { GST_STATE_MAP } from "@indisoftpro/tax";
 import {
   getVoucherByIdAction,
   getAccountsForVoucherAction,
@@ -24,6 +27,8 @@ import {
 } from "../../actions";
 import { resolveTenant } from "@/lib/tenant-context";
 import { getEInvoicePanelAction } from "../../../gst/actions";
+
+const dbSql = createSql();
 
 export const metadata: Metadata = {
   title: "Print Document — Indisoftpro",
@@ -41,11 +46,14 @@ export default async function VoucherPrintPage({
   const { id } = await params;
   const { format = "tax-invoice" } = await searchParams;
 
-  const [voucherRes, accRes, invRes, tenantRes, _panelRes] = await Promise.all([
+  const tenantRes = await resolveTenant();
+  if (!tenantRes.ok) notFound();
+  const { tenant } = tenantRes;
+
+  const [voucherRes, accRes, invRes, _panelRes] = await Promise.all([
     getVoucherByIdAction(id),
     getAccountsForVoucherAction(),
     getInventoryMastersAction(),
-    resolveTenant(),
     getEInvoicePanelAction(id).catch(() => null),
   ]);
 
@@ -55,14 +63,87 @@ export default async function VoucherPrintPage({
   const accounts = accRes.ok ? accRes.data : [];
   const stockItems = invRes.ok ? invRes.data.stockItems : [];
   const _godowns = invRes.ok ? invRes.data.godowns : [];
-  const tenant = tenantRes.ok ? tenantRes.tenant : null;
-  const companyName = tenant?.companyName ?? "Demo Traders Pvt Ltd";
+  const companyName = tenant.companyName;
 
   // Identify party
   const partyLine = lines.find((l) => l.isParty) || lines[0];
   const partyAccount = accounts.find((a) => a.id === partyLine?.accountId);
   const partyName =
     partyLine?.ledgerName ?? partyAccount?.name ?? "Cash Customer";
+
+  const { companyRow, partyRow } = await withTenantTx(
+    dbSql,
+    tenant.companyId,
+    tenant.userId,
+    async (tx) => {
+      const [comp] = await tx
+        .select({
+          legalName: schema.company.legalName,
+          tradeName: schema.company.tradeName,
+          gstin: schema.company.gstin,
+          stateCode: schema.company.stateCode,
+          address: schema.company.address,
+          city: schema.company.city,
+          pincode: schema.company.pincode,
+          email: schema.company.email,
+          phone: schema.company.phone,
+          upiId: schema.company.upiId,
+          bankName: schema.company.bankName,
+          bankAccountNumber: schema.company.bankAccountNumber,
+          bankIfsc: schema.company.bankIfsc,
+          signatoryName: schema.company.signatoryName,
+        })
+        .from(schema.company)
+        .where(eq(schema.company.id, tenant.companyId))
+        .limit(1);
+
+      const partyId = partyLine?.accountId ?? partyAccount?.id;
+      const [party] = partyId
+        ? await tx
+            .select({
+              gstin: schema.account.gstin,
+              stateCode: schema.account.stateCode,
+              address: schema.account.address,
+              email: schema.account.email,
+              phone: schema.account.phone,
+            })
+            .from(schema.account)
+            .where(
+              and(
+                eq(schema.account.id, partyId),
+                eq(schema.account.companyId, tenant.companyId),
+              ),
+            )
+            .limit(1)
+        : [null];
+
+      return { companyRow: comp ?? null, partyRow: party ?? null };
+    },
+  );
+
+  const companyAddressLine = [
+    companyRow?.address,
+    companyRow?.city,
+    companyRow?.pincode,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const companyContactLine = [
+    companyRow?.phone ? `Phone: ${companyRow.phone}` : null,
+    companyRow?.email ? `Email: ${companyRow.email}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const companyStateCode =
+    companyRow?.stateCode ?? companyRow?.gstin?.slice(0, 2) ?? null;
+  const companyStateLabel = companyStateCode
+    ? `${GST_STATE_MAP.get(companyStateCode) ?? "India"} (${companyStateCode})`
+    : "—";
+  const partyStateCode =
+    partyRow?.stateCode ?? partyRow?.gstin?.slice(0, 2) ?? companyStateCode;
+  const partyStateLabel = partyStateCode
+    ? `${GST_STATE_MAP.get(partyStateCode) ?? "India"} (${partyStateCode})`
+    : "—";
 
   // Calculate totals
   const totalAmount = new Decimal(voucher.totalAmount ?? "0");
@@ -151,14 +232,21 @@ export default async function VoucherPrintPage({
                 <h1 className="text-xl font-bold tracking-tight text-neutral-900 uppercase">
                   {companyName}
                 </h1>
-                <p className="mt-1 text-xs text-neutral-600">
-                  Shop 4, Market Yard, Pune, Maharashtra 411037
-                </p>
-                <p className="text-xs text-neutral-600">
-                  Phone: +91 98200 12345 · Email: accounts@demotraders.in
-                </p>
+                {companyAddressLine && (
+                  <p className="mt-1 text-xs text-neutral-600">
+                    {companyAddressLine}
+                  </p>
+                )}
+                {companyContactLine && (
+                  <p className="text-xs text-neutral-600">
+                    {companyContactLine}
+                  </p>
+                )}
                 <p className="mt-1 text-xs font-semibold text-neutral-800">
-                  GSTIN: 27AABCU9603R1ZM · State: Maharashtra (27)
+                  {companyRow?.gstin
+                    ? `GSTIN: ${companyRow.gstin} · `
+                    : ""}
+                  State: {companyStateLabel}
                 </p>
               </div>
               <div className="text-right">
@@ -176,7 +264,7 @@ export default async function VoucherPrintPage({
                 <div className="text-xs">
                   <span className="text-neutral-500">Place of Supply:</span>{" "}
                   <span className="font-semibold">
-                    {isInterState ? "Out of State" : "Maharashtra (27)"}
+                    {isInterState ? partyStateLabel : companyStateLabel}
                   </span>
                 </div>
               </div>
@@ -192,11 +280,13 @@ export default async function VoucherPrintPage({
               <p className="mt-1 font-semibold text-sm text-neutral-900">
                 {partyName}
               </p>
-              <p className="text-neutral-600">
-                Commercial Complex, Station Road, Pune
-              </p>
-              <p className="mt-1 font-medium">GSTIN: 27AADCB2230M1ZT</p>
-              <p className="text-neutral-600">State: Maharashtra (27)</p>
+              {partyRow?.address && (
+                <p className="text-neutral-600">{partyRow.address}</p>
+              )}
+              {partyRow?.gstin && (
+                <p className="mt-1 font-medium">GSTIN: {partyRow.gstin}</p>
+              )}
+              <p className="text-neutral-600">State: {partyStateLabel}</p>
             </div>
             <div className="border-l border-neutral-200 pl-4">
               <span className="font-bold uppercase tracking-wider text-neutral-500">
@@ -206,7 +296,7 @@ export default async function VoucherPrintPage({
                 {partyName}
               </p>
               <p className="text-neutral-600">
-                Godown 2, Transport Nagar, Pune
+                {partyRow?.address || partyStateLabel}
               </p>
               <p className="mt-1 text-neutral-600">Reverse Charge: No</p>
             </div>
@@ -348,7 +438,7 @@ export default async function VoucherPrintPage({
                 <p className="font-semibold text-neutral-900">
                   Scan to pay via UPI
                 </p>
-                <p>VPA: demotraders@okhdfcbank</p>
+                {companyRow?.upiId && <p>VPA: {companyRow.upiId}</p>}
                 <p>Amount: {formatINR(totalAmount)}</p>
               </div>
             </div>
@@ -358,7 +448,7 @@ export default async function VoucherPrintPage({
                 For {companyName}
               </p>
               <div className="mt-10 border-t border-neutral-400 pt-1 text-2xs text-neutral-600">
-                Authorized Signatory
+                {companyRow?.signatoryName || "Authorized Signatory"}
               </div>
             </div>
           </div>
@@ -370,9 +460,15 @@ export default async function VoucherPrintPage({
         <article className="mx-auto w-[80mm] max-w-[80mm] bg-white p-4 tabular-nums text-2xs leading-tight shadow-(--p-shadow-100) print:p-0 print:shadow-none">
           <div className="text-center">
             <p className="text-sm font-bold uppercase">{companyName}</p>
-            <p className="text-2xs">Market Yard, Pune 411037</p>
-            <p className="text-2xs">GSTIN: 27AABCU9603R1ZM</p>
-            <p className="text-2xs">Ph: +91 98200 12345</p>
+            {companyAddressLine && (
+              <p className="text-2xs">{companyAddressLine}</p>
+            )}
+            {companyRow?.gstin && (
+              <p className="text-2xs">GSTIN: {companyRow.gstin}</p>
+            )}
+            {companyRow?.phone && (
+              <p className="text-2xs">Ph: {companyRow.phone}</p>
+            )}
             <p className="my-1 border-y border-solid border-neutral-400 py-0.5 text-xs font-bold">
               CASH / RETAIL BILL
             </p>
@@ -457,12 +553,16 @@ export default async function VoucherPrintPage({
                 <h1 className="text-xl font-bold uppercase text-neutral-900">
                   {companyName}
                 </h1>
-                <p className="mt-1 text-xs text-neutral-600">
-                  Shop 4, Market Yard, Pune, Maharashtra 411037
-                </p>
-                <p className="text-xs text-neutral-600">
-                  GSTIN: 27AABCU9603R1ZM
-                </p>
+                {companyAddressLine && (
+                  <p className="mt-1 text-xs text-neutral-600">
+                    {companyAddressLine}
+                  </p>
+                )}
+                {companyRow?.gstin && (
+                  <p className="text-xs text-neutral-600">
+                    GSTIN: {companyRow.gstin}
+                  </p>
+                )}
               </div>
               <div className="text-right">
                 <div className="inline-block rounded border border-neutral-900 px-3 py-1 text-xs font-bold uppercase tracking-wider">
@@ -489,7 +589,7 @@ export default async function VoucherPrintPage({
                 {partyName}
               </p>
               <p className="text-neutral-600">
-                Commercial Complex, Station Road, Pune
+                {partyRow?.address || partyStateLabel}
               </p>
             </div>
             <div className="border-l border-neutral-200 pl-4">
@@ -497,9 +597,8 @@ export default async function VoucherPrintPage({
                 Transport Details
               </span>
               <p className="mt-1 text-neutral-700">Mode of Transport: Road</p>
-              <p className="text-neutral-700">Vehicle Number: MH 12 AB 9988</p>
               <p className="text-neutral-700">
-                Dispatched from: Central Godown, Pune
+                Narration: {voucher.narration || "Standard dispatch"}
               </p>
             </div>
           </div>

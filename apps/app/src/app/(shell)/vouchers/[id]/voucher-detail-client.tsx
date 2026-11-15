@@ -53,12 +53,23 @@ import {
   type VoucherDetail,
 } from "../actions";
 
+import { GST_STATE_MAP } from "@indisoftpro/tax";
+
 interface VoucherDetailClientProps extends VoucherDetail {
   accounts: VoucherAccountOption[];
   stockItems: InventoryMasters["stockItems"];
   godowns: InventoryMasters["godowns"];
   timeline: TimelineEvent[];
   taxDocuments: TaxDocumentsInitial | null;
+  companyName?: string;
+  partyMeta?: {
+    email: string | null;
+    phone: string | null;
+    gstin: string | null;
+    stateCode: string | null;
+    gstRegistrationType: string | null;
+    address: string | null;
+  } | null;
 }
 
 type StatusVariant = "success" | "warning" | "destructive" | "secondary";
@@ -85,6 +96,8 @@ export function VoucherDetailClient({
   godowns,
   timeline,
   taxDocuments,
+  companyName,
+  partyMeta,
 }: VoucherDetailClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -618,7 +631,7 @@ export function VoucherDetailClient({
               <div className="flex items-center gap-2">
                 <MailIcon className="size-3.5 shrink-0" />
                 <span className="truncate text-foreground">
-                  accounts@demotraders.in
+                  {partyMeta?.email || "No email on file"}
                 </span>
               </div>
               <div className="flex items-center gap-2">
@@ -637,9 +650,27 @@ export function VoucherDetailClient({
             </span>
             <p className="text-foreground font-medium">{partyName}</p>
             <p className="text-text-secondary leading-relaxed">
-              Maharashtra (27) • GST Regular
-              <br />
-              India
+              {(() => {
+                const sc =
+                  partyMeta?.stateCode ??
+                  partyMeta?.gstin?.slice(0, 2) ??
+                  null;
+                const stateLabel = sc
+                  ? `${GST_STATE_MAP.get(sc) ?? "India"} (${sc})`
+                  : "State not set";
+                const regLabel = partyMeta?.gstRegistrationType
+                  ? `GST ${partyMeta.gstRegistrationType}`
+                  : partyMeta?.gstin
+                    ? `GSTIN ${partyMeta.gstin}`
+                    : "Unregistered / Walk-in";
+                return `${stateLabel} • ${regLabel}`;
+              })()}
+              {partyMeta?.address ? (
+                <>
+                  <br />
+                  {partyMeta.address}
+                </>
+              ) : null}
             </p>
           </div>
 
@@ -866,6 +897,9 @@ export function VoucherDetailClient({
         voucherId={voucher.id}
         voucherNumber={voucher.voucherNumber ?? voucher.id}
         partyName={partyName}
+        partyPhone={partyMeta?.phone}
+        partyEmail={partyMeta?.email}
+        companyName={companyName}
         totalAmount={voucher.totalAmount?.toString() ?? "0"}
         voucherDate={voucher.date}
       />

@@ -107,6 +107,7 @@ export async function POST(req: Request, { params }: RouteParams) {
           jobId,
           userId: session.user.id,
           companyId,
+          autoBalanceOpening: true,
         });
 
         await tx.execute(sql`

@@ -197,6 +197,99 @@ export async function stageTallyXml(
   return { entity, received: extracted.records.length, staged, skipped };
 }
 
+/**
+ * Stages every recognized Tally entity inside a combined XML export (e.g.
+ * Masters + Transactions in a single `<ENVELOPE>`). Idempotent and atomic.
+ */
+export async function stageTallyBundle(
+  tx: Tx,
+  input: {
+    jobId: string;
+    userId: string;
+    companyId: string | null;
+    xml: string;
+    sequence?: number;
+  },
+): Promise<{ results: StageResult[]; totalStaged: number }> {
+  let root: XmlNode;
+  try {
+    root = parseXml(input.xml);
+  } catch (error) {
+    throw new ImportXmlError(
+      `INVALID_XML: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+
+  const results: StageResult[] = [];
+  let totalStaged = 0;
+
+  for (const entity of ENTITY_ORDER) {
+    const extracted = extractEntity(root, entity);
+    if (extracted.records.length === 0) continue;
+
+    const contentHash = createHash("sha256")
+      .update(`${entity}:${input.xml}`)
+      .digest("hex");
+    await tx.execute(sql`
+      INSERT INTO import_artifact (job_id, user_id, entity, sequence, content, byte_length, content_hash)
+      VALUES (${input.jobId}, ${input.userId}, ${entity}, ${input.sequence ?? 0},
+              ${input.xml}, ${input.xml.length}, ${contentHash})
+      ON CONFLICT (job_id, entity, sequence, content_hash) DO NOTHING
+    `);
+
+    let staged = 0;
+    let skipped = 0;
+    const seen = new Set<string>();
+
+    for (const record of extracted.records) {
+      if (seen.has(record.sourceKey)) {
+        skipped += 1;
+        continue;
+      }
+      seen.add(record.sourceKey);
+      const res = await tx.execute(sql`
+        INSERT INTO import_staging
+          (job_id, user_id, company_id, entity, source_key, source_guid, source_name, payload, payload_hash)
+        VALUES
+          (${input.jobId}, ${input.userId}, ${input.companyId}, ${entity}, ${record.sourceKey},
+           ${record.sourceGuid ?? null}, ${record.sourceName ?? null},
+           ${JSON.stringify(record.payload)}::jsonb, ${hash(record.payload)})
+        ON CONFLICT (job_id, entity, source_key) DO NOTHING
+        RETURNING id
+      `);
+      if ((res as unknown[]).length > 0) staged += 1;
+      else skipped += 1;
+    }
+
+    totalStaged += staged;
+    await tx.execute(sql`
+      INSERT INTO import_stage_progress (job_id, entity, source_total, staged, status, updated_at)
+      VALUES (${input.jobId}, ${entity}, ${extracted.records.length}, ${staged}, 'staged', NOW())
+      ON CONFLICT (job_id, entity) DO UPDATE
+        SET source_total = import_stage_progress.source_total + EXCLUDED.source_total,
+            staged = import_stage_progress.staged + EXCLUDED.staged,
+            status = 'staged',
+            updated_at = NOW()
+    `);
+    results.push({
+      entity,
+      received: extracted.records.length,
+      staged,
+      skipped,
+    });
+  }
+
+  if (results.length > 0) {
+    await tx.execute(sql`
+      UPDATE import_job
+      SET stage = 'data_received', updated_at = NOW()
+      WHERE id = ${input.jobId}
+    `);
+  }
+
+  return { results, totalStaged };
+}
+
 export class ImportXmlError extends Error {}
 
 // ---------------------------------------------------------------------------
@@ -1639,10 +1732,140 @@ async function reconcile(
 // Orchestration
 // ---------------------------------------------------------------------------
 
+/**
+ * Ensures the chart of accounts opening balances satisfy double-entry parity
+ * (`ABS(SUM(debit) - SUM(credit)) < 0.01`) by posting any residual opening
+ * imbalance to the statutory `Opening Balance Difference` suspense ledger.
+ */
+async function autoBalanceOpeningDifference(
+  tx: Tx,
+  ctx: CommitContext,
+): Promise<void> {
+  const [totals] = (await tx.execute(sql`
+    SELECT
+      COALESCE(SUM(CASE WHEN opening_balance_type = 'Dr' AND lower(name) <> 'opening balance difference'
+        THEN opening_balance ELSE 0 END), 0)::numeric(18,2)::text AS dr_total,
+      COALESCE(SUM(CASE WHEN opening_balance_type = 'Cr' AND lower(name) <> 'opening balance difference'
+        THEN opening_balance ELSE 0 END), 0)::numeric(18,2)::text AS cr_total
+    FROM account
+    WHERE company_id = ${ctx.companyId}
+  `)) as Array<{ dr_total: string; cr_total: string }>;
+
+  const dr = new Decimal(totals?.dr_total ?? "0");
+  const cr = new Decimal(totals?.cr_total ?? "0");
+  const diff = dr.minus(cr);
+  const absDiff = diff.abs();
+
+  const existingSuspense = (await tx.execute(sql`
+    SELECT id FROM account
+    WHERE company_id = ${ctx.companyId}
+      AND lower(name) = 'opening balance difference'
+    LIMIT 1
+  `)) as Array<{ id: string }>;
+
+  if (absDiff.lessThan("0.01")) {
+    if (existingSuspense[0]) {
+      await tx.execute(sql`
+        UPDATE account
+        SET opening_balance = '0.00', opening_balance_type = 'Dr', updated_at = NOW()
+        WHERE id = ${existingSuspense[0].id}
+      `);
+    }
+    return;
+  }
+
+  const targetType = diff.greaterThan(0) ? "Cr" : "Dr";
+  const targetAmount = absDiff.toFixed(2);
+
+  if (existingSuspense[0]) {
+    await tx.execute(sql`
+      UPDATE account
+      SET opening_balance = ${targetAmount},
+          opening_balance_type = ${targetType},
+          updated_at = NOW()
+      WHERE id = ${existingSuspense[0].id}
+    `);
+  } else {
+    const [suspenseGroup] = (await tx.execute(sql`
+      SELECT id FROM account_group
+      WHERE company_id = ${ctx.companyId}
+        AND (reserved_key IN ('suspense_account', 'suspense') OR lower(name) IN ('suspense a/c', 'current liabilities'))
+      ORDER BY (reserved_key IN ('suspense_account', 'suspense')) DESC
+      LIMIT 1
+    `)) as Array<{ id: string }>;
+    if (!suspenseGroup) {
+      throw new Error("Suspense group missing; cannot balance opening difference.");
+    }
+    await tx.execute(sql`
+      INSERT INTO account
+        (company_id, account_group_id, name, opening_balance, opening_balance_type,
+         is_system, is_predefined, import_job_id)
+      VALUES
+        (${ctx.companyId}, ${suspenseGroup.id}, 'Opening Balance Difference',
+         ${targetAmount}, ${targetType}, true, true, ${ctx.jobId})
+    `);
+  }
+}
+
+async function assertDoubleEntryBalanceInvariant(
+  tx: Tx,
+  companyId: string,
+  options: { checkTrialBalanceParity?: boolean } = {},
+): Promise<void> {
+  const [voucherTotals] = (await tx.execute(sql`
+    SELECT
+      COALESCE(SUM(vl.debit), 0)::numeric(18,2)::text AS dr_total,
+      COALESCE(SUM(vl.credit), 0)::numeric(18,2)::text AS cr_total
+    FROM voucher_line vl
+    JOIN voucher v ON v.id = vl.voucher_id
+    WHERE v.company_id = ${companyId}
+      AND v.status = 'posted'
+      AND v.is_cancelled = false
+      AND v.is_optional = false
+      AND v.is_post_dated = false
+      AND v.voucher_type <> 'memorandum'
+  `)) as Array<{ dr_total: string; cr_total: string }>;
+
+  const vchDiff = new Decimal(voucherTotals?.dr_total ?? "0")
+    .minus(new Decimal(voucherTotals?.cr_total ?? "0"))
+    .abs();
+  if (vchDiff.greaterThanOrEqualTo("0.01")) {
+    throw new Error(
+      `Posted voucher invariant violated (Dr ${voucherTotals?.dr_total ?? "0.00"} vs Cr ${voucherTotals?.cr_total ?? "0.00"}).`,
+    );
+  }
+
+  if (!options.checkTrialBalanceParity) {
+    return;
+  }
+
+  const [tb] = (await tx.execute(sql`
+    SELECT
+      COALESCE(SUM(CASE WHEN net_balance_type = 'Dr' THEN net_balance ELSE 0 END), 0)::numeric(18,2)::text AS dr_total,
+      COALESCE(SUM(CASE WHEN net_balance_type = 'Cr' THEN net_balance ELSE 0 END), 0)::numeric(18,2)::text AS cr_total
+    FROM account_balance
+    WHERE company_id = ${companyId}
+  `)) as Array<{ dr_total: string; cr_total: string }>;
+
+  const tbDiff = new Decimal(tb?.dr_total ?? "0")
+    .minus(new Decimal(tb?.cr_total ?? "0"))
+    .abs();
+  if (tbDiff.greaterThanOrEqualTo("0.01")) {
+    throw new Error(
+      `Trial Balance invariant violated after commit (Dr ${tb?.dr_total ?? "0.00"} vs Cr ${tb?.cr_total ?? "0.00"}).`,
+    );
+  }
+}
+
 /** Runs the full commit for a job. Idempotent: committed records are never re-inserted. */
 export async function runImport(
   tx: Tx,
-  input: { jobId: string; userId: string; companyId: string },
+  input: {
+    jobId: string;
+    userId: string;
+    companyId: string;
+    autoBalanceOpening?: boolean;
+  },
 ): Promise<ImportRunResult> {
   const ctx: CommitContext = {
     companyId: input.companyId,
@@ -1781,7 +2004,13 @@ export async function runImport(
       )
   `);
 
+  if (input.autoBalanceOpening) {
+    await autoBalanceOpeningDifference(tx, ctx);
+  }
   await rebuildAccountBalances(tx, input.companyId);
+  await assertDoubleEntryBalanceInvariant(tx, input.companyId, {
+    checkTrialBalanceParity: Boolean(input.autoBalanceOpening),
+  });
   const controls = await reconcile(tx, ctx);
 
   const [masterTotals] = (await tx.execute(sql`
@@ -1985,6 +2214,192 @@ export async function getImportSummary(
       difference: row.difference,
       status: row.status,
     })),
+  };
+}
+
+export interface PreCommitReconciliationReport {
+  counts: {
+    groups: number;
+    accounts: number;
+    units: number;
+    stockItems: number;
+    vouchers: number;
+    totalMasters: number;
+  };
+  openingBalances: {
+    debitTotal: string;
+    creditTotal: string;
+    difference: string;
+    differenceSide: "Dr" | "Cr";
+    isBalanced: boolean;
+  };
+  voucherCheck: {
+    totalVouchers: number;
+    balancedCount: number;
+    unbalancedCount: number;
+    totalDebit: string;
+    totalCredit: string;
+    sampleUnbalanced: Array<{
+      number: string;
+      date: string;
+      debit: string;
+      credit: string;
+    }>;
+  };
+  samples: {
+    ledgers: Array<{ name: string; parent: string; opening: string; gstin?: string }>;
+    items: Array<{ name: string; hsnSac?: string; gstRate?: string; openingQty: string }>;
+    vouchers: Array<{ typeName: string; number: string; date: string; amount: string }>;
+  };
+  warnings: string[];
+}
+
+/**
+ * Produces a read-only reconciliation verification report over staged records
+ * BEFORE committing into live ledger and voucher tables.
+ */
+export async function computePreCommitReconciliation(
+  tx: Tx,
+  jobId: string,
+): Promise<PreCommitReconciliationReport> {
+  const staged = (await tx.execute(sql`
+    SELECT entity, source_name, payload
+    FROM import_staging
+    WHERE job_id = ${jobId}
+    ORDER BY created_at ASC
+  `)) as Array<{
+    entity: EntityKind;
+    source_name: string | null;
+    payload: Record<string, unknown>;
+  }>;
+
+  let groups = 0;
+  let accounts = 0;
+  let units = 0;
+  let stockItems = 0;
+  let vouchers = 0;
+
+  let openingDr = new Decimal(0);
+  let openingCr = new Decimal(0);
+
+  let balancedVouchers = 0;
+  let unbalancedVouchers = 0;
+  let vchDrTotal = new Decimal(0);
+  let vchCrTotal = new Decimal(0);
+  const sampleUnbalanced: PreCommitReconciliationReport["voucherCheck"]["sampleUnbalanced"] =
+    [];
+
+  const sampleLedgers: PreCommitReconciliationReport["samples"]["ledgers"] = [];
+  const sampleItems: PreCommitReconciliationReport["samples"]["items"] = [];
+  const sampleVouchers: PreCommitReconciliationReport["samples"]["vouchers"] = [];
+
+  for (const row of staged) {
+    if (row.entity === "account_group") groups += 1;
+    else if (row.entity === "unit") units += 1;
+    else if (row.entity === "stock_item") {
+      stockItems += 1;
+      if (sampleItems.length < 5) {
+        const p = row.payload as unknown as StockItemRecord;
+        sampleItems.push({
+          name: p.name,
+          hsnSac: p.hsnSac,
+          gstRate: p.gstRate,
+          openingQty: p.openingQuantity ?? "0.0000",
+        });
+      }
+    } else if (row.entity === "account") {
+      accounts += 1;
+      const p = row.payload as unknown as LedgerRecord;
+      const bal = new Decimal(p.openingBalance || "0");
+      if (bal.isNegative()) openingDr = openingDr.plus(bal.abs());
+      else openingCr = openingCr.plus(bal.abs());
+      if (sampleLedgers.length < 5) {
+        sampleLedgers.push({
+          name: p.name,
+          parent: p.parent,
+          opening: `${bal.abs().toFixed(2)} ${bal.isNegative() ? "Dr" : "Cr"}`,
+          gstin: p.gstin,
+        });
+      }
+    } else if (row.entity === "voucher") {
+      vouchers += 1;
+      const p = row.payload as unknown as VoucherRecord;
+      let d = new Decimal(0);
+      let c = new Decimal(0);
+      for (const line of p.ledgerEntries ?? []) {
+        if (line.isDeemedPositive) d = d.plus(line.amount || "0");
+        else c = c.plus(line.amount || "0");
+      }
+      vchDrTotal = vchDrTotal.plus(d);
+      vchCrTotal = vchCrTotal.plus(c);
+      if (d.minus(c).abs().lessThan("0.01")) {
+        balancedVouchers += 1;
+      } else {
+        unbalancedVouchers += 1;
+        if (sampleUnbalanced.length < 5) {
+          sampleUnbalanced.push({
+            number: p.number || "AUTO",
+            date: p.date || "",
+            debit: d.toFixed(2),
+            credit: c.toFixed(2),
+          });
+        }
+      }
+      if (sampleVouchers.length < 5) {
+        sampleVouchers.push({
+          typeName: p.typeName,
+          number: p.number || "AUTO",
+          date: p.date,
+          amount: d.greaterThan(c) ? d.toFixed(2) : c.toFixed(2),
+        });
+      }
+    }
+  }
+
+  const obDiff = openingDr.minus(openingCr);
+  const obBalanced = obDiff.abs().lessThan("0.01");
+  const warnings: string[] = [];
+  if (!obBalanced) {
+    warnings.push(
+      `Opening Trial Balance differs by ₹${obDiff.abs().toFixed(2)} (${obDiff.isPositive() ? "Dr > Cr" : "Cr > Dr"}). On commit, this will auto-balance into "Opening Balance Difference".`,
+    );
+  }
+  if (unbalancedVouchers > 0) {
+    warnings.push(
+      `${unbalancedVouchers} voucher(s) do not balance Dr = Cr and will be quarantined for review.`,
+    );
+  }
+
+  return {
+    counts: {
+      groups,
+      accounts,
+      units,
+      stockItems,
+      vouchers,
+      totalMasters: groups + accounts + units + stockItems,
+    },
+    openingBalances: {
+      debitTotal: openingDr.toFixed(2),
+      creditTotal: openingCr.toFixed(2),
+      difference: obDiff.abs().toFixed(2),
+      differenceSide: obDiff.isNegative() ? "Cr" : "Dr",
+      isBalanced: obBalanced,
+    },
+    voucherCheck: {
+      totalVouchers: vouchers,
+      balancedCount: balancedVouchers,
+      unbalancedCount: unbalancedVouchers,
+      totalDebit: vchDrTotal.toFixed(2),
+      totalCredit: vchCrTotal.toFixed(2),
+      sampleUnbalanced,
+    },
+    samples: {
+      ledgers: sampleLedgers,
+      items: sampleItems,
+      vouchers: sampleVouchers,
+    },
+    warnings,
   };
 }
 

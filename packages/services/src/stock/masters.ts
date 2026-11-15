@@ -43,6 +43,8 @@ export type StockItemRow = {
   openingQuantity: Quantity;
   openingRate: Money;
   openingValue: Money;
+  currentStock?: Quantity;
+  stockValue?: Money;
   isBatchWise: boolean;
   isSerialWise: boolean;
   isActive: boolean;
@@ -335,6 +337,8 @@ type ItemSqlRow = {
   opening_quantity: string;
   opening_rate: string;
   opening_value: string;
+  current_stock: string;
+  stock_value: string;
   is_batch_wise: boolean;
   is_serial_wise: boolean;
   is_active: boolean;
@@ -356,6 +360,44 @@ const ITEM_SELECT = sql`
          i.standard_selling_price::text, i.standard_cost::text, i.mrp::text,
          i.reorder_level::text, i.minimum_order_qty::text,
          i.opening_quantity::text, i.opening_rate::text, i.opening_value::text,
+         ROUND(
+           CASE
+             WHEN (COALESCE(i.item_type, 'stock') = 'service' OR i.unit_id IS NULL OR COALESCE(i.hsn_sac, '') LIKE '99%')
+               THEN 0::numeric
+             WHEN EXISTS (
+               SELECT 1 FROM stock_movement m
+               WHERE m.company_id = i.company_id AND m.stock_item_id = i.id
+             )
+               THEN COALESCE(
+                 (SELECT SUM(CASE WHEN m.direction = 'in' THEN m.quantity ELSE -m.quantity END)
+                  FROM stock_movement m
+                  WHERE m.company_id = i.company_id AND m.stock_item_id = i.id),
+                 0
+               )
+             ELSE COALESCE(i.opening_quantity, 0)
+           END,
+           4
+         )::text AS current_stock,
+         ROUND(
+           (
+             CASE
+               WHEN (COALESCE(i.item_type, 'stock') = 'service' OR i.unit_id IS NULL OR COALESCE(i.hsn_sac, '') LIKE '99%')
+                 THEN 0::numeric
+               WHEN EXISTS (
+                 SELECT 1 FROM stock_movement m
+                 WHERE m.company_id = i.company_id AND m.stock_item_id = i.id
+               )
+                 THEN COALESCE(
+                   (SELECT SUM(CASE WHEN m.direction = 'in' THEN m.quantity ELSE -m.quantity END)
+                    FROM stock_movement m
+                    WHERE m.company_id = i.company_id AND m.stock_item_id = i.id),
+                   0
+                 )
+               ELSE COALESCE(i.opening_quantity, 0)
+             END
+           ) * COALESCE(NULLIF(i.standard_cost, 0), NULLIF(i.opening_rate, 0), 0),
+           2
+         )::text AS stock_value,
          COALESCE(i.is_batch_wise, false) AS is_batch_wise,
          COALESCE(i.is_serial_wise, false) AS is_serial_wise,
          i.is_active,
@@ -413,6 +455,8 @@ function mapItem(row: ItemSqlRow): StockItemRow {
     openingQuantity: (row.opening_quantity ?? "0.0000") as Quantity,
     openingRate: (row.opening_rate ?? "0.00") as Money,
     openingValue: (row.opening_value ?? "0.00") as Money,
+    currentStock: (row.current_stock ?? "0.0000") as Quantity,
+    stockValue: (row.stock_value ?? "0.00") as Money,
     isBatchWise: Boolean(row.is_batch_wise),
     isSerialWise: Boolean(row.is_serial_wise),
     isActive: row.is_active,

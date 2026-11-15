@@ -39,6 +39,8 @@ import { formatInr } from "../../../indian-states";
 import type { TaxRateOption } from "../../../types";
 import type { LineExtraMeta } from "../../../sections/items-section";
 import { normalizeTemplateId } from "../../templates/registry";
+import { type HsnDirectoryEntry } from "@indisoftpro/contracts";
+import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
 import {
   getStockItemOptionState,
   getStockItemSelection,
@@ -295,6 +297,21 @@ export function LineTable({
     handleUpdateMeta(line.key, { hsnSac: suggestion.hsnSac });
     const matchedTax = taxRates.find(
       (t) => Math.abs(Number(t.rate) - suggestion.gstPercent) < 0.01,
+    );
+    if (matchedTax) {
+      handleUpdateLine(index, { taxRateId: matchedTax.id });
+    }
+  };
+
+  const handleSelectHsnEntry = (
+    index: number,
+    line: FlowLine,
+    entry: HsnDirectoryEntry,
+  ) => {
+    handleUpdateMeta(line.key, { hsnSac: entry.code });
+    const entryRate = Number(entry.gstRate);
+    const matchedTax = taxRates.find(
+      (t) => Math.abs(Number(t.rate) - entryRate) < 0.01,
     );
     if (matchedTax) {
       handleUpdateLine(index, { taxRateId: matchedTax.id });
@@ -618,17 +635,18 @@ export function LineTable({
                   {/* 3. HSN / SAC */}
                   {!isMinimal && (
                     <TableCell className="align-top py-2.5">
-                      <InlineTextField
-                        ariaLabel={`Line ${idx + 1} HSN or SAC code`}
+                      <HsnSacCombobox
+                        aria-label={`Line ${idx + 1} HSN or SAC code`}
                         value={meta.hsnSac || ""}
                         placeholder="HSN"
+                        size="xs"
                         onChange={(val) =>
                           handleUpdateMeta(line.key, { hsnSac: val })
                         }
-                        noWrap
-                        showEditIcon={false}
-                        valueClassName="tabular-nums text-caption tabular-nums text-paper-muted whitespace-nowrap -translate-x-2"
-                        inputClassName="tabular-nums"
+                        onSelectEntry={(entry) =>
+                          handleSelectHsnEntry(idx, line, entry)
+                        }
+                        className="w-28 text-caption text-paper-muted"
                       />
                     </TableCell>
                   )}

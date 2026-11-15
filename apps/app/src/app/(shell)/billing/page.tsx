@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { SceneHeader } from "@/components/shell/scene-header";
 import {
   WalletIcon,
@@ -7,11 +7,9 @@ import {
 } from "@indisoftpro/ui/components/ui/icons";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { isBillingEnabled } from "@/lib/billing-flag";
+import { TenantBlocked } from "@/components/patterns/tenant-blocked";
 import { getSubscriptionStatusAction } from "./actions";
 import { BillingClient } from "./billing-client";
-
-// Module-scope fallback reference timestamp for unauthenticated demo mode (keeps component body pure for React Compiler).
-const FALLBACK_RENDER_TIME_MS = Date.now();
 
 export default async function BillingPage({
   searchParams,
@@ -25,57 +23,14 @@ export default async function BillingPage({
   }
 
   const statusRes = await getSubscriptionStatusAction();
+  if (!statusRes.ok) {
+    if (statusRes.code === "NO_COMPANY") {
+      redirect("/onboarding");
+    }
+    return <TenantBlocked block={statusRes.code === "SIGNED_OUT" ? "signed-out" : "not-a-member"} />;
+  }
 
-  // Fallback data if gate is in demo/unauthenticated mode
-  const subscription = statusRes.ok
-    ? statusRes.data.subscription
-    : {
-        id: "sub_demo",
-        companyId: "demo_company",
-        planId: "pro",
-        planName: "pro",
-        planDisplayName: "Business Pro Plan",
-        interval: "yearly" as const,
-        status: "trialing" as const,
-        trialEndsAt: new Date(FALLBACK_RENDER_TIME_MS + 14 * 24 * 60 * 60 * 1000).toISOString(),
-        currentPeriodStart: new Date(FALLBACK_RENDER_TIME_MS).toISOString(),
-        currentPeriodEnd: new Date(FALLBACK_RENDER_TIME_MS + 365 * 24 * 60 * 60 * 1000).toISOString(),
-        cancelAtPeriodEnd: false,
-        cashfreeSubscriptionId: null,
-        cashfreeCustomerId: null,
-        graceEndsAt: null,
-        trialDaysLeft: 14,
-      };
-
-  const entitlements = statusRes.ok
-    ? statusRes.data.entitlements
-    : {
-        planName: "pro",
-        features: {
-          basic_accounting: true,
-          gst_reports: true,
-          stock_inventory: true,
-          einvoice: true,
-          ewaybill: true,
-          reminders: true,
-          ai_assistant: true,
-          bank_matching: true,
-          multi_godown: true,
-          api_access: false,
-        },
-        status: "trialing" as const,
-        isReadOnly: false,
-        limits: {
-          users: 10,
-          entries_per_month: -1,
-          items: -1,
-          ai_queries_per_month: -1,
-          einvoices_per_month: -1,
-          companies: 5,
-        },
-      };
-
-  const invoices = statusRes.ok ? statusRes.data.invoices : [];
+  const { subscription, entitlements, invoices } = statusRes.data;
   const billingOn = isBillingEnabled();
 
   return (

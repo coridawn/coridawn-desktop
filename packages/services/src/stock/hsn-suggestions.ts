@@ -1,7 +1,9 @@
 import crypto from "node:crypto";
 import { createSql } from "@indisoftpro/db";
-import type { ReportScope } from "@indisoftpro/contracts";
+import { HSN_DIRECTORY, type HsnDirectoryEntry, type ReportScope } from "@indisoftpro/contracts";
 import { AiProviderRouter } from "@indisoftpro/ai";
+
+export { HSN_DIRECTORY, type HsnDirectoryEntry };
 
 export interface HsnCandidate {
   code: string;
@@ -216,7 +218,42 @@ export async function getHsnCandidates(
   }
 
   candidates.sort((a, b) => b.score - a.score);
-  return candidates;
+
+  // Fill with curated local HSN_DIRECTORY matches if DB results are sparse
+  if (candidates.length < 5) {
+    const existingCodes = new Set(candidates.map((c) => c.code));
+    for (const entry of HSN_DIRECTORY) {
+      if (existingCodes.has(entry.code)) continue;
+      const haystack = `${entry.code} ${entry.description} ${entry.category}`.toLowerCase();
+      let score = 0;
+      if (synonymCodes.has(entry.code)) score += 1.0;
+      for (const w of words) {
+        if (w.length >= 2 && haystack.includes(w)) {
+          score += entry.code.startsWith(w) ? 1.5 : 0.25;
+        }
+      }
+      if (score > 0) {
+        const halfRate = (Number(entry.gstRate) / 2).toFixed(2);
+        candidates.push({
+          code: entry.code,
+          description: entry.description,
+          unit: entry.unit,
+          isService: entry.isService,
+          cgstRate: halfRate,
+          sgstRate: halfRate,
+          igstRate: Number(entry.gstRate).toFixed(2),
+          cessRate: "0.00",
+          effectiveFrom: "2017-07-01",
+          notificationRef: entry.notificationRef,
+          category: entry.category,
+          score,
+        });
+      }
+    }
+    candidates.sort((a, b) => b.score - a.score);
+  }
+
+  return candidates.slice(0, 15);
 }
 
 /**

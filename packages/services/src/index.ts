@@ -7,6 +7,7 @@ export * from "./payments";
 export * from "./security";
 export * from "./gst";
 export * from "./transactions";
+export * from "./accounts/onboarding";
 export * from "./errors/error-mapper";
 export { ensureCompanyMasters, backfillAllCompaniesMasters } from "@indisoftpro/db";
 

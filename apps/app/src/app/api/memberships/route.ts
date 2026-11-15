@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@indisoftpro/auth";
-import { eq } from "drizzle-orm";
-import { schema } from "@indisoftpro/db";
-import { createDb } from "@indisoftpro/db";
+import { asc, desc, eq, inArray } from "drizzle-orm";
+import { schema, createDb } from "@indisoftpro/db";
 
 export async function GET() {
   const session = await auth.api.getSession({
@@ -17,13 +16,15 @@ export async function GET() {
 
   const db = createDb();
 
-  const memberships = await db
+  const rows = await db
     .select({
       companyId: schema.membership.companyId,
       role: schema.membership.role,
       isActive: schema.membership.isActive,
       legalName: schema.company.legalName,
       tradeName: schema.company.tradeName,
+      gstin: schema.company.gstin,
+      stateCode: schema.company.stateCode,
       logoUrl: schema.company.logoUrl,
       logoSeed: schema.company.logoSeed,
     })
@@ -34,8 +35,34 @@ export async function GET() {
     )
     .where(eq(schema.membership.userId, session.user.id));
 
+  const companyIds = rows.map((r) => r.companyId);
+  const fyMap = new Map<string, string>();
+  if (companyIds.length > 0) {
+    const fyRows = await db
+      .select({
+        companyId: schema.fiscalYear.companyId,
+        name: schema.fiscalYear.name,
+      })
+      .from(schema.fiscalYear)
+      .where(inArray(schema.fiscalYear.companyId, companyIds))
+      .orderBy(asc(schema.fiscalYear.isClosed), desc(schema.fiscalYear.startDate));
+    for (const fy of fyRows) {
+      if (!fyMap.has(fy.companyId)) {
+        fyMap.set(fy.companyId, fy.name);
+      }
+    }
+  }
+
+  const memberships = rows.map((row) => ({
+    ...row,
+    activeFyName: fyMap.get(row.companyId) ?? null,
+  }));
+
   return NextResponse.json({
-    activeCompanyId: session.session.activeCompanyId ?? null,
+    activeCompanyId:
+      session.session.activeCompanyId ??
+      memberships.find((m) => m.isActive)?.companyId ??
+      null,
     memberships,
   });
 }

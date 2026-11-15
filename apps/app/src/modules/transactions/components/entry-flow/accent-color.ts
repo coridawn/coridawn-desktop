@@ -30,7 +30,7 @@ export function isBuiltInAccentColor(
   return BUILT_IN_ACCENT_COLORS.some((accent) => accent === color);
 }
 
-export function isHexAccentColor(color: string): boolean {
+export function isHexAccentColor(color: string): color is `#${string}` {
   return /^#[0-9a-f]{6}$/i.test(color);
 }
 

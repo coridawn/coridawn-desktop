@@ -1,31 +1,103 @@
 "use client";
+"use no memo";
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
-import { Button } from "@indisoftpro/ui/components/ui/button";
-import { Input } from "@indisoftpro/ui/components/ui/input";
-import { Money } from "@indisoftpro/ui/components/ui/money";
+import { useTable, type ColumnDef } from "@tanstack/react-table";
 import {
-  SparklesIcon,
-  ArrowRightIcon,
-  ClockIcon,
-  PlusIcon,
-  MicIcon,
-  CheckIcon,
-  PackageIcon,
-  UsersIcon,
-  SalesIcon,
-  TaxesIcon,
-  UploadIcon,
-  TriangleAlertIcon,
-  LandmarkIcon,
-} from "@indisoftpro/ui/components/ui/icons";
-import { useAiPanel } from "@/components/shell/ai-panel-context";
-import { SetupGuide, type SetupTask } from "@/components/onboarding/setup-guide";
-import type { DashboardData } from "@/lib/dashboard-data";
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
+  XAxis,
+  YAxis,
+} from "recharts";
+import type {
+  AgeingBucket,
+  CashFlowPoint,
+  OverdueInvoiceRow,
+  RecentEntryRow,
+} from "@indisoftpro/contracts";
 import type { ChecklistItem } from "@indisoftpro/services/automation";
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+} from "@indisoftpro/ui/components/ui/alert";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { Button } from "@indisoftpro/ui/components/ui/button";
+import {
+  type ChartConfig,
+  ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@indisoftpro/ui/components/ui/chart";
+import {
+  DataGrid,
+  DataGridContainer,
+  dataGridFeatures,
+  type DataGridFeatures,
+} from "@indisoftpro/ui/components/reui/data-grid/data-grid";
+import { DataGridTable } from "@indisoftpro/ui/components/reui/data-grid/data-grid-table";
+import { DateText } from "@indisoftpro/ui/components/ui/date-text";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@indisoftpro/ui/components/ui/empty";
+import {
+  Frame,
+  FrameDescription,
+  FrameHeader,
+  FramePanel,
+  FrameTitle,
+} from "@indisoftpro/ui/components/ui/frame";
+import {
+  ArrowRightIcon,
+  BarChart3Icon,
+  CheckIcon,
+  ClockIcon,
+  FileTextIcon,
+  LandmarkIcon,
+  MicIcon,
+  PackageIcon,
+  PlusIcon,
+  RefreshCwIcon,
+  SalesIcon,
+  SendIcon,
+  SparklesIcon,
+  TaxesIcon,
+  TriangleAlertIcon,
+  UploadIcon,
+  UsersIcon,
+} from "@indisoftpro/ui/components/ui/icons";
+import { Input } from "@indisoftpro/ui/components/ui/input";
+import {
+  Meter,
+  MeterIndicator,
+  MeterLabel,
+  MeterTrack,
+  MeterValue,
+} from "@indisoftpro/ui/components/ui/meter";
+import { Money } from "@indisoftpro/ui/components/ui/money";
+import { Skeleton } from "@indisoftpro/ui/components/ui/skeleton";
+import { Tabs, TabsList, TabsTrigger } from "@indisoftpro/ui/components/ui/tabs";
 import { cn } from "@indisoftpro/ui/lib/utils";
+import { SetupGuide, type SetupTask } from "@/components/onboarding/setup-guide";
+import { useAiPanel } from "@/components/shell/ai-panel-context";
+import type { DashboardData, GstLiabilityPoint } from "@/lib/dashboard-data";
 
 interface HomeViewProps {
   companyName: string;
@@ -33,6 +105,9 @@ interface HomeViewProps {
   isDemo?: boolean;
   dashboardData: DashboardData;
   checklist?: ChecklistItem[];
+  isLoading?: boolean;
+  loadError?: string | null;
+  onRetry?: () => void;
 }
 
 interface SetupCardItem {
@@ -52,7 +127,8 @@ interface SpeechRecognitionInstance {
   continuous: boolean;
   interimResults: boolean;
   onresult:
-    ((event: { results: Array<Array<{ transcript: string }>> }) => void) | null;
+    | ((event: { results: Array<Array<{ transcript: string }>> }) => void)
+    | null;
   onerror: (() => void) | null;
   onend: (() => void) | null;
   start: () => void;
@@ -64,11 +140,923 @@ interface WindowWithSpeech {
   webkitSpeechRecognition?: new () => SpeechRecognitionInstance;
 }
 
+const VOUCHER_TYPE_LABELS: Record<string, string> = {
+  sales: "Sales Invoice",
+  purchases: "Purchase Bill",
+  receipt: "Receipt",
+  payment: "Payment",
+  journal: "Journal",
+  contra: "Contra",
+  credit_note: "Credit Note",
+  debit_note: "Debit Note",
+};
+
+const AGEING_LABELS: Array<{ key: AgeingBucket; label: string }> = [
+  { key: "current", label: "Current" },
+  { key: "days_1_30", label: "1–30d" },
+  { key: "days_31_60", label: "31–60d" },
+  { key: "days_61_90", label: "61–90d" },
+  { key: "over_90", label: "90d+" },
+];
+
+const CASH_CHART_CONFIG: ChartConfig = {
+  inflow: { label: "Inflow", color: "var(--chart-1)" },
+  outflow: { label: "Outflow", color: "var(--chart-2)" },
+  net: { label: "Net Cash", color: "var(--chart-3)" },
+};
+
+const GST_CHART_CONFIG: ChartConfig = {
+  outputTax: { label: "Output Tax", color: "var(--chart-1)" },
+  inputItc: { label: "Input ITC", color: "var(--chart-3)" },
+  netPayable: { label: "Net Payable", color: "var(--chart-2)" },
+};
+
+const AR_AP_CHART_CONFIG: ChartConfig = {
+  receivables: { label: "Receivables (AR)", color: "var(--chart-1)" },
+  payables: { label: "Payables (AP)", color: "var(--chart-4)" },
+};
+
+function decNum(value: string | null | undefined): number {
+  try {
+    return new Decimal(value || "0").toDecimalPlaces(2).toNumber();
+  } catch {
+    return 0;
+  }
+}
+
+function DashboardLoadingState() {
+  return (
+    <div className="mt-8 w-full max-w-5xl space-y-6" aria-busy="true">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {[1, 2, 3, 4].map((slot) => (
+          <Frame key={slot}>
+            <FramePanel className="space-y-2">
+              <Skeleton className="h-3.5 w-24" />
+              <Skeleton className="h-7 w-32" />
+              <Skeleton className="h-3.5 w-20" />
+            </FramePanel>
+          </Frame>
+        ))}
+      </div>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <Frame className="lg:col-span-7">
+          <FramePanel className="space-y-4">
+            <Skeleton className="h-4 w-36" />
+            <Skeleton className="h-60 w-full" />
+          </FramePanel>
+        </Frame>
+        <Frame className="lg:col-span-5">
+          <FramePanel className="space-y-4">
+            <Skeleton className="h-4 w-40" />
+            <Skeleton className="h-60 w-full" />
+          </FramePanel>
+        </Frame>
+      </div>
+    </div>
+  );
+}
+
+function CashFlowAnalyticsCard({
+  weekly,
+  monthly,
+}: {
+  weekly: CashFlowPoint[];
+  monthly: CashFlowPoint[];
+}) {
+  const [granularity, setGranularity] = React.useState<"monthly" | "weekly">(
+    "monthly",
+  );
+  const series = granularity === "weekly" ? weekly : monthly;
+
+  const chartData = React.useMemo(
+    () =>
+      series.map((pt) => ({
+        label: pt.label,
+        inflow: decNum(pt.inflow),
+        outflow: decNum(pt.outflow),
+        net: decNum(pt.net),
+      })),
+    [series],
+  );
+
+  const totals = React.useMemo(() => {
+    let inflow = new Decimal(0);
+    let outflow = new Decimal(0);
+    for (const pt of series) {
+      inflow = inflow.plus(new Decimal(pt.inflow || "0"));
+      outflow = outflow.plus(new Decimal(pt.outflow || "0"));
+    }
+    return {
+      inflow: inflow.toFixed(2),
+      outflow: outflow.toFixed(2),
+      net: inflow.minus(outflow).toFixed(2),
+    };
+  }, [series]);
+
+  return (
+    <Frame className="lg:col-span-7">
+      <FrameHeader className="flex-row items-start justify-between gap-3">
+        <div className="space-y-1">
+          <FrameTitle>Cash flow trend</FrameTitle>
+          <FrameDescription>
+            Money in, money out, and net cash across bank &amp; cash ledgers
+          </FrameDescription>
+        </div>
+        <Tabs
+          value={granularity}
+          onValueChange={(next) => {
+            if (next === "weekly" || next === "monthly") setGranularity(next);
+          }}
+        >
+          <TabsList>
+            <TabsTrigger value="monthly">Monthly</TabsTrigger>
+            <TabsTrigger value="weekly">Weekly</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </FrameHeader>
+      <FramePanel className="space-y-4">
+        {chartData.length === 0 ? (
+          <Empty className="py-10">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <LandmarkIcon className="size-4" />
+              </EmptyMedia>
+              <EmptyTitle>No cash movement yet</EmptyTitle>
+              <EmptyDescription>
+                Post receipts, payments, or opening cash balances to plot real-time inflow and outflow.
+              </EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <Button
+                size="sm"
+                variant="outline"
+                render={<Link href="/vouchers/new?type=receipt" />}
+              >
+                <PlusIcon className="size-3.5" />
+                Record receipt
+              </Button>
+            </EmptyContent>
+          </Empty>
+        ) : (
+          <>
+            <div className="grid grid-cols-3 gap-3">
+              <div className="rounded-lg border border-border bg-surface-secondary/40 px-3 py-2">
+                <div className="text-xs text-muted-foreground">Total in</div>
+                <div className="mt-0.5 text-sm font-semibold text-foreground tabular-nums">
+                  <Money value={totals.inflow} alignRight={false} />
+                </div>
+              </div>
+              <div className="rounded-lg border border-border bg-surface-secondary/40 px-3 py-2">
+                <div className="text-xs text-muted-foreground">Total out</div>
+                <div className="mt-0.5 text-sm font-semibold text-foreground tabular-nums">
+                  <Money value={totals.outflow} alignRight={false} />
+                </div>
+              </div>
+              <div className="rounded-lg border border-border bg-surface-secondary/40 px-3 py-2">
+                <div className="text-xs text-muted-foreground">Net cash</div>
+                <div className="mt-0.5 text-sm font-semibold text-foreground tabular-nums">
+                  <Money value={totals.net} alignRight={false} negativeDanger />
+                </div>
+              </div>
+            </div>
+            <ChartContainer
+              className="aspect-auto h-60 w-full"
+              config={CASH_CHART_CONFIG}
+            >
+              <AreaChart
+                accessibilityLayer
+                data={chartData}
+                margin={{ left: 0, right: 8, top: 8 }}
+              >
+                <CartesianGrid vertical={false} />
+                <XAxis
+                  axisLine={false}
+                  dataKey="label"
+                  tickLine={false}
+                  tickMargin={8}
+                />
+                <YAxis axisLine={false} tickLine={false} width={48} />
+                <ChartTooltip content={<ChartTooltipContent />} />
+                <Area
+                  dataKey="inflow"
+                  fill="var(--color-inflow)"
+                  fillOpacity={0.14}
+                  isAnimationActive={false}
+                  stroke="var(--color-inflow)"
+                  strokeWidth={2}
+                  type="monotone"
+                />
+                <Area
+                  dataKey="outflow"
+                  fill="var(--color-outflow)"
+                  fillOpacity={0.1}
+                  isAnimationActive={false}
+                  stroke="var(--color-outflow)"
+                  strokeWidth={2}
+                  type="monotone"
+                />
+                <Area
+                  dataKey="net"
+                  fill="var(--color-net)"
+                  fillOpacity={0.05}
+                  isAnimationActive={false}
+                  stroke="var(--color-net)"
+                  strokeDasharray="4 3"
+                  strokeWidth={1.75}
+                  type="monotone"
+                />
+                <ChartLegend content={<ChartLegendContent />} />
+              </AreaChart>
+            </ChartContainer>
+          </>
+        )}
+      </FramePanel>
+    </Frame>
+  );
+}
+
+function ReceivablesPayablesDonutCard({
+  dashboardData,
+}: {
+  dashboardData: DashboardData;
+}) {
+  const pieData = React.useMemo(() => {
+    const arTotal = new Decimal(dashboardData.receivablesSummary.total || "0");
+    const apTotal = new Decimal(dashboardData.payablesSummary.total || "0");
+    const combinedTotal = arTotal.plus(apTotal);
+    if (combinedTotal.isZero()) return [];
+    return [
+      {
+        name: "receivables",
+        label: "Receivables (AR)",
+        value: arTotal.toDecimalPlaces(2).toNumber(),
+        fill: "var(--color-receivables)",
+      },
+      {
+        name: "payables",
+        label: "Payables (AP)",
+        value: apTotal.toDecimalPlaces(2).toNumber(),
+        fill: "var(--color-payables)",
+      },
+    ];
+  }, [dashboardData.receivablesSummary.total, dashboardData.payablesSummary.total]);
+
+  return (
+    <Frame className="lg:col-span-5">
+      <FrameHeader className="flex-row items-start justify-between gap-3">
+        <div className="space-y-1">
+          <FrameTitle>Receivables &amp; Payables</FrameTitle>
+          <FrameDescription>Open AR vs AP and aging buckets</FrameDescription>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          render={<Link href="/reminders" />}
+        >
+          <SendIcon className="size-3.5" />
+          Send reminders
+        </Button>
+      </FrameHeader>
+      <FramePanel className="space-y-4">
+        {pieData.length === 0 ? (
+          <Empty className="py-10">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <UsersIcon className="size-4" />
+              </EmptyMedia>
+              <EmptyTitle>No open party balances</EmptyTitle>
+              <EmptyDescription>
+                Customer receivables and supplier payables appear here once credit invoices or bills are posted.
+              </EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <Button
+                size="sm"
+                variant="outline"
+                render={<Link href="/vouchers/new?type=sales" />}
+              >
+                <PlusIcon className="size-3.5" />
+                Create invoice
+              </Button>
+            </EmptyContent>
+          </Empty>
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-lg border border-border bg-surface-secondary/40 px-3 py-2">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-xs text-muted-foreground">
+                    Customers owe
+                  </span>
+                  <Badge variant="info-light">AR</Badge>
+                </div>
+                <div className="mt-1 text-sm font-semibold text-foreground tabular-nums">
+                  <Money
+                    value={dashboardData.receivablesSummary.total}
+                    alignRight={false}
+                  />
+                </div>
+              </div>
+              <div className="rounded-lg border border-border bg-surface-secondary/40 px-3 py-2">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-xs text-muted-foreground">
+                    Suppliers due
+                  </span>
+                  <Badge variant="warning-light">AP</Badge>
+                </div>
+                <div className="mt-1 text-sm font-semibold text-foreground tabular-nums">
+                  <Money
+                    value={dashboardData.payablesSummary.total}
+                    alignRight={false}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <ChartContainer
+              className="aspect-auto h-44 w-full"
+              config={AR_AP_CHART_CONFIG}
+            >
+              <PieChart>
+                <ChartTooltip content={<ChartTooltipContent hideLabel />} />
+                <Pie
+                  data={pieData}
+                  dataKey="value"
+                  innerRadius={48}
+                  isAnimationActive={false}
+                  nameKey="name"
+                  outerRadius={72}
+                  paddingAngle={2}
+                >
+                  {pieData.map((entry) => (
+                    <Cell key={entry.name} fill={entry.fill} />
+                  ))}
+                </Pie>
+                <ChartLegend content={<ChartLegendContent nameKey="name" />} />
+              </PieChart>
+            </ChartContainer>
+
+            <div className="space-y-1.5 border-t border-border pt-3">
+              <div className="text-xs font-medium text-muted-foreground">
+                Receivables aging breakdown
+              </div>
+              <div className="grid grid-cols-5 gap-1.5 text-center">
+                {AGEING_LABELS.map((bucket) => (
+                  <div
+                    key={bucket.key}
+                    className="rounded-md bg-surface-secondary/50 px-1.5 py-1.5"
+                  >
+                    <div className="text-xs text-muted-foreground">
+                      {bucket.label}
+                    </div>
+                    <div className="mt-0.5 text-xs font-medium text-foreground tabular-nums">
+                      <Money
+                        value={
+                          dashboardData.receivablesSummary.byBucket[bucket.key]
+                        }
+                        alignRight={false}
+                        compact
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
+      </FramePanel>
+    </Frame>
+  );
+}
+
+function GstLiabilityChartCard({
+  gstLiability,
+}: {
+  gstLiability: GstLiabilityPoint[];
+}) {
+  const chartData = React.useMemo(
+    () =>
+      gstLiability.map((row) => ({
+        label: row.label,
+        outputTax: decNum(row.outputTax),
+        inputItc: decNum(row.inputItc),
+        netPayable: decNum(row.netPayable),
+      })),
+    [gstLiability],
+  );
+
+  return (
+    <Frame className="lg:col-span-6">
+      <FrameHeader className="flex-row items-start justify-between gap-3">
+        <div className="space-y-1">
+          <FrameTitle>6-Month GST liability</FrameTitle>
+          <FrameDescription>
+            Output GST vs eligible Input Tax Credit &amp; net payable
+          </FrameDescription>
+        </div>
+        <Button variant="ghost" size="sm" render={<Link href="/gst" />}>
+          GSTR summary
+          <ArrowRightIcon className="size-3.5" />
+        </Button>
+      </FrameHeader>
+      <FramePanel>
+        {chartData.length === 0 ? (
+          <Empty className="py-10">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <TaxesIcon className="size-4" />
+              </EmptyMedia>
+              <EmptyTitle>No GST postings yet</EmptyTitle>
+              <EmptyDescription>
+                Post GST-taxed sales or purchases to track monthly Output Tax, Input ITC, and net tax liability.
+              </EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <Button
+                size="sm"
+                variant="outline"
+                render={<Link href="/gst" />}
+              >
+                Open GST center
+              </Button>
+            </EmptyContent>
+          </Empty>
+        ) : (
+          <ChartContainer
+            className="aspect-auto h-64 w-full"
+            config={GST_CHART_CONFIG}
+          >
+            <BarChart
+              accessibilityLayer
+              data={chartData}
+              margin={{ left: 0, right: 8, top: 8 }}
+            >
+              <CartesianGrid vertical={false} />
+              <XAxis
+                axisLine={false}
+                dataKey="label"
+                tickLine={false}
+                tickMargin={8}
+              />
+              <YAxis axisLine={false} tickLine={false} width={48} />
+              <ChartTooltip content={<ChartTooltipContent />} />
+              <Bar
+                dataKey="outputTax"
+                fill="var(--color-outputTax)"
+                isAnimationActive={false}
+                radius={4}
+              />
+              <Bar
+                dataKey="inputItc"
+                fill="var(--color-inputItc)"
+                isAnimationActive={false}
+                radius={4}
+              />
+              <Bar
+                dataKey="netPayable"
+                fill="var(--color-netPayable)"
+                isAnimationActive={false}
+                radius={4}
+              />
+              <ChartLegend content={<ChartLegendContent />} />
+            </BarChart>
+          </ChartContainer>
+        )}
+      </FramePanel>
+    </Frame>
+  );
+}
+
+function ProfitAndHealthCard({
+  dashboardData,
+}: {
+  dashboardData: DashboardData;
+}) {
+  const { profitFlow, healthRatios } = dashboardData;
+  const incomeDec = new Decimal(profitFlow.totalIncome || "0");
+  const directDec = new Decimal(profitFlow.directCosts || "0");
+  const indirectDec = new Decimal(profitFlow.indirectExpenses || "0");
+  const netDec = new Decimal(profitFlow.netProfit || "0");
+
+  const barScaleBase = Decimal.max(
+    incomeDec,
+    directDec.plus(indirectDec),
+    new Decimal(1),
+  );
+  const directShare = directDec
+    .div(barScaleBase)
+    .times(100)
+    .clamp(0, 100)
+    .toNumber();
+  const indirectShare = indirectDec
+    .div(barScaleBase)
+    .times(100)
+    .clamp(0, 100)
+    .toNumber();
+
+  const profitMarginClamp = Decimal.max(
+    0,
+    Decimal.min(100, new Decimal(healthRatios.netProfitMarginPercent || "0")),
+  ).toNumber();
+  const collectionClamp = Decimal.max(
+    0,
+    Decimal.min(100, new Decimal(healthRatios.collectionHealthPercent || "0")),
+  ).toNumber();
+  const itcClamp = Decimal.max(
+    0,
+    Decimal.min(100, new Decimal(healthRatios.itcCoveragePercent || "0")),
+  ).toNumber();
+
+  return (
+    <Frame className="lg:col-span-6">
+      <FrameHeader className="flex-row items-start justify-between gap-3">
+        <div className="space-y-1">
+          <FrameTitle>Profit flow &amp; business health</FrameTitle>
+          <FrameDescription>
+            Income → Direct Costs → Indirect Expenses → Net Margin
+          </FrameDescription>
+        </div>
+        <Badge variant={profitFlow.isProfit ? "success-light" : "destructive-light"}>
+          {profitFlow.isProfit ? "Net Profit" : "Net Loss"}
+        </Badge>
+      </FrameHeader>
+      <FramePanel className="space-y-5">
+        {/* Profit Flow Cascade */}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded-lg border border-border bg-surface-secondary/40 px-3 py-2">
+            <div className="text-xs text-muted-foreground">Income</div>
+            <div className="mt-0.5 text-sm font-semibold text-foreground tabular-nums">
+              <Money value={profitFlow.totalIncome} alignRight={false} compact />
+            </div>
+          </div>
+          <div className="rounded-lg border border-border bg-surface-secondary/40 px-3 py-2">
+            <div className="text-xs text-muted-foreground">Direct costs</div>
+            <div className="mt-0.5 text-sm font-semibold text-foreground tabular-nums">
+              <Money value={profitFlow.directCosts} alignRight={false} compact />
+            </div>
+          </div>
+          <div className="rounded-lg border border-border bg-surface-secondary/40 px-3 py-2">
+            <div className="text-xs text-muted-foreground">Indirect exp</div>
+            <div className="mt-0.5 text-sm font-semibold text-foreground tabular-nums">
+              <Money
+                value={profitFlow.indirectExpenses}
+                alignRight={false}
+                compact
+              />
+            </div>
+          </div>
+          <div className="rounded-lg border border-border bg-surface-secondary/40 px-3 py-2">
+            <div className="text-xs text-muted-foreground">
+              {profitFlow.isProfit ? "Net profit" : "Net loss"}
+            </div>
+            <div className="mt-0.5 text-sm font-semibold text-foreground tabular-nums">
+              <Money
+                value={netDec.abs().toFixed(2)}
+                alignRight={false}
+                compact
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <span>Cost absorption against income</span>
+            <span className="tabular-nums">
+              {directShare.toFixed(0)}% direct · {indirectShare.toFixed(0)}% indirect
+            </span>
+          </div>
+          <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted">
+            <div
+              className="bg-chart-2"
+              style={{ width: `${directShare}%` }}
+            />
+            <div
+              className="bg-chart-4"
+              style={{ width: `${indirectShare}%` }}
+            />
+          </div>
+        </div>
+
+        {/* 3 Computed Health Ratios */}
+        <div className="space-y-3 border-t border-border pt-3">
+          <Meter value={profitMarginClamp} max={100}>
+            <div className="flex items-center justify-between gap-2">
+              <MeterLabel className="text-xs">Net profit margin</MeterLabel>
+              <MeterValue className="text-xs">
+                {() => `${healthRatios.netProfitMarginPercent}%`}
+              </MeterValue>
+            </div>
+            <MeterTrack className="rounded-full">
+              <MeterIndicator className="bg-chart-3" />
+            </MeterTrack>
+          </Meter>
+
+          <Meter value={collectionClamp} max={100}>
+            <div className="flex items-center justify-between gap-2">
+              <MeterLabel className="text-xs">
+                Receivable collection health
+              </MeterLabel>
+              <MeterValue className="text-xs">
+                {() => `${healthRatios.collectionHealthPercent}%`}
+              </MeterValue>
+            </div>
+            <MeterTrack className="rounded-full">
+              <MeterIndicator className="bg-chart-1" />
+            </MeterTrack>
+          </Meter>
+
+          <Meter value={itcClamp} max={100}>
+            <div className="flex items-center justify-between gap-2">
+              <MeterLabel className="text-xs">
+                ITC coverage (Input / Output GST)
+              </MeterLabel>
+              <MeterValue className="text-xs">
+                {() => `${healthRatios.itcCoveragePercent}%`}
+              </MeterValue>
+            </div>
+            <MeterTrack className="rounded-full">
+              <MeterIndicator className="bg-chart-5" />
+            </MeterTrack>
+          </Meter>
+        </div>
+      </FramePanel>
+    </Frame>
+  );
+}
+
+type VoucherGridRow =
+  | {
+      kind: "recent";
+      id: string;
+      voucherNumber: string;
+      subtitle: string;
+      partyName: string;
+      date: string;
+      amount: string;
+      status: RecentEntryRow["status"];
+      href: string;
+    }
+  | {
+      kind: "overdue";
+      id: string;
+      voucherNumber: string;
+      subtitle: string;
+      partyName: string;
+      date: string;
+      amount: string;
+      status: "overdue";
+      href: string;
+    };
+
+function statusVariant(
+  status: RecentEntryRow["status"] | "overdue",
+): "success-light" | "warning-light" | "destructive-light" | "info-light" | "outline" {
+  switch (status) {
+    case "posted":
+      return "success-light";
+    case "draft":
+      return "info-light";
+    case "overdue":
+      return "destructive-light";
+    case "reversed":
+    case "amended":
+      return "warning-light";
+    default:
+      return "outline";
+  }
+}
+
+function VouchersCommandGrid({
+  recent,
+  overdue,
+}: {
+  recent: RecentEntryRow[];
+  overdue: OverdueInvoiceRow[];
+}) {
+  const [tab, setTab] = React.useState<"recent" | "overdue">(
+    overdue.length > 0 && recent.length === 0 ? "overdue" : "recent",
+  );
+
+  const rows: VoucherGridRow[] = React.useMemo(() => {
+    if (tab === "overdue") {
+      return overdue.map((item) => ({
+        kind: "overdue",
+        id: item.voucherId,
+        voucherNumber: item.voucherNumber,
+        subtitle: item.daysLate > 0 ? `${item.daysLate}d overdue` : "Due today",
+        partyName: item.partyName,
+        date: item.dueDate ?? item.date,
+        amount: item.outstanding || item.amount,
+        status: "overdue",
+        href: `/vouchers/${item.voucherId}`,
+      }));
+    }
+    return recent.map((item) => ({
+      kind: "recent",
+      id: item.voucherId,
+      voucherNumber: item.voucherNumber,
+      subtitle: VOUCHER_TYPE_LABELS[item.voucherType] ?? item.voucherType,
+      partyName: item.partyName ?? "Direct ledger entry",
+      date: item.date,
+      amount: item.amount,
+      status: item.status,
+      href: `/vouchers/${item.voucherId}`,
+    }));
+  }, [tab, recent, overdue]);
+
+  const columns = React.useMemo<
+    ColumnDef<DataGridFeatures, VoucherGridRow, unknown>[]
+  >(
+    () => [
+      {
+        id: "voucherNumber",
+        accessorKey: "voucherNumber",
+        header: "Voucher #",
+        cell: ({ row }) => (
+          <div className="flex flex-col">
+            <Link
+              href={row.original.href}
+              className="font-medium text-foreground hover:underline tabular-nums"
+            >
+              {row.original.voucherNumber}
+            </Link>
+            <span className="text-xs text-muted-foreground">
+              {row.original.subtitle}
+            </span>
+          </div>
+        ),
+        meta: { headerTitle: "Voucher #" },
+      },
+      {
+        id: "partyName",
+        accessorKey: "partyName",
+        header: "Party / Account",
+        cell: ({ row }) => (
+          <span className="text-sm text-foreground">{row.original.partyName}</span>
+        ),
+        meta: { headerTitle: "Party / Account" },
+      },
+      {
+        id: "date",
+        accessorKey: "date",
+        header: tab === "overdue" ? "Due Date" : "Date",
+        cell: ({ row }) => <DateText value={row.original.date} />,
+        meta: { headerTitle: tab === "overdue" ? "Due Date" : "Date" },
+      },
+      {
+        id: "amount",
+        accessorKey: "amount",
+        header: () => <div className="text-right">Amount</div>,
+        cell: ({ row }) => (
+          <div className="text-right font-medium tabular-nums">
+            <Money value={row.original.amount} />
+          </div>
+        ),
+        meta: {
+          headerTitle: "Amount",
+          headerClassName: "text-right",
+          cellClassName: "text-right tabular-nums",
+        },
+      },
+      {
+        id: "status",
+        accessorKey: "status",
+        header: "Status",
+        cell: ({ row }) => (
+          <Badge variant={statusVariant(row.original.status)}>
+            {row.original.status === "overdue"
+              ? "Overdue"
+              : row.original.status.charAt(0).toUpperCase() +
+                row.original.status.slice(1)}
+          </Badge>
+        ),
+        meta: { headerTitle: "Status" },
+      },
+      {
+        id: "actions",
+        header: () => <span className="sr-only">Open</span>,
+        cell: ({ row }) => (
+          <div className="text-right">
+            <Button
+              size="xs"
+              variant="outline"
+              render={<Link href={row.original.href} />}
+            >
+              Open
+            </Button>
+          </div>
+        ),
+        meta: {
+          headerTitle: "Open",
+          cellClassName: "text-right",
+        },
+      },
+    ],
+    [tab],
+  );
+
+  const table = useTable({
+    features: dataGridFeatures,
+    data: rows,
+    columns,
+    getRowId: (row) => `${row.kind}-${row.id}`,
+  });
+
+  return (
+    <Frame>
+      <FrameHeader className="flex-row flex-wrap items-center justify-between gap-3">
+        <div className="space-y-1">
+          <FrameTitle>Recent &amp; overdue vouchers</FrameTitle>
+          <FrameDescription>
+            Live postings and pending receivables from your company ledger
+          </FrameDescription>
+        </div>
+        <div className="flex items-center gap-2">
+          <Tabs
+            value={tab}
+            onValueChange={(next) => {
+              if (next === "recent" || next === "overdue") setTab(next);
+            }}
+          >
+            <TabsList>
+              <TabsTrigger value="recent">
+                Recent ({recent.length})
+              </TabsTrigger>
+              <TabsTrigger value="overdue">
+                Overdue ({overdue.length})
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+          <Button
+            variant="ghost"
+            size="sm"
+            render={<Link href="/vouchers" />}
+          >
+            View all
+            <ArrowRightIcon className="size-3.5" />
+          </Button>
+        </div>
+      </FrameHeader>
+      <FramePanel className="overflow-hidden p-0">
+        {rows.length === 0 ? (
+          <Empty className="py-10">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <FileTextIcon className="size-4" />
+              </EmptyMedia>
+              <EmptyTitle>
+                {tab === "overdue"
+                  ? "No overdue customer invoices"
+                  : "No vouchers recorded yet"}
+              </EmptyTitle>
+              <EmptyDescription>
+                {tab === "overdue"
+                  ? "All customer bills are settled or within due terms."
+                  : "Create your first GST sales invoice, purchase bill, or journal voucher."}
+              </EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <Button
+                size="sm"
+                variant="outline"
+                render={<Link href="/vouchers/new?type=sales" />}
+              >
+                <PlusIcon className="size-3.5" />
+                Create invoice
+              </Button>
+            </EmptyContent>
+          </Empty>
+        ) : (
+          <DataGridContainer border={false}>
+            <DataGrid
+              table={table}
+              recordCount={rows.length}
+              tableLayout={{
+                dense: true,
+                rowBorder: true,
+                headerBackground: true,
+                headerBorder: true,
+              }}
+            >
+              <DataGridTable />
+            </DataGrid>
+          </DataGridContainer>
+        )}
+      </FramePanel>
+    </Frame>
+  );
+}
+
 export function HomeView({
   companyName,
   dashboardData,
   checklist = [],
+  isLoading = false,
+  loadError = null,
+  onRetry,
 }: HomeViewProps) {
+  const router = useRouter();
   const { ask } = useAiPanel();
   const [prompt, setPrompt] = React.useState("");
   const [isFocused, setIsFocused] = React.useState(false);
@@ -86,7 +1074,8 @@ export function HomeView({
   React.useEffect(() => {
     if (typeof window !== "undefined") {
       const win = window as unknown as WindowWithSpeech;
-      const SpeechRecognition = win.SpeechRecognition || win.webkitSpeechRecognition;
+      const SpeechRecognition =
+        win.SpeechRecognition || win.webkitSpeechRecognition;
       if (SpeechRecognition) {
         const recog = new SpeechRecognition();
         recog.lang = "en-IN";
@@ -140,12 +1129,10 @@ export function HomeView({
     }
   };
 
-  // Twin 05: Arrow-prefixed suggestion list shown when composer is focused
   const suggestions = [
     {
       label: "Create a sales invoice",
       onClick: () => handleSendPrompt("Create a sales invoice"),
-      active: true,
     },
     {
       label: "Help me add items and opening stock",
@@ -169,7 +1156,6 @@ export function HomeView({
     },
   ];
 
-  // Setup Guide Tasks with live database status
   const setupTasks: SetupTask[] = React.useMemo(() => {
     const openingCheck =
       checklist.find((c) => c.key === "opening")?.done ?? false;
@@ -271,7 +1257,6 @@ export function HomeView({
     ];
   }, [checklist, dashboardData]);
 
-  // Twin 06: 3-column Setup Cards Grid with soft rounded icon tiles (Brand Rule)
   const setupCards: SetupCardItem[] = [
     {
       id: "item",
@@ -345,21 +1330,21 @@ export function HomeView({
 
   const salesKpi = dashboardData.kpis.find((k) => k.key === "sales");
   const cashKpi = dashboardData.kpis.find(
-    (k) => k.key === "cash" || k.key === "bank",
+    (k) => k.key === "cash_and_bank" || k.key === "cash" || k.key === "bank",
   );
   const overdueTotal = dashboardData.overdue.reduce((acc, row) => {
     try {
-      return acc.plus(new Decimal(row.amount || "0"));
+      return acc.plus(new Decimal(row.outstanding || row.amount || "0"));
     } catch {
       return acc;
     }
   }, new Decimal(0));
 
   return (
-    <div className="flex flex-col items-center px-4 py-8 sm:px-8 sm:py-10 w-full max-w-[1040px] mx-auto">
-      {/* Centered Two-Line Greeting (Twins 05 & 06) */}
-      <div className="text-center space-y-1 pt-2 pb-6">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-tight">
+    <div className="mx-auto flex w-full max-w-5xl flex-col items-center px-4 py-8 sm:px-8 sm:py-10">
+      {/* Centered Two-Line Greeting */}
+      <div className="space-y-1 pt-2 pb-6 text-center">
+        <h1 className="text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl">
           <span className="block">Welcome to Indisoftpro</span>
           <span className="block">
             Let&apos;s set up{" "}
@@ -370,10 +1355,10 @@ export function HomeView({
         </h1>
       </div>
 
-      {/* Centered Composer Card (Twins 05 & 06: 660px max width, Recents + Plus + Mic) */}
+      {/* Centered Composer Card */}
       <div
         data-home-composer=""
-        className="w-full max-w-[660px] rounded-xl bg-card px-4 pt-3.5 pb-3 shadow-(--p-shadow-100) transition-colors focus-within:shadow-(--p-shadow-input-focus)"
+        className="w-full max-w-2xl rounded-xl bg-card px-4 pt-3.5 pb-3 shadow-(--p-shadow-100) transition-colors focus-within:shadow-(--p-shadow-input-focus)"
       >
         <Input
           aria-label="Work with Assistant"
@@ -382,30 +1367,28 @@ export function HomeView({
           onFocus={() => setIsFocused(true)}
           onKeyDown={handleKeyDown}
           placeholder="Work with Assistant"
-          className="h-9 border-0! bg-transparent px-0 text-sm text-foreground shadow-none! ring-0! focus-visible:ring-0! focus-visible:border-transparent! placeholder:text-muted-foreground"
+          className="h-9 border-0! bg-transparent px-0 text-sm text-foreground shadow-none! ring-0! placeholder:text-muted-foreground focus-visible:border-transparent! focus-visible:ring-0!"
         />
 
         <div className="mt-3 flex items-center justify-between">
-          {/* Left: Assistant avatar badge */}
           <Button
             type="button"
             variant="ghost"
             size="icon-xs"
             aria-label="Open Assistant"
             onClick={() => ask(prompt.trim() || "How can you help with my books?")}
-            className="flex size-7 items-center justify-center rounded-md bg-ai/15 text-ai hover:bg-ai/25 hover:text-ai border-transparent"
+            className="flex size-7 items-center justify-center rounded-md border-transparent bg-ai/15 text-ai hover:bg-ai/25 hover:text-ai"
           >
             <SparklesIcon className="size-4" />
           </Button>
 
-          {/* Right: Recents | + | Mic */}
           <div className="flex items-center gap-1">
             <Button
               type="button"
               variant="ghost"
               size="sm"
               onClick={() => ask("Show my recent questions")}
-              className="h-7 rounded-md px-2.5 text-xs font-medium text-foreground hover:bg-surface-secondary gap-1.5 border-transparent"
+              className="h-7 gap-1.5 rounded-md border-transparent px-2.5 text-xs font-medium text-foreground hover:bg-surface-secondary"
             >
               <ClockIcon className="size-3.5 text-muted-foreground" />
               <span>Recents</span>
@@ -419,7 +1402,7 @@ export function HomeView({
               size="icon-xs"
               aria-label="Attach file or bill"
               onClick={() => ask("Attach a supplier bill")}
-              className="size-7 rounded-md text-foreground hover:bg-surface-secondary border-transparent"
+              className="size-7 rounded-md border-transparent text-foreground hover:bg-surface-secondary"
             >
               <PlusIcon className="size-4" />
             </Button>
@@ -431,8 +1414,8 @@ export function HomeView({
               aria-label="Voice input"
               onClick={toggleMic}
               className={cn(
-                "size-7 rounded-md text-foreground hover:bg-surface-secondary border-transparent",
-                isListening && "bg-destructive/10 text-destructive animate-pulse",
+                "size-7 rounded-md border-transparent text-foreground transition-colors hover:bg-surface-secondary",
+                isListening && "bg-destructive/15 text-destructive ring-1 ring-destructive/40",
               )}
             >
               <MicIcon className="size-4" />
@@ -441,13 +1424,12 @@ export function HomeView({
         </div>
       </div>
 
-      {/* Twin 05: Arrow-prefixed suggestion list shown when composer is focused (D-12) */}
       {isFocused && (
         <div
           data-home-suggestions=""
           role="listbox"
           aria-label="Suggested prompts"
-          className="mt-3 w-full max-w-[660px] space-y-1"
+          className="mt-3 w-full max-w-2xl space-y-1 duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
         >
           {suggestions.map((item, idx) => (
             <Button
@@ -462,10 +1444,10 @@ export function HomeView({
               }}
               onClick={() => item.onClick()}
               className={cn(
-                "flex h-9 w-full items-center justify-start gap-3 rounded-md px-4 text-left text-body-lg text-foreground transition-colors border-transparent",
+                "flex h-9 w-full items-center justify-start gap-3 rounded-md border-transparent px-4 text-left text-sm text-foreground transition-colors",
                 idx === 0
                   ? "bg-surface-secondary font-medium"
-                  : "hover:bg-surface-secondary/80 font-normal",
+                  : "font-normal hover:bg-surface-secondary/80",
               )}
             >
               <ArrowRightIcon className="size-4 shrink-0 text-muted-foreground" />
@@ -475,18 +1457,15 @@ export function HomeView({
         </div>
       )}
 
-      {/* Setup Guide (Accordion checklist with progress and actions) */}
-      <div className="mt-8 w-full flex justify-center">
-        <SetupGuide
-          companyName={companyName}
-          initialTasks={setupTasks}
-        />
+      {/* Setup Guide */}
+      <div className="mt-8 flex w-full justify-center">
+        <SetupGuide companyName={companyName} initialTasks={setupTasks} />
       </div>
 
-      {/* Twin 06: 3-Column Setup Cards Grid with Soft Rounded Icon Tiles */}
+      {/* 3-Column Setup Cards Grid */}
       <div
         data-home-setup-grid=""
-        className="mt-8 grid w-full max-w-[920px] grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+        className="mt-8 grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
       >
         {setupCards.map((card) => {
           const Icon = card.icon;
@@ -497,13 +1476,15 @@ export function HomeView({
               className="flex flex-col justify-between rounded-xl bg-card p-3 shadow-(--p-shadow-100)"
             >
               <div>
-                {/* Soft rounded illustration tile using our icon barrel (Brand Rule) */}
                 <div className="relative mb-3.5 flex h-36 w-full items-center justify-center overflow-hidden rounded-xl bg-surface-secondary">
                   {card.badge && (
-                    <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-md bg-chip-selected px-2.5 py-1 text-xs font-medium text-white">
-                      {card.done && <CheckIcon className="size-3 text-white" />}
+                    <Badge
+                      variant={card.done ? "success-light" : "secondary"}
+                      className="absolute top-2.5 left-2.5"
+                    >
+                      {card.done && <CheckIcon className="size-3" />}
                       <span>{card.badge}</span>
-                    </span>
+                    </Badge>
                   )}
                   <div className="flex size-16 items-center justify-center rounded-2xl bg-card shadow-(--p-shadow-100)">
                     <Icon className={cn("size-6", card.accentClass)} />
@@ -511,16 +1492,16 @@ export function HomeView({
                 </div>
 
                 <div className="px-1.5">
-                  <h2 className="text-sm font-semibold text-foreground leading-snug">
+                  <h2 className="text-sm font-semibold leading-snug text-foreground">
                     {card.title}
                   </h2>
-                  <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                     {card.description}
                   </p>
                 </div>
               </div>
 
-              <div className="mt-4 px-1.5 pb-1 pt-2">
+              <div className="mt-4 px-1.5 pt-2 pb-1">
                 <Button
                   variant="secondary"
                   size="sm"
@@ -535,102 +1516,175 @@ export function HomeView({
         })}
       </div>
 
-      {/* Live Business Summary Strip (Real Database Data Only — Zero Hardcoded Mock Values) */}
-      {(dashboardData.recent.length > 0 || dashboardData.overdue.length > 0) && (
-        <div className="mt-8 w-full max-w-[920px] space-y-4">
-          <div
-            data-slot="card"
-            className="grid grid-cols-1 rounded-xl bg-card p-4 shadow-(--p-shadow-100) sm:grid-cols-3"
-          >
-            <div className="py-2 sm:py-0 sm:pr-4">
-              <span className="text-xs font-medium text-muted-foreground">
-                Sales recorded
-              </span>
-              <div className="mt-1 text-lg font-semibold text-foreground tabular-nums">
-                <Money value={salesKpi?.value ?? "0.00"} />
-              </div>
-              <span className="text-xs text-muted-foreground">
-                {dashboardData.recent.length} recent entries
-              </span>
+      {/* Executive Financial Command Center */}
+      {loadError ? (
+        <div className="mt-8 w-full">
+          <Alert variant="error">
+            <TriangleAlertIcon className="size-4" />
+            <AlertTitle>Unable to load financial analytics</AlertTitle>
+            <AlertDescription>{loadError}</AlertDescription>
+            <AlertAction>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  if (onRetry) onRetry();
+                  else router.refresh();
+                }}
+              >
+                <RefreshCwIcon className="size-3.5" />
+                Retry
+              </Button>
+            </AlertAction>
+          </Alert>
+        </div>
+      ) : isLoading ? (
+        <DashboardLoadingState />
+      ) : (
+        <section
+          aria-label="Financial command center"
+          className="mt-8 w-full space-y-6"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-foreground">
+                Financial overview &amp; compliance
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Real-time books for {companyName} ({dashboardData.period.from} to{" "}
+                {dashboardData.period.to})
+              </p>
             </div>
-
-            <div className="py-2 sm:py-0 sm:px-4">
-              <span className="text-xs font-medium text-muted-foreground">
-                Cash &amp; bank balance
-              </span>
-              <div className="mt-1 text-lg font-semibold text-foreground tabular-nums">
-                <Money value={cashKpi?.value ?? "0.00"} />
-              </div>
-              <span className="text-xs text-muted-foreground">
-                From active accounts
-              </span>
-            </div>
-
-            <div className="py-2 sm:py-0 sm:pl-4">
-              <span className="text-xs font-medium text-muted-foreground">
-                Overdue receivables
-              </span>
-              <div className="mt-1 text-lg font-semibold text-destructive tabular-nums">
-                <Money value={overdueTotal.toFixed(2)} />
-              </div>
-              <span className="text-xs text-muted-foreground">
-                {dashboardData.overdue.length} overdue invoices
-              </span>
-            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              render={<Link href="/dashboard" />}
+            >
+              <BarChart3Icon className="size-3.5" />
+              Full analytics view
+            </Button>
           </div>
 
-          {dashboardData.overdue.length > 0 && (
-            <div
-              data-slot="card"
-              className="rounded-xl bg-card p-4 shadow-(--p-shadow-100)"
-            >
-              <div className="mb-3 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <TriangleAlertIcon className="size-4 text-warning" />
-                  <h3 className="text-xs font-semibold text-foreground">
-                    Overdue customer invoices
-                  </h3>
-                </div>
-                <Link
-                  href="/vouchers?type=sales"
-                  className="text-xs font-medium text-interactive hover:underline"
-                >
-                  View all
-                </Link>
-              </div>
-              <div className="divide-y divide-border">
-                {dashboardData.overdue.slice(0, 3).map((item) => (
-                  <div
-                    key={item.voucherId}
-                    className="flex items-center justify-between gap-4 py-2 text-xs"
-                  >
-                    <div>
-                      <div className="font-medium text-foreground">
-                        {item.partyName}
-                      </div>
-                      <div className="text-2xs text-muted-foreground">
-                        {item.voucherNumber} • Due {item.dueDate}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span className="font-semibold text-destructive tabular-nums">
-                        <Money value={item.amount} />
-                      </span>
-                      <Button
-                        render={<Link href={`/vouchers/${item.voucherId}`} />}
-                        variant="secondary"
-                        size="sm"
-                        className="h-7 rounded-md px-3 text-xs"
-                      >
-                        Open
-                      </Button>
-                    </div>
+          {/* 4-KPI Summary Strip */}
+          <Frame>
+            <FramePanel>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="space-y-1">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    Sales recorded
+                  </span>
+                  <div className="text-lg font-semibold text-foreground tabular-nums">
+                    <Money value={salesKpi?.value ?? "0.00"} alignRight={false} />
                   </div>
-                ))}
+                  <Link
+                    href="/reports/sales-register"
+                    className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    Sales register
+                    <ArrowRightIcon className="size-3" />
+                  </Link>
+                </div>
+
+                <div className="space-y-1">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    Cash &amp; bank balance
+                  </span>
+                  <div className="text-lg font-semibold text-foreground tabular-nums">
+                    <Money value={cashKpi?.value ?? "0.00"} alignRight={false} />
+                  </div>
+                  <Link
+                    href="/reports/cash-bank"
+                    className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    Cash &amp; bank book
+                    <ArrowRightIcon className="size-3" />
+                  </Link>
+                </div>
+
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      Receivables &amp; overdue
+                    </span>
+                    <Badge
+                      variant={
+                        overdueTotal.gt(0) ? "warning-light" : "success-light"
+                      }
+                    >
+                      {overdueTotal.gt(0)
+                        ? `${dashboardData.overdue.length} overdue`
+                        : "On time"}
+                    </Badge>
+                  </div>
+                  <div className="text-lg font-semibold text-foreground tabular-nums">
+                    <Money
+                      value={dashboardData.receivablesSummary.total}
+                      alignRight={false}
+                    />
+                  </div>
+                  <Link
+                    href="/reports/receivables"
+                    className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    Overdue: <Money value={overdueTotal.toFixed(2)} alignRight={false} />
+                  </Link>
+                </div>
+
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      Net profit / loss
+                    </span>
+                    <Badge
+                      variant={
+                        dashboardData.profitFlow.isProfit
+                          ? "success-light"
+                          : "destructive-light"
+                      }
+                    >
+                      {dashboardData.profitFlow.isProfit ? "Profit" : "Loss"}
+                    </Badge>
+                  </div>
+                  <div className="text-lg font-semibold text-foreground tabular-nums">
+                    <Money
+                      value={dashboardData.profitFlow.netProfit}
+                      alignRight={false}
+                      negativeDanger
+                    />
+                  </div>
+                  <Link
+                    href="/reports/profit-loss"
+                    className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    Profit &amp; Loss
+                    <ArrowRightIcon className="size-3" />
+                  </Link>
+                </div>
               </div>
-            </div>
-          )}
-        </div>
+            </FramePanel>
+          </Frame>
+
+          {/* Row 2: Cash Flow Area Chart + AR vs AP Donut */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <CashFlowAnalyticsCard
+              weekly={dashboardData.cashFlowWeekly}
+              monthly={dashboardData.cashFlowMonthly}
+            />
+            <ReceivablesPayablesDonutCard dashboardData={dashboardData} />
+          </div>
+
+          {/* Row 3: 6-Month GST Liability + Profit Flow & Health Gauges */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <GstLiabilityChartCard gstLiability={dashboardData.gstLiability} />
+            <ProfitAndHealthCard dashboardData={dashboardData} />
+          </div>
+
+          {/* Row 4: Recent & Overdue Vouchers ReUI DataGrid */}
+          <VouchersCommandGrid
+            recent={dashboardData.recent}
+            overdue={dashboardData.overdue}
+          />
+        </section>
       )}
     </div>
   );

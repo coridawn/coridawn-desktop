@@ -9,10 +9,15 @@ import {
   type VoucherDetail,
 } from "../actions";
 import { getTimelineAction } from "../flow-actions";
+import { and, eq } from "drizzle-orm";
+import { createSql, schema, withTenantTx } from "@indisoftpro/db";
+import { resolveTenant } from "@/lib/tenant-context";
 import { getEInvoicePanelAction } from "../../gst/actions";
 import { VoucherEntryForm } from "@/components/vouchers/voucher-entry-form";
 import { VoucherDetailClient } from "./voucher-detail-client";
 import VoucherDetailLoading from "./voucher-detail-loading";
+
+const dbSql = createSql();
 
 export const metadata: Metadata = {
   title: "Voucher Details — Indisoftpro",
@@ -29,10 +34,11 @@ async function VoucherDetailContent({
   id: string;
   data: VoucherDetail;
 }) {
-  const [accRes, invRes, timelineRes] = await Promise.all([
+  const [accRes, invRes, timelineRes, tenantRes] = await Promise.all([
     getAccountsForVoucherAction(),
     getInventoryMastersAction(),
     getTimelineAction(id),
+    resolveTenant(),
   ]);
   const { voucher, lines, stockLines, billAllocations } = data;
   const accounts = accRes.ok ? accRes.data : [];
@@ -44,6 +50,38 @@ async function VoucherDetailContent({
       ? await getEInvoicePanelAction(id)
       : null;
   const taxDocuments = panelRes?.ok ? panelRes.data : null;
+
+  const primaryPartyLine =
+    lines.find((l) => accounts.find((a) => a.id === l.accountId)?.isParty) ??
+    lines[0];
+  const partyMeta =
+    tenantRes.ok && primaryPartyLine?.accountId
+      ? await withTenantTx(
+          dbSql,
+          tenantRes.tenant.companyId,
+          tenantRes.tenant.userId,
+          async (tx) => {
+            const [row] = await tx
+              .select({
+                email: schema.account.email,
+                phone: schema.account.phone,
+                gstin: schema.account.gstin,
+                stateCode: schema.account.stateCode,
+                gstRegistrationType: schema.account.gstRegistrationType,
+                address: schema.account.address,
+              })
+              .from(schema.account)
+              .where(
+                and(
+                  eq(schema.account.id, primaryPartyLine.accountId),
+                  eq(schema.account.companyId, tenantRes.tenant.companyId),
+                ),
+              )
+              .limit(1);
+            return row ?? null;
+          },
+        )
+      : null;
 
   // If voucher is a draft, render the entry form in draft editing mode
   if (voucher.status === "draft") {
@@ -80,6 +118,8 @@ async function VoucherDetailContent({
       godowns={godowns}
       timeline={timeline}
       taxDocuments={taxDocuments}
+      companyName={tenantRes.ok ? tenantRes.tenant.companyName : undefined}
+      partyMeta={partyMeta}
     />
   );
 }

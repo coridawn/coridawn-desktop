@@ -19,6 +19,7 @@
     "@indisoftpro/i18n": "workspace:*",
     "@indisoftpro/identicon": "workspace:*",
     "@indisoftpro/kernel": "workspace:*",
+    "@indisoftpro/services": "workspace:*",
     "@indisoftpro/ui": "workspace:*",
     "@indisoftpro/tax": "workspace:*",
     "drizzle-orm": "^0.45.4",

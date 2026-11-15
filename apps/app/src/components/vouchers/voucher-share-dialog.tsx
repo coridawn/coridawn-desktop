@@ -28,6 +28,9 @@ interface VoucherShareDialogProps {
   voucherId: string;
   voucherNumber: string;
   partyName: string;
+  partyPhone?: string | null;
+  partyEmail?: string | null;
+  companyName?: string;
   totalAmount: string;
   voucherDate: string;
 }
@@ -38,20 +41,23 @@ export function VoucherShareDialog({
   voucherId,
   voucherNumber,
   partyName,
+  partyPhone,
+  partyEmail,
+  companyName,
   totalAmount,
   voucherDate,
 }: VoucherShareDialogProps) {
   const [tab, setTab] = useState<"whatsapp" | "email" | "link" | "pdf">(
     "whatsapp",
   );
-  const [phone, setPhone] = useState("+91 98200 12345");
-  const [email, setEmail] = useState("customer@example.com");
+  const [phone, setPhone] = useState(partyPhone ?? "");
+  const [email, setEmail] = useState(partyEmail ?? "");
   const [copied, setCopied] = useState(false);
 
   const shareUrl =
     typeof window !== "undefined"
       ? `${window.location.origin}/vouchers/${voucherId}/print?format=tax-invoice`
-      : `https://app.demotraders.in/vouchers/${voucherId}/print?format=tax-invoice`;
+      : `/vouchers/${voucherId}/print?format=tax-invoice`;
 
   const formattedTotal = formatINR(totalAmount);
 
@@ -191,7 +197,7 @@ export function VoucherShareDialog({
               <Input
                 id="email-subject"
                 readOnly
-                defaultValue={`Tax Invoice ${voucherNumber} from Demo Traders`}
+                defaultValue={`Tax Invoice ${voucherNumber}${companyName ? ` from ${companyName}` : ""}`}
                 className="bg-muted/30 text-xs"
               />
             </div>

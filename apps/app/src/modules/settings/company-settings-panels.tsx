@@ -1,0 +1,534 @@
+"use client";
+
+import * as React from "react";
+import { useTransition } from "react";
+import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Input } from "@indisoftpro/ui/components/ui/input";
+import { Label } from "@indisoftpro/ui/components/ui/label";
+import { Switch } from "@indisoftpro/ui/components/ui/switch";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@indisoftpro/ui/components/ui/table";
+import { Textarea } from "@indisoftpro/ui/components/ui/textarea";
+import {
+  CopyIcon,
+  Tick02Icon,
+  TriangleAlertIcon,
+} from "@indisoftpro/ui/components/ui/icons";
+import {
+  updateBusinessProfileAction,
+  updateNumberingRulesAction,
+  updateTemplateSettingsAction,
+  type SettingsBundleData,
+} from "@/app/(shell)/settings/[[...section]]/actions";
+
+function CopyReadonlyField({
+  label,
+  value,
+  hint,
+}: {
+  label: string;
+  value: string;
+  hint: string;
+}) {
+  const [copied, setCopied] = React.useState(false);
+
+  const handleCopy = () => {
+    void navigator.clipboard.writeText(value);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  };
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-sm font-medium text-foreground">{label}</span>
+      <div className="flex gap-2">
+        <Input aria-label={label} className="tabular-nums" readOnly value={value} />
+        <Button
+          aria-label={`Copy ${label}`}
+          onClick={handleCopy}
+          size="icon"
+          type="button"
+          variant="outline"
+        >
+          {copied ? (
+            <Tick02Icon aria-hidden className="size-4 text-success-foreground" />
+          ) : (
+            <CopyIcon aria-hidden className="size-4" />
+          )}
+        </Button>
+      </div>
+      <span className="text-xs text-muted-foreground">{hint}</span>
+    </div>
+  );
+}
+
+export function ProfileSettingsPanel({
+  bundle,
+  role,
+}: {
+  bundle: SettingsBundleData;
+  role: string;
+}) {
+  const [isPending, startTransition] = useTransition();
+  const [legalName, setLegalName] = React.useState(bundle.company.legalName);
+  const [tradeName, setTradeName] = React.useState(bundle.company.tradeName ?? "");
+  const [gstin, setGstin] = React.useState(bundle.company.gstin ?? "");
+  const [phone, setPhone] = React.useState(bundle.company.phone ?? "");
+  const [email, setEmail] = React.useState(bundle.company.email ?? "");
+  const [address, setAddress] = React.useState(bundle.company.address ?? "");
+  const [city, setCity] = React.useState(bundle.company.city ?? "");
+  const [pincode, setPincode] = React.useState(bundle.company.pincode ?? "");
+  const [status, setStatus] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatus(null);
+    startTransition(async () => {
+      const res = await updateBusinessProfileAction({
+        legalName,
+        tradeName,
+        gstin,
+        phone,
+        email,
+        address,
+        city,
+        pincode,
+      });
+      if (!res.ok) {
+        setStatus({ type: "err", text: res.error });
+        return;
+      }
+      setStatus({ type: "ok", text: "Business profile updated." });
+    });
+  };
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="flex flex-col gap-5 rounded-xl bg-card p-5 shadow-(--p-shadow-container)"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-section text-foreground">Company details</h2>
+        {bundle.company.stateCode && (
+          <Badge variant="outline">State Code: {bundle.company.stateCode}</Badge>
+        )}
+      </div>
+
+      {status && (
+        <Alert variant={status.type === "err" ? "error" : "default"}>
+          <AlertDescription>{status.text}</AlertDescription>
+        </Alert>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="company-name">Legal name</Label>
+          <Input
+            id="company-name"
+            value={legalName}
+            onChange={(e) => setLegalName(e.target.value)}
+            placeholder="Registered business legal name"
+            required
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="company-trade-name">Trade name</Label>
+          <Input
+            id="company-trade-name"
+            value={tradeName}
+            onChange={(e) => setTradeName(e.target.value)}
+            placeholder="Optional trading or brand name"
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="company-gstin">GSTIN</Label>
+          <Input
+            id="company-gstin"
+            value={gstin}
+            maxLength={15}
+            onChange={(e) => setGstin(e.target.value.toUpperCase())}
+            placeholder="22AAAAA0000A1Z5"
+            className="uppercase tabular-nums"
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="company-role">Your role</Label>
+          <Input
+            id="company-role"
+            value={role}
+            readOnly
+            className="bg-muted/30 capitalize"
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="company-phone">Phone number</Label>
+          <Input
+            id="company-phone"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="+91 98000 00000"
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="company-email">Business email</Label>
+          <Input
+            id="company-email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="accounts@yourbusiness.in"
+          />
+        </div>
+        <div className="flex flex-col gap-1.5 sm:col-span-2">
+          <Label htmlFor="company-address">Registered address</Label>
+          <Textarea
+            id="company-address"
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            rows={2}
+            placeholder="Building, street, industrial area"
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="company-city">City</Label>
+          <Input
+            id="company-city"
+            value={city}
+            onChange={(e) => setCity(e.target.value)}
+            placeholder="City"
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="company-pincode">PIN code</Label>
+          <Input
+            id="company-pincode"
+            value={pincode}
+            maxLength={6}
+            onChange={(e) => setPincode(e.target.value)}
+            placeholder="400001"
+            className="tabular-nums"
+          />
+        </div>
+      </div>
+
+      <CopyReadonlyField
+        hint="Share this ID with support when requesting help."
+        label="Company ID"
+        value={bundle.company.id}
+      />
+
+      {bundle.canManage && (
+        <div className="flex justify-end pt-2">
+          <Button className="h-9" data-primary-cta disabled={isPending} size="sm" type="submit">
+            {isPending ? "Saving…" : "Save business profile"}
+          </Button>
+        </div>
+      )}
+    </form>
+  );
+}
+
+export function NumberingSettingsPanel({
+  bundle,
+}: {
+  bundle: SettingsBundleData;
+}) {
+  const [isPending, startTransition] = useTransition();
+  const [salesPrefix, setSalesPrefix] = React.useState(bundle.numbering.salesPrefix);
+  const [purchasePrefix, setPurchasePrefix] = React.useState(bundle.numbering.purchasePrefix);
+  const [paymentPrefix, setPaymentPrefix] = React.useState(bundle.numbering.paymentPrefix);
+  const [receiptPrefix, setReceiptPrefix] = React.useState(bundle.numbering.receiptPrefix);
+  const [status, setStatus] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatus(null);
+    startTransition(async () => {
+      const res = await updateNumberingRulesAction({
+        salesPrefix,
+        purchasePrefix,
+        paymentPrefix,
+        receiptPrefix,
+      });
+      if (!res.ok) {
+        setStatus({ type: "err", text: res.error });
+        return;
+      }
+      setStatus({ type: "ok", text: "Numbering rules updated." });
+    });
+  };
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-(--p-shadow-container)"
+    >
+      <h2 className="text-section text-foreground">Invoice numbering series</h2>
+      <p className="text-xs text-muted-foreground">
+        Set prefixes and sequence formats for your sales, purchases, payments, and receipts.
+      </p>
+      {status && (
+        <Alert variant={status.type === "err" ? "error" : "default"}>
+          <AlertDescription>{status.text}</AlertDescription>
+        </Alert>
+      )}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="sales-prefix">Sales prefix</Label>
+          <Input id="sales-prefix" value={salesPrefix} onChange={(e) => setSalesPrefix(e.target.value)} />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="purchases-prefix">Purchase prefix</Label>
+          <Input id="purchases-prefix" value={purchasePrefix} onChange={(e) => setPurchasePrefix(e.target.value)} />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="payments-prefix">Payment prefix</Label>
+          <Input id="payments-prefix" value={paymentPrefix} onChange={(e) => setPaymentPrefix(e.target.value)} />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="receipts-prefix">Receipt prefix</Label>
+          <Input id="receipts-prefix" value={receiptPrefix} onChange={(e) => setReceiptPrefix(e.target.value)} />
+        </div>
+      </div>
+      {bundle.canManage && (
+        <div className="flex justify-end pt-2">
+          <Button className="h-9" data-primary-cta disabled={isPending} size="sm" type="submit">
+            {isPending ? "Saving…" : "Save numbering rules"}
+          </Button>
+        </div>
+      )}
+    </form>
+  );
+}
+
+export function TemplateSettingsPanel({
+  bundle,
+}: {
+  bundle: SettingsBundleData;
+}) {
+  const [isPending, startTransition] = useTransition();
+  const style = bundle.company.defaultDocumentStyle;
+  const [documentTitle, setDocumentTitle] = React.useState(
+    style?.documentTitle || "Tax Invoice",
+  );
+  const [showBankDetails, setShowBankDetails] = React.useState(
+    style?.showBankDetails ?? true,
+  );
+  const [showPaymentQr, setShowPaymentQr] = React.useState(
+    style?.showPaymentQr ?? true,
+  );
+  const [defaultTerms, setDefaultTerms] = React.useState(
+    bundle.company.defaultTerms ?? "",
+  );
+  const [status, setStatus] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatus(null);
+    startTransition(async () => {
+      const res = await updateTemplateSettingsAction({
+        documentTitle,
+        showBankDetails,
+        showPaymentQr,
+        defaultTerms,
+      });
+      if (!res.ok) {
+        setStatus({ type: "err", text: res.error });
+        return;
+      }
+      setStatus({ type: "ok", text: "Template preferences saved." });
+    });
+  };
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="flex flex-col gap-5 rounded-xl bg-card p-5 shadow-(--p-shadow-container)"
+    >
+      <h2 className="text-section text-foreground">Print &amp; PDF template</h2>
+      {status && (
+        <Alert variant={status.type === "err" ? "error" : "default"}>
+          <AlertDescription>{status.text}</AlertDescription>
+        </Alert>
+      )}
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="doc-title">Document title</Label>
+          <Input
+            id="doc-title"
+            value={documentTitle}
+            onChange={(e) => setDocumentTitle(e.target.value)}
+          />
+        </div>
+        <div className="flex items-center justify-between rounded-md border p-3">
+          <div>
+            <div className="text-sm font-medium">Show bank details</div>
+            <div className="text-xs text-muted-foreground">
+              Print bank account number and IFSC code at the bottom of bills.
+            </div>
+          </div>
+          <Switch checked={showBankDetails} onCheckedChange={setShowBankDetails} />
+        </div>
+        <div className="flex items-center justify-between rounded-md border p-3">
+          <div>
+            <div className="text-sm font-medium">Show payment QR code</div>
+            <div className="text-xs text-muted-foreground">
+              Display dynamic UPI QR code on printed sales bills for quick scan.
+            </div>
+          </div>
+          <Switch checked={showPaymentQr} onCheckedChange={setShowPaymentQr} />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="terms-notes">Terms and conditions</Label>
+          <Textarea
+            id="terms-notes"
+            value={defaultTerms}
+            onChange={(e) => setDefaultTerms(e.target.value)}
+            rows={3}
+            placeholder="Enter standard payment terms printed on your invoices"
+          />
+        </div>
+      </div>
+      {bundle.canManage && (
+        <div className="flex justify-end pt-2">
+          <Button className="h-9" data-primary-cta disabled={isPending} size="sm" type="submit">
+            {isPending ? "Saving…" : "Save template settings"}
+          </Button>
+        </div>
+      )}
+    </form>
+  );
+}
+
+export function TeamSettingsPanel({
+  bundle,
+}: {
+  bundle: SettingsBundleData;
+}) {
+  return (
+    <section className="flex flex-col gap-5 rounded-xl bg-card p-5 shadow-(--p-shadow-container)">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-section text-foreground">Team members</h2>
+          <p className="text-xs text-muted-foreground">
+            Manage members and access roles for {bundle.company.tradeName || bundle.company.legalName}.
+          </p>
+        </div>
+        <Badge variant="outline">
+          {bundle.members.length} {bundle.members.length === 1 ? "member" : "members"}
+        </Badge>
+      </div>
+      <div className="overflow-hidden rounded-md border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="text-th">Name</TableHead>
+              <TableHead className="text-th">Email</TableHead>
+              <TableHead className="text-th">Role</TableHead>
+              <TableHead className="text-th text-right">Status</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {bundle.members.map((member) => (
+              <TableRow key={member.id}>
+                <TableCell className="font-medium text-table">
+                  {member.name || "Team Member"}
+                </TableCell>
+                <TableCell className="text-muted-foreground text-table">
+                  {member.email}
+                </TableCell>
+                <TableCell className="text-table capitalize">{member.role}</TableCell>
+                <TableCell className="text-right">
+                  <Badge variant={member.isActive ? "success-light" : "secondary"}>
+                    {member.isActive ? "Active" : "Inactive"}
+                  </Badge>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </section>
+  );
+}
+
+export function DeveloperSettingsPanel({
+  bundle,
+}: {
+  bundle: SettingsBundleData;
+}) {
+  const [isPending, startTransition] = useTransition();
+  const [webhookUrl, setWebhookUrl] = React.useState(
+    bundle.company.defaultDocumentStyle?.webhookUrl ?? "",
+  );
+  const [status, setStatus] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatus(null);
+    startTransition(async () => {
+      const res = await updateTemplateSettingsAction({ webhookUrl });
+      if (!res.ok) {
+        setStatus({ type: "err", text: res.error });
+        return;
+      }
+      setStatus({ type: "ok", text: "Webhook endpoint saved." });
+    });
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <form
+        onSubmit={handleSubmit}
+        className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-(--p-shadow-container)"
+      >
+        <h2 className="text-section text-foreground">API identifiers &amp; webhooks</h2>
+        {status && (
+          <Alert variant={status.type === "err" ? "error" : "default"}>
+            <AlertDescription>{status.text}</AlertDescription>
+          </Alert>
+        )}
+        <CopyReadonlyField
+          hint="Your internal company tenant identifier."
+          label="Company ID"
+          value={bundle.company.id}
+        />
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="webhook-url">Webhook callback URL</Label>
+          <Input
+            id="webhook-url"
+            value={webhookUrl}
+            onChange={(e) => setWebhookUrl(e.target.value)}
+            placeholder="https://your-server.example/webhooks/indisoftpro"
+            type="url"
+          />
+        </div>
+        {bundle.canManage && (
+          <div className="flex justify-end pt-2">
+            <Button className="h-9" data-primary-cta disabled={isPending} size="sm" type="submit">
+              {isPending ? "Saving…" : "Save API settings"}
+            </Button>
+          </div>
+        )}
+      </form>
+
+      <section className="flex flex-col gap-3 rounded-xl bg-destructive/5 p-5 shadow-(--p-shadow-container)">
+        <div className="flex items-center gap-2 text-destructive">
+          <TriangleAlertIcon aria-hidden className="size-5" />
+          <h2 className="text-sm font-semibold">Danger zone</h2>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Deleting company data is irreversible and requires closing all active financial years and statutory filings first.
+        </p>
+      </section>
+    </div>
+  );
+}

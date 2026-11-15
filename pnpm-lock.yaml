@@ -256,6 +256,9 @@ importers:
       '@indisoftpro/kernel':
         specifier: workspace:*
         version: link:../../packages/kernel
+      '@indisoftpro/services':
+        specifier: workspace:*
+        version: link:../../packages/services
       '@indisoftpro/tax':
         specifier: workspace:*
         version: link:../../packages/tax
@@ -338,6 +341,9 @@ importers:
       '@indisoftpro/services':
         specifier: workspace:*
         version: link:../../packages/services
+      '@indisoftpro/tax':
+        specifier: workspace:*
+        version: link:../../packages/tax
       '@indisoftpro/ui':
         specifier: workspace:*
         version: link:../../packages/ui

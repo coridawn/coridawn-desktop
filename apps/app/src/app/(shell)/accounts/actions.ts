@@ -6,10 +6,12 @@ import {
   deleteLedger,
   getOpeningBalanceSummary,
   listAccountMasters,
+  listLedgerVouchers,
   mergeLedgers,
   setLedgerOpeningBalance,
   updateLedger,
   type AccountGroupRow,
+  type LedgerVoucherEntryRow,
   type OpeningBalanceSummary,
 } from "@indisoftpro/services/accounts";
 import {
@@ -25,6 +27,15 @@ export async function getAccountMastersAction(): Promise<
   const gate = await readGate();
   return attempt(gate, "load your accounts", (scope) =>
     listAccountMasters(scope),
+  );
+}
+
+export async function getLedgerVouchersAction(
+  accountId: string,
+): Promise<GateResult<LedgerVoucherEntryRow[]>> {
+  const gate = await readGate();
+  return attempt(gate, "load ledger vouchers", (scope) =>
+    listLedgerVouchers(scope, accountId),
   );
 }
 

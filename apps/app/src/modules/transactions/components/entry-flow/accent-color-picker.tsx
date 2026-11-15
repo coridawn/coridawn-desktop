@@ -171,7 +171,11 @@ export function AccentColorPicker({
               variant="primary"
               disabled={!accessibleDraftColor}
               onClick={() => {
-                if (!accessibleDraftColor) return;
+                if (
+                  !accessibleDraftColor ||
+                  !isHexAccentColor(accessibleDraftColor.color)
+                )
+                  return;
                 onChange(accessibleDraftColor.color);
                 setOpen(false);
               }}

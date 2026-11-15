@@ -9,6 +9,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@indisoftpro/ui/components/patterns";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
+import { HsnSacCombobox } from "@/components/patterns/hsn-sac-combobox";
 import { Alert, AlertDescription } from "@indisoftpro/ui/components/ui/alert";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
@@ -616,7 +618,7 @@ export function OverviewTab() {
           {/* Unit Equality Preview */}
           {altUnitName && data.altConversion && baseUnit && (
             <div className="flex items-center gap-2 rounded-lg bg-muted/60 p-2.5 text-xs text-muted-foreground">
-              <CheckIcon className="size-4 text-emerald-600 dark:text-emerald-400" />
+              <CheckIcon className="size-4 text-success" />
               <span>
                 1 {altUnitName} ={" "}
                 <strong className="text-foreground">
@@ -808,10 +810,10 @@ export function OverviewTab() {
           <CardTitle className="flex items-center justify-between text-sm font-semibold text-foreground">
             <span>Indian GST Intelligence</span>
             {(isHsnAi || isGstAi) && (
-              <span className="flex items-center gap-1 rounded-full bg-ai/15 px-2 py-0.5 text-2xs font-semibold text-ai">
-                <SparklesIcon className="size-2.5" />
+              <Badge variant="ai-light">
+                <SparklesIcon className="size-3" />
                 <span>AI Auto-filled</span>
-              </span>
+              </Badge>
             )}
           </CardTitle>
         </CardHeader>
@@ -842,18 +844,32 @@ export function OverviewTab() {
               </span>
             </div>
             <div className="relative">
-              <Input
+              <HsnSacCombobox
                 id="item-hsn"
                 name="hsnSac"
-                placeholder="e.g. 84821010"
+                placeholder="Search HSN / SAC (e.g. 8471 or laptops)"
                 value={data.hsnSac || ""}
-                onChange={(e) =>
+                onChange={(val) =>
                   dispatch({
                     type: "SET_FIELD",
                     field: "hsnSac",
-                    value: e.target.value || null,
+                    value: val || null,
                   })
                 }
+                onSelectEntry={(entry) => {
+                  dispatch({
+                    type: "SET_FIELD",
+                    field: "gstSupplyType",
+                    value: entry.isService ? "services" : "goods",
+                  });
+                  if (!data.gstRate) {
+                    dispatch({
+                      type: "SET_FIELD",
+                      field: "gstRate",
+                      value: String(entry.gstRate),
+                    });
+                  }
+                }}
                 className={cn(
                   "font-sans tabular-nums transition-colors",
                   isHsnAi && [
@@ -875,7 +891,7 @@ export function OverviewTab() {
                     })
                   }
                   title="Undo AI suggestion"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  className="absolute right-8 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 >
                   <UndoIcon className="size-3.5" />
                 </Button>
@@ -883,20 +899,84 @@ export function OverviewTab() {
             </div>
           </div>
 
+          {/* Synchronized Taxability */}
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="overview-taxability" className="text-foreground">
+                Taxability
+              </Label>
+              <span className="text-xs text-muted-foreground">
+                Synced with Tax tab
+              </span>
+            </div>
+            <Select
+              value={data.taxability}
+              items={[
+                { value: "taxable", label: "Taxable (Standard GST applied)" },
+                { value: "exempt", label: "Exempt (Sec 11)" },
+                { value: "nil_rated", label: "Nil Rated (0%)" },
+                { value: "non_gst", label: "Non-GST Supply" },
+              ]}
+              onValueChange={(next) => {
+                if (next) {
+                  dispatch({
+                    type: "SET_FIELD",
+                    field: "taxability",
+                    value: next as "taxable" | "exempt" | "nil_rated" | "non_gst",
+                  });
+                }
+              }}
+            >
+              <SelectTrigger
+                id="overview-taxability"
+                dot={
+                  data.taxability === "taxable"
+                    ? "success"
+                    : data.taxability === "exempt"
+                      ? "info"
+                      : "neutral"
+                }
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectPopup>
+                <SelectItem value="taxable">Taxable (Standard GST applied)</SelectItem>
+                <SelectItem value="exempt">Exempt (Sec 11)</SelectItem>
+                <SelectItem value="nil_rated">Nil Rated (0%)</SelectItem>
+                <SelectItem value="non_gst">Non-GST Supply</SelectItem>
+              </SelectPopup>
+            </Select>
+          </div>
+
           {/* GST Rate Quick Pills with AI State */}
           <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <Label className="text-foreground flex items-center gap-1.5">
                 <span>GST Rate (%)</span>
                 {isGstAi && (
-                  <span className="text-xs text-ai font-semibold flex items-center gap-0.5">
-                    <SparklesIcon className="size-2.5" /> AI
-                  </span>
+                  <Badge variant="ai-light">
+                    <SparklesIcon className="size-3" />
+                    <span>AI</span>
+                  </Badge>
                 )}
               </Label>
-              <span className="text-xs text-muted-foreground">
-                CGST + SGST or IGST
-              </span>
+              {data.gstRate ? (
+                <Badge variant="info-light">
+                  {(() => {
+                    try {
+                      const rate = new Decimal(data.gstRate);
+                      const half = rate.div(2).toDecimalPlaces(2).toString();
+                      return `CGST ${half}% + SGST ${half}% (Intra) · IGST ${rate.toString()}%`;
+                    } catch {
+                      return "CGST + SGST or IGST";
+                    }
+                  })()}
+                </Badge>
+              ) : (
+                <span className="text-xs text-muted-foreground">
+                  CGST + SGST or IGST
+                </span>
+              )}
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
               {STANDARD_GST_RATES.map((rate) => {
@@ -904,6 +984,7 @@ export function OverviewTab() {
                 return (
                   <Button
                     key={rate}
+                    type="button"
                     size="sm"
                     variant={isSelected ? "solid" : "outline"}
                     onClick={() =>
@@ -914,7 +995,7 @@ export function OverviewTab() {
                       })
                     }
                     className={cn(
-                      "rounded-lg h-8 px-3 font-medium text-xs",
+                      "tabular-nums font-medium",
                       isSelected &&
                         isGstAi &&
                         "bg-ai text-white hover:bg-ai/90",

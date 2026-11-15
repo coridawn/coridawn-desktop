@@ -216,7 +216,7 @@ export function buildItemColumns({
     },
     {
       id: "stock",
-      accessorFn: (item) => item.openingQuantity ?? "0",
+      accessorFn: (item) => item.currentStock ?? item.openingQuantity ?? "0",
       header: ({ column }) => (
         <DataGridColumnHeader column={column} title="In stock" />
       ),
@@ -230,6 +230,7 @@ export function buildItemColumns({
         }
         const isLow = isLowStock(item);
         const isOut = isOutOfStock(item);
+        const displayQty = item.currentStock ?? item.openingQuantity ?? "0";
 
         return (
           <div className="flex items-center gap-2">
@@ -238,7 +239,7 @@ export function buildItemColumns({
               decimals={item.decimalPlaces}
               showUnit
               unit={item.unitSymbol ?? item.unitName ?? undefined}
-              value={item.openingQuantity ?? "0"}
+              value={displayQty}
               alignRight={false}
             />
             {isOut ? (
@@ -317,7 +318,8 @@ export function buildItemColumns({
     },
     {
       id: "opening",
-      accessorFn: (item) => item.openingValue ?? "0",
+      accessorFn: (item) =>
+        isServiceItem(item) ? "0.00" : (item.stockValue ?? item.openingValue ?? "0"),
       header: ({ column }) => (
         <DataGridColumnHeader
           column={column}
@@ -327,7 +329,15 @@ export function buildItemColumns({
       ),
       cell: ({ row }) => {
         const item = row.original;
-        const val = new Decimal(item.openingValue || "0");
+        if (isServiceItem(item)) {
+          return (
+            <div className="text-right">
+              <span className="text-text-secondary">—</span>
+            </div>
+          );
+        }
+        const rawValue = item.stockValue ?? item.openingValue ?? "0";
+        const val = new Decimal(rawValue || "0");
         if (val.isNegative()) {
           return (
             <div className="flex justify-end">
@@ -336,7 +346,7 @@ export function buildItemColumns({
                 data-testid="negative-opening-stock-chip"
                 className="font-semibold tabular-nums"
               >
-                Negative ({item.openingValue})
+                Negative ({val.toFixed(2)})
               </Badge>
             </div>
           );

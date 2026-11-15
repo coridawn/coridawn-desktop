@@ -1386,7 +1386,7 @@ export function EntryFlowForm({
                   const matchedTax =
                     taxRates.find((t) => Number(t.rate) === 18) ?? taxRates[0];
                   return {
-                    key: `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                    key: `item-${crypto.randomUUID()}`,
                     accountId: defaultLedger,
                     description: itm.description,
                     quantity: itm.quantity || "1",
@@ -1859,7 +1859,7 @@ export function EntryFlowForm({
                       matchedStock?.expenseAccountId ||
                       defaultLedger;
 
-                    const lineKey = `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+                    const lineKey = `item-${crypto.randomUUID()}`;
                     resolvedLines.push({
                       key: lineKey,
                       accountId: lineAccount,
@@ -1901,7 +1901,7 @@ export function EntryFlowForm({
               }}
               onApplyLines={(parsedLines) => {
                 const newLines: FlowLine[] = parsedLines.map((l) => {
-                  const lineKey = `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+                  const lineKey = `item-${crypto.randomUUID()}`;
                   setLineMeta((prev) => ({
                     ...prev,
                     [lineKey]: {
@@ -1953,7 +1953,7 @@ export function EntryFlowForm({
               setItems((prev) => [
                 ...prev,
                 {
-                  key: `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                  key: `item-${crypto.randomUUID()}`,
                   accountId: partyAccountId || "",
                   description: "",
                   quantity: "1",
@@ -2706,8 +2706,8 @@ export function EntryFlowForm({
           }
           if (payload.lines.length > 0) {
             const mappedMeta: Record<string, LineExtraMeta> = {};
-            const mappedLines: FlowLine[] = payload.lines.map((l, idx) => {
-              const key = `preset-line-${Date.now()}-${idx}`;
+            const mappedLines: FlowLine[] = payload.lines.map((l) => {
+              const key = `preset-line-${crypto.randomUUID()}`;
               mappedMeta[key] = {
                 hsnSac: l.hsnSac ?? "",
                 unit: l.unit ?? "Nos",
@@ -2745,8 +2745,8 @@ export function EntryFlowForm({
         taxRates={taxRates}
         onInsertLines={(parsed) => {
           const newMeta: Record<string, LineExtraMeta> = {};
-          const newLines: FlowLine[] = parsed.map((p, idx) => {
-            const key = `ai-line-${Date.now()}-${idx}`;
+          const newLines: FlowLine[] = parsed.map((p) => {
+            const key = `ai-line-${crypto.randomUUID()}`;
             newMeta[key] = {
               hsnSac: p.hsnSac,
               unit: p.unit,
@@ -2918,7 +2918,7 @@ function CreatePartyDialog({
                 value={gstin}
                 maxLength={15}
                 onChange={(e) => handleGstinInput(e.target.value)}
-                placeholder="27AABCU9603R1ZM"
+                placeholder="22AAAAA0000A1Z5"
                 className="tabular-nums lining-nums uppercase text-xs"
               />
               {gstin.trim() && !gstCheck.valid && (

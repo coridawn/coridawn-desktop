@@ -23,8 +23,11 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // In development mode, developers are never blocked by onboarding or mandatory sign-in.
-  if (process.env.NODE_ENV === "development" || !process.env.NODE_ENV) {
+  // Explicit E2E test override when E2E_TEST_MODE=1 and header is supplied
+  if (
+    process.env.E2E_TEST_MODE === "1" &&
+    request.headers.get("x-e2e-test-company-id")
+  ) {
     return NextResponse.next();
   }
 
@@ -38,10 +41,6 @@ export async function proxy(request: NextRequest) {
       `${request.nextUrl.pathname}${request.nextUrl.search}`,
     );
     return NextResponse.redirect(signIn);
-  }
-
-  if (!session.session?.activeCompanyId) {
-    return NextResponse.redirect(new URL("/onboarding", accountsUrl));
   }
 
   return NextResponse.next();
