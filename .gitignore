@@ -25,3 +25,10 @@ __pycache__/
 
 # gate output (known-red.json is committed on purpose)
 .gate/last.json
+
+# v7 backups and logs
+.backups/
+*.log
+playwright-report/
+test-results/
+

@@ -9,7 +9,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@indisoftpro/ui/components/ui/dropdown-menu";
-import { Tooltip, TooltipTrigger, TooltipPopup } from "@indisoftpro/ui/components/ui/tooltip";
+import {
+  Tooltip,
+  TooltipTrigger,
+  TooltipPopup,
+} from "@indisoftpro/ui/components/ui/tooltip";
 import {
   ChevronDownIcon,
   MoreHorizontalIcon,
@@ -39,7 +43,11 @@ export interface ActionBarProps {
   isSavingDraft: boolean;
   canPost: boolean;
   onSaveDraft: () => void;
-  onPost: (options?: { andSend?: boolean; andNew?: boolean; andPrint?: boolean }) => void;
+  onPost: (options?: {
+    andSend?: boolean;
+    andNew?: boolean;
+    andPrint?: boolean;
+  }) => void;
   onOpenTemplates?: () => void;
   onToggleFocusMode?: () => void;
   isFocusMode?: boolean;
@@ -207,13 +215,19 @@ export function ActionBar({
           <DropdownMenuContent align="end" className="w-56">
             {onToggleRail && (
               <DropdownMenuItem onClick={onToggleRail}>
-                <span>{railCollapsed ? "Expand settings rail" : "Collapse settings rail"}</span>
+                <span>
+                  {railCollapsed
+                    ? "Expand settings rail"
+                    : "Collapse settings rail"}
+                </span>
               </DropdownMenuItem>
             )}
             {onToggleFocusMode && (
               <DropdownMenuItem onClick={onToggleFocusMode}>
                 <ViewIcon className="mr-2 size-4" />
-                <span>{isFocusMode ? "Exit focus mode" : "Focus mode (F)"}</span>
+                <span>
+                  {isFocusMode ? "Exit focus mode" : "Focus mode (F)"}
+                </span>
               </DropdownMenuItem>
             )}
             {onChangeVoucherType && (
@@ -264,7 +278,7 @@ export function ActionBar({
           size="sm"
           onClick={onSaveDraft}
           disabled={isSavingDraft}
-          className="min-h-[44px] sm:min-h-0 sm:h-8 h-11 min-w-[44px] rounded-lg px-3 text-xs font-medium text-foreground hover:bg-muted"
+          className="min-h-12 sm:min-h-0 sm:h-8 h-11 min-w-12 rounded-lg px-3 text-xs font-medium text-foreground hover:bg-muted"
         >
           {isSavingDraft ? (
             <>
@@ -276,23 +290,18 @@ export function ActionBar({
           )}
         </Button>
 
-        {/* Primary Post Action — Unified segmented button with no stray seams (D18) */}
-        <div className="inline-flex min-h-[44px] sm:min-h-0 items-stretch -space-x-px rounded-lg overflow-hidden shadow-xs bg-info">
+        <div className="flex items-center gap-px">
+          {/* Primary Post Action — Unified segmented button with no stray seams (D18) */}
           <Tooltip>
             <TooltipTrigger
               render={
                 <Button
                   type="button"
-                  variant="default"
+                  variant="solid"
                   size="sm"
                   onClick={handlePostClick}
-                  disabled={isPosting}
-                  className={cn(
-                    "min-h-[44px] sm:min-h-0 sm:h-8 h-11 min-w-[44px] rounded-none border-none shadow-none px-4 text-xs font-semibold text-primary-foreground transition-colors",
-                    canPost
-                      ? "bg-info hover:bg-info/90 active:bg-info/80"
-                      : "bg-info hover:bg-info/90 opacity-95",
-                  )}
+                  disabled={isPosting || !canPost}
+                  className="min-h-8 rounded-r-none"
                   aria-label="Post voucher to double-entry ledgers"
                 >
                   {isPosting ? (
@@ -307,7 +316,9 @@ export function ActionBar({
               }
             />
             <TooltipPopup>
-              {canPost ? "Post entry to books (Ctrl Enter)" : "Fix review issues to post"}
+              {canPost
+                ? "Post entry to books (Ctrl Enter)"
+                : "Fix review issues to post"}
             </TooltipPopup>
           </Tooltip>
 
@@ -316,24 +327,33 @@ export function ActionBar({
               render={
                 <Button
                   type="button"
-                  variant="default"
+                  variant="solid"
                   size="sm"
                   disabled={isPosting}
-                  className="min-h-[44px] sm:min-h-0 sm:h-8 h-11 min-w-[32px] sm:w-8 rounded-none border-l border-primary-foreground/25 shadow-none bg-info px-1.5 text-primary-foreground hover:bg-info/90"
                   aria-label="More posting options"
+                  className="min-h-8 rounded-l-none"
                 >
-                  <ChevronDownIcon className="size-3.5" />
+                  <ChevronDownIcon className="size-4" />
                 </Button>
               }
             />
             <DropdownMenuContent align="end" className="w-48">
-              <DropdownMenuItem onClick={() => onPost({ andSend: true })} disabled={!canPost}>
+              <DropdownMenuItem
+                onClick={() => onPost({ andSend: true })}
+                disabled={!canPost}
+              >
                 <span>Post & send</span>
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => onPost({ andPrint: true })} disabled={!canPost}>
+              <DropdownMenuItem
+                onClick={() => onPost({ andPrint: true })}
+                disabled={!canPost}
+              >
                 <span>Post & print</span>
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => onPost({ andNew: true })} disabled={!canPost}>
+              <DropdownMenuItem
+                onClick={() => onPost({ andNew: true })}
+                disabled={!canPost}
+              >
                 <span>Post & new</span>
               </DropdownMenuItem>
             </DropdownMenuContent>

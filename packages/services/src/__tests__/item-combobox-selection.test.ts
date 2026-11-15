@@ -336,4 +336,60 @@ describe("Phase C: Items, Stock & Services Catalog Combobox & Postings", () => {
     `;
     expect(Number(afterMovesCount[0]?.count)).toBe(0);
   });
+
+  it("posts a walk-in sale using the seeded customer ledger UUID", async () => {
+    const walkInParty = (await service.listAccounts(scope)).find(
+      (account) =>
+        account.isParty &&
+        account.partyType === "debtor" &&
+        account.name === "Walk-in / Cash Customer",
+    );
+    if (!walkInParty) throw new Error("Walk-in customer fixture is missing.");
+
+    const saleFlow = ENTRY_FLOWS.find((f) => f.id === "sale")!;
+    const submission = {
+      flow: saleFlow,
+      partyAccountId: "walk-in",
+      cashAccountId: null,
+      toAccountId: null,
+      date: "2026-06-29",
+      reference: `INV/WALK-IN-${stamp}`,
+      narration: "Walk-in service sale",
+      dueDate: null,
+      creditPeriodDays: 0,
+      taxInclusive: false,
+      items: [
+        {
+          key: "line-walk-in-service",
+          accountId: salesLedgerId,
+          description: "Annual Maintenance Contract",
+          quantity: "1.0000",
+          rate: "100.00",
+          discount: "0.00",
+          stockItemId: maintenanceServiceId,
+          taxRateId: taxRate18Id,
+        },
+      ],
+      journal: [],
+      amount: "118.00",
+      allocations: [],
+      stock: [],
+    };
+
+    const preview = await service.previewFlow(scope, submission);
+    expect(
+      preview.lines.some((line) => line.accountId === walkInParty.id),
+    ).toBe(true);
+
+    const posted = await service.postFlow(scope, submission);
+    const voucherLines = await client<{ account_id: string }[]>`
+      SELECT account_id::text
+      FROM voucher_line
+      WHERE company_id = ${companyId}::uuid
+        AND voucher_id = ${posted.voucherId}::uuid
+    `;
+    expect(voucherLines.some((line) => line.account_id === walkInParty.id)).toBe(
+      true,
+    );
+  });
 });

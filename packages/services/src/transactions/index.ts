@@ -39,6 +39,8 @@ import {
 type Tx = ReturnType<typeof createDb>;
 
 const pgClient = createSql();
+const WALK_IN_PARTY_ID = "walk-in";
+const WALK_IN_PARTY_NAME = "Walk-in / Cash Customer";
 
 export interface FlowAccount {
   id: string;
@@ -128,6 +130,27 @@ function withoutBlankFlowLines(submission: FlowSubmission): FlowSubmission {
   return items.length === submission.items.length
     ? submission
     : { ...submission, items };
+}
+
+function resolveWalkInParty(
+  submission: FlowSubmission,
+  list: FlowAccount[],
+): FlowSubmission {
+  if (submission.partyAccountId !== WALK_IN_PARTY_ID) return submission;
+
+  const walkInParty = list.find(
+    (account) =>
+      account.isParty &&
+      account.partyType === "debtor" &&
+      account.name === WALK_IN_PARTY_NAME,
+  );
+  if (!walkInParty) {
+    throw new Error(
+      "The walk-in customer account is missing. Refresh your accounts and try again.",
+    );
+  }
+
+  return { ...submission, partyAccountId: walkInParty.id };
 }
 
 export interface PostedFlow {
@@ -768,7 +791,8 @@ export function createTransactionService(deps?: {
         scope.userId,
         async (tx) => {
           const list = await accounts(tx, scope.companyId);
-          return computeTaxFor(tx, scope, preparedSubmission, list);
+          const resolvedSubmission = resolveWalkInParty(preparedSubmission, list);
+          return computeTaxFor(tx, scope, resolvedSubmission, list);
         },
       );
     },
@@ -786,9 +810,18 @@ export function createTransactionService(deps?: {
         scope.userId,
         async (tx) => {
           const list = await accounts(tx, scope.companyId);
-          const tax = await computeTaxFor(tx, scope, preparedSubmission, list);
+          const resolvedSubmission = resolveWalkInParty(
+            preparedSubmission,
+            list,
+          );
+          const tax = await computeTaxFor(
+            tx,
+            scope,
+            resolvedSubmission,
+            list,
+          );
           const posting = buildFlowLines(
-            buildArgs(scope, preparedSubmission, list, tax),
+            buildArgs(scope, resolvedSubmission, list, tax),
           );
           return {
             effects: posting.effect,
@@ -801,7 +834,7 @@ export function createTransactionService(deps?: {
     },
 
     async postFlow(scope, rawSubmission) {
-      const submission = withoutBlankFlowLines(rawSubmission);
+      const preparedSubmission = withoutBlankFlowLines(rawSubmission);
       try {
         await ensureCompanyMasters(scope.companyId, { userId: scope.userId });
       } catch (err) {
@@ -819,6 +852,7 @@ export function createTransactionService(deps?: {
           return { list: accs, hasStockItems: Number(stockRows[0]?.count ?? "0") > 0 };
         },
       );
+      const submission = resolveWalkInParty(preparedSubmission, list);
       assertSubmittable(submission, list, hasStockItems);
 
       return withTenantTx(
@@ -874,7 +908,7 @@ export function createTransactionService(deps?: {
     },
 
     async saveFlowDraft(scope, rawSubmission, voucherId) {
-      const submission = withoutBlankFlowLines(rawSubmission);
+      const preparedSubmission = withoutBlankFlowLines(rawSubmission);
       try {
         await ensureCompanyMasters(scope.companyId, { userId: scope.userId });
       } catch (err) {
@@ -886,6 +920,7 @@ export function createTransactionService(deps?: {
         scope.userId,
         (tx) => accounts(tx, scope.companyId),
       );
+      const submission = resolveWalkInParty(preparedSubmission, list);
       return withTenantTx(
         pgClient,
         scope.companyId,

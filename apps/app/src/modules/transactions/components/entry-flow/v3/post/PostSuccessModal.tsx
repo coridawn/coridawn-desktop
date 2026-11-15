@@ -7,6 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
+  DialogFooter,
 } from "@indisoftpro/ui/components/ui/dialog";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
@@ -20,7 +21,10 @@ import {
   MailIcon,
   CreditCardIcon,
 } from "@indisoftpro/ui/components/ui/icons";
-import { getWhatsAppShareUrl, formatWhatsAppReminderText } from "@indisoftpro/services/reminders/format";
+import {
+  getWhatsAppShareUrl,
+  formatWhatsAppReminderText,
+} from "@indisoftpro/services/reminders/format";
 
 export interface PostSuccessModalProps {
   open: boolean;
@@ -70,7 +74,9 @@ export function PostSuccessModal({
       : "");
 
   const handleCopyLink = () => {
-    const target = effectiveLink || (typeof window !== "undefined" ? window.location.href : "");
+    const target =
+      effectiveLink ||
+      (typeof window !== "undefined" ? window.location.href : "");
     if (!target) return;
     navigator.clipboard.writeText(target).then(() => {
       setCopied(true);
@@ -90,16 +96,24 @@ export function PostSuccessModal({
       return getWhatsAppShareUrl(partyPhone, msg);
     }
     return `https://wa.me/?text=${encodeURIComponent(
-      msg || `Invoice ${voucherNumber} for ₹${formattedAmount} from ${companyName}`,
+      msg ||
+        `Invoice ${voucherNumber} for ₹${formattedAmount} from ${companyName}`,
     )}`;
-  }, [partyPhone, partyName, companyName, voucherNumber, formattedAmount, effectiveLink]);
+  }, [
+    partyPhone,
+    partyName,
+    companyName,
+    voucherNumber,
+    formattedAmount,
+    effectiveLink,
+  ]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader className="flex flex-col items-center text-center pb-2">
-          <div className="mb-3 flex size-14 items-center justify-center rounded-2xl bg-success/10 text-success-foreground">
-            <CheckCircle2Icon className="size-8" />
+          <div className="mb-3 flex size-14 items-center justify-center rounded-2xl bg-badge-success text-badge-success-foreground">
+            <CheckCircle2Icon weight="fill" className="size-8" />
           </div>
           <DialogTitle className="text-lg font-bold text-foreground">
             Voucher Posted Successfully!
@@ -109,7 +123,7 @@ export function PostSuccessModal({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-3 py-2">
+        <div className="flex flex-col gap-3 px-6 py-2">
           {/* Quick WhatsApp Share Action */}
           <a
             href={whatsAppUrl}
@@ -119,7 +133,9 @@ export function PostSuccessModal({
           >
             <Button
               type="button"
-              className="w-full h-10 gap-2 text-xs font-semibold bg-success hover:bg-success/90 text-primary-foreground"
+              variant="primary"
+              size="lg"
+              className="w-full"
             >
               <MessageSquareIcon className="size-4" />
               <span>Share via WhatsApp</span>
@@ -130,8 +146,9 @@ export function PostSuccessModal({
           <Button
             type="button"
             variant="outline"
+            size="lg"
+            className="w-full"
             onClick={handleCopyLink}
-            className="w-full h-10 gap-2 text-xs font-medium"
           >
             {copied ? (
               <>
@@ -151,10 +168,11 @@ export function PostSuccessModal({
             <Button
               type="button"
               variant="outline"
+              size="lg"
+              className="w-full"
               onClick={onSendEmail}
-              className="w-full h-10 gap-2 text-xs font-medium"
             >
-              <MailIcon className="size-4 text-info-foreground" />
+              <MailIcon className="size-4" />
               <span>Send Invoice via Email</span>
             </Button>
           )}
@@ -163,10 +181,11 @@ export function PostSuccessModal({
           <Button
             type="button"
             variant="outline"
+            size="lg"
+            className="w-full"
             onClick={() => {
               window.open(`/vouchers/${voucherId}/print`, "_blank");
             }}
-            className="w-full h-10 gap-2 text-xs font-medium"
           >
             <PrinterIcon className="size-4" />
             <span>Download or Print PDF</span>
@@ -177,8 +196,9 @@ export function PostSuccessModal({
             <Button
               type="button"
               variant="outline"
+              size="lg"
+              className="w-full"
               onClick={onRecordPayment}
-              className="w-full h-10 gap-2 text-xs font-medium text-success-foreground hover:bg-success/10"
             >
               <CreditCardIcon className="size-4" />
               <span>Record Payment Received</span>
@@ -190,8 +210,9 @@ export function PostSuccessModal({
             <Button
               type="button"
               variant="outline"
+              size="lg"
+              className="w-full"
               onClick={onViewLedger}
-              className="w-full h-10 gap-2 text-xs font-medium"
             >
               <BookOpenIcon className="size-4" />
               <span>View Customer Ledger</span>
@@ -199,26 +220,12 @@ export function PostSuccessModal({
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-border pt-3">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => onOpenChange(false)}
-            className="text-xs text-muted-foreground"
-          >
-            Close
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            onClick={onCreateAnother}
-            className="gap-1.5 text-xs font-semibold bg-info hover:bg-info/90 text-primary-foreground"
-          >
+        <DialogFooter>
+          <Button type="button" variant="solid" onClick={onCreateAnother}>
             <PlusIcon className="size-3.5" />
             <span>Create Another</span>
           </Button>
-        </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

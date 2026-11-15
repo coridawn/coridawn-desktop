@@ -211,7 +211,10 @@ export async function postFlowAction(
         async (tx) => {
           let recipientEmail: string | null = null;
           let recipientPhone: string | null = null;
-          if (submission.partyAccountId) {
+          if (
+            submission.partyAccountId &&
+            submission.partyAccountId !== "walk-in"
+          ) {
             const partyRows = await tx.execute<{
               email: string | null;
               phone: string | null;
