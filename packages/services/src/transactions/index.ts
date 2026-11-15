@@ -1157,8 +1157,8 @@ export function createTransactionService(deps?: {
                  al.entity_id AS linked_id,
                  al.changes->>'comment' AS comment_text
           FROM audit_log al
-          LEFT JOIN voucher v ON v.id = al.entity_id AND al.entity_type = 'voucher'
-          WHERE al.company_id = ${scope.companyId}
+          LEFT JOIN voucher v ON v.id::text = al.entity_id AND al.entity_type = 'voucher'
+          WHERE al.company_id = ${scope.companyId}::uuid
             AND al.entity_type = 'voucher'
             AND (al.entity_id = ${voucherId}
                  OR al.changes->>'reversalOf' = ${voucherId}

@@ -55,3 +55,9 @@
   - `apps/app/src/app/api/billing/webhook/cashfree/route.ts`: Fixed `provider.verifyWebhookSignature(timestamp, rawBody, signature)` argument order (previously `(rawBody, signature, timestamp)` caused `Number(timestamp)` to return `NaN` -> always HTTP 401) and fixed `billing_invoice` INSERT columns (`company_id, invoice_number, amount, tax_amount, status, paid_at, period_start, period_end`) to match `packages/db/src/schema/plan.ts`.
   - Added `CashfreeBillingProvider` HMAC-SHA256 webhook verification test in `packages/services/src/__tests__/platform-billing.test.ts` and documented plan catalog, 14-day trial, dunning, and Cashfree gating in `docs/v7/PLANS.md`.
   - Verified: `platform-billing.test.ts` (13/13), `billing.test.ts` (6/6), `tally-mock-import.test.ts` (4/4), and ESLint clean on touched files. Live Cashfree sandbox/production HTTP calls remain `GATED` (missing owner credentials).
+
+- 2026-11-16T01:58 IST: Completed WS8 (Security, Multi-Tenancy IDOR, Audit Chain & Runbook):
+  - Fixed `uuid = text` Postgres error in `createTransactionService().getTimeline()` (`packages/services/src/transactions/index.ts:1160`, casting `v.id::text = al.entity_id` and `al.company_id = ...::uuid`).
+  - Added `packages/services/src/__tests__/tenant-idor.test.ts` testing cross-tenant read/mutation isolation across parties, stock items, Trial Balance, timelines, `appRole` (`NOSUPERUSER / NOBYPASSRLS`) raw SQL queries, `reverseVoucher`/`amendVoucher` denials, and SHA-256 `verifyAuditChain` tamper detection.
+  - Verified security headers in `apps/app/next.config.ts` (`CSP`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Permissions-Policy`) and `GET /api/health`; wrote `docs/v7/RUNBOOK.md`.
+  - Verified: `security-hardening.test.ts` (15/15) + `tenant-idor.test.ts` (3/3) = 18/18 passed; ESLint clean.

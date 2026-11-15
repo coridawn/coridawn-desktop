@@ -10,7 +10,7 @@
     "WS5": { "name": "Onboarding (Typeform-style)", "status": "VERIFIED-UNIT-INTEGRATION", "lastCommit": "feat(ws5)" },
     "WS6": { "name": "Tally / Busy Import", "status": "VERIFIED-UNIT-INTEGRATION", "lastCommit": "feat(ws6)" },
     "WS7": { "name": "Subscriptions & Cashfree", "status": "VERIFIED-UNIT-INTEGRATION", "lastCommit": "feat(ws7)" },
-    "WS8": { "name": "Security & Production Hardening", "status": "NOT_STARTED", "lastCommit": null },
+    "WS8": { "name": "Security & Production Hardening", "status": "VERIFIED-UNIT-INTEGRATION", "lastCommit": "feat(ws8)" },
     "WS3": { "name": "Motion & Workspace Customisation", "status": "NOT_STARTED", "lastCommit": null },
     "WS10": { "name": "QA, Evidence & Morning Handoff", "status": "IN_PROGRESS", "lastCommit": null }
   }
