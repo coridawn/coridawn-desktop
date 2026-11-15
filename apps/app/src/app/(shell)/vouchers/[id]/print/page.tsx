@@ -34,7 +34,8 @@ export default async function VoucherPrintPage({
   searchParams,
 }: PrintPageProps) {
   const { id } = await params;
-  const { format = "tax-invoice" } = await searchParams;
+  const { format: rawFormat = "tax-invoice" } = await searchParams;
+  const format = rawFormat === "thermal" ? "thermal-80" : rawFormat;
 
   const tenantRes = await resolveTenant();
   if (!tenantRes.ok) notFound();

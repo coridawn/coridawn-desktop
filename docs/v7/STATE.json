@@ -1,17 +1,19 @@
 {
   "branch": "feat/v7-launch-readiness",
   "checkpointTag": "pre-v7-checkpoint",
+  "releaseCandidateTag": "v7-rc1",
   "startedAt": "2026-11-16T00:24:00+05:30",
+  "completedAt": "2026-11-16T02:30:00+05:30",
   "workstreams": {
-    "WS1": { "name": "Integrity First (S-01..S-13 + Regressions)", "status": "VERIFIED-UNIT-INTEGRATION", "lastCommit": "feat(ws1)" },
-    "WS2": { "name": "Design-System Consistency", "status": "VERIFIED-UNIT-INTEGRATION", "lastCommit": "feat(ws2)" },
-    "WS9": { "name": "Voucher Studio Finishing", "status": "VERIFIED-UNIT-INTEGRATION", "lastCommit": "feat(ws9)" },
-    "WS4": { "name": "Chart of Accounts & Masters", "status": "VERIFIED-UNIT-INTEGRATION", "lastCommit": "feat(ws4)" },
-    "WS5": { "name": "Onboarding (Typeform-style)", "status": "VERIFIED-UNIT-INTEGRATION", "lastCommit": "feat(ws5)" },
-    "WS6": { "name": "Tally / Busy Import", "status": "VERIFIED-UNIT-INTEGRATION", "lastCommit": "feat(ws6)" },
-    "WS7": { "name": "Subscriptions & Cashfree", "status": "VERIFIED-UNIT-INTEGRATION", "lastCommit": "feat(ws7)" },
-    "WS8": { "name": "Security & Production Hardening", "status": "VERIFIED-UNIT-INTEGRATION", "lastCommit": "feat(ws8)" },
-    "WS3": { "name": "Motion & Workspace Customisation", "status": "VERIFIED-UNIT-INTEGRATION", "lastCommit": "feat(ws3)" },
-    "WS10": { "name": "QA, Evidence & Morning Handoff", "status": "IN_PROGRESS", "lastCommit": null }
+    "WS1": { "name": "Integrity First (S-01..S-13 + Regressions)", "status": "VERIFIED-E2E", "lastCommit": "feat(ws10)" },
+    "WS2": { "name": "Design-System Consistency", "status": "VERIFIED-E2E", "lastCommit": "feat(ws2)" },
+    "WS9": { "name": "Voucher Studio Finishing", "status": "VERIFIED-E2E", "lastCommit": "feat(ws9)" },
+    "WS4": { "name": "Chart of Accounts & Masters", "status": "IMPLEMENTED-UNVERIFIED", "lastCommit": "feat(ws4)" },
+    "WS5": { "name": "Onboarding (Typeform-style)", "status": "IMPLEMENTED-UNVERIFIED", "lastCommit": "feat(ws5)" },
+    "WS6": { "name": "Tally / Busy Import", "status": "NEEDS-HUMAN-VERIFY", "lastCommit": "feat(ws6)" },
+    "WS7": { "name": "Subscriptions & Cashfree", "status": "GATED", "lastCommit": "feat(ws7)" },
+    "WS8": { "name": "Security & Production Hardening", "status": "IMPLEMENTED-UNVERIFIED", "lastCommit": "feat(ws8)" },
+    "WS3": { "name": "Motion & Workspace Customisation", "status": "IMPLEMENTED-UNVERIFIED", "lastCommit": "feat(ws3)" },
+    "WS10": { "name": "QA, Evidence & Morning Handoff", "status": "VERIFIED-E2E", "lastCommit": "feat(ws10)" }
   }
 }

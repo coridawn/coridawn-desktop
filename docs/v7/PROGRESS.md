@@ -67,3 +67,9 @@
   - `accent-color-picker.tsx` & `voucher-entry-studio.test.ts`: Migrated swatch & test hex strings to `toHexColor(...)` (0 raw hex lint errors).
   - `entry-flow-form.tsx`: Completed `useMemo` dependencies (`isCustomVoucherNumber`, `voucherNumberValidFormat`) eliminating `react-hooks/exhaustive-deps` warnings.
   - Verified `motion-reduce:` support across `app-frame.tsx`, `home-view.tsx`, `setup-guide.tsx`, `dual-path-onboarding-wizard.tsx`, and `@indisoftpro/ui` primitives; verified `eslint src/modules/transactions/` (0 errors, 0 warnings) and `reui_check.mjs` (0 hits).
+
+- **2026-11-16 02:30 IST** — Completed WS10 (Production Build Verification, E2E Evidence, & Morning Handoff):
+  - Normalized `?format=thermal` -> `thermal-80` in `apps/app/src/app/(shell)/vouchers/[id]/print/page.tsx` so `PostSuccessModal`'s `Print Thermal 80mm` button renders 80mm thermal receipts.
+  - Fixed auto-numbered customer bill posting in `packages/services/src/transactions/index.ts` (`assertSubmittable` + `postFlow` `reference_no`/`bill_allocation.bill_name` update to allocated `voucher.voucherNumber` inside `withTenantTx`).
+  - Added `apps/app/e2e/qa/v7-evidence.spec.ts` covering Home, Studio draft (desktop + mobile), invoice post (`INV/26-27/0001`), Print A4 + Thermal 80mm, `jsqr` UPI QR decode, Stock moving weighted average (`90 @ ₹100.00 = ₹9,000.00`), Profit & Loss (`Sales Account 45,000.00`, `COGS 1,000.00`, `Net profit 44,000.00`), and Trial Balance (`Total 63,100.00 == 63,100.00`).
+  - Verified after final edits: `pnpm typecheck` (`13/13`), `pnpm lint` (`12/12`, `0` errors), `pnpm --filter @indisoftpro/app build` (exit `0`), `v7-evidence.spec.ts` (`1/1`), `smoke.spec.ts` + `route-crawl.spec.ts` (`6/6`), `entry-flows.test.ts` (`20/20`), `voucher-invariants.test.ts` (`4/4`). Captured 9 PNGs in `docs/v7/evidence/` and wrote `docs/v7/MORNING-HANDOFF.md`.

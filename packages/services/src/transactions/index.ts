@@ -697,11 +697,9 @@ export function createTransactionService(deps?: {
         throw new Error("Pick two different accounts for a transfer.");
       }
     }
-    if (flow.createsBill && !submission.reference.trim()) {
+    if (flow.createsBill && flow.party === "supplier" && !submission.reference.trim()) {
       throw new Error(
-        flow.party === "supplier"
-          ? "Enter the supplier's bill number so you can settle it later."
-          : "Enter an invoice number so you can settle it later.",
+        "Enter the supplier's bill number so you can settle it later.",
       );
     }
     if (flow.party !== "none") {
@@ -923,10 +921,16 @@ export function createTransactionService(deps?: {
               return s;
             }),
           );
-          const effectiveSubmission =
+          const resolvedStockSubmission =
             resolvedStock.some((s, i) => s !== submission.stock[i])
               ? { ...submission, stock: resolvedStock }
               : submission;
+          const autoBillRef =
+            resolvedStockSubmission.flow.createsBill &&
+            !resolvedStockSubmission.reference.trim();
+          let effectiveSubmission = autoBillRef
+            ? { ...resolvedStockSubmission, reference: "__AUTO_VOUCHER_NO__" }
+            : resolvedStockSubmission;
 
           const tax = await computeTaxFor(tx, scope, effectiveSubmission, list);
           await assertAllocationsCovered(tx, scope, effectiveSubmission);
@@ -942,6 +946,25 @@ export function createTransactionService(deps?: {
             tx,
             toVoucherInput(scope, effectiveSubmission, posting.lines, list, "post"),
           );
+          if (autoBillRef) {
+            await tx.execute(sql`
+              UPDATE voucher
+              SET reference_no = ${voucher.voucherNumber}
+              WHERE id = ${voucher.id}::uuid
+                AND company_id = ${scope.companyId}::uuid
+            `);
+            await tx.execute(sql`
+              UPDATE bill_allocation
+              SET bill_name = ${voucher.voucherNumber}
+              WHERE voucher_id = ${voucher.id}::uuid
+                AND company_id = ${scope.companyId}::uuid
+                AND bill_name = '__AUTO_VOUCHER_NO__'
+            `);
+            effectiveSubmission = {
+              ...effectiveSubmission,
+              reference: voucher.voucherNumber,
+            };
+          }
           await recordStock(tx, scope, voucher.id, effectiveSubmission);
           if (
             effectiveSubmission.flow.hasItems &&
