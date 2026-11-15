@@ -9,6 +9,13 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@indisoftpro/ui/components/ui/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@indisoftpro/ui/components/ui/select";
 import { CalendarIcon } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
@@ -44,6 +51,17 @@ const MONTH_ABBR = [
   "Dec",
 ] as const;
 
+const QUICK_DATE_PRESETS = [
+  { value: "today", label: "Today" },
+  { value: "7", label: "+7 Days" },
+  { value: "15", label: "+15 Days" },
+  { value: "30", label: "+30 Days" },
+  { value: "60", label: "+60 Days" },
+  { value: "90", label: "+90 Days" },
+  { value: "end-of-month", label: "End of Month" },
+  { value: "custom", label: "Custom days…" },
+] as const;
+
 function formatReadableDate(iso: string): string {
   if (!iso) return "Select date";
   const parts = iso.split("-");
@@ -58,7 +76,8 @@ function formatReadableDate(iso: string): string {
 
 function addDaysIso(baseIso: string, days: number): string {
   const base = baseIso ? new Date(`${baseIso}T00:00:00`) : new Date();
-  if (Number.isNaN(base.getTime())) return new Date().toISOString().slice(0, 10);
+  if (Number.isNaN(base.getTime()))
+    return new Date().toISOString().slice(0, 10);
   base.setDate(base.getDate() + days);
   const y = base.getFullYear();
   const m = String(base.getMonth() + 1).padStart(2, "0");
@@ -72,6 +91,21 @@ function endOfMonthIso(baseIso: string): string {
   const y = target.getFullYear();
   const m = String(target.getMonth() + 1).padStart(2, "0");
   const d = String(target.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function tryAddDaysIso(baseIso: string, days: number): string | null {
+  if (!Number.isSafeInteger(days) || days < 0) return null;
+
+  const date = new Date(`${baseIso}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return null;
+
+  date.setDate(date.getDate() + days);
+  if (Number.isNaN(date.getTime())) return null;
+
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
   return `${y}-${m}-${d}`;
 }
 
@@ -92,6 +126,9 @@ export function InlineDatePicker({
   dataTestId,
 }: InlineDatePickerProps) {
   const [open, setOpen] = React.useState(false);
+  const [quickPreset, setQuickPreset] = React.useState<string | null>(null);
+  const [customDays, setCustomDays] = React.useState("");
+  const customDaysInputId = React.useId();
 
   const selectedDate = React.useMemo(() => {
     if (!value) return undefined;
@@ -100,7 +137,47 @@ export function InlineDatePicker({
   }, [value]);
 
   const presetBase =
-    anchorDateForPresets || baseDateIso || value || new Date().toISOString().slice(0, 10);
+    anchorDateForPresets ||
+    baseDateIso ||
+    value ||
+    new Date().toISOString().slice(0, 10);
+  const customDaysOffset = customDays.trim() ? Number(customDays) : null;
+  const customDate =
+    customDaysOffset !== null &&
+    Number.isSafeInteger(customDaysOffset) &&
+    customDaysOffset >= 0
+      ? tryAddDaysIso(presetBase, customDaysOffset)
+      : null;
+
+  const handleQuickPresetChange = (preset: string | null) => {
+    setQuickPreset(preset);
+    if (!preset || preset === "custom") return;
+
+    if (preset === "today") {
+      onChange(new Date().toISOString().slice(0, 10));
+      onPresetDaysApplied?.(0);
+    } else if (preset === "end-of-month") {
+      onChange(endOfMonthIso(presetBase));
+    } else {
+      const days = Number(preset);
+      if (!Number.isSafeInteger(days)) return;
+      onChange(addDaysIso(presetBase, days));
+      onPresetDaysApplied?.(days);
+    }
+
+    setQuickPreset(null);
+    setOpen(false);
+  };
+
+  const applyCustomDays = () => {
+    if (customDate === null || customDaysOffset === null) return;
+
+    onChange(customDate);
+    onPresetDaysApplied?.(customDaysOffset);
+    setQuickPreset(null);
+    setCustomDays("");
+    setOpen(false);
+  };
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -113,9 +190,11 @@ export function InlineDatePicker({
             data-testid={dataTestId}
             aria-label={ariaLabel}
             className={cn(
-              "group/inline h-auto min-h-0 max-w-full rounded-control border-0 bg-transparent px-2 py-1 -mx-2 -my-1 font-normal shadow-none transition-colors duration-150 motion-reduce:transition-none",
-              align === "end" ? "justify-end text-right" : "justify-start text-left",
-              "hover:bg-paper-accent/70 hover:ring-1 hover:ring-dashed hover:ring-border-strong",
+              "group/inline h-auto max-w-full border-0 shadow-none transition-colors duration-150 motion-reduce:transition-none",
+              "rounded-control bg-transparent px-2 py-1",
+              align === "end"
+                ? "justify-end text-right"
+                : "justify-start text-left",
               open &&
                 "bg-surface text-foreground ring-1 ring-focus shadow-(--p-shadow-input-focus)",
               aiFilled && "bg-badge-ai/25 ring-1 ring-badge-ai-border/80",
@@ -137,31 +216,62 @@ export function InlineDatePicker({
 
       <PopoverContent
         align={align}
-        className="w-auto max-w-none rounded-popover border border-border bg-popover p-3 text-popover-foreground shadow-(--p-shadow-popover)"
+        className="w-auto max-w-none rounded-popover bg-popover p-3 text-popover-foreground shadow-(--p-shadow-popover)"
       >
         {showQuickPresets && (
-          <div className="mb-2.5 flex flex-wrap gap-1.5 border-b border-border pb-2.5">
-            {[
-              { label: "Today", action: () => { onChange(new Date().toISOString().slice(0, 10)); onPresetDaysApplied?.(0); } },
-              { label: "+7 Days", action: () => { onChange(addDaysIso(presetBase, 7)); onPresetDaysApplied?.(7); } },
-              { label: "+15 Days", action: () => { onChange(addDaysIso(presetBase, 15)); onPresetDaysApplied?.(15); } },
-              { label: "+30 Days", action: () => { onChange(addDaysIso(presetBase, 30)); onPresetDaysApplied?.(30); } },
-              { label: "End of Month", action: () => { onChange(endOfMonthIso(presetBase)); } },
-            ].map((chip) => (
-              <Button
-                key={chip.label}
-                type="button"
-                variant="outline"
-                size="xs"
-                onClick={() => {
-                  chip.action();
-                  setOpen(false);
-                }}
-                className="h-(--control-h-compact) rounded-full px-2.5 text-caption"
+          <div className="mb-2.5 flex flex-col gap-2 border-b border-border pb-2.5">
+            <Select
+              value={quickPreset}
+              onValueChange={handleQuickPresetChange}
+            >
+              <SelectTrigger
+                size="sm"
+                aria-label="Quick date preset"
+                className="w-full"
               >
-                {chip.label}
-              </Button>
-            ))}
+                <SelectValue placeholder="Quick date" />
+              </SelectTrigger>
+              <SelectContent>
+                {QUICK_DATE_PRESETS.map((preset) => (
+                  <SelectItem key={preset.value} value={preset.value}>
+                    {preset.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            {quickPreset === "custom" && (
+              <div className="flex items-end gap-2">
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <label
+                    htmlFor={customDaysInputId}
+                    className="text-caption text-muted-foreground"
+                  >
+                    Days from base date
+                  </label>
+                  <Input
+                    id={customDaysInputId}
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    step={1}
+                    size="sm"
+                    value={customDays}
+                    onChange={(event) => setCustomDays(event.target.value)}
+                    placeholder="e.g. 45"
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={customDate === null}
+                  onClick={applyCustomDays}
+                >
+                  Apply
+                </Button>
+              </div>
+            )}
           </div>
         )}
 

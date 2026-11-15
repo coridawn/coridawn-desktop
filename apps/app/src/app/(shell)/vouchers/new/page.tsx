@@ -102,7 +102,7 @@ export default async function NewVoucherPage({
 
   const [accountsRes, inventoryRes, ratesRes, companyRes] = await Promise.all([
     getFlowAccountsAction(),
-    getInventoryMastersAction(),
+    getInventoryMastersAction({ includeInactive: true }),
     getTaxRatesAction(),
     getCompanyInvoiceProfileAction(),
   ]);
@@ -127,6 +127,7 @@ export default async function NewVoucherPage({
       flow={flow}
       accounts={accountsRes.data}
       stockItems={inventoryRes.ok ? inventoryRes.data.stockItems : []}
+      stockItemsError={inventoryRes.ok ? undefined : inventoryRes.error}
       taxRates={ratesRes.ok ? ratesRes.data : []}
       companyProfile={companyRes.ok ? companyRes.data : undefined}
     />

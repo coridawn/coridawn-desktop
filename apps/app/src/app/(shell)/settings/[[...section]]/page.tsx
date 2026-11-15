@@ -111,7 +111,7 @@ export default async function SettingsPage({
         </div>
 
         {item.id === "profile" && (
-          <section className="flex flex-col gap-5 rounded-xl border border-border bg-card p-5 shadow-(--p-shadow-container)">
+          <section className="flex flex-col gap-5 rounded-xl bg-card p-5 shadow-(--p-shadow-container)">
             <h2 className="text-section text-foreground">Company details</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
@@ -175,7 +175,7 @@ export default async function SettingsPage({
           <div className="flex flex-col gap-6">
             {fiscalYears && <FiscalYearSettings initial={fiscalYears} />}
 
-            <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-(--p-shadow-container)">
+            <section className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-(--p-shadow-container)">
               <h2 className="text-section text-foreground">
                 Invoice numbering series
               </h2>
@@ -207,7 +207,7 @@ export default async function SettingsPage({
         )}
 
         {item.id === "templates" && (
-          <section className="flex flex-col gap-5 rounded-xl border border-border bg-card p-5 shadow-(--p-shadow-container)">
+          <section className="flex flex-col gap-5 rounded-xl bg-card p-5 shadow-(--p-shadow-container)">
             <h2 className="text-section text-foreground">
               Print & PDF template
             </h2>
@@ -256,7 +256,7 @@ export default async function SettingsPage({
         )}
 
         {item.id === "team" && (
-          <section className="flex flex-col gap-5 rounded-xl border border-border bg-card p-5 shadow-(--p-shadow-container)">
+          <section className="flex flex-col gap-5 rounded-xl bg-card p-5 shadow-(--p-shadow-container)">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-section text-foreground">Team members</h2>
@@ -313,7 +313,7 @@ export default async function SettingsPage({
         {item.id === "ai" && aiSettings && <AiSettings initial={aiSettings} />}
 
         {item.id === "backup" && (
-          <section className="flex flex-col gap-5 rounded-xl border border-border bg-card p-5 shadow-(--p-shadow-container)">
+          <section className="flex flex-col gap-5 rounded-xl bg-card p-5 shadow-(--p-shadow-container)">
             <h2 className="text-section text-foreground">
               Backup & data export
             </h2>
@@ -366,7 +366,7 @@ export default async function SettingsPage({
 
             <div className="grid gap-4">
               {/* Channel 1: Click-to-send WhatsApp */}
-              <div className="rounded-xl border border-border bg-card p-5 shadow-(--p-shadow-container) flex flex-col gap-3">
+              <div className="rounded-xl bg-card p-5 shadow-(--p-shadow-container) flex flex-col gap-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <div className="flex size-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
@@ -386,7 +386,7 @@ export default async function SettingsPage({
               </div>
 
               {/* Channel 2: Email via Resend */}
-              <div className="rounded-xl border border-border bg-card p-5 shadow-(--p-shadow-container) flex flex-col gap-3">
+              <div className="rounded-xl bg-card p-5 shadow-(--p-shadow-container) flex flex-col gap-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <div className="flex size-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400">
@@ -408,7 +408,7 @@ export default async function SettingsPage({
               </div>
 
               {/* Channel 3: Cashfree Payment Link Notifications */}
-              <div className="rounded-xl border border-border bg-card p-5 shadow-(--p-shadow-container) flex flex-col gap-3">
+              <div className="rounded-xl bg-card p-5 shadow-(--p-shadow-container) flex flex-col gap-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <div className="flex size-9 items-center justify-center rounded-lg bg-info text-info-foreground">
@@ -428,7 +428,7 @@ export default async function SettingsPage({
               </div>
 
               {/* Channel 4: Automated WhatsApp Cloud API */}
-              <div className="rounded-xl border border-border bg-card p-5 shadow-(--p-shadow-container) flex flex-col gap-3">
+              <div className="rounded-xl bg-card p-5 shadow-(--p-shadow-container) flex flex-col gap-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <div className="flex size-9 items-center justify-center rounded-lg bg-success text-success-foreground">
@@ -448,7 +448,7 @@ export default async function SettingsPage({
               </div>
 
               {/* Channel 5: Direct SMS (DLT) */}
-              <div className="rounded-xl border border-border bg-muted/20 p-5 shadow-(--p-shadow-container) flex flex-col gap-3 opacity-90">
+              <div className="rounded-xl bg-muted/20 p-5 shadow-(--p-shadow-container) flex flex-col gap-3 opacity-90">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <div className="flex size-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">
@@ -474,7 +474,7 @@ export default async function SettingsPage({
 
         {item.id === "developer" && (
           <div className="flex flex-col gap-6">
-            <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-(--p-shadow-container)">
+            <section className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-(--p-shadow-container)">
               <h2 className="text-section text-foreground">
                 API identifiers & keys
               </h2>
@@ -498,7 +498,7 @@ export default async function SettingsPage({
               </div>
             </section>
 
-            <section className="flex flex-col gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-5 shadow-(--p-shadow-container)">
+            <section className="flex flex-col gap-3 rounded-xl bg-destructive/5 p-5 shadow-(--p-shadow-container)">
               <div className="flex items-center gap-2 text-destructive">
                 <TriangleAlertIcon aria-hidden className="size-5" />
                 <h2 className="text-sm font-semibold">Danger zone</h2>

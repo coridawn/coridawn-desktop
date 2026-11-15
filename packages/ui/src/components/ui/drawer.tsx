@@ -143,8 +143,10 @@ export function DrawerPopup({
   showCloseButton = false,
   position: positionProp,
   variant = "default",
-  showBar = false,
+  // showBar = false,
   portalProps,
+  viewportClassName,
+  viewportStyle,
   ...props
 }: DrawerPrimitive.Popup.Props & {
   showCloseButton?: boolean;
@@ -152,6 +154,8 @@ export function DrawerPopup({
   variant?: "default" | "straight" | "inset";
   showBar?: boolean;
   portalProps?: DrawerPrimitive.Portal.Props;
+  viewportClassName?: string;
+  viewportStyle?: React.CSSProperties;
 }): React.ReactElement {
   const { position: contextPosition } = useContext(DrawerContext);
   const position = positionProp ?? contextPosition;
@@ -159,7 +163,12 @@ export function DrawerPopup({
   const popup = (
     <DrawerPortal {...portalProps}>
       <DrawerBackdrop />
-      <DrawerViewport position={position} variant={variant}>
+      <DrawerViewport
+        className={viewportClassName}
+        position={position}
+        style={viewportStyle}
+        variant={variant}
+      >
         <DrawerPrimitive.Popup
           className={cn(
             "relative flex max-h-full min-h-0 w-full min-w-0 flex-col bg-popover not-dark:bg-clip-padding text-popover-foreground shadow-(--p-shadow-dialog) outline-none transition-[transform,box-shadow,height,background-color] duration-450 ease-[cubic-bezier(0.32,0.72,0,1)] will-change-transform [--peek:calc(--spacing(6)-1px)] [--scale-base:calc(max(0,1-(var(--nested-drawers)*var(--stack-step))))] [--scale:clamp(0,calc(var(--scale-base)+(var(--stack-step)*var(--stack-progress))),1)] [--shrink:calc(1-var(--scale))] [--stack-peek-offset:max(0px,calc((var(--nested-drawers)-var(--stack-progress))*var(--peek)))] [--stack-progress:clamp(0,var(--drawer-swipe-progress),1)] [--stack-step:0.05] before:pointer-events-none before:absolute before:inset-0 before:shadow-[0_1px_--theme(--color-black/4%)] after:pointer-events-none after:absolute after:bg-popover data-swiping:select-none data-nested-drawer-open:overflow-hidden data-nested-drawer-open:bg-[color-mix(in_srgb,var(--popover),var(--color-black)_calc(2%*(var(--nested-drawers)-var(--stack-progress))))] data-ending-style:shadow-transparent data-starting-style:shadow-transparent data-ending-style:duration-[calc(var(--drawer-swipe-strength)*400ms)] dark:data-nested-drawer-open:bg-[color-mix(in_srgb,var(--popover),var(--color-black)_calc(6%*(var(--nested-drawers)-var(--stack-progress))))] dark:before:shadow-[0_-1px_--theme(--color-white/6%)]",
@@ -174,27 +183,27 @@ export function DrawerPopup({
               "transform-[translateX(var(--drawer-swipe-movement-x))] data-ending-style:transform-[translateX(calc(100%+var(--inset)))] data-starting-style:transform-[translateX(calc(100%+var(--inset)))] col-start-2 w-[calc(100%-(--spacing(12)))] max-w-md border-s after:inset-y-0 after:start-full after:w-(--bleed) has-data-[slot=drawer-bar]:ps-2",
             variant !== "straight" &&
               cn(
-                position === "bottom" && "rounded-t-2xl",
+                position === "bottom" && "rounded-t-modal",
                 position === "top" &&
-                  "rounded-b-2xl **:data-[slot=drawer-footer]:rounded-b-[calc(var(--radius-2xl)-1px)]",
+                  "rounded-b-modal **:data-[slot=drawer-footer]:rounded-b-[calc(var(--radius-modal)-1px)]",
                 position === "left" &&
-                  "rounded-e-2xl **:data-[slot=drawer-footer]:rounded-ee-[calc(var(--radius-2xl)-1px)]",
+                  "rounded-e-modal **:data-[slot=drawer-footer]:rounded-ee-[calc(var(--radius-modal)-1px)]",
                 position === "right" &&
-                  "rounded-s-2xl **:data-[slot=drawer-footer]:rounded-es-[calc(var(--radius-2xl)-1px)]",
+                  "rounded-s-modal **:data-[slot=drawer-footer]:rounded-es-[calc(var(--radius-modal)-1px)]",
               ),
             variant === "default" &&
               cn(
                 position === "bottom" &&
-                  "before:rounded-t-[calc(var(--radius-2xl)-1px)]",
+                  "before:rounded-t-[calc(var(--radius-modal)-1px)]",
                 position === "top" &&
-                  "before:rounded-b-[calc(var(--radius-2xl)-1px)]",
+                  "before:rounded-b-[calc(var(--radius-modal)-1px)]",
                 position === "left" &&
-                  "before:rounded-e-[calc(var(--radius-2xl)-1px)]",
+                  "before:rounded-e-[calc(var(--radius-modal)-1px)]",
                 position === "right" &&
-                  "before:rounded-s-[calc(var(--radius-2xl)-1px)]",
+                  "before:rounded-s-[calc(var(--radius-modal)-1px)]",
               ),
             variant === "inset" &&
-              "before:hidden sm:rounded-2xl sm:border sm:after:bg-transparent sm:before:rounded-[calc(var(--radius-2xl)-1px)] sm:**:data-[slot=drawer-footer]:rounded-b-[calc(var(--radius-2xl)-1px)]",
+              "before:hidden sm:rounded-modal sm:border sm:after:bg-transparent sm:before:rounded-[calc(var(--radius-modal)-1px)] sm:**:data-[slot=drawer-footer]:rounded-b-[calc(var(--radius-modal)-1px)]",
             variant === "straight" && "[--stack-step:0]",
             (position === "bottom" || position === "top") &&
               "h-(--drawer-height,auto) [--height:max(0px,calc(var(--drawer-frontmost-height,var(--drawer-height))))] data-nested-drawer-open:h-(--height)",
@@ -215,13 +224,19 @@ export function DrawerPopup({
           {showCloseButton && (
             <DrawerPrimitive.Close
               aria-label="Close"
-              className="absolute end-2 top-2 z-1"
-              render={<Button size="icon" variant="ghost" />}
+              className="absolute end-4 top-4"
+              render={
+                <Button
+                  size="icon"
+                  variant="outline"
+                  className="rounded-full"
+                />
+              }
             >
-              <XIcon />
+              <XIcon className="size-4" />
             </DrawerPrimitive.Close>
           )}
-          {showBar && <DrawerBar />}
+          {/* {showBar && <DrawerBar />} */}
         </DrawerPrimitive.Popup>
       </DrawerViewport>
     </DrawerPortal>
@@ -246,7 +261,7 @@ export function DrawerHeader({
 }): React.ReactElement {
   const defaultProps = {
     className: cn(
-      "flex flex-col gap-2 p-6 in-[[data-slot=drawer-popup]:has([data-slot=drawer-panel])]:pb-3 max-sm:pb-4",
+      "flex flex-col gap-1.5 p-6 in-[[data-slot=drawer-popup]:has([data-slot=drawer-panel])]:pb-3 max-sm:pb-4",
       !allowSelection && "cursor-default",
       className,
     ),
@@ -296,7 +311,10 @@ export function DrawerTitle({
 }: DrawerPrimitive.Title.Props): React.ReactElement {
   return (
     <DrawerPrimitive.Title
-      className={cn("font-bold font-heading text-xl leading-none", className)}
+      className={cn(
+        "font-semibold font-heading text-lg leading-none",
+        className,
+      )}
       data-slot="drawer-title"
       {...props}
     />
@@ -309,7 +327,7 @@ export function DrawerDescription({
 }: DrawerPrimitive.Description.Props): React.ReactElement {
   return (
     <DrawerPrimitive.Description
-      className={cn("text-muted-foreground text-sm", className)}
+      className={cn("text-muted-foreground text-xs", className)}
       data-slot="drawer-description"
       {...props}
     />

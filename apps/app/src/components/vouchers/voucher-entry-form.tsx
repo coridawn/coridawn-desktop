@@ -642,7 +642,7 @@ export function VoucherEntryForm({
         </div>
 
         {/* Double-Entry Ledger Lines Grid */}
-        <div className="rounded-lg border bg-card overflow-hidden shadow-(--p-shadow-100)">
+        <div className="rounded-lg bg-card overflow-hidden shadow-(--p-shadow-100)">
           <div className="p-3 bg-muted/40 border-b flex items-center justify-between">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground">
               Accounting Particulars (Double-Entry)

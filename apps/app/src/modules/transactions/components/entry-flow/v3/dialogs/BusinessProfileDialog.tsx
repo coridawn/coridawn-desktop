@@ -73,16 +73,26 @@ export function BusinessProfileDialog({
 
   // Banking & UPI
   const [bankName, setBankName] = React.useState(profile.bankName || "");
-  const [bankAccountNumber, setBankAccountNumber] = React.useState(profile.bankAccountNumber || "");
+  const [bankAccountNumber, setBankAccountNumber] = React.useState(
+    profile.bankAccountNumber || "",
+  );
   const [bankIfsc, setBankIfsc] = React.useState(profile.bankIfsc || "");
   const [bankBranch, setBankBranch] = React.useState(profile.bankBranch || "");
   const [upiId, setUpiId] = React.useState(profile.upiId || "");
 
   // Signatory & Notes
-  const [signatoryName, setSignatoryName] = React.useState(profile.signatoryName || "");
-  const [signatoryImageUrl, setSignatoryImageUrl] = React.useState(profile.signatoryImageUrl || "");
-  const [defaultTerms, setDefaultTerms] = React.useState(profile.defaultTerms || "");
-  const [defaultNotes, setDefaultNotes] = React.useState(profile.defaultNotes || "");
+  const [signatoryName, setSignatoryName] = React.useState(
+    profile.signatoryName || "",
+  );
+  const [signatoryImageUrl, setSignatoryImageUrl] = React.useState(
+    profile.signatoryImageUrl || "",
+  );
+  const [defaultTerms, setDefaultTerms] = React.useState(
+    profile.defaultTerms || "",
+  );
+  const [defaultNotes, setDefaultNotes] = React.useState(
+    profile.defaultNotes || "",
+  );
 
   const [signatureModalOpen, setSignatureModalOpen] = React.useState(false);
   const [isSaving, setIsSaving] = React.useState(false);
@@ -106,7 +116,10 @@ export function BusinessProfileDialog({
       setUpiId(profile.upiId || "");
       setSignatoryName(profile.signatoryName || "");
       setSignatoryImageUrl(profile.signatoryImageUrl || "");
-      setDefaultTerms(profile.defaultTerms || "Payment is due within the agreed credit period.");
+      setDefaultTerms(
+        profile.defaultTerms ||
+          "Payment is due within the agreed credit period.",
+      );
       setDefaultNotes(profile.defaultNotes || "Thank you for your business.");
       setError(null);
     }
@@ -118,7 +131,11 @@ export function BusinessProfileDialog({
     setGstin(upper);
     if (upper.length >= 2) {
       const derivedState = upper.slice(0, 2);
-      if (INDIAN_STATES.some((s: { code: string; name: string }) => s.code === derivedState)) {
+      if (
+        INDIAN_STATES.some(
+          (s: { code: string; name: string }) => s.code === derivedState,
+        )
+      ) {
         setStateCode(derivedState);
       }
     }
@@ -208,332 +225,414 @@ export function BusinessProfileDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-6 sm:p-8">
+        <DialogContent className="max-w-xl max-h-[90vh]">
           <DialogHeader>
             <div className="flex items-center gap-2">
               <div className="flex size-9 items-center justify-center rounded-lg border border-border/80 bg-muted/30">
                 <BuildingIcon className="size-4.5 text-foreground" />
               </div>
               <div>
-                <DialogTitle className="text-base font-semibold">Business Profile & Document Header</DialogTitle>
+                <DialogTitle className="text-base font-semibold">
+                  Business Profile & Document Header
+                </DialogTitle>
                 <p className="text-xs text-muted-foreground">
-                  Appears on your GST Tax Invoices, Bills, Receipts, and payment QR codes.
+                  Appears on your GST Tax Invoices, Bills, Receipts, and payment
+                  QR codes.
                 </p>
               </div>
             </div>
           </DialogHeader>
 
-          <form onSubmit={handleSubmit} className="space-y-5 py-2">
-            {error && (
-              <div className="rounded-md border border-destructive/20 bg-destructive/10 p-2.5 text-xs text-destructive">
-                {error}
+          <form onSubmit={handleSubmit}>
+            <div className="p-4 space-y-4 max-h-[65vh] overflow-y-auto">
+              {error && (
+                <div className="rounded-md border border-destructive/20 bg-destructive/10 p-2.5 text-xs text-destructive">
+                  {error}
+                </div>
+              )}
+
+              {/* Section 1: Legal Identity & GST */}
+              <div className="space-y-3">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Company Identity & GST
+                </h4>
+
+                {/* Logo slot */}
+                <div className="flex items-center gap-4 rounded-lg border border-solid border-border/80 bg-muted/20 p-3">
+                  <div className="flex size-14 shrink-0 items-center justify-center rounded-md border border-border/80 bg-background text-muted-foreground">
+                    {profile.logoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={profile.logoUrl}
+                        alt="Logo"
+                        className="max-h-12 max-w-12 object-contain"
+                      />
+                    ) : (
+                      <BuildingIcon className="size-6 text-muted-foreground/60" />
+                    )}
+                  </div>
+                  <div className="space-y-0.5">
+                    <span className="text-xs font-medium text-foreground">
+                      Company Brand Logo
+                    </span>
+                    <p className="text-caption text-muted-foreground">
+                      Upload your square or landscape logo to print at the top
+                      of tax invoices. (PNG, SVG, or JPG up to 2MB)
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label
+                      htmlFor="bp-legal-name"
+                      className="text-xs font-medium"
+                    >
+                      Legal Name *
+                    </Label>
+                    <Input
+                      size="sm"
+                      id="bp-legal-name"
+                      value={legalName}
+                      onChange={(e) => setLegalName(e.target.value)}
+                      placeholder="e.g. Indisoftpro Technologies Pvt Ltd"
+                      required
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label
+                      htmlFor="bp-trade-name"
+                      className="text-xs font-medium"
+                    >
+                      Trade / Brand Name
+                    </Label>
+                    <Input
+                      size="sm"
+                      id="bp-trade-name"
+                      value={tradeName}
+                      onChange={(e) => setTradeName(e.target.value)}
+                      placeholder="e.g. Indisoftpro Solutions"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="space-y-1">
+                    <Label htmlFor="bp-gstin" className="text-xs font-medium">
+                      GSTIN
+                    </Label>
+                    <Input
+                      size="sm"
+                      id="bp-gstin"
+                      value={gstin}
+                      maxLength={15}
+                      onChange={(e) => handleGstinChange(e.target.value)}
+                      placeholder="27AABCU9603R1ZM"
+                      className="tabular-nums lining-nums uppercase"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label htmlFor="bp-state" className="text-xs font-medium">
+                      State / Place of Supply
+                    </Label>
+                    <Select
+                      value={stateCode}
+                      onValueChange={(val) => setStateCode(val ?? "27")}
+                    >
+                      <SelectTrigger id="bp-state" size="sm">
+                        <SelectValue placeholder="Select state">
+                          {(() => {
+                            const matched = INDIAN_STATES.find(
+                              (s: { code: string; name: string }) =>
+                                s.code === stateCode,
+                            );
+                            return matched
+                              ? `${matched.code} — ${matched.name}`
+                              : stateCode;
+                          })()}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent className="max-h-56">
+                        {INDIAN_STATES.map(
+                          (s: { code: string; name: string }) => (
+                            <SelectItem key={s.code} value={s.code}>
+                              {s.code} — {s.name}
+                            </SelectItem>
+                          ),
+                        )}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label htmlFor="bp-pan" className="text-xs font-medium">
+                      PAN
+                    </Label>
+                    <Input
+                      size="sm"
+                      id="bp-pan"
+                      value={pan}
+                      maxLength={10}
+                      onChange={(e) => setPan(e.target.value.toUpperCase())}
+                      placeholder="AABCU9603R"
+                      className="tabular-nums lining-nums uppercase"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <Label htmlFor="bp-address" className="text-xs font-medium">
+                    Registered Office Address
+                  </Label>
+                  <Input
+                    size="sm"
+                    id="bp-address"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    placeholder="Building, street, area, city, PIN code…"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label htmlFor="bp-phone" className="text-xs font-medium">
+                      Contact Phone
+                    </Label>
+                    <Input
+                      size="sm"
+                      id="bp-phone"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="+91 98765 43210"
+                      className="tabular-nums lining-nums"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label htmlFor="bp-email" className="text-xs font-medium">
+                      Invoice / Billing Email
+                    </Label>
+                    <Input
+                      size="sm"
+                      id="bp-email"
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="billing@company.com"
+                    />
+                  </div>
+                </div>
               </div>
-            )}
 
-            {/* Section 1: Legal Identity & GST */}
-            <div className="space-y-3">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Company Identity & GST
-              </h4>
+              {/* Section 2: Bank Settlement Details & UPI QR */}
+              <div className="space-y-3 pt-3 border-t border-border/80">
+                <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <CreditCardIcon className="size-3.5" />
+                  <span>Bank & Settlement Accounts</span>
+                </div>
 
-              {/* Logo slot */}
-              <div className="flex items-center gap-4 rounded-lg border border-solid border-border/80 bg-muted/20 p-3">
-                <div className="flex size-14 shrink-0 items-center justify-center rounded-md border border-border/80 bg-background text-muted-foreground">
-                  {profile.logoUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={profile.logoUrl} alt="Logo" className="max-h-12 max-w-12 object-contain" />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label
+                      htmlFor="bp-bank-name"
+                      className="text-xs font-medium"
+                    >
+                      Bank Name
+                    </Label>
+                    <Input
+                      size="sm"
+                      id="bp-bank-name"
+                      value={bankName}
+                      onChange={(e) => setBankName(e.target.value)}
+                      placeholder="Bank Name"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label
+                      htmlFor="bp-account-num"
+                      className="text-xs font-medium"
+                    >
+                      Account Number
+                    </Label>
+                    <Input
+                      size="sm"
+                      id="bp-account-num"
+                      value={bankAccountNumber}
+                      onChange={(e) => setBankAccountNumber(e.target.value)}
+                      placeholder="Account Number"
+                      className="tabular-nums lining-nums"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="space-y-1">
+                    <Label htmlFor="bp-ifsc" className="text-xs font-medium">
+                      IFSC Code
+                    </Label>
+                    <Input
+                      size="sm"
+                      id="bp-ifsc"
+                      value={bankIfsc}
+                      maxLength={11}
+                      onChange={(e) => handleIfscChange(e.target.value)}
+                      placeholder="SBIN0000001"
+                      className="tabular-nums lining-nums uppercase"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label htmlFor="bp-branch" className="text-xs font-medium">
+                      Branch Name
+                    </Label>
+                    <Input
+                      size="sm"
+                      id="bp-branch"
+                      value={bankBranch}
+                      onChange={(e) => setBankBranch(e.target.value)}
+                      placeholder="Branch Name, City"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-1">
+                      <QrCodeIcon className="size-3 text-info-foreground" />
+                      <Label htmlFor="bp-upi" className="text-xs font-medium">
+                        UPI VPA (QR Code)
+                      </Label>
+                    </div>
+                    <Input
+                      size="sm"
+                      id="bp-upi"
+                      value={upiId}
+                      onChange={(e) =>
+                        setUpiId(e.target.value.toLowerCase().trim())
+                      }
+                      placeholder="business@upi / vpa"
+                      className="tabular-nums"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Section 3: Authorised Signatory & Signature */}
+              <div className="space-y-3 pt-3 border-t border-border/80">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <EditIcon className="size-3.5" />
+                    <span>Authorised Signatory & Stamp</span>
+                  </div>
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    onClick={() => setSignatureModalOpen(true)}
+                    className="gap-2 text-xs h-7 text-info-foreground hover:text-info"
+                  >
+                    <EditIcon className="size-3" />
+                    <span>
+                      {signatoryImageUrl ? "Change Signature" : "Add Signature"}
+                    </span>
+                  </Button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                  <div className="space-y-1">
+                    <Label
+                      htmlFor="bp-signatory-name"
+                      className="text-xs font-medium"
+                    >
+                      Signatory Name
+                    </Label>
+                    <Input
+                      size="sm"
+                      id="bp-signatory-name"
+                      value={signatoryName}
+                      onChange={(e) => setSignatoryName(e.target.value)}
+                      placeholder="Name appearing under Authorised Signatory"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label
+                      htmlFor="bp-signatory-designation"
+                      className="text-xs font-medium"
+                    >
+                      Signatory Designation
+                    </Label>
+                    <Input
+                      size="sm"
+                      id="bp-signatory-designation"
+                      defaultValue="Authorised Signatory"
+                      placeholder="e.g. Partner, Director, Authorised Signatory"
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-1">
+                  {signatoryImageUrl ? (
+                    <div className="flex items-center gap-3 rounded-lg border border-border bg-muted/70 p-2">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={signatoryImageUrl}
+                        alt="Current Signature"
+                        className="h-10 max-w-[120px] object-contain bg-surface rounded p-0.5 border"
+                      />
+                      <span className="text-caption text-muted-foreground">
+                        Signature active on documents
+                      </span>
+                    </div>
                   ) : (
-                    <BuildingIcon className="size-6 text-muted-foreground/60" />
+                    <span className="text-caption text-muted-foreground italic">
+                      No signature image attached yet
+                    </span>
                   )}
                 </div>
-                <div className="space-y-0.5">
-                  <span className="text-xs font-medium text-foreground">Company Brand Logo</span>
-                  <p className="text-caption text-muted-foreground">
-                    Upload your square or landscape logo to print at the top of tax invoices. (PNG, SVG, or JPG up to 2MB)
-                  </p>
-                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <Label htmlFor="bp-legal-name" className="text-xs font-medium">Legal Name *</Label>
-                  <Input
-                    size="sm"
-                    id="bp-legal-name"
-                    value={legalName}
-                    onChange={(e) => setLegalName(e.target.value)}
-                    placeholder="e.g. Indisoftpro Technologies Pvt Ltd"
-                    required
-                  />
-                </div>
+              {/* Section 4: Default Terms & Notes */}
+              <div className="space-y-3 pt-3 border-t border-border/80">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Default Terms & Notes
+                </h4>
 
-                <div className="space-y-1">
-                  <Label htmlFor="bp-trade-name" className="text-xs font-medium">Trade / Brand Name</Label>
-                  <Input
-                    size="sm"
-                    id="bp-trade-name"
-                    value={tradeName}
-                    onChange={(e) => setTradeName(e.target.value)}
-                    placeholder="e.g. Indisoftpro Solutions"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="space-y-1">
-                  <Label htmlFor="bp-gstin" className="text-xs font-medium">GSTIN</Label>
-                  <Input
-                    size="sm"
-                    id="bp-gstin"
-                    value={gstin}
-                    maxLength={15}
-                    onChange={(e) => handleGstinChange(e.target.value)}
-                    placeholder="27AABCU9603R1ZM"
-                    className="tabular-nums lining-nums uppercase"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <Label htmlFor="bp-state" className="text-xs font-medium">State / Place of Supply</Label>
-                  <Select value={stateCode} onValueChange={(val) => setStateCode(val ?? "27")}>
-                    <SelectTrigger id="bp-state" size="sm">
-                      <SelectValue placeholder="Select state">
-                        {(() => {
-                          const matched = INDIAN_STATES.find((s: { code: string; name: string }) => s.code === stateCode);
-                          return matched ? `${matched.code} — ${matched.name}` : stateCode;
-                        })()}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent className="max-h-56">
-                      {INDIAN_STATES.map((s: { code: string; name: string }) => (
-                        <SelectItem key={s.code} value={s.code}>
-                          {s.code} — {s.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-1">
-                  <Label htmlFor="bp-pan" className="text-xs font-medium">PAN</Label>
-                  <Input
-                    size="sm"
-                    id="bp-pan"
-                    value={pan}
-                    maxLength={10}
-                    onChange={(e) => setPan(e.target.value.toUpperCase())}
-                    placeholder="AABCU9603R"
-                    className="tabular-nums lining-nums uppercase"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <Label htmlFor="bp-address" className="text-xs font-medium">Registered Office Address</Label>
-                <Input
-                  size="sm"
-                  id="bp-address"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder="Building, street, area, city, PIN code…"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <Label htmlFor="bp-phone" className="text-xs font-medium">Contact Phone</Label>
-                  <Input
-                    size="sm"
-                    id="bp-phone"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+91 98765 43210"
-                    className="tabular-nums lining-nums"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <Label htmlFor="bp-email" className="text-xs font-medium">Invoice / Billing Email</Label>
-                  <Input
-                    size="sm"
-                    id="bp-email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="billing@company.com"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Section 2: Bank Settlement Details & UPI QR */}
-            <div className="space-y-3 pt-3 border-t border-border/80">
-              <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                <CreditCardIcon className="size-3.5" />
-                <span>Bank & Settlement Accounts</span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <Label htmlFor="bp-bank-name" className="text-xs font-medium">Bank Name</Label>
-                  <Input
-                    size="sm"
-                    id="bp-bank-name"
-                    value={bankName}
-                    onChange={(e) => setBankName(e.target.value)}
-                    placeholder="Bank Name"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <Label htmlFor="bp-account-num" className="text-xs font-medium">Account Number</Label>
-                  <Input
-                    size="sm"
-                    id="bp-account-num"
-                    value={bankAccountNumber}
-                    onChange={(e) => setBankAccountNumber(e.target.value)}
-                    placeholder="Account Number"
-                    className="tabular-nums lining-nums"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="space-y-1">
-                  <Label htmlFor="bp-ifsc" className="text-xs font-medium">IFSC Code</Label>
-                  <Input
-                    size="sm"
-                    id="bp-ifsc"
-                    value={bankIfsc}
-                    maxLength={11}
-                    onChange={(e) => handleIfscChange(e.target.value)}
-                    placeholder="SBIN0000001"
-                    className="tabular-nums lining-nums uppercase"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <Label htmlFor="bp-branch" className="text-xs font-medium">Branch Name</Label>
-                  <Input
-                    size="sm"
-                    id="bp-branch"
-                    value={bankBranch}
-                    onChange={(e) => setBankBranch(e.target.value)}
-                    placeholder="Branch Name, City"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <div className="flex items-center gap-1">
-                    <QrCodeIcon className="size-3 text-info-foreground" />
-                    <Label htmlFor="bp-upi" className="text-xs font-medium">UPI VPA (QR Code)</Label>
-                  </div>
-                  <Input
-                    size="sm"
-                    id="bp-upi"
-                    value={upiId}
-                    onChange={(e) => setUpiId(e.target.value.toLowerCase().trim())}
-                    placeholder="business@upi / vpa"
-                    className="tabular-nums"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Section 3: Authorised Signatory & Signature */}
-            <div className="space-y-3 pt-3 border-t border-border/80">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  <EditIcon className="size-3.5" />
-                  <span>Authorised Signatory & Stamp</span>
-                </div>
-
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="xs"
-                  onClick={() => setSignatureModalOpen(true)}
-                  className="gap-1 text-xs h-7 text-info-foreground hover:text-info"
-                >
-                  <EditIcon className="size-3" />
-                  <span>{signatoryImageUrl ? "Change Signature" : "＋ Add Signature"}</span>
-                </Button>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
-                <div className="space-y-1">
-                  <Label htmlFor="bp-signatory-name" className="text-xs font-medium">Signatory Name</Label>
-                  <Input
-                    size="sm"
-                    id="bp-signatory-name"
-                    value={signatoryName}
-                    onChange={(e) => setSignatoryName(e.target.value)}
-                    placeholder="Name appearing under Authorised Signatory"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <Label htmlFor="bp-signatory-designation" className="text-xs font-medium">Signatory Designation</Label>
-                  <Input
-                    size="sm"
-                    id="bp-signatory-designation"
-                    defaultValue="Authorised Signatory"
-                    placeholder="e.g. Partner, Director, Authorised Signatory"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-1">
-                {signatoryImageUrl ? (
-                  <div className="flex items-center gap-3 rounded-lg border border-border bg-muted/70 p-2">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={signatoryImageUrl}
-                      alt="Current Signature"
-                      className="h-10 max-w-[120px] object-contain bg-surface rounded p-0.5 border"
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label htmlFor="bp-terms" className="text-xs font-medium">
+                      Default Terms & Conditions
+                    </Label>
+                    <Textarea
+                      id="bp-terms"
+                      rows={2}
+                      value={defaultTerms}
+                      onChange={(e) => setDefaultTerms(e.target.value)}
+                      size="sm"
+                      className="w-full [&_textarea]:resize-none"
                     />
-                    <span className="text-caption text-muted-foreground">Signature active on documents</span>
                   </div>
-                ) : (
-                  <span className="text-caption text-muted-foreground italic">No signature image attached yet</span>
-                )}
-              </div>
-            </div>
 
-            {/* Section 4: Default Terms & Notes */}
-            <div className="space-y-3 pt-3 border-t border-border/80">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Default Terms & Notes
-              </h4>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <Label htmlFor="bp-terms" className="text-xs font-medium">Default Terms & Conditions</Label>
-                  <Textarea
-                    id="bp-terms"
-                    rows={2}
-                    value={defaultTerms}
-                    onChange={(e) => setDefaultTerms(e.target.value)}
-                    size="sm"
-                    className="w-full [&_textarea]:resize-none"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <Label htmlFor="bp-notes" className="text-xs font-medium">Default Notes / Footnote</Label>
-                  <Textarea
-                    id="bp-notes"
-                    rows={2}
-                    value={defaultNotes}
-                    onChange={(e) => setDefaultNotes(e.target.value)}
-                    size="sm"
-                    className="w-full [&_textarea]:resize-none"
-                  />
+                  <div className="space-y-1">
+                    <Label htmlFor="bp-notes" className="text-xs font-medium">
+                      Default Notes / Footnote
+                    </Label>
+                    <Textarea
+                      id="bp-notes"
+                      rows={2}
+                      value={defaultNotes}
+                      onChange={(e) => setDefaultNotes(e.target.value)}
+                      size="sm"
+                      className="w-full [&_textarea]:resize-none"
+                    />
+                  </div>
                 </div>
               </div>
             </div>
 
-            <DialogFooter className="pt-2 border-t border-border/80">
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
@@ -545,9 +644,9 @@ export function BusinessProfileDialog({
               </Button>
               <Button
                 type="submit"
+                variant="solid"
                 size="sm"
                 disabled={isSaving}
-                className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90"
               >
                 {isSaving ? (
                   <>

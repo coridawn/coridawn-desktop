@@ -131,7 +131,7 @@ export function ActivityTimelineSection({
                   )}
                   {ev.amount && (
                     <span className="text-muted-foreground tabular-nums">
-                      Amount: ₹{formatInr(ev.amount)}
+                      Amount: {formatInr(ev.amount)}
                     </span>
                   )}
                 </div>

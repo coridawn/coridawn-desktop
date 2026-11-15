@@ -163,7 +163,7 @@ export function OnboardingCard() {
   };
 
   return (
-    <div className="flex w-full max-w-6xl flex-col rounded-6xl border border-border bg-card shadow-(--p-shadow-container) overflow-hidden">
+    <div className="flex w-full max-w-6xl flex-col rounded-6xl bg-card shadow-(--p-shadow-container) overflow-hidden">
       <div className="p-2 grid grid-cols-1 lg:grid-cols-13 min-h-145">
         {/* Left Column: Vertical Stepper */}
         <aside className="p-2 lg:p-4 lg:col-span-3">

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Decimal from "decimal.js";
+import { formatNumber, normalizeNumberInput } from "@indisoftpro/i18n";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { cn } from "@indisoftpro/ui/lib/utils";
@@ -12,7 +13,11 @@ import { formatInr } from "@/modules/transactions/components/entry-flow/indian-s
  * using a pure recursive descent parser (no eval / Function).
  */
 export function evaluateMathExpression(raw: string): string | null {
-  const sanitized = raw.replace(/₹|,|\s+/g, "");
+  const compact = raw.replace(/₹|\s+/g, "");
+  const sanitized = compact.replace(
+    /(?:\d[\d,]*(?:\.\d*)?|\.\d+)/g,
+    (token) => normalizeNumberInput(token) ?? token,
+  );
   if (!sanitized) return null;
   if (!/^[0-9+\-*/().]+$/.test(sanitized)) return null;
 
@@ -175,11 +180,11 @@ function InlineNumericBase({
     if (!value) return placeholder;
     try {
       const d = new Decimal(value);
-      return decimals === 0
-        ? d.isInteger()
-          ? d.toString()
-          : d.toDecimalPlaces(3).toString()
-        : d.toFixed(decimals);
+      const visibleValue =
+        decimals === 0 && !d.isInteger()
+          ? d.toDecimalPlaces(3).toString()
+          : d.toString();
+      return formatNumber(visibleValue);
     } catch {
       return value;
     }
@@ -190,7 +195,7 @@ function InlineNumericBase({
       <div
         className={cn(
           "relative inline-flex items-center",
-          fullWidth ? "w-full" : "min-w-20",
+          fullWidth ? "w-full min-w-20" : "min-w-20",
           className,
         )}
       >
@@ -202,7 +207,6 @@ function InlineNumericBase({
           aria-invalid={hasError}
           type="text"
           inputMode="decimal"
-          unstyled
           value={draft}
           onChange={(e) => {
             const next = e.target.value;
@@ -226,13 +230,12 @@ function InlineNumericBase({
           }}
           placeholder={placeholder}
           className={cn(
-            "flex w-full items-center rounded-control bg-surface px-2 py-0.5 text-foreground ring-1 ring-focus shadow-(--p-shadow-input-focus) tabular-nums transition-colors duration-150 motion-reduce:transition-none",
+            "flex w-full items-center gap-1.5 rounded-control bg-surface text-foreground tabular-nums",
             align === "left"
-              ? "justify-start text-left [&_[data-slot=input]]:text-left"
+              ? "justify-start text-left **:data-[slot=input]:text-left"
               : align === "center"
-                ? "justify-center text-center [&_[data-slot=input]]:text-center"
-                : "justify-end text-right [&_[data-slot=input]]:text-right",
-            "[&_[data-slot=input]]:p-0 [&_[data-slot=input]]:h-auto [&_[data-slot=input]]:bg-transparent [&_[data-slot=input]]:text-inherit [&_[data-slot=input]]:font-[inherit]",
+                ? "justify-center text-center **:data-[slot=input]:text-center"
+                : "justify-end text-right **:data-[slot=input]:text-right",
             effectiveTextClass,
             hasError && "ring-destructive",
           )}
@@ -257,7 +260,7 @@ function InlineNumericBase({
           : align === "center"
             ? "justify-center text-center"
             : "justify-end text-right",
-        "hover:bg-paper-accent/70 hover:ring-1 hover:ring-dashed hover:ring-border-strong",
+        "hover:bg-muted",
         aiFilled && "bg-badge-ai/25 ring-1 ring-badge-ai-border/80",
         hasError && "ring-1 ring-destructive bg-badge-critical/20",
         effectiveTextClass,
@@ -267,7 +270,11 @@ function InlineNumericBase({
       <span
         className={cn(
           "tabular-nums whitespace-nowrap",
-          align === "left" ? "text-left" : align === "center" ? "text-center" : "text-right",
+          align === "left"
+            ? "text-left"
+            : align === "center"
+              ? "text-center"
+              : "text-right",
         )}
       >
         {displayFormatted}
@@ -276,10 +283,30 @@ function InlineNumericBase({
   );
 }
 
-export function InlineCurrencyInput(props: Omit<InlineNumericProps, "showCurrencySymbol" | "decimals"> & { decimals?: number }) {
-  return <InlineNumericBase showCurrencySymbol decimals={props.decimals ?? 2} {...props} />;
+export function InlineCurrencyInput(
+  props: Omit<InlineNumericProps, "showCurrencySymbol" | "decimals"> & {
+    decimals?: number;
+  },
+) {
+  return (
+    <InlineNumericBase
+      showCurrencySymbol
+      decimals={props.decimals ?? 2}
+      {...props}
+    />
+  );
 }
 
-export function InlineNumberInput(props: Omit<InlineNumericProps, "showCurrencySymbol" | "decimals"> & { decimals?: number }) {
-  return <InlineNumericBase showCurrencySymbol={false} decimals={props.decimals ?? 0} {...props} />;
+export function InlineNumberInput(
+  props: Omit<InlineNumericProps, "showCurrencySymbol" | "decimals"> & {
+    decimals?: number;
+  },
+) {
+  return (
+    <InlineNumericBase
+      showCurrencySymbol={false}
+      decimals={props.decimals ?? 0}
+      {...props}
+    />
+  );
 }

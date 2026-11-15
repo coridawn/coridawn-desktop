@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
 import {
@@ -17,10 +24,11 @@ import type {
   NewParty,
   OpenBill,
 } from "@indisoftpro/services/transactions";
+import { useVoucherCalculations } from "./hooks/useVoucherCalculations";
 import {
-  useVoucherCalculations,
-} from "./hooks/useVoucherCalculations";
-import { type InventoryMasters, quickCreateItemAction } from "@/app/(shell)/vouchers/actions";
+  type InventoryMasters,
+  quickCreateItemAction,
+} from "@/app/(shell)/vouchers/actions";
 import {
   createPartyAction,
   getLastVoucherForPartyAction,
@@ -54,9 +62,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
-import {
-  type GstinAutofillPayload,
-} from "@/components/voucher/inline-fields";
+import { type GstinAutofillPayload } from "@/components/voucher/inline-fields";
 import { type ReviewIssue } from "./components/entry-flow/v3/bar/ReviewPopover";
 import {
   mapRawErrorToHuman,
@@ -72,7 +78,10 @@ import { PostSuccessModal } from "./components/entry-flow/v3/post/PostSuccessMod
 import { StudioTour } from "./components/entry-flow/v3/tour/StudioTour";
 import { EntryStudio } from "./components/entry-flow/v3/EntryStudio";
 import { Paper } from "./components/entry-flow/v3/paper/Paper";
-import { getBlueprint, type PrintCopyLabel } from "./components/entry-flow/v3/blueprints";
+import {
+  getBlueprint,
+  type PrintCopyLabel,
+} from "./components/entry-flow/v3/blueprints";
 import { PageHeader } from "./components/entry-flow/v3/paper/PageHeader";
 import { PartyBlock } from "./components/entry-flow/v3/paper/PartyBlock";
 import { BusinessProfileDialog } from "./components/entry-flow/v3/dialogs/BusinessProfileDialog";
@@ -138,6 +147,7 @@ export interface EntryFlowFormProps {
   flow: EntryFlow;
   accounts: FlowAccount[];
   stockItems: InventoryMasters["stockItems"];
+  stockItemsError?: string;
   taxRates: TaxRateOption[];
   companyProfile?: CompanyInvoiceProfile;
 }
@@ -146,6 +156,7 @@ export function EntryFlowForm({
   flow,
   accounts,
   stockItems,
+  stockItemsError,
   taxRates,
   companyProfile: initialCompanyProfile,
 }: EntryFlowFormProps) {
@@ -212,57 +223,72 @@ export function EntryFlowForm({
   >([]);
   const [quickItemOpen, setQuickItemOpen] = useState(false);
   const [quickItemInitialName, setQuickItemInitialName] = useState("");
-  const [activeItemLineIndex, setActiveItemLineIndex] = useState<number | null>(null);
+  const [activeItemLineIndex, setActiveItemLineIndex] = useState<number | null>(
+    null,
+  );
 
-  const handleOpenCreateItem = useCallback((initialName?: string, lineIdx?: number) => {
-    setQuickItemInitialName(initialName ?? "");
-    setActiveItemLineIndex(typeof lineIdx === "number" ? lineIdx : null);
-    setQuickItemOpen(true);
-  }, []);
+  const handleOpenCreateItem = useCallback(
+    (initialName?: string, lineIdx?: number) => {
+      setQuickItemInitialName(initialName ?? "");
+      setActiveItemLineIndex(typeof lineIdx === "number" ? lineIdx : null);
+      setQuickItemOpen(true);
+    },
+    [],
+  );
 
-  const handleItemCreated = useCallback((newItem: StockItemOption) => {
-    setCreatedStockItems((prev) => [...prev, newItem]);
-    if (activeItemLineIndex !== null && activeItemLineIndex >= 0) {
-      const idx = activeItemLineIndex;
-      const targetLine = items[idx];
-      if (targetLine) {
-        const isSales = flow.party === "customer";
-        let matchedTaxRateId = targetLine.taxRateId;
-        if (newItem.gstRate && taxRates.length > 0) {
-          const parsedGst = Number(newItem.gstRate);
-          const found = taxRates.find((t) => Number(t.rate) === parsedGst);
-          if (found) matchedTaxRateId = found.id;
+  const handleItemCreated = useCallback(
+    (newItem: StockItemOption) => {
+      setCreatedStockItems((prev) => [...prev, newItem]);
+      if (activeItemLineIndex !== null && activeItemLineIndex >= 0) {
+        const idx = activeItemLineIndex;
+        const targetLine = items[idx];
+        if (targetLine) {
+          const isSales = flow.party === "customer";
+          let matchedTaxRateId = targetLine.taxRateId;
+          if (newItem.gstRate && taxRates.length > 0) {
+            const parsedGst = Number(newItem.gstRate);
+            const found = taxRates.find((t) => Number(t.rate) === parsedGst);
+            if (found) matchedTaxRateId = found.id;
+          }
+          const lineAccountId = isSales
+            ? newItem.incomeAccountId || defaultLedger
+            : newItem.expenseAccountId || defaultLedger;
+
+          const updated = items.map((l, i) =>
+            i === idx
+              ? {
+                  ...l,
+                  stockItemId: newItem.id,
+                  description: newItem.name,
+                  rate:
+                    (isSales
+                      ? newItem.standardSellingPrice
+                      : newItem.standardCost) ||
+                    l.rate ||
+                    "0.00",
+                  accountId: lineAccountId,
+                  taxRateId: matchedTaxRateId,
+                }
+              : l,
+          );
+          setItems(updated);
+          setLineMeta((prev) => ({
+            ...prev,
+            [targetLine.key]: {
+              hsnSac: newItem.hsnSac || "",
+              unit:
+                newItem.baseUnit ||
+                (newItem.itemType === "service" ? "Hrs" : "Nos"),
+              discountMode: "amount",
+              discountPercent: "0",
+            },
+          }));
+          setSaveStatus("dirty");
         }
-        const lineAccountId = isSales
-          ? (newItem.incomeAccountId || defaultLedger)
-          : (newItem.expenseAccountId || defaultLedger);
-
-        const updated = items.map((l, i) =>
-          i === idx
-            ? {
-                ...l,
-                stockItemId: newItem.id,
-                description: newItem.name,
-                rate: (isSales ? newItem.standardSellingPrice : newItem.standardCost) || l.rate || "0.00",
-                accountId: lineAccountId,
-                taxRateId: matchedTaxRateId,
-              }
-            : l,
-        );
-        setItems(updated);
-        setLineMeta((prev) => ({
-          ...prev,
-          [targetLine.key]: {
-            hsnSac: newItem.hsnSac || "",
-            unit: newItem.baseUnit || (newItem.itemType === "service" ? "Hrs" : "Nos"),
-            discountMode: "amount",
-            discountPercent: "0",
-          },
-        }));
-        setSaveStatus("dirty");
       }
-    }
-  }, [activeItemLineIndex, defaultLedger, flow.party, items, taxRates]);
+    },
+    [activeItemLineIndex, defaultLedger, flow.party, items, taxRates],
+  );
   const [journal, setJournal] = useState<
     Array<{ accountId: string; debit: string; credit: string }>
   >(() =>
@@ -342,18 +368,24 @@ export function EntryFlowForm({
     initialCompanyProfile?.defaultTerms ??
       "Payment is due within the agreed credit period.",
   );
-  const [copyLabel, setCopyLabel] = useState<PrintCopyLabel>("Original for Recipient");
+  const [copyLabel, setCopyLabel] = useState<PrintCopyLabel>(
+    "Original for Recipient",
+  );
   const [transportDetails, setTransportDetails] = useState<{
     transporterId?: string;
     vehicleNo?: string;
     distanceKm?: string;
   }>({});
   const [overallDiscount, setOverallDiscount] = useState("0.00");
-  const [discountMode, setDiscountMode] = useState<"amount" | "percent">("amount");
+  const [discountMode, setDiscountMode] = useState<"amount" | "percent">(
+    "amount",
+  );
   const [reverseCharge, setReverseCharge] = useState(false);
   const [autoRoundOff, setAutoRoundOff] = useState(true);
   const [paymentTermsDays, setPaymentTermsDays] = useState<number>(30);
-  const [charges, setCharges] = useState<Array<{ label: string; amount: string }>>([]);
+  const [charges, setCharges] = useState<
+    Array<{ label: string; amount: string }>
+  >([]);
   const [tdsRate, setTdsRate] = useState("0");
   const [tcsRate, setTcsRate] = useState("0");
   const [roundOff, setRoundOff] = useState("0.00");
@@ -950,7 +982,8 @@ export function EntryFlowForm({
             id: `missing-stock-item-${idx}`,
             type: "blocking",
             title: `Item #${idx + 1} not in catalog`,
-            label: "Choose an item from your catalog or click '＋ Add' to create one.",
+            label:
+              "Choose an item from your catalog or click '＋ Add' to create one.",
             fieldId: `line-${idx}-item`,
             targetId: `line-${idx}-item`,
           });
@@ -994,7 +1027,8 @@ export function EntryFlowForm({
         map["voucherNumber"] = "Voucher number is already in use.";
       }
       if (!hasPartyOrNotRequired) {
-        map["partyAccountId"] = `Select a ${flow.party === "supplier" ? "supplier" : "customer"}.`;
+        map["partyAccountId"] =
+          `Select a ${flow.party === "supplier" ? "supplier" : "customer"}.`;
       }
       if (!hasValidLines && flow.hasItems && items.length > 0) {
         map["lines.0.quantity"] = "Enter quantity > 0.";
@@ -1002,13 +1036,23 @@ export function EntryFlowForm({
       if (flow.hasItems) {
         items.forEach((it, idx) => {
           if (!it.stockItemId) {
-            map[`lines.${idx}.stockItemId`] = "Choose an item from your catalog or add a new one.";
+            map[`lines.${idx}.stockItemId`] =
+              "Choose an item from your catalog or add a new one.";
           }
         });
       }
     }
     return map;
-  }, [attemptedSubmit, flow.hasItems, flow.party, hasPartyOrNotRequired, hasValidLines, items, serverErrors, voucherNumberUnique]);
+  }, [
+    attemptedSubmit,
+    flow.hasItems,
+    flow.party,
+    hasPartyOrNotRequired,
+    hasValidLines,
+    items,
+    serverErrors,
+    voucherNumberUnique,
+  ]);
 
   const postInFlightRef = useRef(false);
   const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1041,76 +1085,77 @@ export function EntryFlowForm({
     });
   }, [flow.id, savedVoucherId, submission]);
 
-  const handlePost = useCallback((
-    mode: "default" | "send" | "print" | "new" = "default",
-  ) => {
-    setAttemptedSubmit(true);
-    setServerErrors([]);
+  const handlePost = useCallback(
+    (mode: "default" | "send" | "print" | "new" = "default") => {
+      setAttemptedSubmit(true);
+      setServerErrors([]);
 
-    const blocking = reviewIssues.filter((i) => i.type === "blocking");
-    if (blocking.length > 0) {
-      const firstTarget = blocking[0]?.targetId || blocking[0]?.fieldId;
-      if (firstTarget) {
-        focusErrorTarget(firstTarget);
-      }
-      return;
-    }
-
-    if (postInFlightRef.current || isPosting) return;
-    postInFlightRef.current = true;
-    setError(null);
-    startPost(async () => {
-      try {
-        const res = await postFlowAction(flow.id, {
-          ...submission,
-          reminders,
-        });
-        if (!res.ok) {
-          const mapped = mapRawErrorToHuman(res.error);
-          setServerErrors(mapped);
-          setError(mapped.map((m) => m.plainMessage).join(" "));
-          if (mapped[0]?.targetId) {
-            focusErrorTarget(mapped[0].targetId);
-          }
-          return;
+      const blocking = reviewIssues.filter((i) => i.type === "blocking");
+      if (blocking.length > 0) {
+        const firstTarget = blocking[0]?.targetId || blocking[0]?.fieldId;
+        if (firstTarget) {
+          focusErrorTarget(firstTarget);
         }
-        setSavedVoucherId(res.data.voucherId);
-        setIsVoucherPosted(true);
-        setSaveStatus("saved");
-        setVoucherNumber(res.data.voucherNumber);
+        return;
+      }
 
-        if (mode === "send") {
-          setSendDialogOpen(true);
-        } else if (mode === "print") {
-          window.open(`/vouchers/${res.data.voucherId}/print`, "_blank");
-          router.push(`/vouchers/${res.data.voucherId}`);
-        } else if (mode === "new") {
-          router.push(`/vouchers/new?type=${flow.id}`);
-          router.refresh();
-        } else {
-          setPostSuccessData({
-            open: true,
-            voucherId: res.data.voucherId,
-            voucherNumber: res.data.voucherNumber,
-            totalAmount:
-              docCalculated.balanceDue || preview?.total || amount || "0.00",
+      if (postInFlightRef.current || isPosting) return;
+      postInFlightRef.current = true;
+      setError(null);
+      startPost(async () => {
+        try {
+          const res = await postFlowAction(flow.id, {
+            ...submission,
+            reminders,
           });
+          if (!res.ok) {
+            const mapped = mapRawErrorToHuman(res.error);
+            setServerErrors(mapped);
+            setError(mapped.map((m) => m.plainMessage).join(" "));
+            if (mapped[0]?.targetId) {
+              focusErrorTarget(mapped[0].targetId);
+            }
+            return;
+          }
+          setSavedVoucherId(res.data.voucherId);
+          setIsVoucherPosted(true);
+          setSaveStatus("saved");
+          setVoucherNumber(res.data.voucherNumber);
+
+          if (mode === "send") {
+            setSendDialogOpen(true);
+          } else if (mode === "print") {
+            window.open(`/vouchers/${res.data.voucherId}/print`, "_blank");
+            router.push(`/vouchers/${res.data.voucherId}`);
+          } else if (mode === "new") {
+            router.push(`/vouchers/new?type=${flow.id}`);
+            router.refresh();
+          } else {
+            setPostSuccessData({
+              open: true,
+              voucherId: res.data.voucherId,
+              voucherNumber: res.data.voucherNumber,
+              totalAmount:
+                docCalculated.balanceDue || preview?.total || amount || "0.00",
+            });
+          }
+        } finally {
+          postInFlightRef.current = false;
         }
-      } finally {
-        postInFlightRef.current = false;
-      }
-    });
-  }, [
-    amount,
-    docCalculated.balanceDue,
-    flow.id,
-    isPosting,
-    preview?.total,
-    reminders,
-    reviewIssues,
-    router,
-    submission,
-  ]);
+      });
+    },
+    [
+      amount,
+      docCalculated.balanceDue,
+      flow.id,
+      isPosting,
+      preview?.total,
+      reminders,
+      reviewIssues,
+      router,
+      submission,
+    ],
+  );
 
   /**
    * 20-second dirty autosave draft timer. Only fires when the user has entered
@@ -1289,7 +1334,12 @@ export function EntryFlowForm({
               setItems(newLines);
               setSaveStatus("dirty");
             }}
+            flowId={flow.id}
+            defaultLedgerId={defaultLedger}
             stockItems={allStockItems}
+            stockItemsError={stockItemsError}
+            onRetryStockItems={() => router.refresh()}
+            onOpenCreateItem={handleOpenCreateItem}
             taxRates={taxRates}
             notes={narration}
             onNotesChange={(n) => {
@@ -1314,7 +1364,8 @@ export function EntryFlowForm({
             }}
             lastVoucherPrompt={lastVoucherPrompt}
             onApplyLastVoucher={() => {
-              if (!lastVoucherPrompt || lastVoucherPrompt.items.length === 0) return;
+              if (!lastVoucherPrompt || lastVoucherPrompt.items.length === 0)
+                return;
               setAiUndoSnapshot({
                 partyAccountId,
                 date,
@@ -1329,19 +1380,23 @@ export function EntryFlowForm({
               });
               setIsAiSuggested(true);
               setAiFilledFields({});
-              const mappedLines: FlowLine[] = lastVoucherPrompt.items.map((itm) => {
-                const matchedTax = taxRates.find((t) => Number(t.rate) === 18) ?? taxRates[0];
-                return {
-                  key: `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-                  accountId: defaultLedger,
-                  description: itm.description,
-                  quantity: itm.quantity || "1",
-                  rate: itm.rate || "0.00",
-                  discount: itm.discount || "0.00",
-                  stockItemId: itm.stockItemId,
-                  taxRateId: matchedTax?.id ?? null,
-                };
-              });
+              // Batch/apply callbacks below create fresh keys for inserted lines.
+              const mappedLines: FlowLine[] = lastVoucherPrompt.items.map(
+                (itm) => {
+                  const matchedTax =
+                    taxRates.find((t) => Number(t.rate) === 18) ?? taxRates[0];
+                  return {
+                    key: `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                    accountId: defaultLedger,
+                    description: itm.description,
+                    quantity: itm.quantity || "1",
+                    rate: itm.rate || "0.00",
+                    discount: itm.discount || "0.00",
+                    stockItemId: itm.stockItemId,
+                    taxRateId: matchedTax?.id ?? null,
+                  };
+                },
+              );
               setItems(mappedLines);
               setSaveStatus("dirty");
             }}
@@ -1383,12 +1438,17 @@ export function EntryFlowForm({
                       discount={overallDiscount}
                       onDiscountChange={(d) => {
                         setOverallDiscount(d);
-                        setAiFilledFields((prev) => ({ ...prev, discount: false }));
+                        setAiFilledFields((prev) => ({
+                          ...prev,
+                          discount: false,
+                        }));
                         setSaveStatus("dirty");
                       }}
                       discountMode={discountMode}
                       onDiscountModeChange={setDiscountMode}
-                      effectiveDiscountAmount={docCalculated.effectiveDiscountAmount}
+                      effectiveDiscountAmount={
+                        docCalculated.effectiveDiscountAmount
+                      }
                       charges={charges}
                       onChargesChange={setCharges}
                       tdsRate={tdsRate}
@@ -1427,7 +1487,12 @@ export function EntryFlowForm({
                       voucherNumber={voucherNumber}
                       preview={preview}
                       hsnSummary={docCalculated.taxSummaryByHsn}
-                      hsnCodes={Object.fromEntries(Object.entries(lineMeta).map(([k, v]) => [k, v.hsnSac || ""]))}
+                      hsnCodes={Object.fromEntries(
+                        Object.entries(lineMeta).map(([k, v]) => [
+                          k,
+                          v.hsnSac || "",
+                        ]),
+                      )}
                       paymentLinkUrl={onlinePayment.paymentLinkUrl}
                       onOpenBusinessProfile={() => setBusinessProfileOpen(true)}
                       onOpenSignatureModal={() => setSignatureModalOpen(true)}
@@ -1445,12 +1510,15 @@ export function EntryFlowForm({
                       setPartyAccountId(accountId);
                       setAiFilledFields((prev) => ({ ...prev, party: false }));
                       if (accountId === "walk-in") {
-                        setPlaceOfSupplyStateCode(companyProfile.stateCode ?? "27");
+                        setPlaceOfSupplyStateCode(
+                          companyProfile.stateCode ?? "27",
+                        );
                         setSupplyCategory("B2CS");
                         setPaymentTermsDays(0);
                         setDueDateOverride(null);
                       } else {
-                        const chosen = allParties.find((p) => p.id === accountId) ?? null;
+                        const chosen =
+                          allParties.find((p) => p.id === accountId) ?? null;
                         if (chosen) {
                           if (chosen.stateCode) {
                             setPlaceOfSupplyStateCode(chosen.stateCode);
@@ -1487,7 +1555,10 @@ export function EntryFlowForm({
                     }}
                     companyStateCode={companyProfile.stateCode ?? "27"}
                     error={fieldErrors["partyAccountId"]}
-                    isInvalid={Boolean(fieldErrors["partyAccountId"] || (attemptedSubmit && !hasPartyOrNotRequired))}
+                    isInvalid={Boolean(
+                      fieldErrors["partyAccountId"] ||
+                      (attemptedSubmit && !hasPartyOrNotRequired),
+                    )}
                     templateId={styleConfig.templateId}
                     aiFilledParty={Boolean(aiFilledFields.party)}
                     aiFilledPoS={Boolean(aiFilledFields.pos)}
@@ -1535,11 +1606,14 @@ export function EntryFlowForm({
                     lineMeta={lineMeta}
                     onLineMetaChange={setLineMeta}
                     stockItems={allStockItems}
+                    flowId={flow.id}
                     taxRates={taxRates}
                     defaultLedgerId={defaultLedger}
                     defaultTaxRateId={taxRates[0]?.id}
                     onOpenCreateItem={handleOpenCreateItem}
                     fieldErrors={fieldErrors}
+                    stockItemsError={stockItemsError}
+                    onRetryStockItems={() => router.refresh()}
                     templateId={styleConfig.templateId}
                   />
                 </div>
@@ -1579,7 +1653,8 @@ export function EntryFlowForm({
                     id: newP.id,
                     name: newP.name,
                     isParty: true,
-                    partyType: flow.party === "supplier" ? "creditor" : "debtor",
+                    partyType:
+                      flow.party === "supplier" ? "creditor" : "debtor",
                     reservedKey: null,
                     nature: flow.party === "supplier" ? "expense" : "income",
                     balance: "0.00",
@@ -1607,10 +1682,14 @@ export function EntryFlowForm({
                     expenseAccountId: null,
                     allowNegativeStock: false,
                     currentStock: "0",
+                    isActive: true,
+                    reorderLevel: null,
                   },
                 ]);
               }}
-              onApplyParsedVoucher={async (parsed: ExtendedParsedVoucherResult) => {
+              onApplyParsedVoucher={async (
+                parsed: ExtendedParsedVoucherResult,
+              ) => {
                 // Record full undo snapshot
                 setAiUndoSnapshot({
                   partyAccountId,
@@ -1629,7 +1708,9 @@ export function EntryFlowForm({
                   party: Boolean(parsed.partyName),
                   pos: Boolean(parsed.placeOfSupplyStateCode),
                   dates: Boolean(parsed.date || parsed.creditDays),
-                  discount: Boolean(parsed.discountPercent || parsed.discountAmount),
+                  discount: Boolean(
+                    parsed.discountPercent || parsed.discountAmount,
+                  ),
                 });
 
                 // 1. Resolve or auto-create party
@@ -1649,10 +1730,16 @@ export function EntryFlowForm({
                       match.gstin.length >= 2
                     ) {
                       setPlaceOfSupplyStateCode(match.gstin.slice(0, 2));
-                    } else if (!parsed.placeOfSupplyStateCode && match.stateCode) {
+                    } else if (
+                      !parsed.placeOfSupplyStateCode &&
+                      match.stateCode
+                    ) {
                       setPlaceOfSupplyStateCode(match.stateCode);
                     }
-                    if (typeof parsed.creditDays !== "number" && match.creditPeriodDays) {
+                    if (
+                      typeof parsed.creditDays !== "number" &&
+                      match.creditPeriodDays
+                    ) {
                       setPaymentTermsDays(match.creditPeriodDays);
                     }
                     setSupplyCategory(match.gstin ? "B2B" : "B2CS");
@@ -1660,7 +1747,8 @@ export function EntryFlowForm({
                     try {
                       const res = await createPartyAction({
                         name: parsed.partyName,
-                        partyType: flow.party === "supplier" ? "creditor" : "debtor",
+                        partyType:
+                          flow.party === "supplier" ? "creditor" : "debtor",
                         stateCode: parsed.placeOfSupplyStateCode ?? null,
                       });
                       if (res.ok && res.data) {
@@ -1671,11 +1759,14 @@ export function EntryFlowForm({
                             id: newParty.id,
                             name: newParty.name,
                             isParty: true,
-                            partyType: flow.party === "supplier" ? "creditor" : "debtor",
+                            partyType:
+                              flow.party === "supplier" ? "creditor" : "debtor",
                             reservedKey: null,
-                            nature: flow.party === "supplier" ? "expense" : "income",
+                            nature:
+                              flow.party === "supplier" ? "expense" : "income",
                             balance: "0.00",
-                            balanceType: flow.party === "supplier" ? "Cr" : "Dr",
+                            balanceType:
+                              flow.party === "supplier" ? "Cr" : "Dr",
                             creditPeriodDays: parsed.creditDays ?? 30,
                             stateCode: parsed.placeOfSupplyStateCode ?? null,
                             gstin: null,
@@ -1684,7 +1775,10 @@ export function EntryFlowForm({
                         setPartyAccountId(newParty.id);
                       }
                     } catch (err) {
-                      console.error("Auto-creating party from AI parse failed:", err);
+                      console.error(
+                        "Auto-creating party from AI parse failed:",
+                        err,
+                      );
                     }
                   }
                 }
@@ -1704,7 +1798,9 @@ export function EntryFlowForm({
                 if (typeof parsed.creditDays === "number") {
                   setPaymentTermsDays(effCreditDays);
                 }
-                setDueDateOverride(dueDateFrom(effDate, effCreditDays) ?? effDate);
+                setDueDateOverride(
+                  dueDateFrom(effDate, effCreditDays) ?? effDate,
+                );
 
                 if (parsed.discountPercent) {
                   setDiscountMode("percent");
@@ -1739,10 +1835,16 @@ export function EntryFlowForm({
                         });
                         if (itemRes.ok && itemRes.data) {
                           matchedStock = itemRes.data;
-                          setCreatedStockItems((prev) => [...prev, itemRes.data]);
+                          setCreatedStockItems((prev) => [
+                            ...prev,
+                            itemRes.data,
+                          ]);
                         }
                       } catch (err) {
-                        console.error("Auto-creating item from AI parse failed:", err);
+                        console.error(
+                          "Auto-creating item from AI parse failed:",
+                          err,
+                        );
                       }
                     }
 
@@ -1762,7 +1864,8 @@ export function EntryFlowForm({
                       key: lineKey,
                       accountId: lineAccount,
                       description: matchedStock?.name ?? l.description,
-                      quantity: l.quantity && Number(l.quantity) > 0 ? l.quantity : "1",
+                      quantity:
+                        l.quantity && Number(l.quantity) > 0 ? l.quantity : "1",
                       rate: l.rate ? String(l.rate).replace(/\.$/, "") : "0.00",
                       discount:
                         parsed.discountPercent || parsed.discountAmount
@@ -1784,7 +1887,8 @@ export function EntryFlowForm({
                   }
 
                   setItems((prev) =>
-                    parsed.partyName || (prev.length === 1 && !prev[0]?.description.trim())
+                    parsed.partyName ||
+                    (prev.length === 1 && !prev[0]?.description.trim())
                       ? resolvedLines
                       : [...prev, ...resolvedLines],
                   );
@@ -1811,7 +1915,8 @@ export function EntryFlowForm({
                     key: lineKey,
                     accountId: defaultLedger,
                     description: l.description,
-                    quantity: l.quantity && Number(l.quantity) > 0 ? l.quantity : "1",
+                    quantity:
+                      l.quantity && Number(l.quantity) > 0 ? l.quantity : "1",
                     rate: l.rate ? String(l.rate).replace(/\.$/, "") : "0.00",
                     discount: l.discount,
                     stockItemId: l.stockItemId,
@@ -1923,7 +2028,9 @@ export function EntryFlowForm({
             }}
             onOpenTemplatesGallery={() => setTemplateGalleryOpen(true)}
             hasPartyOrNotRequired={hasPartyOrNotRequired}
-            hasVoucherNumber={Boolean(voucherNumber.trim()) && voucherNumberUnique}
+            hasVoucherNumber={
+              Boolean(voucherNumber.trim()) && voucherNumberUnique
+            }
             hasValidLines={hasValidLines}
             mobileOpen={mobileSettingsOpen}
             onMobileOpenChange={setMobileSettingsOpen}
@@ -1991,7 +2098,7 @@ export function EntryFlowForm({
         )}
 
         {flow.hasItems ? (
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col pb-16 gap-6">
             {paginated.pages.map((pg) => (
               <Paper
                 key={pg.pageNumber}
@@ -2006,10 +2113,14 @@ export function EntryFlowForm({
                     <div className="flex items-center justify-between border-b border-paper-border pb-3 text-xs text-paper-muted">
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-paper-foreground">
-                          {companyProfile.tradeName || companyProfile.legalName || "Company"}
+                          {companyProfile.tradeName ||
+                            companyProfile.legalName ||
+                            "Company"}
                         </span>
                         <span className="text-paper-muted">·</span>
-                        <span className="tabular-nums lining-nums">{voucherNumber}</span>
+                        <span className="tabular-nums lining-nums">
+                          {voucherNumber}
+                        </span>
                       </div>
                       <span className="tabular-nums lining-nums text-paper-muted">
                         Page {pg.pageNumber} of {pg.totalPages}
@@ -2030,7 +2141,9 @@ export function EntryFlowForm({
                         voucherNumberUnique={voucherNumberUnique}
                         selectedCopyLabel={copyLabel}
                         onCopyLabelChange={setCopyLabel}
-                        onEditBusinessProfile={() => setBusinessProfileOpen(true)}
+                        onEditBusinessProfile={() =>
+                          setBusinessProfileOpen(true)
+                        }
                         templateId={styleConfig.templateId}
                         accentColor={styleConfig.accentColor}
                         reverseCharge={reverseCharge}
@@ -2049,12 +2162,17 @@ export function EntryFlowForm({
                           discount={overallDiscount}
                           onDiscountChange={(d) => {
                             setOverallDiscount(d);
-                            setAiFilledFields((prev) => ({ ...prev, discount: false }));
+                            setAiFilledFields((prev) => ({
+                              ...prev,
+                              discount: false,
+                            }));
                             setSaveStatus("dirty");
                           }}
                           discountMode={discountMode}
                           onDiscountModeChange={setDiscountMode}
-                          effectiveDiscountAmount={docCalculated.effectiveDiscountAmount}
+                          effectiveDiscountAmount={
+                            docCalculated.effectiveDiscountAmount
+                          }
                           charges={charges}
                           onChargesChange={setCharges}
                           tdsRate={tdsRate}
@@ -2095,9 +2213,16 @@ export function EntryFlowForm({
                         voucherNumber={voucherNumber}
                         preview={preview}
                         hsnSummary={docCalculated.taxSummaryByHsn}
-                        hsnCodes={Object.fromEntries(Object.entries(lineMeta).map(([k, v]) => [k, v.hsnSac || ""]))}
+                        hsnCodes={Object.fromEntries(
+                          Object.entries(lineMeta).map(([k, v]) => [
+                            k,
+                            v.hsnSac || "",
+                          ]),
+                        )}
                         paymentLinkUrl={onlinePayment.paymentLinkUrl}
-                        onOpenBusinessProfile={() => setBusinessProfileOpen(true)}
+                        onOpenBusinessProfile={() =>
+                          setBusinessProfileOpen(true)
+                        }
                         onOpenSignatureModal={() => setSignatureModalOpen(true)}
                         templateId={styleConfig.templateId}
                       />
@@ -2106,49 +2231,71 @@ export function EntryFlowForm({
                 }
               >
                 {!pg.isFirst ? (
-                  <div id="section-items" className="flex-1 min-h-[140px] overflow-visible">
+                  <div
+                    id="section-items"
+                    className="flex-1 min-h-36 overflow-visible"
+                  >
                     <LineTable
                       lines={pg.items}
                       onLinesChange={(newSubLines) => {
                         const next = [...items];
-                        next.splice(pg.startIndex, pg.items.length, ...newSubLines);
+                        next.splice(
+                          pg.startIndex,
+                          pg.items.length,
+                          ...newSubLines,
+                        );
                         setItems(next);
                         setSaveStatus("dirty");
                       }}
                       lineMeta={lineMeta}
                       onLineMetaChange={setLineMeta}
                       stockItems={allStockItems}
+                      flowId={flow.id}
                       taxRates={taxRates}
                       defaultLedgerId={defaultLedger}
                       defaultTaxRateId={taxRates[0]?.id}
                       onOpenCreateItem={handleOpenCreateItem}
                       fieldErrors={fieldErrors}
+                      stockItemsError={stockItemsError}
+                      onRetryStockItems={() => router.refresh()}
                       templateId={styleConfig.templateId}
                     />
                   </div>
                 ) : (
                   <div className="flex flex-col gap-4 flex-1 min-h-0">
-                    <div id="section-party" className="flex flex-col gap-4 shrink-0">
+                    <div
+                      id="section-party"
+                      className="flex flex-col gap-4 shrink-0"
+                    >
                       <PartyBlock
                         blueprint={blueprint}
                         parties={allParties}
                         selectedPartyId={partyAccountId}
                         onSelectPartyId={(accountId) => {
                           setPartyAccountId(accountId);
-                          setAiFilledFields((prev) => ({ ...prev, party: false }));
+                          setAiFilledFields((prev) => ({
+                            ...prev,
+                            party: false,
+                          }));
                           if (accountId === "walk-in") {
-                            setPlaceOfSupplyStateCode(companyProfile.stateCode ?? "27");
+                            setPlaceOfSupplyStateCode(
+                              companyProfile.stateCode ?? "27",
+                            );
                             setSupplyCategory("B2CS");
                             setPaymentTermsDays(0);
                             setDueDateOverride(null);
                           } else {
-                            const chosen = allParties.find((p) => p.id === accountId) ?? null;
+                            const chosen =
+                              allParties.find((p) => p.id === accountId) ??
+                              null;
                             if (chosen) {
                               if (chosen.stateCode) {
                                 setPlaceOfSupplyStateCode(chosen.stateCode);
                               }
                               setSupplyCategory(chosen.gstin ? "B2B" : "B2CS");
-                              setPaymentTermsDays(chosen.creditPeriodDays ?? 30);
+                              setPaymentTermsDays(
+                                chosen.creditPeriodDays ?? 30,
+                              );
                               setDueDateOverride(null);
                             }
                           }
@@ -2168,12 +2315,18 @@ export function EntryFlowForm({
                         placeOfSupplyStateCode={placeOfSupplyStateCode}
                         onPlaceOfSupplyChange={(c) => {
                           setPlaceOfSupplyStateCode(c);
-                          setAiFilledFields((prev) => ({ ...prev, pos: false }));
+                          setAiFilledFields((prev) => ({
+                            ...prev,
+                            pos: false,
+                          }));
                           setSaveStatus("dirty");
                         }}
                         companyStateCode={companyProfile.stateCode ?? "27"}
                         error={fieldErrors["partyAccountId"]}
-                        isInvalid={Boolean(fieldErrors["partyAccountId"] || (attemptedSubmit && !hasPartyOrNotRequired))}
+                        isInvalid={Boolean(
+                          fieldErrors["partyAccountId"] ||
+                          (attemptedSubmit && !hasPartyOrNotRequired),
+                        )}
                         templateId={styleConfig.templateId}
                         aiFilledParty={Boolean(aiFilledFields.party)}
                         aiFilledPoS={Boolean(aiFilledFields.pos)}
@@ -2183,13 +2336,19 @@ export function EntryFlowForm({
                         issueDate={date}
                         onIssueDateChange={(d) => {
                           setDate(d);
-                          setAiFilledFields((prev) => ({ ...prev, dates: false }));
+                          setAiFilledFields((prev) => ({
+                            ...prev,
+                            dates: false,
+                          }));
                           setSaveStatus("dirty");
                         }}
                         dueDate={computedDueDate}
                         onDueDateChange={(d) => {
                           setDueDateOverride(d);
-                          setAiFilledFields((prev) => ({ ...prev, dates: false }));
+                          setAiFilledFields((prev) => ({
+                            ...prev,
+                            dates: false,
+                          }));
                           setSaveStatus("dirty");
                         }}
                         creditDays={paymentTermsDays}
@@ -2209,7 +2368,10 @@ export function EntryFlowForm({
                       />
                     </div>
 
-                    <div id="section-items" className="flex-1 min-h-[140px] overflow-visible">
+                    <div
+                      id="section-items"
+                      className="flex-1 min-h-36 overflow-visible"
+                    >
                       <LineTable
                         lines={pg.items}
                         onLinesChange={(newLines) => {
@@ -2217,7 +2379,11 @@ export function EntryFlowForm({
                             setItems(newLines);
                           } else {
                             const next = [...items];
-                            next.splice(pg.startIndex, pg.items.length, ...newLines);
+                            next.splice(
+                              pg.startIndex,
+                              pg.items.length,
+                              ...newLines,
+                            );
                             setItems(next);
                           }
                           setSaveStatus("dirty");
@@ -2225,11 +2391,14 @@ export function EntryFlowForm({
                         lineMeta={lineMeta}
                         onLineMetaChange={setLineMeta}
                         stockItems={allStockItems}
+                        flowId={flow.id}
                         taxRates={taxRates}
                         defaultLedgerId={defaultLedger}
                         defaultTaxRateId={taxRates[0]?.id}
                         onOpenCreateItem={handleOpenCreateItem}
                         fieldErrors={fieldErrors}
+                        stockItemsError={stockItemsError}
+                        onRetryStockItems={() => router.refresh()}
                         templateId={styleConfig.templateId}
                       />
                     </div>
@@ -2393,7 +2562,11 @@ export function EntryFlowForm({
         voucherType={flow.voucherType}
         totalAmount={postSuccessData.totalAmount}
         partyName={party?.name}
-        partyPhone={party && "phone" in party ? String((party as { phone?: unknown }).phone ?? "") : null}
+        partyPhone={
+          party && "phone" in party
+            ? String((party as { phone?: unknown }).phone ?? "")
+            : null
+        }
         partyAccountId={partyAccountId}
         paymentUrl={onlinePayment.paymentLinkUrl}
         companyName={companyProfile.tradeName || companyProfile.legalName}
@@ -2420,10 +2593,7 @@ export function EntryFlowForm({
         }}
       />
 
-      <StudioTour
-        open={isTourOpen}
-        onOpenChange={setIsTourOpen}
-      />
+      <StudioTour open={isTourOpen} onOpenChange={setIsTourOpen} />
 
       <BusinessProfileDialog
         open={businessProfileOpen}
@@ -2457,7 +2627,10 @@ export function EntryFlowForm({
         onOpenChange={setTemplateGalleryOpen}
         selectedTemplateId={styleConfig.templateId}
         onSelectTemplate={(tplId) => {
-          setStyleConfig((prev) => ({ ...prev, templateId: tplId as InvoiceStyleConfig["templateId"] }));
+          setStyleConfig((prev) => ({
+            ...prev,
+            templateId: tplId as InvoiceStyleConfig["templateId"],
+          }));
           setSaveStatus("dirty");
         }}
       />
@@ -2480,7 +2653,7 @@ export function EntryFlowForm({
         className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-between gap-3 border-t border-border/80 bg-background/95 p-3 backdrop-blur-md md:hidden voucher-no-print"
       >
         <div className="flex flex-col min-w-0">
-          <span className="text-badge uppercase tracking-wider text-muted-foreground">Amount Due</span>
+          <span className="text-badge text-muted-foreground">Amount Due</span>
           <span className="tabular-nums lining-nums text-body font-bold text-foreground">
             {formatInr(docCalculated.balanceDue)}
           </span>
@@ -2600,10 +2773,7 @@ export function EntryFlowForm({
         }}
       />
 
-      <ShortcutsDialog
-        open={shortcutsOpen}
-        onOpenChange={setShortcutsOpen}
-      />
+      <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
 
       <SendVoucherDialog
         open={sendDialogOpen}
@@ -2828,6 +2998,7 @@ function CreatePartyDialog({
           </Button>
           <Button
             type="button"
+            variant="solid"
             onClick={save}
             disabled={isPending || name.trim().length === 0}
           >

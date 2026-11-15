@@ -57,7 +57,7 @@ export default async function SignInPage({
       {/* Centered white authentication card */}
       <div
         data-slot="card"
-        className="flex w-full max-w-[440px] flex-col gap-6 rounded-lg border border-border bg-card p-8 text-card-foreground shadow-(--p-shadow-container) sm:p-10"
+        className="flex w-full max-w-110 flex-col gap-6 rounded-lg bg-card p-8 text-card-foreground shadow-(--p-shadow-container) sm:p-10"
       >
         <div className="space-y-1.5">
           <h1 className="font-semibold text-2xl text-foreground tracking-tight sm:text-3xl">

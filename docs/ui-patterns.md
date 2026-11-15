@@ -273,7 +273,9 @@ identity, and must include a matching `dark:` value.
 
 ### 4.4 Drawer (Create/Edit)
 
-**Component:** `Drawer` (packages/ui/components/ui/drawer.tsx)
+**Component:** `DashboardDrawer`
+(`apps/app/src/components/shell/dashboard-drawer.tsx`), composed from `Drawer`
+(`packages/ui/src/components/ui/drawer.tsx`)
 
 ```tsx
 <Drawer>
@@ -293,7 +295,8 @@ identity, and must include a matching `dark:` value.
 ```
 
 - `showBar` for drag handle
-- Full height on mobile, 480px max-width on desktop
+- Create/edit drawers use the full dashboard content width; on desktop they begin after the current sidebar width, including the collapsed rail, and on mobile they use the full viewport.
+- The app surface scales back while the drawer opens; the shared component keeps the drawer animation, focus trap, and close behavior consistent.
 - Focus trap, ESC to close
 
 ### 4.5 Dialog (Confirm/Simple)

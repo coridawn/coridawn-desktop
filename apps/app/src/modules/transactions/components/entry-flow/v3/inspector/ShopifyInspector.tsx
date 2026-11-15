@@ -17,7 +17,8 @@ import { BooksTab, type BooksTabProps } from "./BooksTab";
 import { StyleTab, type StyleTabProps } from "./StyleTab";
 import type { EntryFlow } from "@indisoftpro/services/transactions/flows";
 
-export type InspectorTabId = "document" | "collect" | "remind" | "books" | "style";
+export type InspectorTabId =
+  "document" | "collect" | "remind" | "books" | "style";
 
 const TAB_DEFS: readonly {
   id: InspectorTabId;
@@ -113,16 +114,16 @@ export function ShopifyInspector({
     <div
       data-inspector-root="true"
       className={cn(
-        "flex h-full w-full max-w-full flex-col overflow-hidden bg-muted/70",
+        "flex h-full w-full max-w-full flex-col overflow-hidden",
         className,
       )}
     >
       {/* Segmented Sticky Header (Shopify-Style 5-Tab Bar) */}
-      <div className="sticky top-0 z-10 shrink-0 border-b border-border bg-surface/90 p-1.5 backdrop-blur-md">
+      <div className="sticky top-0 z-10 shrink-0">
         <div
           role="tablist"
           aria-label="Document settings inspector tabs"
-          className="grid grid-cols-5 gap-0.5 rounded-lg border border-border bg-muted/80 p-0.5"
+          className="grid grid-cols-5 p-2"
         >
           {TAB_DEFS.map((tab) => {
             const Icon = tab.icon;
@@ -141,14 +142,16 @@ export function ShopifyInspector({
                 onClick={() => handleSelectTab(tab.id)}
                 title={`${tab.label} (${tab.shortcut})`}
                 className={cn(
-                  "flex h-9 min-w-0 flex-col items-center justify-center gap-0.5 rounded-control px-1 py-1 text-caption font-medium transition-colors",
+                  "flex h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-control px-1 py-1 text-caption font-medium transition-colors",
                   isSelected
                     ? "bg-surface text-info-foreground shadow-2xs"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                <Icon className="size-3.5 shrink-0" />
-                <span className="truncate max-w-full leading-none">{tab.label}</span>
+                <Icon className="size-4 shrink-0" />
+                <span className="truncate max-w-full leading-none">
+                  {tab.label}
+                </span>
               </Button>
             );
           })}
@@ -160,7 +163,7 @@ export function ShopifyInspector({
         role="tabpanel"
         id={`inspector-panel-${activeTab}`}
         aria-labelledby={`inspector-tab-${activeTab}`}
-        className="flex-1 overflow-y-auto overflow-x-hidden p-3.5 space-y-4"
+        className="flex-1 overflow-y-auto overflow-x-hidden px-4 py-2 space-y-4"
       >
         {activeTab === "document" && <DocumentTab {...documentProps} />}
         {activeTab === "collect" && <CollectTab {...collectProps} />}

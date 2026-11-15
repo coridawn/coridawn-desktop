@@ -10,9 +10,22 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AiPanel } from "./ai-panel";
 import { AiPanelContext } from "./ai-panel-context";
 import { AppSidebar } from "./app-sidebar";
+import {
+  DashboardDrawerProvider,
+  useDashboardDrawerState,
+} from "./dashboard-drawer";
 import { FrameHeader } from "./frame-header";
 
 export function AppFrame({ children }: { children: React.ReactNode }) {
+  return (
+    <DashboardDrawerProvider>
+      <AppFrameContent>{children}</AppFrameContent>
+    </DashboardDrawerProvider>
+  );
+}
+
+function AppFrameContent({ children }: { children: React.ReactNode }) {
+  const { open: dashboardDrawerOpen } = useDashboardDrawerState();
   const [open, setOpen] = useState(() => {
     if (typeof window === "undefined") return false;
     try {
@@ -75,7 +88,8 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
             <SidebarInset className="flex-row gap-1.25 overflow-hidden bg-shell-bg pt-1.25 pr-1.25 pb-1.25 pl-0 h-svh print:h-auto print:overflow-visible print:p-0">
               <div
                 data-layer="L1"
-                className="z-10 flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-frame bg-frame-bg text-frame-text print:overflow-visible print:rounded-none"
+                data-drawer-open={dashboardDrawerOpen ? "true" : undefined}
+                className="z-10 flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-frame bg-frame-bg text-frame-text transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] origin-[50%_100%] data-[drawer-open=true]:-translate-y-1 data-[drawer-open=true]:scale-[0.98] motion-reduce:transition-opacity motion-reduce:duration-100 motion-reduce:data-[drawer-open=true]:translate-y-0 motion-reduce:data-[drawer-open=true]:scale-100 motion-reduce:data-[drawer-open=true]:opacity-95 print:overflow-visible print:rounded-none"
               >
                 <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
                   <FrameHeader />

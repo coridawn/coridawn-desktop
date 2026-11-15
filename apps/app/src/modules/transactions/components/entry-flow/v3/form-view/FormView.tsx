@@ -2,7 +2,10 @@
 
 import * as React from "react";
 import type { FlowAccount, FlowPreview } from "@indisoftpro/services/transactions";
-import type { FlowLine } from "@indisoftpro/services/transactions/flows";
+import type {
+  FlowId,
+  FlowLine,
+} from "@indisoftpro/services/transactions/flows";
 import type { InventoryMasters } from "@/app/(shell)/vouchers/actions";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
@@ -50,6 +53,10 @@ import { DatePicker } from "../../date-picker";
 import type { VoucherBlueprint } from "../blueprints/types";
 import type { TaxRateOption } from "../../types";
 import type { DocumentComputedOutput } from "@indisoftpro/services/transactions/document-engine";
+import {
+  getStockItemOptionState,
+  getStockItemSelection,
+} from "../paper/LineTable/stock-item-options";
 
 export interface FormViewProps {
   blueprint: VoucherBlueprint;
@@ -64,7 +71,12 @@ export interface FormViewProps {
   companyStateCode: string;
   lines: FlowLine[];
   onLinesChange: (lines: FlowLine[]) => void;
+  flowId: FlowId;
+  defaultLedgerId: string;
   stockItems: InventoryMasters["stockItems"];
+  stockItemsError?: string;
+  onRetryStockItems?: () => void;
+  onOpenCreateItem?: (initialName?: string, lineIndex?: number) => void;
   taxRates: TaxRateOption[];
   notes: string;
   onNotesChange: (notes: string) => void;
@@ -109,7 +121,12 @@ export function FormView({
   companyStateCode,
   lines,
   onLinesChange,
+  flowId,
+  defaultLedgerId,
   stockItems,
+  stockItemsError,
+  onRetryStockItems,
+  onOpenCreateItem,
   taxRates,
   notes,
   onNotesChange,
@@ -140,6 +157,23 @@ export function FormView({
 
     updated[index] = { ...current, ...patch };
     onLinesChange(updated);
+  };
+
+  const handleSelectStockItem = (
+    index: number,
+    item: InventoryMasters["stockItems"][number],
+  ) => {
+    const targetLine = lines[index];
+    if (!targetLine || getStockItemOptionState(item, flowId).disabled) return;
+
+    const selection = getStockItemSelection(
+      item,
+      flowId,
+      targetLine,
+      defaultLedgerId,
+      taxRates,
+    );
+    handleUpdateLine(index, selection.line);
   };
 
   const handleAddLine = () => {
@@ -189,7 +223,7 @@ export function FormView({
       <div className="flex-1 overflow-y-auto space-y-6 max-w-4xl pr-1">
         {/* AI Suggested Banner with Undo and Accept */}
         {isAiSuggested && (
-          <div className="flex items-center justify-between rounded-xl border border-info/20 bg-info/10 p-3.5 text-xs text-info-foreground shadow-2xs">
+          <div className="flex items-center justify-between rounded-xl bg-info/10 p-3.5 text-xs text-info-foreground shadow-2xs">
             <div className="flex items-center gap-2.5">
               <div className="flex size-7 items-center justify-center rounded-lg bg-info/10 text-info-foreground">
                 <SparklesIcon className="size-4" />
@@ -232,7 +266,7 @@ export function FormView({
 
         {/* Smart Defaults: Repeat Previous Invoice Banner */}
         {lastVoucherPrompt && !isAiSuggested && (
-          <div className="flex items-center justify-between rounded-xl border border-info/20 bg-info/10 p-3 text-xs text-info-foreground shadow-2xs">
+          <div className="flex items-center justify-between rounded-xl bg-info/10 p-3 text-xs text-info-foreground shadow-2xs">
             <div className="flex items-center gap-2">
               <span className="text-caption font-medium">
                 Repeat items from previous invoice ({lastVoucherPrompt.voucherNumber}) for {selectedParty?.name}?
@@ -255,7 +289,7 @@ export function FormView({
         {/* Card 1: Document Info & Customer Card (Step 1) */}
         <section
           aria-label="Document and Party Information"
-          className="rounded-xl border border-border bg-surface p-5 shadow-2xs"
+          className="rounded-xl bg-surface p-5 shadow-2xs"
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border gap-3">
             <div className="flex items-center gap-2.5">
@@ -421,7 +455,7 @@ export function FormView({
         {blueprint.hasItems && (
           <section
             aria-label="Line items"
-            className="rounded-xl border border-border bg-surface p-5 shadow-2xs"
+            className="rounded-xl bg-surface p-5 shadow-2xs"
           >
             <div className="flex items-center justify-between pb-3 border-b border-border">
               <div className="flex items-center gap-2">
@@ -472,32 +506,19 @@ export function FormView({
                             const matched = stockItems.find(
                               (item) => {
                                 const query = inputValue.toLowerCase();
-                                return (
+                                const matches =
                                   item.name.toLowerCase() === query ||
                                   `${item.name} ${item.hsnSac ?? ""}`
                                     .trim()
-                                    .toLowerCase() === query
+                                    .toLowerCase() === query;
+                                return (
+                                  matches &&
+                                  !getStockItemOptionState(item, flowId).disabled
                                 );
                               },
                             );
                             if (matched) {
-                              let matchedTaxRateId = line.taxRateId;
-                              if (matched.gstRate && taxRates.length > 0) {
-                                const found = taxRates.find(
-                                  (taxRate) =>
-                                    Number(taxRate.rate) === Number(matched.gstRate),
-                                );
-                                if (found) matchedTaxRateId = found.id;
-                              }
-                              handleUpdateLine(idx, {
-                                description: matched.name,
-                                stockItemId: matched.id,
-                                rate:
-                                  matched.standardSellingPrice ||
-                                  line.rate ||
-                                  "0.00",
-                                taxRateId: matchedTaxRateId,
-                              });
+                              handleSelectStockItem(idx, matched);
                             } else {
                               handleUpdateLine(idx, {
                                 description: inputValue,
@@ -507,23 +528,7 @@ export function FormView({
                           }}
                           onValueChange={(item) => {
                             if (!item) return;
-                            let matchedTaxRateId = line.taxRateId;
-                            if (item.gstRate && taxRates.length > 0) {
-                              const found = taxRates.find(
-                                (taxRate) =>
-                                  Number(taxRate.rate) === Number(item.gstRate),
-                              );
-                              if (found) matchedTaxRateId = found.id;
-                            }
-                            handleUpdateLine(idx, {
-                              description: item.name,
-                              stockItemId: item.id,
-                              rate:
-                                item.standardSellingPrice ||
-                                line.rate ||
-                                "0.00",
-                              taxRateId: matchedTaxRateId,
-                            });
+                            handleSelectStockItem(idx, item);
                           }}
                           itemToStringValue={(item) => item.id}
                           itemToStringLabel={(item) =>
@@ -537,24 +542,83 @@ export function FormView({
                             className="w-full"
                           />
                           <ComboboxPopup className="w-96">
-                            <ComboboxEmpty>No matching catalog items.</ComboboxEmpty>
-                            <ComboboxList>
-                              {(item) => (
-                                <ComboboxItem
-                                  key={item.id}
-                                  value={item}
-                                  description={[
-                                    item.itemType === "service" ? "Service" : "Goods",
-                                    item.hsnSac ? `HSN ${item.hsnSac}` : null,
-                                    `Rate: ₹${item.standardSellingPrice || "0.00"}`,
-                                    `${item.gstRate}% GST`,
-                                  ]
-                                    .filter(Boolean)
-                                    .join(" · ")}
+                            <ComboboxEmpty>
+                              {stockItemsError ? (
+                                <div
+                                  className="flex flex-col items-center gap-2"
+                                  role="alert"
                                 >
-                                  {item.name}
-                                </ComboboxItem>
+                                  <span>{stockItemsError}</span>
+                                  {onRetryStockItems && (
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      onClick={onRetryStockItems}
+                                    >
+                                      Retry
+                                    </Button>
+                                  )}
+                                </div>
+                              ) : stockItems.length === 0 ? (
+                                <div
+                                  className="flex flex-col items-center gap-2"
+                                  role="status"
+                                >
+                                  <span>No items in the catalog</span>
+                                  {onOpenCreateItem && (
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      onClick={() =>
+                                        onOpenCreateItem("", idx)
+                                      }
+                                    >
+                                      Add item
+                                    </Button>
+                                  )}
+                                </div>
+                              ) : (
+                                "No matching catalog items."
                               )}
+                            </ComboboxEmpty>
+                            <ComboboxList>
+                              {(item) => {
+                                const state = getStockItemOptionState(
+                                  item,
+                                  flowId,
+                                );
+                                const rate =
+                                  flowId === "sale" ||
+                                  flowId === "sale-return"
+                                    ? item.standardSellingPrice
+                                    : item.standardCost;
+                                return (
+                                  <ComboboxItem
+                                    key={item.id}
+                                    value={item}
+                                    disabled={state.disabled}
+                                    description={[
+                                      item.itemType === "service"
+                                        ? "Service"
+                                        : "Goods",
+                                      item.hsnSac
+                                        ? `HSN ${item.hsnSac}`
+                                        : null,
+                                      `Rate: ₹${rate || "0.00"}`,
+                                      `${item.gstRate}% GST`,
+                                    ]
+                                      .filter(Boolean)
+                                      .join(" · ")}
+                                  >
+                                    <span>{item.name}</span>
+                                    {state.badge && (
+                                      <Badge variant={state.badge.variant}>
+                                        {state.badge.label}
+                                      </Badge>
+                                    )}
+                                  </ComboboxItem>
+                                );
+                              }}
                             </ComboboxList>
                           </ComboboxPopup>
                         </Combobox>
@@ -658,7 +722,7 @@ export function FormView({
         {/* Card 3: Charges, Taxes & Totals Card (Step 3) */}
         <section
           aria-label="Charges and taxes"
-          className="rounded-xl border border-border bg-surface p-5 shadow-2xs"
+          className="rounded-xl bg-surface p-5 shadow-2xs"
         >
           <div className="flex items-center justify-between pb-3 border-b border-border">
             <div className="flex items-center gap-2">
@@ -695,28 +759,28 @@ export function FormView({
               <div className="space-y-1 text-caption text-muted-foreground tabular-nums">
                 <div className="flex justify-between">
                   <span>Debit: {selectedParty?.name || "Cash / Sundry Debtors"}</span>
-                  <span className="font-medium text-foreground">₹{formatInr(totalAmount)}</span>
+                  <span className="font-medium text-foreground">{formatInr(totalAmount)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Credit: Sales Account</span>
-                  <span className="font-medium text-foreground">₹{formatInr(preview?.tax?.taxableValue ?? totalAmount)}</span>
+                  <span className="font-medium text-foreground">{formatInr(preview?.tax?.taxableValue ?? totalAmount)}</span>
                 </div>
                 {preview?.tax?.cgst && Number(preview.tax.cgst) > 0 && (
                   <div className="flex justify-between">
                     <span>Credit: Output CGST</span>
-                    <span className="font-medium text-foreground">₹{formatInr(preview.tax.cgst)}</span>
+                    <span className="font-medium text-foreground">{formatInr(preview.tax.cgst)}</span>
                   </div>
                 )}
                 {preview?.tax?.sgst && Number(preview.tax.sgst) > 0 && (
                   <div className="flex justify-between">
                     <span>Credit: Output SGST</span>
-                    <span className="font-medium text-foreground">₹{formatInr(preview.tax.sgst)}</span>
+                    <span className="font-medium text-foreground">{formatInr(preview.tax.sgst)}</span>
                   </div>
                 )}
                 {preview?.tax?.igst && Number(preview.tax.igst) > 0 && (
                   <div className="flex justify-between">
                     <span>Credit: Output IGST</span>
-                    <span className="font-medium text-foreground">₹{formatInr(preview.tax.igst)}</span>
+                    <span className="font-medium text-foreground">{formatInr(preview.tax.igst)}</span>
                   </div>
                 )}
               </div>
@@ -761,7 +825,7 @@ export function FormView({
         {/* Card 4: Notes & Terms Card */}
         <section
           aria-label="Notes and terms"
-          className="rounded-xl border border-border bg-surface p-5 shadow-2xs"
+          className="rounded-xl bg-surface p-5 shadow-2xs"
         >
           <h3 className="text-xs font-semibold text-foreground pb-3 border-b border-border">
             Notes &amp; Terms
@@ -801,7 +865,7 @@ export function FormView({
       {paperPreview && (
         <div
           className={cn(
-            "hidden 2xl:flex flex-col border border-border bg-surface rounded-xl shadow-2xs transition-transform duration-200 overflow-hidden shrink-0",
+            "hidden 2xl:flex flex-col bg-surface rounded-xl shadow-2xs transition-transform duration-200 overflow-hidden shrink-0",
             previewCollapsed ? "w-12 items-center py-4" : "w-[440px] xl:w-[480px]",
           )}
         >

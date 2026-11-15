@@ -391,7 +391,7 @@ export function DigitalSignatureDialog({
           {/* Tab 1: Draw on Canvas */}
           {activeTab === "draw" && (
             <div className="space-y-2">
-              <div className="relative rounded-lg border border-border bg-surface shadow-inner">
+              <div className="relative rounded-lg bg-surface shadow-inner">
                 <canvas
                   ref={canvasRef}
                   width={380}
@@ -458,7 +458,7 @@ export function DigitalSignatureDialog({
 
               {/* Rendered Preview Canvas */}
               {signaturePreview && (
-                <div className="flex h-24 items-center justify-center rounded-lg border border-border bg-surface p-2 shadow-2xs">
+                <div className="flex h-24 items-center justify-center rounded-lg bg-surface p-2 shadow-2xs">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={signaturePreview}
@@ -489,7 +489,7 @@ export function DigitalSignatureDialog({
               </div>
 
               {signaturePreview && (
-                <div className="flex h-24 items-center justify-center rounded-lg border border-border bg-surface p-2 shadow-2xs">
+                <div className="flex h-24 items-center justify-center rounded-lg bg-surface p-2 shadow-2xs">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={signaturePreview}

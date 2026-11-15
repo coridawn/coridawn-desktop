@@ -11,8 +11,13 @@ import {
 import {
   CheckIcon,
   ChevronDownIcon,
+  PlusIcon,
   SearchIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import {
+  Badge,
+  type BadgeProps,
+} from "@indisoftpro/ui/components/reui/badge";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
 export interface InlineSelectOption {
@@ -21,13 +26,21 @@ export interface InlineSelectOption {
   description?: string;
   hint?: string;
   keywords?: string;
+  disabled?: boolean;
+  badge?: {
+    label: string;
+    variant: NonNullable<BadgeProps["variant"]>;
+  };
 }
 
 export interface InlineSelectProps {
   id?: string;
   value: string;
+  displayValue?: string;
+  invalid?: boolean;
   onValueChange?: (value: string) => void;
   onChange?: (value: string) => void;
+  onCreate?: (query: string) => void;
   options: readonly InlineSelectOption[];
   placeholder?: string;
   className?: string;
@@ -43,13 +56,18 @@ export interface InlineSelectProps {
   ariaLabel?: string;
   dataTestId?: string;
   popoverWidthClass?: string;
+  errorMessage?: string;
+  onRetry?: () => void;
 }
 
 export function InlineSelect({
   id,
   value,
+  displayValue,
+  invalid = false,
   onValueChange,
   onChange,
+  onCreate,
   options,
   placeholder = "Select…",
   className,
@@ -65,6 +83,8 @@ export function InlineSelect({
   ariaLabel,
   dataTestId,
   popoverWidthClass = "w-64",
+  errorMessage,
+  onRetry,
 }: InlineSelectProps) {
   const effectiveTextClass = cn(textClassName, valueClassName);
   const handleSelect = (val: string) => {
@@ -89,6 +109,10 @@ export function InlineSelect({
     () => options.find((opt) => opt.value === value),
     [options, value],
   );
+  const trimmedDisplayValue = displayValue?.trim();
+  const hasDisplayValue = Boolean(trimmedDisplayValue);
+  const triggerLabel =
+    selectedOption?.label ?? (trimmedDisplayValue || placeholder);
 
   const filteredOptions = React.useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -102,6 +126,13 @@ export function InlineSelect({
         (opt.keywords && opt.keywords.toLowerCase().includes(q)),
     );
   }, [options, query]);
+  const createQuery = query.trim();
+  const canCreate =
+    Boolean(onCreate && createQuery && !errorMessage) &&
+    !options.some(
+      (option) =>
+        option.label.trim().toLowerCase() === createQuery.toLowerCase(),
+    );
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -116,8 +147,8 @@ export function InlineSelect({
             className={cn(
               "group/inline h-auto min-h-0 max-w-full border-0 shadow-none transition-colors duration-150 motion-reduce:transition-none",
               pill
-                ? "rounded-full bg-paper-accent px-2.5 py-0.5 text-badge text-paper-foreground ring-1 ring-paper-border hover:bg-surface-hover"
-                : "rounded-control bg-transparent px-2 py-1 -mx-2 -my-1 hover:bg-paper-accent/70 hover:ring-1 hover:ring-dashed hover:ring-border-strong",
+                ? "rounded-full bg-paper-accent px-2.5 py-0.5"
+                : "rounded-control bg-transparent pl-2 pr-1.5 py-1 -my-1",
               open &&
                 "bg-surface text-foreground ring-1 ring-focus shadow-(--p-shadow-input-focus)",
               aiFilled && "bg-badge-ai/25 ring-1 ring-badge-ai-border/80",
@@ -127,23 +158,27 @@ export function InlineSelect({
                   ? "justify-center text-center"
                   : "justify-start text-left",
               effectiveTextClass,
+              invalid && "ring-1 ring-destructive bg-badge-critical/20",
               className,
             )}
+            aria-invalid={invalid || undefined}
           />
         }
       >
         <span
           className={cn(
-            "inline-flex items-center gap-1.5 whitespace-nowrap",
-            selectedOption ? "text-paper-foreground" : "text-paper-muted italic",
+            "flex w-full items-center justify-between gap-1 text-label whitespace-nowrap",
+            selectedOption || hasDisplayValue
+              ? "text-paper-foreground"
+              : "text-paper-muted font-normal",
           )}
         >
-          <span>{selectedOption?.label ?? placeholder}</span>
+          <span>{triggerLabel}</span>
           {showChevron !== "never" && (
             <ChevronDownIcon
               aria-hidden="true"
               className={cn(
-                "voucher-no-print size-3.5 shrink-0 text-paper-muted transition-opacity duration-150",
+                "voucher-no-print size-4 shrink-0 transition-opacity duration-150",
                 showChevron === "always"
                   ? "opacity-80"
                   : open
@@ -158,28 +193,59 @@ export function InlineSelect({
       <PopoverContent
         align={popoverAlign}
         className={cn(
-          "max-w-none rounded-popover border border-border bg-popover p-1.5 text-popover-foreground shadow-(--p-shadow-popover)",
+          "w-96 max-w-none rounded-popover gap-0 bg-popover p-0 overflow-hidden text-popover-foreground shadow-(--p-shadow-popover)",
           popoverWidthClass,
         )}
       >
         {searchable && (
-          <div className="relative mb-1.5 px-1 pt-0.5">
-            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <div className="relative h-9 border-b border-border">
+            <div className="flex items-center justify-center size-9 absolute pointer-events none">
+              <SearchIcon className="size-4 text-muted-foreground" />
+            </div>
             <Input
               ref={searchInputRef}
-              size="sm"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              unstyled
               placeholder={searchPlaceholder}
-              className="pl-7"
+              className="h-full pl-6 pr-3 py-2 [&>input]:text-label"
             />
           </div>
         )}
 
         <div className="max-h-60 overflow-y-auto space-y-0.5">
-          {filteredOptions.length === 0 ? (
-            <div className="px-2.5 py-3 text-center text-caption text-muted-foreground">
-              No matching options
+          {errorMessage ? (
+            <div
+              className="flex flex-col items-center gap-2 px-2.5 py-3 text-center text-caption text-muted-foreground"
+              role="alert"
+            >
+              <span>{errorMessage}</span>
+              {onRetry && (
+                <Button type="button" variant="outline" onClick={onRetry}>
+                  Retry
+                </Button>
+              )}
+            </div>
+          ) : filteredOptions.length === 0 ? (
+            <div
+              className="flex flex-col items-center gap-2 px-2.5 py-3 text-center text-caption text-muted-foreground"
+              role="status"
+            >
+              <span>
+                {options.length === 0 ? "No items in the catalog" : "No matching options"}
+              </span>
+              {options.length === 0 && onCreate && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    onCreate("");
+                    setOpen(false);
+                  }}
+                >
+                  Add item
+                </Button>
+              )}
             </div>
           ) : (
             filteredOptions.map((opt) => {
@@ -189,6 +255,7 @@ export function InlineSelect({
                   key={opt.value}
                   type="button"
                   variant="ghost"
+                  disabled={opt.disabled}
                   onClick={() => {
                     handleSelect(opt.value);
                     setOpen(false);
@@ -198,16 +265,27 @@ export function InlineSelect({
                     isSelected
                       ? "bg-surface-secondary font-medium text-foreground"
                       : "text-foreground hover:bg-surface-hover",
+                    opt.disabled && "cursor-not-allowed opacity-60",
                   )}
                 >
                   <div className="flex min-w-0 flex-1 flex-col items-start">
                     <span className="truncate max-w-full">{opt.label}</span>
-                    {(opt.description || opt.hint) && (
+                    {opt.description && (
                       <span className="truncate max-w-full text-caption text-muted-foreground">
-                        {opt.description || opt.hint}
+                        {opt.description}
+                      </span>
+                    )}
+                    {opt.hint && (
+                      <span className="truncate max-w-full text-caption text-muted-foreground">
+                        {opt.hint}
                       </span>
                     )}
                   </div>
+                  {opt.badge && (
+                    <Badge className="shrink-0" variant={opt.badge.variant}>
+                      {opt.badge.label}
+                    </Badge>
+                  )}
                   {isSelected && (
                     <CheckIcon className="size-3.5 shrink-0 text-primary" />
                   )}
@@ -216,6 +294,20 @@ export function InlineSelect({
             })
           )}
         </div>
+        {canCreate && (
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => {
+              onCreate?.(createQuery);
+              setOpen(false);
+            }}
+            className="h-auto w-full justify-start gap-1.5 rounded-control px-2.5 py-1.5 text-left text-body font-medium text-info-foreground"
+          >
+            <PlusIcon className="size-3.5 shrink-0" />
+            <span className="truncate">Add “{createQuery}” as a new item</span>
+          </Button>
+        )}
       </PopoverContent>
     </Popover>
   );

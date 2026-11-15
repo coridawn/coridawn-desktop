@@ -22,8 +22,8 @@ export const inputControlVariants = cva(
     "before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-md)-1px)]",
     "not-has-disabled:not-has-focus:not-has-aria-invalid:before:shadow-[0_1px_--theme(--color-black/4%)]",
     // focus: 2px blue border (1px border + 1px inset ring) + flat 3px soft-blue ring
-    "has-focus:border-focus has-focus:inset-ring-1 has-focus:inset-ring-focus",
-    "has-focus:ring-3 has-focus:ring-focus/15",
+    "has-focus:border-focus has-focus:inset-ring-focus",
+    "has-focus:ring-2 has-focus:ring-focus/15",
     // invalid
     "has-aria-invalid:border-destructive/36",
     "has-focus:has-aria-invalid:border-destructive/64 has-focus:has-aria-invalid:inset-ring-destructive/64 has-focus:has-aria-invalid:ring-destructive/16",

@@ -99,7 +99,7 @@ export function DraftConfirmationCard({
   return (
     <div
       data-testid="assistant-draft-confirmation-card"
-      className={`rounded-xl border border-border bg-card p-4 shadow-(--p-shadow-100) space-y-3 ${className}`}
+      className={`rounded-xl bg-card p-4 shadow-(--p-shadow-100) space-y-3 ${className}`}
     >
       <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-2.5">
         <div className="flex items-center gap-2">

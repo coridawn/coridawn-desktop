@@ -171,7 +171,7 @@ export function AppSidebar() {
         <div className="absolute bg-brand/20 -translate-x-10 translate-y-32 blur-lg w-72 h-6 rounded-full"></div>
       </div>
 
-      <SidebarHeader className="relative z-10 gap-2.5 px-3 pt-3 pb-2 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-2">
+      <SidebarHeader className="relative z-10 gap-2.5 px-2.5 pt-3 pb-2 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-2">
         <AccountMenu collapsed={collapsed} />
         <CommandPalette />
       </SidebarHeader>

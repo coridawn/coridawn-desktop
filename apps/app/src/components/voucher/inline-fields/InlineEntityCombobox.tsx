@@ -38,7 +38,8 @@ const SAMPLE_GSTIN_DIRECTORY: Record<
   },
   "29AAACB2894G1ZN": {
     name: "Bengaluru Precision Systems LLP",
-    address: "18th Main Road, Peenya Industrial Area, Bengaluru 560058, Karnataka",
+    address:
+      "18th Main Road, Peenya Industrial Area, Bengaluru 560058, Karnataka",
     creditDays: 15,
   },
   "07AAACM3025E1Z5": {
@@ -149,12 +150,13 @@ export function InlineEntityCombobox({
   const handleSelectId = onSelect ?? onSelectPartyId ?? (() => {});
   const handleCreateParty = onCreateClient ?? onOpenCreateParty;
   const resolvedInvalid = Boolean(invalid || isInvalid);
-  const hasExternalLayout = entities !== undefined && onBillingAddressChange === undefined;
+  const hasExternalLayout =
+    entities !== undefined && onBillingAddressChange === undefined;
   const showBillingEditor = typeof onBillingAddressChange === "function";
   const showShipToControls = Boolean(
     allowShipTo &&
-      typeof onToggleShipTo === "function" &&
-      typeof onShippingAddressChange === "function",
+    typeof onToggleShipTo === "function" &&
+    typeof onShippingAddressChange === "function",
   );
 
   const isWalkIn = activeSelectedId === "walk-in";
@@ -162,7 +164,7 @@ export function InlineEntityCombobox({
     () =>
       isWalkIn
         ? null
-        : resolvedParties.find((p) => p.id === activeSelectedId) ?? null,
+        : (resolvedParties.find((p) => p.id === activeSelectedId) ?? null),
     [isWalkIn, resolvedParties, activeSelectedId],
   );
 
@@ -226,10 +228,16 @@ export function InlineEntityCombobox({
       {(!hasExternalLayout || aiFilled) && (
         <div className="flex items-center justify-between gap-2">
           {!hasExternalLayout && (
-            <span className="text-th tracking-wider text-paper-muted">{label}</span>
+            <span className="text-th tracking-wider text-paper-muted">
+              {label}
+            </span>
           )}
           {aiFilled && (
-            <Badge variant="ai-light" radius="full" className="voucher-no-print">
+            <Badge
+              variant="ai-light"
+              radius="full"
+              className="voucher-no-print"
+            >
               <SparklesIcon className="size-3" />
               <span>AI Auto-filled</span>
             </Badge>
@@ -242,7 +250,8 @@ export function InlineEntityCombobox({
         <div
           className={cn(
             "flex flex-col gap-1.5 rounded-control transition-colors",
-            aiFilled && "bg-badge-ai/20 p-1.5 -m-1.5 ring-1 ring-badge-ai-border/70",
+            aiFilled &&
+              "bg-badge-ai/20 p-1.5 -m-1.5 ring-1 ring-badge-ai-border/70",
           )}
         >
           <div className="flex items-start gap-2.5 min-w-0">
@@ -264,15 +273,14 @@ export function InlineEntityCombobox({
                       data-testid="party-selector-trigger"
                       className={cn(
                         "h-auto min-h-0 max-w-full justify-start whitespace-normal rounded-control border-0 bg-transparent px-1.5 py-0.5 -mx-1.5 text-left text-heading-sm text-paper-foreground shadow-none transition-colors hover:bg-paper-accent/70 hover:ring-1 hover:ring-dashed hover:ring-border-strong",
-                        open && "bg-surface ring-1 ring-focus shadow-(--p-shadow-input-focus)",
+                        open &&
+                          "bg-surface ring-1 ring-focus shadow-(--p-shadow-input-focus)",
                       )}
                     />
                   }
                 >
                   <span className="wrap-break-word text-left">
-                    {isWalkIn
-                      ? "Walk-in / Cash Customer"
-                      : selectedParty?.name}
+                    {isWalkIn ? "Walk-in / Cash Customer" : selectedParty?.name}
                   </span>
                 </PopoverTrigger>
                 <PartyPopoverPopup
@@ -319,7 +327,7 @@ export function InlineEntityCombobox({
               ) : (
                 <>
                   {selectedParty?.gstin && (
-                    <span className="tabular-nums text-caption text-paper-muted tabular-nums">
+                    <span className="text-caption text-paper-muted tabular-nums">
                       GSTIN {selectedParty.gstin}
                     </span>
                   )}
@@ -406,15 +414,16 @@ export function InlineEntityCombobox({
                 <Button
                   id={id}
                   type="button"
-                  variant="ghost"
+                  variant="ghost-outline"
                   data-testid="party-selector-trigger"
                   aria-invalid={resolvedInvalid || Boolean(error)}
                   className={cn(
-                    "h-auto min-h-0 max-w-full justify-start rounded-control px-2.5 py-1.5 -mx-2.5 text-left text-body font-medium shadow-none transition-colors",
+                    "gap-1 text-caption font-medium text-info-foreground",
                     resolvedInvalid || Boolean(error)
                       ? "bg-badge-critical/35 text-destructive ring-1 ring-destructive"
-                      : "border border-solid border-paper-border bg-paper-accent/40 text-info-foreground hover:border-border-strong hover:bg-paper-accent",
-                    open && "bg-surface text-foreground ring-1 ring-focus shadow-(--p-shadow-input-focus)",
+                      : "text-info-foreground hover:bg-paper-accent",
+                    open &&
+                      "bg-surface text-foreground ring-1 ring-focus shadow-(--p-shadow-input-focus)",
                   )}
                 />
               }
@@ -462,33 +471,6 @@ export function InlineEntityCombobox({
           </Popover>
 
           <div className="voucher-no-print flex flex-wrap items-center gap-3">
-            {handleCreateParty && (
-              <Button
-                type="button"
-                variant="link"
-                size="xs"
-                onClick={() => handleCreateParty("")}
-                className="h-auto p-0 gap-1 text-caption font-medium text-info-foreground no-underline hover:underline"
-              >
-                <PlusIcon className="size-3.5" />
-                <span>Create a {roleNoun}</span>
-              </Button>
-            )}
-            {onGstinAutofill && (
-              <Button
-                type="button"
-                variant="link"
-                size="xs"
-                onClick={() => {
-                  setGstinMode(true);
-                  setOpen(true);
-                }}
-                className="h-auto p-0 gap-1 text-caption font-medium text-badge-ai-foreground no-underline hover:underline"
-              >
-                <SparklesIcon className="size-3.5" />
-                <span>Auto-fill from GSTIN</span>
-              </Button>
-            )}
             {canRepeatLastSale && onRepeatLastSale && (
               <Button
                 type="button"
@@ -503,7 +485,10 @@ export function InlineEntityCombobox({
           </div>
 
           {(resolvedInvalid || error) && (
-            <span id="party-error-msg" className="text-caption font-medium text-destructive">
+            <span
+              id="party-error-msg"
+              className="text-caption font-medium text-destructive"
+            >
               {error || `Choose a ${roleNoun.toLowerCase()} to bill.`}
             </span>
           )}
@@ -560,21 +545,21 @@ function PartyPopoverPopup({
   return (
     <PopoverContent
       align="start"
-      className="w-96 max-w-none rounded-popover border border-border bg-popover p-0 text-popover-foreground shadow-(--p-shadow-popover)"
+      className="w-96 max-w-none rounded-popover gap-0 bg-popover p-0 overflow-hidden text-popover-foreground shadow-(--p-shadow-popover)"
     >
       {/* Search Header */}
-      <div className="border-b border-border p-2.5">
-        <div className="relative">
-          <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            ref={searchRef}
-            size="sm"
-            value={searchQuery}
-            onChange={(e) => onSearchQueryChange(e.target.value)}
-            placeholder={`Search ${roleNoun.toLowerCase()} by name or GSTIN…`}
-            className="pl-8"
-          />
+      <div className="relative h-9 border-b border-border">
+        <div className="flex items-center justify-center size-9 absolute pointer-events none">
+          <SearchIcon className="size-4 text-muted-foreground" />
         </div>
+        <Input
+          ref={searchRef}
+          value={searchQuery}
+          onChange={(e) => onSearchQueryChange(e.target.value)}
+          unstyled
+          placeholder={`Search ${roleNoun.toLowerCase()} by name or GSTIN`}
+          className="h-full pl-6 pr-3 py-2 [&>input]:text-label"
+        />
       </div>
 
       {/* Inline AI GSTIN Lookup Mode */}
@@ -636,7 +621,9 @@ function PartyPopoverPopup({
             ))}
           </div>
           {gstinError && (
-            <p className="text-caption font-medium text-destructive">{gstinError}</p>
+            <p className="text-caption font-medium text-destructive">
+              {gstinError}
+            </p>
           )}
         </div>
       )}
@@ -714,7 +701,9 @@ function PartyPopoverPopup({
                     </span>
                   </div>
                 </div>
-                {isSelected && <CheckIcon className="size-4 shrink-0 text-primary" />}
+                {isSelected && (
+                  <CheckIcon className="size-4 shrink-0 text-primary" />
+                )}
               </Button>
             );
           })
@@ -733,18 +722,6 @@ function PartyPopoverPopup({
           >
             <PlusIcon className="size-3.5" />
             <span>Create a {roleNoun}</span>
-          </Button>
-        )}
-        {onGstinAutofill && !gstinMode && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            onClick={() => setGstinMode(true)}
-            className="h-(--control-h-compact) rounded-control gap-1.5 text-caption font-semibold text-badge-ai-foreground hover:bg-badge-ai/30"
-          >
-            <SparklesIcon className="size-3.5" />
-            <span>Auto-fill GSTIN</span>
           </Button>
         )}
       </div>

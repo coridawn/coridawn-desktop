@@ -56,7 +56,7 @@ export function AssistantPanel() {
       {/* ------------------------------------------------------------------ */}
       {/* Card 1: Form Completion Gauge                                      */}
       {/* ------------------------------------------------------------------ */}
-      <Card className="border-border/80 shadow-(--p-shadow-100)">
+      <Card className="shadow-(--p-shadow-100)">
         <CardHeader className="p-3 pb-2">
           <CardTitle className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             <span>Item Completeness</span>
@@ -149,7 +149,7 @@ export function AssistantPanel() {
       {/* ------------------------------------------------------------------ */}
       {/* Card 2: AI & Statutory Tax Recommendations                        */}
       {/* ------------------------------------------------------------------ */}
-      <Card className="border-border/80 shadow-(--p-shadow-100)">
+      <Card className="shadow-(--p-shadow-100)">
         <CardHeader className="p-3 pb-2">
           <CardTitle className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             <span className="flex items-center gap-1.5">
@@ -240,7 +240,7 @@ export function AssistantPanel() {
       {/* ------------------------------------------------------------------ */}
       {/* Card 3: Media Gallery Preview                                      */}
       {/* ------------------------------------------------------------------ */}
-      <Card className="border-border/80 shadow-(--p-shadow-100)">
+      <Card className="shadow-(--p-shadow-100)">
         <CardHeader className="p-3 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Product Media

@@ -12,24 +12,13 @@ import {
 } from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { SettingRow } from "../rail/RailCard";
+import { AccentColorPicker } from "../../accent-color-picker";
 import {
   BUILTIN_TEMPLATES,
   getTemplateDefinition,
   normalizeTemplateId,
 } from "../templates/registry";
 import type { CanonicalTemplateId, InvoiceStyleConfig } from "../../types";
-
-const ACCENT_SWATCHES: readonly {
-  id: InvoiceStyleConfig["accentColor"];
-  name: string;
-  swatchClass: string;
-}[] = [
-  { id: "slate", name: "Slate", swatchClass: "bg-foreground" },
-  { id: "blue", name: "Blue", swatchClass: "bg-info" },
-  { id: "emerald", name: "Emerald", swatchClass: "bg-success" },
-  { id: "indigo", name: "Indigo", swatchClass: "bg-ai" },
-  { id: "amber", name: "Amber", swatchClass: "bg-warning" },
-] as const;
 
 export interface StyleTabProps {
   styleConfig: InvoiceStyleConfig;
@@ -64,7 +53,9 @@ export function StyleTab({
       showBankDetails: def.showBankDetails,
       showUpiQr: def.showUpiQr,
       showSignatureBlock: def.showSignature,
-      showHsnColumn: templateId !== "minimal-service-proforma" && templateId !== "thermal-pos-80mm",
+      showHsnColumn:
+        templateId !== "minimal-service-proforma" &&
+        templateId !== "thermal-pos-80mm",
     });
   };
 
@@ -73,7 +64,7 @@ export function StyleTab({
       {/* 1. Active Template & Instant 4-Template Switcher */}
       <section
         aria-label="Document templates"
-        className="rounded-card border border-border bg-surface p-4 shadow-(--p-shadow-section)"
+        className="rounded-card bg-surface p-4 shadow-(--p-shadow-section)"
       >
         <div className="flex items-center justify-between pb-2.5 border-b border-border">
           <div className="flex items-center gap-2">
@@ -94,14 +85,13 @@ export function StyleTab({
               <Button
                 key={tpl.id}
                 type="button"
-                variant="ghost"
+                variant={isSelected ? "secondary" : "ghost"}
                 data-testid={`inspector-template-${tpl.id}`}
-                onClick={() => handleSelectTemplate(tpl.id as CanonicalTemplateId)}
+                onClick={() =>
+                  handleSelectTemplate(tpl.id as CanonicalTemplateId)
+                }
                 className={cn(
-                  "h-auto w-full justify-between rounded-control border px-3 py-2 text-left font-normal transition-colors",
-                  isSelected
-                    ? "border-focus bg-badge-info/20 text-foreground"
-                    : "border-border bg-card text-foreground hover:bg-surface-hover",
+                  "h-auto w-full justify-between px-3 py-2 text-left",
                 )}
               >
                 <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
@@ -109,10 +99,13 @@ export function StyleTab({
                     {tpl.name}
                   </span>
                   <span className="text-caption text-muted-foreground line-clamp-1">
-                    {tpl.paperSpec.size === "Thermal80" ? "80mm Roll" : "A4 Sheet"} · {tpl.category.toUpperCase()}
+                    {tpl.paperSpec.size === "Thermal80"
+                      ? "80mm Roll"
+                      : "A4 Sheet"}{" "}
+                    · {tpl.category.toUpperCase()}
                   </span>
                 </div>
-                {isSelected && <CheckIcon className="size-4 shrink-0 text-info" />}
+                {isSelected && <CheckIcon className="size-4 shrink-0" />}
               </Button>
             );
           })}
@@ -150,46 +143,29 @@ export function StyleTab({
       {/* 2. Accent Color Swatches Card */}
       <section
         aria-label="Color theme"
-        className="rounded-card border border-border bg-surface p-4 shadow-(--p-shadow-section)"
+        className="rounded-card bg-surface p-4 shadow-(--p-shadow-section)"
       >
         <h3 className="text-label font-semibold text-foreground pb-1">
           Document Accent Color
         </h3>
         <p className="text-caption text-muted-foreground mb-2.5">
-          Applied to divider rules, badges, and header accents.
+          Applied to document accents. Low-contrast custom colors are darkened
+          to meet the 3:1 minimum on invoice paper.
         </p>
 
-        <div className="flex items-center gap-2.5 pt-1">
-          {ACCENT_SWATCHES.map((swatch) => (
-            <Button
-              key={swatch.id}
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={() =>
-                onStyleConfigChange({
-                  ...styleConfig,
-                  accentColor: swatch.id,
-                })
-              }
-              className={cn(
-                "size-7 rounded-full border-0 p-0 transition-transform hover:scale-110",
-                swatch.swatchClass,
-                styleConfig.accentColor === swatch.id
-                  ? "ring-2 ring-focus ring-offset-2 scale-105"
-                  : "opacity-80 hover:opacity-100",
-              )}
-              title={swatch.name}
-              aria-label={`Select ${swatch.name} accent`}
-            />
-          ))}
-        </div>
+        <AccentColorPicker
+          value={styleConfig.accentColor}
+          onChange={(accentColor) =>
+            onStyleConfigChange({ ...styleConfig, accentColor })
+          }
+          className="pt-1"
+        />
       </section>
 
       {/* 3. Document Section Visibility Card */}
       <section
         aria-label="Document sections"
-        className="rounded-card border border-border bg-surface p-4 shadow-(--p-shadow-section)"
+        className="rounded-card bg-surface p-4 shadow-(--p-shadow-section)"
       >
         <h3 className="text-label font-semibold text-foreground pb-2">
           Document Sections
@@ -214,12 +190,18 @@ export function StyleTab({
 
         <SettingRow
           label="Show bank & UPI details"
-          description={hasBankConfigured ? "Payment instructions on invoice" : "Add bank details in profile first"}
+          description={
+            hasBankConfigured
+              ? "Payment instructions on invoice"
+              : "Add bank details in profile first"
+          }
           control={
             <Switch
               data-testid="toggle-bank"
               aria-label="Show bank & UPI details"
-              checked={Boolean(styleConfig.showBankDetails && hasBankConfigured)}
+              checked={Boolean(
+                styleConfig.showBankDetails && hasBankConfigured,
+              )}
               disabled={!hasBankConfigured}
               onCheckedChange={(c) =>
                 onStyleConfigChange({
@@ -233,7 +215,11 @@ export function StyleTab({
 
         <SettingRow
           label="Show UPI QR code"
-          description={hasUpiConfigured ? "Scan-to-pay QR on document" : "Add UPI ID in profile first"}
+          description={
+            hasUpiConfigured
+              ? "Scan-to-pay QR on document"
+              : "Add UPI ID in profile first"
+          }
           control={
             <Switch
               data-testid="toggle-upi"

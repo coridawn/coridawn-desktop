@@ -249,7 +249,7 @@ export function ReceiptPaper({
       </div>
 
       {/* 3. Massive Amount & Reference Card */}
-      <div className="flex flex-col gap-4 rounded-lg border border-paper-border bg-paper p-4 sm:flex-row sm:items-center sm:justify-between shadow-xs">
+      <div className="flex flex-col gap-4 rounded-lg bg-paper p-4 sm:flex-row sm:items-center sm:justify-between shadow-xs">
         <div className="flex flex-col gap-1">
           <span className="text-caption font-semibold uppercase tracking-wider text-paper-muted">
             {isReceipt ? "Amount Received" : "Amount Paid"}
@@ -294,7 +294,7 @@ export function ReceiptPaper({
 
       {/* 4. Open Bills Settlement Section */}
       {openBills.length > 0 && (
-        <div className="flex flex-col gap-2 rounded-lg border border-paper-border bg-paper p-3.5 shadow-xs">
+        <div className="flex flex-col gap-2 rounded-lg bg-paper p-3.5 shadow-xs">
           <div className="flex items-center justify-between border-b border-paper-border pb-2">
             <div className="flex items-center gap-2">
               <span className="text-xs font-semibold text-paper-foreground">

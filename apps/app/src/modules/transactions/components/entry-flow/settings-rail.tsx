@@ -1,7 +1,10 @@
 "use client";
 
 import * as React from "react";
-import type { FlowAccount, FlowPreview } from "@indisoftpro/services/transactions";
+import type {
+  FlowAccount,
+  FlowPreview,
+} from "@indisoftpro/services/transactions";
 import type { EntryFlow } from "@indisoftpro/services/transactions/flows";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
@@ -24,6 +27,7 @@ import {
 } from "@indisoftpro/ui/components/ui/sheet";
 import { Switch } from "@indisoftpro/ui/components/ui/switch";
 import { cn } from "@indisoftpro/ui/lib/utils";
+import { AccentColorPicker } from "./accent-color-picker";
 import { ShopifyInspector } from "./v3/inspector/ShopifyInspector";
 import { PaymentGatewayDialog } from "./v3/dialogs/PaymentGatewayDialog";
 import { RemindersSection } from "./sections/reminders-section";
@@ -119,18 +123,6 @@ const LAYOUT_TEMPLATES: readonly {
     name: "Minimalist Service / Proforma Quote",
     desc: "Airy layout tailored for consulting, agencies, and service quotes.",
   },
-] as const;
-
-const ACCENT_SWATCHES: readonly {
-  id: InvoiceStyleConfig["accentColor"];
-  name: string;
-  color: string;
-}[] = [
-  { id: "slate", name: "Slate", color: "var(--color-slate-900)" },
-  { id: "blue", name: "Blue", color: "var(--color-blue-600)" },
-  { id: "emerald", name: "Emerald", color: "var(--color-emerald-600)" },
-  { id: "indigo", name: "Indigo", color: "var(--color-indigo-600)" },
-  { id: "amber", name: "Amber", color: "var(--color-amber-600)" },
 ] as const;
 
 export function SettingsRail({
@@ -239,7 +231,8 @@ export function SettingsRail({
         hasBankConfigured,
         hasUpiConfigured,
         onStyleConfigChange,
-        onOpenGallery: onOpenTemplatesGallery ?? (() => setActiveSheet("style")),
+        onOpenGallery:
+          onOpenTemplatesGallery ?? (() => setActiveSheet("style")),
         onOpenEditor: () => setActiveSheet("style"),
       }}
     />
@@ -255,7 +248,8 @@ export function SettingsRail({
           <SheetHeader>
             <SheetTitle>Entry Settings</SheetTitle>
             <SheetDescription>
-              Configure payments, reminders, appearance and attachments for this {flow.noun}.
+              Configure payments, reminders, appearance and attachments for this{" "}
+              {flow.noun}.
             </SheetDescription>
           </SheetHeader>
           <SheetPanel className="p-4">{railContent}</SheetPanel>
@@ -280,7 +274,8 @@ export function SettingsRail({
             <SheetHeader>
               <SheetTitle>Payment Reminders</SheetTitle>
               <SheetDescription>
-                Schedule automated WhatsApp &amp; Email reminders before and after the due date.
+                Schedule automated WhatsApp &amp; Email reminders before and
+                after the due date.
               </SheetDescription>
             </SheetHeader>
             <SheetPanel className="flex flex-col gap-4">
@@ -324,7 +319,7 @@ export function SettingsRail({
           </SheetHeader>
           <SheetPanel className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
-              <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <Label className="text-xs font-semibold text-muted-foreground">
                 Layout template
               </Label>
               <div className="grid grid-cols-2 gap-2">
@@ -346,9 +341,7 @@ export function SettingsRail({
                         isSelected && "ring-1 ring-foreground",
                       )}
                     >
-                      <span className="text-xs font-semibold">
-                        {tmpl.name}
-                      </span>
+                      <span className="text-xs font-semibold">{tmpl.name}</span>
                       <span className="text-caption text-muted-foreground leading-tight">
                         {tmpl.desc}
                       </span>
@@ -359,50 +352,42 @@ export function SettingsRail({
             </div>
 
             <div className="flex flex-col gap-2">
-              <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <Label className="text-xs font-semibold text-muted-foreground">
                 Accent color
               </Label>
-              <div className="flex flex-wrap gap-2">
-                {ACCENT_SWATCHES.map((swatch) => (
-                  <Button
-                    key={swatch.id}
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      onStyleConfigChange({
-                        ...styleConfig,
-                        accentColor: swatch.id,
-                      })
-                    }
-                    className={cn(
-                      "flex items-center gap-2",
-                      styleConfig.accentColor === swatch.id &&
-                        "border-foreground font-semibold",
-                    )}
-                  >
-                    <span
-                      className="size-3.5 rounded-full border border-border"
-                      style={{ backgroundColor: swatch.color }}
-                    />
-                    <span>{swatch.name}</span>
-                  </Button>
-                ))}
-              </div>
+              <AccentColorPicker
+                value={styleConfig.accentColor}
+                onChange={(accentColor) =>
+                  onStyleConfigChange({ ...styleConfig, accentColor })
+                }
+                showLabels
+              />
             </div>
 
             <div className="flex flex-col gap-2">
-              <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <Label className="text-xs font-semibold text-muted-foreground">
                 Document density
               </Label>
               <Select
-                value={styleConfig.density ?? (styleConfig.fontScale === "compact" ? "compact" : styleConfig.fontScale === "relaxed" ? "spacious" : "comfortable")}
+                value={
+                  styleConfig.density ??
+                  (styleConfig.fontScale === "compact"
+                    ? "compact"
+                    : styleConfig.fontScale === "relaxed"
+                      ? "spacious"
+                      : "comfortable")
+                }
                 onValueChange={(val) => {
                   if (val) {
                     onStyleConfigChange({
                       ...styleConfig,
                       density: val as InvoiceStyleConfig["density"],
-                      fontScale: val === "compact" ? "compact" : val === "spacious" ? "relaxed" : "default",
+                      fontScale:
+                        val === "compact"
+                          ? "compact"
+                          : val === "spacious"
+                            ? "relaxed"
+                            : "default",
                     });
                   }
                 }}
@@ -411,15 +396,21 @@ export function SettingsRail({
                   <SelectValue placeholder="Select density" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="compact">Compact (Dense rows &amp; numbers)</SelectItem>
-                  <SelectItem value="comfortable">Comfortable (Standard)</SelectItem>
-                  <SelectItem value="spacious">Spacious (Generous whitespace)</SelectItem>
+                  <SelectItem value="compact">
+                    Compact (Dense rows &amp; numbers)
+                  </SelectItem>
+                  <SelectItem value="comfortable">
+                    Comfortable (Standard)
+                  </SelectItem>
+                  <SelectItem value="spacious">
+                    Spacious (Generous whitespace)
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
-              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <span className="text-xs font-semibold text-muted-foreground">
                 Document Sections
               </span>
               <Label className="flex items-center justify-between gap-2 text-sm cursor-pointer">
@@ -493,8 +484,8 @@ export function SettingsRail({
           <SheetHeader>
             <SheetTitle>Make Recurring</SheetTitle>
             <SheetDescription>
-              Automatically generate this {flow.noun} on a schedule with
-              QStash background jobs.
+              Automatically generate this {flow.noun} on a schedule with QStash
+              background jobs.
             </SheetDescription>
           </SheetHeader>
           <SheetPanel className="flex flex-col gap-4">
@@ -519,7 +510,7 @@ export function SettingsRail({
             </div>
 
             <div className="flex flex-col gap-2">
-              <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <Label className="text-xs font-semibold text-muted-foreground">
                 Frequency
               </Label>
               <Select
@@ -546,7 +537,7 @@ export function SettingsRail({
             </div>
 
             <div className="flex flex-col gap-2">
-              <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <Label className="text-xs font-semibold text-muted-foreground">
                 Generation mode
               </Label>
               <Select
@@ -567,9 +558,7 @@ export function SettingsRail({
                   <SelectItem value="draft">
                     Create draft only (Requires manual review)
                   </SelectItem>
-                  <SelectItem value="post">
-                    Auto-post immediately
-                  </SelectItem>
+                  <SelectItem value="post">Auto-post immediately</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -622,7 +611,7 @@ export function SettingsRail({
             </div>
 
             <div className="flex flex-col gap-2">
-              <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <Label className="text-xs font-semibold text-muted-foreground">
                 Fee type
               </Label>
               <Select
@@ -716,8 +705,8 @@ export function SettingsRail({
               </span>
               <p className="text-muted-foreground">
                 All ledger postings, GST returns (GSTR-1 / 3B), and financial
-                statements are kept strictly in INR. Amounts use Indian numbering
-                (lakhs and crores).
+                statements are kept strictly in INR. Amounts use Indian
+                numbering (lakhs and crores).
               </p>
             </div>
             <div className="rounded-lg border border-border p-3 space-y-1.5">
@@ -725,8 +714,8 @@ export function SettingsRail({
                 Document Locale: English (India)
               </span>
               <p className="text-muted-foreground">
-                Dates are formatted as DD/MM/YYYY. Statutory amounts in words use
-                Indian Lakhs and Crores naming.
+                Dates are formatted as DD/MM/YYYY. Statutory amounts in words
+                use Indian Lakhs and Crores naming.
               </p>
             </div>
           </SheetPanel>

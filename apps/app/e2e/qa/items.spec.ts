@@ -119,11 +119,31 @@ test("item master screen creates units, godowns, and groups", async ({
     });
     await masters.getByText("Close", { exact: true }).click();
     await page.getByRole("button", { name: "New item" }).first().click();
+    const itemDrawer = page.getByRole("dialog", { name: "New item" });
     await expect(
-      page
-        .getByRole("dialog", { name: "New item" })
-        .getByRole("button", { name: "Add item" }),
+      itemDrawer.getByRole("button", { name: "Add item" }),
     ).toBeEnabled();
+    await expect(page.locator('[data-slot="drawer-popup"]')).toBeVisible();
+    await expect(page.locator('[data-layer="L1"]')).toHaveAttribute(
+      "data-drawer-open",
+      "true",
+    );
+    await expect(
+      itemDrawer.getByRole("link", { name: "Open full page" }),
+    ).toHaveAttribute("href", "/items/new");
+
+    const [drawerLeft, sidebarGapWidth] = await Promise.all([
+      page
+        .locator('[data-slot="drawer-viewport"]')
+        .evaluate((element) => getComputedStyle(element).left),
+      page
+        .locator('[data-slot="sidebar-gap"]')
+        .evaluate((element) => getComputedStyle(element).width),
+    ]);
+    expect(Number.parseFloat(drawerLeft)).toBeCloseTo(
+      Number.parseFloat(sidebarGapWidth),
+      1,
+    );
   } finally {
     await resetCompany(company.companyId);
   }

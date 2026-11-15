@@ -90,7 +90,7 @@ export function SendVoucherDialog({
     const vNum = voucherNumber || "Invoice";
     const biz =
       companyProfile.tradeName || companyProfile.legalName || "Our Business";
-    return `Dear ${partyName || "Customer"},\n\nPlease find attached tax invoice ${vNum} for ₹${formatInr(grandTotal)}.\n\n${
+    return `Dear ${partyName || "Customer"},\n\nPlease find attached tax invoice ${vNum} for ${formatInr(grandTotal)}.\n\n${
       paymentLinkUrl ? `Pay online via UPI or Card: ${paymentLinkUrl}\n\n` : ""
     }Thank you for your business.\n\nWarm regards,\n${biz}`;
   }, [
@@ -108,7 +108,7 @@ export function SendVoucherDialog({
   const summaryText = React.useMemo(() => {
     const biz =
       companyProfile.tradeName || companyProfile.legalName || "Our Business";
-    return `Invoice #${voucherNumber || "DRAFT"}\nFrom: ${biz} (GSTIN: ${companyProfile.gstin || "N/A"})\nTo: ${partyName || "Valued Client"}\nAmount Due: ₹${formatInr(grandTotal)}${
+    return `Invoice #${voucherNumber || "DRAFT"}\nFrom: ${biz} (GSTIN: ${companyProfile.gstin || "N/A"})\nTo: ${partyName || "Valued Client"}\nAmount Due: ${formatInr(grandTotal)}${
       paymentLinkUrl ? `\nPay Online: ${paymentLinkUrl}` : ""
     }`;
   }, [companyProfile, grandTotal, partyName, paymentLinkUrl, voucherNumber]);
@@ -125,7 +125,7 @@ export function SendVoucherDialog({
 
   const handleOpenWhatsApp = async () => {
     const cleanPhone = recipientPhone.replace(/[^0-9]/g, "");
-    const invoiceMsg = `Hello ${partyName || ""},\n\nPlease find tax invoice *${voucherNumber || "INV"}* for *₹${formatInr(grandTotal)}* from ${
+    const invoiceMsg = `Hello ${partyName || ""},\n\nPlease find tax invoice *${voucherNumber || "INV"}* for *${formatInr(grandTotal)}* from ${
       companyProfile.tradeName || companyProfile.legalName
     }.${paymentLinkUrl ? `\n\nPay online: ${paymentLinkUrl}` : ""}\n\nThank you!`;
 
@@ -156,7 +156,7 @@ export function SendVoucherDialog({
         <DialogHeader>
           <div className="flex items-center justify-between pr-4">
             <DialogTitle>Send or Share Voucher</DialogTitle>
-            <Badge variant="outline">₹{formatInr(grandTotal)}</Badge>
+            <Badge variant="outline">{formatInr(grandTotal)}</Badge>
           </div>
           <DialogDescription>
             Dispatch invoice {voucherNumber || "Draft"} to your customer or
@@ -294,7 +294,7 @@ export function SendVoucherDialog({
               </div>
 
               <div className="rounded-md border border-border/70 bg-muted/15 p-3 text-xs text-muted-foreground whitespace-pre-wrap">
-                {`Hello ${partyName || ""},\n\nPlease find tax invoice *${voucherNumber || "INV"}* for *₹${formatInr(grandTotal)}* from ${
+                {`Hello ${partyName || ""},\n\nPlease find tax invoice *${voucherNumber || "INV"}* for *${formatInr(grandTotal)}* from ${
                   companyProfile.tradeName || companyProfile.legalName
                 }.${paymentLinkUrl ? `\n\nPay online: ${paymentLinkUrl}` : ""}\n\nThank you!`}
               </div>

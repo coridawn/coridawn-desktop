@@ -218,7 +218,7 @@ export function MasterPickerCombobox({
         <PopoverContent
           align="start"
           sideOffset={4}
-          className="w-56 max-w-[calc(100vw-2rem)] rounded-xl border border-foreground/15 bg-popover p-0 shadow-(--p-shadow-popover) overflow-hidden z-50"
+          className="w-56 max-w-[calc(100vw-2rem)] rounded-xl bg-popover p-0 shadow-(--p-shadow-popover) overflow-hidden z-50"
         >
           {/* Search Bar */}
           <div className="border-b border-border p-1.5">

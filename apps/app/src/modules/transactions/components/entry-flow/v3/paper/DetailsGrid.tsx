@@ -2,7 +2,11 @@
 
 import * as React from "react";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { TruckIcon, FileTextIcon, XIcon } from "@indisoftpro/ui/components/ui/icons";
+import {
+  TruckIcon,
+  FileTextIcon,
+  XIcon,
+} from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import {
   InlineDatePicker,
@@ -85,7 +89,9 @@ export function DetailsGrid({
   }, [transportDetails.vehicleNo, transportDetails.transporterId]);
 
   const dueDateLabel =
-    canonicalTemplate === "minimal-service-proforma" ? "Valid Until" : "Due Date";
+    canonicalTemplate === "minimal-service-proforma"
+      ? "Valid Until"
+      : "Due Date";
   const issueDateLabel =
     canonicalTemplate === "classic-tally-gst" ? "Dated" : "Date of Issue";
 
@@ -133,7 +139,9 @@ export function DetailsGrid({
         )}
       >
         <div className="p-2.5 space-y-1">
-          <span className="block text-caption text-paper-muted">{issueDateLabel}</span>
+          <span className="block text-caption text-paper-muted">
+            {issueDateLabel}
+          </span>
           <InlineDatePicker
             id="voucher-date-button"
             ariaLabel="Date of issue"
@@ -144,7 +152,9 @@ export function DetailsGrid({
         </div>
 
         <div className="p-2.5 space-y-1">
-          <span className="block text-caption text-paper-muted">Mode / Terms of Payment</span>
+          <span className="block text-caption text-paper-muted">
+            Mode / Terms of Payment
+          </span>
           <InlineSelect
             ariaLabel="Payment terms"
             value={String(creditDays)}
@@ -155,7 +165,9 @@ export function DetailsGrid({
         </div>
 
         <div className="p-2.5 space-y-1">
-          <span className="block text-caption text-paper-muted">{dueDateLabel}</span>
+          <span className="block text-caption text-paper-muted">
+            {dueDateLabel}
+          </span>
           <InlineDatePicker
             id="due-date-button"
             ariaLabel={dueDateLabel}
@@ -167,7 +179,9 @@ export function DetailsGrid({
         </div>
 
         <div className="p-2.5 space-y-1">
-          <span className="block text-caption text-paper-muted">Buyer&apos;s Order / Ref No.</span>
+          <span className="block text-caption text-paper-muted">
+            Buyer&apos;s Order / Ref No.
+          </span>
           <InlineTextField
             id="voucher-reference-input"
             ariaLabel="Reference or PO number"
@@ -201,25 +215,30 @@ export function DetailsGrid({
       data-testid="paper-details-grid"
       data-template-details={canonicalTemplate}
       className={cn(
-        "grid grid-cols-1 sm:grid-cols-3 gap-x-5 gap-y-4 items-start",
+        "grid grid-cols-1 sm:grid-cols-3 gap-y-4 items-start",
         className,
       )}
     >
       {/* Column A: Issue Date + Due Date + Payment Terms */}
       <div className="flex flex-col gap-3 min-w-0">
         <div className="space-y-0.5">
-          <span className="block text-label text-paper-muted">{issueDateLabel}</span>
+          <span className="block text-label text-paper-label">
+            {issueDateLabel}
+          </span>
           <InlineDatePicker
             id="voucher-date-button"
             ariaLabel={issueDateLabel}
             value={issueDate}
             onChange={onIssueDateChange}
             aiFilled={aiFilledDates}
+            className="-translate-x-2"
           />
         </div>
 
         <div className="space-y-0.5">
-          <span className="block text-label text-paper-muted">{dueDateLabel}</span>
+          <span className="block text-label text-paper-label">
+            {dueDateLabel}
+          </span>
           <InlineDatePicker
             id="due-date-button"
             ariaLabel={dueDateLabel}
@@ -227,36 +246,29 @@ export function DetailsGrid({
             onChange={onDueDateChange}
             baseDateIso={issueDate}
             aiFilled={aiFilledDates}
+            className="-translate-x-2"
           />
-          <div className="pt-0.5">
-            <InlineSelect
-              ariaLabel="Payment terms"
-              value={String(creditDays)}
-              options={CREDIT_TERMS_OPTIONS}
-              onChange={(val: string) => onCreditDaysChange(Number(val) || 0)}
-              valueClassName="text-caption text-paper-muted font-medium"
-            />
-          </div>
         </div>
       </div>
 
       {/* Column B: Reference + Optional PO # / Transport Chips */}
       <div className="flex flex-col gap-3 min-w-0">
         <div className="space-y-0.5">
-          <span className="block text-label text-paper-muted">Reference</span>
+          <span className="block text-label text-paper-label">Reference</span>
           <InlineTextField
             id="voucher-reference-input"
             ariaLabel="Reference"
             value={reference}
             placeholder="Enter value (e.g. PO #)"
             onChange={onReferenceChange}
+            className="-translate-x-2"
           />
         </div>
 
         {showPoInput ? (
           <div className="space-y-0.5">
             <div className="flex items-center justify-between gap-1">
-              <span className="text-label text-paper-muted">Buyer PO #</span>
+              <span className="text-label text-paper-label">Buyer PO #</span>
               <Button
                 type="button"
                 variant="ghost"
@@ -279,7 +291,7 @@ export function DetailsGrid({
             />
           </div>
         ) : (
-          <div className="flex flex-wrap gap-1.5 voucher-no-print">
+          <div className="flex flex-wrap gap-1.5 -translate-x-1 voucher-no-print">
             <PolarisActionPill
               icon={<FileTextIcon className="size-3" />}
               label="Add PO #"
@@ -344,11 +356,11 @@ export function DetailsGrid({
       </div>
 
       {/* Column C: Right-aligned FreshBooks Hero Amount Due Callout */}
-      <div className="flex flex-col sm:items-end justify-start gap-1 text-left sm:text-right">
-        <span className="text-label text-paper-muted">Amount Due (INR)</span>
+      <div className="flex flex-col sm:items-end justify-start text-left sm:text-right">
+        <span className="text-label text-paper-label">Amount Due (INR)</span>
         <span
           data-testid="header-amount-due"
-          className="text-display font-bold tabular-nums lining-nums tracking-tight text-paper-foreground"
+          className="text-display font-medium tabular-nums lining-nums tracking-tight text-paper-foreground"
         >
           {formatInr(amountDue)}
         </span>

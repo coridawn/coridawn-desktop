@@ -15,7 +15,7 @@ export function InfoBanner({
   if (!open) return null;
   return (
     <div
-      className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-xs shadow-(--p-shadow-100)"
+      className="flex flex-wrap items-center gap-3 rounded-xl bg-card px-4 py-3 text-xs shadow-(--p-shadow-100)"
       role="status"
     >
       <InfoIcon aria-hidden="true" className="size-4 shrink-0 text-info" />

@@ -11,7 +11,11 @@ import {
   TableHeader,
   TableRow,
 } from "@indisoftpro/ui/components/ui/table";
-import { EditIcon, QrCodeIcon, SparklesIcon } from "@indisoftpro/ui/components/ui/icons";
+import {
+  EditIcon,
+  QrCodeIcon,
+  SparklesIcon,
+} from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { InlineTextarea } from "@/components/voucher/inline-fields";
 import { formatInr } from "../../indian-states";
@@ -96,7 +100,14 @@ export function FooterBlocks({
       )}`;
     }
     return null;
-  }, [hasDynamicPayLink, paymentLinkUrl, effectiveUpiId, totalAmount, companyName, voucherNumber]);
+  }, [
+    hasDynamicPayLink,
+    paymentLinkUrl,
+    effectiveUpiId,
+    totalAmount,
+    companyName,
+    voucherNumber,
+  ]);
 
   React.useEffect(() => {
     if (!qrTarget) {
@@ -122,13 +133,18 @@ export function FooterBlocks({
       <footer
         data-testid="paper-footer-blocks"
         data-template-footer="thermal-pos-80mm"
-        className={cn("flex flex-col items-center gap-3 text-center tabular-nums text-caption", className)}
+        className={cn(
+          "flex flex-col items-center gap-3 text-center tabular-nums text-caption",
+          className,
+        )}
       >
         {qrDataUrl && (
           <div className="flex flex-col items-center gap-1 rounded-control border border-solid border-paper-border p-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={qrDataUrl} alt="UPI Payment QR" className="size-24" />
-            <span className="text-caption text-paper-muted">Scan to Pay via UPI</span>
+            <span className="text-caption text-paper-muted">
+              Scan to Pay via UPI
+            </span>
           </div>
         )}
         <p className="font-bold tracking-wide text-paper-foreground">
@@ -170,15 +186,28 @@ export function FooterBlocks({
               <TableRow
                 className={cn(
                   "hover:bg-transparent",
-                  isClassic && "border-b border-paper-foreground divide-x divide-paper-foreground",
+                  isClassic &&
+                    "border-b border-paper-foreground divide-x divide-paper-foreground",
                 )}
               >
-                <TableHead className="text-th text-paper-muted">HSN/SAC</TableHead>
-                <TableHead className="text-right text-th text-paper-muted">Taxable</TableHead>
-                <TableHead className="text-right text-th text-paper-muted">CGST</TableHead>
-                <TableHead className="text-right text-th text-paper-muted">SGST</TableHead>
-                <TableHead className="text-right text-th text-paper-muted">IGST</TableHead>
-                <TableHead className="text-right text-th text-paper-muted">Total Tax</TableHead>
+                <TableHead className="text-th text-paper-muted">
+                  HSN/SAC
+                </TableHead>
+                <TableHead className="text-right text-th text-paper-muted">
+                  Taxable
+                </TableHead>
+                <TableHead className="text-right text-th text-paper-muted">
+                  CGST
+                </TableHead>
+                <TableHead className="text-right text-th text-paper-muted">
+                  SGST
+                </TableHead>
+                <TableHead className="text-right text-th text-paper-muted">
+                  IGST
+                </TableHead>
+                <TableHead className="text-right text-th text-paper-muted">
+                  Total Tax
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -187,7 +216,8 @@ export function FooterBlocks({
                   key={`${row.hsnSac}-${row.taxRatePct}`}
                   className={cn(
                     "hover:bg-paper-accent/40",
-                    isClassic && "divide-x divide-paper-foreground border-b border-paper-foreground",
+                    isClassic &&
+                      "divide-x divide-paper-foreground border-b border-paper-foreground",
                   )}
                 >
                   <TableCell className="tabular-nums text-caption tabular-nums text-paper-foreground">
@@ -220,12 +250,12 @@ export function FooterBlocks({
         {/* Left: FreshBooks stacked Notes & Terms with AI Suggest Terms */}
         <div className="space-y-4">
           <div className="space-y-1">
-            <span className="block text-label text-paper-muted">Notes</span>
+            <span className="text-label text-paper-label">Notes</span>
             <InlineTextarea
               id="voucher-notes-input"
               ariaLabel="Notes"
               value={notes}
-              placeholder="Enter notes or special delivery instructions (optional)..."
+              placeholder="Enter notes or special delivery instructions (option)"
               onChange={onNotesChange}
               minRows={2}
               maxRows={5}
@@ -234,8 +264,10 @@ export function FooterBlocks({
           </div>
 
           <div className="space-y-1">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-label text-paper-muted">Terms & Conditions</span>
+            <div className="flex items-center justify-between gap-1">
+              <span className="text-label text-paper-label">
+                Terms & Conditions
+              </span>
               <Button
                 type="button"
                 variant="ghost"
@@ -261,8 +293,12 @@ export function FooterBlocks({
 
           {isClassic && (
             <div className="border border-paper-foreground p-2.5 text-caption leading-snug text-paper-muted">
-              <strong className="block text-paper-foreground">Declaration:</strong>
-              We declare that this invoice shows the actual price of the goods/services described and that all particulars are true and correct.
+              <strong className="block text-paper-foreground">
+                Declaration:
+              </strong>
+              We declare that this invoice shows the actual price of the
+              goods/services described and that all particulars are true and
+              correct.
             </div>
           )}
         </div>
@@ -284,7 +320,10 @@ export function FooterBlocks({
                 </span>
                 {hasBank && (
                   <>
-                    <p className="text-paper-muted">{bankName}{branch ? ` · ${branch}` : ""}</p>
+                    <p className="text-paper-muted">
+                      {bankName}
+                      {branch ? ` · ${branch}` : ""}
+                    </p>
                     <p className="tabular-nums text-paper-foreground">
                       A/c: {accountNumber}
                     </p>
@@ -294,7 +333,9 @@ export function FooterBlocks({
                   </>
                 )}
                 {effectiveUpiId && (
-                  <p className="tabular-nums text-paper-muted">UPI: {effectiveUpiId}</p>
+                  <p className="tabular-nums text-paper-muted">
+                    UPI: {effectiveUpiId}
+                  </p>
                 )}
               </div>
 
@@ -306,7 +347,9 @@ export function FooterBlocks({
                     alt="Payment QR"
                     className="size-20 rounded-control border border-paper-border bg-paper p-1"
                   />
-                  <span className="mt-1 text-caption text-paper-muted">Scan to pay</span>
+                  <span className="mt-1 text-caption text-paper-muted">
+                    Scan to pay
+                  </span>
                 </div>
               )}
             </div>

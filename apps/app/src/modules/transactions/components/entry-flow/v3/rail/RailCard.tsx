@@ -58,7 +58,7 @@ export function RailCard({
       id={id}
       aria-label={title}
       className={cn(
-        "rounded-xl border border-border bg-surface shadow-2xs transition-colors",
+        "rounded-xl bg-surface shadow-2xs transition-colors",
         className,
       )}
     >

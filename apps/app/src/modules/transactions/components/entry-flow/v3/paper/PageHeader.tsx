@@ -133,7 +133,7 @@ export function PageHeader({
             value={documentTitle}
             options={titleOptions}
             onChange={onDocumentTitleChange}
-            valueClassName="text-heading font-bold uppercase tracking-wide whitespace-nowrap justify-center"
+            valueClassName="text-heading font-semibold whitespace-nowrap justify-center"
             popoverWidthClass="w-56"
             aiFilled={aiFilledTitle}
           />
@@ -174,8 +174,10 @@ export function PageHeader({
         className={cn("border border-paper-foreground", className)}
       >
         <div className="flex items-center justify-between border-b border-paper-foreground bg-paper-accent/70 px-3 py-1.5">
-          <span className="text-caption font-semibold uppercase tracking-wide text-paper-muted">
-            {companyProfile.gstin ? `GSTIN: ${companyProfile.gstin}` : "Statutory GST Document"}
+          <span className="text-label text-paper-label">
+            {companyProfile.gstin
+              ? `GSTIN: ${companyProfile.gstin}`
+              : "Statutory GST Document"}
           </span>
           <InlineSelect
             id="document-title-select"
@@ -183,7 +185,7 @@ export function PageHeader({
             value={documentTitle}
             options={titleOptions}
             onChange={onDocumentTitleChange}
-            valueClassName="text-heading font-bold uppercase tracking-wider whitespace-nowrap"
+            valueClassName="text-heading font-semibold whitespace-nowrap"
             aiFilled={aiFilledTitle}
           />
           <InlineSelect
@@ -210,10 +212,15 @@ export function PageHeader({
               <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-caption text-paper-muted">
                 {companyProfile.stateCode && (
                   <span>
-                    State Code: <strong className="text-paper-foreground tabular-nums">{companyProfile.stateCode}</strong>
+                    State Code:{" "}
+                    <strong className="text-paper-foreground tabular-nums">
+                      {companyProfile.stateCode}
+                    </strong>
                   </span>
                 )}
-                {companyProfile.phone && <span>Ph: {companyProfile.phone}</span>}
+                {companyProfile.phone && (
+                  <span>Ph: {companyProfile.phone}</span>
+                )}
                 {companyProfile.email && <span>{companyProfile.email}</span>}
               </div>
             </div>
@@ -234,7 +241,9 @@ export function PageHeader({
 
           <div className="grid grid-cols-2 divide-x divide-paper-foreground text-caption">
             <div className="p-2.5 space-y-1">
-              <span className="block text-caption text-paper-muted">Invoice No.</span>
+              <span className="block text-caption text-paper-muted">
+                Invoice No.
+              </span>
               <InlineTextField
                 id="voucher-number-button"
                 ariaLabel="Invoice number"
@@ -251,11 +260,15 @@ export function PageHeader({
                 invalid={!voucherNumberUnique}
               />
               {!voucherNumberUnique && (
-                <span className="block text-caption text-destructive">Duplicate number</span>
+                <span className="block text-caption text-destructive">
+                  Duplicate number
+                </span>
               )}
             </div>
             <div className="p-2.5 space-y-1">
-              <span className="block text-caption text-paper-muted">Tax Liability (RCM)</span>
+              <span className="block text-caption text-paper-muted">
+                Tax Liability (RCM)
+              </span>
               <span className="inline-flex items-center gap-1 font-semibold text-paper-foreground">
                 <CheckCircle2Icon className="size-3.5 text-paper-muted" />
                 {reverseCharge ? "Yes (Reverse Charge)" : "No (Regular)"}
@@ -356,8 +369,9 @@ export function PageHeader({
           options={titleOptions}
           onChange={onDocumentTitleChange}
           align="end"
+          popoverAlign="end"
           popoverWidthClass="w-60"
-          valueClassName="text-title font-bold tracking-tight text-paper-foreground whitespace-nowrap"
+          valueClassName="text-title translate-x-5 font-semibold tracking-tight text-paper-foreground whitespace-nowrap"
           aiFilled={aiFilledTitle}
         />
 
@@ -368,8 +382,9 @@ export function PageHeader({
             options={copyOptions}
             onChange={(val: string) => onCopyLabelChange(val as PrintCopyLabel)}
             align="end"
-            popoverWidthClass="w-56"
-            valueClassName="text-caption font-medium text-paper-muted whitespace-nowrap"
+            popoverAlign="end"
+            popoverWidthClass="w-64"
+            valueClassName="text-caption translate-x-5 font-medium text-paper-muted whitespace-nowrap"
           />
 
           {reverseCharge && (
@@ -379,7 +394,7 @@ export function PageHeader({
           )}
         </div>
 
-        <div className="mt-1 flex items-center justify-end gap-1 whitespace-nowrap">
+        <div className="mt-1 flex items-center justify-end whitespace-nowrap">
           <span className="text-caption font-medium text-paper-muted">#</span>
           <InlineTextField
             id="voucher-number-button"
@@ -399,7 +414,10 @@ export function PageHeader({
             invalid={!voucherNumberUnique}
           />
           {voucherNumberUnique && (
-            <CheckCircle2Icon className="size-4 text-success-foreground shrink-0" />
+            <CheckCircle2Icon
+              weight="fill"
+              className="size-4 text-success-foreground shrink-0"
+            />
           )}
         </div>
 

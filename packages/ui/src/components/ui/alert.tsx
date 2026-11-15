@@ -3,7 +3,7 @@ import type * as React from "react";
 import { cn } from "@indisoftpro/ui/lib/utils";
 
 const alertVariants = cva(
-  "relative grid w-full items-start gap-x-2.5 gap-y-1 rounded-xl border border-border bg-card px-4 py-3 text-card-foreground text-xs shadow-(--p-shadow-100) has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] sm:has-data-[slot=alert-action]:grid-cols-[1fr_auto] sm:has-[>svg]:has-data-[slot=alert-action]:grid-cols-[calc(var(--spacing)*4)_1fr_auto] [&>svg]:mt-0.5 [&>svg]:size-4",
+  "relative grid w-full items-start gap-x-2.5 gap-y-1 rounded-xl bg-card px-4 py-3 text-card-foreground text-xs shadow-(--p-shadow-100) has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] sm:has-data-[slot=alert-action]:grid-cols-[1fr_auto] sm:has-[>svg]:has-data-[slot=alert-action]:grid-cols-[calc(var(--spacing)*4)_1fr_auto] [&>svg]:mt-0.5 [&>svg]:size-4",
   {
     defaultVariants: {
       variant: "default",

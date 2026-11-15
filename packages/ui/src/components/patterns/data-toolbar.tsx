@@ -225,7 +225,7 @@ export function DataToolbar({
                   <div
                     role="listbox"
                     aria-label="Search modifier suggestions"
-                    className="absolute left-0 top-full z-30 mt-1 w-full rounded-xl border border-border bg-popover p-2 shadow-(--p-shadow-popover)"
+                    className="absolute left-0 top-full z-30 mt-1 w-full rounded-xl bg-popover p-2 shadow-(--p-shadow-popover)"
                   >
                     <div className="px-2 pb-1 text-xs font-medium text-muted-foreground">
                       Search modifiers (press / to focus)
@@ -527,7 +527,7 @@ export function DataToolbar({
           {parsedSearch.tokens.map((tok, idx) => (
             <span
               key={`${tok.raw}-${idx}`}
-              className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-card px-2.5 text-xs text-foreground shadow-2xs"
+              className="inline-flex h-7 items-center gap-1 rounded-md bg-card px-2.5 text-xs text-foreground shadow-2xs"
             >
               <span className="font-medium text-muted-foreground">
                 {tok.negated ? `-${tok.key}` : tok.key}:

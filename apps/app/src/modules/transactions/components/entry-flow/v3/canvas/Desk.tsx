@@ -54,10 +54,13 @@ export function Desk({
 
   const scale = isFitMode ? fitScale : (manualScale ?? fitScale);
 
-  const handleSetScale = React.useCallback((nextScale: number, fit: boolean) => {
-    setIsFitMode(fit);
-    setManualScale(nextScale);
-  }, []);
+  const handleSetScale = React.useCallback(
+    (nextScale: number, fit: boolean) => {
+      setIsFitMode(fit);
+      setManualScale(nextScale);
+    },
+    [],
+  );
 
   React.useEffect(() => {
     if (!onResetZoomRef) return;
@@ -65,12 +68,18 @@ export function Desk({
   }, [onResetZoomRef, handleSetScale, fitScale]);
 
   const handleZoomOut = () => {
-    const next = Math.max(ZOOM_MIN, Math.round((scale - ZOOM_STEP) * 100) / 100);
+    const next = Math.max(
+      ZOOM_MIN,
+      Math.round((scale - ZOOM_STEP) * 100) / 100,
+    );
     handleSetScale(next, false);
   };
 
   const handleZoomIn = () => {
-    const next = Math.min(ZOOM_MAX, Math.round((scale + ZOOM_STEP) * 100) / 100);
+    const next = Math.min(
+      ZOOM_MAX,
+      Math.round((scale + ZOOM_STEP) * 100) / 100,
+    );
     handleSetScale(next, false);
   };
 
@@ -78,7 +87,9 @@ export function Desk({
     handleSetScale(fitScale, true);
   };
 
-  const paperLabel = isThermal ? "80mm Thermal Roll · 380px" : "A4 · 210 × 297 mm";
+  const paperLabel = isThermal
+    ? "80mm Thermal Roll · 380px"
+    : "A4 · 210 × 297 mm";
 
   return (
     <div
@@ -118,7 +129,9 @@ export function Desk({
       {/* Slim Bottom Canvas Status & Zoom Bar */}
       <footer className="relative z-20 flex h-9 shrink-0 items-center justify-between border-t border-border/80 bg-card/95 px-4 text-caption text-muted-foreground backdrop-blur-sm print:hidden">
         <div className="flex items-center gap-3 min-w-0">
-          <span className="font-medium text-foreground/80 truncate">{paperLabel}</span>
+          <span className="font-medium text-foreground/80 truncate">
+            {paperLabel}
+          </span>
 
           {totalPages > 1 && onPageChange && (
             <div className="flex items-center gap-1 border-l border-border pl-3">
@@ -139,7 +152,9 @@ export function Desk({
                 type="button"
                 variant="ghost"
                 size="icon-xs"
-                onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
+                onClick={() =>
+                  onPageChange(Math.min(totalPages, currentPage + 1))
+                }
                 disabled={currentPage >= totalPages}
                 aria-label="Next page"
               >

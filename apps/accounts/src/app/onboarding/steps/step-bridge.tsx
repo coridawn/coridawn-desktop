@@ -377,15 +377,15 @@ export function StepBridge({ onBack, onProfileReceived }: StepBridgeProps) {
                   aria-pressed={isSelected}
                   className={cn(
                     "flex h-auto min-h-14 w-full items-center justify-between gap-3",
-                    "whitespace-normal rounded-lg border px-4 py-3 text-left",
+                    "whitespace-normal rounded-lg px-4 py-3 text-left",
                     "font-normal leading-5",
                     "shadow-[0_3px_0_0_var(--color-border)]",
-                    "transition-[background-color,border-color,box-shadow,transform] duration-150",
+                    "transition-transform duration-150",
                     "active:translate-y-0.5 active:shadow-none",
                     "disabled:pointer-events-none disabled:opacity-50",
                     isSelected
-                      ? "border-primary bg-primary/5 text-foreground shadow-[0_3px_0_0_var(--color-primary)]"
-                      : "border-border bg-white text-foreground hover:bg-muted/50",
+                      ? "bg-primary/5 text-foreground shadow-[0_3px_0_0_var(--color-primary)]"
+                      : "bg-white text-foreground hover:bg-muted/50",
                   )}
                 >
                   <IconComponent

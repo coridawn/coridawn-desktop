@@ -27,7 +27,7 @@ function Checkbox({
         "aria-invalid:border-destructive aria-invalid:ring-destructive/20",
 
         // Checked State
-        "data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground data-[state=checked]:shadow-primary",
+        "data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground data-[state=checked]:shadow-primary",
 
         // Dark Mode
         "dark:bg-input/30 dark:aria-invalid:ring-destructive/40 dark:data-[state=checked]:bg-primary",

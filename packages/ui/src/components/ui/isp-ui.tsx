@@ -396,7 +396,7 @@ export function IspCard({
     <Card
       data-slot="isp-card"
       className={cn(
-        "overflow-hidden rounded-xl border border-border bg-card shadow-(--isp-shadow-100)",
+        "overflow-hidden rounded-xl bg-card shadow-(--isp-shadow-100)",
         className,
       )}
     >
@@ -887,7 +887,7 @@ export function IspComboboxField({
 
         <PopoverPopup
           align="start"
-          className="w-72 rounded-xl border border-border p-1.5 shadow-(--p-shadow-popover)"
+          className="w-72 rounded-xl p-1.5 shadow-(--p-shadow-popover)"
         >
           <div className="flex flex-col gap-1.5">
             <InputGroup className="h-8">

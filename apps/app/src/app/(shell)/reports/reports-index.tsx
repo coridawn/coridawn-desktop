@@ -102,7 +102,7 @@ function ReportTable({
   emptyLabel?: string;
 }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-(--p-shadow-container)">
+    <div className="overflow-hidden rounded-xl bg-card shadow-(--p-shadow-container)">
       <Table>
         <TableHeader>
           <TableRow>

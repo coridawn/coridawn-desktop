@@ -46,7 +46,7 @@ export function ZoomPill({
       role="toolbar"
       aria-label="Document zoom controls"
       className={cn(
-        "flex items-center gap-1 rounded-full border border-border bg-surface/95 px-2 py-1 shadow-md backdrop-blur-md voucher-no-print",
+        "flex items-center gap-1 rounded-full bg-surface/95 px-2 py-1 shadow-md backdrop-blur-md voucher-no-print",
         className,
       )}
     >

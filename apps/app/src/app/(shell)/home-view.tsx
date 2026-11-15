@@ -373,7 +373,7 @@ export function HomeView({
       {/* Centered Composer Card (Twins 05 & 06: 660px max width, Recents + Plus + Mic) */}
       <div
         data-home-composer=""
-        className="w-full max-w-[660px] rounded-xl border border-border bg-card px-4 pt-3.5 pb-3 shadow-(--p-shadow-100) transition-colors focus-within:shadow-(--p-shadow-input-focus) focus-within:border-border-strong"
+        className="w-full max-w-[660px] rounded-xl bg-card px-4 pt-3.5 pb-3 shadow-(--p-shadow-100) transition-colors focus-within:shadow-(--p-shadow-input-focus)"
       >
         <Input
           aria-label="Work with Assistant"
@@ -494,7 +494,7 @@ export function HomeView({
             <div
               key={card.id}
               data-slot="card"
-              className="flex flex-col justify-between rounded-xl border border-border bg-card p-3 shadow-(--p-shadow-100)"
+              className="flex flex-col justify-between rounded-xl bg-card p-3 shadow-(--p-shadow-100)"
             >
               <div>
                 {/* Soft rounded illustration tile using our icon barrel (Brand Rule) */}
@@ -505,7 +505,7 @@ export function HomeView({
                       <span>{card.badge}</span>
                     </span>
                   )}
-                  <div className="flex size-16 items-center justify-center rounded-2xl border border-border bg-card shadow-(--p-shadow-100)">
+                  <div className="flex size-16 items-center justify-center rounded-2xl bg-card shadow-(--p-shadow-100)">
                     <Icon className={cn("size-6", card.accentClass)} />
                   </div>
                 </div>
@@ -540,7 +540,7 @@ export function HomeView({
         <div className="mt-8 w-full max-w-[920px] space-y-4">
           <div
             data-slot="card"
-            className="grid grid-cols-1 divide-y divide-border rounded-xl border border-border bg-card p-4 shadow-(--p-shadow-100) sm:grid-cols-3 sm:divide-y-0 sm:divide-x"
+            className="grid grid-cols-1 rounded-xl bg-card p-4 shadow-(--p-shadow-100) sm:grid-cols-3"
           >
             <div className="py-2 sm:py-0 sm:pr-4">
               <span className="text-xs font-medium text-muted-foreground">
@@ -582,7 +582,7 @@ export function HomeView({
           {dashboardData.overdue.length > 0 && (
             <div
               data-slot="card"
-              className="rounded-xl border border-border bg-card p-4 shadow-(--p-shadow-100)"
+              className="rounded-xl bg-card p-4 shadow-(--p-shadow-100)"
             >
               <div className="mb-3 flex items-center justify-between">
                 <div className="flex items-center gap-2">

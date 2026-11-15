@@ -23,8 +23,8 @@ import {
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const QA_DIR = dirname(QA_ENV_FILE);
 const COMPOSE_FILE = resolve(ROOT, "docker-compose.qa.yml");
-const PROJECT = "hisab_qa";
 const CHECKOUT_ID = qaCheckoutId();
+const PROJECT = `hisab_qa_${CHECKOUT_ID}`;
 const EXPECTED_QA_LABEL = "com.indisoftpro.qa.checkout";
 const WORKTREE_PORT_START = 54400;
 const WORKTREE_PORT_END = 54999;

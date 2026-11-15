@@ -4,9 +4,18 @@ import * as React from "react";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { ActionBar, type ActionBarProps } from "./bar/ActionBar";
 import { Desk } from "./canvas/Desk";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@indisoftpro/ui/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@indisoftpro/ui/components/ui/sheet";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import { SlidersIcon, ChevronRightIcon, ChevronLeftIcon } from "@indisoftpro/ui/components/ui/icons";
+import {
+  SlidersIcon,
+  ChevronRightIcon,
+  ChevronLeftIcon,
+} from "@indisoftpro/ui/components/ui/icons";
 
 export interface EntryStudioProps extends Omit<ActionBarProps, "className"> {
   children: React.ReactNode;
@@ -67,7 +76,11 @@ export function EntryStudio({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "f" || e.key === "F") {
         const activeTag = document.activeElement?.tagName.toLowerCase();
-        if (activeTag === "input" || activeTag === "textarea" || activeTag === "select") {
+        if (
+          activeTag === "input" ||
+          activeTag === "textarea" ||
+          activeTag === "select"
+        ) {
           return;
         }
         e.preventDefault();
@@ -120,7 +133,9 @@ export function EntryStudio({
           <div className="flex md:hidden flex-1 flex-col overflow-y-auto overflow-x-hidden w-full bg-background">
             {React.isValidElement(mobileFormContent)
               ? React.cloneElement(
-                  mobileFormContent as React.ReactElement<{ onOpenSettings?: () => void }>,
+                  mobileFormContent as React.ReactElement<{
+                    onOpenSettings?: () => void;
+                  }>,
                   { onOpenSettings: () => setMobileRailOpen(true) },
                 )
               : mobileFormContent}
@@ -128,7 +143,12 @@ export function EntryStudio({
         )}
 
         {/* Desktop / Tablet Viewport: Paper Desk or Form View */}
-        <div className={cn("flex-1 overflow-hidden relative", mobileFormContent ? "hidden md:flex" : "flex")}>
+        <div
+          className={cn(
+            "flex-1 overflow-hidden relative",
+            mobileFormContent ? "hidden md:flex" : "flex",
+          )}
+        >
           {viewMode === "form" && formViewContent ? (
             <>
               {formViewContent}
@@ -159,8 +179,8 @@ export function EntryStudio({
             data-testid="settings-rail"
             aria-label="Document settings inspector"
             className={cn(
-              "hidden xl:flex shrink-0 flex-col border-l border-border bg-muted/70 transition-colors duration-200 voucher-no-print",
-              railCollapsed ? "w-14 items-center py-3" : "w-[360px] overflow-hidden",
+              "hidden xl:flex shrink-0 flex-col border-l border-border bg-white transition-colors duration-200 voucher-no-print",
+              railCollapsed ? "w-14 items-center py-3" : "w-90 overflow-hidden",
             )}
           >
             {railCollapsed ? (
@@ -178,24 +198,7 @@ export function EntryStudio({
               </div>
             ) : (
               <div className="flex h-full w-full flex-col overflow-hidden">
-                <div className="flex items-center justify-between border-b border-border px-4 py-2">
-                  <span className="text-caption font-semibold text-muted-foreground">
-                    Inspector &amp; Settings
-                  </span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-6 text-muted-foreground hover:text-foreground"
-                    onClick={() => setRailCollapsed(true)}
-                    aria-label="Collapse rail to icon strip"
-                  >
-                    <ChevronRightIcon className="size-3.5" />
-                  </Button>
-                </div>
-                <div className="flex-1 overflow-hidden">
-                  {railContent}
-                </div>
+                <div className="flex-1 overflow-hidden">{railContent}</div>
               </div>
             )}
           </aside>
@@ -222,9 +225,14 @@ export function EntryStudio({
 
         {/* Mobile / Tablet Sheet Drawer */}
         <Sheet open={mobileRailOpen} onOpenChange={setMobileRailOpen}>
-          <SheetContent side="right" className="w-[340px] sm:w-[400px] overflow-y-auto p-4 space-y-4">
+          <SheetContent
+            side="right"
+            className="w-[340px] sm:w-[400px] overflow-y-auto p-4 space-y-4"
+          >
             <SheetHeader className="pb-2">
-              <SheetTitle className="text-sm font-semibold">Settings & Rules</SheetTitle>
+              <SheetTitle className="text-sm font-semibold">
+                Settings & Rules
+              </SheetTitle>
             </SheetHeader>
             {railContent}
           </SheetContent>

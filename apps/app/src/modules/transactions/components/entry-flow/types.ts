@@ -4,6 +4,7 @@ import type {
   FlowLine,
 } from "@indisoftpro/services/transactions/flows";
 import type { InventoryMasters } from "@/app/(shell)/vouchers/actions";
+import type { InvoiceAccentColor } from "./accent-color";
 
 export interface TaxRateOption {
   id: string;
@@ -34,7 +35,7 @@ export type LayoutTemplateId =
 
 export interface InvoiceStyleConfig {
   templateId: LayoutTemplateId;
-  accentColor: "slate" | "blue" | "emerald" | "indigo" | "amber";
+  accentColor: InvoiceAccentColor;
   density?: "compact" | "default" | "comfortable" | "spacious";
   fontScale: "compact" | "default" | "relaxed";
   logoPosition: "left" | "right" | "hidden";

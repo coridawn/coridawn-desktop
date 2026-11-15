@@ -36,7 +36,7 @@ export function RemindTab({
       {/* 1. Automated Customer Reminders Card */}
       <section
         aria-label="Customer Reminders"
-        className="rounded-xl border border-border bg-surface p-4 shadow-2xs"
+        className="rounded-xl bg-surface p-4 shadow-2xs"
       >
         <div className="flex items-center justify-between pb-2 border-b border-border">
           <div className="flex items-center gap-2">
@@ -144,7 +144,7 @@ export function RemindTab({
       {/* 2. Channel Configuration Status Card */}
       <section
         aria-label="Communication Channels"
-        className="rounded-xl border border-border bg-surface p-4 shadow-2xs"
+        className="rounded-xl bg-surface p-4 shadow-2xs"
       >
         <h3 className="text-xs font-semibold text-foreground pb-2">
           Delivery Channels
@@ -191,7 +191,7 @@ export function RemindTab({
       {/* 3. Internal Follow-up Task Assignment Card */}
       <section
         aria-label="Internal Follow-up"
-        className="rounded-xl border border-border bg-surface p-4 shadow-2xs"
+        className="rounded-xl bg-surface p-4 shadow-2xs"
       >
         <div className="flex items-center gap-2 pb-2">
           <UserIcon className="size-3.5 text-muted-foreground" />

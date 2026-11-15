@@ -118,7 +118,7 @@ export function SubscribeModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup
-        className="max-w-4xl lg:max-w-5xl p-0 overflow-hidden rounded-2xl border border-border bg-card shadow-(--p-shadow-dialog)"
+        className="max-w-4xl lg:max-w-5xl p-0 overflow-hidden rounded-2xl bg-card shadow-(--p-shadow-dialog)"
         showCloseButton={true}
       >
         <div className="grid grid-cols-1 md:grid-cols-2 min-h-[580px]">
@@ -265,7 +265,7 @@ export function SubscribeModal({
                         onClick={() => setSelectedPlanId(plan.id)}
                         className={`h-auto w-full flex-col items-start justify-start text-left p-3 rounded-xl border transition-colors relative ${
                           isSelected
-                            ? "border-primary bg-primary/5 ring-1 ring-primary shadow-(--p-shadow-100)"
+                            ? "bg-primary/5 ring-1 ring-primary shadow-(--p-shadow-100)"
                             : "border-border hover:border-foreground/30 bg-card"
                         }`}
                       >

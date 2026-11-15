@@ -187,7 +187,7 @@ export function CollectTab({
       {/* 1. Payment Status Card */}
       <section
         aria-label="Payment Gateway"
-        className="rounded-xl border border-border bg-surface p-4 shadow-2xs"
+        className="rounded-xl bg-surface p-4 shadow-2xs"
       >
         <div className="flex items-center justify-between pb-2 border-b border-border">
           <div className="flex items-center gap-2 min-w-0">
@@ -334,7 +334,7 @@ export function CollectTab({
       {/* 2. Document Presentation Settings Card */}
       <section
         aria-label="Document payment options"
-        className="rounded-xl border border-border bg-surface p-4 shadow-2xs"
+        className="rounded-xl bg-surface p-4 shadow-2xs"
       >
         <h3 className="text-xs font-semibold text-foreground pb-2">
           Print on Document
@@ -372,7 +372,7 @@ export function CollectTab({
       {/* 3. Late Fees & Interest Card */}
       <section
         aria-label="Late fee settings"
-        className="rounded-xl border border-border bg-surface p-4 shadow-2xs"
+        className="rounded-xl bg-surface p-4 shadow-2xs"
       >
         <h3 className="text-xs font-semibold text-foreground pb-2">
           Late Fees &amp; Interest

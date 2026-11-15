@@ -2,15 +2,13 @@
 
 import * as React from "react";
 import Decimal from "decimal.js";
-import type { FlowLine } from "@indisoftpro/services/transactions/flows";
+import { formatNumber } from "@indisoftpro/i18n";
+import type {
+  FlowId,
+  FlowLine,
+} from "@indisoftpro/services/transactions/flows";
 import type { StockItemOption } from "@/app/(shell)/vouchers/actions";
 import { Button } from "@indisoftpro/ui/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@indisoftpro/ui/components/ui/popover";
-import { Input } from "@indisoftpro/ui/components/ui/input";
 import {
   Table,
   TableBody,
@@ -23,8 +21,6 @@ import {
   CopyIcon,
   FileTextIcon,
   PackageIcon,
-  PlusIcon,
-  SearchIcon,
   SparklesIcon,
   TrashIcon,
   XIcon,
@@ -32,6 +28,7 @@ import {
 import { cn } from "@indisoftpro/ui/lib/utils";
 import {
   DocumentDashedAddButton,
+  InlineCombobox,
   InlineCurrencyInput,
   InlineNumberInput,
   InlineSelect,
@@ -42,6 +39,10 @@ import { formatInr } from "../../../indian-states";
 import type { TaxRateOption } from "../../../types";
 import type { LineExtraMeta } from "../../../sections/items-section";
 import { normalizeTemplateId } from "../../templates/registry";
+import {
+  getStockItemOptionState,
+  getStockItemSelection,
+} from "./stock-item-options";
 
 export interface LineTableProps {
   lines: FlowLine[];
@@ -49,11 +50,14 @@ export interface LineTableProps {
   lineMeta: Record<string, LineExtraMeta>;
   onLineMetaChange: (meta: Record<string, LineExtraMeta>) => void;
   stockItems: StockItemOption[];
+  flowId: FlowId;
   taxRates: TaxRateOption[];
   defaultLedgerId: string;
   defaultTaxRateId?: string | null;
   onOpenCreateItem?: (initialName?: string, lineIndex?: number) => void;
   fieldErrors?: Record<string, string>;
+  stockItemsError?: string;
+  onRetryStockItems?: () => void;
   templateId?: string;
   aiFilledLines?: boolean;
   className?: string;
@@ -72,20 +76,42 @@ function suggestHsnAndGstForDescription(desc: string): HsnAiSuggestion | null {
   if (/monitor|display|screen|tv|led\b|lcd\b/.test(lower)) {
     return { hsnSac: "8528", gstPercent: 18, category: "Monitors & Displays" };
   }
-  if (/laptop|notebook|desktop|computer|macbook|pc\b|server|workstation/.test(lower)) {
+  if (
+    /laptop|notebook|desktop|computer|macbook|pc\b|server|workstation/.test(
+      lower,
+    )
+  ) {
     return { hsnSac: "8471", gstPercent: 18, category: "Computing Hardware" };
   }
   if (/printer|scanner|toner|cartridge/.test(lower)) {
-    return { hsnSac: "8443", gstPercent: 18, category: "Printers & Peripherals" };
+    return {
+      hsnSac: "8443",
+      gstPercent: 18,
+      category: "Printers & Peripherals",
+    };
   }
-  if (/keyboard|mouse|usb|cable|charger|adapter|dock|router|switch/.test(lower)) {
+  if (
+    /keyboard|mouse|usb|cable|charger|adapter|dock|router|switch/.test(lower)
+  ) {
     return { hsnSac: "8517", gstPercent: 18, category: "IT Accessories" };
   }
-  if (/consult|software|design|develop|retainer|audit|advisory|service|saas|support|maintenance|seo|marketing/.test(lower)) {
-    return { hsnSac: "998314", gstPercent: 18, category: "IT & Business Services" };
+  if (
+    /consult|software|design|develop|retainer|audit|advisory|service|saas|support|maintenance|seo|marketing/.test(
+      lower,
+    )
+  ) {
+    return {
+      hsnSac: "998314",
+      gstPercent: 18,
+      category: "IT & Business Services",
+    };
   }
   if (/freight|shipping|delivery|courier|transport|logistics/.test(lower)) {
-    return { hsnSac: "9965", gstPercent: 18, category: "Transport & Logistics" };
+    return {
+      hsnSac: "9965",
+      gstPercent: 18,
+      category: "Transport & Logistics",
+    };
   }
   if (/furniture|chair|desk|table|cabinet/.test(lower)) {
     return { hsnSac: "9403", gstPercent: 18, category: "Office Furniture" };
@@ -117,11 +143,14 @@ export function LineTable({
   lineMeta,
   onLineMetaChange,
   stockItems,
+  flowId,
   taxRates,
   defaultLedgerId,
   defaultTaxRateId,
   onOpenCreateItem,
   fieldErrors = {},
+  stockItemsError,
+  onRetryStockItems,
   templateId = "modern-gst-a4",
   aiFilledLines = false,
   className,
@@ -131,9 +160,6 @@ export function LineTable({
   const isClassic = canonicalTemplate === "classic-tally-gst";
   const isMinimal = canonicalTemplate === "minimal-service-proforma";
 
-  const [openCatalogIdx, setOpenCatalogIdx] = React.useState<number | null>(null);
-  const [catalogSearch, setCatalogSearch] = React.useState("");
-
   const taxOptions: InlineSelectOption[] = React.useMemo(
     () =>
       taxRates.map((tr) => ({
@@ -142,6 +168,23 @@ export function LineTable({
         hint: Number(tr.rate) === 0 ? "Exempt / Nil" : `GST ${tr.rate}%`,
       })),
     [taxRates],
+  );
+  const itemOptions: InlineSelectOption[] = React.useMemo(
+    () =>
+      stockItems.map((item) => ({
+        ...getStockItemOptionState(item, flowId),
+        value: item.id,
+        label: item.name,
+        description: item.itemType === "stock" ? "Stock item" : "Service item",
+        hint: [
+          item.hsnSac ? `HSN ${item.hsnSac}` : "",
+          item.gstRate ? `GST ${item.gstRate}%` : "",
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        keywords: `${item.itemType} ${item.hsnSac ?? ""} ${item.gstRate ?? ""}`,
+      })),
+    [flowId, stockItems],
   );
 
   const handleUpdateLine = (index: number, patch: Partial<FlowLine>) => {
@@ -175,7 +218,7 @@ export function LineTable({
       rate: "0.00",
       discount: "0.00",
       stockItemId: null,
-      taxRateId: defaultTaxRateId ?? (taxRates[0]?.id ?? null),
+      taxRateId: defaultTaxRateId ?? taxRates[0]?.id ?? null,
     };
     onLinesChange([...lines, newLine]);
   };
@@ -191,7 +234,7 @@ export function LineTable({
           rate: "0.00",
           discount: "0.00",
           stockItemId: null,
-          taxRateId: defaultTaxRateId ?? (taxRates[0]?.id ?? null),
+          taxRateId: defaultTaxRateId ?? taxRates[0]?.id ?? null,
         },
       ]);
       return;
@@ -219,28 +262,15 @@ export function LineTable({
     const targetLine = lines[index];
     if (!targetLine) return;
 
-    let matchedTaxRateId = targetLine.taxRateId;
-    if (item.gstRate && taxRates.length > 0) {
-      const parsedGst = Number(item.gstRate);
-      const found = taxRates.find((t) => Number(t.rate) === parsedGst);
-      if (found) matchedTaxRateId = found.id;
-    }
-
-    handleUpdateLine(index, {
-      stockItemId: item.id,
-      description: item.name,
-      rate: item.standardSellingPrice || targetLine.rate || "0.00",
-      accountId: item.incomeAccountId || defaultLedgerId,
-      taxRateId: matchedTaxRateId,
-    });
-
-    handleUpdateMeta(targetLine.key, {
-      hsnSac: item.hsnSac ?? "",
-      unit: item.baseUnit ?? (item.itemType === "service" ? "Hrs" : "Nos"),
-    });
-
-    setOpenCatalogIdx(null);
-    setCatalogSearch("");
+    const selection = getStockItemSelection(
+      item,
+      flowId,
+      targetLine,
+      defaultLedgerId,
+      taxRates,
+    );
+    handleUpdateLine(index, selection.line);
+    handleUpdateMeta(targetLine.key, selection.meta);
   };
 
   const handleClearStockItem = (index: number) => {
@@ -271,7 +301,10 @@ export function LineTable({
     }
   };
 
-  const totalQty = lines.reduce((acc, l) => acc + (Number(l.quantity) || 0), 0);
+  const totalQty = lines.reduce(
+    (acc, line) => acc.plus(new Decimal(line.quantity || "0")),
+    new Decimal(0),
+  );
 
   // 1. 80mm Thermal POS Condensed 2-Line Rows
   if (isThermal) {
@@ -279,9 +312,12 @@ export function LineTable({
       <section
         data-testid="line-items-table"
         data-template-lines="thermal-pos-80mm"
-        className={cn("flex flex-col gap-2 tabular-nums text-caption", className)}
+        className={cn(
+          "flex flex-col gap-2 tabular-nums text-caption",
+          className,
+        )}
       >
-        <div className="flex items-center justify-between border-b border-solid border-paper-border pb-1 text-caption font-bold uppercase text-paper-muted">
+        <div className="flex items-center justify-between border-b border-solid border-paper-border pb-1 text-caption font-semibold text-paper-muted">
           <span>Item (Qty × Rate)</span>
           <span>Amt</span>
         </div>
@@ -290,7 +326,11 @@ export function LineTable({
           {lines.map((line, idx) => {
             const meta = lineMeta[line.key] ?? { hsnSac: "", unit: "Nos" };
             const selectedTax = taxRates.find((t) => t.id === line.taxRateId);
-            const lineTotal = computeLineAmount(line.quantity, line.rate, line.discount);
+            const lineTotal = computeLineAmount(
+              line.quantity,
+              line.rate,
+              line.discount,
+            );
 
             return (
               <div
@@ -304,7 +344,9 @@ export function LineTable({
                     ariaLabel={`Line ${idx + 1} item description`}
                     value={line.description}
                     placeholder="Item name..."
-                    onChange={(val) => handleUpdateLine(idx, { description: val })}
+                    onChange={(val) =>
+                      handleUpdateLine(idx, { description: val })
+                    }
                     valueClassName="font-semibold text-paper-foreground"
                   />
                   <Button
@@ -325,11 +367,15 @@ export function LineTable({
                       <InlineNumberInput
                         ariaLabel={`Line ${idx + 1} quantity`}
                         value={line.quantity}
-                        onChange={(val) => handleUpdateLine(idx, { quantity: val })}
+                        onChange={(val) =>
+                          handleUpdateLine(idx, { quantity: val })
+                        }
                         align="left"
                         valueClassName="tabular-nums text-caption"
                       />
-                      <span className="whitespace-nowrap">{meta.unit || "Nos"} ×</span>
+                      <span className="whitespace-nowrap">
+                        {meta.unit || "Nos"} ×
+                      </span>
                       <InlineCurrencyInput
                         ariaLabel={`Line ${idx + 1} rate`}
                         value={line.rate}
@@ -357,7 +403,7 @@ export function LineTable({
         </div>
 
         <DocumentDashedAddButton
-          label="+ Add Line"
+          label="Add Line"
           onClick={handleAddLine}
           className="h-9 text-caption"
         />
@@ -376,10 +422,13 @@ export function LineTable({
         className={cn(
           isClassic
             ? "border border-paper-foreground"
-            : "border-t-2 border-paper-foreground/80",
+            : "border-t-2 border-paper-label/30",
         )}
       >
-        <Table data-testid="line-items-table-element" className="w-full border-collapse">
+        <Table
+          data-testid="line-items-table-element"
+          className="w-full border-collapse"
+        >
           <TableHeader>
             <TableRow
               className={cn(
@@ -389,30 +438,30 @@ export function LineTable({
                   : "border-b border-paper-border",
               )}
             >
-              <TableHead className="w-10 text-center text-th text-paper-muted">
+              <TableHead className="w-10 text-center text-th text-paper-label">
                 #
               </TableHead>
-              <TableHead className="text-left text-th text-paper-muted">
+              <TableHead className="text-left text-th text-paper-label">
                 {isMinimal ? "Deliverable & Scope" : "Item & Description"}
               </TableHead>
               {!isMinimal && (
-                <TableHead className="w-24 whitespace-nowrap text-left text-th text-paper-muted">
+                <TableHead className="w-24 whitespace-nowrap text-left text-th text-paper-label">
                   HSN / SAC
                 </TableHead>
               )}
-              <TableHead className="w-24 text-right text-th text-paper-muted">
+              <TableHead className="w-24 text-right text-th text-paper-label">
                 {isMinimal ? "Qty / Hrs" : "Qty"}
               </TableHead>
-              <TableHead className="w-28 text-right text-th text-paper-muted">
+              <TableHead className="w-28 text-right text-th text-paper-label">
                 Rate
               </TableHead>
-              <TableHead className="w-24 text-center text-th text-paper-muted">
+              <TableHead className="w-24 text-center text-th text-paper-label">
                 GST %
               </TableHead>
-              <TableHead className="w-32 text-right text-th text-paper-muted">
+              <TableHead className="w-32 text-right text-th text-paper-label">
                 Amount
               </TableHead>
-              <TableHead className="w-16 text-right text-th text-paper-muted voucher-no-print" />
+              <TableHead className="w-16 text-right text-th text-paper-label voucher-no-print" />
             </TableRow>
           </TableHeader>
 
@@ -425,13 +474,19 @@ export function LineTable({
                 discountPercent: "0",
               };
 
-              const selectedItem = stockItems.find((s) => s.id === line.stockItemId);
-              const lineTotal = computeLineAmount(line.quantity, line.rate, line.discount);
+              const selectedItem = stockItems.find(
+                (s) => s.id === line.stockItemId,
+              );
+              const lineTotal = computeLineAmount(
+                line.quantity,
+                line.rate,
+                line.discount,
+              );
 
               const hasRowError = Boolean(
                 fieldErrors[`lines.${idx}.stockItemId`] ||
-                  fieldErrors[`lines.${idx}.accountId`] ||
-                  fieldErrors[`lines.${idx}.description`],
+                fieldErrors[`lines.${idx}.accountId`] ||
+                fieldErrors[`lines.${idx}.description`],
               );
 
               const hsnSuggestion =
@@ -439,21 +494,12 @@ export function LineTable({
                   ? suggestHsnAndGstForDescription(line.description)
                   : null;
 
-              const query = catalogSearch.toLowerCase().trim();
-              const filteredItems = stockItems.filter((item) => {
-                if (!query) return true;
-                return (
-                  item.name.toLowerCase().includes(query) ||
-                  (item.hsnSac && item.hsnSac.toLowerCase().includes(query))
-                );
-              });
-
               return (
                 <TableRow
                   key={line.key}
                   data-testid="line-row"
                   className={cn(
-                    "group transition-colors hover:bg-paper-accent/50",
+                    "group hover:bg-transparent",
                     isClassic
                       ? "border-b border-paper-foreground divide-x divide-paper-foreground"
                       : "border-b border-paper-border/70",
@@ -467,174 +513,101 @@ export function LineTable({
                   </TableCell>
 
                   {/* 2. Item & Description */}
-                  <TableCell className="align-top py-2.5 min-w-[220px]">
+                  <TableCell className="align-top py-2.5 min-w-55">
                     <div className="flex flex-col gap-1">
-                      <div className="flex items-start justify-between gap-2">
-                        {selectedItem ? (
-                          <div className="flex flex-1 items-center justify-between gap-2 min-w-0">
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1.5">
-                                {selectedItem.itemType === "stock" ? (
-                                  <PackageIcon className="size-3.5 shrink-0 text-success-foreground" />
-                                ) : (
-                                  <FileTextIcon className="size-3.5 shrink-0 text-info-foreground" />
-                                )}
-                                <span className="truncate text-table font-semibold text-paper-foreground">
-                                  {selectedItem.name}
-                                </span>
-                              </div>
-                              <p className="mt-0.5 text-caption text-paper-muted">
-                                {selectedItem.itemType === "stock"
-                                  ? `${(() => {
-                                      try {
-                                        const d = new Decimal(selectedItem.currentStock ?? 0);
-                                        return d.isInteger()
-                                          ? d.toString()
-                                          : d.toDecimalPlaces(2).toString();
-                                      } catch {
-                                        return "0";
-                                      }
-                                    })()} ${selectedItem.baseUnit || "Nos"} in stock`
-                                  : "Service Item"}
-                              </p>
-                            </div>
-
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon-xs"
-                              onClick={() => handleClearStockItem(idx)}
-                              aria-label="Clear selected catalog item"
-                              className="opacity-0 group-hover:opacity-100 text-paper-muted hover:text-paper-foreground voucher-no-print"
-                            >
-                              <XIcon className="size-3" />
-                            </Button>
-                          </div>
-                        ) : (
-                          <div className="flex flex-1 items-center gap-1.5 min-w-0">
-                            <InlineTextField
-                              id={`line-${idx}-desc`}
-                              ariaLabel={`Line ${idx + 1} item or description`}
-                              value={line.description}
-                              placeholder="Select item or type description..."
-                              onChange={(val) => handleUpdateLine(idx, { description: val })}
-                              valueClassName="font-semibold text-table text-paper-foreground"
-                              aiFilled={aiFilledLines && Boolean(line.description)}
-                              invalid={hasRowError}
-                            />
-
-                            {/* Catalog Search Popover Trigger */}
-                            <Popover
-                              open={openCatalogIdx === idx}
-                              onOpenChange={(open) => {
-                                setOpenCatalogIdx(open ? idx : null);
-                                if (!open) setCatalogSearch("");
-                              }}
-                            >
-                              <PopoverTrigger
-                                render={
-                                  <Button
-                                    type="button"
-                                    id={`line-${idx}-item`}
-                                    variant="ghost"
-                                    size="icon-xs"
-                                    aria-label="Browse item catalog"
-                                    className="shrink-0 text-paper-muted hover:bg-paper-accent hover:text-paper-foreground voucher-no-print"
-                                  />
-                                }
-                              >
-                                <SearchIcon className="size-3.5" />
-                              </PopoverTrigger>
-                              <PopoverContent
-                                align="start"
-                                className="w-80 rounded-popover p-0 shadow-(--p-shadow-popover)"
-                              >
-                                <div className="border-b border-border p-2">
-                                  <Input
-                                    value={catalogSearch}
-                                    onChange={(e) => setCatalogSearch(e.target.value)}
-                                    placeholder="Search catalog by name or HSN..."
-                                    size="xs"
-                                    autoFocus
-                                  />
-                                </div>
-                                <div className="max-h-60 overflow-y-auto p-1.5 space-y-0.5">
-                                  {filteredItems.map((item) => (
-                                    <Button
-                                      key={item.id}
-                                      type="button"
-                                      variant="ghost"
-                                      size="sm"
-                                      onClick={() => handleSelectStockItem(idx, item)}
-                                      className="h-auto w-full justify-between px-2.5 py-2 text-left"
-                                    >
-                                      <div className="min-w-0 flex-1 pr-2">
-                                        <p className="truncate text-caption font-semibold text-foreground">
-                                          {item.name}
-                                        </p>
-                                        <p className="text-caption text-muted-foreground tabular-nums">
-                                          {item.hsnSac ? `HSN ${item.hsnSac}` : "No HSN"} ·{" "}
-                                          {item.gstRate ? `${item.gstRate}% GST` : "Taxable"}
-                                        </p>
-                                      </div>
-                                      <span className="shrink-0 font-medium tabular-nums text-caption text-foreground">
-                                        {item.standardSellingPrice
-                                          ? formatInr(item.standardSellingPrice)
-                                          : "—"}
-                                      </span>
-                                    </Button>
-                                  ))}
-                                  {filteredItems.length === 0 && (
-                                    <p className="px-3 py-3 text-center text-caption text-muted-foreground">
-                                      No catalog items match &ldquo;{catalogSearch}&rdquo;
-                                    </p>
-                                  )}
-                                </div>
-                                {onOpenCreateItem && (
-                                  <div className="border-t border-border p-1.5">
-                                    <Button
-                                      type="button"
-                                      variant="ghost"
-                                      size="sm"
-                                      onClick={() => {
-                                        setOpenCatalogIdx(null);
-                                        onOpenCreateItem(
-                                          catalogSearch || line.description,
-                                          idx,
-                                        );
-                                      }}
-                                      className="w-full justify-start gap-1.5 text-caption font-semibold text-info-foreground hover:bg-info-soft/60"
-                                    >
-                                      <PlusIcon className="size-3.5" />
-                                      <span>
-                                        {catalogSearch.trim()
-                                          ? `Create "${catalogSearch.trim()}"`
-                                          : "Create new item or service"}
-                                      </span>
-                                    </Button>
-                                  </div>
-                                )}
-                              </PopoverContent>
-                            </Popover>
-                          </div>
+                      <div className="flex items-start gap-1 min-w-0">
+                        <InlineCombobox
+                          id={`line-${idx}-desc`}
+                          ariaLabel={`Line ${idx + 1} item or description`}
+                          value={line.stockItemId ?? ""}
+                          displayValue={line.description}
+                          invalid={hasRowError}
+                          placeholder="Select item"
+                          options={itemOptions}
+                          searchable
+                          searchPlaceholder="Search items by name or HSN"
+                          onChange={(itemId) => {
+                            const item = stockItems.find(
+                              (stockItem) => stockItem.id === itemId,
+                            );
+                            if (item) handleSelectStockItem(idx, item);
+                          }}
+                          errorMessage={stockItemsError}
+                          onRetry={onRetryStockItems}
+                          onCreate={
+                            onOpenCreateItem
+                              ? (initialName) =>
+                                  onOpenCreateItem(initialName, idx)
+                              : undefined
+                          }
+                          aiFilled={aiFilledLines && Boolean(line.description)}
+                          className="w-full min-w-0 -translate-x-2 justify-start"
+                        />
+                        {selectedItem && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-xs"
+                            onClick={() => handleClearStockItem(idx)}
+                            aria-label="Clear selected catalog item"
+                            className="shrink-0 opacity-0 group-hover:opacity-100 text-paper-muted hover:text-paper-foreground voucher-no-print"
+                          >
+                            <XIcon className="size-3" />
+                          </Button>
                         )}
                       </div>
+                      {selectedItem && (
+                        <div className="flex items-center gap-1.5 text-caption text-paper-muted">
+                          {selectedItem.itemType === "stock" ? (
+                            <>
+                              <PackageIcon className="size-4 shrink-0 text-success-foreground" />
+                              <span>
+                                {(() => {
+                                  try {
+                                    const d = new Decimal(
+                                      selectedItem.currentStock ?? 0,
+                                    );
+                                    return d.isInteger()
+                                      ? formatNumber(d.toString())
+                                      : formatNumber(
+                                          d.toDecimalPlaces(2).toString(),
+                                        );
+                                  } catch {
+                                    return "0";
+                                  }
+                                })()}{" "}
+                                {selectedItem.baseUnit || "Nos"} in stock
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              <FileTextIcon className="size-4 shrink-0 text-info-foreground" />
+                              <span>Service Item</span>
+                            </>
+                          )}
+                        </div>
+                      )}
 
                       {/* Inline Polaris AI HSN + GST Suggestion Pill */}
                       {hsnSuggestion && (
-                        <div className="pt-0.5 voucher-no-print">
+                        <div className="mt-1 voucher-no-print">
                           <Button
                             type="button"
                             variant="ghost"
                             size="xs"
                             onClick={() =>
-                              handleApplyAiHsnSuggestion(idx, line, hsnSuggestion)
+                              handleApplyAiHsnSuggestion(
+                                idx,
+                                line,
+                                hsnSuggestion,
+                              )
                             }
                             className="h-6 gap-1 rounded-full border border-badge-ai-border bg-badge-ai px-2.5 text-badge font-medium text-badge-ai-foreground hover:bg-badge-ai/80"
                           >
                             <SparklesIcon className="size-3" />
                             <span>
-                              AI Suggest: HSN {hsnSuggestion.hsnSac} · {hsnSuggestion.gstPercent}% GST
+                              AI Suggest: HSN {hsnSuggestion.hsnSac} ·{" "}
+                              {hsnSuggestion.gstPercent}% GST
                             </span>
                           </Button>
                         </div>
@@ -649,10 +622,12 @@ export function LineTable({
                         ariaLabel={`Line ${idx + 1} HSN or SAC code`}
                         value={meta.hsnSac || ""}
                         placeholder="HSN"
-                        onChange={(val) => handleUpdateMeta(line.key, { hsnSac: val })}
+                        onChange={(val) =>
+                          handleUpdateMeta(line.key, { hsnSac: val })
+                        }
                         noWrap
                         showEditIcon={false}
-                        valueClassName="tabular-nums text-caption tabular-nums text-paper-muted whitespace-nowrap"
+                        valueClassName="tabular-nums text-caption tabular-nums text-paper-muted whitespace-nowrap -translate-x-2"
                         inputClassName="tabular-nums"
                       />
                     </TableCell>
@@ -665,13 +640,15 @@ export function LineTable({
                         id={`line-${idx}-qty`}
                         ariaLabel={`Line ${idx + 1} quantity`}
                         value={line.quantity}
-                        onChange={(val) => handleUpdateLine(idx, { quantity: val })}
+                        onChange={(val) =>
+                          handleUpdateLine(idx, { quantity: val })
+                        }
                         align="right"
                         fullWidth
-                        valueClassName="text-table font-medium tabular-nums"
+                        valueClassName="text-table w-auto font-medium tabular-nums translate-x-2"
                         aiFilled={aiFilledLines}
                       />
-                      <span className="px-2 text-caption text-paper-muted">
+                      <span className="text-caption text-paper-muted">
                         {meta.unit || (isMinimal ? "Hrs" : "Nos")}
                       </span>
                     </div>
@@ -686,7 +663,7 @@ export function LineTable({
                       onChange={(val) => handleUpdateLine(idx, { rate: val })}
                       align="right"
                       fullWidth
-                      valueClassName="text-table font-medium tabular-nums"
+                      valueClassName="text-table font-medium tabular-nums translate-x-2"
                       aiFilled={aiFilledLines}
                     />
                   </TableCell>
@@ -699,9 +676,13 @@ export function LineTable({
                       value={line.taxRateId || ""}
                       placeholder="GST %"
                       options={taxOptions}
-                      onChange={(val: string) => handleUpdateLine(idx, { taxRateId: val || null })}
-                      valueClassName="text-table font-medium tabular-nums justify-center"
-                      popoverWidthClass="w-40"
+                      align="end"
+                      popoverAlign="end"
+                      onChange={(val: string) =>
+                        handleUpdateLine(idx, { taxRateId: val || null })
+                      }
+                      valueClassName="text-table font-medium tabular-nums justify-center translate-x-2"
+                      popoverWidthClass="w-64"
                     />
                   </TableCell>
 
@@ -724,19 +705,17 @@ export function LineTable({
                         size="icon-xs"
                         onClick={() => handleDuplicateLine(idx)}
                         aria-label={`Duplicate line ${idx + 1}`}
-                        className="text-paper-muted hover:text-paper-foreground"
                       >
-                        <CopyIcon className="size-3.5" />
+                        <CopyIcon className="size-4" />
                       </Button>
                       <Button
                         type="button"
-                        variant="ghost"
+                        variant="ghost-destructive"
                         size="icon-xs"
                         onClick={() => handleRemoveLine(idx)}
                         aria-label={`Delete line ${idx + 1}`}
-                        className="text-paper-muted hover:text-destructive"
                       >
-                        <TrashIcon className="size-3.5" />
+                        <TrashIcon className="size-4" />
                       </Button>
                     </div>
                   </TableCell>
@@ -746,14 +725,14 @@ export function LineTable({
 
             {/* Classic Tally Total Quantity Summary Row */}
             {isClassic && (
-              <TableRow className="border-b border-paper-foreground bg-paper-accent/50 divide-x divide-paper-foreground hover:bg-paper-accent/50">
+              <TableRow className="border-b border-paper-foreground bg-paper-accent/50 divide-x divide-paper-foreground">
                 <TableCell />
                 <TableCell className="py-2 text-caption font-bold text-paper-foreground">
                   Total Quantity
                 </TableCell>
                 {!isMinimal && <TableCell />}
                 <TableCell className="py-2 text-right text-table font-bold tabular-nums text-paper-foreground">
-                  {totalQty}
+                  {formatNumber(totalQty.toString())}
                 </TableCell>
                 <TableCell />
                 <TableCell />
@@ -768,7 +747,7 @@ export function LineTable({
       {/* FreshBooks Dashed Full-Width Add Line Button */}
       <DocumentDashedAddButton
         id="add-line-button"
-        label="+ Add a Line"
+        label="Add a Line"
         onClick={handleAddLine}
       />
     </section>

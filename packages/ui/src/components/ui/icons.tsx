@@ -47,6 +47,7 @@ import {
   ColumnInsertIcon as ColumnsData,
   Copy,
   Copy01Icon as Copy01IconData,
+  ColorPickerIcon as ColorPickerData,
   CreditCardIcon as CreditCardData,
   Csv01Icon as CsvData,
   Delete02Icon as TrashData,
@@ -450,6 +451,9 @@ export const CircleDashedIcon = (props: React.SVGAttributes<SVGElement>) => (
 export const Copy01Icon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Copy01IconData} {...props} />
 );
+export const ColorPickerIcon = (props: React.SVGAttributes<SVGElement>) => (
+  <HugeIcon icon={ColorPickerData} {...props} />
+);
 export const HeartIcon = (props: React.SVGAttributes<SVGElement>) => (
   <HugeIcon icon={Heart} {...props} />
 );
@@ -566,6 +570,13 @@ export const Loader2Icon = Phosphor.SpinnerIcon;
 export const AlertTriangleIcon = Phosphor.WarningIcon;
 export const LightbulbIcon = Phosphor.LightbulbIcon;
 export { PasteIcon as ClipboardIcon };
+
+export const Stroke = {
+  ArrowDown: ArrowDownIcon,
+  Check: Tick02Icon,
+  ColorPicker: ColorPickerIcon,
+  Copy: Copy01Icon,
+};
 
 export type IconColorGroup =
   | "money"

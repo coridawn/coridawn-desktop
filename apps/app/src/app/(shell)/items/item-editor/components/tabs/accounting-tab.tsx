@@ -54,7 +54,7 @@ export function AccountingTab() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* Income / Sales Account */}
-        <Card className="border-border/80 shadow-(--p-shadow-100)">
+        <Card className="shadow-(--p-shadow-100)">
           <CardHeader className="p-3.5 pb-2">
             <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Sales / Income Ledger
@@ -98,7 +98,7 @@ export function AccountingTab() {
         </Card>
 
         {/* Expense / COGS Account */}
-        <Card className="border-border/80 shadow-(--p-shadow-100)">
+        <Card className="shadow-(--p-shadow-100)">
           <CardHeader className="p-3.5 pb-2">
             <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Purchase / Expense Ledger
@@ -142,7 +142,7 @@ export function AccountingTab() {
         </Card>
 
         {/* Inventory / Asset Account */}
-        <Card className="border-border/80 shadow-(--p-shadow-100)">
+        <Card className="shadow-(--p-shadow-100)">
           <CardHeader className="p-3.5 pb-2">
             <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Inventory / Asset Ledger

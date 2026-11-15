@@ -102,7 +102,13 @@ export function InlineTextField({
 
   if (isEditing && !readOnly) {
     return (
-      <div className={cn("relative inline-flex items-center", fullWidth && "w-full", className)}>
+      <div
+        className={cn(
+          "relative inline-flex items-center",
+          fullWidth && "w-full",
+          className,
+        )}
+      >
         <Input
           ref={inputRef}
           id={id}
@@ -110,7 +116,6 @@ export function InlineTextField({
           aria-label={ariaLabel || placeholder}
           aria-invalid={hasError}
           type="text"
-          unstyled
           value={draft}
           onChange={(e) => {
             setDraft(e.target.value);
@@ -129,8 +134,7 @@ export function InlineTextField({
           }}
           placeholder={placeholder}
           className={cn(
-            "flex w-full items-center gap-1.5 rounded-control bg-surface px-2 py-1 text-foreground ring-1 ring-focus shadow-(--p-shadow-input-focus) transition-colors duration-150 motion-reduce:transition-none",
-            "[&_[data-slot=input]]:p-0 [&_[data-slot=input]]:h-auto [&_[data-slot=input]]:bg-transparent [&_[data-slot=input]]:text-inherit [&_[data-slot=input]]:font-[inherit] [&_[data-slot=input]]:leading-[inherit]",
+            "flex w-full items-center gap-1.5 rounded-control bg-surface text-foreground",
             align === "right" && "[&_[data-slot=input]]:text-right",
             align === "center" && "[&_[data-slot=input]]:text-center",
             mono && "tabular-nums",
@@ -144,7 +148,12 @@ export function InlineTextField({
   }
 
   return (
-    <div className={cn("group/inline relative flex flex-col max-w-full", className)}>
+    <div
+      className={cn(
+        "group/inline relative flex flex-col max-w-full",
+        className,
+      )}
+    >
       <Button
         id={id}
         type="button"
@@ -156,11 +165,9 @@ export function InlineTextField({
           if (!readOnly) setIsEditing(true);
         }}
         className={cn(
-          "h-auto min-h-0 rounded-control border-0 bg-transparent px-2 py-0.5 font-normal shadow-none transition-colors duration-150 motion-reduce:transition-none",
+          "h-auto min-h-0 rounded-control border-0 bg-transparent px-2 py-0.5 font-normal",
           fullWidth && "w-full",
           noWrap ? "whitespace-nowrap" : "whitespace-normal",
-          "hover:bg-paper-accent/70 hover:ring-1 hover:ring-dashed hover:ring-border-strong",
-          "focus-visible:bg-surface focus-visible:ring-1 focus-visible:ring-focus",
           alignClass,
           mono && "tabular-nums",
           effectiveTextClass,
@@ -168,13 +175,15 @@ export function InlineTextField({
           hasError && "ring-1 ring-destructive bg-badge-critical/20",
         )}
       >
-        <span className={cn("inline-flex min-w-0 items-center gap-1.5", alignClass)}>
+        <span
+          className={cn("inline-flex min-w-0 items-center gap-1.5", alignClass)}
+        >
           {prefix}
           <span
             className={cn(
               "min-w-0",
               noWrap ? "whitespace-nowrap" : "wrap-break-word",
-              value ? "text-paper-foreground" : "text-paper-muted italic font-normal",
+              value ? "text-paper-foreground" : "text-paper-muted font-normal",
             )}
           >
             {value || placeholder}

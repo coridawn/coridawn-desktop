@@ -154,7 +154,7 @@ export function JournalPaper({
       </div>
 
       {/* 3. Monday-grade Double-Entry Grid */}
-      <div className="flex flex-col gap-1 w-full rounded-lg border border-paper-border bg-paper p-3 shadow-xs">
+      <div className="flex flex-col gap-1 w-full rounded-lg bg-paper p-3 shadow-xs">
         {/* Header */}
         <div className="grid grid-cols-12 gap-2 border-b border-paper-border/90 pb-2 text-caption font-medium text-paper-muted uppercase tracking-wider select-none">
           <div className="col-span-1 text-center">Type</div>

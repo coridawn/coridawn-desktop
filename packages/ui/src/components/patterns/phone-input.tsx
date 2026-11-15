@@ -38,7 +38,7 @@ export function PhoneInput({
     <div
       data-slot="input-control"
       className={cn(
-        "flex items-center rounded-md border border-border bg-card shadow-(--p-shadow-100) transition-colors hover:border-border-strong focus-within:border-interactive focus-within:ring-2 focus-within:ring-interactive/20 overflow-hidden h-9",
+        "flex items-center rounded-md bg-card shadow-(--p-shadow-100) transition-colors focus-within:ring-2 focus-within:ring-interactive/20 overflow-hidden h-9",
         disabled && "opacity-64 pointer-events-none",
         className,
       )}

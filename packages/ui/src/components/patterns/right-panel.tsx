@@ -37,7 +37,7 @@ export function RightPanel({
       data-slot="right-panel"
       aria-label="Assistant panel"
       className={cn(
-        "fixed inset-y-0 right-0 z-40 flex flex-col w-full sm:w-[380px] lg:w-[35%] lg:max-w-[480px] border-l border-border bg-card shadow-(--p-shadow-container) transition-transform animate-in slide-in-from-right duration-200",
+        "fixed inset-y-0 right-0 z-40 flex flex-col w-full sm:w-[380px] lg:w-[35%] lg:max-w-[480px] bg-card shadow-(--p-shadow-container) transition-transform animate-in slide-in-from-right duration-200",
         className,
       )}
     >

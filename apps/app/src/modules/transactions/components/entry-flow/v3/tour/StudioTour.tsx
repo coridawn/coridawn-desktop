@@ -77,7 +77,7 @@ export function StudioTour({ open: controlledOpen, onOpenChange, className }: St
       role="dialog"
       aria-label="Studio tour guide"
       className={cn(
-        "fixed bottom-20 left-6 z-50 w-80 rounded-2xl border border-border bg-surface/98 p-4 shadow-xl backdrop-blur-xl animate-in fade-in slide-in-from-bottom-4 duration-200",
+        "fixed bottom-20 left-6 z-50 w-80 rounded-2xl bg-surface/98 p-4 shadow-xl backdrop-blur-xl animate-in fade-in slide-in-from-bottom-4 duration-200",
         className,
       )}
     >

@@ -124,7 +124,7 @@ export function TemplateGalleryDialog({
                 className={cn(
                   "group relative flex flex-col justify-between rounded-card border p-4 transition-colors cursor-pointer",
                   isSelected
-                    ? "border-focus bg-badge-info/15 ring-1 ring-focus shadow-(--p-shadow-section)"
+                    ? "bg-badge-info/15 ring-1 ring-focus shadow-(--p-shadow-section)"
                     : "border-border bg-card hover:border-border-strong",
                 )}
               >
@@ -133,7 +133,7 @@ export function TemplateGalleryDialog({
                   <div className="relative mb-3 flex h-36 w-full items-center justify-center overflow-hidden rounded-control border border-border bg-desk p-3">
                     <div
                       className={cn(
-                        "rounded-control border bg-paper p-2.5 text-paper-foreground shadow-(--p-shadow-section) transition-transform group-hover:scale-105",
+                        "rounded-control bg-paper p-2.5 text-paper-foreground shadow-(--p-shadow-section) transition-transform group-hover:scale-105",
                         isThermal
                           ? "w-24 h-28 flex flex-col justify-between border-solid border-paper-border tabular-nums"
                           : isClassicTally

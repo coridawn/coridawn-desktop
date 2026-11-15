@@ -68,7 +68,6 @@ export function InlineTextarea({
           id={id}
           data-testid={dataTestId}
           aria-label={ariaLabel || placeholder}
-          unstyled
           rows={effectiveRows}
           value={draft}
           onChange={(e) => {
@@ -88,8 +87,8 @@ export function InlineTextarea({
           }}
           placeholder={placeholder}
           className={cn(
-            "flex w-full rounded-control bg-surface px-2 py-1 -mx-2 -my-1 text-foreground ring-1 ring-focus shadow-(--p-shadow-input-focus) transition-colors duration-150 motion-reduce:transition-none",
-            "[&_textarea]:p-0 [&_textarea]:min-h-0 [&_textarea]:resize-none [&_textarea]:bg-transparent [&_textarea]:text-inherit [&_textarea]:font-[inherit] [&_textarea]:leading-[inherit]",
+            "w-full rounded-control bg-surface text-foreground -mx-2 -my-1",
+            "[&_textarea]:min-h-0 [&_textarea]:resize-none [&_textarea]:bg-transparent [&_textarea]:text-inherit [&_textarea]:font-[inherit] [&_textarea]:leading-[inherit]",
             effectiveTextClass,
           )}
         />
@@ -121,7 +120,7 @@ export function InlineTextarea({
           <span
             className={cn(
               "min-w-0 flex-1 whitespace-pre-wrap wrap-break-word",
-              value ? "text-paper-foreground" : "text-paper-muted italic",
+              value ? "text-paper-foreground" : "text-paper-muted",
             )}
           >
             {value || placeholder}

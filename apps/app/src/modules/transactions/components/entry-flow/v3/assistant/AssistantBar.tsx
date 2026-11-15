@@ -337,7 +337,7 @@ export function AssistantBar({
         data-testid="ai-assistant-trigger"
         onClick={() => setIsOpen(true)}
         className={cn(
-          "h-11 gap-2.5 rounded-full border border-badge-ai-border bg-popover/95 px-4 text-body font-medium text-foreground shadow-(--p-shadow-input-ai) backdrop-blur-md transition-[transform,border-color,background-color] hover:border-badge-ai-foreground/40 hover:bg-popover active:scale-[0.985]",
+          "h-11 gap-2.5 rounded-full bg-popover/95 px-4 text-body font-medium text-foreground shadow-(--p-shadow-input-ai) backdrop-blur-md transition-[transform,background-color] hover:bg-popover active:scale-[0.985]",
           className,
         )}
       >
@@ -367,7 +367,7 @@ export function AssistantBar({
       <div
         data-testid="ai-assistant-panel"
         className={cn(
-          "relative z-50 w-full max-w-2xl rounded-card border border-badge-ai-border bg-popover p-4 shadow-(--p-shadow-input-ai)",
+          "relative z-50 w-full max-w-2xl rounded-card bg-popover p-4 shadow-(--p-shadow-input-ai)",
           className,
         )}
       >

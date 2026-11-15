@@ -167,7 +167,10 @@ export function TotalsStack({
 
   const handleAddCharge = () => {
     setShowCharges(true);
-    onChargesChange([...charges, { label: "Freight & Packing", amount: "0.00" }]);
+    onChargesChange([
+      ...charges,
+      { label: "Freight & Packing", amount: "0.00" },
+    ]);
   };
 
   const handleRequestDeposit = () => {
@@ -229,7 +232,9 @@ export function TotalsStack({
 
         <div className="flex justify-between border-y border-solid border-paper-border py-1.5 text-body font-bold tabular-nums">
           <span>TOTAL DUE</span>
-          <span data-testid="totals-amount-due">{formatInr(dueNum.toFixed(2))}</span>
+          <span data-testid="totals-amount-due">
+            {formatInr(dueNum.toFixed(2))}
+          </span>
         </div>
       </section>
     );
@@ -260,9 +265,9 @@ export function TotalsStack({
           </span>
         </div>
 
-        {/* Interactive FreshBooks Discount Row (% / ₹ toggle) */}
+        {/* Editable discount row (% / ₹ toggle) */}
         {showDiscount ? (
-          <div className="flex items-center justify-between gap-2 rounded-control bg-paper-accent/70 px-2.5 py-1.5">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
               <span className="text-caption font-medium text-paper-muted">
                 Discount
@@ -508,18 +513,20 @@ export function TotalsStack({
           </div>
         )}
 
-        {/* Quick Optional Adjustments Bar */}
-        <div className="flex flex-wrap gap-1.5 pt-0.5 voucher-no-print">
+        {/* Optional adjustment links */}
+        <div className="flex flex-wrap gap-x-4 gap-y-1 pt-0.5 voucher-no-print">
           <PolarisActionPill
             icon={<PlusIcon className="size-3" />}
             label="Add Charge"
             onClick={handleAddCharge}
+            className="rounded-none px-0 py-0 hover:bg-transparent hover:underline"
           />
           {!showTds && (
             <PolarisActionPill
               icon={<PlusIcon className="size-3" />}
               label="TDS"
               onClick={() => setShowTds(true)}
+              className="rounded-none px-0 py-0 hover:bg-transparent hover:underline"
             />
           )}
           {!showTcs && (
@@ -527,13 +534,16 @@ export function TotalsStack({
               icon={<PlusIcon className="size-3" />}
               label="TCS"
               onClick={() => setShowTcs(true)}
+              className="rounded-none px-0 py-0 hover:bg-transparent hover:underline"
             />
           )}
         </div>
 
         {/* Round-off */}
-        <div className="flex items-center justify-between gap-4 border-t border-paper-border/70 pt-2">
-          <span className="whitespace-nowrap text-caption text-paper-muted">Round-off</span>
+        <div className="flex items-center justify-between gap-4 border-t border-paper-border pt-2">
+          <span className="whitespace-nowrap text-caption text-paper-muted">
+            Round-off
+          </span>
           <InlineCurrencyInput
             ariaLabel="Round-off adjustment"
             value={roundOff || "0.00"}
@@ -552,7 +562,9 @@ export function TotalsStack({
         </div>
 
         <div className="flex items-center justify-between gap-4">
-          <span className="whitespace-nowrap text-paper-muted">Amount Paid</span>
+          <span className="whitespace-nowrap text-paper-muted">
+            Amount Paid
+          </span>
           {onAmountPaidChange ? (
             <InlineCurrencyInput
               id="voucher-amount-paid-input"
@@ -570,9 +582,9 @@ export function TotalsStack({
         </div>
       </div>
 
-      {/* Double-Hairline FreshBooks Amount Due */}
-      <div className="flex items-center justify-between gap-4 border-y-2 border-double border-paper-foreground py-2.5">
-        <span className="whitespace-nowrap text-body font-semibold text-paper-foreground">
+      {/* Amount due */}
+      <div className="flex items-center justify-between gap-4 border-t-3 border-double border-paper-border py-2.5">
+        <span className="whitespace-nowrap text-body font-semibold text-info-foreground">
           Amount Due (INR)
         </span>
         <span

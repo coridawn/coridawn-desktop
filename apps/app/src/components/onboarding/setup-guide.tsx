@@ -216,7 +216,7 @@ export function SetupGuide({
   return (
     <div
       data-slot="card"
-      className="w-full max-w-[860px] rounded-xl border border-border bg-card p-5 sm:p-6 shadow-(--p-shadow-100)"
+      className="w-full max-w-[860px] rounded-xl bg-card p-5 sm:p-6 shadow-(--p-shadow-100)"
     >
       {/* Setup Guide Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-border/80">
@@ -362,7 +362,7 @@ export function SetupGuide({
                             variant="default"
                             size="sm"
                             render={<Link href={task.primaryAction.href} />}
-                            className="h-8 rounded-md px-3 text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary-hover border-transparent shadow-(--p-shadow-button-primary)"
+                            className="h-8 rounded-md px-3 text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary-hover shadow-(--p-shadow-button-primary)"
                           >
                             <span>{task.primaryAction.label}</span>
                             <ArrowRightIcon className="size-3.5 ml-1" />
@@ -382,7 +382,7 @@ export function SetupGuide({
                       </div>
 
                       {/* Right illustrative badge tile (Brand rule: icons barrel only) */}
-                      <div className="hidden sm:flex size-20 shrink-0 items-center justify-center rounded-2xl border border-border bg-card shadow-(--p-shadow-100)">
+                      <div className="hidden sm:flex size-20 shrink-0 items-center justify-center rounded-2xl bg-card shadow-(--p-shadow-100)">
                         <Icon className={cn("size-8", task.accentColor)} />
                       </div>
                     </div>

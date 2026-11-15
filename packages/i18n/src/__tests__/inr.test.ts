@@ -4,9 +4,11 @@ import {
   createTranslator,
   formatINR,
   formatINRCompact,
+  formatNumber,
   getMessages,
   groupIndian,
   isLocale,
+  normalizeNumberInput,
 } from "../index";
 
 describe("groupIndian", () => {
@@ -73,6 +75,46 @@ describe("formatINRCompact", () => {
     expect(formatINRCompact("250000", money)).toBe("₹2.50 L");
     expect(formatINRCompact("50000000", money)).toBe("₹5.00 Cr");
   });
+});
+
+describe("formatNumber", () => {
+  it.each([
+    ["10000", "10,000"],
+    ["100000", "1,00,000"],
+    ["1234567.5", "12,34,567.5"],
+    ["-1234567.50", "-12,34,567.5"],
+  ])("%s -> %s", (input, output) => {
+    expect(formatNumber(input)).toBe(output);
+  });
+
+  it("rounds to the requested precision", () => {
+    expect(formatNumber("12345.678", 2)).toBe("12,345.68");
+  });
+
+  it("rejects invalid precision", () => {
+    expect(() => formatNumber("1000", -1)).toThrow(RangeError);
+  });
+});
+
+describe("normalizeNumberInput", () => {
+  it.each([
+    ["10000", "10000"],
+    ["10,000", "10000"],
+    ["1,00,000.25", "100000.25"],
+    ["1,234,567.5", "1234567.5"],
+    ["-12,34,567", "-1234567"],
+    [".5", "0.5"],
+    ["10,000.", "10000."],
+  ])("%s -> %s", (input, output) => {
+    expect(normalizeNumberInput(input)).toBe(output);
+  });
+
+  it.each(["", "1,2,34", "100,00", "12a", "1e5"])(
+    "rejects malformed input %s",
+    (input) => {
+      expect(normalizeNumberInput(input)).toBeNull();
+    },
+  );
 });
 
 describe("i18n", () => {

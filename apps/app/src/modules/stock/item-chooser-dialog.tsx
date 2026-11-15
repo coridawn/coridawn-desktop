@@ -143,7 +143,7 @@ export function ItemChooserDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogPopup className="max-w-xl p-0 overflow-hidden rounded-2xl border border-border bg-card shadow-modal">
+      <DialogPopup className="max-w-xl p-0 overflow-hidden rounded-2xl bg-card shadow-modal">
         {step === "choose" ? (
           <div className="p-6 space-y-5">
             <DialogHeader className="space-y-1.5">

@@ -204,7 +204,7 @@ export function AiDescribeDialog({
                         </TableCell>
                         <TableCell>{line.unit}</TableCell>
                         <TableCell className="text-right tabular-nums">
-                          ₹{formatInr(line.rate)}
+                          {formatInr(line.rate)}
                         </TableCell>
                       </TableRow>
                     ))}

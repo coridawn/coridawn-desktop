@@ -44,6 +44,7 @@ import {
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
 import { SceneHeader } from "@/components/shell/scene-header";
+import { DashboardDrawer } from "@/components/shell/dashboard-drawer";
 import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
 import {
   DataGrid,
@@ -208,6 +209,7 @@ export function ItemsScreen({
       setError("Give the item a name.");
       return;
     }
+    setError(null);
     const input = toInput(form);
     startTransition(async () => {
       const result = await saveItemAction(input, editing?.id);
@@ -215,6 +217,7 @@ export function ItemsScreen({
         setError(result.error);
         return;
       }
+      setError(null);
       setItemOpen(false);
       router.refresh();
     });
@@ -632,7 +635,7 @@ export function ItemsScreen({
         }
       />
 
-      {error && (
+      {error && !itemOpen && (
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
@@ -776,171 +779,185 @@ export function ItemsScreen({
         onItemSaved={() => router.refresh()}
       />
 
-      <Dialog open={itemOpen} onOpenChange={setItemOpen}>
-        <DialogPopup className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>{editing ? "Edit item" : "New item"}</DialogTitle>
-            <DialogDescription>
-              Rates and quantities are kept exact, never rounded.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col gap-4 overflow-y-auto p-6 pt-2">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field id="item-name" label="Item name" required>
-                <Input
-                  id="item-name"
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                />
-              </Field>
-              <Field id="item-alias" label="Alias">
-                <Input
-                  id="item-alias"
-                  value={form.alias}
-                  onChange={(e) => setForm({ ...form, alias: e.target.value })}
-                />
-              </Field>
-              <Field id="item-group" label="Group">
-                <Picker
-                  id="item-group"
-                  items={bundle.groups.map((g) => ({
-                    value: g.id,
-                    label: g.name,
-                  }))}
-                  placeholder="No group"
-                  value={form.stockGroupId}
-                  onChange={(stockGroupId) =>
-                    setForm({ ...form, stockGroupId })
-                  }
-                />
-              </Field>
-              <Field id="item-unit" label="Unit">
-                <Picker
-                  id="item-unit"
-                  items={bundle.units.map((u) => ({
-                    value: u.id,
-                    label: u.symbol ?? u.name,
-                  }))}
-                  placeholder="No unit"
-                  value={form.unitId}
-                  onChange={(unitId) => setForm({ ...form, unitId })}
-                />
-              </Field>
-              <Field id="item-hsn-sac" label="HSN / SAC">
-                <Input
-                  id="item-hsn-sac"
-                  value={form.hsnSac}
-                  onChange={(e) => setForm({ ...form, hsnSac: e.target.value })}
-                />
-              </Field>
-              <Field id="item-reorder-level" label="Reorder level">
-                <Input
-                  id="item-reorder-level"
-                  inputMode="decimal"
-                  value={form.reorderLevel}
-                  onChange={(e) =>
-                    setForm({ ...form, reorderLevel: e.target.value })
-                  }
-                />
-              </Field>
-              <Field id="item-buying-price" label="Buying price">
-                <Input
-                  id="item-buying-price"
-                  inputMode="decimal"
-                  value={form.buyingPrice}
-                  onChange={(e) =>
-                    setForm({ ...form, buyingPrice: e.target.value })
-                  }
-                />
-              </Field>
-              <Field id="item-selling-price" label="Selling price">
-                <Input
-                  id="item-selling-price"
-                  inputMode="decimal"
-                  value={form.sellingPrice}
-                  onChange={(e) =>
-                    setForm({ ...form, sellingPrice: e.target.value })
-                  }
-                />
-              </Field>
-            </div>
-
-            {!editing && (
-              <fieldset className="grid gap-4 rounded-md border border-solid p-4 sm:grid-cols-4">
-                <legend className="px-1 text-sm font-medium">
-                  Opening stock
-                </legend>
-                <Field id="opening-stock-quantity" label="Quantity">
-                  <Input
-                    id="opening-stock-quantity"
-                    inputMode="decimal"
-                    value={form.openingQuantity}
-                    onChange={(e) =>
-                      setForm({ ...form, openingQuantity: e.target.value })
-                    }
-                  />
-                </Field>
-                <Field id="opening-stock-rate" label="Rate">
-                  <Input
-                    id="opening-stock-rate"
-                    inputMode="decimal"
-                    value={form.openingRate}
-                    onChange={(e) =>
-                      setForm({ ...form, openingRate: e.target.value })
-                    }
-                  />
-                </Field>
-                <Field id="opening-stock-date" label="As at date">
-                  <DateField
-                    id="opening-stock-date"
-                    value={form.openingDate}
-                    onChange={(val) => setForm({ ...form, openingDate: val })}
-                    className="w-full"
-                  />
-                </Field>
-                <Field id="opening-stock-godown" label="Godown">
-                  <Picker
-                    id="opening-stock-godown"
-                    items={bundle.godowns.map((g) => ({
-                      value: g.id,
-                      label: g.name,
-                    }))}
-                    placeholder="Primary"
-                    value={form.godownId}
-                    onChange={(godownId) => setForm({ ...form, godownId })}
-                  />
-                </Field>
-                <p className="text-xs text-muted-foreground sm:col-span-3">
-                  Opening value is worked out as quantity × rate and added to
-                  your stock accounts.
-                </p>
-              </fieldset>
-            )}
-
-            <Field id="item-description" label="Description">
-              <Input
-                id="item-description"
-                value={form.description}
-                onChange={(e) =>
-                  setForm({ ...form, description: e.target.value })
-                }
-              />
-            </Field>
-          </div>
-          <DialogFooter>
+      <DashboardDrawer
+        open={itemOpen}
+        onOpenChange={setItemOpen}
+        title={editing ? "Edit item" : "New item"}
+        description="Rates and quantities are kept exact, never rounded."
+        fullPageHref={
+          editing ? `/items/${editing.id}?edit=true` : "/items/new"
+        }
+        footer={
+          <>
             <Button
+              type="button"
               size="sm"
               variant="outline"
               onClick={() => setItemOpen(false)}
             >
               Cancel
             </Button>
-            <Button disabled={isPending} size="sm" onClick={save}>
-              {editing ? "Save item" : "Add item"}
+            <Button
+              type="button"
+              aria-live="polite"
+              disabled={isPending}
+              size="sm"
+              onClick={save}
+            >
+              {isPending ? "Saving..." : editing ? "Save item" : "Add item"}
             </Button>
-          </DialogFooter>
-        </DialogPopup>
-      </Dialog>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-4">
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field id="item-name" label="Item name" required>
+              <Input
+                id="item-name"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+              />
+            </Field>
+            <Field id="item-alias" label="Alias">
+              <Input
+                id="item-alias"
+                value={form.alias}
+                onChange={(e) => setForm({ ...form, alias: e.target.value })}
+              />
+            </Field>
+            <Field id="item-group" label="Group">
+              <Picker
+                id="item-group"
+                items={bundle.groups.map((g) => ({
+                  value: g.id,
+                  label: g.name,
+                }))}
+                placeholder="No group"
+                value={form.stockGroupId}
+                onChange={(stockGroupId) =>
+                  setForm({ ...form, stockGroupId })
+                }
+              />
+            </Field>
+            <Field id="item-unit" label="Unit">
+              <Picker
+                id="item-unit"
+                items={bundle.units.map((u) => ({
+                  value: u.id,
+                  label: u.symbol ?? u.name,
+                }))}
+                placeholder="No unit"
+                value={form.unitId}
+                onChange={(unitId) => setForm({ ...form, unitId })}
+              />
+            </Field>
+            <Field id="item-hsn-sac" label="HSN / SAC">
+              <Input
+                id="item-hsn-sac"
+                value={form.hsnSac}
+                onChange={(e) => setForm({ ...form, hsnSac: e.target.value })}
+              />
+            </Field>
+            <Field id="item-reorder-level" label="Reorder level">
+              <Input
+                id="item-reorder-level"
+                inputMode="decimal"
+                value={form.reorderLevel}
+                onChange={(e) =>
+                  setForm({ ...form, reorderLevel: e.target.value })
+                }
+              />
+            </Field>
+            <Field id="item-buying-price" label="Buying price">
+              <Input
+                id="item-buying-price"
+                inputMode="decimal"
+                value={form.buyingPrice}
+                onChange={(e) =>
+                  setForm({ ...form, buyingPrice: e.target.value })
+                }
+              />
+            </Field>
+            <Field id="item-selling-price" label="Selling price">
+              <Input
+                id="item-selling-price"
+                inputMode="decimal"
+                value={form.sellingPrice}
+                onChange={(e) =>
+                  setForm({ ...form, sellingPrice: e.target.value })
+                }
+              />
+            </Field>
+          </div>
+
+          {!editing && (
+            <fieldset className="grid gap-4 rounded-md border border-solid p-4 sm:grid-cols-4">
+              <legend className="px-1 text-sm font-medium">
+                Opening stock
+              </legend>
+              <Field id="opening-stock-quantity" label="Quantity">
+                <Input
+                  id="opening-stock-quantity"
+                  inputMode="decimal"
+                  value={form.openingQuantity}
+                  onChange={(e) =>
+                    setForm({ ...form, openingQuantity: e.target.value })
+                  }
+                />
+              </Field>
+              <Field id="opening-stock-rate" label="Rate">
+                <Input
+                  id="opening-stock-rate"
+                  inputMode="decimal"
+                  value={form.openingRate}
+                  onChange={(e) =>
+                    setForm({ ...form, openingRate: e.target.value })
+                  }
+                />
+              </Field>
+              <Field id="opening-stock-date" label="As at date">
+                <DateField
+                  id="opening-stock-date"
+                  value={form.openingDate}
+                  onChange={(val) => setForm({ ...form, openingDate: val })}
+                  className="w-full"
+                />
+              </Field>
+              <Field id="opening-stock-godown" label="Godown">
+                <Picker
+                  id="opening-stock-godown"
+                  items={bundle.godowns.map((g) => ({
+                    value: g.id,
+                    label: g.name,
+                  }))}
+                  placeholder="Primary"
+                  value={form.godownId}
+                  onChange={(godownId) => setForm({ ...form, godownId })}
+                />
+              </Field>
+              <p className="text-xs text-muted-foreground sm:col-span-3">
+                Opening value is worked out as quantity × rate and added to
+                your stock accounts.
+              </p>
+            </fieldset>
+          )}
+
+          <Field id="item-description" label="Description">
+            <Input
+              id="item-description"
+              value={form.description}
+              onChange={(e) =>
+                setForm({ ...form, description: e.target.value })
+              }
+            />
+          </Field>
+        </div>
+      </DashboardDrawer>
 
       <Dialog
         open={Boolean(confirm)}

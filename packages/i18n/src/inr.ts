@@ -8,7 +8,10 @@ const CRORE = new Decimal(10_000_000);
 
 function toDecimal(value: MoneyInput): Decimal {
   if (Decimal.isDecimal(value)) return value;
-  if (typeof value !== "string" || !/^[-+]?\d+(\.\d+)?$/.test(value.trim())) {
+  if (
+    typeof value !== "string" ||
+    !/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value.trim())
+  ) {
     throw new TypeError(`Invalid money value: ${String(value)}`);
   }
   return new Decimal(value.trim());
@@ -53,11 +56,34 @@ export interface CompactLabels {
 export function formatNumber(value: MoneyInput, decimals?: number): string {
   const d = toDecimal(value);
   const places = decimals ?? Math.max(0, d.dp() ?? 0);
+  if (!Number.isInteger(places) || places < 0) {
+    throw new RangeError(`Invalid decimal places: ${places}`);
+  }
   const rounded = d.toDecimalPlaces(places, Decimal.ROUND_HALF_UP);
   const negative = rounded.isNegative() && !rounded.isZero();
   const [intPart, fracPart] = rounded.abs().toFixed(places).split(".");
   const body = groupIndian(intPart ?? "0") + (fracPart ? `.${fracPart}` : "");
   return `${negative ? "-" : ""}${body}`;
+}
+
+/**
+ * Validates a plain or grouped number and removes valid Indian/Western grouping.
+ * Returns null for incomplete or malformed input; it never converts through a JS number.
+ */
+export function normalizeNumberInput(value: string): string | null {
+  const input = value.trim();
+  if (!input) return null;
+
+  const integer = String.raw`(?:\d+|\d{1,2}(?:,\d{2})*,\d{3}|\d{1,3}(?:,\d{3})+)`;
+  const pattern = new RegExp(
+    `^[+-]?(?:${integer}(?:\\.\\d*)?|\\.\\d+)$`,
+  );
+  if (!pattern.test(input)) return null;
+
+  const normalized = input.replace(/,/g, "");
+  return normalized.replace(/^([+-]?)\./, (_match, sign: string) => {
+    return `${sign}0.`;
+  });
 }
 
 /** Compact lakh/crore notation: "₹1.25 L", "₹3.40 Cr". Below one lakh, uses formatINR. */

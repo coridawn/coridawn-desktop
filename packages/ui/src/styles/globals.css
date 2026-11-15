@@ -533,6 +533,7 @@
   --color-container: var(--container);
   --color-paper: var(--paper);
   --color-paper-foreground: var(--paper-foreground);
+  --color-paper-label: var(--paper-label);
   --color-paper-muted: var(--paper-muted);
   --color-paper-border: var(--paper-border);
   --color-paper-accent: var(--paper-accent);
@@ -590,7 +591,9 @@
   --color-badge-critical-foreground: var(--p-color-badge-text-critical);
   --color-badge-critical-border: var(--p-color-border-critical);
   --color-badge-critical-solid: var(--p-color-bg-critical-accent);
-  --color-badge-critical-solid-foreground: var(--p-color-text-critical-on-accent);
+  --color-badge-critical-solid-foreground: var(
+    --p-color-text-critical-on-accent
+  );
   --color-badge-ai: var(--p-color-badge-bg-fill-ai);
   --color-badge-ai-foreground: var(--p-color-badge-text-ai);
   --color-badge-ai-border: var(--p-color-border-ai);
@@ -741,21 +744,21 @@
   --breakpoint-3xl: 120rem;
 
   /* Rounded corners — strictly control 8, card 12, frame 12, popover 12, modal 16, pill 9999 */
-  --radius-xs: 8px;
-  --radius-sm: 8px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 12px;
-  --radius-2xl: 16px;
-  --radius-3xl: 16px;
-  --radius-4xl: 16px;
-  --radius-5xl: 16px;
-  --radius-6xl: 16px;
-  --radius-control: 8px;
-  --radius-card: 12px;
-  --radius-frame: 12px;
-  --radius-popover: 12px;
-  --radius-modal: 16px;
+  --radius-xs: 0.5rem; /* 8px */
+  --radius-sm: 0.5rem; /* 8px */
+  --radius-md: 0.5rem; /* 8px */
+  --radius-lg: 0.75rem; /* 12px */
+  --radius-xl: 0.75rem; /* 12px */
+  --radius-2xl: 1rem; /* 16px */
+  --radius-3xl: 1.5rem; /* 24px */
+  --radius-4xl: 2rem; /* 32px */
+  --radius-5xl: 2.5rem; /* 40px */
+  --radius-6xl: 3rem; /* 48px */
+  --radius-control: 0.5rem; /* 8px */
+  --radius-card: 0.75rem; /* 12px */
+  --radius-frame: 0.75rem; /* 12px */
+  --radius-popover: 0.75rem; /* 12px */
+  --radius-modal: 1.5rem; /* 24px */
   --radius-full: 9999px;
 
   /* Component & Design System Shadow Tokens with Fallbacks */
@@ -1303,12 +1306,13 @@
   --foreground: #303030;
 
   /* Voucher Entry Studio & Paper Canvas Tokens (authentic warm off-white document sheet) */
-  --paper: #fcfbf9;
+  --paper: #ffffff;
   --paper-foreground: #1a1a1a;
   --paper-muted: #5c5f62;
+  --paper-label: var(--paper-foreground);
   --paper-border: #e3e1da;
   --paper-accent: #f4f2ec;
-  --desk: #f1f2f4;
+  --desk: #f1f1f1;
   --desk-foreground: #1a1a1a;
 
   /* Layer 2 (Cards, Tables, Surfaces — Elevated White #ffffff on #f1f1f1 canvas) */
@@ -1359,18 +1363,36 @@
   --p-color-bg-success-accent: #8ae156;
   --p-color-bg-warning-accent: #ff8a3e;
   --p-color-bg-caution-accent: #ffdd34;
-  --s-token-color-bg-critical-accent-when-prefers-contrast: var(--p-when-prefers-contrast) #981510;
-  --p-color-bg-critical-accent: var(--s-token-color-bg-critical-accent-when-prefers-contrast, rgba(216, 32, 25, 1));
+  --s-token-color-bg-critical-accent-when-prefers-contrast: var(
+      --p-when-prefers-contrast
+    )
+    #981510;
+  --p-color-bg-critical-accent: var(
+    --s-token-color-bg-critical-accent-when-prefers-contrast,
+    rgba(216, 32, 25, 1)
+  );
   --p-color-bg-ai-accent: #7854f6;
 
-  --s-token-color-text-info-secondary-when-prefers-contrast: var(--p-when-prefers-contrast) #004253;
-  --p-color-text-info-secondary: var(--s-token-color-text-info-secondary-when-prefers-contrast, rgba(1, 89, 111, 1));
+  --s-token-color-text-info-secondary-when-prefers-contrast: var(
+      --p-when-prefers-contrast
+    )
+    #004253;
+  --p-color-text-info-secondary: var(
+    --s-token-color-text-info-secondary-when-prefers-contrast,
+    rgba(1, 89, 111, 1)
+  );
   --p-color-text-success-secondary: #214b03;
   --p-color-text-warning-secondary: #6f2e01;
   --p-color-text-caution-secondary: #574100;
   --p-color-text-critical: #360200;
-  --s-token-color-text-critical-secondary-when-prefers-contrast: var(--p-when-prefers-contrast) #650a06;
-  --p-color-text-critical-secondary: var(--s-token-color-text-critical-secondary-when-prefers-contrast, rgba(126, 16, 12, 1));
+  --s-token-color-text-critical-secondary-when-prefers-contrast: var(
+      --p-when-prefers-contrast
+    )
+    #650a06;
+  --p-color-text-critical-secondary: var(
+    --s-token-color-text-critical-secondary-when-prefers-contrast,
+    rgba(126, 16, 12, 1)
+  );
   --p-color-text-ai: #20016f;
   --p-color-text-info-on-accent: #002c38;
   --p-color-text-success-on-accent: #0f2400;
@@ -1450,19 +1472,21 @@
   --avatar: #1a1a1a;
 
   /* Layout & Radii: Polaris control 8, pill 9999, card 12, frame 12, popover 12, modal 16. Hairline 1px border. */
-  --radius: 0.75rem;
-  --radius-control: 8px;
-  --radius-card: 12px;
-  --radius-frame: 12px;
-  --radius-popover: 12px;
-  --radius-modal: 16px;
-  --radius-pill: 9999px;
-  --radius-xs: 8px;
-  --radius-sm: 8px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 12px;
-  --radius-2xl: 16px;
+  --radius-xs: 0.5rem; /* 8px */
+  --radius-sm: 0.5rem; /* 8px */
+  --radius-md: 0.5rem; /* 8px */
+  --radius-lg: 0.75rem; /* 12px */
+  --radius-xl: 0.75rem; /* 12px */
+  --radius-2xl: 1rem; /* 16px */
+  --radius-3xl: 1.5rem; /* 24px */
+  --radius-4xl: 2rem; /* 32px */
+  --radius-5xl: 2.5rem; /* 40px */
+  --radius-6xl: 3rem; /* 48px */
+  --radius-control: 0.5rem; /* 8px */
+  --radius-card: 0.75rem; /* 12px */
+  --radius-frame: 0.75rem; /* 12px */
+  --radius-popover: 0.75rem; /* 12px */
+  --radius-modal: 1.5rem; /* 24px */
   --radius-full: 9999px;
 
   /* Control Heights: Polaris 28px (compact), 32px (default & primary), 36px (lg) */
@@ -1501,7 +1525,6 @@
   --isp-radius-control: var(--radius-control);
   --isp-radius-card: var(--radius-card);
   --isp-radius-frame: var(--radius-frame);
-
 }
 
 .dark {
@@ -1607,6 +1630,8 @@
 /* Component-layer styles remain overridable by utility classes. */
 @layer components {
   .voucher-a4-sheet {
+    --paper-label: var(--paper-accent-color, var(--paper-foreground));
+    --color-paper-label: var(--paper-label);
     --background: var(--paper);
     --foreground: var(--paper-foreground);
     --surface: var(--paper);
@@ -1617,6 +1642,7 @@
     --card-foreground: var(--paper-foreground);
     --muted: var(--paper-accent);
     --muted-foreground: var(--paper-muted);
+    --label: var(--paper-label);
     --border: var(--paper-border);
     --input: var(--paper-border);
   }
@@ -1704,11 +1730,8 @@
   }
 
   .text-th {
-    font-size: 0.75rem; /* 12px (min 12px) */
+    font-size: var(--text-label); /* 13 px */
     line-height: 1rem; /* 16px */
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
     color: var(--muted-foreground);
   }
 

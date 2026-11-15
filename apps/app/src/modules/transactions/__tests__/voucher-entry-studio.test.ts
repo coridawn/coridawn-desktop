@@ -10,6 +10,7 @@ import {
   parseNaturalDate,
   validateGstinChecksum,
 } from "../components/entry-flow/indian-states";
+import { getAccessibleCustomAccentColor } from "../components/entry-flow/accent-color";
 import { parseSpreadsheetLines } from "../components/entry-flow/sections/items-section";
 import { allocateOldestFirst } from "../components/entry-flow/sections/payment-section";
 import { verifyFileMagicBytes } from "../components/entry-flow/sections/notes-attachments-section";
@@ -77,6 +78,31 @@ describe("Voucher Entry Studio Unit Tests", () => {
 
     it("formats ISO date to Indian DD/MM/YYYY", () => {
       assert.equal(formatIsoToDdMmYyyy("2026-08-15"), "15/08/2026");
+    });
+  });
+
+  describe("custom invoice accent contrast", () => {
+    it("keeps a custom accent that already meets the paper contrast minimum", () => {
+      const accent = getAccessibleCustomAccentColor("#195ae8");
+
+      assert.ok(accent);
+      assert.equal(accent.color, "#195ae8");
+      assert.equal(accent.adjusted, false);
+      assert.ok(accent.contrastRatio >= 3);
+    });
+
+    it("darkens a low-contrast custom accent to the minimum", () => {
+      const accent = getAccessibleCustomAccentColor("#ffff00");
+
+      assert.ok(accent);
+      assert.equal(accent.adjusted, true);
+      assert.notEqual(accent.color, "#ffff00");
+      assert.ok(accent.contrastRatio >= 3);
+    });
+
+    it("rejects malformed custom accent values", () => {
+      assert.equal(getAccessibleCustomAccentColor("yellow"), null);
+      assert.equal(getAccessibleCustomAccentColor("#fff"), null);
     });
   });
 

@@ -217,7 +217,7 @@ export function RightGuidePanel() {
       </div>
 
       {/* Guide Card matching image 1 */}
-      <div className="relative overflow-hidden rounded-2xl border border-border/64 border-b-0 bg-card p-2 shadow">
+      <div className="relative overflow-hidden rounded-2xl bg-card p-2 shadow">
         {/* Header */}
         <div className="relative mb-1 flex items-center justify-between py-1.5 px-2">
           <span className="font-semibold text-sm text-foreground">

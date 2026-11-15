@@ -234,7 +234,7 @@ export function RemindersSection({
                     {onlinePayment.paymentLinkUrl}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    Link ID: {onlinePayment.paymentLinkId} · Amount ₹
+                    Link ID: {onlinePayment.paymentLinkId} · Amount{" "}
                     {formatInr(grandTotal)}
                   </span>
                 </div>
@@ -254,7 +254,7 @@ export function RemindersSection({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-muted-foreground">
                   {capabilities.cashfreeConfigured
-                    ? `Generate a payable link for ₹${formatInr(grandTotal)} that auto-reconciles via webhook.`
+                    ? `Generate a payable link for ${formatInr(grandTotal)} that auto-reconciles via webhook.`
                     : "Configure CASHFREE_APP_ID and CASHFREE_SECRET_KEY in environment settings to issue live payment links."}
                 </span>
                 <Button

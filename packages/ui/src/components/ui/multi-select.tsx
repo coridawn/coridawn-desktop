@@ -169,7 +169,7 @@ export function MultiSelect({
       <PopoverContent
         align="start"
         sideOffset={6}
-        className="w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-popover p-1 shadow-(--p-shadow-popover)"
+        className="w-72 max-w-[calc(100vw-2rem)] rounded-xl bg-popover p-1 shadow-(--p-shadow-popover)"
         data-slot="multi-select-content"
       >
         {shouldShowSearch && (

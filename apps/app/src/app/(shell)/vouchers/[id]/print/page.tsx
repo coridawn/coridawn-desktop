@@ -83,7 +83,7 @@ export default async function VoucherPrintPage({
   return (
     <div className="min-h-screen bg-neutral-100 p-4 font-sans text-neutral-900 print:bg-white print:p-0">
       {/* Print Controls Bar - Hidden on print */}
-      <div className="mx-auto mb-6 flex max-w-4xl items-center justify-between rounded-lg border bg-card p-3 shadow-(--p-shadow-100) print:hidden">
+      <div className="mx-auto mb-6 flex max-w-4xl items-center justify-between rounded-lg bg-card p-3 shadow-(--p-shadow-100) print:hidden">
         <div className="flex items-center gap-2">
           <Button
             size="sm"
@@ -143,7 +143,7 @@ export default async function VoucherPrintPage({
 
       {/* FORMAT 1: TAX INVOICE (A4) */}
       {format === "tax-invoice" && (
-        <article className="mx-auto max-w-[210mm] border border-neutral-300 bg-white p-8 shadow-(--p-shadow-100) print:max-w-none print:border-none print:p-0 print:shadow-none">
+        <article className="mx-auto max-w-[210mm] bg-white p-8 shadow-(--p-shadow-100) print:max-w-none print:p-0 print:shadow-none">
           {/* Header */}
           <div className="border-b-2 border-neutral-900 pb-4">
             <div className="flex items-start justify-between">
@@ -367,7 +367,7 @@ export default async function VoucherPrintPage({
 
       {/* FORMAT 2: THERMAL 80MM */}
       {format === "thermal-80" && (
-        <article className="mx-auto w-[80mm] max-w-[80mm] border border-neutral-300 bg-white p-4 tabular-nums text-2xs leading-tight shadow-(--p-shadow-100) print:border-none print:p-0 print:shadow-none">
+        <article className="mx-auto w-[80mm] max-w-[80mm] bg-white p-4 tabular-nums text-2xs leading-tight shadow-(--p-shadow-100) print:p-0 print:shadow-none">
           <div className="text-center">
             <p className="text-sm font-bold uppercase">{companyName}</p>
             <p className="text-2xs">Market Yard, Pune 411037</p>
@@ -450,7 +450,7 @@ export default async function VoucherPrintPage({
 
       {/* FORMAT 3: DELIVERY CHALLAN */}
       {format === "challan" && (
-        <article className="mx-auto max-w-[210mm] border border-neutral-300 bg-white p-8 shadow-(--p-shadow-100) print:max-w-none print:border-none print:p-0 print:shadow-none">
+        <article className="mx-auto max-w-[210mm] bg-white p-8 shadow-(--p-shadow-100) print:max-w-none print:p-0 print:shadow-none">
           <div className="border-b-2 border-neutral-900 pb-4">
             <div className="flex items-start justify-between">
               <div>

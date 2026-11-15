@@ -139,7 +139,7 @@ export function DocumentTab({
       {/* 1. Document Series & Number Card */}
       <section
         aria-label="Voucher numbering"
-        className="rounded-xl border border-border bg-surface p-4 shadow-2xs"
+        className="rounded-xl bg-surface p-4 shadow-2xs"
       >
         <div className="flex items-center justify-between pb-2">
           <div className="flex flex-col min-w-0 pr-2">
@@ -188,7 +188,7 @@ export function DocumentTab({
       {/* 2. Statutory GST & Trade Rules Card */}
       <section
         aria-label="Statutory and tax rules"
-        className="rounded-xl border border-border bg-surface p-4 shadow-2xs"
+        className="rounded-xl bg-surface p-4 shadow-2xs"
       >
         <h3 className="text-xs font-semibold text-foreground pb-2">
           Statutory &amp; Tax Rules
@@ -299,7 +299,7 @@ export function DocumentTab({
       {/* 3. Currency & Locale Card */}
       <section
         aria-label="Currency and language"
-        className="rounded-xl border border-border bg-surface p-4 shadow-2xs"
+        className="rounded-xl bg-surface p-4 shadow-2xs"
       >
         <h3 className="text-xs font-semibold text-foreground pb-2">
           Currency &amp; Localization
@@ -319,7 +319,7 @@ export function DocumentTab({
       {/* 4. Attachments Card (Dropzone) */}
       <section
         aria-label="Attachments"
-        className="rounded-xl border border-border bg-surface p-4 shadow-2xs"
+        className="rounded-xl bg-surface p-4 shadow-2xs"
       >
         <div className="flex items-center justify-between pb-2">
           <div className="flex items-center gap-1.5">

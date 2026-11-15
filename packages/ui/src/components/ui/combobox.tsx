@@ -296,7 +296,7 @@ export function ComboboxPopup({
       >
         <span
           className={cn(
-            "relative flex max-h-[min(var(--available-height),360px)] min-w-[max(var(--anchor-width,240px),240px)] max-w-(--available-width) origin-(--transform-origin) overflow-hidden rounded-xl border border-border bg-popover p-1 text-foreground shadow-(--p-shadow-popover) outline-none",
+            "relative flex max-h-[min(var(--available-height),360px)] min-w-[max(var(--anchor-width,240px),240px)] max-w-(--available-width) origin-(--transform-origin) overflow-hidden rounded-xl bg-popover p-1 text-foreground shadow-(--p-shadow-popover) outline-none",
             className,
           )}
         >
@@ -560,7 +560,7 @@ export function ComboboxChips({
   return (
     <ComboboxPrimitive.Chips
       className={cn(
-        "relative inline-flex min-h-9 w-full flex-wrap gap-1 rounded-lg border border-input bg-card not-dark:bg-clip-padding p-[calc(--spacing(1)-1px)] text-sm shadow-(--p-shadow-100) outline-none ring-ring/24 transition-shadow *:min-h-7 before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-md)-1px)] not-has-disabled:not-focus-within:not-aria-invalid:before:shadow-[0_1px_--theme(--color-black/4%)] focus-within:border-ring focus-within:ring-[3px] has-disabled:pointer-events-none has-aria-invalid:border-destructive/36 has-disabled:opacity-64 has-[:disabled,:focus-within,[aria-invalid]]:shadow-none focus-within:has-aria-invalid:border-destructive/64 focus-within:has-aria-invalid:ring-destructive/16 dark:not-has-disabled:bg-input/32 dark:has-aria-invalid:ring-destructive/24 dark:not-has-disabled:not-focus-within:not-aria-invalid:before:shadow-[0_-1px_--theme(--color-white/6%)]",
+        "relative inline-flex min-h-9 w-full flex-wrap gap-1 rounded-lg bg-card not-dark:bg-clip-padding p-[calc(--spacing(1)-1px)] text-sm shadow-(--p-shadow-100) outline-none ring-ring/24 transition-shadow *:min-h-7 before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-md)-1px)] not-has-disabled:not-focus-within:not-aria-invalid:before:shadow-[0_1px_--theme(--color-black/4%)] focus-within:ring-[3px] has-disabled:pointer-events-none has-aria-invalid:opacity-64 has-[:disabled,:focus-within,[aria-invalid]]:shadow-none focus-within:has-aria-invalid:ring-destructive/16 dark:not-has-disabled:bg-input/32 dark:has-aria-invalid:ring-destructive/24 dark:not-has-disabled:not-focus-within:not-aria-invalid:before:shadow-[0_-1px_--theme(--color-white/6%)]",
         className,
       )}
       data-slot="combobox-chips"

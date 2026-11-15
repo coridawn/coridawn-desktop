@@ -45,4 +45,5 @@ export {
   formatINRCompact,
   formatNumber,
   groupIndian,
+  normalizeNumberInput,
 } from "./inr";

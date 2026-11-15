@@ -132,7 +132,7 @@ export function PillSelect({
       <PopoverContent
         align={align}
         sideOffset={6}
-        className="w-60 max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-popover p-0 shadow-(--p-shadow-popover) overflow-hidden"
+        className="w-60 max-w-[calc(100vw-2rem)] rounded-lg bg-popover p-0 shadow-(--p-shadow-popover) overflow-hidden"
         data-slot="pill-select-content"
       >
         {shouldShowSearch && (

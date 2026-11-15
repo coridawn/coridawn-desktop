@@ -102,7 +102,7 @@ export function BillingClient({
       )}
 
       {/* Active Subscription Overview Card */}
-      <div className="rounded-2xl border border-border bg-card p-6 shadow-(--p-shadow-container) space-y-6">
+      <div className="rounded-2xl bg-card p-6 shadow-(--p-shadow-container) space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-5">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2.5">
@@ -177,7 +177,7 @@ export function BillingClient({
       </div>
 
       {/* Usage Meters Card */}
-      <div className="rounded-2xl border border-border bg-card p-6 shadow-(--p-shadow-container) space-y-4">
+      <div className="rounded-2xl bg-card p-6 shadow-(--p-shadow-container) space-y-4">
         <div className="space-y-1">
           <h3 className="text-base font-semibold text-foreground">Monthly usage meters</h3>
           <p className="text-xs text-text-secondary">
@@ -228,7 +228,7 @@ export function BillingClient({
       </div>
 
       {/* Invoices History Table */}
-      <div className="rounded-2xl border border-border bg-card p-6 shadow-(--p-shadow-container) space-y-4">
+      <div className="rounded-2xl bg-card p-6 shadow-(--p-shadow-container) space-y-4">
         <div className="flex items-center justify-between">
           <div className="space-y-1">
             <h3 className="text-base font-semibold text-foreground">Billing invoices & tax receipts</h3>
@@ -294,7 +294,7 @@ export function BillingClient({
       </div>
 
       {/* Statutory Security & Mandate Guarantee */}
-      <div className="rounded-2xl border border-border bg-card p-6 shadow-(--p-shadow-container) space-y-3">
+      <div className="rounded-2xl bg-card p-6 shadow-(--p-shadow-container) space-y-3">
         <h3 className="text-sm font-semibold text-foreground">Payment mandate & security</h3>
         <p className="text-xs text-text-secondary max-w-2xl leading-relaxed">
           Payments are secured via recurring e-mandates adhering to RBI recurring transaction guidelines.

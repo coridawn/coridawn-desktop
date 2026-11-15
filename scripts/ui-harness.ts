@@ -1,4 +1,4 @@
-import { spawn, type ChildProcess } from "node:child_process";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { BrowserContext } from "@playwright/test";
@@ -16,10 +16,16 @@ export const APP_PORT = process.env.UI_APP_PORT ?? "3400";
 export const ACCOUNTS_PORT = process.env.UI_ACCOUNTS_PORT ?? "3401";
 export const APP_URL = `http://localhost:${APP_PORT}`;
 export const ACCOUNTS_URL = `http://localhost:${ACCOUNTS_PORT}`;
+const APP_HEALTH_URL = `${APP_URL}/api/health`;
+const ACCOUNTS_HEALTH_URL = `${ACCOUNTS_URL}/api/health`;
 
 export function setupUiEnv() {
   process.env.QA_MODE = "1";
-  applyQaTestTarget();
+  if (applyQaTestTarget() === "none") {
+    throw new Error(
+      'No QA database is configured. Run "pnpm qa:up" before the UI harness.',
+    );
+  }
   process.env.ENABLE_DEV_UI = "1";
   process.env.UI_APP_PORT = APP_PORT;
   process.env.UI_ACCOUNTS_PORT = ACCOUNTS_PORT;
@@ -67,9 +73,21 @@ async function isHttpUp(url: string): Promise<boolean> {
   }
 }
 
-async function waitForHttp(url: string, timeoutMs = 60_000): Promise<void> {
+async function waitForHttp(
+  url: string,
+  children: ChildProcess[],
+  timeoutMs = 60_000,
+): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
+    const exitedChild = children.find(
+      (child) => child.exitCode !== null || child.signalCode !== null,
+    );
+    if (exitedChild) {
+      throw new Error(
+        `Server process exited before ${url} became available (exit code ${exitedChild.exitCode}, signal ${exitedChild.signalCode}).`,
+      );
+    }
     if (await isHttpUp(url)) return;
     await new Promise((r) => setTimeout(r, 500));
   }
@@ -85,7 +103,7 @@ export async function withProductionServers<T>(
   const pnpmCmd = isWin ? "pnpm.cmd" : "pnpm";
 
   try {
-    const appUp = await isHttpUp(`${APP_URL}/api/auth/get-session`);
+    const appUp = await isHttpUp(APP_HEALTH_URL);
     if (!appUp) {
       const child = spawn(
         pnpmCmd,
@@ -108,7 +126,7 @@ export async function withProductionServers<T>(
       children.push(child);
     }
 
-    const accountsUp = await isHttpUp(ACCOUNTS_URL);
+    const accountsUp = await isHttpUp(ACCOUNTS_HEALTH_URL);
     if (!accountsUp) {
       const child = spawn(
         pnpmCmd,
@@ -132,27 +150,39 @@ export async function withProductionServers<T>(
     }
 
     await Promise.all([
-      waitForHttp(`${APP_URL}/api/auth/get-session`),
-      waitForHttp(ACCOUNTS_URL),
+      waitForHttp(APP_HEALTH_URL, children),
+      waitForHttp(ACCOUNTS_HEALTH_URL, children),
     ]);
 
     return await fn();
   } finally {
+    let cleanupError: Error | undefined;
     for (const child of children) {
-      try {
-        if (isWin && child.pid) {
-          spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], {
-            stdio: "ignore",
-          });
-        } else {
-          child.kill("SIGTERM");
+      if (isWin && child.pid) {
+        const windowsDir =
+          process.env.SystemRoot ?? process.env.WINDIR ?? "C:\\Windows";
+        if (child.exitCode === null && child.signalCode === null) {
+          const result = spawnSync(
+            resolve(windowsDir, "System32", "taskkill.exe"),
+            ["/pid", String(child.pid), "/T", "/F"],
+            {
+              stdio: "ignore",
+            },
+          );
+          if (result.error || result.status !== 0) {
+            child.kill();
+            cleanupError ??= new Error(
+              `Failed to stop UI server process tree: ${result.error?.message ?? `taskkill exited with code ${result.status}`}`,
+            );
+          }
         }
-      } catch {
-        // ignore cleanup error
+      } else {
+        child.kill("SIGTERM");
       }
     }
     const sql = createSql();
     await sql.end({ timeout: 2 }).catch(() => {});
+    if (cleanupError) throw cleanupError;
   }
 }
 

@@ -293,10 +293,10 @@ export function OverviewTab() {
         </CardHeader>
         <CardContent
           className={cn(
-            "flex flex-col gap-3 rounded-2xl border border-b-0 bg-card p-4 shadow",
+            "flex flex-col gap-3 rounded-2xl bg-card p-4 shadow",
             activeOverviewGuideStepId === "basic-details"
               ? "ring-2 ring-brand"
-              : "border-border/64",
+              : undefined,
           )}
         >
           {/* Title */}
@@ -513,10 +513,10 @@ export function OverviewTab() {
         </CardHeader>
         <CardContent
           className={cn(
-            "flex flex-col gap-3 rounded-2xl border border-b-0 bg-card p-4 shadow",
+            "flex flex-col gap-3 rounded-2xl bg-card p-4 shadow",
             activeOverviewGuideStepId === "unit-of-measure"
               ? "ring-2 ring-brand"
-              : "border-border/64",
+              : undefined,
           )}
         >
           {/* Base Unit with Combobox + Dialog */}
@@ -660,10 +660,10 @@ export function OverviewTab() {
         </CardHeader>
         <CardContent
           className={cn(
-            "flex flex-col gap-3 rounded-2xl border border-b-0 bg-card p-4 shadow",
+            "flex flex-col gap-3 rounded-2xl bg-card p-4 shadow",
             activeOverviewGuideStepId === "pricing"
               ? "ring-2 ring-brand"
-              : "border-border/64",
+              : undefined,
           )}
         >
           <div className="grid grid-cols-2 gap-3">
@@ -817,10 +817,10 @@ export function OverviewTab() {
         </CardHeader>
         <CardContent
           className={cn(
-            "flex flex-col gap-3 rounded-2xl border border-b-0 bg-card p-4 shadow",
+            "flex flex-col gap-3 rounded-2xl bg-card p-4 shadow",
             activeOverviewGuideStepId === "gst-tax"
               ? "ring-2 ring-brand"
-              : "border-border/64",
+              : undefined,
           )}
         >
           {/* HSN/SAC Code with AI Surface & Border State */}

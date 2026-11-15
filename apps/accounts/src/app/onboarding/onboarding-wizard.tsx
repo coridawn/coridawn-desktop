@@ -419,7 +419,7 @@ export function OnboardingWizard() {
         {/* Single Centered White Card */}
         <div
           data-slot="card"
-          className="w-full max-w-[540px] rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-(--p-shadow-container) sm:p-7"
+          className="w-full max-w-[540px] rounded-2xl bg-card p-6 text-card-foreground shadow-(--p-shadow-container) sm:p-7"
         >
           {/* STEP 0: What do you sell? (Pill choice chips matching Twin 01) */}
           {step === 0 && (

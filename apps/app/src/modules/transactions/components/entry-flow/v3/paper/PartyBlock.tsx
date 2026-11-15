@@ -4,7 +4,11 @@ import * as React from "react";
 import type { FlowAccount } from "@indisoftpro/services/transactions";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
-import { RefreshCwIcon, TruckIcon, XIcon } from "@indisoftpro/ui/components/ui/icons";
+import {
+  RefreshCwIcon,
+  TruckIcon,
+  XIcon,
+} from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import {
   InlineCombobox,
@@ -121,10 +125,8 @@ export function PartyBlock({
           className,
         )}
       >
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-caption uppercase tracking-wide text-paper-muted">
-            {blockTitle}:
-          </span>
+        <div className="flex items-center justify-between gap-1">
+          <span className="text-caption text-paper-muted">{blockTitle}:</span>
           <InlineEntityCombobox
             id="party-picker-button"
             label={blockTitle}
@@ -138,7 +140,7 @@ export function PartyBlock({
             aiFilled={aiFilledParty}
           />
         </div>
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center justify-between gap-1">
           <span className="text-caption text-paper-muted">PoS:</span>
           <InlineCombobox
             id="place-of-supply-select"
@@ -170,8 +172,8 @@ export function PartyBlock({
       )}
     >
       {/* Top Row: Label + Repeat last sale */}
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-label text-paper-muted">{blockTitle}</span>
+      <div className="flex items-center justify-between gap-1">
+        <span className="text-label text-paper-label">{blockTitle}</span>
         {canRepeatLastSale && onRepeatLastSale && (
           <Button
             type="button"
@@ -190,7 +192,7 @@ export function PartyBlock({
       <InlineEntityCombobox
         id="party-picker-button"
         label={blockTitle}
-        placeholder="Select a Client or Enter GSTIN..."
+        placeholder="Select a Client or Enter GSTIN"
         entities={entities}
         selectedId={selectedPartyId}
         onSelect={onSelectPartyId}
@@ -219,7 +221,7 @@ export function PartyBlock({
       )}
 
       {/* Place of Supply & Dynamic Supply Type Badge */}
-      <div className="flex flex-wrap items-center gap-2 pt-0.5">
+      <div className="flex flex-wrap items-center gap-1">
         <span className="text-caption text-paper-muted">Place of Supply:</span>
         <InlineCombobox
           id="place-of-supply-select"
@@ -244,7 +246,7 @@ export function PartyBlock({
         <div className="pt-0.5">
           {hasShipTo ? (
             <div className="rounded-control border border-paper-border/80 bg-paper-accent/40 p-2.5 space-y-1">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-1">
                 <span className="inline-flex items-center gap-1.5 text-caption font-semibold text-paper-foreground">
                   <TruckIcon className="size-3.5 text-paper-muted" />
                   <span>

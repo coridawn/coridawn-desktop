@@ -45,7 +45,7 @@ export function CompanyCardPreview({
   }, [fyStart]);
 
   return (
-    <div className="flex w-full flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-(--p-shadow-100)">
+    <div className="flex w-full flex-col gap-4 rounded-xl bg-card p-5 shadow-(--p-shadow-100)">
       <div className="flex items-center justify-between border-b border-border pb-3">
         <span className="font-medium text-xs text-muted-foreground uppercase tracking-wider">
           Company Card Preview

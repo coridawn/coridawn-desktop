@@ -96,7 +96,7 @@ export function ContraPaper({
       {/* 2. From Account ──► To Account Transfer Flow Cards */}
       <div className="grid items-center gap-4 sm:grid-cols-[1fr_auto_1fr] rounded-xl border border-paper-border/90 bg-paper-accent/50 p-4">
         {/* Source Account (Transfer From) */}
-        <div className="flex flex-col gap-2 rounded-lg border border-paper-border bg-paper p-3.5 shadow-2xs">
+        <div className="flex flex-col gap-2 rounded-lg bg-paper p-3.5 shadow-2xs">
           <span className="text-caption font-semibold uppercase tracking-wider text-destructive">
             Transfer From (Source)
           </span>
@@ -150,13 +150,13 @@ export function ContraPaper({
 
         {/* Transfer Indicator Arrow */}
         <div className="flex justify-center text-paper-muted">
-          <div className="flex size-8 items-center justify-center rounded-full bg-paper border border-paper-border shadow-2xs">
+          <div className="flex size-8 items-center justify-center rounded-full bg-paper shadow-2xs">
             <ArrowRightIcon className="size-4 text-info-foreground" />
           </div>
         </div>
 
         {/* Destination Account (Transfer To) */}
-        <div className="flex flex-col gap-2 rounded-lg border border-paper-border bg-paper p-3.5 shadow-2xs">
+        <div className="flex flex-col gap-2 rounded-lg bg-paper p-3.5 shadow-2xs">
           <span className="text-caption font-semibold uppercase tracking-wider text-success-foreground">
             Transfer To (Destination)
           </span>
@@ -210,7 +210,7 @@ export function ContraPaper({
       </div>
 
       {/* 3. Massive Amount & Reference Card */}
-      <div className="flex flex-col gap-4 rounded-lg border border-paper-border bg-paper p-4 sm:flex-row sm:items-center sm:justify-between shadow-xs">
+      <div className="flex flex-col gap-4 rounded-lg bg-paper p-4 sm:flex-row sm:items-center sm:justify-between shadow-xs">
         <div className="flex flex-col gap-1">
           <span className="text-caption font-semibold uppercase tracking-wider text-paper-muted">
             Transfer Amount

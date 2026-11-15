@@ -85,10 +85,10 @@ export function StepHowToStart({
                 }
               }}
               className={cn(
-                "flex cursor-pointer items-start gap-4 rounded-xl border p-4 transition-all outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                "flex cursor-pointer items-start gap-4 rounded-xl p-4 transition-transform outline-none focus-visible:ring-2 focus-visible:ring-primary",
                 isSelected
-                  ? "border-primary bg-primary/5 -translate-y-0.5 shadow-[0_0.125rem_0_0_var(--color-primary)]"
-                  : "border-border bg-white translate-y-0.5 hover:-translate-y-0.5 hover:shadow-[0_0.125rem_0_0_var(--color-border)]",
+                  ? "bg-primary/5 -translate-y-0.5 shadow-[0_0.125rem_0_0_var(--color-primary)]"
+                  : "bg-white translate-y-0.5 hover:-translate-y-0.5 hover:shadow-[0_0.125rem_0_0_var(--color-border)]",
               )}
             >
               <div

@@ -99,8 +99,8 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
               key={plan.id}
               className={`rounded-2xl border p-6 flex flex-col justify-between transition-all relative bg-card ${
                 plan.highlighted
-                  ? "border-primary shadow-(--p-shadow-popover) ring-1 ring-primary"
-                  : "border-border shadow-(--p-shadow-container) hover:border-foreground/20"
+                  ? "shadow-(--p-shadow-popover) ring-1 ring-primary"
+                  : "shadow-(--p-shadow-container)"
               }`}
             >
               {plan.badge && (
@@ -242,7 +242,7 @@ export function PlansClient({ currentPlanId = "starter" }: { currentPlanId?: str
           </p>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-(--p-shadow-container)">
+        <div className="overflow-hidden rounded-2xl bg-card shadow-(--p-shadow-container)">
           <Table>
             <TableHeader className="bg-surface-subdued">
               <TableRow>

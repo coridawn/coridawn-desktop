@@ -24,15 +24,15 @@ export function DocumentDashedAddButton({
     <Button
       id={id}
       type="button"
-      variant="ghost"
+      variant="ghost-outline"
       data-testid={dataTestId}
       onClick={onClick}
       className={cn(
-        "voucher-no-print h-(--control-h-default) w-full justify-center gap-2 rounded-control border border-solid border-paper-border bg-paper-accent/30 text-label text-paper-foreground shadow-none transition-colors duration-150 hover:border-border-strong hover:bg-paper-accent hover:text-foreground active:scale-[0.99] motion-reduce:transition-none",
+        "voucher-no-print h-(--control-h-default) text-paper-muted! text-semibold text-base w-full",
         className,
       )}
     >
-      <PlusIcon className="size-4 text-paper-muted" />
+      <PlusIcon className="size-4" />
       <span>{label}</span>
     </Button>
   );

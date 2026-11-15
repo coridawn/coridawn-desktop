@@ -8,7 +8,7 @@ import { cn } from "@indisoftpro/ui/lib/utils";
 import { Spinner } from "@indisoftpro/ui/components/ui/spinner";
 
 export const buttonVariants = cva(
-  "relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md border font-medium text-xs outline-none transition-[background-color,border-color,color,box-shadow] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-55 data-loading:select-none data-loading:text-transparent [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:-mx-0.5 [&_svg]:shrink-0",
+  "relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium text-xs outline-none transition-[background-color,border-color,color,box-shadow] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-55 data-loading:select-none data-loading:text-transparent [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:-mx-0.5 [&_svg]:shrink-0",
   {
     defaultVariants: {
       size: "default",
@@ -32,29 +32,33 @@ export const buttonVariants = cva(
       },
       variant: {
         default:
-          "border-transparent bg-card text-foreground shadow-(--p-shadow-button) hover:bg-surface-hover hover:shadow-(--p-shadow-button-hover) data-pressed:bg-surface-selected data-pressed:shadow-(--p-shadow-button-inset) *:data-[slot=button-loading-indicator]:text-foreground",
+          "bg-card text-foreground shadow-(--p-shadow-button) hover:bg-surface-hover hover:shadow-(--p-shadow-button-hover) data-pressed:bg-surface-selected data-pressed:shadow-(--p-shadow-button-inset) *:data-[slot=button-loading-indicator]:text-foreground",
         primary:
-          "rounded-md border-transparent bg-primary text-primary-foreground shadow-(--p-shadow-button-primary) hover:bg-primary-hover hover:shadow-(--p-shadow-button-primary-hover) data-pressed:shadow-(--p-shadow-button-primary-inset) *:data-[slot=button-loading-indicator]:text-primary-foreground",
+          "rounded-md bg-primary text-primary-foreground shadow-(--p-shadow-button-primary) hover:bg-primary-hover hover:shadow-(--p-shadow-button-primary-hover) data-pressed:shadow-(--p-shadow-button-primary-inset) *:data-[slot=button-loading-indicator]:text-primary-foreground",
         "ai-solid":
-          "rounded-md border-transparent bg-ai text-ai-surface shadow-(--p-shadow-button-primary) hover:opacity-92 data-pressed:opacity-100 *:data-[slot=button-loading-indicator]:text-ai-foreground",
+          "rounded-md bg-ai text-ai-surface shadow-(--p-shadow-button-primary) hover:opacity-92 data-pressed:opacity-100 *:data-[slot=button-loading-indicator]:text-ai-foreground",
         solid:
-          "rounded-md border-transparent bg-primary text-primary-foreground shadow-(--p-shadow-button-primary) hover:bg-primary-hover hover:shadow-(--p-shadow-button-primary-hover) data-pressed:shadow-(--p-shadow-button-primary-inset) *:data-[slot=button-loading-indicator]:text-primary-foreground",
+          "rounded-md bg-primary text-primary-foreground shadow-(--p-shadow-button-primary) hover:bg-primary-hover hover:shadow-(--p-shadow-button-primary-hover) data-pressed:shadow-(--p-shadow-button-primary-inset) *:data-[slot=button-loading-indicator]:text-primary-foreground",
         chunky:
-          "border-transparent bg-card text-foreground shadow-(--p-shadow-button) hover:bg-surface-hover hover:shadow-(--p-shadow-button-hover) data-pressed:bg-surface-selected data-pressed:shadow-(--p-shadow-button-inset) *:data-[slot=button-loading-indicator]:text-foreground",
+          "bg-card text-foreground shadow-(--p-shadow-button) hover:bg-surface-hover hover:shadow-(--p-shadow-button-hover) data-pressed:bg-surface-selected data-pressed:shadow-(--p-shadow-button-inset) *:data-[slot=button-loading-indicator]:text-foreground",
         secondary:
-          "border-transparent bg-card text-foreground shadow-(--p-shadow-button) hover:bg-surface-hover hover:shadow-(--p-shadow-button-hover) data-pressed:bg-surface-selected data-pressed:shadow-(--p-shadow-button-inset) *:data-[slot=button-loading-indicator]:text-foreground",
-        pill: "rounded-md border-border bg-card text-foreground shadow-2xs hover:bg-surface-hover aria-pressed:bg-surface-selected aria-pressed:text-foreground aria-pressed:border-border-strong data-pressed:bg-surface-selected *:data-[slot=button-loading-indicator]:text-foreground",
+          "bg-card text-foreground shadow-(--p-shadow-button) hover:bg-surface-hover hover:shadow-(--p-shadow-button-hover) data-pressed:bg-surface-selected data-pressed:shadow-(--p-shadow-button-inset) *:data-[slot=button-loading-indicator]:text-foreground",
+        pill: "rounded-md bg-card text-foreground shadow-2xs hover:bg-surface-hover aria-pressed:bg-surface-selected aria-pressed:text-foreground data-pressed:bg-surface-selected *:data-[slot=button-loading-indicator]:text-foreground",
         destructive:
-          "border-transparent bg-destructive text-destructive-foreground shadow-(--p-shadow-button-primary-critical) hover:shadow-(--p-shadow-button-primary-critical-hover) hover:opacity-92 data-pressed:opacity-100 *:data-[slot=button-loading-indicator]:text-destructive-foreground",
+          "bg-destructive text-destructive-foreground shadow-(--p-shadow-button-primary-critical) hover:shadow-(--p-shadow-button-primary-critical-hover) hover:opacity-92 data-pressed:opacity-100 *:data-[slot=button-loading-indicator]:text-destructive-foreground",
         "destructive-outline":
-          "border-destructive/40 bg-card text-destructive shadow-(--p-shadow-button) hover:bg-destructive/8 data-pressed:bg-destructive/12 *:data-[slot=button-loading-indicator]:text-destructive",
+          "bg-card text-destructive shadow-(--p-shadow-button) hover:bg-destructive/8 data-pressed:bg-destructive/12 *:data-[slot=button-loading-indicator]:text-destructive",
         ghost:
           "border-transparent bg-transparent text-foreground shadow-none hover:bg-surface-selected/70 data-pressed:bg-surface-selected *:data-[slot=button-loading-indicator]:text-foreground",
         "ghost-2":
           "border-transparent bg-transparent text-foreground hover:bg-muted *:data-[slot=button-loading-indicator]:text-foreground",
+        "ghost-destructive":
+          "border-transparent bg-transparent text-foreground hover:text-destructive shadow-none hover:bg-destructive/10 data-pressed:bg-surface-selected *:data-[slot=button-loading-indicator]:text-foreground",
+        "ghost-outline":
+          "border-dashed border-2 border-paper-border bg-transparent text-foreground hover:bg-muted *:data-[slot=button-loading-indicator]:text-foreground data-pressed:border-none",
         link: "border-transparent bg-transparent text-interactive shadow-none underline-offset-4 hover:underline *:data-[slot=button-loading-indicator]:text-interactive",
         outline:
-          "border-transparent bg-card text-foreground shadow-(--p-shadow-button) hover:bg-surface-hover hover:shadow-(--p-shadow-button-hover) data-pressed:bg-surface-selected data-pressed:shadow-(--p-shadow-button-inset) *:data-[slot=button-loading-indicator]:text-foreground",
+          "bg-card text-foreground shadow-(--p-shadow-button) hover:bg-surface-hover hover:shadow-(--p-shadow-button-hover) data-pressed:bg-surface-selected data-pressed:border-none data-pressed:shadow-(--p-shadow-button-inset) *:data-[slot=button-loading-indicator]:text-foreground",
       },
     },
   },
@@ -109,7 +113,7 @@ export function Button({
       buttonVariants({ size: effectiveSize, variant: effectiveVariant }),
       className,
       isPrimaryCta &&
-        "h-8! min-h-8! max-h-9! rounded-md! px-3.5 font-semibold text-xs bg-primary! text-primary-foreground! border-transparent! shadow-(--p-shadow-button-primary)!",
+        "h-8! min-h-8! max-h-9! rounded-md! px-3.5 font-semibold text-xs bg-primary! text-primary-foreground! shadow-(--p-shadow-button-primary)!",
     ),
     "aria-disabled": loading || undefined,
     "data-loading": loading ? "" : undefined,

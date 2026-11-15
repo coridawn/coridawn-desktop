@@ -262,7 +262,7 @@ export function Filters({
         return (
           <div
             key={`${item.fieldId}-${item.operator}-${item.value}`}
-            className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-card px-2.5 text-xs text-foreground shadow-2xs"
+            className="inline-flex h-7 items-center gap-1 rounded-md bg-card px-2.5 text-xs text-foreground shadow-2xs"
           >
             <span className="font-medium text-muted-foreground">
               {field?.label ?? item.fieldId}

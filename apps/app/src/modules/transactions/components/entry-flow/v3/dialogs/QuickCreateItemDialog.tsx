@@ -18,7 +18,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@indisoftpro/ui/components/ui/select";
-import { PackageIcon, FileTextIcon, SparklesIcon, Loader2Icon } from "@indisoftpro/ui/components/ui/icons";
+import {
+  PackageIcon,
+  FileTextIcon,
+  SparklesIcon,
+  Loader2Icon,
+} from "@indisoftpro/ui/components/ui/icons";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import type { StockItemOption } from "@/app/(shell)/vouchers/actions";
 import { quickCreateItemAction } from "@/app/(shell)/vouchers/actions";
@@ -59,19 +64,38 @@ const GST_SLABS = [
 function suggestHsnSac(name: string, isService: boolean): string {
   const q = name.toLowerCase();
   if (isService) {
-    if (q.includes("consult") || q.includes("software") || q.includes("it") || q.includes("dev")) return "9983";
-    if (q.includes("transport") || q.includes("freight") || q.includes("delivery")) return "9965";
-    if (q.includes("repair") || q.includes("maint") || q.includes("install")) return "9987";
-    if (q.includes("legal") || q.includes("account") || q.includes("audit")) return "9982";
+    if (
+      q.includes("consult") ||
+      q.includes("software") ||
+      q.includes("it") ||
+      q.includes("dev")
+    )
+      return "9983";
+    if (
+      q.includes("transport") ||
+      q.includes("freight") ||
+      q.includes("delivery")
+    )
+      return "9965";
+    if (q.includes("repair") || q.includes("maint") || q.includes("install"))
+      return "9987";
+    if (q.includes("legal") || q.includes("account") || q.includes("audit"))
+      return "9982";
     if (q.includes("rent") || q.includes("lease")) return "9972";
     return "9983";
   }
-  if (q.includes("pump") || q.includes("motor") || q.includes("compressor")) return "8413";
-  if (q.includes("computer") || q.includes("laptop") || q.includes("server")) return "8471";
-  if (q.includes("cable") || q.includes("wire") || q.includes("electric")) return "8544";
-  if (q.includes("steel") || q.includes("pipe") || q.includes("iron")) return "7306";
-  if (q.includes("paper") || q.includes("box") || q.includes("carton")) return "4819";
-  if (q.includes("cloth") || q.includes("fabric") || q.includes("cotton")) return "5208";
+  if (q.includes("pump") || q.includes("motor") || q.includes("compressor"))
+    return "8413";
+  if (q.includes("computer") || q.includes("laptop") || q.includes("server"))
+    return "8471";
+  if (q.includes("cable") || q.includes("wire") || q.includes("electric"))
+    return "8544";
+  if (q.includes("steel") || q.includes("pipe") || q.includes("iron"))
+    return "7306";
+  if (q.includes("paper") || q.includes("box") || q.includes("carton"))
+    return "4819";
+  if (q.includes("cloth") || q.includes("fabric") || q.includes("cotton"))
+    return "5208";
   return "";
 }
 
@@ -125,11 +149,19 @@ export function QuickCreateItemDialog({
       return;
     }
     if (itemType === "stock" && hsnSac.trim().startsWith("99")) {
-      setErrorMessage("Goods cannot have a Services Accounting Code (SAC 99xxxx). Please provide a valid goods HSN (e.g. 8413).");
+      setErrorMessage(
+        "Goods cannot have a Services Accounting Code (SAC 99xxxx). Please provide a valid goods HSN (e.g. 8413).",
+      );
       return;
     }
-    if (itemType === "service" && hsnSac.trim() && !hsnSac.trim().startsWith("99")) {
-      setErrorMessage("Services must have a Services Accounting Code starting with 99 (e.g. 9983, 9987).");
+    if (
+      itemType === "service" &&
+      hsnSac.trim() &&
+      !hsnSac.trim().startsWith("99")
+    ) {
+      setErrorMessage(
+        "Services must have a Services Accounting Code starting with 99 (e.g. 9983, 9987).",
+      );
       return;
     }
     setIsSubmitting(true);
@@ -144,7 +176,8 @@ export function QuickCreateItemDialog({
         standardCost: standardCost.trim() || undefined,
         gstRate,
         hsnSac: hsnSac.trim() || undefined,
-        openingQuantity: itemType === "stock" ? openingQuantity.trim() : undefined,
+        openingQuantity:
+          itemType === "stock" ? openingQuantity.trim() : undefined,
       });
 
       if (!res.ok) {
@@ -155,7 +188,9 @@ export function QuickCreateItemDialog({
       onItemCreated(res.data);
       onOpenChange(false);
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : "Failed to create item");
+      setErrorMessage(
+        err instanceof Error ? err.message : "Failed to create item",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -175,186 +210,219 @@ export function QuickCreateItemDialog({
           </DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4 pt-1">
-          {/* Type Toggle: Goods vs Service */}
-          <div className="flex rounded-lg border border-border/70 p-1 bg-muted/40">
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              onClick={() => handleTypeChange("stock")}
-              className={cn(
-                "flex-1 h-7 flex items-center justify-center gap-1.5 text-caption font-semibold rounded-md",
-                itemType === "stock"
-                  ? "bg-background text-foreground shadow-xs hover:bg-background"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <PackageIcon className="size-3.5 text-success-foreground" />
-              <span>Goods (Physical stock)</span>
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              onClick={() => handleTypeChange("service")}
-              className={cn(
-                "flex-1 h-7 flex items-center justify-center gap-1.5 text-caption font-semibold rounded-md",
-                itemType === "service"
-                  ? "bg-background text-foreground shadow-xs hover:bg-background"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <FileTextIcon className="size-3.5 text-info-foreground" />
-              <span>Service (No stock count)</span>
-            </Button>
-          </div>
-
-          {/* Item Name */}
-          <div className="space-y-1.5">
-            <Label htmlFor="item-name" className="text-xs font-semibold">
-              Item or service name *
-            </Label>
-            <Input
-              id="item-name"
-              type="text"
-              required
-              autoFocus
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              onBlur={handleNameBlur}
-              placeholder={itemType === "stock" ? "e.g. Industrial Submersible Pump 5HP" : "e.g. Annual Maintenance Contract"}
-              className="h-9 text-xs"
-            />
-          </div>
-
-          {/* Unit & HSN/SAC */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="item-unit" className="text-xs font-semibold">
-                Unit of measurement
-              </Label>
-              <Select value={unit} onValueChange={(val) => setUnit(val ?? "Nos")}>
-                <SelectTrigger id="item-unit" className="h-9 text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {(itemType === "stock" ? COMMON_UNITS_GOODS : COMMON_UNITS_SERVICE).map((u) => (
-                    <SelectItem key={u.value} value={u.value}>
-                      {u.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="item-hsn" className="text-xs font-semibold">
-                  {itemType === "stock" ? "HSN Code" : "SAC Code"}
-                </Label>
-                {name.trim() && (
-                  <span className="flex items-center gap-1 text-caption text-muted-foreground">
-                    <SparklesIcon className="size-2.5 text-warning-foreground" />
-                    <span>Auto-suggested</span>
-                  </span>
+        <form onSubmit={handleSubmit}>
+          <div className="p-4 space-y-4">
+            {/* Type Toggle: Goods vs Service */}
+            <div className="flex rounded-lg border border-border/70 p-1 bg-muted/40">
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={() => handleTypeChange("stock")}
+                className={cn(
+                  "flex-1 h-7 flex items-center justify-center gap-1.5 text-caption font-semibold rounded-md",
+                  itemType === "stock"
+                    ? "bg-background text-foreground shadow-xs hover:bg-background"
+                    : "text-muted-foreground hover:text-foreground",
                 )}
+              >
+                <PackageIcon className="size-3.5 text-success-foreground" />
+                <span>Goods (Physical stock)</span>
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={() => handleTypeChange("service")}
+                className={cn(
+                  "flex-1 h-7 flex items-center justify-center gap-1.5 text-caption font-semibold rounded-md",
+                  itemType === "service"
+                    ? "bg-background text-foreground shadow-xs hover:bg-background"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <FileTextIcon className="size-3.5 text-info-foreground" />
+                <span>Service (No stock count)</span>
+              </Button>
+            </div>
+
+            {/* Item Name */}
+            <div className="space-y-1.5">
+              <Label htmlFor="item-name" className="text-xs font-semibold">
+                Item or service name *
+              </Label>
+              <Input
+                id="item-name"
+                type="text"
+                required
+                autoFocus
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                onBlur={handleNameBlur}
+                placeholder={
+                  itemType === "stock"
+                    ? "e.g. Industrial Submersible Pump 5HP"
+                    : "e.g. Annual Maintenance Contract"
+                }
+                className="h-9 text-xs"
+              />
+            </div>
+
+            {/* Unit & HSN/SAC */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="item-unit" className="text-xs font-semibold">
+                  Unit of measurement
+                </Label>
+                <Select
+                  value={unit}
+                  onValueChange={(val) => setUnit(val ?? "Nos")}
+                >
+                  <SelectTrigger id="item-unit" className="h-9 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(itemType === "stock"
+                      ? COMMON_UNITS_GOODS
+                      : COMMON_UNITS_SERVICE
+                    ).map((u) => (
+                      <SelectItem key={u.value} value={u.value}>
+                        {u.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
-              <Input
-                id="item-hsn"
-                type="text"
-                value={hsnSac}
-                onChange={(e) => setHsnSac(e.target.value)}
-                placeholder={itemType === "stock" ? "e.g. 8413" : "e.g. 9983"}
-                className="h-9 text-xs tabular-nums"
-              />
-            </div>
-          </div>
 
-          {/* Pricing & GST Rate */}
-          <div className="grid grid-cols-3 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="item-selling-price" className="text-xs font-semibold">
-                Selling price (₹)
-              </Label>
-              <Input
-                id="item-selling-price"
-                type="text"
-                value={sellingPrice}
-                onChange={(e) => setSellingPrice(e.target.value)}
-                placeholder="0.00"
-                className="h-9 text-xs text-right tabular-nums"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="item-standard-cost" className="text-xs font-semibold">
-                Cost / Buy (₹)
-              </Label>
-              <Input
-                id="item-standard-cost"
-                type="text"
-                value={standardCost}
-                onChange={(e) => setStandardCost(e.target.value)}
-                placeholder="0.00"
-                className="h-9 text-xs text-right tabular-nums"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="item-gst-rate" className="text-xs font-semibold">
-                GST Rate
-              </Label>
-              <Select value={gstRate} onValueChange={(val) => setGstRate(val ?? "18")}>
-                <SelectTrigger id="item-gst-rate" className="h-9 text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {GST_SLABS.map((s) => (
-                    <SelectItem key={s.value} value={s.value}>
-                      {s.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          {/* Opening stock (goods only) */}
-          {itemType === "stock" && (
-            <div className="rounded-lg border border-border/70 p-3 bg-muted/20 space-y-2">
-              <span className="text-xs font-semibold text-foreground">Opening stock (optional)</span>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <Label htmlFor="item-opening-qty" className="text-caption text-muted-foreground">
-                    Opening quantity
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="item-hsn" className="text-xs font-semibold">
+                    {itemType === "stock" ? "HSN Code" : "SAC Code"}
                   </Label>
-                  <Input
-                    id="item-opening-qty"
-                    type="text"
-                    value={openingQuantity}
-                    onChange={(e) => setOpeningQuantity(e.target.value)}
-                    placeholder="0"
-                    className="h-8 text-xs text-right tabular-nums"
-                  />
+                  {name.trim() && (
+                    <span className="flex items-center gap-1 text-caption text-muted-foreground">
+                      <SparklesIcon className="size-2.5 text-warning-foreground" />
+                      <span>Auto-suggested</span>
+                    </span>
+                  )}
                 </div>
-                <div className="space-y-1">
-                  <Label className="text-caption text-muted-foreground">Current available</Label>
-                  <div className="flex h-8 items-center px-2.5 text-xs text-muted-foreground bg-background rounded-md border border-border/60">
-                    {openingQuantity.trim() ? `${openingQuantity} ${unit}` : `0 ${unit}`}
+                <Input
+                  id="item-hsn"
+                  type="text"
+                  value={hsnSac}
+                  onChange={(e) => setHsnSac(e.target.value)}
+                  placeholder={itemType === "stock" ? "e.g. 8413" : "e.g. 9983"}
+                  className="h-9 text-xs tabular-nums"
+                />
+              </div>
+            </div>
+
+            {/* Pricing & GST Rate */}
+            <div className="grid grid-cols-3 gap-3">
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="item-selling-price"
+                  className="text-xs font-semibold"
+                >
+                  Selling price (₹)
+                </Label>
+                <Input
+                  id="item-selling-price"
+                  type="text"
+                  value={sellingPrice}
+                  onChange={(e) => setSellingPrice(e.target.value)}
+                  placeholder="0.00"
+                  className="h-9 text-xs text-right tabular-nums"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="item-standard-cost"
+                  className="text-xs font-semibold"
+                >
+                  Cost / Buy (₹)
+                </Label>
+                <Input
+                  id="item-standard-cost"
+                  type="text"
+                  value={standardCost}
+                  onChange={(e) => setStandardCost(e.target.value)}
+                  placeholder="0.00"
+                  className="h-9 text-xs text-right tabular-nums"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="item-gst-rate"
+                  className="text-xs font-semibold"
+                >
+                  GST Rate
+                </Label>
+                <Select
+                  value={gstRate}
+                  onValueChange={(val) => setGstRate(val ?? "18")}
+                >
+                  <SelectTrigger id="item-gst-rate" className="h-9 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {GST_SLABS.map((s) => (
+                      <SelectItem key={s.value} value={s.value}>
+                        {s.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Opening stock (goods only) */}
+            {itemType === "stock" && (
+              <div className="rounded-lg border border-border/70 p-3 bg-muted/20 space-y-2">
+                <span className="text-xs font-semibold text-foreground">
+                  Opening stock (optional)
+                </span>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label
+                      htmlFor="item-opening-qty"
+                      className="text-caption text-muted-foreground"
+                    >
+                      Opening quantity
+                    </Label>
+                    <Input
+                      id="item-opening-qty"
+                      type="text"
+                      value={openingQuantity}
+                      onChange={(e) => setOpeningQuantity(e.target.value)}
+                      placeholder="0"
+                      className="h-8 text-xs text-right tabular-nums"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-caption text-muted-foreground">
+                      Current available
+                    </Label>
+                    <div className="flex h-8 items-center px-2.5 text-xs text-muted-foreground bg-background rounded-md border border-border/60">
+                      {openingQuantity.trim()
+                        ? `${openingQuantity} ${unit}`
+                        : `0 ${unit}`}
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {errorMessage && (
-            <p className="rounded-md bg-destructive/10 p-2 text-xs font-medium text-destructive">
-              {errorMessage}
-            </p>
-          )}
+            {errorMessage && (
+              <p className="rounded-md bg-destructive/10 p-2 text-xs font-medium text-destructive">
+                {errorMessage}
+              </p>
+            )}
+          </div>
 
-          <DialogFooter className="pt-2">
+          <DialogFooter>
             <Button
               type="button"
               variant="outline"
@@ -367,6 +435,7 @@ export function QuickCreateItemDialog({
             <Button
               type="submit"
               size="sm"
+              variant="solid"
               disabled={isSubmitting || !name.trim()}
               className="gap-1.5"
             >

@@ -588,7 +588,7 @@ export function BankScreen({
           {overview.reconciliation.map((item) => (
             <div
               key={item.accountId}
-              className="flex flex-col justify-between rounded-xl border border-border bg-card p-4 gap-3 shadow-(--p-shadow-container)"
+              className="flex flex-col justify-between rounded-xl bg-card p-4 gap-3 shadow-(--p-shadow-container)"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
@@ -633,7 +633,7 @@ export function BankScreen({
       )}
 
       {/* Action / Reconciler Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-4 shadow-(--p-shadow-container)">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-card p-4 shadow-(--p-shadow-container)">
         <div className="flex flex-col gap-0.5">
           <h2 className="font-semibold text-sm text-foreground">
             Statement Matching & Reconciler

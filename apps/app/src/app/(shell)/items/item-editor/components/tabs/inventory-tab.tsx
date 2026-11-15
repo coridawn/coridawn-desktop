@@ -15,7 +15,7 @@ export function InventoryTab() {
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       {/* Reorder and Limits */}
-      <Card className="border-border/80 shadow-(--p-shadow-100)">
+      <Card className="shadow-(--p-shadow-100)">
         <CardHeader className="p-3.5 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Stock Reorder & Valuation
@@ -83,7 +83,7 @@ export function InventoryTab() {
       </Card>
 
       {/* Tracking and Negative Stock Flags */}
-      <Card className="border-border/80 shadow-(--p-shadow-100)">
+      <Card className="shadow-(--p-shadow-100)">
         <CardHeader className="p-3.5 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Inventory Controls & Traceability

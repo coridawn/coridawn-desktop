@@ -1157,7 +1157,7 @@ function InlineContextMenu({
       onKeyDown={handleKeyDown}
       onMouseDown={(e) => e.stopPropagation()}
       className={cn(
-        "fixed z-50 min-w-[220px] rounded-md border border-border bg-popover p-1 text-sm text-foreground shadow-(--p-shadow-popover) outline-none",
+        "fixed z-50 min-w-[220px] rounded-md bg-popover p-1 text-sm text-foreground shadow-(--p-shadow-popover) outline-none",
         open
           ? "opacity-100 scale-100"
           : "opacity-0 scale-95 pointer-events-none invisible",

@@ -65,7 +65,7 @@ export function BooksTab({
       {/* 1. Double-Entry Balance Status Card */}
       <section
         aria-label="Accounting double-entry status"
-        className="rounded-xl border border-border bg-card p-4 shadow-2xs"
+        className="rounded-xl bg-card p-4 shadow-2xs"
       >
         <div className="flex items-center justify-between pb-2 border-b border-border/70">
           <div className="flex items-center gap-2 min-w-0">
@@ -82,7 +82,7 @@ export function BooksTab({
           ) : hasLines ? (
             <Badge variant="destructive" className="gap-1 shrink-0">
               <AlertTriangleIcon className="size-3" />
-              <span>Diff ₹{formatInr(diff.toFixed(2))}</span>
+              <span>Diff {formatInr(diff.toFixed(2))}</span>
             </Badge>
           ) : (
             <Badge variant="secondary" className="shrink-0">
@@ -93,16 +93,24 @@ export function BooksTab({
 
         <div className="pt-3 flex items-center justify-between text-xs">
           <div className="flex flex-col min-w-0">
-            <span className="text-caption text-muted-foreground">Total Debits</span>
+            <span className="text-caption text-muted-foreground">
+              Total Debits
+            </span>
             <span className="tabular-nums font-semibold text-foreground truncate">
-              ₹{formatInr(debits.greaterThan(0) ? debits.toFixed(2) : totalAmount)}
+              {formatInr(
+                debits.greaterThan(0) ? debits.toFixed(2) : totalAmount,
+              )}
             </span>
           </div>
           <div className="h-6 w-px bg-border shrink-0 mx-2" />
           <div className="flex flex-col text-right min-w-0">
-            <span className="text-caption text-muted-foreground">Total Credits</span>
+            <span className="text-caption text-muted-foreground">
+              Total Credits
+            </span>
             <span className="tabular-nums font-semibold text-foreground truncate">
-              ₹{formatInr(credits.greaterThan(0) ? credits.toFixed(2) : totalAmount)}
+              {formatInr(
+                credits.greaterThan(0) ? credits.toFixed(2) : totalAmount,
+              )}
             </span>
           </div>
         </div>
@@ -117,7 +125,7 @@ export function BooksTab({
               className="w-full h-8 text-xs gap-1.5 font-medium"
             >
               <ViewIcon className="size-3.5" />
-              <span>Expand Journal &amp; Ledger Story ⤢</span>
+              <span>Expand Journal &amp; Ledger Story</span>
             </Button>
           </div>
         )}
@@ -127,7 +135,7 @@ export function BooksTab({
       {preview && preview.lines.length > 0 && (
         <section
           aria-label="Double-entry journal lines"
-          className="rounded-xl border border-border bg-card p-4 shadow-2xs space-y-2"
+          className="rounded-xl bg-card p-4 shadow-2xs space-y-2"
         >
           <div className="flex items-center justify-between pb-1 border-b border-border/60">
             <h3 className="text-xs font-semibold text-foreground truncate">
@@ -142,7 +150,9 @@ export function BooksTab({
             {preview.lines.map((line, idx) => {
               const dr = new Decimal(line.debit || "0");
               const isDebit = dr.greaterThan(0);
-              const name = line.ledgerName || (isDebit ? "Party Account" : "Revenue / Tax");
+              const name =
+                line.ledgerName ||
+                (isDebit ? "Party Account" : "Revenue / Tax");
               const amt = isDebit ? line.debit : line.credit;
 
               return (
@@ -168,7 +178,7 @@ export function BooksTab({
                     </span>
                   </div>
                   <span className="tabular-nums font-semibold text-foreground shrink-0 text-right">
-                    ₹{formatInr(amt)}
+                    {formatInr(amt)}
                   </span>
                 </div>
               );
@@ -180,7 +190,7 @@ export function BooksTab({
       {/* 3. Plain-English Ledger Effect Cards */}
       <section
         aria-label="How this affects your books"
-        className="rounded-xl border border-border bg-card p-4 shadow-2xs"
+        className="rounded-xl bg-card p-4 shadow-2xs"
       >
         <h3 className="text-xs font-semibold text-foreground pb-2">
           How This Affects Your Books
@@ -208,16 +218,26 @@ export function BooksTab({
                 <Popover>
                   <PopoverTrigger
                     render={
-                      <Button variant="ghost" size="xs" className="h-5 text-caption gap-1 p-0 text-primary">
+                      <Button
+                        variant="ghost"
+                        size="xs"
+                        className="h-5 text-caption gap-1 p-0 text-primary"
+                      >
                         <HelpCircleIcon className="size-3" />
                         <span>Why? (AS 1 / Ind AS 115)</span>
                       </Button>
                     }
                   />
-                  <PopoverContent className="w-72 p-2.5 text-xs space-y-1" align="end">
-                    <div className="font-semibold text-foreground">Accrual Principle (AS 1)</div>
+                  <PopoverContent
+                    className="w-72 p-2.5 text-xs space-y-1"
+                    align="end"
+                  >
+                    <div className="font-semibold text-foreground">
+                      Accrual Principle (AS 1)
+                    </div>
                     <p className="text-caption text-muted-foreground leading-normal">
-                      Revenue and claims are recorded when goods are delivered, establishing an immediate legal claim to payment.
+                      Revenue and claims are recorded when goods are delivered,
+                      establishing an immediate legal claim to payment.
                     </p>
                   </PopoverContent>
                 </Popover>
@@ -246,16 +266,26 @@ export function BooksTab({
                 <Popover>
                   <PopoverTrigger
                     render={
-                      <Button variant="ghost" size="xs" className="h-5 text-caption gap-1 p-0 text-primary">
+                      <Button
+                        variant="ghost"
+                        size="xs"
+                        className="h-5 text-caption gap-1 p-0 text-primary"
+                      >
                         <HelpCircleIcon className="size-3" />
                         <span>Why? (AS 9)</span>
                       </Button>
                     }
                   />
-                  <PopoverContent className="w-72 p-2.5 text-xs space-y-1" align="end">
-                    <div className="font-semibold text-foreground">Revenue Recognition (AS 9)</div>
+                  <PopoverContent
+                    className="w-72 p-2.5 text-xs space-y-1"
+                    align="end"
+                  >
+                    <div className="font-semibold text-foreground">
+                      Revenue Recognition (AS 9)
+                    </div>
                     <p className="text-caption text-muted-foreground leading-normal">
-                      Sales income is recognized net of trade discounts and taxes collected for the government.
+                      Sales income is recognized net of trade discounts and
+                      taxes collected for the government.
                     </p>
                   </PopoverContent>
                 </Popover>
@@ -285,16 +315,26 @@ export function BooksTab({
                   <Popover>
                     <PopoverTrigger
                       render={
-                        <Button variant="ghost" size="xs" className="h-5 text-caption gap-1 p-0 text-primary">
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          className="h-5 text-caption gap-1 p-0 text-primary"
+                        >
                           <HelpCircleIcon className="size-3" />
                           <span>Why? (CGST Sec 9)</span>
                         </Button>
                       }
                     />
-                    <PopoverContent className="w-72 p-2.5 text-xs space-y-1" align="end">
-                      <div className="font-semibold text-foreground">CGST Act 2017 Sec 9</div>
+                    <PopoverContent
+                      className="w-72 p-2.5 text-xs space-y-1"
+                      align="end"
+                    >
+                      <div className="font-semibold text-foreground">
+                        CGST Act 2017 Sec 9
+                      </div>
                       <p className="text-caption text-muted-foreground leading-normal">
-                        GST is collected in trust for the government and must be discharged through your GSTR-3B return.
+                        GST is collected in trust for the government and must be
+                        discharged through your GSTR-3B return.
                       </p>
                     </PopoverContent>
                   </Popover>

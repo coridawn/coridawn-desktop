@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * `pnpm ui:build` — builds both Next.js apps (`@indisoftpro/app` and `@indisoftpro/accounts`)
- * for production using this worktree's isolated QA database (port 54341) and UI ports (3400/3401).
+ * for production using this worktree's isolated QA database and UI ports (3400/3401).
  * Never uses `next dev`.
  */
 import { spawnSync } from "node:child_process";
@@ -13,7 +13,12 @@ const QA_PORT = readQaSettings()?.port ?? DEFAULT_QA_PORT;
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-applyQaTestTarget();
+process.env.QA_MODE = "1";
+if (applyQaTestTarget() === "none") {
+  throw new Error(
+    'No QA database is configured. Run "pnpm qa:up" before "pnpm ui:build".',
+  );
+}
 
 const appPort = process.env.UI_APP_PORT ?? "3400";
 const accountsPort = process.env.UI_ACCOUNTS_PORT ?? "3401";

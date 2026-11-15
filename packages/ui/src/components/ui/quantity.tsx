@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { formatNumber } from "@indisoftpro/i18n";
+import { formatNumber, normalizeNumberInput } from "@indisoftpro/i18n";
 import { Decimal } from "decimal.js";
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { Input } from "@indisoftpro/ui/components/ui/input";
@@ -165,6 +165,22 @@ export function QuantityInput({
   id?: string;
   "aria-label"?: string;
 }) {
+  const [isFocused, setIsFocused] = React.useState(false);
+  const [draft, setDraft] = React.useState(value);
+
+  React.useEffect(() => {
+    if (!isFocused) setDraft(value);
+  }, [isFocused, value]);
+
+  let displayValue = draft;
+  if (!isFocused && draft) {
+    try {
+      displayValue = formatNumber(draft);
+    } catch {
+      displayValue = draft;
+    }
+  }
+
   return (
     <div className={cn("flex flex-col gap-1", className)}>
       <div className="relative flex items-center gap-1.5">
@@ -173,8 +189,31 @@ export function QuantityInput({
           aria-label={ariaLabel}
           type="text"
           inputMode="decimal"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
+          value={displayValue}
+          onFocus={() => {
+            setDraft(value);
+            setIsFocused(true);
+          }}
+          onBlur={() => {
+            const normalized = normalizeNumberInput(draft);
+            if (draft && normalized === null) {
+              setDraft(value);
+            } else if (normalized !== null) {
+              setDraft(normalized);
+              onChange(normalized);
+            }
+            setIsFocused(false);
+          }}
+          onChange={(e) => {
+            const next = e.target.value;
+            setDraft(next);
+            if (!next) {
+              onChange("");
+              return;
+            }
+            const normalized = normalizeNumberInput(next);
+            if (normalized !== null) onChange(normalized);
+          }}
           placeholder={placeholder}
           disabled={disabled}
           required={required}

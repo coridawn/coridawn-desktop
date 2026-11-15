@@ -86,7 +86,7 @@ export function AccountingImpactSection({
           ) : journalSummary.balanced ? (
             <Badge variant="success-light">Dr = Cr ✓</Badge>
           ) : (preview?.lines.length ?? 0) > 0 ? (
-            <Badge variant="warning-light">Diff ₹{formatInr(journalSummary.diff)}</Badge>
+            <Badge variant="warning-light">Diff {formatInr(journalSummary.diff)}</Badge>
           ) : null}
         </div>
 
@@ -154,10 +154,10 @@ export function AccountingImpactSection({
                       </Badge>
                     </TableCell>
                     <TableCell className="px-3 py-2 text-right tabular-nums lining-nums text-foreground">
-                      {isDebit ? `₹${formatInr(drDec.toFixed(2))}` : "—"}
+                      {isDebit ? formatInr(drDec.toFixed(2)) : "—"}
                     </TableCell>
                     <TableCell className="px-3 py-2 text-right tabular-nums lining-nums text-foreground">
-                      {!isDebit ? `₹${formatInr(crDec.toFixed(2))}` : "—"}
+                      {!isDebit ? formatInr(crDec.toFixed(2)) : "—"}
                     </TableCell>
                   </TableRow>
                 );
@@ -169,10 +169,10 @@ export function AccountingImpactSection({
                   Total Journal Impact
                 </TableCell>
                 <TableCell className="px-3 py-2 text-right tabular-nums lining-nums">
-                  ₹{formatInr(journalSummary.totalDr)}
+                  {formatInr(journalSummary.totalDr)}
                 </TableCell>
                 <TableCell className="px-3 py-2 text-right tabular-nums lining-nums">
-                  ₹{formatInr(journalSummary.totalCr)}
+                  {formatInr(journalSummary.totalCr)}
                 </TableCell>
               </TableRow>
             </TableFooter>
@@ -193,7 +193,7 @@ export function AccountingImpactSection({
                 <Badge variant={eff.side === "debit" ? "info-light" : "secondary"}>
                   {eff.side === "debit" ? "Dr" : "Cr"}
                 </Badge>
-                <span>₹{formatInr(eff.amount)}</span>
+                <span>{formatInr(eff.amount)}</span>
               </div>
             </div>
           ))}

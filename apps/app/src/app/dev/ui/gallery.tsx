@@ -1754,7 +1754,7 @@ export function Gallery() {
                       </div>
 
                       {/* Card 2: Grow (Popular) */}
-                      <div className="rounded-xl border-2 border-foreground bg-card p-6 flex flex-col justify-between space-y-6 relative shadow-(--p-shadow-100)">
+                      <div className="rounded-xl bg-card p-6 flex flex-col justify-between space-y-6 relative shadow-(--p-shadow-100)">
                         <div className="space-y-4">
                           <div className="flex items-center justify-between">
                             <h3 className="text-lg font-semibold text-foreground">Grow</h3>

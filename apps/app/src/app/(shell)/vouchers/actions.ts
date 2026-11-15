@@ -39,6 +39,8 @@ export type StockItemOption = {
   expenseAccountId: string | null;
   allowNegativeStock: boolean;
   currentStock: string;
+  isActive: boolean;
+  reorderLevel: string | null;
 };
 type GodownOption = { id: string; name: string };
 
@@ -387,9 +389,9 @@ export async function getAccountsForVoucherAction(): Promise<
 /**
  * Fetches godowns and stock items for inventory lines.
  */
-export async function getInventoryMastersAction(): Promise<
-  ServerActionResult<InventoryMasters>
-> {
+export async function getInventoryMastersAction(
+  options: { includeInactive?: boolean } = {},
+): Promise<ServerActionResult<InventoryMasters>> {
   const authRes = await getTenantContext(false);
   if (!authRes.ok)
     return { ok: false, error: authRes.error, code: authRes.code };
@@ -410,6 +412,8 @@ export async function getInventoryMastersAction(): Promise<
         expenseAccountId: string | null;
         allowNegativeStock: boolean;
         currentStock: string;
+        isActive: boolean;
+        reorderLevel: string | null;
       }>(sql`
         SELECT 
           i.id,
@@ -423,13 +427,16 @@ export async function getInventoryMastersAction(): Promise<
           i.income_account_id AS "incomeAccountId",
           i.expense_account_id AS "expenseAccountId",
           COALESCE(i.allow_negative_stock, false) AS "allowNegativeStock",
+          i.is_active AS "isActive",
+          i.reorder_level::text AS "reorderLevel",
           (
             COALESCE(i.opening_quantity, 0) + 
             COALESCE(SUM(CASE WHEN m.direction = 'in' THEN m.quantity WHEN m.direction = 'out' THEN -m.quantity ELSE 0 END), 0)
           )::text AS "currentStock"
         FROM stock_item i
         LEFT JOIN stock_movement m ON m.stock_item_id = i.id AND m.company_id = i.company_id
-        WHERE i.company_id = ${companyId}::uuid AND i.is_active = true
+        WHERE i.company_id = ${companyId}::uuid
+          AND (${options.includeInactive ?? false}::boolean OR i.is_active = true)
         GROUP BY i.id
         ORDER BY i.name
       `);
@@ -447,6 +454,8 @@ export async function getInventoryMastersAction(): Promise<
         expenseAccountId: r.expenseAccountId,
         allowNegativeStock: r.allowNegativeStock,
         currentStock: r.itemType === "service" ? "0.0000" : (r.currentStock || "0.0000"),
+        isActive: r.isActive,
+        reorderLevel: r.reorderLevel,
       }));
 
       const godowns = await tx
@@ -651,6 +660,8 @@ export async function quickCreateItemAction(
         expenseAccountId: r.expense_account_id,
         allowNegativeStock: r.allow_negative_stock ?? false,
         currentStock: r.item_type === "service" ? "0.0000" : (r.opening_quantity ?? "0.0000"),
+        isActive: true,
+        reorderLevel: null,
       };
     });
 

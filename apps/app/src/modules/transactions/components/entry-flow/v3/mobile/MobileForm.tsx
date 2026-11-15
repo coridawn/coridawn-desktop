@@ -92,7 +92,7 @@ export function MobileForm({
   return (
     <div className={cn("flex flex-col gap-3 p-3 pb-24 text-xs", className)}>
       {/* 1. Header Card: Voucher Type & Document Series */}
-      <div className="flex items-center justify-between rounded-xl border border-border bg-surface p-3.5 shadow-2xs">
+      <div className="flex items-center justify-between rounded-xl bg-surface p-3.5 shadow-2xs">
         <div className="flex items-center gap-2">
           <div className="flex size-8 items-center justify-center rounded-lg bg-info/10 text-info-foreground">
             <FileTextIcon className="size-4" />
@@ -131,7 +131,7 @@ export function MobileForm({
 
       {/* 2. Party Card */}
       {blueprint.partyRole !== "none" && (
-        <div className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-3.5 shadow-2xs">
+        <div className="flex flex-col gap-2 rounded-xl bg-surface p-3.5 shadow-2xs">
           <div className="flex items-center justify-between">
             <span className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">
               {blueprint.partyLabel}
@@ -154,7 +154,7 @@ export function MobileForm({
 
       {/* 3. Items Summary & Entry Card */}
       {blueprint.hasItems && (
-        <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-3.5 shadow-2xs">
+        <div className="flex flex-col gap-3 rounded-xl bg-surface p-3.5 shadow-2xs">
           <div className="flex items-center justify-between">
             <span className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">
               Items ({items.length})

@@ -118,7 +118,7 @@ export function VariantsBomTab() {
       {/* ---------------------------------------------------------------- */}
       {/* Section 1: Item Variants Matrix                                  */}
       {/* ---------------------------------------------------------------- */}
-      <Card className="border-border/80 shadow-(--p-shadow-100)">
+      <Card className="shadow-(--p-shadow-100)">
         <CardHeader className="p-3.5 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Product Variants Matrix (SKUs, Colors, Sizes)
@@ -296,7 +296,7 @@ export function VariantsBomTab() {
       {/* ---------------------------------------------------------------- */}
       {/* Section 2: Bill of Materials (BOM)                               */}
       {/* ---------------------------------------------------------------- */}
-      <Card className="border-border/80 shadow-(--p-shadow-100)">
+      <Card className="shadow-(--p-shadow-100)">
         <CardHeader className="p-3.5 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Bill of Materials (BOM / Recipe for Assembly & Manufacturing)
