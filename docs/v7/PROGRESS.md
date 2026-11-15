@@ -1,0 +1,14 @@
+# IndiSoftPro v7 Launch-Readiness — Progress Log
+
+- **2026-11-16 00:24 IST** — Step 0 initialized:
+  - Audited workspace `D:\indisoftpro` (branch `feat/core-foundation-overhaul`, ahead of `main` and `final-overhaul`).
+  - Added `.backups/`, `*.log`, `playwright-report/`, `test-results/` to `.gitignore`.
+  - Created checkpoint commit `25633c85` (`chore: checkpoint all work before v7 launch-readiness`), tagged `pre-v7-checkpoint`, switched to `feat/v7-launch-readiness` (removed stray empty file `l` in `819df9f0`).
+  - Verified Postgres containers `indisoftpro-postgres-1` (`54330`, `indisoftpro_test`) and `hisab_qa_aaa3275cdcbf_postgres` (`54340`, `hisab_qa`) healthy; saved backups `.backups/pre-v7-dev.sql` and `.backups/pre-v7-qa.sql`.
+  - Starting Tier 1 / WS1 (Integrity first: S-01..S-13 + regressions).
+
+- 2026-11-16T00:51Z: Completed WS1 Step 1A + 1B:
+  - S-01: Migration 202611160030 applied to DEV & QA; partial unique index on posted vouchers; posted-only getNextVoucherNumber + collision skip + peekNextVoucherNumber + DRAFT reset + GST Rule 46 postFlow validation. Verified numbering-concurrency (3/3), voucher-entry (11/11), golden-dataset (1/1).
+  - S-02: POSTING_LEDGER_MAP, resolveDefaultFlowLedger, resolveDiscountLedgerId, documentDiscount split in flows.ts & transactions/index.ts. Verified posting-map (3/3), entry-flows (17/17).
+  - S-03: Expanded golden tests (Rs 49x1 @18% -> 58.00, mixed 3x1000@5%+2x2500@12%+1x10000@18% -> 20550.00, fast-check 100 runs with 12%/28%/inclusive/RCM). Verified document-engine-golden (12/12) + golden-tax (8/8).
+  - S-04/S-05/S-09/S-12: Created packages/services/src/transactions/document-viewmodel.ts + apps/app/src/lib/vouchers/document-viewmodel.ts + /api/vouchers/[id]/pdf + /api/vouchers/receipt; unified print/page.tsx (A4/Thermal/Challan), pay/[token]/page.tsx, and voucher-detail-client.tsx (real tax breakdown, Download PDF, Compliance & Books Check, removed duplicate TaxDocumentsPanel). Verified document-viewmodel.test.ts (4/4 incl. jsqr QR decode + PDF).

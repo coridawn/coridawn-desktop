@@ -159,6 +159,160 @@ export function isFlowId(value: string): value is FlowId {
   return (FLOW_IDS as readonly string[]).includes(value);
 }
 
+export interface FlowPostingSpec {
+  readonly voucherType: VoucherType;
+  readonly partyGroupKey: "sundry_debtors" | "sundry_creditors" | null;
+  readonly partySide: "debit" | "credit" | null;
+  readonly valueGroupKey: "sales_accounts" | "purchase_accounts" | null;
+  readonly preferredLedgerNames: readonly string[];
+  readonly discountLedgerName: "Discount Allowed" | "Discount Received" | null;
+  readonly discountSide: "debit" | "credit" | null;
+}
+
+/**
+ * Canonical posting map per entry flow / voucher type. Prevents income/expense
+ * defaults from ever picking alphabetical non-revenue ledgers such as "Discount Received".
+ */
+export const POSTING_LEDGER_MAP: Record<FlowId, FlowPostingSpec> = {
+  sale: {
+    voucherType: "sales",
+    partyGroupKey: "sundry_debtors",
+    partySide: "debit",
+    valueGroupKey: "sales_accounts",
+    preferredLedgerNames: ["Sales Account", "Sales"],
+    discountLedgerName: "Discount Allowed",
+    discountSide: "debit",
+  },
+  purchase: {
+    voucherType: "purchase",
+    partyGroupKey: "sundry_creditors",
+    partySide: "credit",
+    valueGroupKey: "purchase_accounts",
+    preferredLedgerNames: ["Purchase Account", "Purchases", "Purchase"],
+    discountLedgerName: "Discount Received",
+    discountSide: "credit",
+  },
+  "sale-return": {
+    voucherType: "credit_note",
+    partyGroupKey: "sundry_debtors",
+    partySide: "credit",
+    valueGroupKey: "sales_accounts",
+    preferredLedgerNames: ["Sales Return", "Sales Account", "Sales"],
+    discountLedgerName: "Discount Allowed",
+    discountSide: "credit",
+  },
+  "purchase-return": {
+    voucherType: "debit_note",
+    partyGroupKey: "sundry_creditors",
+    partySide: "debit",
+    valueGroupKey: "purchase_accounts",
+    preferredLedgerNames: ["Purchase Return", "Purchase Account", "Purchases"],
+    discountLedgerName: "Discount Received",
+    discountSide: "debit",
+  },
+  "money-in": {
+    voucherType: "receipt",
+    partyGroupKey: "sundry_debtors",
+    partySide: "credit",
+    valueGroupKey: null,
+    preferredLedgerNames: ["Cash"],
+    discountLedgerName: null,
+    discountSide: null,
+  },
+  "money-out": {
+    voucherType: "payment",
+    partyGroupKey: "sundry_creditors",
+    partySide: "debit",
+    valueGroupKey: null,
+    preferredLedgerNames: ["Cash"],
+    discountLedgerName: null,
+    discountSide: null,
+  },
+  transfer: {
+    voucherType: "contra",
+    partyGroupKey: null,
+    partySide: null,
+    valueGroupKey: null,
+    preferredLedgerNames: ["Cash"],
+    discountLedgerName: null,
+    discountSide: null,
+  },
+  adjustment: {
+    voucherType: "journal",
+    partyGroupKey: null,
+    partySide: null,
+    valueGroupKey: null,
+    preferredLedgerNames: [],
+    discountLedgerName: null,
+    discountSide: null,
+  },
+};
+
+export interface FlowLedgerCandidate {
+  id: string;
+  name: string;
+  isParty?: boolean;
+  reservedKey?: string | null;
+  nature?: string | null;
+}
+
+const EXCLUDED_DEFAULT_VALUE_LEDGER_RE = /\b(discount|round\s*off|bank\s*charges)\b/i;
+
+/**
+ * Resolves the safe default revenue/purchase ledger for a flow using POSTING_LEDGER_MAP.
+ * Never selects parties, duties & taxes, discount ledgers, or round-off ledgers.
+ */
+export function resolveDefaultFlowLedger(
+  accounts: readonly FlowLedgerCandidate[],
+  flowId: FlowId,
+): string {
+  const spec = POSTING_LEDGER_MAP[flowId];
+  const eligible = accounts.filter(
+    (a) =>
+      !a.isParty &&
+      a.reservedKey !== "duties_taxes" &&
+      !EXCLUDED_DEFAULT_VALUE_LEDGER_RE.test(a.name),
+  );
+  if (!spec.valueGroupKey) {
+    return eligible[0]?.id ?? accounts[0]?.id ?? "";
+  }
+
+  const inGroup = eligible.filter((a) => a.reservedKey === spec.valueGroupKey);
+  const wantNature = spec.valueGroupKey === "sales_accounts" ? "income" : "expense";
+
+  for (const preferred of spec.preferredLedgerNames) {
+    const matchInGroup = inGroup.find(
+      (a) => a.name.trim().toLowerCase() === preferred.toLowerCase(),
+    );
+    if (matchInGroup) return matchInGroup.id;
+  }
+  if (inGroup[0]) return inGroup[0].id;
+
+  for (const preferred of spec.preferredLedgerNames) {
+    const matchAny = eligible.find(
+      (a) => a.name.trim().toLowerCase() === preferred.toLowerCase(),
+    );
+    if (matchAny) return matchAny.id;
+  }
+
+  const byNature = eligible.find((a) => a.nature === wantNature);
+  if (byNature) return byNature.id;
+
+  return accounts.find((a) => !a.isParty)?.id ?? accounts[0]?.id ?? "";
+}
+
+export function resolveDiscountLedgerId(
+  accounts: readonly FlowLedgerCandidate[],
+  flowId: FlowId,
+): string | null {
+  const targetName = POSTING_LEDGER_MAP[flowId].discountLedgerName;
+  if (!targetName) return null;
+  const match = accounts.find(
+    (a) => !a.isParty && a.name.trim().toLowerCase() === targetName.toLowerCase(),
+  );
+  return match?.id ?? null;
+}
+
 /** One row of the line-items grid. Money is a decimal string throughout. */
 export interface FlowLine {
   key: string;
@@ -343,6 +497,10 @@ export interface BuildFlowArgs {
    * backs the tax out, and the value lines must carry that net amount.
    */
   netByLine?: Record<string, string>;
+  /** Optional invoice-level cash discount posted separately to Discount Allowed/Received. */
+  documentDiscount?: string | null;
+  discountLedgerId?: string | null;
+  isTaxInclusive?: boolean;
   /** Free debit/credit lines for Adjustment. */
   journal: Array<{ accountId: string; debit: string; credit: string }>;
   /** Amount for Money in / Money out / Transfer. */
@@ -394,6 +552,7 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
       debit: debit.toFixed(2),
       credit: credit.toFixed(2),
       ledgerName: resolvedName,
+      isParty: role === "party",
       narration: lineNarration,
       billAllocations,
     });
@@ -475,25 +634,50 @@ export function buildFlowLines(args: BuildFlowArgs): FlowPosting {
     return finish(lines, effect);
   }
 
-  // Sale, purchase and their returns: value lines, then tax, then the party.
+  // Sale, purchase and their returns: value lines, optional doc discount, then tax, then the party.
   const debitValue = !partyIsDebit(flow);
-  let valueTotal = new Decimal(0);
+  const useDocDiscountLedger =
+    !args.isTaxInclusive &&
+    Boolean(args.discountLedgerId) &&
+    new Decimal(args.documentDiscount || "0").gt(0);
+  let grossTotal = new Decimal(0);
+  let netTotal = new Decimal(0);
   const bill = newBill();
   for (const item of items) {
-    const net =
+    const preDoc = lineAmount(item);
+    const postDoc =
       args.netByLine && item.key in args.netByLine
         ? new Decimal(args.netByLine[item.key]!)
-        : lineAmount(item);
-    if (net.isZero()) continue;
-    valueTotal = valueTotal.plus(net);
+        : preDoc;
+    const effectiveValue = useDocDiscountLedger ? preDoc : postDoc;
+    if (effectiveValue.isZero()) continue;
+    grossTotal = grossTotal.plus(preDoc);
+    netTotal = netTotal.plus(postDoc);
     push(
       item.accountId,
-      debitValue ? net : new Decimal(0),
-      debitValue ? new Decimal(0) : net,
+      debitValue ? effectiveValue : new Decimal(0),
+      debitValue ? new Decimal(0) : effectiveValue,
       "value",
       [],
       item.description || args.narration,
     );
+  }
+
+  let valueTotal = useDocDiscountLedger ? netTotal : netTotal;
+  if (useDocDiscountLedger && args.discountLedgerId) {
+    const discountAmt = grossTotal.minus(netTotal);
+    if (discountAmt.gt(0)) {
+      push(
+        args.discountLedgerId,
+        debitValue ? new Decimal(0) : discountAmt,
+        debitValue ? discountAmt : new Decimal(0),
+        "other",
+        [],
+        args.narration || "Invoice discount",
+      );
+    } else {
+      valueTotal = grossTotal;
+    }
   }
 
   let taxTotal = new Decimal(0);

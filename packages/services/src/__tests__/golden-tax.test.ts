@@ -503,4 +503,123 @@ describe("Phase D: Golden Tax Engine & Totals & Journal (To the Paisa)", () => {
     expect(preview.tax.igst).toBe("0.00");
     expect(preview.total).toBe("5310.00");
   });
+
+  it("Golden Case 7: ₹49 × 1 @ 18% intra-state -> CGST 4.41, SGST 4.41, Round Off +0.18, total 58.00", async () => {
+    const saleFlow = ENTRY_FLOWS.find((f) => f.id === "sale")!;
+    const submission = {
+      flow: saleFlow,
+      partyAccountId: customerIntraId,
+      cashAccountId: salesLedgerId,
+      toAccountId: salesLedgerId,
+      date: "2026-05-16",
+      narration: "Golden ₹49 round-off check",
+      reference: `INV-G7-${stamp}`,
+      dueDate: "2026-06-15",
+      creditPeriodDays: 30,
+      taxInclusive: false,
+      roundOff: "1",
+      items: [
+        {
+          key: "line-49-1",
+          accountId: salesLedgerId,
+          description: "Connector Plug",
+          quantity: "1",
+          rate: "49.00",
+          discount: "0.00",
+          stockItemId: pumpItemId,
+          taxRateId: taxRate18Id,
+        },
+      ],
+      journal: [],
+      amount: "58.00",
+      allocations: [],
+      stock: [],
+    };
+
+    const preview = await service.previewFlow(scope, submission);
+    expect(preview.tax.taxableValue).toBe("49.00");
+    expect(preview.tax.cgst).toBe("4.41");
+    expect(preview.tax.sgst).toBe("4.41");
+    expect(preview.tax.igst).toBe("0.00");
+    expect(preview.tax.roundOff).toBe("0.18");
+    expect(preview.total).toBe("58.00");
+
+    const posted = await service.postFlow(scope, submission);
+    const voucherLines = await client<{
+      ledger_name: string;
+      debit: string;
+      credit: string;
+    }[]>`
+      SELECT a.name AS ledger_name, vl.debit::text, vl.credit::text
+      FROM voucher_line vl
+      JOIN account a ON a.id = vl.account_id
+      WHERE vl.voucher_id = ${posted.voucherId}::uuid
+    `;
+
+    expect(voucherLines.find((l) => l.ledger_name === "Sales Account")?.credit).toBe("49.00");
+    expect(voucherLines.find((l) => l.ledger_name === "Output CGST")?.credit).toBe("4.41");
+    expect(voucherLines.find((l) => l.ledger_name === "Output SGST")?.credit).toBe("4.41");
+    expect(voucherLines.find((l) => l.ledger_name === "Round Off")?.credit).toBe("0.18");
+    expect(voucherLines.find((l) => l.ledger_name === "Apex Logistics India")?.debit).toBe("58.00");
+  });
+
+  it("Golden Case 8: Mixed 3×1000@5%, 2×2500@12%, 1×10000@18% -> taxable 18,000, CGST 1,275, SGST 1,275, total 20,550", async () => {
+    const saleFlow = ENTRY_FLOWS.find((f) => f.id === "sale")!;
+    const submission = {
+      flow: saleFlow,
+      partyAccountId: customerIntraId,
+      cashAccountId: salesLedgerId,
+      toAccountId: salesLedgerId,
+      date: "2026-05-17",
+      narration: "Golden mixed rates exact",
+      reference: `INV-G8-${stamp}`,
+      dueDate: "2026-06-16",
+      creditPeriodDays: 30,
+      taxInclusive: false,
+      roundOff: "none",
+      items: [
+        {
+          key: "l-5",
+          accountId: salesLedgerId,
+          description: "Item 5%",
+          quantity: "3",
+          rate: "1000.00",
+          discount: "0.00",
+          stockItemId: pumpItemId,
+          taxRateId: taxRate5Id,
+        },
+        {
+          key: "l-12",
+          accountId: salesLedgerId,
+          description: "Item 12%",
+          quantity: "2",
+          rate: "2500.00",
+          discount: "0.00",
+          stockItemId: pumpItemId,
+          taxRateId: taxRate12Id,
+        },
+        {
+          key: "l-18",
+          accountId: salesLedgerId,
+          description: "Item 18%",
+          quantity: "1",
+          rate: "10000.00",
+          discount: "0.00",
+          stockItemId: pumpItemId,
+          taxRateId: taxRate18Id,
+        },
+      ],
+      journal: [],
+      amount: "20550.00",
+      allocations: [],
+      stock: [],
+    };
+
+    const preview = await service.previewFlow(scope, submission);
+    expect(preview.tax.taxableValue).toBe("18000.00");
+    expect(preview.tax.cgst).toBe("1275.00");
+    expect(preview.tax.sgst).toBe("1275.00");
+    expect(preview.tax.igst).toBe("0.00");
+    expect(preview.total).toBe("20550.00");
+  });
 });

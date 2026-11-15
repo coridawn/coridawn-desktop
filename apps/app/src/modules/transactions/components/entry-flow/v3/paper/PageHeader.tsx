@@ -69,7 +69,11 @@ export function PageHeader({
   const stateName =
     INDIAN_STATES.find((s) => s.code === companyProfile.stateCode)?.name || "";
 
-  const addressLine = [companyProfile.address, stateName]
+  const normalizedAddress = companyProfile.address?.trim() ?? "";
+  const addressHasState =
+    Boolean(stateName) &&
+    normalizedAddress.toLowerCase().includes(stateName.toLowerCase());
+  const addressLine = [normalizedAddress, addressHasState ? "" : stateName]
     .filter(Boolean)
     .join(", ");
 

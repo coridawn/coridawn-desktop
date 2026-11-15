@@ -8,6 +8,10 @@ import {
   type ReportScope,
 } from "@indisoftpro/contracts";
 import { createSql, withTenantTx } from "@indisoftpro/db";
+import {
+  peekNextVoucherNumber,
+  validateGstVoucherNumber,
+} from "@indisoftpro/kernel";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import {
@@ -525,9 +529,11 @@ export async function checkVoucherNumberAction(
   flowId: FlowId,
   voucherNumber: string,
   excludeVoucherId?: string | null,
+  date?: string | null,
 ): Promise<
   ServerActionResult<{
     unique: boolean;
+    validFormat: boolean;
     suggestedNext: string;
     conflictVoucherId: string | null;
   }>
@@ -539,40 +545,34 @@ export async function checkVoucherNumberAction(
     return { ok: false, error: "Unknown entry type.", code: "BAD_FLOW" };
   }
 
-  const trimmed = voucherNumber.trim();
+  const trimmed = voucherNumber.trim().toUpperCase();
+  const effectiveDate = date && /^\d{4}-\d{2}-\d{2}$/.test(date)
+    ? date
+    : systemClock.today();
+
   try {
     const data = await withTenantTx(
       pgSql,
       gate.scope.companyId,
       gate.scope.userId,
       async (tx) => {
-        const countRows = await tx.execute<{ total: string }>(sql`
-          SELECT COUNT(*)::text AS total
-          FROM voucher
-          WHERE company_id = ${gate.scope.companyId}::uuid
-            AND voucher_type = ${flow.voucherType}
-        `);
-        const nextNum = Number(countRows[0]?.total ?? "0") + 1;
-        const prefixMap: Record<string, string> = {
-          sales: "INV",
-          purchase: "BILL",
-          credit_note: "CN",
-          debit_note: "DN",
-          receipt: "RCT",
-          payment: "PMT",
-          contra: "CNT",
-          journal: "JRN",
-        };
-        const prefix = prefixMap[flow.voucherType] ?? "VCH";
-        const suggestedNext = `${prefix}/26-27/${String(nextNum).padStart(4, "0")}`;
+        const suggestedNext = await peekNextVoucherNumber(
+          tx,
+          gate.scope.companyId,
+          flow.voucherType,
+          effectiveDate,
+        );
 
         if (!trimmed) {
           return {
             unique: true,
+            validFormat: true,
             suggestedNext,
             conflictVoucherId: null,
           };
         }
+
+        const validFormat = validateGstVoucherNumber(trimmed);
 
         const existing = await tx.execute<{ id: string }>(sql`
           SELECT id::text AS id
@@ -580,19 +580,22 @@ export async function checkVoucherNumberAction(
           WHERE company_id = ${gate.scope.companyId}::uuid
             AND voucher_type = ${flow.voucherType}
             AND LOWER(voucher_number) = LOWER(${trimmed})
-            AND status != 'cancelled'
+            AND status = 'posted'
+            AND is_cancelled = false
           LIMIT 1
         `);
         const conflictId = existing[0]?.id ?? null;
         if (conflictId && excludeVoucherId && conflictId === excludeVoucherId) {
           return {
             unique: true,
+            validFormat,
             suggestedNext,
             conflictVoucherId: null,
           };
         }
         return {
           unique: !conflictId,
+          validFormat,
           suggestedNext,
           conflictVoucherId: conflictId,
         };

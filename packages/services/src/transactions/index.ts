@@ -5,6 +5,7 @@ import {
   createAndPostVoucher,
   createDraftVoucher,
   updateDraftVoucher,
+  validateGstVoucherNumber,
   type CreateVoucherInput,
   type VoucherLineInput,
 } from "@indisoftpro/kernel";
@@ -34,6 +35,8 @@ import {
   type FlowLine,
   type TaxComponent,
   isBlankFlowLine,
+  resolveDefaultFlowLedger,
+  resolveDiscountLedgerId,
 } from "./flows";
 
 type Tx = ReturnType<typeof createDb>;
@@ -96,6 +99,7 @@ export interface FlowSubmission {
   /** Invoice or bill reference. Required when the flow raises a bill. */
   reference: string;
   voucherNumber?: string;
+  customVoucherNumber?: boolean;
   dueDate: IsoDate | null;
   creditPeriodDays: number | null;
   /** Prices in the lines already include GST. */
@@ -435,6 +439,9 @@ export function createTransactionService(deps?: {
               tax.lines.map((line) => [line.lineId, line.taxableValue]),
             )
           : undefined,
+      documentDiscount: submission.documentDiscount ?? null,
+      discountLedgerId: resolveDiscountLedgerId(list, submission.flow.id),
+      isTaxInclusive: submission.taxInclusive ?? false,
       journal: submission.journal,
       amount: submission.amount,
       billName: submission.reference,
@@ -456,26 +463,32 @@ export function createTransactionService(deps?: {
     submission: FlowSubmission,
     lines: VoucherLineInput[],
     list: FlowAccount[],
+    mode: "draft" | "post" = "post",
   ): CreateVoucherInput {
     const partyName =
       list.find((a) => a.id === submission.partyAccountId)?.name ?? null;
+    const defaultFlowLedgerId = resolveDefaultFlowLedger(
+      list,
+      submission.flow.id,
+    );
 
     // Ensure every line carries a valid non-empty accountId from the company's ledger
     const sanitizedLines = lines.map((l) => {
-      let resolvedAccountId = l.accountId;
-      if (!resolvedAccountId) {
-        const fallback = list.find((a) =>
-          submission.flow.party === "customer"
-            ? a.nature === "income" || a.reservedKey === "sales"
-            : a.nature === "expense" || a.reservedKey === "purchase",
-        );
-        resolvedAccountId = fallback?.id || list[0]?.id || "";
-      }
+      const resolvedAccountId = l.accountId || defaultFlowLedgerId || list[0]?.id || "";
       return {
         ...l,
         accountId: resolvedAccountId,
       };
     });
+
+    const explicitCustomNumber =
+      mode === "post" &&
+      submission.customVoucherNumber === true &&
+      submission.voucherNumber &&
+      submission.voucherNumber.trim() !== "" &&
+      submission.voucherNumber.trim().toUpperCase() !== "DRAFT"
+        ? submission.voucherNumber.trim().toUpperCase()
+        : undefined;
 
     return {
       companyId: scope.companyId,
@@ -485,7 +498,8 @@ export function createTransactionService(deps?: {
       narration: submission.narration,
       partyName,
       referenceNo: submission.reference || null,
-      voucherNumber: submission.voucherNumber || undefined,
+      voucherNumber: mode === "draft" ? "DRAFT" : explicitCustomNumber,
+      customVoucherNumber: Boolean(explicitCustomNumber),
       isInvoice: submission.flow.createsBill,
       lines: sanitizedLines,
       stockLines: submission.stock.map((s) => ({
@@ -854,6 +868,16 @@ export function createTransactionService(deps?: {
       );
       const submission = resolveWalkInParty(preparedSubmission, list);
       assertSubmittable(submission, list, hasStockItems);
+      if (
+        submission.customVoucherNumber &&
+        submission.voucherNumber?.trim() &&
+        submission.flow.hasItems &&
+        !validateGstVoucherNumber(submission.voucherNumber)
+      ) {
+        throw new Error(
+          "Invoice or bill number must be at most 16 characters using only A-Z, 0-9, / or -.",
+        );
+      }
 
       return withTenantTx(
         pgClient,
@@ -872,7 +896,7 @@ export function createTransactionService(deps?: {
           }
           const voucher = await createAndPostVoucher(
             tx,
-            toVoucherInput(scope, submission, posting.lines, list),
+            toVoucherInput(scope, submission, posting.lines, list, "post"),
           );
           await recordStock(tx, scope, voucher.id, submission);
           if (
@@ -930,7 +954,7 @@ export function createTransactionService(deps?: {
           const posting = buildFlowLines(
             buildArgs(scope, submission, list, tax),
           );
-          const input = toVoucherInput(scope, submission, posting.lines, list);
+          const input = toVoucherInput(scope, submission, posting.lines, list, "draft");
           if (voucherId) {
             await updateDraftVoucher(tx, voucherId, input);
             return { voucherId };

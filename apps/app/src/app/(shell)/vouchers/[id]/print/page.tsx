@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Decimal from "decimal.js";
-import { amountToWordsINR, formatINR, formatNumber } from "@indisoftpro/i18n";
+import { formatINR } from "@indisoftpro/i18n";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   Table,
@@ -15,20 +15,10 @@ import {
 import {
   PrinterIcon,
   ChevronLeftIcon,
-  QrCodeIcon,
+  DownloadIcon,
 } from "@indisoftpro/ui/components/ui/icons";
-import { eq, and } from "drizzle-orm";
-import { createSql, schema, withTenantTx } from "@indisoftpro/db";
-import { GST_STATE_MAP } from "@indisoftpro/tax";
-import {
-  getVoucherByIdAction,
-  getAccountsForVoucherAction,
-  getInventoryMastersAction,
-} from "../../actions";
 import { resolveTenant } from "@/lib/tenant-context";
-import { getEInvoicePanelAction } from "../../../gst/actions";
-
-const dbSql = createSql();
+import { loadVoucherDocumentViewModel } from "@/lib/vouchers/document-viewmodel";
 
 export const metadata: Metadata = {
   title: "Print Document — Indisoftpro",
@@ -50,121 +40,26 @@ export default async function VoucherPrintPage({
   if (!tenantRes.ok) notFound();
   const { tenant } = tenantRes;
 
-  const [voucherRes, accRes, invRes, _panelRes] = await Promise.all([
-    getVoucherByIdAction(id),
-    getAccountsForVoucherAction(),
-    getInventoryMastersAction(),
-    getEInvoicePanelAction(id).catch(() => null),
-  ]);
-
-  if (!voucherRes.ok) notFound();
-
-  const { voucher, lines, stockLines } = voucherRes.data;
-  const accounts = accRes.ok ? accRes.data : [];
-  const stockItems = invRes.ok ? invRes.data.stockItems : [];
-  const _godowns = invRes.ok ? invRes.data.godowns : [];
-  const companyName = tenant.companyName;
-
-  // Identify party
-  const partyLine = lines.find((l) => l.isParty) || lines[0];
-  const partyAccount = accounts.find((a) => a.id === partyLine?.accountId);
-  const partyName =
-    partyLine?.ledgerName ?? partyAccount?.name ?? "Cash Customer";
-
-  const { companyRow, partyRow } = await withTenantTx(
-    dbSql,
-    tenant.companyId,
-    tenant.userId,
-    async (tx) => {
-      const [comp] = await tx
-        .select({
-          legalName: schema.company.legalName,
-          tradeName: schema.company.tradeName,
-          gstin: schema.company.gstin,
-          stateCode: schema.company.stateCode,
-          address: schema.company.address,
-          city: schema.company.city,
-          pincode: schema.company.pincode,
-          email: schema.company.email,
-          phone: schema.company.phone,
-          upiId: schema.company.upiId,
-          bankName: schema.company.bankName,
-          bankAccountNumber: schema.company.bankAccountNumber,
-          bankIfsc: schema.company.bankIfsc,
-          signatoryName: schema.company.signatoryName,
-        })
-        .from(schema.company)
-        .where(eq(schema.company.id, tenant.companyId))
-        .limit(1);
-
-      const partyId = partyLine?.accountId ?? partyAccount?.id;
-      const [party] = partyId
-        ? await tx
-            .select({
-              gstin: schema.account.gstin,
-              stateCode: schema.account.stateCode,
-              address: schema.account.address,
-              email: schema.account.email,
-              phone: schema.account.phone,
-            })
-            .from(schema.account)
-            .where(
-              and(
-                eq(schema.account.id, partyId),
-                eq(schema.account.companyId, tenant.companyId),
-              ),
-            )
-            .limit(1)
-        : [null];
-
-      return { companyRow: comp ?? null, partyRow: party ?? null };
-    },
-  );
-
-  const companyAddressLine = [
-    companyRow?.address,
-    companyRow?.city,
-    companyRow?.pincode,
-  ]
-    .filter(Boolean)
-    .join(", ");
-  const companyContactLine = [
-    companyRow?.phone ? `Phone: ${companyRow.phone}` : null,
-    companyRow?.email ? `Email: ${companyRow.email}` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  const companyStateCode =
-    companyRow?.stateCode ?? companyRow?.gstin?.slice(0, 2) ?? null;
-  const companyStateLabel = companyStateCode
-    ? `${GST_STATE_MAP.get(companyStateCode) ?? "India"} (${companyStateCode})`
-    : "—";
-  const partyStateCode =
-    partyRow?.stateCode ?? partyRow?.gstin?.slice(0, 2) ?? companyStateCode;
-  const partyStateLabel = partyStateCode
-    ? `${GST_STATE_MAP.get(partyStateCode) ?? "India"} (${partyStateCode})`
-    : "—";
-
-  // Calculate totals
-  const totalAmount = new Decimal(voucher.totalAmount ?? "0");
-  const taxLines = lines.filter((l) => {
-    const name =
-      l.ledgerName ?? accounts.find((a) => a.id === l.accountId)?.name ?? "";
-    return name.toLowerCase().includes("gst");
+  const vm = await loadVoucherDocumentViewModel({
+    companyId: tenant.companyId,
+    userId: tenant.userId,
+    voucherId: id,
   });
 
-  const isInterState = taxLines.some((l) => {
-    const name =
-      l.ledgerName ?? accounts.find((a) => a.id === l.accountId)?.name ?? "";
-    return name.toLowerCase().includes("igst");
-  });
+  if (!vm) notFound();
 
-  const voucherNumber = voucher.voucherNumber;
+  const hasDiscount = !new Decimal(vm.totals.discountTotal).isZero();
+  const hasCgst = !new Decimal(vm.totals.cgstTotal).isZero();
+  const hasSgst = !new Decimal(vm.totals.sgstTotal).isZero();
+  const hasIgst = !new Decimal(vm.totals.igstTotal).isZero();
+  const hasCess = !new Decimal(vm.totals.cessTotal).isZero();
+  const roundOffDec = new Decimal(vm.totals.roundOff);
+  const hasRoundOff = !roundOffDec.isZero();
 
   return (
-    <div className="min-h-screen bg-neutral-100 p-4 font-sans text-neutral-900 print:bg-white print:p-0">
+    <div className="min-h-screen bg-muted p-4 font-sans text-foreground print:bg-white print:p-0">
       {/* Print Controls Bar - Hidden on print */}
-      <div className="mx-auto mb-6 flex max-w-4xl items-center justify-between rounded-lg bg-card p-3 shadow-(--p-shadow-100) print:hidden">
+      <div className="mx-auto mb-6 flex max-w-4xl items-center justify-between rounded-lg bg-card p-3 shadow-xs border border-border print:hidden">
         <div className="flex items-center gap-2">
           <Button
             size="sm"
@@ -208,11 +103,18 @@ export default async function VoucherPrintPage({
             </Link>
           </div>
         </div>
-        <div>
+        <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            render={<a href={`/api/vouchers/${id}/pdf`} target="_blank" rel="noopener noreferrer" />}
+          >
+            <DownloadIcon aria-hidden className="mr-1.5 size-4" />
+            Download PDF
+          </Button>
           <Button
             className="h-9"
             data-primary-cta
-            onClick={undefined}
             size="sm"
             render={<a href="javascript:window.print()" />}
           >
@@ -224,48 +126,54 @@ export default async function VoucherPrintPage({
 
       {/* FORMAT 1: TAX INVOICE (A4) */}
       {format === "tax-invoice" && (
-        <article className="mx-auto max-w-[210mm] bg-white p-8 shadow-(--p-shadow-100) print:max-w-none print:p-0 print:shadow-none">
+        <article className="mx-auto max-w-[210mm] bg-white text-neutral-900 p-8 shadow-xs print:max-w-none print:p-0 print:shadow-none">
           {/* Header */}
           <div className="border-b-2 border-neutral-900 pb-4">
             <div className="flex items-start justify-between">
-              <div>
-                <h1 className="text-xl font-bold tracking-tight text-neutral-900 uppercase">
-                  {companyName}
-                </h1>
-                {companyAddressLine && (
-                  <p className="mt-1 text-xs text-neutral-600">
-                    {companyAddressLine}
-                  </p>
+              <div className="flex items-start gap-3">
+                {vm.company.logoUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={vm.company.logoUrl}
+                    alt={vm.company.legalName}
+                    className="size-12 object-contain shrink-0"
+                  />
                 )}
-                {companyContactLine && (
-                  <p className="text-xs text-neutral-600">
-                    {companyContactLine}
+                <div>
+                  <h1 className="text-xl font-bold tracking-tight text-neutral-900 uppercase">
+                    {vm.company.legalName}
+                  </h1>
+                  {vm.company.addressLine && (
+                    <p className="mt-1 text-xs text-neutral-600">
+                      {vm.company.addressLine}
+                    </p>
+                  )}
+                  {vm.company.contactLine && (
+                    <p className="text-xs text-neutral-600">
+                      {vm.company.contactLine}
+                    </p>
+                  )}
+                  <p className="mt-1 text-xs font-semibold text-neutral-800">
+                    {vm.company.gstin ? `GSTIN: ${vm.company.gstin} · ` : ""}
+                    State: {vm.company.stateLabel}
                   </p>
-                )}
-                <p className="mt-1 text-xs font-semibold text-neutral-800">
-                  {companyRow?.gstin
-                    ? `GSTIN: ${companyRow.gstin} · `
-                    : ""}
-                  State: {companyStateLabel}
-                </p>
+                </div>
               </div>
               <div className="text-right">
                 <div className="inline-block rounded border border-neutral-900 px-3 py-1 text-xs font-bold uppercase tracking-wider">
-                  Tax Invoice
+                  {vm.documentTitle}
                 </div>
                 <div className="mt-2 text-xs">
                   <span className="text-neutral-500">Invoice No:</span>{" "}
-                  <span className="font-bold">{voucherNumber}</span>
+                  <span className="font-bold tabular-nums">{vm.voucherNumber}</span>
                 </div>
                 <div className="text-xs">
                   <span className="text-neutral-500">Date:</span>{" "}
-                  <span className="font-semibold">{voucher.date}</span>
+                  <span className="font-semibold tabular-nums">{vm.date}</span>
                 </div>
                 <div className="text-xs">
                   <span className="text-neutral-500">Place of Supply:</span>{" "}
-                  <span className="font-semibold">
-                    {isInterState ? partyStateLabel : companyStateLabel}
-                  </span>
+                  <span className="font-semibold">{vm.placeOfSupplyLabel}</span>
                 </div>
               </div>
             </div>
@@ -277,26 +185,26 @@ export default async function VoucherPrintPage({
               <span className="font-bold uppercase tracking-wider text-neutral-500">
                 Billed To
               </span>
-              <p className="mt-1 font-semibold text-sm text-neutral-900">
-                {partyName}
+              <p className="mt-1 font-semibold text-sm text-neutral-900" data-testid="print-billed-to-party">
+                {vm.party.name}
               </p>
-              {partyRow?.address && (
-                <p className="text-neutral-600">{partyRow.address}</p>
+              {vm.party.address && (
+                <p className="text-neutral-600">{vm.party.address}</p>
               )}
-              {partyRow?.gstin && (
-                <p className="mt-1 font-medium">GSTIN: {partyRow.gstin}</p>
+              {vm.party.gstin && (
+                <p className="mt-1 font-medium tabular-nums">GSTIN: {vm.party.gstin}</p>
               )}
-              <p className="text-neutral-600">State: {partyStateLabel}</p>
+              <p className="text-neutral-600">State: {vm.party.stateLabel}</p>
             </div>
             <div className="border-l border-neutral-200 pl-4">
               <span className="font-bold uppercase tracking-wider text-neutral-500">
                 Shipped To
               </span>
               <p className="mt-1 font-semibold text-sm text-neutral-900">
-                {partyName}
+                {vm.party.name}
               </p>
               <p className="text-neutral-600">
-                {partyRow?.address || partyStateLabel}
+                {vm.party.address || vm.party.stateLabel}
               </p>
               <p className="mt-1 text-neutral-600">Reverse Charge: No</p>
             </div>
@@ -308,148 +216,181 @@ export default async function VoucherPrintPage({
               <TableHeader className="border-y-2 border-neutral-900 bg-neutral-50 font-bold uppercase tracking-wider">
                 <TableRow>
                   <TableHead className="py-2 pr-2">#</TableHead>
-                  <TableHead className="py-2 pr-4">
-                    Item & Description
-                  </TableHead>
-                  <TableHead className="py-2 pr-4 text-center">
-                    HSN/SAC
-                  </TableHead>
+                  <TableHead className="py-2 pr-4">Item &amp; Description</TableHead>
+                  <TableHead className="py-2 pr-4 text-center">HSN/SAC</TableHead>
                   <TableHead className="py-2 pr-4 text-right">Qty</TableHead>
                   <TableHead className="py-2 pr-4 text-right">Rate</TableHead>
                   <TableHead className="py-2 text-right">Amount</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody className="divide-y divide-neutral-200">
-                {stockLines.length > 0 ? (
-                  stockLines.map((line, idx) => {
-                    const item = stockItems.find(
-                      (i) => i.id === line.stockItemId,
-                    );
-                    return (
-                      <TableRow key={line.id} className="break-inside-avoid">
-                        <TableCell className="py-2 pr-2 tabular-nums text-neutral-500">
-                          {idx + 1}
-                        </TableCell>
-                        <TableCell className="py-2 pr-4 font-medium">
-                          {item?.name ?? "Stock item"}
-                          <div className="text-2xs text-neutral-500">
-                            Standard packaging
-                          </div>
-                        </TableCell>
-                        <TableCell className="py-2 pr-4 text-center tabular-nums text-neutral-600">
-                          {item?.hsnSac ?? "8471"}
-                        </TableCell>
-                        <TableCell className="py-2 pr-4 text-right tabular-nums">
-                          {formatNumber(line.quantity)}{" "}
-                          {item?.baseUnit ?? "pcs"}
-                        </TableCell>
-                        <TableCell className="py-2 pr-4 text-right tabular-nums">
-                          {formatINR(line.rate, { symbol: false })}
-                        </TableCell>
-                        <TableCell className="py-2 text-right font-medium tabular-nums">
-                          {formatINR(line.amount, { symbol: false })}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })
-                ) : (
-                  <TableRow className="break-inside-avoid">
+                {vm.items.map((line, idx) => (
+                  <TableRow key={line.id} className="break-inside-avoid">
                     <TableCell className="py-2 pr-2 tabular-nums text-neutral-500">
-                      1
+                      {idx + 1}
                     </TableCell>
                     <TableCell className="py-2 pr-4 font-medium">
-                      Accounting entry service
+                      {line.description}
                     </TableCell>
                     <TableCell className="py-2 pr-4 text-center tabular-nums text-neutral-600">
-                      9983
+                      {line.hsnSac ?? "—"}
                     </TableCell>
                     <TableCell className="py-2 pr-4 text-right tabular-nums">
-                      1 pcs
+                      {line.quantity} {line.unit}
                     </TableCell>
                     <TableCell className="py-2 pr-4 text-right tabular-nums">
-                      {formatINR(totalAmount, { symbol: false })}
+                      {formatINR(line.rate, { symbol: false })}
                     </TableCell>
                     <TableCell className="py-2 text-right font-medium tabular-nums">
-                      {formatINR(totalAmount, { symbol: false })}
+                      {formatINR(line.taxableAmount, { symbol: false })}
                     </TableCell>
                   </TableRow>
-                )}
+                ))}
               </TableBody>
             </Table>
           </div>
 
-          {/* Tax Breakdown & Totals */}
-          <div className="border-t-2 border-neutral-900 pt-3">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <span className="text-2xs font-bold uppercase tracking-wider text-neutral-500">
-                  Amount in Words
-                </span>
-                <p className="mt-0.5 text-xs font-semibold text-neutral-800">
-                  {amountToWordsINR(totalAmount)}
-                </p>
-              </div>
+          {/* Tax & Total Summary — driven strictly by unified tax engine / voucher ledgers */}
+          <div className="mt-2 grid grid-cols-2 gap-6 border-t-2 border-neutral-900 pt-4 text-xs">
+            <div>
+              <span className="font-bold uppercase tracking-wider text-neutral-500">
+                Amount Chargeable (in words)
+              </span>
+              <p className="mt-1 font-semibold capitalize text-neutral-900">
+                {vm.totals.amountInWords}
+              </p>
 
-              <div className="flex flex-col gap-1.5 text-xs">
-                <div className="flex justify-between py-1">
-                  <span className="text-neutral-600">Taxable Amount:</span>
-                  <span className="font-medium tabular-nums">
-                    {formatINR(totalAmount.mul(0.82), { symbol: true })}
+              {(vm.company.bankName || vm.company.bankAccountNumber || vm.company.defaultTerms) && (
+                <div className="mt-4 rounded bg-neutral-50 p-2.5 text-neutral-700 space-y-1">
+                  {vm.company.bankName && (
+                    <p>
+                      <span className="font-semibold">Bank:</span> {vm.company.bankName}
+                      {vm.company.bankAccountNumber
+                        ? ` · A/c: ${vm.company.bankAccountNumber}`
+                        : ""}
+                      {vm.company.bankIfsc ? ` · IFSC: ${vm.company.bankIfsc}` : ""}
+                    </p>
+                  )}
+                  {vm.company.defaultTerms && (
+                    <p className="text-neutral-600">{vm.company.defaultTerms}</p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-1.5 text-xs" data-testid="print-tax-totals">
+              <div className="flex justify-between py-0.5">
+                <span className="text-neutral-600">Taxable Amount:</span>
+                <span className="font-medium tabular-nums" data-testid="print-taxable-amount">
+                  {formatINR(vm.totals.taxableAmount, { symbol: true })}
+                </span>
+              </div>
+              {hasDiscount && (
+                <div className="flex justify-between py-0.5 text-neutral-600">
+                  <span>Discount:</span>
+                  <span className="tabular-nums">
+                    -{formatINR(vm.totals.discountTotal, { symbol: true })}
                   </span>
                 </div>
-                {!isInterState ? (
-                  <>
-                    <div className="flex justify-between py-0.5 text-neutral-600">
-                      <span>CGST (9%):</span>
-                      <span className="tabular-nums">
-                        {formatINR(totalAmount.mul(0.09), { symbol: true })}
-                      </span>
-                    </div>
-                    <div className="flex justify-between py-0.5 text-neutral-600">
-                      <span>SGST (9%):</span>
-                      <span className="tabular-nums">
-                        {formatINR(totalAmount.mul(0.09), { symbol: true })}
-                      </span>
-                    </div>
-                  </>
-                ) : (
-                  <div className="flex justify-between py-0.5 text-neutral-600">
-                    <span>IGST (18%):</span>
-                    <span className="tabular-nums">
-                      {formatINR(totalAmount.mul(0.18), { symbol: true })}
-                    </span>
-                  </div>
-                )}
-                <div className="flex justify-between border-t-2 border-neutral-900 py-2 text-sm font-bold">
-                  <span>Grand Total:</span>
-                  <span className="tabular-nums">{formatINR(totalAmount)}</span>
+              )}
+              {hasCgst && (
+                <div className="flex justify-between py-0.5 text-neutral-600">
+                  <span>CGST:</span>
+                  <span className="tabular-nums" data-testid="print-cgst-amount">
+                    {formatINR(vm.totals.cgstTotal, { symbol: true })}
+                  </span>
                 </div>
+              )}
+              {hasSgst && (
+                <div className="flex justify-between py-0.5 text-neutral-600">
+                  <span>SGST / UTGST:</span>
+                  <span className="tabular-nums" data-testid="print-sgst-amount">
+                    {formatINR(vm.totals.sgstTotal, { symbol: true })}
+                  </span>
+                </div>
+              )}
+              {hasIgst && (
+                <div className="flex justify-between py-0.5 text-neutral-600">
+                  <span>IGST:</span>
+                  <span className="tabular-nums" data-testid="print-igst-amount">
+                    {formatINR(vm.totals.igstTotal, { symbol: true })}
+                  </span>
+                </div>
+              )}
+              {hasCess && (
+                <div className="flex justify-between py-0.5 text-neutral-600">
+                  <span>Cess:</span>
+                  <span className="tabular-nums">
+                    {formatINR(vm.totals.cessTotal, { symbol: true })}
+                  </span>
+                </div>
+              )}
+              {hasRoundOff && (
+                <div className="flex justify-between py-0.5 text-neutral-600">
+                  <span>Round Off:</span>
+                  <span className="tabular-nums" data-testid="print-round-off">
+                    {roundOffDec.isPositive() ? "+" : "-"}
+                    {formatINR(roundOffDec.abs(), { symbol: true })}
+                  </span>
+                </div>
+              )}
+              <div className="mt-1 flex justify-between border-y border-neutral-900 py-2 text-sm font-bold text-neutral-900">
+                <span>Grand Total:</span>
+                <span className="tabular-nums" data-testid="print-grand-total">
+                  {formatINR(vm.totals.grandTotal, { symbol: true })}
+                </span>
               </div>
             </div>
           </div>
 
-          {/* UPI QR & Signatory */}
+          {/* Real UPI QR (only when valid UPI ID exists & balance > 0) & Signatory */}
           <div className="mt-8 flex items-end justify-between border-t border-neutral-300 pt-4 text-xs">
-            <div className="flex items-center gap-3">
-              <div className="flex size-20 items-center justify-center rounded border border-neutral-400 bg-neutral-50">
-                <QrCodeIcon aria-hidden className="size-14 text-neutral-800" />
-              </div>
-              <div className="text-2xs text-neutral-600">
-                <p className="font-semibold text-neutral-900">
-                  Scan to pay via UPI
-                </p>
-                {companyRow?.upiId && <p>VPA: {companyRow.upiId}</p>}
-                <p>Amount: {formatINR(totalAmount)}</p>
-              </div>
+            <div>
+              {vm.showUpiQr && vm.upiQrDataUrl ? (
+                <div className="flex items-center gap-3" data-testid="print-upi-qr-block">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={vm.upiQrDataUrl}
+                    alt={`UPI payment QR for ${vm.voucherNumber}`}
+                    className="size-20 rounded border border-neutral-300 bg-white object-contain"
+                  />
+                  <div className="text-xs text-neutral-600">
+                    <p className="font-semibold text-neutral-900">
+                      Scan to pay via UPI
+                    </p>
+                    {vm.company.upiId && <p>VPA: {vm.company.upiId}</p>}
+                    <p className="tabular-nums">
+                      Amount: {formatINR(vm.totals.outstandingAmount, { symbol: true })}
+                    </p>
+                  </div>
+                </div>
+              ) : null}
             </div>
 
             <div className="text-right">
               <p className="font-semibold text-neutral-900">
-                For {companyName}
+                For {vm.company.legalName}
               </p>
-              <div className="mt-10 border-t border-neutral-400 pt-1 text-2xs text-neutral-600">
-                {companyRow?.signatoryName || "Authorized Signatory"}
+              {vm.showSignatoryImage && vm.company.signatoryImageUrl ? (
+                <div className="mt-2 flex justify-end">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={vm.company.signatoryImageUrl}
+                    alt="Authorised signatory"
+                    className="h-12 max-w-40 object-contain"
+                  />
+                </div>
+              ) : (
+                <div className="mt-10" />
+              )}
+              <div className="w-44 border-t border-neutral-400 pt-1 text-xs text-neutral-600 ml-auto">
+                Authorised Signatory
               </div>
+              {vm.showComputerGeneratedNote && (
+                <p className="mt-2 text-xs text-neutral-500">
+                  Computer-generated e-Invoice document.
+                </p>
+              )}
             </div>
           </div>
         </article>
@@ -457,29 +398,29 @@ export default async function VoucherPrintPage({
 
       {/* FORMAT 2: THERMAL 80MM */}
       {format === "thermal-80" && (
-        <article className="mx-auto w-[80mm] max-w-[80mm] bg-white p-4 tabular-nums text-2xs leading-tight shadow-(--p-shadow-100) print:p-0 print:shadow-none">
+        <article className="mx-auto w-[80mm] max-w-[80mm] bg-white text-neutral-900 p-4 tabular-nums text-xs leading-tight shadow-xs print:p-0 print:shadow-none">
           <div className="text-center">
-            <p className="text-sm font-bold uppercase">{companyName}</p>
-            {companyAddressLine && (
-              <p className="text-2xs">{companyAddressLine}</p>
+            <p className="text-sm font-bold uppercase">{vm.company.legalName}</p>
+            {vm.company.addressLine && (
+              <p className="text-xs">{vm.company.addressLine}</p>
             )}
-            {companyRow?.gstin && (
-              <p className="text-2xs">GSTIN: {companyRow.gstin}</p>
+            {vm.company.gstin && (
+              <p className="text-xs">GSTIN: {vm.company.gstin}</p>
             )}
-            {companyRow?.phone && (
-              <p className="text-2xs">Ph: {companyRow.phone}</p>
+            {vm.company.phone && (
+              <p className="text-xs">Ph: {vm.company.phone}</p>
             )}
             <p className="my-1 border-y border-solid border-neutral-400 py-0.5 text-xs font-bold">
-              CASH / RETAIL BILL
+              {vm.documentTitle.toUpperCase()}
             </p>
           </div>
 
-          <div className="my-1.5 flex justify-between text-2xs">
-            <span>Bill: {voucherNumber}</span>
-            <span>Date: {voucher.date}</span>
+          <div className="my-1.5 flex justify-between text-xs">
+            <span>Bill: {vm.voucherNumber}</span>
+            <span>Date: {vm.date}</span>
           </div>
-          <div className="text-2xs">
-            Customer: <span className="font-semibold">{partyName}</span>
+          <div className="text-xs">
+            Customer: <span className="font-semibold">{vm.party.name}</span>
           </div>
 
           <div className="my-2 border-t border-neutral-900 pt-1">
@@ -488,57 +429,78 @@ export default async function VoucherPrintPage({
               <span>Qty x Rate = Amt</span>
             </div>
             <div className="divide-y divide-solid divide-neutral-300 pt-1">
-              {stockLines.length > 0 ? (
-                stockLines.map((line) => {
-                  const item = stockItems.find(
-                    (i) => i.id === line.stockItemId,
-                  );
-                  return (
-                    <div key={line.id} className="py-1">
-                      <div>{item?.name ?? "Stock item"}</div>
-                      <div className="flex justify-between text-neutral-600">
-                        <span>
-                          {formatNumber(line.quantity)}{" "}
-                          {item?.baseUnit ?? "pcs"} x{" "}
-                          {formatINR(line.rate, { symbol: false })}
-                        </span>
-                        <span className="font-semibold text-neutral-900">
-                          {formatINR(line.amount, { symbol: false })}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })
-              ) : (
-                <div className="py-1">
-                  <div>General sale</div>
+              {vm.items.map((line) => (
+                <div key={line.id} className="py-1">
+                  <div>{line.description}</div>
                   <div className="flex justify-between text-neutral-600">
-                    <span>1 x {formatINR(totalAmount, { symbol: false })}</span>
+                    <span>
+                      {line.quantity} {line.unit} x {formatINR(line.rate, { symbol: false })}
+                    </span>
                     <span className="font-semibold text-neutral-900">
-                      {formatINR(totalAmount, { symbol: false })}
+                      {formatINR(line.taxableAmount, { symbol: false })}
                     </span>
                   </div>
                 </div>
-              )}
+              ))}
             </div>
           </div>
 
-          <div className="border-t border-neutral-900 pt-1.5 text-xs">
-            <div className="flex justify-between font-bold text-sm">
+          <div className="border-t border-neutral-900 pt-1.5 text-xs space-y-0.5">
+            <div className="flex justify-between">
+              <span>Taxable:</span>
+              <span>{formatINR(vm.totals.taxableAmount)}</span>
+            </div>
+            {hasCgst && (
+              <div className="flex justify-between text-neutral-600">
+                <span>CGST:</span>
+                <span>{formatINR(vm.totals.cgstTotal)}</span>
+              </div>
+            )}
+            {hasSgst && (
+              <div className="flex justify-between text-neutral-600">
+                <span>SGST:</span>
+                <span>{formatINR(vm.totals.sgstTotal)}</span>
+              </div>
+            )}
+            {hasIgst && (
+              <div className="flex justify-between text-neutral-600">
+                <span>IGST:</span>
+                <span>{formatINR(vm.totals.igstTotal)}</span>
+              </div>
+            )}
+            {hasRoundOff && (
+              <div className="flex justify-between text-neutral-600">
+                <span>Round Off:</span>
+                <span>
+                  {roundOffDec.isPositive() ? "+" : "-"}
+                  {formatINR(roundOffDec.abs())}
+                </span>
+              </div>
+            )}
+            <div className="flex justify-between border-t border-neutral-400 pt-1 font-bold text-sm">
               <span>NET TOTAL:</span>
-              <span>{formatINR(totalAmount)}</span>
+              <span>{formatINR(vm.totals.grandTotal)}</span>
             </div>
-            <p className="mt-1 text-3xs text-neutral-600">
-              {amountToWordsINR(totalAmount)}
+            <p className="mt-1 text-xs text-neutral-600">
+              {vm.totals.amountInWords}
             </p>
           </div>
 
-          <div className="mt-4 text-center text-2xs">
+          {vm.showUpiQr && vm.upiQrDataUrl && (
+            <div className="mt-3 flex flex-col items-center gap-1">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={vm.upiQrDataUrl}
+                alt="UPI QR"
+                className="size-24 object-contain"
+              />
+              <span className="text-xs text-neutral-600">{vm.company.upiId}</span>
+            </div>
+          )}
+
+          <div className="mt-4 text-center text-xs">
             <p className="border-t border-solid border-neutral-400 pt-2">
-              Thank you! Visit Again.
-            </p>
-            <p className="text-3xs text-neutral-500">
-              Goods once sold not returnable
+              Thank you!
             </p>
           </div>
         </article>
@@ -546,21 +508,21 @@ export default async function VoucherPrintPage({
 
       {/* FORMAT 3: DELIVERY CHALLAN */}
       {format === "challan" && (
-        <article className="mx-auto max-w-[210mm] bg-white p-8 shadow-(--p-shadow-100) print:max-w-none print:p-0 print:shadow-none">
+        <article className="mx-auto max-w-[210mm] bg-white text-neutral-900 p-8 shadow-xs print:max-w-none print:p-0 print:shadow-none">
           <div className="border-b-2 border-neutral-900 pb-4">
             <div className="flex items-start justify-between">
               <div>
                 <h1 className="text-xl font-bold uppercase text-neutral-900">
-                  {companyName}
+                  {vm.company.legalName}
                 </h1>
-                {companyAddressLine && (
+                {vm.company.addressLine && (
                   <p className="mt-1 text-xs text-neutral-600">
-                    {companyAddressLine}
+                    {vm.company.addressLine}
                   </p>
                 )}
-                {companyRow?.gstin && (
+                {vm.company.gstin && (
                   <p className="text-xs text-neutral-600">
-                    GSTIN: {companyRow.gstin}
+                    GSTIN: {vm.company.gstin}
                   </p>
                 )}
               </div>
@@ -570,11 +532,11 @@ export default async function VoucherPrintPage({
                 </div>
                 <div className="mt-2 text-xs">
                   <span className="text-neutral-500">Challan No:</span>{" "}
-                  <span className="font-bold">DC/{voucherNumber}</span>
+                  <span className="font-bold">DC/{vm.voucherNumber}</span>
                 </div>
                 <div className="text-xs">
                   <span className="text-neutral-500">Date:</span>{" "}
-                  <span className="font-semibold">{voucher.date}</span>
+                  <span className="font-semibold">{vm.date}</span>
                 </div>
               </div>
             </div>
@@ -586,10 +548,10 @@ export default async function VoucherPrintPage({
                 Consignee / Deliver To
               </span>
               <p className="mt-1 font-semibold text-sm text-neutral-900">
-                {partyName}
+                {vm.party.name}
               </p>
               <p className="text-neutral-600">
-                {partyRow?.address || partyStateLabel}
+                {vm.party.address || vm.party.stateLabel}
               </p>
             </div>
             <div className="border-l border-neutral-200 pl-4">
@@ -598,7 +560,7 @@ export default async function VoucherPrintPage({
               </span>
               <p className="mt-1 text-neutral-700">Mode of Transport: Road</p>
               <p className="text-neutral-700">
-                Narration: {voucher.narration || "Standard dispatch"}
+                Narration: {vm.narration || "Standard dispatch"}
               </p>
             </div>
           </div>
@@ -608,57 +570,28 @@ export default async function VoucherPrintPage({
               <TableHeader className="border-y-2 border-neutral-900 bg-neutral-50 font-bold uppercase tracking-wider">
                 <TableRow>
                   <TableHead className="py-2 pr-2">#</TableHead>
-                  <TableHead className="py-2 pr-4">
-                    Description of Goods
-                  </TableHead>
-                  <TableHead className="py-2 pr-4 text-center">
-                    HSN/SAC
-                  </TableHead>
-                  <TableHead className="py-2 text-right">
-                    Quantity Dispatched
-                  </TableHead>
+                  <TableHead className="py-2 pr-4">Description of Goods</TableHead>
+                  <TableHead className="py-2 pr-4 text-center">HSN/SAC</TableHead>
+                  <TableHead className="py-2 text-right">Quantity Dispatched</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody className="divide-y divide-neutral-200">
-                {stockLines.length > 0 ? (
-                  stockLines.map((line, idx) => {
-                    const item = stockItems.find(
-                      (i) => i.id === line.stockItemId,
-                    );
-                    return (
-                      <TableRow key={line.id} className="break-inside-avoid">
-                        <TableCell className="py-2 pr-2 tabular-nums text-neutral-500">
-                          {idx + 1}
-                        </TableCell>
-                        <TableCell className="py-2 pr-4 font-medium">
-                          {item?.name ?? "Stock item"}
-                        </TableCell>
-                        <TableCell className="py-2 pr-4 text-center tabular-nums text-neutral-600">
-                          {item?.hsnSac ?? "8471"}
-                        </TableCell>
-                        <TableCell className="py-2 text-right font-semibold tabular-nums">
-                          {formatNumber(line.quantity)}{" "}
-                          {item?.baseUnit ?? "pcs"}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })
-                ) : (
-                  <TableRow className="break-inside-avoid">
+                {vm.items.map((line, idx) => (
+                  <TableRow key={line.id} className="break-inside-avoid">
                     <TableCell className="py-2 pr-2 tabular-nums text-neutral-500">
-                      1
+                      {idx + 1}
                     </TableCell>
                     <TableCell className="py-2 pr-4 font-medium">
-                      Packaged Goods (1 Parcel)
+                      {line.description}
                     </TableCell>
                     <TableCell className="py-2 pr-4 text-center tabular-nums text-neutral-600">
-                      9983
+                      {line.hsnSac ?? "—"}
                     </TableCell>
                     <TableCell className="py-2 text-right font-semibold tabular-nums">
-                      1 pkg
+                      {line.quantity} {line.unit}
                     </TableCell>
                   </TableRow>
-                )}
+                ))}
               </TableBody>
             </Table>
           </div>
@@ -666,18 +599,18 @@ export default async function VoucherPrintPage({
           <div className="mt-12 grid grid-cols-2 gap-8 border-t border-neutral-300 pt-6 text-xs">
             <div>
               <p className="font-semibold text-neutral-900">
-                Receiver's Signature
+                Receiver&apos;s Signature
               </p>
-              <div className="mt-10 border-t border-neutral-400 pt-1 text-2xs text-neutral-600">
+              <div className="mt-10 border-t border-neutral-400 pt-1 text-xs text-neutral-600">
                 Received goods in good condition
               </div>
             </div>
             <div className="text-right">
               <p className="font-semibold text-neutral-900">
-                For {companyName}
+                For {vm.company.legalName}
               </p>
-              <div className="mt-10 border-t border-neutral-400 pt-1 text-2xs text-neutral-600">
-                Authorized Dispatcher
+              <div className="mt-10 border-t border-neutral-400 pt-1 text-xs text-neutral-600">
+                Authorised Signatory
               </div>
             </div>
           </div>

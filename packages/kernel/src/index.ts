@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, isNull, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, lte, ne, sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { z } from "zod";
 import { schema } from "@indisoftpro/db";
@@ -19,6 +19,19 @@ export const VOUCHER_TYPES = [
 ] as const;
 
 export type VoucherType = (typeof VOUCHER_TYPES)[number];
+
+/** CGST Rule 46(b): max 16 chars, alphanumeric, hyphen or slash only. */
+export const GST_VOUCHER_NUMBER_REGEX = /^[A-Z0-9/-]{1,16}$/;
+
+export function validateGstVoucherNumber(voucherNumber: string): boolean {
+  const normalized = voucherNumber.trim().toUpperCase();
+  return (
+    normalized.length >= 1 &&
+    normalized.length <= 16 &&
+    normalized !== "DRAFT" &&
+    GST_VOUCHER_NUMBER_REGEX.test(normalized)
+  );
+}
 
 export const billAllocationSchema = z.object({
   id: z.string().uuid().optional(),
@@ -105,6 +118,7 @@ export const createVoucherSchema = z.object({
   userId: z.string(),
   voucherType: z.enum(VOUCHER_TYPES),
   voucherNumber: z.string().optional(),
+  customVoucherNumber: z.boolean().optional().default(false),
   date: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, { message: "Date must be YYYY-MM-DD" }),
@@ -355,6 +369,27 @@ export async function getNextVoucherNumber(
     prefix = seq.prefix;
     padding = seq.padding;
     suffix = seq.suffix;
+
+    const existingPosted = await tx
+      .select({ voucherNumber: schema.voucher.voucherNumber })
+      .from(schema.voucher)
+      .where(
+        and(
+          eq(schema.voucher.companyId, companyId),
+          eq(schema.voucher.voucherType, voucherType),
+          eq(schema.voucher.status, "posted"),
+          eq(schema.voucher.isCancelled, false),
+        ),
+      );
+    const taken = new Set(
+      existingPosted.map((r: { voucherNumber: string }) =>
+        String(r.voucherNumber).toUpperCase(),
+      ),
+    );
+    while (taken.has(`${prefix}${String(nextVal).padStart(padding, "0")}${suffix || ""}`.toUpperCase())) {
+      nextVal += 1;
+    }
+
     await tx
       .update(schema.numberingSequence)
       .set({ currentValue: nextVal, updatedAt: new Date() })
@@ -419,6 +454,8 @@ export async function getNextVoucherNumber(
         and(
           eq(schema.voucher.companyId, companyId),
           eq(schema.voucher.voucherType, voucherType),
+          eq(schema.voucher.status, "posted"),
+          eq(schema.voucher.isCancelled, false),
           gte(schema.voucher.date, fiscalYear.startDate),
           lte(schema.voucher.date, fiscalYear.endDate),
         ),
@@ -454,6 +491,142 @@ export async function getNextVoucherNumber(
 
   const numStr = String(nextVal).padStart(padding, "0");
   return `${prefix}${numStr}${suffix || ""}`;
+}
+
+/**
+ * Read-only preview of what `getNextVoucherNumber` will allocate next at post time,
+ * without mutating `numbering_sequence` or reserving a number.
+ */
+export async function peekNextVoucherNumber(
+  tx: any,
+  companyId: string,
+  voucherType: string,
+  date: string,
+): Promise<string> {
+  const fiscalYears = await tx
+    .select({
+      id: schema.fiscalYear.id,
+      startDate: schema.fiscalYear.startDate,
+      endDate: schema.fiscalYear.endDate,
+    })
+    .from(schema.fiscalYear)
+    .where(
+      and(
+        eq(schema.fiscalYear.companyId, companyId),
+        lte(schema.fiscalYear.startDate, date),
+        gte(schema.fiscalYear.endDate, date),
+      ),
+    )
+    .limit(1);
+
+  const fiscalYear = fiscalYears[0] ?? null;
+
+  let prefix = voucherType.toUpperCase().slice(0, 3) + "-";
+  let padding = 5;
+  let suffix: string | null = null;
+  let nextVal = 1;
+
+  const seqs = fiscalYear
+    ? await tx
+        .select()
+        .from(schema.numberingSequence)
+        .where(
+          and(
+            eq(schema.numberingSequence.companyId, companyId),
+            eq(schema.numberingSequence.voucherType, voucherType),
+            eq(schema.numberingSequence.fiscalYearId, fiscalYear.id),
+          ),
+        )
+        .limit(1)
+    : [];
+
+  const seq = seqs[0];
+  if (seq) {
+    nextVal = seq.currentValue + 1;
+    prefix = seq.prefix;
+    padding = seq.padding;
+    suffix = seq.suffix;
+  } else {
+    const [seriesTemplate] = await tx
+      .select()
+      .from(schema.numberingSequence)
+      .where(
+        and(
+          eq(schema.numberingSequence.companyId, companyId),
+          eq(schema.numberingSequence.voucherType, voucherType),
+        ),
+      )
+      .orderBy(desc(schema.numberingSequence.updatedAt))
+      .limit(1);
+    const typeName = voucherType.toLowerCase().replace(/_/g, " ");
+    const [typeConfig] = await tx
+      .select({
+        numberingPrefix: schema.voucherType.numberingPrefix,
+        numberingSuffix: schema.voucherType.numberingSuffix,
+        numberingStart: schema.voucherType.numberingStart,
+        numberingPadding: schema.voucherType.numberingPadding,
+      })
+      .from(schema.voucherType)
+      .where(
+        and(
+          eq(schema.voucherType.companyId, companyId),
+          sql`lower(${schema.voucherType.name}) = ${typeName}`,
+        ),
+      )
+      .limit(1);
+
+    if (seriesTemplate) {
+      prefix = seriesTemplate.prefix;
+      padding = seriesTemplate.padding;
+      suffix = seriesTemplate.suffix;
+    } else if (typeConfig) {
+      prefix = typeConfig.numberingPrefix ?? prefix;
+      padding = typeConfig.numberingPadding ?? padding;
+      suffix = typeConfig.numberingSuffix;
+    }
+
+    const postedInFy = await tx
+      .select({ voucherNumber: schema.voucher.voucherNumber })
+      .from(schema.voucher)
+      .where(
+        and(
+          eq(schema.voucher.companyId, companyId),
+          eq(schema.voucher.voucherType, voucherType),
+          eq(schema.voucher.status, "posted"),
+          eq(schema.voucher.isCancelled, false),
+        ),
+      );
+    const initialValue = typeConfig?.numberingStart ?? 1;
+    const currentValue = Math.max(
+      initialValue - 1,
+      maxNumberInSeries(
+        postedInFy.map((v: { voucherNumber: string }) => String(v.voucherNumber)),
+        prefix,
+        suffix,
+      ),
+    );
+    nextVal = currentValue + 1;
+  }
+
+  const postedAll = await tx
+    .select({ voucherNumber: schema.voucher.voucherNumber })
+    .from(schema.voucher)
+    .where(
+      and(
+        eq(schema.voucher.companyId, companyId),
+        eq(schema.voucher.voucherType, voucherType),
+        eq(schema.voucher.status, "posted"),
+        eq(schema.voucher.isCancelled, false),
+      ),
+    );
+  const taken = new Set(
+    postedAll.map((r: { voucherNumber: string }) => String(r.voucherNumber).toUpperCase()),
+  );
+  while (taken.has(`${prefix}${String(nextVal).padStart(padding, "0")}${suffix || ""}`.toUpperCase())) {
+    nextVal += 1;
+  }
+
+  return `${prefix}${String(nextVal).padStart(padding, "0")}${suffix || ""}`;
 }
 
 function maxNumberInSeries(
@@ -744,6 +917,10 @@ export async function updateDraftVoucher(
     .update(schema.voucher)
     .set({
       voucherType: parsed.voucherType,
+      voucherNumber:
+        parsed.customVoucherNumber && parsed.voucherNumber?.trim()
+          ? parsed.voucherNumber.trim().toUpperCase()
+          : "DRAFT",
       date: parsed.date,
       narration: parsed.narration,
       partyName: parsed.partyName,
@@ -921,16 +1098,39 @@ export async function postVoucher(
     );
   }
 
-  // Allocate gapless voucher number or honor custom series number
-  const voucherNumber =
-    v.voucherNumber && v.voucherNumber !== "DRAFT" && !v.voucherNumber.startsWith("SLS/")
-      ? v.voucherNumber
-      : await getNextVoucherNumber(
-          tx,
-          companyId,
-          v.voucherType,
-          v.date,
-        );
+  // Allocate gapless voucher number or honor explicit non-colliding custom series number
+  let voucherNumber: string;
+  if (
+    v.voucherNumber &&
+    v.voucherNumber !== "DRAFT" &&
+    !v.voucherNumber.startsWith("SLS/")
+  ) {
+    voucherNumber = v.voucherNumber.trim();
+    const [collision] = await tx
+      .select({ id: schema.voucher.id })
+      .from(schema.voucher)
+      .where(
+        and(
+          eq(schema.voucher.companyId, companyId),
+          eq(schema.voucher.voucherType, v.voucherType),
+          eq(schema.voucher.voucherNumber, voucherNumber),
+          eq(schema.voucher.status, "posted"),
+          eq(schema.voucher.isCancelled, false),
+          ne(schema.voucher.id, voucherId),
+        ),
+      )
+      .limit(1);
+    if (collision) {
+      throw new Error(`Voucher number ${voucherNumber} is already in use.`);
+    }
+  } else {
+    voucherNumber = await getNextVoucherNumber(
+      tx,
+      companyId,
+      v.voucherType,
+      v.date,
+    );
+  }
 
   // Update voucher status to posted
   const [updatedVoucher] = await tx

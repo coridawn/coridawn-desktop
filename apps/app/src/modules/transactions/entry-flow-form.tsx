@@ -15,9 +15,11 @@ import {
   emptyLine,
   isBlankFlowLine,
   lineAmount,
+  resolveDefaultFlowLedger,
   type EntryFlow,
   type FlowLine,
 } from "@indisoftpro/services/transactions/flows";
+import { validateGstVoucherNumber } from "@indisoftpro/kernel/client";
 import type {
   FlowAccount,
   FlowPreview,
@@ -31,6 +33,7 @@ import {
   quickCreateItemAction,
 } from "@/app/(shell)/vouchers/actions";
 import {
+  checkVoucherNumberAction,
   createPartyAction,
   getLastVoucherForPartyAction,
   getOpenBillsAction,
@@ -190,7 +193,10 @@ export function EntryFlowForm({
     );
   }, [accounts, flow.party]);
 
-  const defaultLedger = valueLedgers[0]?.id ?? "";
+  const defaultLedger = useMemo(
+    () => resolveDefaultFlowLedger(accounts, flow.id),
+    [accounts, flow.id],
+  );
 
   const getTodayIst = (): string => {
     try {
@@ -355,7 +361,9 @@ export function EntryFlowForm({
   }, [flow.id]);
 
   const [voucherNumber, setVoucherNumber] = useState(defaultSeriesNumber);
-  const [voucherNumberUnique, _setVoucherNumberUnique] = useState(true);
+  const [isCustomVoucherNumber, setIsCustomVoucherNumber] = useState(false);
+  const [voucherNumberUnique, setVoucherNumberUnique] = useState(true);
+  const [voucherNumberValidFormat, setVoucherNumberValidFormat] = useState(true);
   const [dueDateOverride, setDueDateOverride] = useState<string | null>(null);
   const [poNumber, setPoNumber] = useState("");
   const [supplyCategory, setSupplyCategory] = useState<SupplyCategory>("B2B");
@@ -695,6 +703,61 @@ export function EntryFlowForm({
       }));
   }, [allocated, settleMode, showSettlement]);
 
+  const handleVoucherNumberChange = useCallback((nextNum: string) => {
+    setVoucherNumber(nextNum);
+    const trimmed = nextNum.trim();
+    setIsCustomVoucherNumber(trimmed.length > 0);
+    if (!trimmed) {
+      setVoucherNumberUnique(true);
+      setVoucherNumberValidFormat(true);
+    } else {
+      setVoucherNumberValidFormat(validateGstVoucherNumber(trimmed));
+    }
+    setSaveStatus("dirty");
+  }, []);
+
+  useEffect(() => {
+    if (isVoucherPosted || isCustomVoucherNumber) return;
+    let cancelled = false;
+    checkVoucherNumberAction(flow.id, "", savedVoucherId ?? null, date).then(
+      (res) => {
+        if (cancelled || !res.ok) return;
+        setVoucherNumber(res.data.suggestedNext);
+        setVoucherNumberUnique(true);
+        setVoucherNumberValidFormat(true);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [date, flow.id, isCustomVoucherNumber, isVoucherPosted, savedVoucherId]);
+
+  useEffect(() => {
+    if (isVoucherPosted || !isCustomVoucherNumber) return;
+    const trimmed = voucherNumber.trim();
+    if (!trimmed) {
+      setVoucherNumberUnique(true);
+      setVoucherNumberValidFormat(true);
+      return;
+    }
+    const formatOk = validateGstVoucherNumber(trimmed);
+    setVoucherNumberValidFormat(formatOk);
+    let cancelled = false;
+    const handle = setTimeout(() => {
+      checkVoucherNumberAction(flow.id, trimmed, savedVoucherId ?? null, date).then(
+        (res) => {
+          if (cancelled || !res.ok) return;
+          setVoucherNumberUnique(res.data.unique);
+          setVoucherNumberValidFormat(res.data.validFormat);
+        },
+      );
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(handle);
+    };
+  }, [date, flow.id, isCustomVoucherNumber, isVoucherPosted, savedVoucherId, voucherNumber]);
+
   const submission = useMemo((): FlowSubmission => {
     const direction: "in" | "out" =
       flow.id === "purchase" || flow.id === "sale-return" ? "in" : "out";
@@ -724,11 +787,14 @@ export function EntryFlowForm({
       toAccountId,
       date,
       narration: narration || null,
-      reference: reference || voucherNumber,
-      voucherNumber,
+      reference: reference || (isCustomVoucherNumber ? voucherNumber : ""),
+      voucherNumber: isCustomVoucherNumber ? voucherNumber : undefined,
+      customVoucherNumber: isCustomVoucherNumber,
       dueDate: computedDueDate,
       creditPeriodDays: party?.creditPeriodDays ?? null,
       taxInclusive,
+      documentDiscount: docCalculated.effectiveDiscountAmount,
+      roundOff: autoRoundOff ? "1" : "none",
       items: submittedItems,
       journal,
       amount: new Decimal(amount || "0").toFixed(2),
@@ -750,10 +816,13 @@ export function EntryFlowForm({
   }, [
     allocationRows,
     amount,
+    autoRoundOff,
     cashAccountId,
     computedDueDate,
     date,
+    docCalculated.effectiveDiscountAmount,
     flow,
+    isCustomVoucherNumber,
     items,
     journal,
     narration,
@@ -955,6 +1024,17 @@ export function EntryFlowForm({
         targetId: "voucher-number-button",
       });
     }
+    if (isCustomVoucherNumber && !voucherNumberValidFormat) {
+      list.push({
+        id: "bad-voucher-no-format",
+        type: "blocking",
+        title: "Invalid document number format",
+        label:
+          "Use up to 16 characters containing only A-Z, 0-9, / or - (CGST Rule 46).",
+        fieldId: "voucher-number-button",
+        targetId: "voucher-number-button",
+      });
+    }
     if (!hasPartyOrNotRequired) {
       list.push({
         id: "missing-party",
@@ -1027,6 +1107,10 @@ export function EntryFlowForm({
     if (attemptedSubmit) {
       if (!voucherNumberUnique) {
         map["voucherNumber"] = "Voucher number is already in use.";
+      }
+      if (isCustomVoucherNumber && !voucherNumberValidFormat) {
+        map["voucherNumber"] =
+          "Use up to 16 characters containing only A-Z, 0-9, / or -.";
       }
       if (!hasPartyOrNotRequired) {
         map["partyAccountId"] =
@@ -1424,7 +1508,7 @@ export function EntryFlowForm({
                     onDocumentTitleChange={setDocumentTitle}
                     voucherNumber={voucherNumber}
                     onVoucherNumberChange={(v) => {
-                      setVoucherNumber(v);
+                      handleVoucherNumberChange(v);
                       setSaveStatus("dirty");
                     }}
                     voucherNumberUnique={voucherNumberUnique}
@@ -2142,7 +2226,7 @@ export function EntryFlowForm({
                         onDocumentTitleChange={setDocumentTitle}
                         voucherNumber={voucherNumber}
                         onVoucherNumberChange={(v) => {
-                          setVoucherNumber(v);
+                          handleVoucherNumberChange(v);
                           setSaveStatus("dirty");
                         }}
                         voucherNumberUnique={voucherNumberUnique}
@@ -2426,7 +2510,7 @@ export function EntryFlowForm({
               companyProfile={companyProfile}
               voucherNumber={voucherNumber}
               onVoucherNumberChange={(v) => {
-                setVoucherNumber(v);
+                handleVoucherNumberChange(v);
                 setSaveStatus("dirty");
               }}
               date={date}
@@ -2483,7 +2567,7 @@ export function EntryFlowForm({
               companyProfile={companyProfile}
               voucherNumber={voucherNumber}
               onVoucherNumberChange={(v) => {
-                setVoucherNumber(v);
+                handleVoucherNumberChange(v);
                 setSaveStatus("dirty");
               }}
               date={date}
@@ -2533,7 +2617,7 @@ export function EntryFlowForm({
               companyProfile={companyProfile}
               voucherNumber={voucherNumber}
               onVoucherNumberChange={(v) => {
-                setVoucherNumber(v);
+                handleVoucherNumberChange(v);
                 setSaveStatus("dirty");
               }}
               date={date}

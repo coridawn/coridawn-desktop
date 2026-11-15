@@ -11,6 +11,7 @@ import {
   foreignKey,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { company } from "./company";
 import { fiscalYear } from "./fiscal_year";
 
@@ -157,7 +158,11 @@ export const voucher = pgTable("voucher", {
   importJobId: uuid("import_job_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
-});
+}, (t) => ({
+  postedNumberUnique: uniqueIndex("uq_voucher_company_type_number_posted")
+    .on(t.companyId, t.voucherType, t.voucherNumber)
+    .where(sql`"status" = 'posted' AND "is_cancelled" = false`),
+}));
 
 export const voucherLine = pgTable("voucher_line", {
   id: uuid("id").primaryKey().defaultRandom(),

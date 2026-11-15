@@ -104,6 +104,21 @@ export const VOUCHER_TYPES = [
 
 export type VoucherType = (typeof VOUCHER_TYPES)[number];
 
+/** CGST Rule 46(b): max 16 chars, alphanumeric, hyphen or slash only. */
+export const GST_VOUCHER_NUMBER_REGEX = /^[A-Z0-9/-]{1,16}$/;
+
+export function validateGstVoucherNumber(voucherNumber: string): boolean {
+  const normalized = voucherNumber.trim().toUpperCase();
+  return (
+    normalized.length >= 1 &&
+    normalized.length <= 16 &&
+    normalized !== "DRAFT" &&
+    GST_VOUCHER_NUMBER_REGEX.test(normalized)
+  );
+}
+
+export type VoucherType = (typeof VOUCHER_TYPES)[number];
+
 export const billAllocationSchema = z.object({
   id: z.string().uuid().optional(),
   billType: z.enum(["new_ref", "against_ref", "advance", "on_account"]),

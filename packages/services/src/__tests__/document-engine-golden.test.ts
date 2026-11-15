@@ -282,6 +282,51 @@ describe("PHASE R2 — Golden Tax Engine & Document Engine (To the Paisa)", () =
     expect(res.journal[0]?.ledgerName).toBe("Apex Logistics India");
   });
 
+  it("G11: ₹49 × 1 @ 18% intra-state -> taxable 49.00, CGST 4.41, SGST 4.41, tax 8.82, round-off +0.18, total 58.00", () => {
+    const res = computeDocument({
+      documentType: "sale",
+      supplierStateCode: "27",
+      placeOfSupplyStateCode: "27",
+      lines: [
+        {
+          key: "l-49",
+          description: "Connector Plug",
+          qty: "1",
+          rate: "49.00",
+          taxRatePct: "18.00",
+        },
+      ],
+    });
+
+    expect(res.totals.taxableAmount).toBe("49.00");
+    expect(res.totals.cgstTotal).toBe("4.41");
+    expect(res.totals.sgstTotal).toBe("4.41");
+    expect(res.totals.igstTotal).toBe("0.00");
+    expect(res.totals.totalTax).toBe("8.82");
+    expect(res.totals.roundOff).toBe("0.18");
+    expect(res.totals.grandTotal).toBe("58.00");
+  });
+
+  it("G12: Mixed 5%/12%/18% exact S-03 golden case (3×1000@5%, 2×2500@12%, 1×10000@18%) -> taxable 18,000, tax 2,550, total 20,550", () => {
+    const res = computeDocument({
+      documentType: "sale",
+      supplierStateCode: "27",
+      placeOfSupplyStateCode: "27",
+      lines: [
+        { key: "l-5", description: "Grain", qty: "3", rate: "1000.00", taxRatePct: "5.00" },
+        { key: "l-12", description: "Bearing", qty: "2", rate: "2500.00", taxRatePct: "12.00" },
+        { key: "l-18", description: "Motor", qty: "1", rate: "10000.00", taxRatePct: "18.00" },
+      ],
+    });
+
+    expect(res.totals.taxableAmount).toBe("18000.00");
+    expect(res.totals.totalTax).toBe("2550.00");
+    expect(res.totals.cgstTotal).toBe("1275.00");
+    expect(res.totals.sgstTotal).toBe("1275.00");
+    expect(res.totals.roundOff).toBe("0.00");
+    expect(res.totals.grandTotal).toBe("20550.00");
+  });
+
   it("G10: fast-check property test across 100 random documents: total = taxable + tax + roundoff, journal balanced", () => {
     fc.assert(
       fc.property(
@@ -289,23 +334,27 @@ describe("PHASE R2 — Golden Tax Engine & Document Engine (To the Paisa)", () =
           fc.record({
             qty: fc.integer({ min: 1, max: 100 }),
             rate: fc.integer({ min: 1, max: 100000 }).map((n) => (n / 100).toFixed(2)),
-            taxRatePct: fc.constantFrom("0.00", "5.00", "18.00", "40.00"),
+            taxRatePct: fc.constantFrom("0.00", "5.00", "12.00", "18.00", "28.00", "40.00"),
+            isTaxInclusive: fc.boolean(),
           }),
           { minLength: 1, maxLength: 10 },
         ),
         fc.constantFrom("27", "29"),
-        (rawLines, pos) => {
+        fc.boolean(),
+        (rawLines, pos, isReverseCharge) => {
           const lines = rawLines.map((l, i) => ({
             key: `k-${i}`,
             description: `Item ${i}`,
             qty: String(l.qty),
             rate: l.rate,
             taxRatePct: l.taxRatePct,
+            isTaxInclusive: l.isTaxInclusive,
           }));
 
           const res = computeDocument({
             supplierStateCode: "27",
             placeOfSupplyStateCode: pos,
+            isReverseCharge,
             lines,
           });
 

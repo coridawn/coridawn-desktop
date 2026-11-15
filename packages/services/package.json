@@ -11,6 +11,7 @@
     "./transactions": "./src/transactions/index.ts",
     "./transactions/flows": "./src/transactions/flows.ts",
     "./transactions/document-engine": "./src/transactions/document-engine.ts",
+    "./transactions/document-viewmodel": "./src/transactions/document-viewmodel.ts",
     "./stock": "./src/stock/index.ts",
     "./parties": "./src/parties/index.ts",
     "./accounts": "./src/accounts/index.ts",

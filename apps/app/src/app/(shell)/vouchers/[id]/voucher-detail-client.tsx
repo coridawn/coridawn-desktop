@@ -29,6 +29,7 @@ import {
   BuildingIcon,
   ChevronDownIcon,
   ChevronUpIcon,
+  DownloadIcon,
   FileTextIcon,
   MailIcon,
   MoreHorizontalIcon,
@@ -39,6 +40,7 @@ import {
   ShareIcon,
   StoreIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import { buildVoucherDocumentViewModel } from "@indisoftpro/services/transactions/document-viewmodel";
 import { VoucherEntryForm } from "@/components/vouchers/voucher-entry-form";
 import { VoucherShareDialog } from "@/components/vouchers/voucher-share-dialog";
 import {
@@ -115,28 +117,35 @@ export function VoucherDetailClient({
   >([]);
   const [tags, setTags] = useState<string[]>([
     voucher.voucherType.replace(/_/g, " "),
-    "GST Audited",
+    voucher.status === "posted" ? "Posted" : "Draft",
   ]);
 
-  // Identify primary party line & tax lines for the Order-twin summary
-  const primaryPartyLine = lines.find((l) => {
-    const acc = accounts.find((a) => a.id === l.accountId);
-    return acc?.isParty;
-  }) ?? lines[0];
+  // Unified document viewmodel ensures entry detail, print, and PDF always match to the paisa
+  const docVm = buildVoucherDocumentViewModel({
+    voucher,
+    lines,
+    stockLines,
+    accounts,
+    stockItems,
+    company: { legalName: companyName || "Company" },
+    partyDetail: partyMeta ?? null,
+  });
 
-  const partyAccount = accounts.find((a) => a.id === primaryPartyLine?.accountId);
-  const partyName =
-    primaryPartyLine?.ledgerName || partyAccount?.name || "Counter Party";
-
-  const stockSubtotal = stockLines.reduce(
-    (sum, s) => sum.plus(new Decimal(s.amount || "0")),
+  const partyName = docVm.party.name;
+  const totalDr = lines.reduce(
+    (sum, l) => sum.plus(new Decimal(l.debit || "0")),
     new Decimal(0),
   );
-  const totalDecimal = new Decimal(voucher.totalAmount || "0");
-  const subtotalValue = stockLines.length > 0 ? stockSubtotal : totalDecimal;
-  const taxDiff = totalDecimal.gt(subtotalValue)
-    ? totalDecimal.minus(subtotalValue)
-    : new Decimal(0);
+  const totalCr = lines.reduce(
+    (sum, l) => sum.plus(new Decimal(l.credit || "0")),
+    new Decimal(0),
+  );
+  const isDoubleEntryBalanced =
+    lines.length > 0 && totalDr.minus(totalCr).abs().lte("0.01");
+  const isNumberValid =
+    voucher.status !== "posted" || /^[A-Z0-9/-]{1,16}$/.test(voucher.voucherNumber);
+  const hasPartyAssigned = Boolean(docVm.party.accountId);
+  const exceedsEwayThreshold = new Decimal(docVm.totals.grandTotal).gt("50000.00");
 
   const handleReverse = () => {
     setErrorMsg(null);
@@ -243,6 +252,23 @@ export function VoucherDetailClient({
               className="size-7 rounded-full text-foreground hover:bg-card"
             >
               <PrinterIcon className="size-3.5" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label="Download PDF"
+              title="Download PDF"
+              render={
+                <a
+                  href={`/api/vouchers/${voucher.id}/pdf`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                />
+              }
+              className="size-7 rounded-full text-foreground hover:bg-card"
+            >
+              <DownloadIcon className="size-3.5" />
             </Button>
             <Button
               type="button"
@@ -445,43 +471,92 @@ export function VoucherDetailClient({
             </div>
 
             <div className="mx-4 mb-4 rounded-lg border border-border bg-card overflow-hidden">
-              <div className="p-3.5 space-y-2.5 text-xs">
+              <div className="p-3.5 space-y-2 text-xs" data-testid="voucher-detail-summary">
                 <div className="grid grid-cols-3 items-center">
-                  <span className="text-text-secondary">Subtotal</span>
+                  <span className="text-text-secondary">Taxable Subtotal</span>
                   <span className="text-center text-text-secondary">
-                    {stockLines.length > 0
-                      ? `${stockLines.length} item${stockLines.length > 1 ? "s" : ""}`
-                      : `${lines.length} lines`}
+                    {docVm.items.length} item{docVm.items.length === 1 ? "" : "s"}
                   </span>
                   <span className="text-right tabular-nums text-foreground font-medium">
-                    {formatINR(subtotalValue.toFixed(2))}
+                    {formatINR(docVm.totals.taxableAmount)}
                   </span>
                 </div>
 
-                <div className="grid grid-cols-3 items-center">
-                  <span className="text-text-secondary">Discount</span>
-                  <span className="text-center text-text-secondary">
-                    Standard
-                  </span>
-                  <span className="text-right tabular-nums text-foreground">
-                    {formatINR("0.00")}
-                  </span>
-                </div>
+                {!new Decimal(docVm.totals.discountTotal).isZero() && (
+                  <div className="grid grid-cols-3 items-center">
+                    <span className="text-text-secondary">Discount</span>
+                    <span className="text-center text-text-secondary">Allowed / Recd</span>
+                    <span className="text-right tabular-nums text-foreground">
+                      -{formatINR(docVm.totals.discountTotal)}
+                    </span>
+                  </div>
+                )}
 
-                <div className="grid grid-cols-3 items-center">
-                  <span className="text-text-secondary">GST &amp; Taxes</span>
-                  <span className="text-center text-text-secondary">
-                    Tax split
-                  </span>
-                  <span className="text-right tabular-nums text-foreground font-medium">
-                    {formatINR(taxDiff.toFixed(2))}
-                  </span>
-                </div>
+                {!new Decimal(docVm.totals.cgstTotal).isZero() && (
+                  <div className="grid grid-cols-3 items-center">
+                    <span className="text-text-secondary">CGST</span>
+                    <span className="text-center text-text-secondary">Intra-state</span>
+                    <span className="text-right tabular-nums text-foreground font-medium">
+                      {formatINR(docVm.totals.cgstTotal)}
+                    </span>
+                  </div>
+                )}
+
+                {!new Decimal(docVm.totals.sgstTotal).isZero() && (
+                  <div className="grid grid-cols-3 items-center">
+                    <span className="text-text-secondary">SGST / UTGST</span>
+                    <span className="text-center text-text-secondary">Intra-state</span>
+                    <span className="text-right tabular-nums text-foreground font-medium">
+                      {formatINR(docVm.totals.sgstTotal)}
+                    </span>
+                  </div>
+                )}
+
+                {!new Decimal(docVm.totals.igstTotal).isZero() && (
+                  <div className="grid grid-cols-3 items-center">
+                    <span className="text-text-secondary">IGST</span>
+                    <span className="text-center text-text-secondary">Inter-state</span>
+                    <span className="text-right tabular-nums text-foreground font-medium">
+                      {formatINR(docVm.totals.igstTotal)}
+                    </span>
+                  </div>
+                )}
+
+                {!new Decimal(docVm.totals.cessTotal).isZero() && (
+                  <div className="grid grid-cols-3 items-center">
+                    <span className="text-text-secondary">Cess</span>
+                    <span className="text-center text-text-secondary">GST Cess</span>
+                    <span className="text-right tabular-nums text-foreground font-medium">
+                      {formatINR(docVm.totals.cessTotal)}
+                    </span>
+                  </div>
+                )}
+
+                {new Decimal(docVm.totals.totalTax).isZero() && (
+                  <div className="grid grid-cols-3 items-center">
+                    <span className="text-text-secondary">GST &amp; Taxes</span>
+                    <span className="text-center text-text-secondary">No tax</span>
+                    <span className="text-right tabular-nums text-foreground">
+                      {formatINR("0.00")}
+                    </span>
+                  </div>
+                )}
+
+                {!new Decimal(docVm.totals.roundOff).isZero() && (
+                  <div className="grid grid-cols-3 items-center">
+                    <span className="text-text-secondary">Round Off</span>
+                    <span className="text-center text-text-secondary">Nearest ₹1</span>
+                    <span className="text-right tabular-nums text-foreground">
+                      {new Decimal(docVm.totals.roundOff).isPositive() ? "+" : "-"}
+                      {formatINR(new Decimal(docVm.totals.roundOff).abs())}
+                    </span>
+                  </div>
+                )}
 
                 <div className="border-t border-border pt-2.5 flex items-center justify-between text-sm">
                   <span className="font-bold text-foreground">Total</span>
                   <span className="font-bold text-foreground tabular-nums">
-                    {formatINR(voucher.totalAmount)}
+                    {formatINR(docVm.totals.grandTotal)}
                   </span>
                 </div>
               </div>
@@ -674,28 +749,37 @@ export function VoucherDetailClient({
             </p>
           </div>
 
-          {/* Audit / Compliance Risk Bar (Twin 10 & 11) */}
-          <div className="space-y-2 pb-4 pt-1 text-xs">
+          {/* Real Computed Compliance & Books Check (S-09) */}
+          <div className="space-y-2 pb-4 pt-1 text-xs" data-testid="voucher-compliance-checks">
             <span className="block text-xs font-medium text-text-secondary">
-              Audit risk
+              Compliance &amp; Books Check
             </span>
-            <p className="text-foreground">
-              Double-entry balanced. Safe to include in GSTR-1 / GSTR-3B.
-            </p>
-            <div className="grid grid-cols-3 gap-1.5 pt-1 text-center text-xs text-text-secondary">
-              <div className="space-y-1">
-                <div className="h-1.5 rounded-full bg-success" />
-                <span className="font-semibold text-foreground">Low</span>
-              </div>
-              <div className="space-y-1">
-                <div className="h-1.5 rounded-full bg-surface-secondary" />
-                <span>Medium</span>
-              </div>
-              <div className="space-y-1">
-                <div className="h-1.5 rounded-full bg-surface-secondary" />
-                <span>High</span>
-              </div>
-            </div>
+            <ul className="space-y-1.5 text-xs">
+              <li className="flex items-center justify-between">
+                <span className="text-text-secondary">Double-entry balance</span>
+                <span className={isDoubleEntryBalanced ? "font-medium text-foreground" : "font-medium text-destructive"}>
+                  {isDoubleEntryBalanced ? "Balanced (Dr = Cr)" : "Out of balance"}
+                </span>
+              </li>
+              <li className="flex items-center justify-between">
+                <span className="text-text-secondary">Voucher number format</span>
+                <span className={isNumberValid ? "font-medium text-foreground" : "font-medium text-destructive"}>
+                  {voucher.status === "draft" ? "Draft (not numbered)" : isNumberValid ? "Valid" : "Check length/chars"}
+                </span>
+              </li>
+              <li className="flex items-center justify-between">
+                <span className="text-text-secondary">Counterparty ledger</span>
+                <span className={hasPartyAssigned ? "font-medium text-foreground" : "font-medium text-warning-foreground"}>
+                  {hasPartyAssigned ? partyName : "Unassigned"}
+                </span>
+              </li>
+              {exceedsEwayThreshold && (
+                <li className="flex items-center justify-between">
+                  <span className="text-text-secondary">E-Way Bill</span>
+                  <span className="font-medium text-warning-foreground">Required (&gt; ₹50,000)</span>
+                </li>
+              )}
+            </ul>
           </div>
 
           {/* Conversion / Source Summary (Twin 10 & 11) */}
@@ -836,11 +920,6 @@ export function VoucherDetailClient({
           </div>
         </div>
       </div>
-      {voucher.voucherType === "sales" &&
-        voucher.status === "posted" &&
-        taxDocuments && (
-          <TaxDocumentsPanel voucherId={voucher.id} initial={taxDocuments} />
-        )}
 
       <Dialog open={reverseModalOpen} onOpenChange={setReverseModalOpen}>
         <DialogPopup className="max-w-md">

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import { createSql } from "@indisoftpro/db";
+import { buildUpiUri } from "@indisoftpro/services/transactions/document-viewmodel";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
@@ -84,14 +85,14 @@ export default async function PayPage({ params }: PayPageProps) {
 
   const isPaid = record.status === "paid";
 
-  // Real merchant UPI: strictly sourced from verified company settings, never hardcoded fake data
-  const merchantUpiVpa = record.companyUpiId || null;
-  const upiUri = merchantUpiVpa
-    ? `upi://pay?pa=${encodeURIComponent(merchantUpiVpa)}&pn=${encodeURIComponent(
-        record.companyName,
-      )}&am=${record.amount}&cu=INR&tn=${encodeURIComponent(
-        `Invoice ${record.voucherNumber}`,
-      )}`
+  // Real merchant UPI: strictly validated VPA from verified company settings
+  const upiUri = !isPaid
+    ? buildUpiUri({
+        upiId: record.companyUpiId,
+        merchantName: record.companyName,
+        outstandingAmount: record.amount,
+        voucherNumber: `Invoice ${record.voucherNumber}`,
+      })
     : null;
 
   const qrTargetUri = upiUri || record.paymentUrl || null;
