@@ -50,3 +50,8 @@
   - Created `packages/services/src/tally/tally-safety.ts` (`sanitizeTallyXml`, `assertTallyOutboundRequestSafe` requiring `ISP_` prefix for outbound writes, `detectTallyFlavor`, `TallyCircuitBreaker` with 3-failure 30s cooldown) and exported via `@indisoftpro/services/tally-safety`.
   - Wired all safety guards and circuit breaker into `apps/app/src/app/api/erp-bridge/tally/route.ts`.
   - Added `packages/services/src/__tests__/tally-mock-import.test.ts` (4/4 passed) and `docs/v7/TALLY-MANUAL-TEST.md`. Note: Real Tally Desktop verification remains `NEEDS-HUMAN-VERIFY`.
+
+- 2026-11-16T01:56 IST: Completed WS7 (Subscriptions, Cashfree Webhook Fix & Billing Tests):
+  - `apps/app/src/app/api/billing/webhook/cashfree/route.ts`: Fixed `provider.verifyWebhookSignature(timestamp, rawBody, signature)` argument order (previously `(rawBody, signature, timestamp)` caused `Number(timestamp)` to return `NaN` -> always HTTP 401) and fixed `billing_invoice` INSERT columns (`company_id, invoice_number, amount, tax_amount, status, paid_at, period_start, period_end`) to match `packages/db/src/schema/plan.ts`.
+  - Added `CashfreeBillingProvider` HMAC-SHA256 webhook verification test in `packages/services/src/__tests__/platform-billing.test.ts` and documented plan catalog, 14-day trial, dunning, and Cashfree gating in `docs/v7/PLANS.md`.
+  - Verified: `platform-billing.test.ts` (13/13), `billing.test.ts` (6/6), `tally-mock-import.test.ts` (4/4), and ESLint clean on touched files. Live Cashfree sandbox/production HTTP calls remain `GATED` (missing owner credentials).

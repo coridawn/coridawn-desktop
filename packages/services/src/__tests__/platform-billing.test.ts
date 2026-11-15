@@ -1,5 +1,6 @@
+import crypto from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { MockBillingProvider } from "../billing/provider";
+import { CashfreeBillingProvider, MockBillingProvider } from "../billing/provider";
 import {
   evaluateDunningState,
   transitionDunningState,
@@ -214,6 +215,31 @@ describe("Phase W9: Platform Subscription Billing Suite", () => {
       const sig = provider.generateTestSignature(staleTimestamp, rawBody);
 
       expect(provider.verifyWebhookSignature(staleTimestamp, rawBody, sig)).toBe(false);
+    });
+
+    it("verifies CashfreeBillingProvider HMAC-SHA256 webhook signature only with (timestamp, rawBody, signature) order", () => {
+      const prevSecret = process.env.CASHFREE_SECRET_KEY;
+      process.env.CASHFREE_SECRET_KEY = "test_cf_webhook_secret_v7";
+      try {
+        const cfProvider = new CashfreeBillingProvider();
+        const timestamp = `${Math.floor(Date.now() / 1000)}`;
+        const rawBody = JSON.stringify({
+          type: "PAYMENT_SUCCESS",
+          data: { subscription: { subscription_id: "sub_cf_99" }, payment: { payment_amount: 3999 } },
+        });
+        const sig = crypto
+          .createHmac("sha256", "test_cf_webhook_secret_v7")
+          .update(timestamp + rawBody)
+          .digest("base64");
+
+        expect(cfProvider.verifyWebhookSignature(timestamp, rawBody, sig)).toBe(true);
+        // Old swapped bug order (rawBody, sig, timestamp) must be rejected cleanly
+        expect(cfProvider.verifyWebhookSignature(rawBody, sig, timestamp)).toBe(false);
+        expect(cfProvider.verifyWebhookSignature(timestamp, rawBody + " ", sig)).toBe(false);
+      } finally {
+        if (prevSecret === undefined) delete process.env.CASHFREE_SECRET_KEY;
+        else process.env.CASHFREE_SECRET_KEY = prevSecret;
+      }
     });
   });
 });

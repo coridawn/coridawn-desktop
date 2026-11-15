@@ -21,7 +21,7 @@ export async function POST(req: Request) {
     const rawBody = await req.text();
 
     const provider = getBillingProvider();
-    const isValid = provider.verifyWebhookSignature(rawBody, signature, timestamp);
+    const isValid = provider.verifyWebhookSignature(timestamp, rawBody, signature);
 
     if (!isValid) {
       return NextResponse.json(
@@ -72,14 +72,17 @@ export async function POST(req: Request) {
         `;
 
         if (paymentDetails?.payment_amount) {
-          const invNum = `INV-${Date.now().toString().slice(-6)}`;
+          const amountNum = Number(paymentDetails.payment_amount);
+          const amountStr = Number.isFinite(amountNum) ? amountNum.toFixed(2) : "0.00";
+          const taxAmountStr = Number.isFinite(amountNum) ? (amountNum * 0.18).toFixed(2) : "0.00";
+          const invNum = `INV-${Date.now().toString(36).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
           await sql`
             INSERT INTO billing_invoice (
-              company_id, subscription_id, invoice_number, amount,
-              currency, status, period_start, period_end
+              company_id, invoice_number, amount, tax_amount,
+              status, paid_at, period_start, period_end
             )
-            SELECT s.company_id, s.id, ${invNum}, ${paymentDetails.payment_amount},
-                   'INR', 'paid', NOW()::text, (NOW() + INTERVAL '1 month')::text
+            SELECT s.company_id, ${invNum}, ${amountStr}, ${taxAmountStr},
+                   'paid', NOW(), NOW()::date::text, (NOW() + INTERVAL '1 month')::date::text
             FROM subscription s
             WHERE s.cashfree_subscription_id = ${cfSubId}
             LIMIT 1
