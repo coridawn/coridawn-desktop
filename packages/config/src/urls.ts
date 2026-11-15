@@ -33,7 +33,8 @@ export function isAllowedOrigin(
 export function appUrl(path: string = ""): string {
   // Ensure path starts with /
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-  const base = process.env.APP_URL || APP_URL;
+  const base =
+    process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || APP_URL;
   return new URL(normalizedPath, base).toString();
 }
 

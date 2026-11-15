@@ -807,7 +807,22 @@ export function DualPathOnboardingWizard({
 
       {/* PATH A: START FRESH GUIDED WIZARD */}
       {mode === "fresh" ? (
-        <Card>
+        <Card
+          onKeyDown={(e) => {
+            if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+            const target = e.target as HTMLElement | null;
+            if (!target) return;
+            const tag = target.tagName.toLowerCase();
+            if (tag === "textarea" || tag === "button") return;
+            if (tag !== "input") return;
+            e.preventDefault();
+            if (freshStep < 3) {
+              handleNextFresh();
+            } else if (!submitting) {
+              void handleProvision(false);
+            }
+          }}
+        >
           <CardHeader className="gap-4 border-b border-border pb-5">
             <Stepper
               steps={freshSteps}

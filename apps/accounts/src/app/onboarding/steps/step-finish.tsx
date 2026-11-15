@@ -90,7 +90,7 @@ export function StepFinish({
 
   React.useEffect(() => {
     if (!idempotencyKeyRef.current) {
-      idempotencyKeyRef.current = `idemp_finish_${Date.now()}_${Math.random().toString(36).substring(2, 10)}`;
+      idempotencyKeyRef.current = `idemp_finish_${crypto.randomUUID()}`;
     }
   }, []);
 
@@ -100,7 +100,7 @@ export function StepFinish({
 
   const handleFinish = async () => {
     if (!idempotencyKeyRef.current) {
-      idempotencyKeyRef.current = `idemp_finish_${Date.now()}_${Math.random().toString(36).substring(2, 10)}`;
+      idempotencyKeyRef.current = `idemp_finish_${crypto.randomUUID()}`;
     }
     setSubmitting(true);
     setErrorDetails(null);
@@ -151,7 +151,7 @@ export function StepFinish({
         setErrorDetails({
           message: result.error || "Failed to create company.",
           code: result.code || "UNKNOWN_ERROR",
-          requestId: result.requestId || "req_" + Date.now().toString(36),
+          requestId: result.requestId || `req_${crypto.randomUUID().slice(0, 8)}`,
         });
         setSubmitting(false);
         return;
@@ -167,7 +167,7 @@ export function StepFinish({
             ? err.message
             : "Network error during company creation",
         code: "NETWORK_ERROR",
-        requestId: "req_" + Date.now().toString(36),
+        requestId: `req_${crypto.randomUUID().slice(0, 8)}`,
       });
       setSubmitting(false);
     }
@@ -290,7 +290,7 @@ export function StepFinish({
             <CheckIcon className="size-4.5 text-success" />
             <span>
               {sourceType === "fresh"
-                ? "Standard Indian Chart of Accounts (COA) will be important"
+                ? "Standard Indian Chart of Accounts (COA) will be provisioned automatically"
                 : "Initial company profile ready; voucher/master migration handoff queued"}
             </span>
           </div>

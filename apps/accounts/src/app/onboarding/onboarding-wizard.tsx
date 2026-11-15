@@ -410,7 +410,8 @@ export function OnboardingWizard() {
 
       const result = await res.json();
       setTimeout(() => {
-        window.location.href = result.redirectUrl || "http://localhost:3000/";
+        const appFallback = process.env.NEXT_PUBLIC_APP_URL || "/dashboard";
+        window.location.href = result.redirectUrl || appFallback;
       }, 600);
     } catch (err: unknown) {
       clearInterval(timer);
