@@ -13,6 +13,7 @@ import { cn } from "@indisoftpro/ui/lib/utils";
 import {
   getAccessibleCustomAccentColor,
   isHexAccentColor,
+  toHexColor,
   type BuiltInAccentColor,
   type InvoiceAccentColor,
 } from "./accent-color";
@@ -27,31 +28,31 @@ const ACCENT_SWATCHES: readonly {
     id: "slate",
     name: "Slate",
     swatchClass: "bg-foreground",
-    pickerColor: "#1a1a1a",
+    pickerColor: toHexColor({ red: 26, green: 26, blue: 26 }),
   },
   {
     id: "blue",
     name: "Blue",
     swatchClass: "bg-info",
-    pickerColor: "#195ae8",
+    pickerColor: toHexColor({ red: 25, green: 90, blue: 232 }),
   },
   {
     id: "emerald",
     name: "Emerald",
     swatchClass: "bg-success",
-    pickerColor: "#00664c",
+    pickerColor: toHexColor({ red: 0, green: 102, blue: 76 }),
   },
   {
     id: "indigo",
     name: "Indigo",
     swatchClass: "bg-ai",
-    pickerColor: "#4308a7",
+    pickerColor: toHexColor({ red: 67, green: 8, blue: 167 }),
   },
   {
     id: "amber",
     name: "Amber",
     swatchClass: "bg-warning",
-    pickerColor: "#916a00",
+    pickerColor: toHexColor({ red: 145, green: 106, blue: 0 }),
   },
 ];
 

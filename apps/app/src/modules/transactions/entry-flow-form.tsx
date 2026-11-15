@@ -1268,9 +1268,11 @@ export function EntryFlowForm({
     flow.party,
     hasPartyOrNotRequired,
     hasValidLines,
+    isCustomVoucherNumber,
     items,
     serverErrors,
     voucherNumberUnique,
+    voucherNumberValidFormat,
   ]);
 
   const fieldErrors = useMemo(() => {
@@ -1306,9 +1308,11 @@ export function EntryFlowForm({
     flow.party,
     hasPartyOrNotRequired,
     hasValidLines,
+    isCustomVoucherNumber,
     items,
     serverErrors,
     voucherNumberUnique,
+    voucherNumberValidFormat,
   ]);
 
   const postInFlightRef = useRef(false);

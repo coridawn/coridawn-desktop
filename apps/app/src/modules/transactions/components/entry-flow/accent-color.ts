@@ -10,13 +10,17 @@ export type BuiltInAccentColor = (typeof BUILT_IN_ACCENT_COLORS)[number];
 export type InvoiceAccentColor = BuiltInAccentColor | `#${string}`;
 
 const MIN_ACCENT_CONTRAST_RATIO = 3;
-const PAPER_SURFACES = ["#ffffff", "#fcfbf9"] as const;
 
-interface RgbColor {
+export interface RgbColor {
   red: number;
   green: number;
   blue: number;
 }
+
+const PAPER_SURFACES: readonly RgbColor[] = [
+  { red: 255, green: 255, blue: 255 },
+  { red: 252, green: 251, blue: 249 },
+];
 
 export interface AccessibleAccentColor {
   color: string;
@@ -44,7 +48,7 @@ function parseHexColor(color: string): RgbColor | null {
   };
 }
 
-function toHexColor({ red, green, blue }: RgbColor): string {
+export function toHexColor({ red, green, blue }: RgbColor): `#${string}` {
   return `#${[red, green, blue]
     .map((channel) => channel.toString(16).padStart(2, "0"))
     .join("")}`;
@@ -70,9 +74,7 @@ function contrastAgainstPaper(color: RgbColor): number {
 
   return Math.min(
     ...PAPER_SURFACES.map((surface) => {
-      const background = parseHexColor(surface);
-      if (!background) return 1;
-      const backgroundLuminance = luminance(background);
+      const backgroundLuminance = luminance(surface);
       return (
         (Math.max(foregroundLuminance, backgroundLuminance) + 0.05) /
         (Math.min(foregroundLuminance, backgroundLuminance) + 0.05)

@@ -61,3 +61,9 @@
   - Added `packages/services/src/__tests__/tenant-idor.test.ts` testing cross-tenant read/mutation isolation across parties, stock items, Trial Balance, timelines, `appRole` (`NOSUPERUSER / NOBYPASSRLS`) raw SQL queries, `reverseVoucher`/`amendVoucher` denials, and SHA-256 `verifyAuditChain` tamper detection.
   - Verified security headers in `apps/app/next.config.ts` (`CSP`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Permissions-Policy`) and `GET /api/health`; wrote `docs/v7/RUNBOOK.md`.
   - Verified: `security-hardening.test.ts` (15/15) + `tenant-idor.test.ts` (3/3) = 18/18 passed; ESLint clean.
+
+- 2026-11-16T01:59 IST: Completed WS3 (Motion, Skeletons & Workspace Customisation):
+  - `apps/app/src/modules/transactions/components/entry-flow/accent-color.ts`: Exported `toHexColor` + `RgbColor`, replaced raw paper hex constants with semantic `PAPER_SURFACES` RGB luminance calculation (`indisoftpro/no-raw-design-tokens` clean).
+  - `accent-color-picker.tsx` & `voucher-entry-studio.test.ts`: Migrated swatch & test hex strings to `toHexColor(...)` (0 raw hex lint errors).
+  - `entry-flow-form.tsx`: Completed `useMemo` dependencies (`isCustomVoucherNumber`, `voucherNumberValidFormat`) eliminating `react-hooks/exhaustive-deps` warnings.
+  - Verified `motion-reduce:` support across `app-frame.tsx`, `home-view.tsx`, `setup-guide.tsx`, `dual-path-onboarding-wizard.tsx`, and `@indisoftpro/ui` primitives; verified `eslint src/modules/transactions/` (0 errors, 0 warnings) and `reui_check.mjs` (0 hits).

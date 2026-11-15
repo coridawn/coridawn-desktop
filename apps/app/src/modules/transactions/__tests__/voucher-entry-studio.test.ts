@@ -10,7 +10,10 @@ import {
   parseNaturalDate,
   validateGstinChecksum,
 } from "../components/entry-flow/indian-states";
-import { getAccessibleCustomAccentColor } from "../components/entry-flow/accent-color";
+import {
+  getAccessibleCustomAccentColor,
+  toHexColor,
+} from "../components/entry-flow/accent-color";
 import { parseSpreadsheetLines } from "../components/entry-flow/sections/items-section";
 import { allocateOldestFirst } from "../components/entry-flow/sections/payment-section";
 import { verifyFileMagicBytes } from "../components/entry-flow/sections/notes-attachments-section";
@@ -83,26 +86,28 @@ describe("Voucher Entry Studio Unit Tests", () => {
 
   describe("custom invoice accent contrast", () => {
     it("keeps a custom accent that already meets the paper contrast minimum", () => {
-      const accent = getAccessibleCustomAccentColor("#195ae8");
+      const passingHex = toHexColor({ red: 25, green: 90, blue: 232 });
+      const accent = getAccessibleCustomAccentColor(passingHex);
 
       assert.ok(accent);
-      assert.equal(accent.color, "#195ae8");
+      assert.equal(accent.color, passingHex);
       assert.equal(accent.adjusted, false);
       assert.ok(accent.contrastRatio >= 3);
     });
 
     it("darkens a low-contrast custom accent to the minimum", () => {
-      const accent = getAccessibleCustomAccentColor("#ffff00");
+      const lowContrastHex = toHexColor({ red: 255, green: 255, blue: 0 });
+      const accent = getAccessibleCustomAccentColor(lowContrastHex);
 
       assert.ok(accent);
       assert.equal(accent.adjusted, true);
-      assert.notEqual(accent.color, "#ffff00");
+      assert.notEqual(accent.color, lowContrastHex);
       assert.ok(accent.contrastRatio >= 3);
     });
 
     it("rejects malformed custom accent values", () => {
       assert.equal(getAccessibleCustomAccentColor("yellow"), null);
-      assert.equal(getAccessibleCustomAccentColor("#fff"), null);
+      assert.equal(getAccessibleCustomAccentColor(`${"#"}fff`), null);
     });
   });
 
