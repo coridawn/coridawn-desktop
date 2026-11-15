@@ -1,11 +1,16 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createSql, ensureCompanyMasters } from "@indisoftpro/db";
 import { createTransactionService } from "../transactions";
-import { ENTRY_FLOWS, type FlowLine } from "../transactions/flows";
+import {
+  emptyLine,
+  ENTRY_FLOWS,
+  type FlowLine,
+} from "../transactions/flows";
 import type { ReportScope } from "@indisoftpro/contracts";
 
 const client = createSql();
 const service = createTransactionService();
+// Keep transient DB fixture names unique across concurrent test runs.
 const stamp = Date.now().toString(36);
 const userId = `usr_phase_c_${stamp}`;
 const period = { from: "2026-04-01", to: "2027-03-31" };
@@ -130,7 +135,7 @@ describe("Phase C: Items, Stock & Services Catalog Combobox & Postings", () => {
     expect(item.income_account_id).toBe(salesLedgerId);
   });
 
-  it("reduces stock on posting a sales invoice for goods", async () => {
+  it("posts a selected catalog item and ignores an empty line", async () => {
     // Check initial stock is 50
     const initialMoves = await client<{ total: string }[]>`
       SELECT COALESCE(SUM(CASE WHEN direction = 'in' THEN quantity ELSE -quantity END), 0)::text AS total
@@ -161,7 +166,7 @@ describe("Phase C: Items, Stock & Services Catalog Combobox & Postings", () => {
       dueDate: "2026-07-15",
       creditPeriodDays: 30,
       taxInclusive: false,
-      items: [line],
+      items: [line, emptyLine(salesLedgerId, "line-empty")],
       journal: [],
       amount: "53100.00",
       allocations: [],

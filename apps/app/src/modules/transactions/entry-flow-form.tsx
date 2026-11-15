@@ -13,6 +13,7 @@ import Decimal from "decimal.js";
 import {
   dueDateFrom,
   emptyLine,
+  isBlankFlowLine,
   lineAmount,
   type EntryFlow,
   type FlowLine,
@@ -697,7 +698,8 @@ export function EntryFlowForm({
   const submission = useMemo((): FlowSubmission => {
     const direction: "in" | "out" =
       flow.id === "purchase" || flow.id === "sale-return" ? "in" : "out";
-    const stock = items
+    const submittedItems = items.filter((line) => !isBlankFlowLine(line));
+    const stock = submittedItems
       .filter((line) => line.stockItemId !== null)
       .map((line) => {
         const item = allStockItems.find((s) => s.id === line.stockItemId);
@@ -727,7 +729,7 @@ export function EntryFlowForm({
       dueDate: computedDueDate,
       creditPeriodDays: party?.creditPeriodDays ?? null,
       taxInclusive,
-      items,
+      items: submittedItems,
       journal,
       amount: new Decimal(amount || "0").toFixed(2),
       allocations:
@@ -977,7 +979,7 @@ export function EntryFlowForm({
     }
     if (flow.hasItems) {
       items.forEach((item, idx) => {
-        if (!item.stockItemId) {
+        if (!item.stockItemId && !isBlankFlowLine(item)) {
           list.push({
             id: `missing-stock-item-${idx}`,
             type: "blocking",
@@ -1035,7 +1037,7 @@ export function EntryFlowForm({
       }
       if (flow.hasItems) {
         items.forEach((it, idx) => {
-          if (!it.stockItemId) {
+          if (!it.stockItemId && !isBlankFlowLine(it)) {
             map[`lines.${idx}.stockItemId`] =
               "Choose an item from your catalog or add a new one.";
           }

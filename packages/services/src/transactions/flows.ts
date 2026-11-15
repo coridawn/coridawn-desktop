@@ -186,6 +186,20 @@ export function emptyLine(accountId: string, key: string): FlowLine {
   };
 }
 
+export function isBlankFlowLine(line: FlowLine): boolean {
+  if (line.stockItemId || line.description.trim()) return false;
+
+  try {
+    return (
+      new Decimal(line.quantity || "1").equals(1) &&
+      new Decimal(line.rate || "0").isZero() &&
+      new Decimal(line.discount || "0").isZero()
+    );
+  } catch {
+    return false;
+  }
+}
+
 /** Quantity × rate − discount, never through a float. */
 export function lineAmount(line: FlowLine): Decimal {
   const quantity = new Decimal(line.quantity || "0");

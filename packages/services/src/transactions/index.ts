@@ -33,6 +33,7 @@ import {
   type EntryFlow,
   type FlowLine,
   type TaxComponent,
+  isBlankFlowLine,
 } from "./flows";
 
 type Tx = ReturnType<typeof createDb>;
@@ -119,6 +120,14 @@ export interface FlowSubmission {
     amount: string;
     direction: "in" | "out";
   }>;
+}
+
+function withoutBlankFlowLines(submission: FlowSubmission): FlowSubmission {
+  if (!submission.flow.hasItems) return submission;
+  const items = submission.items.filter((line) => !isBlankFlowLine(line));
+  return items.length === submission.items.length
+    ? submission
+    : { ...submission, items };
 }
 
 export interface PostedFlow {
@@ -752,18 +761,20 @@ export function createTransactionService(deps?: {
     },
 
     async computeTax(scope, submission) {
+      const preparedSubmission = withoutBlankFlowLines(submission);
       return withTenantTx(
         pgClient,
         scope.companyId,
         scope.userId,
         async (tx) => {
           const list = await accounts(tx, scope.companyId);
-          return computeTaxFor(tx, scope, submission, list);
+          return computeTaxFor(tx, scope, preparedSubmission, list);
         },
       );
     },
 
     async previewFlow(scope, submission) {
+      const preparedSubmission = withoutBlankFlowLines(submission);
       try {
         await ensureCompanyMasters(scope.companyId, { userId: scope.userId });
       } catch (err) {
@@ -775,9 +786,9 @@ export function createTransactionService(deps?: {
         scope.userId,
         async (tx) => {
           const list = await accounts(tx, scope.companyId);
-          const tax = await computeTaxFor(tx, scope, submission, list);
+          const tax = await computeTaxFor(tx, scope, preparedSubmission, list);
           const posting = buildFlowLines(
-            buildArgs(scope, submission, list, tax),
+            buildArgs(scope, preparedSubmission, list, tax),
           );
           return {
             effects: posting.effect,
@@ -789,7 +800,8 @@ export function createTransactionService(deps?: {
       );
     },
 
-    async postFlow(scope, submission) {
+    async postFlow(scope, rawSubmission) {
+      const submission = withoutBlankFlowLines(rawSubmission);
       try {
         await ensureCompanyMasters(scope.companyId, { userId: scope.userId });
       } catch (err) {
@@ -861,7 +873,8 @@ export function createTransactionService(deps?: {
       );
     },
 
-    async saveFlowDraft(scope, submission, voucherId) {
+    async saveFlowDraft(scope, rawSubmission, voucherId) {
+      const submission = withoutBlankFlowLines(rawSubmission);
       try {
         await ensureCompanyMasters(scope.companyId, { userId: scope.userId });
       } catch (err) {
