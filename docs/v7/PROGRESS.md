@@ -34,3 +34,8 @@
   - `DigitalSignatureDialog.tsx`: Added honest `"DSC / eSign (USB Token)"` status row with `<Badge variant="outline">Not connected</Badge>`.
   - `PostSuccessModal.tsx`: Replaced raw `.toUpperCase()` voucher type display with `VOUCHER_TYPE_LABELS` / `formatEnumLabel`, added `"Print Thermal 80mm"` and `"View Entry Details"` actions.
   - Verified: `reui_check.mjs` (0 hits), `eslint` (0 errors/warnings on modified files), `pnpm --filter @indisoftpro/app typecheck` passed.
+
+- 2026-11-16T01:49 IST: Completed WS4 (Chart of Accounts & 8 Voucher Invariants):
+  - Verified all 28 standard Tally Prime account groups plus `input_tax_credit` and `statutory_dues` (`ACCOUNT_GROUPS_SEED`, 30 groups total) are seeded cleanly for every new company.
+  - Added `packages/services/src/__tests__/voucher-invariants.test.ts` testing all 8 entry flows (`sale`, `purchase`, `money-in`, `money-out`, `adjustment`, `transfer`, `sale-return`, `purchase-return`) for exact double-entry (`Dr == Cr`), gapless unique voucher numbers, `audit_log` trail rows, unbalanced journal rejection, and balanced Trial Balance (`totalDebit == totalCredit`).
+  - Verified: `pnpm --filter @indisoftpro/services exec vitest run src/__tests__/voucher-invariants.test.ts` (4/4 passed).
