@@ -208,7 +208,7 @@ export function SendVoucherDialog({
                 >
                   {capabilities.emailConfigured
                     ? "Email Ready"
-                    : "RESEND_API_KEY Unset"}
+                    : "Not connected"}
                 </Badge>
               </div>
 

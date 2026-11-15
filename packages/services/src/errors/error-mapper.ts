@@ -320,6 +320,24 @@ export function mapRawErrorToHuman(rawError: unknown): MappedErrorItem[] {
     ];
   }
 
+  // Pattern: locked accounting period
+  if (
+    lower.includes("locked period") ||
+    lower.includes("period_locked") ||
+    lower.includes("period is locked")
+  ) {
+    return [
+      {
+        id: "err-period-locked",
+        fieldPath: "date",
+        targetId: "date-issue-input",
+        plainMessage:
+          "This date falls within a locked accounting period. Reopen the period or choose a date after the lock date.",
+        severity: "error",
+      },
+    ];
+  }
+
   // Pattern: duplicate key / unique constraint
   if (lower.includes("duplicate key") || lower.includes("unique constraint") || lower.includes("already in use")) {
     return [

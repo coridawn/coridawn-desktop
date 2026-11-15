@@ -283,7 +283,7 @@ export function StepReview({
               id="gstin"
               value={data.gstin || ""}
               onChange={(e) => handleGstinChange(e.target.value)}
-              placeholder="27AAPFU0939F1ZV"
+              placeholder="22AAAAA0000A1Z5"
               maxLength={15}
               className="tabular-nums text-sm tracking-wider"
             />

@@ -192,34 +192,50 @@ export default async function SettingsPage({
                     </div>
                   </div>
                   <Badge variant={process.env["RESEND_API_KEY"] ? "success-light" : "secondary"}>
-                    {process.env["RESEND_API_KEY"] ? "Domain Configured" : "Needs RESEND_API_KEY"}
+                    {process.env["RESEND_API_KEY"] ? "Domain Configured" : "Not connected"}
                   </Badge>
                 </div>
                 <div className="pt-2 border-t border-border/60 text-xs text-muted-foreground flex items-center justify-between">
-                  <span>Domain verification status derived honestly from server configuration.</span>
-                  <span className="text-xs tabular-nums text-muted-foreground">RESEND_API_KEY in .env.local</span>
+                  <span>Domain verification status derived from server configuration.</span>
+                  <span className="text-xs tabular-nums text-muted-foreground">
+                    {process.env["RESEND_API_KEY"]
+                      ? "Email provider active"
+                      : "Configure email provider in workspace environment"}
+                  </span>
                 </div>
               </div>
 
               {/* Channel 3: Cashfree Payment Link Notifications */}
-              <div className="rounded-xl bg-card p-5 shadow-(--p-shadow-container) flex flex-col gap-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex size-9 items-center justify-center rounded-lg bg-info text-info-foreground">
-                      <CreditCardIcon className="size-4.5" />
+              {(() => {
+                const cashfreeConnected = Boolean(
+                  process.env["CASHFREE_APP_ID"] &&
+                    process.env["CASHFREE_SECRET_KEY"],
+                );
+                return (
+                  <div className="rounded-xl bg-card p-5 shadow-(--p-shadow-container) flex flex-col gap-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2.5">
+                        <div className="flex size-9 items-center justify-center rounded-lg bg-info text-info-foreground">
+                          <CreditCardIcon className="size-4.5" />
+                        </div>
+                        <div>
+                          <h3 className="text-sm font-semibold text-foreground">Cashfree Gateway Customer Notifications</h3>
+                          <p className="text-xs text-muted-foreground">Customer SMS &amp; Email payment link alerts via Cashfree</p>
+                        </div>
+                      </div>
+                      <Badge variant={cashfreeConnected ? "success-light" : "secondary"}>
+                        {cashfreeConnected ? "Configured" : "Not connected"}
+                      </Badge>
                     </div>
-                    <div>
-                      <h3 className="text-sm font-semibold text-foreground">Cashfree Gateway Customer Notifications</h3>
-                      <p className="text-xs text-muted-foreground">Automated customer SMS &amp; Email alerts delivered directly by Cashfree</p>
+                    <div className="pt-2 border-t border-border/60 text-xs text-muted-foreground flex items-center justify-between">
+                      <span>Cashfree delivers payment reminder alerts when your merchant gateway is configured.</span>
+                      <span className="text-xs font-medium text-muted-foreground">
+                        {cashfreeConnected ? "Gateway configured" : "Requires Cashfree credentials"}
+                      </span>
                     </div>
                   </div>
-                  <Badge variant="outline">Included with Gateway</Badge>
-                </div>
-                <div className="pt-2 border-t border-border/60 text-xs text-muted-foreground flex items-center justify-between">
-                  <span>Cashfree delivers payment reminder SMS using their registered DLT header at no merchant fee.</span>
-                  <span className="text-xs font-medium text-info-foreground">Automated</span>
-                </div>
-              </div>
+                );
+              })()}
 
               {/* Channel 4: Automated WhatsApp Cloud API */}
               <div className="rounded-xl bg-card p-5 shadow-(--p-shadow-container) flex flex-col gap-3">

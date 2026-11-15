@@ -44,6 +44,7 @@ import {
 import { checkVoucherAnomaliesAction } from "@/app/(shell)/vouchers/ai-actions";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
+import { Checkbox } from "@indisoftpro/ui/components/ui/checkbox";
 import {
   Dialog,
   DialogDescription,
@@ -185,16 +186,6 @@ export function EntryFlowForm({
       ),
     [accounts],
   );
-  /** Where the net value of a line lands: income for sales, expense for purchases. */
-  const valueLedgers = useMemo(() => {
-    const wantIncome = flow.party === "customer";
-    return accounts.filter(
-      (a) =>
-        !a.isParty &&
-        (wantIncome ? a.nature === "income" : a.nature === "expense"),
-    );
-  }, [accounts, flow.party]);
-
   const defaultLedger = useMemo(
     () => resolveDefaultFlowLedger(accounts, flow.id),
     [accounts, flow.id],
@@ -2377,11 +2368,9 @@ export function EntryFlowForm({
               </span>
             </div>
             <label className="inline-flex items-center gap-2 font-medium cursor-pointer">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={confirmNegativeStock}
-                onChange={(e) => setConfirmNegativeStock(e.target.checked)}
-                className="size-4 accent-primary"
+                onCheckedChange={(checked) => setConfirmNegativeStock(checked === true)}
               />
               <span>Confirm negative stock</span>
             </label>

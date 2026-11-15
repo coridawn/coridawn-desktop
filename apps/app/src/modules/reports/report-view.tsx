@@ -496,7 +496,9 @@ export function ReportView({
       params.set("to", merged.custom.to);
     }
     if (merged.view === "simple") params.set("view", "simple");
-    if (merged.account) params.set("account", merged.account);
+    if (model.id === "ledger" && merged.account) {
+      params.set("account", merged.account);
+    }
     router.replace(`${pathname}?${params.toString()}`);
   };
 
@@ -568,7 +570,7 @@ export function ReportView({
                 value={selection.key}
               >
                 <SelectTrigger aria-label="Period" className="w-48" size="sm">
-                  <SelectValue />
+                  <SelectValue>{PERIOD_LABELS[selection.key]}</SelectValue>
                 </SelectTrigger>
                 <SelectPopup>
                   {Object.entries(PERIOD_LABELS).map(([key, label]) => (
@@ -578,6 +580,12 @@ export function ReportView({
                   ))}
                 </SelectPopup>
               </Select>
+              <span
+                data-testid="report-resolved-range"
+                className="text-xs text-muted-foreground tabular-nums"
+              >
+                {range}
+              </span>
               {selection.key === "custom" && (
                 <div className="flex items-center gap-2">
                   <DateField
@@ -606,7 +614,7 @@ export function ReportView({
                   />
                 </div>
               )}
-              {ledgers.length > 0 && (
+              {model.id === "ledger" && ledgers.length > 0 && (
                 <Select
                   onValueChange={(account) => {
                     if (account) push({ account });

@@ -271,6 +271,15 @@ export const HSN_DIRECTORY: readonly HsnDirectoryEntry[] = [
     notificationRef: "CBIC Notif 01/2017-CT(Rate) Sch III",
   },
   {
+    code: "8413",
+    description: "Pumps for liquids, whether or not fitted with a measuring device; liquid elevators",
+    isService: false,
+    gstRate: "18",
+    unit: "PCS",
+    category: "Business & Industrial",
+    notificationRef: "CBIC Notif 01/2017-CT(Rate) Sch III",
+  },
+  {
     code: "8443",
     description: "Printing machinery, inkjet/laser printers and toner cartridges",
     isService: false,

@@ -230,7 +230,7 @@ function extractPartyName(
 
     // 2. Clean name match (without legal entity suffixes)
     for (const kp of knownParties) {
-      const cleanKp = kp.name.toLowerCase().replace(/\s+(?:pvt|ltd|limited|llp|inc|co|corp|realty|steels|suppliers|logistics)\b/gi, "").trim();
+      const cleanKp = kp.name.toLowerCase().replace(/\s+(?:pvt|ltd|limited|llp|inc|co|corp)\b/gi, "").trim();
       if (cleanKp.length > 2 && textLower.includes(cleanKp)) {
         return kp.name;
       }

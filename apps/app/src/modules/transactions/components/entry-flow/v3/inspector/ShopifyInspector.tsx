@@ -46,7 +46,7 @@ export interface ShopifyInspectorProps {
 }
 
 export function ShopifyInspector({
-  flow: _flow,
+  flow,
   documentProps,
   collectProps,
   remindProps,
@@ -168,7 +168,7 @@ export function ShopifyInspector({
         {activeTab === "document" && <DocumentTab {...documentProps} />}
         {activeTab === "collect" && <CollectTab {...collectProps} />}
         {activeTab === "remind" && <RemindTab {...remindProps} />}
-        {activeTab === "books" && <BooksTab {...booksProps} />}
+        {activeTab === "books" && <BooksTab {...booksProps} flow={flow} />}
         {activeTab === "style" && <StyleTab {...styleProps} />}
       </div>
     </div>

@@ -7,6 +7,13 @@ const FORBIDDEN_STRINGS = [
   "50200012345678",
   "HDFC0000123",
   "HDFC Bank Ltd",
+  "RESEND_API_KEY Unset",
+  "Needs RESEND_API_KEY",
+  "RESEND_API_KEY in .env.local",
+  "27AABCU9603R1ZM",
+  "27AAPFU0939F1ZV",
+  "06AAKCS1234F1Z5",
+  "24AAACG1234A1Z5",
 ];
 
 function scanDirectory(dir: string, fileList: string[] = []): string[] {
@@ -42,6 +49,10 @@ describe("Honesty Gate: No hardcoded fake or demo data in voucher production cod
     const scanTargets = [
       path.join(repoRoot, "apps/app/src/modules/transactions/components/entry-flow"),
       path.join(repoRoot, "apps/app/src/app/(shell)/vouchers"),
+      path.join(repoRoot, "apps/app/src/app/(shell)/settings"),
+      path.join(repoRoot, "apps/app/src/components/onboarding"),
+      path.join(repoRoot, "apps/accounts/src/app/onboarding"),
+      path.join(repoRoot, "apps/app/src/app/dev/ui"),
       path.join(repoRoot, "apps/app/src/app/pay"),
       path.join(repoRoot, "packages/services/src/transactions"),
     ];

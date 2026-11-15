@@ -66,6 +66,9 @@ const SYNONYM_MAP: Record<string, string[]> = {
   audit: ["998222", "accounting", "bookkeeping"],
   accounting: ["998222", "auditing"],
   switch: ["8536", "switching", "fuses", "mcb"],
+  pump: ["8413", "pumps", "liquids"],
+  motor: ["8413", "electric motor", "pump"],
+  compressor: ["8413", "8414", "air pump"],
   ac: ["8415", "air conditioning"],
   chair: ["9403", "furniture"],
   table: ["9403", "furniture"],
@@ -401,13 +404,15 @@ export async function suggestHsnAndTax(
  */
 export async function validateHsnCode(code: string): Promise<boolean> {
   if (!code || !code.trim()) return false;
+  const trimmed = code.trim();
   const sql = createSql();
   try {
     const rows = await sql`
-      SELECT 1 FROM hsn_sac_master WHERE code = ${code.trim()} AND is_active = true LIMIT 1
+      SELECT 1 FROM hsn_sac_master WHERE code = ${trimmed} AND is_active = true LIMIT 1
     `;
-    return rows.length > 0;
+    if (rows.length > 0) return true;
   } catch {
-    return false;
+    // Fall through to curated directory check
   }
+  return HSN_DIRECTORY.some((entry) => entry.code === trimmed);
 }

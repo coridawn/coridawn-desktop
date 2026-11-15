@@ -20,6 +20,9 @@ describe("HSN/SAC and Tax Suggestion Engine", () => {
     const validGood = await validateHsnCode("8544");
     expect(validGood).toBe(true);
 
+    const validPump = await validateHsnCode("8413");
+    expect(validPump).toBe(true);
+
     const validService = await validateHsnCode("998311");
     expect(validService).toBe(true);
 

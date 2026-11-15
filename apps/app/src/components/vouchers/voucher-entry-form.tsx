@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useCallback, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { appUrl, safeRedirect } from "@indisoftpro/config/urls";
 import Decimal from "decimal.js";
 import {
   type VoucherType,
@@ -450,13 +449,9 @@ export function VoucherEntryForm({
       localStorage.removeItem(`draft:voucher:${voucherType}`);
       setPreviewOpen(false);
 
-      // Redirect to voucher register
-      router.push(
-        safeRedirect(
-          appUrl(`/vouchers?posted=${postRes.data.voucherNumber}`),
-          "/vouchers",
-        ),
-      );
+      // Navigate directly to the posted voucher detail page
+      router.push(`/vouchers/${vId}`);
+      router.refresh();
     });
   };
 
@@ -486,8 +481,25 @@ export function VoucherEntryForm({
             value={voucherType}
             onValueChange={(val) => val && setVoucherType(val as VoucherType)}
           >
-            <SelectTrigger className="h-9 px-3 text-sm font-semibold capitalize">
-              <SelectValue placeholder="Select type" />
+            <SelectTrigger className="h-9 px-3 text-sm font-semibold">
+              <SelectValue placeholder="Select type">
+                {(
+                  {
+                    sales: "Sales (F8)",
+                    purchase: "Purchase (F9)",
+                    payment: "Payment (F5)",
+                    receipt: "Receipt (F6)",
+                    contra: "Contra (F4)",
+                    journal: "Journal (F7)",
+                    credit_note: "Credit Note",
+                    debit_note: "Debit Note",
+                    delivery_note: "Delivery Note",
+                    receipt_note: "Receipt Note",
+                    stock_journal: "Stock Journal",
+                    memorandum: "Memorandum",
+                  } satisfies Record<VoucherType, string>
+                )[voucherType] ?? "Select type"}
+              </SelectValue>
             </SelectTrigger>
             <SelectPopup>
               <SelectItem value="sales">Sales (F8)</SelectItem>

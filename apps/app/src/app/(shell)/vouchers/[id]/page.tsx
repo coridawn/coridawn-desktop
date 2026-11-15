@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import {
@@ -13,7 +12,6 @@ import { and, eq } from "drizzle-orm";
 import { createSql, schema, withTenantTx } from "@indisoftpro/db";
 import { resolveTenant } from "@/lib/tenant-context";
 import { getEInvoicePanelAction } from "../../gst/actions";
-import { VoucherEntryForm } from "@/components/vouchers/voucher-entry-form";
 import { VoucherDetailClient } from "./voucher-detail-client";
 import VoucherDetailLoading from "./voucher-detail-loading";
 
@@ -83,30 +81,7 @@ async function VoucherDetailContent({
         )
       : null;
 
-  // If voucher is a draft, render the entry form in draft editing mode
-  if (voucher.status === "draft") {
-    return (
-      <main className="flex-1 flex flex-col">
-        <div className="bg-amber-500/10 border-b border-amber-500/20 px-6 py-2.5 text-xs text-amber-800 dark:text-amber-300 flex items-center justify-between">
-          <span>
-            Editing Draft Voucher. Make changes and click Post to commit to
-            ledger.
-          </span>
-          <Link href="/vouchers" className="underline font-medium">
-            Back to entries
-          </Link>
-        </div>
-        <VoucherEntryForm
-          initialVoucher={{ voucher, lines, stockLines, billAllocations }}
-          accounts={accounts}
-          stockItems={stockItems}
-          godowns={godowns}
-        />
-      </main>
-    );
-  }
-
-  // If voucher is posted, reversed, or amended, render the detailed view with reverse/amend actions
+  // Render detail view for all statuses (including draft, which provides explicit Edit draft & Post actions)
   return (
     <VoucherDetailClient
       voucher={voucher}

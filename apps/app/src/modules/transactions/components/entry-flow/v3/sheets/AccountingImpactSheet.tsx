@@ -128,7 +128,7 @@ export function AccountingImpactSheet({
   }, [accounts]);
 
   // Double entry calculation
-  const { totalDr, totalCr, diff, isBalanced, linesWithMeta } = React.useMemo(() => {
+  const { totalDr, totalCr, diff, hasLines, isBalanced, linesWithMeta } = React.useMemo(() => {
     let drSum = new Decimal(0);
     let crSum = new Decimal(0);
     const lines = preview?.lines ?? [];
@@ -161,12 +161,14 @@ export function AccountingImpactSheet({
     });
 
     const diffVal = drSum.minus(crSum).abs();
-    const balanced = drSum.greaterThan(0) && diffVal.isZero();
+    const hasLines = drSum.greaterThan(0) || crSum.greaterThan(0);
+    const balanced = hasLines && diffVal.isZero();
 
     return {
       totalDr: drSum.toFixed(2),
       totalCr: crSum.toFixed(2),
       diff: diffVal.toFixed(2),
+      hasLines,
       isBalanced: balanced,
       linesWithMeta: decorated,
     };
@@ -213,7 +215,11 @@ export function AccountingImpactSheet({
             </div>
 
             <div className="shrink-0">
-              {isBalanced ? (
+              {!hasLines ? (
+                <Badge variant="secondary" className="gap-1 text-xs px-2.5 py-1">
+                  <span>Awaiting entries</span>
+                </Badge>
+              ) : isBalanced ? (
                 <Badge variant="success-light" className="gap-1 text-xs px-2.5 py-1">
                   <CheckIcon className="size-3.5" />
                   <span>Dr = Cr Balanced</span>

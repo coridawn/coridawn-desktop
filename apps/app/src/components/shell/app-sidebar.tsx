@@ -32,6 +32,7 @@ import { isBillingEnabled } from "@/lib/billing-flag";
 import { AccountMenu } from "./account-menu";
 import { CommandPalette } from "./command-palette";
 import { booksNav, businessNav, type NavItem, primaryNav } from "./nav";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 
 function NavListInner({
@@ -300,12 +301,12 @@ export function AppSidebar({
 
         {isBillingEnabled() && (
           <div className="group-data-[collapsible=icon]:hidden space-y-3 px-2">
-            <div className="flex items-center justify-between font-medium">
-              <span className="flex items-center text-xs gap-1.5 text-success">
+            <div className="flex items-center justify-between gap-2 font-medium">
+              <Badge variant="success-light" className="gap-1.5">
                 <span className="size-1.5 rounded-full bg-success" />
                 14-day free trial
-              </span>
-              <span className="text-xs text-white/80">Pro tier</span>
+              </Badge>
+              <span className="text-xs text-sidebar-foreground/80">Pro tier</span>
             </div>
             <Link href="/billing/plans">
               <Button variant="default" size="sm" className="w-full h-8">

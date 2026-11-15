@@ -3,7 +3,7 @@
   "checkpointTag": "pre-v7-checkpoint",
   "startedAt": "2026-11-16T00:24:00+05:30",
   "workstreams": {
-    "WS1": { "name": "Integrity First (S-01..S-13 + Regressions)", "status": "IN_PROGRESS", "lastCommit": null },
+    "WS1": { "name": "Integrity First (S-01..S-13 + Regressions)", "status": "VERIFIED-UNIT-INTEGRATION", "lastCommit": "feat(ws1)" },
     "WS2": { "name": "Design-System Consistency", "status": "NOT_STARTED", "lastCommit": null },
     "WS9": { "name": "Voucher Studio Finishing", "status": "NOT_STARTED", "lastCommit": null },
     "WS4": { "name": "Chart of Accounts & Masters", "status": "NOT_STARTED", "lastCommit": null },

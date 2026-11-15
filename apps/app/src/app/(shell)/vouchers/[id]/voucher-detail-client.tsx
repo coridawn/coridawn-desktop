@@ -49,6 +49,7 @@ import {
 } from "@/modules/transactions/tax-documents-panel";
 import {
   addVoucherCommentAction,
+  postVoucherAction,
   reverseVoucherAction,
   type InventoryMasters,
   type VoucherAccountOption,
@@ -105,6 +106,7 @@ export function VoucherDetailClient({
   const [isPending, startTransition] = useTransition();
 
   const [isAmending, setIsAmending] = useState(false);
+  const [isEditingDraft, setIsEditingDraft] = useState(false);
   const [reverseModalOpen, setReverseModalOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [reversalNarration, setReversalNarration] = useState(
@@ -179,7 +181,46 @@ export function VoucherDetailClient({
     });
   };
 
-  if (isAmending) {
+  const handlePostDraft = () => {
+    setErrorMsg(null);
+    startTransition(async () => {
+      const res = await postVoucherAction(voucher.id);
+      if (!res.ok) {
+        setErrorMsg(res.error);
+        return;
+      }
+      router.refresh();
+    });
+  };
+
+  if (isEditingDraft && voucher.status === "draft") {
+    return (
+      <main className="flex-1 flex flex-col">
+        <div className="bg-warning/10 border-b border-warning/20 px-6 py-2.5 text-xs text-foreground flex items-center justify-between gap-3">
+          <span>
+            Editing Draft Voucher. Make changes and click Post to commit to ledger.
+          </span>
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            className="h-auto p-0 text-xs font-medium"
+            onClick={() => setIsEditingDraft(false)}
+          >
+            Back to draft details
+          </Button>
+        </div>
+        <VoucherEntryForm
+          initialVoucher={{ voucher, lines, stockLines, billAllocations }}
+          accounts={accounts}
+          stockItems={stockItems}
+          godowns={godowns}
+        />
+      </main>
+    );
+  }
+
+  if (isAmending && voucher.status === "posted") {
     return (
       <main className="flex-1 flex flex-col">
         <div className="border-b px-6 py-2.5 text-xs flex items-center justify-between gap-3">
@@ -281,16 +322,19 @@ export function VoucherDetailClient({
             >
               <ShareIcon className="size-3.5" />
             </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              aria-label="More actions"
-              onClick={() => setIsAmending(true)}
-              className="size-7 rounded-full text-foreground hover:bg-card"
-            >
-              <MoreHorizontalIcon className="size-3.5" />
-            </Button>
+            {voucher.status === "posted" && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                aria-label="Amend entry"
+                title="Amend entry"
+                onClick={() => setIsAmending(true)}
+                className="size-7 rounded-full text-foreground hover:bg-card"
+              >
+                <MoreHorizontalIcon className="size-3.5" />
+              </Button>
+            )}
           </div>
 
           <div className="inline-flex items-center rounded-full border border-border bg-surface-secondary p-0.5">
@@ -357,6 +401,31 @@ export function VoucherDetailClient({
               </div>
 
               <div className="flex items-center gap-2 print:hidden">
+                {voucher.status === "draft" && (
+                  <>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      onClick={() => setIsEditingDraft(true)}
+                      disabled={isPending}
+                      className="h-7 rounded-full px-3 text-xs font-medium"
+                    >
+                      Edit draft
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="xs"
+                      primaryCta
+                      onClick={handlePostDraft}
+                      disabled={isPending}
+                      className="h-9 rounded-full px-3.5 text-xs font-medium"
+                    >
+                      {isPending ? "Posting…" : "Post draft"}
+                    </Button>
+                  </>
+                )}
                 {voucher.status === "posted" && (
                   <>
                     <Button

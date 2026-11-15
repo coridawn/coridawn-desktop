@@ -686,12 +686,17 @@ export function createReportQueries(): ReportQueries {
                 ? t.periodDr.minus(t.periodCr)
                 : null;
           if (amount === null || amount.isZero()) continue;
-          const row = { accountName: t.account.name, amount: money(amount) };
-          if (t.account.nature === "income") {
-            income.push(row);
-            totalIncome = totalIncome.plus(amount);
+          const isRoundOffCredit =
+            t.account.nature === "expense" &&
+            amount.isNegative() &&
+            (t.account.reserved_key === "round_off" ||
+              /round[\s_-]*off/i.test(t.account.name));
+          if (t.account.nature === "income" || isRoundOffCredit) {
+            const absAmt = isRoundOffCredit ? amount.abs() : amount;
+            income.push({ accountName: t.account.name, amount: money(absAmt) });
+            totalIncome = totalIncome.plus(absAmt);
           } else {
-            expenses.push(row);
+            expenses.push({ accountName: t.account.name, amount: money(amount) });
             totalExpenses = totalExpenses.plus(amount);
           }
         }

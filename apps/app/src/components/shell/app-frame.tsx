@@ -6,7 +6,7 @@ import {
 } from "@indisoftpro/ui/components/ui/sidebar";
 import { ToastProvider } from "@indisoftpro/ui/components/ui/toast";
 import { TooltipProvider } from "@indisoftpro/ui/components/ui/tooltip";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import type { Tenant } from "@/lib/tenant-context";
 import { AiPanel } from "./ai-panel";
 import { AiPanelContext } from "./ai-panel-context";
@@ -107,7 +107,9 @@ function AppFrameContent({
                 className="z-10 flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-frame bg-frame-bg text-frame-text transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] origin-[50%_100%] data-[drawer-open=true]:-translate-y-1 data-[drawer-open=true]:scale-[0.98] motion-reduce:transition-opacity motion-reduce:duration-100 motion-reduce:data-[drawer-open=true]:translate-y-0 motion-reduce:data-[drawer-open=true]:scale-100 motion-reduce:data-[drawer-open=true]:opacity-95 print:overflow-visible print:rounded-none"
               >
                 <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-                  <FrameHeader />
+                  <Suspense fallback={<div className="h-12 shrink-0" />}>
+                    <FrameHeader />
+                  </Suspense>
                   <div className="min-w-0 flex-1 overflow-y-auto bg-page-bg print:overflow-visible">
                     {children}
                   </div>

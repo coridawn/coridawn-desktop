@@ -251,12 +251,6 @@ function isDiscountName(name: string): boolean {
   return /^discount\s+(allowed|received)$/i.test(name.trim()) || /\bdiscount\s+(allowed|received)\b/i.test(name);
 }
 
-function lineAmountOf(l: DocumentVoucherLineInput): Decimal {
-  const dr = new Decimal(l.debit || "0");
-  const cr = new Decimal(l.credit || "0");
-  return dr.gt(0) ? dr : cr;
-}
-
 function formatStateLabel(stateCode: string | null | undefined): string {
   if (!stateCode) return "—";
   const stateName = GST_STATE_MAP.get(stateCode);
@@ -349,7 +343,7 @@ export function amountInWordsINR(amountStr: string | number): string {
     return `Rupees ${wholeStr} Only`;
   }
 
-  let words = "";
+  let words: string;
   if (n === 0) {
     words = "Zero";
   } else {

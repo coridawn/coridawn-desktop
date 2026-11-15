@@ -75,6 +75,9 @@ function suggestHsnAndGstForDescription(desc: string): HsnAiSuggestion | null {
   const lower = desc.trim().toLowerCase();
   if (!lower || lower.length < 3) return null;
 
+  if (/pump|motor|submersible|compressor/.test(lower)) {
+    return { hsnSac: "8413", gstPercent: 18, category: "Pumps & Compressors" };
+  }
   if (/monitor|display|screen|tv|led\b|lcd\b/.test(lower)) {
     return { hsnSac: "8528", gstPercent: 18, category: "Monitors & Displays" };
   }

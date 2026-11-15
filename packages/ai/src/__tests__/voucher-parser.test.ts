@@ -451,5 +451,11 @@ describe("AI Voucher Parser: 42 Table-Driven English & Hinglish Tests", () => {
       expect(rateAnomaly).toBeDefined();
       expect(rateAnomaly?.message).toContain("deviates by");
     });
+
+    it("Preserves 'Logistics' in unknown or new party names like 'Delhivery Logistics'", () => {
+      const prompt = "Sold 2 pumps to Delhivery Logistics for ₹9,000";
+      const res = parseVoucherPrompt(prompt, mockContext);
+      expect(res.partyName).toBe("Delhivery Logistics");
+    });
   });
 });

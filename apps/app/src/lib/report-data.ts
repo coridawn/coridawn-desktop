@@ -827,15 +827,17 @@ export async function loadReport(
     ? params.view !== "simple"
     : false;
 
-  const ledgers = await listLedgers(tenant);
-  const idsByName = new Map(ledgers.map((row) => [row.name, row.id] as const));
-  const ids = new Set(ledgers.map((row) => row.id));
-  // An unknown account in the URL falls back to the first ledger rather than a
-  // blank screen, because the picker always offers one.
-  const selectedLedgerId =
-    params.account && ids.has(params.account)
+  const needsLedgerPicker = params.report === "ledger";
+  const allLedgers = await listLedgers(tenant);
+  const idsByName = new Map(allLedgers.map((row) => [row.name, row.id] as const));
+  const ids = new Set(allLedgers.map((row) => row.id));
+  const ledgers = needsLedgerPicker ? allLedgers : [];
+  // An unknown account in the URL falls back to the first ledger on ledger report only.
+  const selectedLedgerId = needsLedgerPicker
+    ? params.account && ids.has(params.account)
       ? params.account
-      : (ledgers[0]?.id ?? null);
+      : (allLedgers[0]?.id ?? null)
+    : null;
   if (params.report === "ledger" && !selectedLedgerId) {
     return {
       ok: true,

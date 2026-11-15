@@ -333,7 +333,7 @@ export function Gallery() {
   const [selectedVouchers, setSelectedVouchers] = useState<string[]>([]);
   const [pickerParty, setPickerParty] = useState("sharma");
   const [pickerItem, setPickerItem] = useState("spacer");
-  const [gstinValue, setGstinValue] = useState("27AABCU9603R1ZM");
+  const [gstinValue, setGstinValue] = useState("22AAAAA0000A1Z5");
   const [phoneValue, setPhoneValue] = useState("9820012345");
   const [dateFieldValue, setDateFieldValue] = useState("2026-11-01");
   const [moneyInputValue, setMoneyInputValue] = useState("145000.00");
@@ -577,7 +577,7 @@ export function Gallery() {
                       rows={[
                         [
                           "INV-2026-001",
-                          "27AABCU9603R1ZM",
+                          "22AAAAA0000A1Z5",
                           "₹45,000.00",
                           <PolarisBadge key="1" tone="success">
                             Paid
@@ -585,7 +585,7 @@ export function Gallery() {
                         ],
                         [
                           "INV-2026-002",
-                          "06AAKCS1234F1Z5",
+                          "27AAAAA0000A1Z5",
                           "₹18,500.00",
                           <PolarisBadge key="2" tone="attention">
                             Pending
@@ -778,8 +778,8 @@ export function Gallery() {
                     <PartyPicker
                       parties={[
                         { id: "walkin", name: "Walk-in customer (cash sale)" },
-                        { id: "sharma", name: "Sharma Traders", type: "customer", balance: "12,500.00", gstin: "27AABCU9603R1ZM", state: "Maharashtra" },
-                        { id: "gupta", name: "Gupta Steel Works", type: "supplier", balance: "48,250.50", gstin: "24AAACG1234A1Z5", state: "Gujarat" },
+                        { id: "sharma", name: "Sharma Traders", type: "customer", balance: "12,500.00", gstin: "22AAAAA0000A1Z5", state: "Chhattisgarh" },
+                        { id: "gupta", name: "Gupta Steel Works", type: "supplier", balance: "48,250.50", gstin: "27AAAAA0000A1Z5", state: "Maharashtra" },
                       ]}
                       value={pickerParty}
                       onValueChange={setPickerParty}
@@ -1586,13 +1586,13 @@ export function Gallery() {
                         rows={[
                           {
                             invoice: "INV-2026-001",
-                            gstin: "27AABCU9603R1ZM",
+                            gstin: "22AAAAA0000A1Z5",
                             amount: "45000.00",
                             status: "Paid",
                           },
                           {
                             invoice: "INV-2026-002",
-                            gstin: "06AAKCS1234F1Z5",
+                            gstin: "27AAAAA0000A1Z5",
                             amount: "18500.00",
                             status: "Pending",
                           },

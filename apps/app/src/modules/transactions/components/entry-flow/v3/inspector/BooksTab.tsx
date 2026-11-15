@@ -21,12 +21,132 @@ import {
 import { cn } from "@indisoftpro/ui/lib/utils";
 import { formatInr } from "../../indian-states";
 import type { FlowPreview } from "@indisoftpro/services/transactions";
+import type { EntryFlow } from "@indisoftpro/services/transactions/flows";
+
+function getBooksFlowMeta(flowId: string | undefined, resolvedPartyName: string) {
+  switch (flowId) {
+    case "purchase":
+      return {
+        defaultParty: "Supplier Account",
+        partyTitle: `${resolvedPartyName} (Creditor)`,
+        partySubtitle: "Liability increases (Amount payable to supplier)",
+        policyText:
+          "Payable is recorded when goods or services are received from the supplier.",
+        counterTitle: "Purchase / Expense Account",
+        counterPolicyTitle: "Expense & Inventory Costing",
+        counterPolicyText:
+          "Purchases are recorded net of trade discounts and recoverable input GST.",
+        taxTitle: "GST Input Tax Credit (ITC)",
+        taxSubtitle: "Asset increases (Recoverable input CGST/SGST/IGST)",
+      };
+    case "purchase-return":
+      return {
+        defaultParty: "Supplier Account",
+        partyTitle: `${resolvedPartyName} (Creditor)`,
+        partySubtitle: "Payable decreases (Debit note against supplier)",
+        policyText:
+          "Supplier payable is reduced by goods returned and corresponding GST reversal.",
+        counterTitle: "Purchase Return Account",
+        counterPolicyTitle: "Purchase Return Adjustment",
+        counterPolicyText:
+          "Purchase cost and eligible input tax credit are reversed proportionally.",
+        taxTitle: "GST Input Tax Reversal",
+        taxSubtitle: "Input tax credit reduced on purchase return",
+      };
+    case "sale-return":
+      return {
+        defaultParty: "Customer Account",
+        partyTitle: `${resolvedPartyName} (Debtor)`,
+        partySubtitle: "Receivable decreases (Credit note issued to customer)",
+        policyText:
+          "Customer receivable is reduced on goods returned or rate revision.",
+        counterTitle: "Sales Return Account",
+        counterPolicyTitle: "Revenue Adjustment (AS 9)",
+        counterPolicyText:
+          "Recognized revenue is reduced net of output GST adjustment.",
+        taxTitle: "GST Output Tax Adjustment",
+        taxSubtitle: "Output tax liability reduced on credit note",
+      };
+    case "money-in":
+      return {
+        defaultParty: "Customer Account",
+        partyTitle: `${resolvedPartyName} (Debtor)`,
+        partySubtitle: "Receivable settles (Payment received into Cash/Bank)",
+        policyText:
+          "Cash/Bank asset increases while customer receivable decreases.",
+        counterTitle: "Cash / Bank Account",
+        counterPolicyTitle: "Liquidity Inflow",
+        counterPolicyText:
+          "Funds received are debited to the selected Cash or Bank ledger.",
+        taxTitle: "GST Tax Component",
+        taxSubtitle: "Included in settlement amount if applicable",
+      };
+    case "money-out":
+      return {
+        defaultParty: "Supplier Account",
+        partyTitle: `${resolvedPartyName} (Creditor)`,
+        partySubtitle: "Payable settles (Payment made from Cash/Bank)",
+        policyText:
+          "Supplier payable decreases as Cash/Bank funds are disbursed.",
+        counterTitle: "Cash / Bank Account",
+        counterPolicyTitle: "Liquidity Outflow",
+        counterPolicyText:
+          "Funds disbursed are credited from the selected Cash or Bank ledger.",
+        taxTitle: "GST Tax Component",
+        taxSubtitle: "Included in settlement amount if applicable",
+      };
+    case "transfer":
+      return {
+        defaultParty: "Cash / Bank Account",
+        partyTitle: "Contra Fund Transfer",
+        partySubtitle: "Internal transfer between Cash and Bank accounts",
+        policyText:
+          "Destination Cash/Bank ledger is debited and source ledger is credited equally.",
+        counterTitle: "Source Cash / Bank Account",
+        counterPolicyTitle: "Internal Cash Movement",
+        counterPolicyText:
+          "Net cash & bank balance remains unchanged across the company.",
+        taxTitle: "GST Tax Component",
+        taxSubtitle: "Not applicable to contra transfers",
+      };
+    case "adjustment":
+      return {
+        defaultParty: "Ledger Account",
+        partyTitle: "Journal Adjustment",
+        partySubtitle: "Double-entry ledger adjustment (Debits equal Credits)",
+        policyText:
+          "Each journal row posts directly to the selected ledger with balanced Dr/Cr.",
+        counterTitle: "Offsetting Ledger Account",
+        counterPolicyTitle: "Double-Entry Invariant",
+        counterPolicyText:
+          "Total debits always equal total credits before posting is allowed.",
+        taxTitle: "GST Tax Adjustment",
+        taxSubtitle: "Posted per explicit tax ledger lines if included",
+      };
+    case "sale":
+    default:
+      return {
+        defaultParty: "Customer Account",
+        partyTitle: `${resolvedPartyName} (Debtor)`,
+        partySubtitle: "Asset increases (Amount receivable from customer)",
+        policyText:
+          "Revenue and claims are recorded when goods are delivered, establishing an immediate legal claim to payment.",
+        counterTitle: "Sales Revenue Account",
+        counterPolicyTitle: "Revenue Recognition (AS 9)",
+        counterPolicyText:
+          "Sales income is recognized net of trade discounts and taxes collected for the government.",
+        taxTitle: "GST Output Tax Liability",
+        taxSubtitle: "Liability increases (CGST/SGST/IGST collected for government)",
+      };
+  }
+}
 
 export interface BooksTabProps {
   preview: FlowPreview | null;
   onExpandBooks?: () => void;
   selectedPartyName?: string | null;
   totalAmount?: string;
+  flow?: EntryFlow;
   className?: string;
 }
 
@@ -35,6 +155,7 @@ export function BooksTab({
   onExpandBooks,
   selectedPartyName,
   totalAmount = "0.00",
+  flow,
   className,
 }: BooksTabProps) {
   const debits = (preview?.lines ?? []).reduce(
@@ -49,8 +170,10 @@ export function BooksTab({
   const hasLines = debits.greaterThan(0) || credits.greaterThan(0);
   const isBalanced = hasLines && diff.isZero();
 
-  // Plain-English beginner narratives derived from real preview
-  const partyName = selectedPartyName || "Customer Account";
+  // Plain-English beginner narratives derived from real preview and active flow
+  const initialMeta = getBooksFlowMeta(flow?.id, "");
+  const partyName = selectedPartyName || initialMeta.defaultParty;
+  const flowMeta = getBooksFlowMeta(flow?.id, partyName);
   const taxAmount = preview?.tax
     ? new Decimal(preview.tax.cgst || "0")
         .plus(new Decimal(preview.tax.sgst || "0"))
@@ -152,7 +275,7 @@ export function BooksTab({
               const isDebit = dr.greaterThan(0);
               const name =
                 line.ledgerName ||
-                (isDebit ? "Party Account" : "Revenue / Tax");
+                (isDebit ? flowMeta.partyTitle : flowMeta.counterTitle);
               const amt = isDebit ? line.debit : line.credit;
 
               return (
@@ -205,14 +328,14 @@ export function BooksTab({
             <div className="flex flex-col min-w-0 flex-1">
               <div className="flex items-center justify-between gap-1">
                 <span className="font-medium text-foreground truncate">
-                  {partyName} (Debtor)
+                  {flowMeta.partyTitle}
                 </span>
                 <span className="tabular-nums font-semibold text-success-foreground shrink-0">
                   +{formatInr(totalAmount)}
                 </span>
               </div>
               <span className="text-caption text-muted-foreground">
-                Asset increases (Amount receivable from customer)
+                {flowMeta.partySubtitle}
               </span>
               <div className="pt-1.5 flex justify-end">
                 <Popover>
@@ -236,8 +359,7 @@ export function BooksTab({
                       Accrual Principle (AS 1)
                     </div>
                     <p className="text-caption text-muted-foreground leading-normal">
-                      Revenue and claims are recorded when goods are delivered,
-                      establishing an immediate legal claim to payment.
+                      {flowMeta.policyText}
                     </p>
                   </PopoverContent>
                 </Popover>
@@ -253,7 +375,7 @@ export function BooksTab({
             <div className="flex flex-col min-w-0 flex-1">
               <div className="flex items-center justify-between gap-1">
                 <span className="font-medium text-foreground truncate">
-                  Sales Revenue Account
+                  {flowMeta.counterTitle}
                 </span>
                 <span className="tabular-nums font-semibold text-foreground shrink-0">
                   +{formatInr(subtotal)}
@@ -281,11 +403,10 @@ export function BooksTab({
                     align="end"
                   >
                     <div className="font-semibold text-foreground">
-                      Revenue Recognition (AS 9)
+                      {flowMeta.counterPolicyTitle}
                     </div>
                     <p className="text-caption text-muted-foreground leading-normal">
-                      Sales income is recognized net of trade discounts and
-                      taxes collected for the government.
+                      {flowMeta.counterPolicyText}
                     </p>
                   </PopoverContent>
                 </Popover>
@@ -302,14 +423,14 @@ export function BooksTab({
               <div className="flex flex-col min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-1">
                   <span className="font-medium text-foreground truncate">
-                    GST Output Tax Liability
+                    {flowMeta.taxTitle}
                   </span>
                   <span className="tabular-nums font-semibold text-foreground shrink-0">
                     +{formatInr(taxAmount)}
                   </span>
                 </div>
                 <span className="text-caption text-muted-foreground">
-                  Liability increases (CGST/SGST collected for government)
+                  {flowMeta.taxSubtitle}
                 </span>
                 <div className="pt-1.5 flex justify-end">
                   <Popover>

@@ -540,7 +540,7 @@ export async function peekNextVoucherNumber(
   let prefix = voucherType.toUpperCase().slice(0, 3) + "-";
   let padding = 5;
   let suffix: string | null = null;
-  let nextVal = 1;
+  let nextVal: number;
 
   const seqs = fiscalYear
     ? await tx

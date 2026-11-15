@@ -86,6 +86,7 @@ const CITY_STATE_MAP: Array<{ pattern: RegExp; stateCode: string }> = [
 
 function inferHsnCode(name: string): string {
   const lower = name.toLowerCase();
+  if (/pump|motor|submersible|compressor/.test(lower)) return "8413";
   if (/monitor|display|screen/.test(lower)) return "8528";
   if (/laptop|computer|desktop|pc\b|server/.test(lower)) return "8471";
   if (/printer|scanner/.test(lower)) return "8443";

@@ -320,7 +320,7 @@ export function HeaderSection({
                       setDraftState(check.stateCode);
                     }
                   }}
-                  placeholder="27AAPFU0939F1ZV"
+                  placeholder="22AAAAA0000A1Z5"
                   className="tabular-nums uppercase"
                 />
               </div>

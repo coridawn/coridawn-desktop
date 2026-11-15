@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import {
   Tooltip,
@@ -34,7 +34,10 @@ interface BreadcrumbConfig {
   isChild?: boolean;
 }
 
-function resolveBreadcrumbs(pathname: string): BreadcrumbConfig {
+function resolveBreadcrumbs(
+  pathname: string,
+  typeParam?: string | null,
+): BreadcrumbConfig {
   if (pathname === "/") return { title: "Home" };
   if (pathname === "/dashboard") return { title: "Overview" };
   if (pathname === "/items")
@@ -69,12 +72,101 @@ function resolveBreadcrumbs(pathname: string): BreadcrumbConfig {
       icon: <ReceiptIcon className="size-4" />,
     };
   if (pathname === "/vouchers/new") {
-    return {
-      parent: { label: "Sales", href: "/vouchers?type=sales" },
-      title: "Add sale",
-      icon: <ReceiptIcon className="size-4" />,
-      isChild: true,
+    const key = (typeParam ?? "sale").toLowerCase();
+    const map: Record<string, BreadcrumbConfig> = {
+      purchase: {
+        parent: { label: "Purchases", href: "/vouchers?type=purchase" },
+        title: "Record purchase",
+        icon: <ReceiptIcon className="size-4" />,
+        isChild: true,
+      },
+      purchases: {
+        parent: { label: "Purchases", href: "/vouchers?type=purchase" },
+        title: "Record purchase",
+        icon: <ReceiptIcon className="size-4" />,
+        isChild: true,
+      },
+      receipt: {
+        parent: { label: "Receipts", href: "/vouchers?type=receipt" },
+        title: "Record receipt",
+        icon: <CreditCardIcon className="size-4" />,
+        isChild: true,
+      },
+      "money-in": {
+        parent: { label: "Receipts", href: "/vouchers?type=receipt" },
+        title: "Record receipt",
+        icon: <CreditCardIcon className="size-4" />,
+        isChild: true,
+      },
+      payment: {
+        parent: { label: "Payments", href: "/vouchers?type=payment" },
+        title: "Record payment",
+        icon: <CreditCardIcon className="size-4" />,
+        isChild: true,
+      },
+      "money-out": {
+        parent: { label: "Payments", href: "/vouchers?type=payment" },
+        title: "Record payment",
+        icon: <CreditCardIcon className="size-4" />,
+        isChild: true,
+      },
+      contra: {
+        parent: { label: "Cash & Bank", href: "/banking" },
+        title: "Transfer between accounts",
+        icon: <CreditCardIcon className="size-4" />,
+        isChild: true,
+      },
+      transfer: {
+        parent: { label: "Cash & Bank", href: "/banking" },
+        title: "Transfer between accounts",
+        icon: <CreditCardIcon className="size-4" />,
+        isChild: true,
+      },
+      journal: {
+        parent: { label: "Journal Entries", href: "/vouchers?type=journal" },
+        title: "New journal entry",
+        icon: <ReceiptIcon className="size-4" />,
+        isChild: true,
+      },
+      adjustment: {
+        parent: { label: "Journal Entries", href: "/vouchers?type=journal" },
+        title: "New journal entry",
+        icon: <ReceiptIcon className="size-4" />,
+        isChild: true,
+      },
+      credit_note: {
+        parent: { label: "Credit Notes", href: "/vouchers?type=credit_note" },
+        title: "Issue credit note",
+        icon: <ReceiptIcon className="size-4" />,
+        isChild: true,
+      },
+      "sale-return": {
+        parent: { label: "Credit Notes", href: "/vouchers?type=credit_note" },
+        title: "Issue credit note",
+        icon: <ReceiptIcon className="size-4" />,
+        isChild: true,
+      },
+      debit_note: {
+        parent: { label: "Debit Notes", href: "/vouchers?type=debit_note" },
+        title: "Issue debit note",
+        icon: <ReceiptIcon className="size-4" />,
+        isChild: true,
+      },
+      "purchase-return": {
+        parent: { label: "Debit Notes", href: "/vouchers?type=debit_note" },
+        title: "Issue debit note",
+        icon: <ReceiptIcon className="size-4" />,
+        isChild: true,
+      },
     };
+    return (
+      map[key] ?? {
+        parent: { label: "Sales", href: "/vouchers?type=sales" },
+        title: "Add sale",
+        icon: <ReceiptIcon className="size-4" />,
+        isChild: true,
+      }
+    );
   }
   if (pathname.startsWith("/vouchers/")) {
     return {
@@ -175,10 +267,11 @@ function resolveBreadcrumbs(pathname: string): BreadcrumbConfig {
  */
 export function FrameHeader() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const router = useRouter();
   const { open, setOpen } = useAiPanel();
   const { toggleSidebar } = useSidebar();
-  const { parent, title, icon, isChild } = resolveBreadcrumbs(pathname);
+  const { parent, title, icon, isChild } = resolveBreadcrumbs(pathname, searchParams?.get("type") ?? searchParams?.get("flow"));
 
   return (
     <header className="sticky top-0 z-20 flex h-12 w-full shrink-0 items-center justify-between bg-page-bg px-4 text-frame-text">

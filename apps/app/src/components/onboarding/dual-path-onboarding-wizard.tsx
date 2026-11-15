@@ -15,6 +15,7 @@ import {
   CardTitle,
 } from "@indisoftpro/ui/components/ui/card";
 import { FileUpload } from "@indisoftpro/ui/components/ui/file-upload";
+import { DateField } from "@indisoftpro/ui/components/patterns/date-field";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
 import {
@@ -936,7 +937,7 @@ export function DualPathOnboardingWizard({
                     placeholder={
                       gstStatus === "unregistered"
                         ? "Not applicable for unregistered entity"
-                        : "e.g. 27AABCU9603R1ZM"
+                        : "e.g. 22AAAAA0000A1Z5"
                     }
                     maxLength={15}
                     className="uppercase tabular-nums"
@@ -1039,11 +1040,10 @@ export function DualPathOnboardingWizard({
                     <Label htmlFor="onb-fy-start">Financial Year Beginning *</Label>
                     <Badge variant="info-light">FY 2026-27</Badge>
                   </div>
-                  <Input
+                  <DateField
                     id="onb-fy-start"
-                    type="date"
                     value={fyStart}
-                    onChange={(e) => setFyStart(e.target.value)}
+                    onChange={setFyStart}
                     className="tabular-nums"
                   />
                 </div>
@@ -1052,14 +1052,13 @@ export function DualPathOnboardingWizard({
                   <div className="flex items-baseline justify-between gap-2">
                     <Label htmlFor="onb-books-begin">Books Beginning From *</Label>
                     <span className="text-xs text-muted-foreground">
-                      YYYY-MM-DD
+                      DD/MM/YYYY
                     </span>
                   </div>
-                  <Input
+                  <DateField
                     id="onb-books-begin"
-                    type="date"
                     value={booksBeginDate}
-                    onChange={(e) => setBooksBeginDate(e.target.value)}
+                    onChange={setBooksBeginDate}
                     className="tabular-nums"
                   />
                 </div>
@@ -1403,21 +1402,19 @@ export function DualPathOnboardingWizard({
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div className="flex flex-col gap-1.5">
                       <Label htmlFor="bridge-from">Sync Period From</Label>
-                      <Input
+                      <DateField
                         id="bridge-from"
-                        type="date"
                         value={fromDate}
-                        onChange={(e) => setFromDate(e.target.value)}
+                        onChange={setFromDate}
                         className="tabular-nums"
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
                       <Label htmlFor="bridge-to">Sync Period To</Label>
-                      <Input
+                      <DateField
                         id="bridge-to"
-                        type="date"
                         value={toDate}
-                        onChange={(e) => setToDate(e.target.value)}
+                        onChange={setToDate}
                         className="tabular-nums"
                       />
                     </div>
@@ -1684,11 +1681,10 @@ export function DualPathOnboardingWizard({
                     </div>
                     <div className="flex flex-col gap-1.5">
                       <Label htmlFor="erp-fy">Financial Year Start</Label>
-                      <Input
+                      <DateField
                         id="erp-fy"
-                        type="date"
                         value={fyStart}
-                        onChange={(e) => setFyStart(e.target.value)}
+                        onChange={setFyStart}
                         className="tabular-nums"
                       />
                     </div>
