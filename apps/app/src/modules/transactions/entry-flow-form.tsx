@@ -1092,7 +1092,11 @@ export function EntryFlowForm({
       setAttemptedSubmit(true);
       setServerErrors([]);
 
-      const blocking = reviewIssues.filter((i) => i.type === "blocking");
+      const previousServerErrorIds = new Set(serverErrors.map((i) => i.id));
+      const blocking = reviewIssues.filter(
+        (i) =>
+          i.type === "blocking" && !previousServerErrorIds.has(i.id),
+      );
       if (blocking.length > 0) {
         const firstTarget = blocking[0]?.targetId || blocking[0]?.fieldId;
         if (firstTarget) {
@@ -1155,6 +1159,7 @@ export function EntryFlowForm({
       reminders,
       reviewIssues,
       router,
+      serverErrors,
       submission,
     ],
   );

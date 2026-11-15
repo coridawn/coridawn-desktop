@@ -9,7 +9,7 @@ describe("Phase B: Human-Friendly Error Mapper", () => {
   const UUID_REGEX = /[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/;
   const JSON_DUMP_REGEX = /[{}[\]"]{3,}/;
 
-  it("1. Maps raw Zod JSON dump on lines.0.accountId to plain human message", () => {
+  it("1. Maps raw Zod JSON dump on lines.0.accountId to a ledger-mapping message", () => {
     const rawZodDump = JSON.stringify([
       {
         code: "invalid_format",
@@ -21,7 +21,9 @@ describe("Phase B: Human-Friendly Error Mapper", () => {
 
     const mapped = mapRawErrorToHuman(rawZodDump);
     expect(mapped.length).toBeGreaterThan(0);
-    expect(mapped[0].plainMessage).toBe("Choose an item from your catalog or create a new one.");
+    expect(mapped[0].plainMessage).toBe(
+      "A ledger account for this voucher line is invalid. Check the item, party, or default account mapping.",
+    );
     expect(mapped[0].fieldPath).toBe("lines.0.accountId");
     expect(mapped[0].targetId).toBe("line-0-item");
 
@@ -29,6 +31,16 @@ describe("Phase B: Human-Friendly Error Mapper", () => {
     expect(mapped[0].plainMessage).not.toMatch(JSON_DUMP_REGEX);
     expect(mapped[0].plainMessage).not.toMatch(UUID_REGEX);
     expect(mapped[0].plainMessage).not.toContain("invalid_format");
+  });
+
+  it("maps plain lines.accountId errors to ledger-mapping guidance", () => {
+    const mapped = mapRawErrorToHuman(
+      "lines.0.accountId must be a valid UUID",
+    );
+
+    expect(mapped[0].plainMessage).toBe(
+      "A ledger account for this voucher line is invalid. Check the item, party, or default account mapping.",
+    );
   });
 
   it("2. Maps Zod uuid format error on partyAccountId without raw dumps", () => {

@@ -113,7 +113,8 @@ export function mapZodIssueToHuman(issue: {
       id: `err-${fieldPath}`,
       fieldPath,
       targetId,
-      plainMessage: "Choose an item from your catalog or create a new one.",
+      plainMessage:
+        "A ledger account for this voucher line is invalid. Check the item, party, or default account mapping.",
       severity: "error",
     };
   }
@@ -277,7 +278,8 @@ export function mapRawErrorToHuman(rawError: unknown): MappedErrorItem[] {
         id: `err-lines-${lineIndex}-accountId`,
         fieldPath: `lines.${lineIndex}.accountId`,
         targetId: `line-${lineIndex}-item`,
-        plainMessage: "Choose an item from your catalog or create a new one.",
+        plainMessage:
+          "A ledger account for this voucher line is invalid. Check the item, party, or default account mapping.",
         severity: "error",
       },
     ];
