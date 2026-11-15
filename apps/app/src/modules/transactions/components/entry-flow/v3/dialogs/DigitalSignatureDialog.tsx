@@ -11,6 +11,7 @@ import {
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Input } from "@indisoftpro/ui/components/ui/input";
 import { Label } from "@indisoftpro/ui/components/ui/label";
+import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
   EditIcon,
   UploadIcon,
@@ -523,6 +524,18 @@ export function DigitalSignatureDialog({
                 placeholder="Authorised Signatory"
               />
             </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-border/80 bg-muted/30 px-3 py-2">
+            <div className="space-y-0.5">
+              <p className="text-xs font-medium text-foreground">
+                DSC / eSign (USB Token)
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Class-3 cryptographic hardware token signing
+              </p>
+            </div>
+            <Badge variant="outline">Not connected</Badge>
           </div>
         </div>
 

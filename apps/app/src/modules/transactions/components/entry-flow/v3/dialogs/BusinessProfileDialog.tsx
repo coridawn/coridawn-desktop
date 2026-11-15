@@ -26,6 +26,8 @@ import {
   CreditCardIcon,
   QrCodeIcon,
   EditIcon,
+  UploadIcon,
+  TrashIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { INDIAN_STATES } from "../../indian-states";
 import type { CompanyInvoiceProfile } from "../../types";
@@ -62,6 +64,10 @@ export function BusinessProfileDialog({
   onProfileUpdated,
 }: BusinessProfileDialogProps) {
   // General Info
+  const [logoUrl, setLogoUrl] = React.useState<string | null>(
+    profile.logoUrl || null,
+  );
+  const logoInputRef = React.useRef<HTMLInputElement>(null);
   const [legalName, setLegalName] = React.useState(profile.legalName || "");
   const [tradeName, setTradeName] = React.useState(profile.tradeName || "");
   const [gstin, setGstin] = React.useState(profile.gstin || "");
@@ -101,6 +107,7 @@ export function BusinessProfileDialog({
   // Sync with prop when opened
   React.useEffect(() => {
     if (open) {
+      setLogoUrl(profile.logoUrl || null);
       setLegalName(profile.legalName || "");
       setTradeName(profile.tradeName || "");
       setGstin(profile.gstin || "");
@@ -157,6 +164,25 @@ export function BusinessProfileDialog({
     }
   };
 
+  const handleLogoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 512 * 1024) {
+      setError("Logo image must be smaller than 512 KB.");
+      e.target.value = "";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setLogoUrl(reader.result);
+        setError(null);
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!legalName.trim()) {
@@ -177,6 +203,7 @@ export function BusinessProfileDialog({
         pan: pan.trim() || null,
         phone: phone.trim() || null,
         email: email.trim() || null,
+        logoUrl,
         bankName: bankName.trim() || null,
         bankAccountNumber: bankAccountNumber.trim() || null,
         bankIfsc: bankIfsc.trim() || null,
@@ -203,6 +230,7 @@ export function BusinessProfileDialog({
         pan: pan.trim() || null,
         phone: phone.trim() || null,
         email: email.trim() || null,
+        logoUrl,
         bankName: bankName.trim() || null,
         bankAccountNumber: bankAccountNumber.trim() || null,
         bankIfsc: bankIfsc.trim() || null,
@@ -258,27 +286,60 @@ export function BusinessProfileDialog({
                 </h4>
 
                 {/* Logo slot */}
-                <div className="flex items-center gap-4 rounded-lg border border-solid border-border/80 bg-muted/20 p-3">
-                  <div className="flex size-14 shrink-0 items-center justify-center rounded-md border border-border/80 bg-background text-muted-foreground">
-                    {profile.logoUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={profile.logoUrl}
-                        alt="Logo"
-                        className="max-h-12 max-w-12 object-contain"
-                      />
-                    ) : (
-                      <BuildingIcon className="size-6 text-muted-foreground/60" />
-                    )}
+                <div className="flex items-center justify-between gap-4 rounded-lg border border-solid border-border/80 bg-muted/20 p-3">
+                  <div className="flex items-center gap-4 min-w-0">
+                    <div className="flex size-14 shrink-0 items-center justify-center rounded-md border border-border/80 bg-background text-muted-foreground overflow-hidden">
+                      {logoUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={logoUrl}
+                          alt="Logo"
+                          className="max-h-12 max-w-12 object-contain"
+                        />
+                      ) : (
+                        <BuildingIcon className="size-6 text-muted-foreground/60" />
+                      )}
+                    </div>
+                    <div className="space-y-0.5 min-w-0">
+                      <span className="text-xs font-medium text-foreground">
+                        Company Brand Logo
+                      </span>
+                      <p className="text-xs text-muted-foreground">
+                        Printed at the top of tax invoices. PNG, SVG, WEBP or JPG up to 512 KB.
+                      </p>
+                    </div>
                   </div>
-                  <div className="space-y-0.5">
-                    <span className="text-xs font-medium text-foreground">
-                      Company Brand Logo
-                    </span>
-                    <p className="text-caption text-muted-foreground">
-                      Upload your square or landscape logo to print at the top
-                      of tax invoices. (PNG, SVG, or JPG up to 2MB)
-                    </p>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Input
+                      id="bp-logo-file"
+                      ref={logoInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                      className="hidden"
+                      onChange={handleLogoFileChange}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => logoInputRef.current?.click()}
+                      className="gap-1.5"
+                    >
+                      <UploadIcon className="size-3.5" />
+                      <span>{logoUrl ? "Replace" : "Upload Logo"}</span>
+                    </Button>
+                    {logoUrl && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Remove logo"
+                        onClick={() => setLogoUrl(null)}
+                        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                      >
+                        <TrashIcon className="size-3.5" />
+                      </Button>
+                    )}
                   </div>
                 </div>
 

@@ -5,7 +5,6 @@ import Image from "next/image";
 import { Button } from "@indisoftpro/ui/components/ui/button";
 import { Badge } from "@indisoftpro/ui/components/reui/badge";
 import {
-  BuildingIcon,
   CheckCircle2Icon,
   EditIcon,
   QrCodeIcon,
@@ -66,6 +65,16 @@ export function PageHeader({
   const canonicalTemplate = normalizeTemplateId(templateId);
 
   const companyName = companyProfile.legalName || "Your Business Name";
+  const companyMonogram = React.useMemo(() => {
+    const words = companyName
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    if (words.length >= 2) {
+      return `${words[0]?.[0] ?? ""}${words[1]?.[0] ?? ""}`.toUpperCase();
+    }
+    return (words[0]?.slice(0, 2) || "CO").toUpperCase();
+  }, [companyName]);
   const stateName =
     INDIAN_STATES.find((s) => s.code === companyProfile.stateCode)?.name || "";
 
@@ -309,8 +318,11 @@ export function PageHeader({
             />
           </div>
         ) : (
-          <div className="flex size-14 shrink-0 items-center justify-center rounded-card border border-paper-border bg-paper-accent text-paper-foreground">
-            <BuildingIcon className="size-6 text-paper-muted" />
+          <div
+            aria-hidden="true"
+            className="flex size-14 shrink-0 items-center justify-center rounded-card border border-paper-border bg-paper-accent text-sm font-bold tracking-wider uppercase text-paper-foreground"
+          >
+            {companyMonogram}
           </div>
         )}
 

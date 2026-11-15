@@ -26,3 +26,11 @@
   - Replaced `font-mono` -> `tabular-nums` in `apps/app/src/modules/accounts/flat-ledger-grid.tsx`; cleaned up `EntryStudio.tsx` (`ChevronRightIcon` unused import, `bg-white` -> `bg-card`); replaced exposed `CASHFREE_APP_ID` / `CASHFREE_SECRET_KEY` UI copy in `reminders-section.tsx` with honest `"Not connected"` state.
   - Audited all `<SelectValue>` calls across `apps/app/src` and `apps/accounts/src` and added explicit `items={...}` human label mappings across 13 UI modules (`item-chooser-dialog`, `DocumentTab`, `TotalsStack`, `FormView`, `CollectTab`, `payment-section`, `QuickCreateItemDialog`, `items-section`, `party-section`, `TemplateEditorSheet`, `reminders-section`, `header-section`, `settings-rail`, `entry-flow-form`, `dual-path-onboarding-wizard`, `onboarding-wizard`).
   - Created `packages/services/src/__tests__/no-raw-ui.test.ts` (3/3 passed alongside `no-mono.test.ts` 1/1 and `no-fake-data.test.ts` 1/1). Verified `contracts`, `app`, and `accounts` typechecks and eslint on edited WS2 files.
+
+- 2026-11-16T01:46 IST: Completed WS9 (Voucher Studio Finishing):
+  - `flow-actions.ts`: Expanded `companyProfileInputSchema.logoUrl` max length to `800000` (data URL support up to 512 KB) and enabled updating/clearing `logo_url` in `saveCompanyInvoiceProfileAction`.
+  - `BusinessProfileDialog.tsx`: Added logo image upload (<= 512 KB, PNG/JPEG/WebP/SVG), Replace/Remove controls, and persistence via `saveCompanyInvoiceProfileAction`.
+  - `PageHeader.tsx`: Added 2-letter uppercase company monogram fallback when `companyProfile.logoUrl` is empty.
+  - `DigitalSignatureDialog.tsx`: Added honest `"DSC / eSign (USB Token)"` status row with `<Badge variant="outline">Not connected</Badge>`.
+  - `PostSuccessModal.tsx`: Replaced raw `.toUpperCase()` voucher type display with `VOUCHER_TYPE_LABELS` / `formatEnumLabel`, added `"Print Thermal 80mm"` and `"View Entry Details"` actions.
+  - Verified: `reui_check.mjs` (0 hits), `eslint` (0 errors/warnings on modified files), `pnpm --filter @indisoftpro/app typecheck` passed.

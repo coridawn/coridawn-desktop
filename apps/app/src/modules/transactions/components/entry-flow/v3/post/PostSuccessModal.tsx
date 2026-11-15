@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import {
   Dialog,
   DialogContent,
@@ -20,7 +21,12 @@ import {
   MessageSquareIcon,
   MailIcon,
   CreditCardIcon,
+  FileTextIcon,
 } from "@indisoftpro/ui/components/ui/icons";
+import {
+  VOUCHER_TYPE_LABELS,
+  formatEnumLabel,
+} from "@indisoftpro/contracts";
 import {
   getWhatsAppShareUrl,
   formatWhatsAppReminderText,
@@ -60,7 +66,11 @@ export function PostSuccessModal({
   onSendEmail,
   onRecordPayment,
 }: PostSuccessModalProps) {
+  const router = useRouter();
   const [copied, setCopied] = React.useState(false);
+
+  const voucherTypeLabel =
+    VOUCHER_TYPE_LABELS[voucherType] ?? formatEnumLabel(voucherType);
 
   const formattedAmount = Number(totalAmount).toLocaleString("en-IN", {
     minimumFractionDigits: 2,
@@ -119,7 +129,7 @@ export function PostSuccessModal({
             Voucher Posted Successfully!
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
-            {voucherType.toUpperCase()} • {voucherNumber} • ₹{formattedAmount}
+            {voucherTypeLabel} • {voucherNumber} • ₹{formattedAmount}
           </DialogDescription>
         </DialogHeader>
 
@@ -189,6 +199,35 @@ export function PostSuccessModal({
           >
             <PrinterIcon className="size-4" />
             <span>Download or Print PDF</span>
+          </Button>
+
+          {/* Print Thermal 80mm Action */}
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            className="w-full"
+            onClick={() => {
+              window.open(`/vouchers/${voucherId}/print?format=thermal`, "_blank");
+            }}
+          >
+            <PrinterIcon className="size-4" />
+            <span>Print Thermal 80mm</span>
+          </Button>
+
+          {/* View Entry Details Action */}
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            className="w-full"
+            onClick={() => {
+              onOpenChange(false);
+              router.push(`/vouchers/${voucherId}`);
+            }}
+          >
+            <FileTextIcon className="size-4" />
+            <span>View Entry Details</span>
           </Button>
 
           {/* Record Payment Action */}
