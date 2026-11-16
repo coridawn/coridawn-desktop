@@ -300,6 +300,8 @@ describe("notifications and checklist", () => {
     const checklist = await automation.checklist(scope);
     expect(checklist.map((item) => item.key)).toEqual([
       "company",
+      "items",
+      "parties",
       "opening",
       "sale",
       "bank",

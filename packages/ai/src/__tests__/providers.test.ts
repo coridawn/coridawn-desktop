@@ -152,4 +152,42 @@ describe("AI Provider Router & Fallback Ladder (P2)", () => {
     expect(health?.status).toBe("rate_limited");
     expect(health?.circuitBreakerUntil).toBeGreaterThan(Date.now());
   });
+
+  it("fails over streamTurn to backup/local when primary stream yields an error event", async () => {
+    const failingFetch: typeof fetch = async () =>
+      new Response(JSON.stringify({ error: { message: "Model not found" } }), {
+        status: 404,
+      });
+
+    const router = new AiProviderRouter({
+      env: {
+        AI_PROVIDER_ORDER: "nvidia,local",
+        NVIDIA_API_KEY: "dummy-key",
+      },
+      fetchImpl: failingFetch,
+    });
+
+    const turn = await router.streamTurn(
+      [{ role: "user", content: "Hi" }],
+      [],
+    );
+
+    expect(turn.providerId).toBe("local");
+    expect(turn.usingBackupModel).toBe(true);
+
+    const events: string[] = [];
+    for await (const ev of turn.stream) {
+      if (ev.type === "text-delta") {
+        events.push(ev.delta);
+      } else if (ev.type === "error") {
+        throw new Error(`Unexpected stream error event: ${ev.error}`);
+      }
+    }
+    expect(events.join("")).toContain("Indisoftpro");
+
+    const health = router.getHealthSummary().find((h) => h.id === "nvidia");
+    expect(health?.status).toBe("degraded");
+    expect(health?.consecutiveFailures).toBeGreaterThanOrEqual(1);
+    expect(health?.lastError).toBeTruthy();
+  });
 });

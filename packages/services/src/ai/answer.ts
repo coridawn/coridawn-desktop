@@ -260,6 +260,13 @@ export async function ask(input: AskInput): Promise<AskResult> {
     runAgentLoop(input.question, input.history ?? [], {
       company: companyContext,
       adapters,
+      perProviderTimeoutMs: 8_000,
+      onAdapterFailure(adapterId, error, is429) {
+        router.recordFailure(adapterId as never, error, is429);
+      },
+      onAdapterSuccess(adapterId) {
+        router.recordSuccess(adapterId as never);
+      },
     executeTool: async (
       toolName: ToolName,
       toolInput: Record<string, unknown>,

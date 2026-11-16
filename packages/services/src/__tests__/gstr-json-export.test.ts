@@ -1,5 +1,4 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { sql } from "drizzle-orm";
 import type { Period, ReportScope } from "@indisoftpro/contracts";
 import { calculateGstinChecksum } from "@indisoftpro/tax";
 import { createSql, seedCompanyMasters, withTenantTx } from "@indisoftpro/db";

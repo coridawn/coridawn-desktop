@@ -73,7 +73,7 @@ test.describe("Workstream D: Assistant Streaming, Interactive Table, Chart & Lea
 
     // Wait for final AnswerCard to appear
     const answerCard = page.getByTestId("assistant-answer-card").first();
-    await expect(answerCard).toBeVisible({ timeout: 15000 });
+    await expect(answerCard).toBeVisible({ timeout: 45000 });
 
     // Assert Interactive DataTable is rendered inside the answer (D6)
     const tableBlock = page.getByTestId("assistant-interactive-table").first();
@@ -172,7 +172,7 @@ test.describe("Workstream D: Assistant Streaming, Interactive Table, Chart & Lea
     await composer.press("Enter");
 
     const answer1 = panel.getByTestId("assistant-answer-card").first();
-    await expect(answer1).toBeVisible({ timeout: 25000 });
+    await expect(answer1).toBeVisible({ timeout: 45000 });
     const answerText1 = await answer1.innerText();
     expect(answerText1).not.toMatch(/Here'syour|forFY|TotalSales/i);
     expect(answerText1).not.toContain("|---|");
@@ -187,7 +187,7 @@ test.describe("Workstream D: Assistant Streaming, Interactive Table, Chart & Lea
     await composer.press("Enter");
 
     const answer2 = panel.getByTestId("assistant-answer-card").nth(1);
-    await expect(answer2).toBeVisible({ timeout: 25000 });
+    await expect(answer2).toBeVisible({ timeout: 45000 });
     await expect(answer2.getByTestId("assistant-navigation-card")).toBeVisible();
     const prose2 = await answer2.locator('[data-slot="message-response"]').innerText();
     expect(prose2).not.toContain("/vouchers?type=sales");

@@ -271,6 +271,12 @@ export class AiProviderRouter {
     }
     for (const id of this.providerOrder) {
       if (requestedId && id === requestedId) continue;
+      if (id !== "local") {
+        const health = this.health.get(id);
+        if (health?.circuitBreakerUntil && Date.now() < health.circuitBreakerUntil) {
+          continue;
+        }
+      }
       const adapter = this.adapters.get(id);
       if (adapter && !list.includes(adapter)) {
         list.push(adapter);
@@ -407,21 +413,24 @@ export class AiProviderRouter {
     return true;
   }
 
-  private recordFailure(providerId: AiProviderId | "local", error: string, is429 = false) {
+  recordFailure(providerId: AiProviderId | "local", error: string, is429 = false) {
     const health = this.health.get(providerId);
     if (!health || providerId === "local") return;
 
     health.consecutiveFailures++;
     health.lastError = error;
 
-    if (is429 || health.consecutiveFailures >= 2) {
+    const immediateBreak = /\b(401|402|403|410)\b|credits are depleted/i.test(error);
+    if (is429 || immediateBreak || health.consecutiveFailures >= 2) {
       health.status = is429 ? "rate_limited" : "error";
       // Trip circuit breaker for 60 seconds
       health.circuitBreakerUntil = Date.now() + 60_000;
+    } else {
+      health.status = "degraded";
     }
   }
 
-  private recordSuccess(providerId: AiProviderId | "local") {
+  recordSuccess(providerId: AiProviderId | "local") {
     const health = this.health.get(providerId);
     if (!health) return;
     health.consecutiveFailures = 0;
@@ -467,29 +476,78 @@ export class AiProviderRouter {
 
       try {
         const stream = adapter.streamChat(maskedMessages, tools, options);
+        const iter = stream[Symbol.asyncIterator]();
+
+        // Probe stream until first substantive event so synchronous/first-chunk
+        // provider failures trigger failover cleanly instead of aborting the turn.
+        const buffered: AiStreamEvent[] = [];
+        let streamFailed = false;
+        let failureMsg = "Provider stream failed";
+        let failureIs429 = false;
+
+        while (true) {
+          const step = await iter.next();
+          if (step.done) {
+            if (buffered.length === 0) {
+              streamFailed = true;
+              failureMsg = "Provider stream ended without output";
+            }
+            break;
+          }
+          const ev = step.value;
+          if (ev.type === "error") {
+            streamFailed = true;
+            failureMsg = ev.error;
+            failureIs429 = ev.code === "429" || ev.error.includes("429");
+            break;
+          }
+          buffered.push(ev);
+          if (ev.type === "text-delta" || ev.type === "tool-call" || ev.type === "finish") {
+            break;
+          }
+        }
+
+        if (streamFailed) {
+          await iter.return?.().catch(() => {});
+          this.recordFailure(pid, failureMsg, failureIs429);
+          continue;
+        }
 
         // Wrap stream to unmask text deltas on the fly and monitor for errors
         const onRecordFailure = (err: string, is429?: boolean) => this.recordFailure(pid, err, is429);
         const onRecordSuccess = () => this.recordSuccess(pid);
+        const transformEvent = (event: AiStreamEvent): AiStreamEvent => {
+          if (event.type === "text-delta") {
+            return { type: "text-delta", delta: unmaskText(event.delta, vault) };
+          }
+          if (event.type === "thought-delta") {
+            return { type: "thought-delta", delta: unmaskText(event.delta, vault) };
+          }
+          if (event.type === "tool-call") {
+            return {
+              type: "tool-call",
+              toolCall: {
+                id: event.toolCall.id,
+                name: event.toolCall.name,
+                arguments: maskStructuredValue(event.toolCall.arguments, vault, options?.masking),
+              },
+            };
+          }
+          return event;
+        };
+
         async function* unmaskedStream(): AsyncIterable<AiStreamEvent> {
           let encounteredError = false;
 
           try {
-            for await (const event of stream) {
-              if (event.type === "text-delta") {
-                yield { type: "text-delta", delta: unmaskText(event.delta, vault) };
-              } else if (event.type === "thought-delta") {
-                yield { type: "thought-delta", delta: unmaskText(event.delta, vault) };
-              } else if (event.type === "tool-call") {
-                yield {
-                  type: "tool-call",
-                  toolCall: {
-                    id: event.toolCall.id,
-                    name: event.toolCall.name,
-                    arguments: maskStructuredValue(event.toolCall.arguments, vault, options?.masking),
-                  },
-                };
-              } else if (event.type === "error") {
+            for (const event of buffered) {
+              yield transformEvent(event);
+            }
+            while (true) {
+              const step = await iter.next();
+              if (step.done) break;
+              const event = step.value;
+              if (event.type === "error") {
                 encounteredError = true;
                 onRecordFailure(
                   event.error,
@@ -497,9 +555,8 @@ export class AiProviderRouter {
                 );
                 yield event;
                 return;
-              } else {
-                yield event;
               }
+              yield transformEvent(event);
             }
 
             if (!encounteredError) {

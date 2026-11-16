@@ -6,7 +6,10 @@ import { format } from "prettier";
 import { createCompany, signInAs } from "../support/qa-session";
 
 const repoRoot = resolve(process.cwd(), "../..");
-const evidenceDir = resolve(repoRoot, "docs/QA/evidence/baseline");
+const evidenceDir = resolve(
+  repoRoot,
+  process.env.CRAWL_EVIDENCE_DIR ?? "docs/QA/evidence/baseline",
+);
 const appUrl = process.env.E2E_APP_URL ?? "http://localhost:3300";
 const accountsUrl = process.env.E2E_ACCOUNTS_URL ?? "http://localhost:3301";
 const sampleParams: Record<string, string> = {

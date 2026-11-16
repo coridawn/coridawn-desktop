@@ -300,7 +300,7 @@ export function ImportHubScreen({
       )}
 
       <Tabs defaultValue="erp" className="flex flex-col gap-4">
-        <TabsList>
+        <TabsList className="max-w-full overflow-x-auto">
           <TabsTrigger value="erp">Tally &amp; BUSY XML</TabsTrigger>
           <TabsTrigger value="csv">Excel / Vyapar CSV</TabsTrigger>
           <TabsTrigger value="export">Tally DayBook Export</TabsTrigger>
@@ -311,7 +311,9 @@ export function ImportHubScreen({
             <AlertTriangleIcon aria-hidden="true" className="size-4" />
             <AlertTitle>Do not upload raw binary backups</AlertTitle>
             <AlertDescription>
-              Tally and BUSY binary files (<code>.900</code>, <code>.tsf</code>, <code>.sav</code>, <code>.bds</code>) cannot be parsed directly. Export Masters and DayBook as XML, JSON, or CSV first.
+              <span>
+                Tally and BUSY binary files (.900, .tsf, .sav, .bds) cannot be parsed directly. Export Masters and DayBook as XML, JSON, or CSV first.
+              </span>
             </AlertDescription>
           </Alert>
 

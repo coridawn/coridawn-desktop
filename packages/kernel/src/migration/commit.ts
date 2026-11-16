@@ -1337,7 +1337,7 @@ async function commitVouchers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
       typeInfo?.base_type ?? undefined,
     );
     const existing = (await tx.execute(sql`
-      SELECT id FROM voucher
+      SELECT id, status FROM voucher
       WHERE company_id = ${ctx.companyId}
         AND (
           (${payload.guid ?? null}::text IS NOT NULL AND source_guid = ${payload.guid ?? null})
@@ -1346,7 +1346,13 @@ async function commitVouchers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
               AND date = ${payload.date})
         )
       LIMIT 1
-    `)) as Array<{ id: string }>;
+    `)) as Array<{ id: string; status: string }>;
+
+    if (existing[0] && existing[0].status !== "draft") {
+      await markCommitted(tx, row.id, existing[0].id);
+      committed += 1;
+      continue;
+    }
 
     const voucherValues = {
       voucher_type: voucherType,
@@ -1368,7 +1374,7 @@ async function commitVouchers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
       is_optional: payload.isOptional ?? false,
       is_post_dated: payload.isPostDated ?? false,
       source_guid: payload.guid ?? null,
-      status: "posted",
+      status: "draft",
       source: "tally_import",
       import_job_id: ctx.jobId,
     };
@@ -1390,7 +1396,7 @@ async function commitVouchers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
           is_invoice = ${voucherValues.is_invoice}, is_cancelled = ${voucherValues.is_cancelled},
           is_optional = ${voucherValues.is_optional}, is_post_dated = ${voucherValues.is_post_dated},
           source_guid = COALESCE(${voucherValues.source_guid}, source_guid),
-          status = 'posted', source = 'tally_import', import_job_id = ${voucherValues.import_job_id},
+          status = 'draft', source = 'tally_import', import_job_id = ${voucherValues.import_job_id},
           updated_at = NOW()
         WHERE id = ${voucherId}
       `);
@@ -1423,7 +1429,7 @@ async function commitVouchers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
            ${voucherValues.party_gstin}, ${voucherValues.place_of_supply}, ${voucherValues.reference_no},
            ${voucherValues.reference_date}, ${voucherValues.round_off}, ${voucherValues.total_amount},
            ${voucherValues.is_invoice}, ${voucherValues.is_cancelled}, ${voucherValues.is_optional},
-           ${voucherValues.is_post_dated}, ${voucherValues.source_guid}, 'posted', 'tally_import',
+           ${voucherValues.is_post_dated}, ${voucherValues.source_guid}, 'draft', 'tally_import',
            ${voucherValues.import_job_id}, ${ctx.userId})
         RETURNING id
       `)) as Array<{ id: string }>;
@@ -1504,6 +1510,12 @@ async function commitVouchers(tx: Tx, ctx: CommitContext, rows: StagedRow[]) {
            ${ctx.jobId})
       `);
     }
+
+    await tx.execute(sql`
+      UPDATE voucher
+      SET status = 'posted', updated_at = NOW()
+      WHERE id = ${voucherId}
+    `);
 
     await markCommitted(tx, row.id, voucherId);
     committed += 1;

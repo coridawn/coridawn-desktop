@@ -66,6 +66,9 @@ export interface AgentLoopOptions {
   executeTool: (name: ToolName, input: Record<string, unknown>) => Promise<unknown>;
   callbacks?: AgentStreamCallbacks;
   maxSteps?: number;
+  perProviderTimeoutMs?: number;
+  onAdapterFailure?: (adapterId: string, error: string, is429?: boolean) => void;
+  onAdapterSuccess?: (adapterId: string) => void;
 }
 
 export interface AgentTurnResult {
@@ -360,6 +363,8 @@ export async function runAgentLoop(
         : [];
 
   let activeAdapterId: string | undefined;
+  const failedAdapters = new Set<string>();
+  const providerTimeoutMs = options.perProviderTimeoutMs ?? 9_000;
 
   for (let step = 0; step < maxSteps; step++) {
     if (step === 0 && !guidanceFastPath) {
@@ -376,16 +381,22 @@ export async function runAgentLoop(
     let adapterSucceeded = false;
 
     for (const ad of candidateAdapters) {
+      if (ad.id !== "local" && failedAdapters.has(ad.id)) {
+        continue;
+      }
+
       let attemptText = "";
       let attemptThought = "";
       const attemptCalls: AiToolCall[] = [];
       let streamFailed = false;
+      let streamErrorMsg = "Provider stream failed";
+      let streamErrorCode = "";
       let emittedDelta = false;
 
       try {
         for await (const evt of ad.streamChat(messages, tools, {
           temperature: 0.2,
-          timeoutMs: 18_000,
+          timeoutMs: providerTimeoutMs,
         })) {
           if (evt.type === "thought-delta" && evt.delta) {
             attemptThought += evt.delta;
@@ -400,6 +411,8 @@ export async function runAgentLoop(
             attemptCalls.push(evt.toolCall);
           } else if (evt.type === "error") {
             streamFailed = true;
+            streamErrorMsg = evt.error;
+            streamErrorCode = evt.code ?? "";
             break;
           }
         }
@@ -409,13 +422,19 @@ export async function runAgentLoop(
           stepToolCalls.push(...attemptCalls);
           adapterSucceeded = true;
           activeAdapterId = ad.id;
+          options.onAdapterSuccess?.(ad.id);
           break;
         }
-        if (streamFailed && !emittedDelta) {
-          // Try non-streaming complete before falling back to next provider
+
+        const isTerminalHttpError =
+          /^(400|401|402|403|404|410|429)$/.test(streamErrorCode) ||
+          /HTTP\s+(400|401|402|403|404|410|429)\b/i.test(streamErrorMsg);
+
+        if (streamFailed && !emittedDelta && !isTerminalHttpError) {
+          // Try non-streaming complete only for transport/stream-parse failures, not HTTP 4xx/429
           const fallbackComp = await ad.complete(messages, tools, {
             temperature: 0.2,
-            timeoutMs: 18_000,
+            timeoutMs: providerTimeoutMs,
           });
           if (fallbackComp.text || (fallbackComp.toolCalls && fallbackComp.toolCalls.length > 0)) {
             stepText = fallbackComp.text;
@@ -428,16 +447,25 @@ export async function runAgentLoop(
             }
             adapterSucceeded = true;
             activeAdapterId = ad.id;
+            options.onAdapterSuccess?.(ad.id);
             break;
           }
         }
-      } catch {
+
+        failedAdapters.add(ad.id);
+        options.onAdapterFailure?.(
+          ad.id,
+          streamErrorMsg,
+          streamErrorCode === "429" || streamErrorMsg.includes("429"),
+        );
+      } catch (err) {
+        const errMsg = err instanceof Error ? err.message : "Provider failed";
         // Fallback to non-streaming complete or next candidate adapter
         if (!emittedDelta) {
           try {
             const fallbackComp = await ad.complete(messages, tools, {
               temperature: 0.2,
-              timeoutMs: 18_000,
+              timeoutMs: providerTimeoutMs,
             });
             stepText = fallbackComp.text;
             stepThought = fallbackComp.thought ?? "";
@@ -449,10 +477,17 @@ export async function runAgentLoop(
             }
             adapterSucceeded = true;
             activeAdapterId = ad.id;
+            options.onAdapterSuccess?.(ad.id);
             break;
-          } catch {
+          } catch (compErr) {
+            const compMsg = compErr instanceof Error ? compErr.message : errMsg;
+            failedAdapters.add(ad.id);
+            options.onAdapterFailure?.(ad.id, compMsg, compMsg.includes("429"));
             // Proceed to next adapter in priority order
           }
+        } else {
+          failedAdapters.add(ad.id);
+          options.onAdapterFailure?.(ad.id, errMsg, errMsg.includes("429"));
         }
       }
     }
