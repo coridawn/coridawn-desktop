@@ -29,3 +29,26 @@
     break-inside: avoid;
   }
 }
+
+/* WS-H: User accessibility & display density overrides */
+html[data-reduced-motion="reduce"] *,
+html[data-reduced-motion="reduce"] *::before,
+html[data-reduced-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-contrast="high"] {
+  --border: #525252;
+  --input: #404040;
+  --muted-foreground: #262626;
+  --ring: #0a0a0a;
+}
+
+html[data-density="compact"] [data-slot="data-grid"] td,
+html[data-density="compact"] [data-slot="data-grid"] th {
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}

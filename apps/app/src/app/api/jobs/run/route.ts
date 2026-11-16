@@ -7,6 +7,8 @@ import {
 
 export const dynamic = "force-dynamic";
 
+const recentDeliveryIds = new Set<string>();
+
 /** Scheduled work arrives here: cron in production, the local scheduler in dev. */
 export async function POST(request: Request) {
   const body = await request.text();
@@ -24,6 +26,20 @@ export async function POST(request: Request) {
       },
       { status: 401 },
     );
+  }
+
+  const deliveryId =
+    request.headers.get("upstash-message-id") ??
+    request.headers.get("idempotency-key");
+  if (deliveryId) {
+    if (recentDeliveryIds.has(deliveryId)) {
+      return NextResponse.json({ ok: true, deduplicated: true, ran: 0, failed: 0 });
+    }
+    if (recentDeliveryIds.size >= 500) {
+      const oldest = recentDeliveryIds.values().next().value;
+      if (oldest) recentDeliveryIds.delete(oldest);
+    }
+    recentDeliveryIds.add(deliveryId);
   }
 
   try {

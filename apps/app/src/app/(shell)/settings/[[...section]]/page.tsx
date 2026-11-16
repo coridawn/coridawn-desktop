@@ -19,6 +19,7 @@ import { createStockValuation } from "@indisoftpro/services/stock";
 import { AssistantNotesSettings } from "@/modules/settings/assistant-notes-settings";
 import { FiscalYearSettings } from "@/modules/settings/fiscal-year-settings";
 import { AiSettings } from "@/modules/settings/ai-settings";
+import { AppearanceSettingsPanel } from "@/modules/settings/appearance-settings";
 import {
   getAiSettingsAction,
   getBooksHealthAction,
@@ -139,28 +140,7 @@ export default async function SettingsPage({
           </div>
         )}
 
-        {item.id === "appearance" && (
-          <section className="flex flex-col gap-4 rounded-xl bg-card p-5 shadow-container">
-            <h2 className="text-section text-foreground">Display &amp; Accessibility</h2>
-            <p className="text-xs text-muted-foreground">
-              Indisoftpro honors your system Reduced Motion and High Contrast settings and keeps numeric columns tabular across all ledgers.
-            </p>
-            <div className="flex flex-col gap-2 rounded-lg border border-border p-3 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="font-medium text-foreground">Default Density</span>
-                <Badge variant="secondary" size="xs">Comfortable / Compact per table</Badge>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="font-medium text-foreground">Motion Preference</span>
-                <Badge variant="secondary" size="xs">Follows OS reduced-motion</Badge>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="font-medium text-foreground">Books Integrity &amp; Audit</span>
-                <Badge variant="success-light" size="xs">Double-entry enforced</Badge>
-              </div>
-            </div>
-          </section>
-        )}
+        {item.id === "appearance" && <AppearanceSettingsPanel />}
 
         {item.id === "backup" && (
           <section className="flex flex-col gap-5 rounded-xl bg-card p-5 shadow-container">

@@ -17,9 +17,12 @@ import {
 import { Kbd } from "@indisoftpro/ui/components/ui/kbd";
 import { useSidebar } from "@indisoftpro/ui/components/ui/sidebar";
 import {
+  BookOpenIcon,
+  PackageIcon,
   SearchIcon,
   SettingsIcon,
   SparklesIcon,
+  UsersIcon,
 } from "@indisoftpro/ui/components/ui/icons";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -89,10 +92,55 @@ const askAi: PaletteItem = {
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [liveResults, setLiveResults] = useState<{
+    vouchers: Array<{
+      id: string;
+      voucherNumber: string;
+      voucherType: string;
+      date: string;
+      partyName: string | null;
+    }>;
+    accounts: Array<{
+      id: string;
+      name: string;
+      gstin: string | null;
+      isParty: boolean;
+    }>;
+    items: Array<{
+      id: string;
+      name: string;
+      hsnSac: string | null;
+    }>;
+  } | null>(null);
   const router = useRouter();
   const { setOpen: setAiOpen } = useAiPanel();
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
+
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (!open || trimmed.length < 2) {
+      setLiveResults(null);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/search?q=${encodeURIComponent(trimmed)}`, {
+          signal: controller.signal,
+        });
+        if (!res.ok) return;
+        const json = (await res.json()) as typeof liveResults;
+        setLiveResults(json);
+      } catch {
+        // Ignore abort / offline
+      }
+    }, 180);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [open, query]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -131,13 +179,55 @@ export function CommandPalette() {
         items: actions.filter((item) => matches(item.label)),
         label: "Actions",
       },
+      ...(liveResults?.vouchers.length
+        ? [
+            {
+              label: "Matching entries",
+              items: liveResults.vouchers.map((v) => ({
+                value: `/vouchers/${v.id}`,
+                href: `/vouchers/${v.id}`,
+                icon: BookOpenIcon,
+                label: `${v.voucherNumber}${v.partyName ? ` · ${v.partyName}` : ""}`,
+                meta: v.date,
+              })),
+            },
+          ]
+        : []),
+      ...(liveResults?.accounts.length
+        ? [
+            {
+              label: "Matching accounts & parties",
+              items: liveResults.accounts.map((a) => ({
+                value: a.isParty ? `/parties/${a.id}` : `/accounts`,
+                href: a.isParty ? `/parties/${a.id}` : `/accounts`,
+                icon: UsersIcon,
+                label: a.name,
+                meta: a.gstin || (a.isParty ? "Party" : "Account"),
+              })),
+            },
+          ]
+        : []),
+      ...(liveResults?.items.length
+        ? [
+            {
+              label: "Matching stock items",
+              items: liveResults.items.map((it) => ({
+                value: `/items/${it.id}`,
+                href: `/items/${it.id}`,
+                icon: PackageIcon,
+                label: it.name,
+                meta: it.hsnSac ? `HSN ${it.hsnSac}` : "Item",
+              })),
+            },
+          ]
+        : []),
     ];
     const found = all.filter((group) => group.items.length > 0);
     if (found.length === 0 && needle) {
       return [{ items: [askAi], label: "Ask AI" }];
     }
     return found;
-  }, [query]);
+  }, [query, liveResults]);
 
   const itemValues = useMemo(
     () => groups.flatMap((group) => group.items.map((item) => item.value)),

@@ -332,6 +332,27 @@ export function VoucherDetailClient({
 
         {/* Right Header Action Cluster + Prev/Next Arrows (Twins 10 & 11) */}
         <div className="flex items-center gap-2">
+          {(voucher.voucherType === "memorandum" ||
+            voucher.voucherType === "delivery_note" ||
+            voucher.voucherType === "receipt_note") && (
+            <Button
+              size="sm"
+              variant="outline"
+              render={
+                <Link
+                  href={
+                    voucher.voucherType === "receipt_note"
+                      ? "/vouchers/new?type=purchase"
+                      : "/vouchers/new?type=sale"
+                  }
+                />
+              }
+            >
+              {voucher.voucherType === "receipt_note"
+                ? "Convert to Purchase Bill"
+                : "Convert to Sales Invoice"}
+            </Button>
+          )}
           <div className="inline-flex items-center rounded-full border border-border bg-surface-secondary p-0.5">
             <Button
               type="button"

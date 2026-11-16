@@ -11,6 +11,7 @@ import {
 } from "@indisoftpro/ui/components/ui/tooltip";
 import {
   BarChart3Icon,
+  BellIcon,
   ChevronLeftIcon,
   CreditCardIcon,
   PackageIcon,
@@ -332,6 +333,22 @@ export function FrameHeader() {
       </div>
 
       <div className="flex items-center gap-1.5 shrink-0">
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                aria-label="Notices and reminders"
+                size="icon-sm"
+                variant="ghost"
+                render={<Link href="/notifications" />}
+                className="size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-secondary transition-colors"
+              >
+                <BellIcon aria-hidden="true" className="size-4" />
+              </Button>
+            }
+          />
+          <TooltipPopup>Notices &amp; alerts</TooltipPopup>
+        </Tooltip>
         <Tooltip>
           <TooltipTrigger
             render={

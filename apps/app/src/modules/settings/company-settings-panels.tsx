@@ -42,8 +42,10 @@ import {
   updateNumberingRulesAction,
   updateTemplateSettingsAction,
   enrollTotpAction,
+  exportCompanyDataBundleAction,
   verifyAndEnableTotpAction,
   disableTotpAction,
+  requestAccountDeletionAction,
   type SecuritySettingsData,
   type SettingsBundleData,
 } from "@/app/(shell)/settings/[[...section]]/actions";
@@ -1002,6 +1004,48 @@ export function DeveloperSettingsPanel({
     bundle.company.defaultDocumentStyle?.webhookUrl ?? "",
   );
   const [status, setStatus] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [dpdpNotice, setDpdpNotice] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [deleteReason, setDeleteReason] = React.useState("");
+
+  const handleDpdpExport = () => {
+    setDpdpNotice(null);
+    startTransition(async () => {
+      const res = await exportCompanyDataBundleAction();
+      if (!res.ok) {
+        setDpdpNotice({ type: "err", text: res.error });
+        return;
+      }
+      const blob = new Blob([res.data.json], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = res.data.filename;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+      setDpdpNotice({
+        type: "ok",
+        text: `Downloaded ${res.data.filename} and logged export in the audit chain.`,
+      });
+    });
+  };
+
+  const handleRequestDeletion = () => {
+    setDpdpNotice(null);
+    startTransition(async () => {
+      const res = await requestAccountDeletionAction(deleteReason);
+      if (!res.ok) {
+        setDpdpNotice({ type: "err", text: res.error });
+        return;
+      }
+      setDeleteReason("");
+      setDpdpNotice({
+        type: "ok",
+        text: `Erasure request logged (${res.data.referenceId}). Statutory 8-year GST/Income Tax retention checks apply.`,
+      });
+    });
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1055,11 +1099,35 @@ export function DeveloperSettingsPanel({
       <section className="flex flex-col gap-3 rounded-xl bg-destructive/5 p-5 shadow-(--p-shadow-container)">
         <div className="flex items-center gap-2 text-destructive">
           <TriangleAlertIcon aria-hidden className="size-5" />
-          <h2 className="text-sm font-semibold">Danger zone</h2>
+          <h2 className="text-sm font-semibold">DPDP Data Rights &amp; Danger Zone</h2>
         </div>
         <p className="text-xs text-muted-foreground">
-          Deleting company data is irreversible and requires closing all active financial years and statutory filings first.
+          Download a portable JSON bundle of company accounts, stock items, and vouchers (DPDP Act right to portability) or queue a deletion review after statutory closure.
         </p>
+        {dpdpNotice && (
+          <Alert variant={dpdpNotice.type === "err" ? "error" : "default"}>
+            <AlertDescription>{dpdpNotice.text}</AlertDescription>
+          </Alert>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" size="sm" variant="outline" disabled={isPending} onClick={handleDpdpExport}>
+            Export company JSON bundle
+          </Button>
+        </div>
+        {bundle.canManage && (
+          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border/60">
+            <Input
+              aria-label="Erasure request reason"
+              placeholder="Reason for closure / data erasure request"
+              value={deleteReason}
+              onChange={(e) => setDeleteReason(e.target.value)}
+              className="max-w-xs"
+            />
+            <Button type="button" size="sm" variant="destructive" disabled={isPending} onClick={handleRequestDeletion}>
+              Submit erasure request
+            </Button>
+          </div>
+        )}
       </section>
     </div>
   );

@@ -843,3 +843,121 @@ export async function disableTotpAction(): Promise<GateResult<{ enabled: false }
     return { enabled: false };
   });
 }
+
+export async function exportCompanyDataBundleAction(): Promise<
+  GateResult<{ filename: string; json: string }>
+> {
+  const gate = await readGate();
+  return attempt(gate, "export company data bundle", async (scope, tenant) => {
+    const data = await withTenantTx(
+      dbSql,
+      scope.companyId,
+      scope.userId,
+      async (tx) => {
+        const [companyRows, accounts, items, vouchers] = await Promise.all([
+          tx
+            .select()
+            .from(schema.company)
+            .where(eq(schema.company.id, scope.companyId))
+            .limit(1),
+          tx
+            .select({
+              id: schema.account.id,
+              name: schema.account.name,
+              gstin: schema.account.gstin,
+              openingBalance: schema.account.openingBalance,
+              openingBalanceType: schema.account.openingBalanceType,
+              isParty: schema.account.isParty,
+            })
+            .from(schema.account)
+            .where(eq(schema.account.companyId, scope.companyId))
+            .limit(2000),
+          tx
+            .select({
+              id: schema.stockItem.id,
+              name: schema.stockItem.name,
+              hsnSac: schema.stockItem.hsnSac,
+              gstRate: schema.stockItem.gstRate,
+              baseUnit: schema.stockItem.baseUnit,
+            })
+            .from(schema.stockItem)
+            .where(eq(schema.stockItem.companyId, scope.companyId))
+            .limit(2000),
+          tx
+            .select({
+              id: schema.voucher.id,
+              voucherNumber: schema.voucher.voucherNumber,
+              voucherType: schema.voucher.voucherType,
+              date: schema.voucher.date,
+              status: schema.voucher.status,
+              partyName: schema.voucher.partyName,
+            })
+            .from(schema.voucher)
+            .where(eq(schema.voucher.companyId, scope.companyId))
+            .limit(5000),
+        ]);
+
+        await tx.insert(schema.auditLog).values({
+          companyId: scope.companyId,
+          userId: tenant.userId,
+          action: "DPDP_DATA_EXPORT",
+          entityType: "company",
+          entityId: scope.companyId,
+          changes: { exportedAt: new Date().toISOString() },
+        });
+
+        return {
+          schema: "indisoftpro-dpdp-export-v1",
+          exportedAt: new Date().toISOString(),
+          company: companyRows[0] ?? null,
+          accounts,
+          stockItems: items,
+          vouchers,
+        };
+      },
+    );
+
+    const slug = (tenant.tradeName || tenant.legalName || "company")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+
+    return {
+      filename: `${slug || "company"}-dpdp-export.json`,
+      json: JSON.stringify(data, null, 2),
+    };
+  });
+}
+
+export async function requestAccountDeletionAction(
+  reason: string,
+): Promise<GateResult<{ referenceId: string }>> {
+  const gate = await writeGate();
+  if (!gate.ok) return gate;
+  if (gate.tenant.role !== "owner") {
+    return {
+      ok: false,
+      error: "Only the company owner can submit a DPDP data erasure request.",
+      code: "ROLE_FORBIDDEN",
+    };
+  }
+  return attempt(gate, "record deletion request", async (scope, tenant) => {
+    const referenceId = `DEL-${Date.now().toString(36).toUpperCase()}`;
+    await withTenantTx(dbSql, scope.companyId, scope.userId, (tx) =>
+      tx.insert(schema.auditLog).values({
+        companyId: scope.companyId,
+        userId: tenant.userId,
+        action: "DPDP_ERASURE_REQUEST",
+        entityType: "company",
+        entityId: scope.companyId,
+        changes: {
+          referenceId,
+          reason: reason.trim().slice(0, 500) || "Owner erasure request",
+          status: "queued_for_statutory_verification",
+        },
+      }),
+    );
+    revalidatePath("/activity");
+    return { referenceId };
+  });
+}

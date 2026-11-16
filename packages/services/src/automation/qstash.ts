@@ -50,24 +50,36 @@ interface SignatureClaims {
 /**
  * Verifies an `Upstash-Signature` JWT: HS256 over the encoded parts, issuer
  * "Upstash", token lifetime, and the claim carrying the SHA-256 of the body.
+ * Supports both QSTASH_CURRENT_SIGNING_KEY and QSTASH_NEXT_SIGNING_KEY for zero-downtime rotation.
  */
 export function verifyQstashSignature(
   token: string,
   body: string,
-  signingKey = process.env.QSTASH_CURRENT_SIGNING_KEY,
+  signingKeyOrKeys?: string | string[],
 ): boolean {
-  if (!signingKey) return false;
+  const keys = Array.isArray(signingKeyOrKeys)
+    ? signingKeyOrKeys.filter(Boolean)
+    : signingKeyOrKeys
+      ? [signingKeyOrKeys]
+      : [
+          process.env.QSTASH_CURRENT_SIGNING_KEY,
+          process.env.QSTASH_NEXT_SIGNING_KEY,
+        ].filter((k): k is string => Boolean(k));
+
+  if (keys.length === 0) return false;
   const parts = token.split(".");
   if (parts.length !== 3) return false;
   const [header, payload, signature] = parts as [string, string, string];
 
-  const expected = createHmac("sha256", signingKey)
-    .update(`${header}.${payload}`)
-    .digest("base64url");
   const given = Buffer.from(signature, "base64url");
-  const want = Buffer.from(expected, "base64url");
-  if (given.length !== want.length || !timingSafeEqual(given, want))
-    return false;
+  const validSig = keys.some((signingKey) => {
+    const expected = createHmac("sha256", signingKey)
+      .update(`${header}.${payload}`)
+      .digest("base64url");
+    const want = Buffer.from(expected, "base64url");
+    return given.length === want.length && timingSafeEqual(given, want);
+  });
+  if (!validSig) return false;
 
   let claims: SignatureClaims;
   try {
